@@ -57,3 +57,4 @@ Published 132c24a as gh-pages ccd4a36. Deployment 8515625778 succeeded at https:
 
 ## Residents and testimonies • 2026-12-13
 Mira, Ivo, Leda and three villagers now use original single-mesh outfits, faces and role-specific styling. Solo residents turn to nearby travellers. Speaker names and contextual buttons use interaction range. After the well decision, collect Toma, Ari and Nilo's accounts by speaking to survivors or listening to memories. Unheard accounts have turquoise map dots. The journal and one-time +3 renown reward persist via valbruma.heard. Old saves default to zero accounts. tests/residents.gd and tests/salt_route.gd now gate Web releases.
+Published a93dfdf at gh-pages c5284fe, GitHub Pages deployment 8515691423 succeeded. Web, standalone HTML, development Android APK and unsigned Xcode project refreshed. Next work includes private roster revocation and shared progression. Mobile device QA and production readiness remain open.
