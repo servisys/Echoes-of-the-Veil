@@ -532,9 +532,12 @@ func menu_party():
 	stick = Vector2.ZERO
 	panel = PanelContainer.new()
 	panel.add_theme_stylebox_override("panel",style("101522fa"))
-	place(panel,-310,-224,620,448,0.5,0.5)
+	place(panel,-330,-276,660,552,0.5,0.5)
+	var scroll := ScrollContainer.new()
+	panel.add_child(scroll)
 	var list := VBoxContainer.new()
-	panel.add_child(list)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
 	list.add_child(button("COMPAGNIA     •     Chiudi   ×",close))
 	for seat in party.players:
 		var p = party.players[seat]
@@ -548,3 +551,45 @@ func menu_party():
 		list.add_child(button("F    Cambia raduno    •    "+Party.PLACES[party.rally],func():
 			party.command.rpc_id(1,KEY_F)
 			close()))
+	var guilds = party.guilds
+	var id = guilds.membership(party.slot)
+	var invite = guilds.invitations.get(party.slot,-1)
+	if id<0:
+		if invite>=0:
+			list.add_child(button("Entra in "+guilds.NAMES[invite],send_guild.bind("accept",invite)))
+			list.add_child(button("Rifiuta invito",send_guild.bind("decline",invite)))
+		else:
+			for i in guilds.NAMES.size():
+				if not guilds.charters.has(i):
+					list.add_child(button("Fonda   •   "+guilds.NAMES[i],send_guild.bind("found",i)))
+	else:
+		var guild = guilds.charters[id]
+		var title := Label.new()
+		title.text = "%s   •   Gloria %d   •   Guida %d"%[guilds.NAMES[id],guild.glory,guild.members[0]]
+		list.add_child(title)
+		if guild.members[0]==party.slot:
+			for other in party.players:
+				if other==party.slot:
+					continue
+				if other in guild.members:
+					list.add_child(button("Trasferisci guida al Viandante %d"%other,send_guild.bind("promote",other)))
+				elif guilds.membership(other)<0:
+					list.add_child(button("Invita Viandante %d"%other,send_guild.bind("invite",other)))
+		list.add_child(button("Lascia gilda",confirm_leave.bind(id)))
+
+func confirm_leave(id):
+	close()
+	panel = PanelContainer.new()
+	panel.add_theme_stylebox_override("panel",style("101522fa"))
+	place(panel,-315,-115,630,230,0.5,0.5)
+	var list := VBoxContainer.new()
+	panel.add_child(list)
+	var warning := Label.new()
+	warning.text = "Se sei l’ultimo membro la gilda perderà tutta la gloria."
+	list.add_child(warning)
+	list.add_child(button("Resta nella gilda",close))
+	list.add_child(button("Conferma uscita",send_guild.bind("leave",id)))
+
+func send_guild(operation,target):
+	party.guild_command.rpc_id(1,operation,target)
+	close()

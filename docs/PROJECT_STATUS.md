@@ -10,3 +10,5 @@ Added route indicator, synthesized bell and tests/traversal.gd. Web package gene
 Local WebSocket host and clients restored. Four persistent seats, leader, readiness, rally, six roles, Sentinel and abbey oath. Two native clients passed battle and restart tests. See README. Next work crypt, guilds and estuary event.
 
 Crypt and persistent Prism integrated. Two native clients passed the full journey and restart. Remaining shared systems include guild membership, invitations, glory and the timed estuary event. See ARCHITECTURE.md for authority boundaries and KNOWN_ISSUES.md for release gaps.
+
+Restored persistent local guilds, invitations, succession, glory and timed estuary event. Web exported successfully. Two native clients earned five total glory, transferred leadership and restored state on a new host. Next work mobile packaging, regional content, network beyond localhost and improved visual fidelity.

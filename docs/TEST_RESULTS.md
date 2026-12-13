@@ -6,3 +6,5 @@ bash tests/party.sh starts one loopback server and two headless Godot clients in
 
 Extended tests/party.sh through the abbey oath, crypt entry, all three simultaneous pad pairs, reward, exit and restart. Both native clients passed including persistent prisms. Web release export passed with party.gd and crypt assets.
 Chromium 680×340 emulated touch joined slot 1 via HTTP fragment #1, rendered the group HUD, and saved job=0 on the local host after a tap on Classe.
+
+Guild and event regression on Godot 4.7.2. tests/social.gd PASS including unauthorized changes, invalid invites, succession, contribution filtering, duplicate delivery, cooldown and blessing expiry. tests/party.sh PASS both clients through guild founding, invite, acceptance, Sentinel, crypt, crossing, three deliveries, blessing, leadership transfer and restart. Verified saved glory 5 and member order [2,1]. Journey and traversal PASS. Web export succeeded. New social interactions have not been tested in a browser.

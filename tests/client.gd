@@ -12,9 +12,21 @@ func run():
 		await process_frame
 	if "--restore" in OS.get_cmdline_user_args():
 		assert(party.players[seat].wins==1 and party.players[seat].job==0 and party.players[seat].relic)
+		assert(party.guilds.charters[0].glory==5 and party.guilds.charters[0].members==[2,1])
 		print("PASS restore ",seat)
 		quit()
 		return
+	if seat==1:
+		while party.players.size()<2:
+			await process_frame
+		game.send_guild("found",0)
+		game.send_guild("invite",2)
+	else:
+		while party.guilds.invitations.get(seat,-1)!=0:
+			await process_frame
+		game.send_guild("accept",0)
+	while party.guilds.membership(2)!=0:
+		await process_frame
 	game.action(KEY_P)
 	party.command.rpc_id(1,KEY_G)
 	while party.players.size()!=2 or not party.players[1].ready or not party.players[2].ready:
@@ -49,6 +61,20 @@ func run():
 	game.action(KEY_E)
 	while game.hero.position.z< -70:
 		await process_frame
+	assert(party.guilds.charters[0].glory==3)
+	await walk(game,game.land.PORT)
+	game.action(KEY_E)
+	await walk(game,game.land.BEACONS[seat-1])
+	game.action(KEY_E)
+	if seat==1:
+		await walk(game,game.land.PORT)
+		game.action(KEY_E)
+		await walk(game,game.land.BEACONS[2])
+		game.action(KEY_E)
+		game.send_guild("promote",2)
+	while party.event.blessing<=0 or party.guilds.charters[0].members[0]!=2:
+		await process_frame
+	assert(party.guilds.charters[0].glory==5)
 	print("PASS battle ",seat)
 	await create_timer(0.8).timeout
 	quit()

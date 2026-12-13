@@ -4,6 +4,8 @@ const Path = preload("res://path.gd")
 const SENTINEL = Vector3(0,0,1)
 const COLORS = ["932f43","386d8c","4b8541","91518c"]
 const PORT = 19347
+var guilds := preload("res://guilds.gd").new()
+var event := preload("res://estuary.gd").new()
 var server := false
 var slot := 0
 var world
@@ -58,6 +60,7 @@ func begin(game, seat):
 			push_error("Cannot load party.cfg")
 			get_tree().quit(1)
 			return
+		guilds.charters = profile.get_value("social","charters",{})
 		multiplayer.peer_disconnected.connect(depart)
 		if socket.create_server(PORT,"127.0.0.1")!=OK:
 			push_error("Port unavailable")
@@ -68,6 +71,10 @@ func begin(game, seat):
 		world.buttons[KEY_P].text = "P  Classe"
 		world.buttons[KEY_B].text = "G  Gruppo"
 		world.land.crypt_room()
+		for z in [1,10,25,38]:
+			for i in range(-4,5):
+				var point := Vector3(i*0.55,3.4+0.06*i*i,z)
+				world.land.garlands.append(world.land.shape(world.land,point,Vector3.ONE*0.22,"79fff1","sphere"))
 		world.land.lights.hide()
 		world.land.guide.hide()
 		for item in world.land.chests+world.land.fires:
@@ -101,6 +108,8 @@ func depart(id):
 	seats.erase(id)
 	players.erase(seat)
 	inputs.erase(seat)
+	guilds.invitations.erase(seat)
+	event.carriers.erase(seat)
 	helpers.erase(seat)
 	contributors.erase(seat)
 	if leader==seat:
@@ -136,6 +145,7 @@ func reject():
 func persist(seat):
 	for key in ["job","wins","oath","relic"]:
 		profile.set_value(str(seat),key,players[seat][key])
+	profile.set_value("social","charters",guilds.charters)
 	if profile.save("user://party.cfg.tmp")!=OK or DirAccess.rename_absolute("user://party.cfg.tmp","user://party.cfg")!=OK:
 		push_error("Cannot persist party")
 
@@ -162,6 +172,10 @@ func apply(seat, key):
 		persist(seat)
 	elif p.job<0:
 		return
+	elif key==KEY_E and p.pos.z>=38:
+		if event.use(seat,p.pos,guilds.membership(seat)):
+			guilds.award(event.delivered,2)
+			persist(seat)
 	elif key==KEY_E and p.pos.z< -70:
 		p.pos = Valley.ABBEY
 	elif key==KEY_E and p.pos.distance_to(Valley.ABBEY)<=4 and p.wins>0:
@@ -185,10 +199,11 @@ func apply(seat, key):
 				if p.pos.distance_to(ally.pos)<=radius:
 					ally.hp = mini(100,ally.hp+14)
 		if boss>0 and p.pos.distance_to(SENTINEL)<=radius:
-			contributors[seat] = true
+			contributors[seat] = guilds.membership(seat)
 			boss = maxi(0,boss-Path.base_damage(p.job,special,0)-(5 if p.relic else 0))
 			if boss==0:
 				respawn = 12
+				guilds.award(contributors,1)
 				for winner in contributors:
 					var ally = players[winner]
 					ally.wins += 1
@@ -212,6 +227,7 @@ func simulate(dt):
 				p.face = dir.normalized()
 			dir *= 5.4
 		p.pos = world.land.walkable(p.pos,p.pos+dir*dt)
+	event.advance(dt)
 	crypt_step(dt)
 	if boss==0:
 		respawn -= dt
@@ -224,7 +240,7 @@ func simulate(dt):
 			pulse = 3
 			for p in players.values():
 				if p.pos.distance_to(SENTINEL)<=4 and p.rush<=0:
-					p.hp -= 25
+					p.hp -= 15 if event.blessing>0 else 25
 					if p.hp<=0:
 						p.hp = 100
 						p.pos = Valley.START
@@ -238,14 +254,16 @@ func tick(dt,dir):
 	clock = fmod(clock,0.05)
 	if server:
 		for id in seats:
-			snapshot.rpc_id(id,players,boss,pulse,respawn,leader,rally,phase,hold,beat)
+			snapshot.rpc_id(id,players,boss,pulse,respawn,leader,rally,phase,hold,beat,guilds.charters,guilds.invitations.get(seats[id],-1),event.state())
 	elif players.has(slot):
 		steer.rpc_id(1,dir)
 
 @rpc("authority","unreliable_ordered")
-func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int,point: int,step: int,progress: float,wave: float):
+func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int,point: int,step: int,progress: float,wave: float,roster: Dictionary,invite: int,region: Array):
 	if server or not state.has(slot):
 		return
+	guilds.charters = roster
+	guilds.invitations[slot] = invite
 	phase = step
 	hold = progress
 	beat = wave
@@ -267,6 +285,7 @@ func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int
 		var p = players[seat]
 		if not actors.has(seat):
 			actors[seat] = world.land.figure(p.pos,COLORS[seat-1],"79fff1")
+			world.land.shape(actors[seat],Vector3.UP*2.35,Vector3.ONE*0.42,"79fff1","sphere").name = "Light"
 		var actor = actors[seat]
 		actor.position = p.pos
 		actor.look_at(p.pos+p.face)
@@ -297,6 +316,23 @@ func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int
 		world.task.modulate = Color.WHITE
 	world.note.show()
 	world.note.text = "Gruppo %d/4   •   Capo %d   •   Raduno a %s"%[players.size(),leader,PLACES[rally]]
+
+	event.show_state(region,world,slot)
+	if invite>=0:
+		world.note.text = "G   Invito alla gilda "+guilds.NAMES[invite]
+
+@rpc("any_peer","reliable")
+func guild_command(action_name: String, target: int):
+	var id := multiplayer.get_remote_sender_id()
+	if not server or not seats.has(id):
+		return
+	var seat = seats[id]
+	if guilds.change(seat,action_name,target,players):
+		if action_name=="leave":
+			for group in [helpers,contributors,event.delivered]:
+				if group.has(seat):
+					group[seat] = -1
+		persist(seat)
 
 func action(key):
 	if world.panel:
@@ -343,10 +379,15 @@ func crypt_step(dt):
 	hold += dt
 	if hold>=1.5:
 		for seat in occupied.values():
-			helpers[seat] = true
+			helpers[seat] = guilds.membership(seat)
 		hold = 0
 		phase += 1
 		if phase==3:
+			var eligible := {}
+			for seat in inside:
+				if helpers.has(seat):
+					eligible[seat] = helpers[seat]
+			guilds.award(eligible,2)
 			for seat in inside:
 				if helpers.has(seat):
 					players[seat].relic = true
