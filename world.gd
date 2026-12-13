@@ -4,6 +4,8 @@ const Path = preload("res://path.gd")
 var land := Valley.new()
 var hero: Node3D
 var camera := Camera3D.new()
+const Party = preload("res://party.gd")
+var party: Party
 var path := Path.new()
 var file := "user://bell.cfg"
 var stage := 0
@@ -42,6 +44,14 @@ func _ready():
 	camera.fov = 49
 	add_child(hud)
 	layout()
+	var seat := Party.mode()
+	if seat!=0:
+		party = Party.new()
+		party.name = "Party"
+		add_child(party)
+		view()
+		party.begin(self,seat)
+		return
 	var data := ConfigFile.new()
 	if data.load(file)==OK:
 		stage = clampi(data.get_value("hero","stage",0),0,4)
@@ -387,6 +397,9 @@ func menu(profile):
 			list.add_child(b)
 
 func action(key):
+	if party and key!=KEY_Z:
+		party.action(key)
+		return
 	if panel:
 		if key in [KEY_P,KEY_B,KEY_ESCAPE]:
 			close()
@@ -439,13 +452,16 @@ func view():
 	buttons[KEY_J].disabled = strike>0
 
 func _physics_process(dt):
+	var axis := stick+Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
+	var dir := Vector3(axis.x,0,axis.y).limit_length().rotated(Vector3.UP,yaw)
+	if party:
+		party.tick(dt,Vector3.ZERO if panel else dir)
+		return
 	if panel:
 		return
 	for key in ["echo","strike","dash","guard","rush","message_time"]:
 		set(key,maxf(0,get(key)-dt))
 	elapsed += dt
-	var axis := stick+Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
-	var dir := Vector3(axis.x,0,axis.y).limit_length().rotated(Vector3.UP,yaw)
 	if dir.length()>0.05 and rush<=0:
 		facing = dir.normalized()
 		hero.look_at(hero.position+facing)
@@ -509,3 +525,26 @@ func chime():
 	add_child(bell)
 	bell.finished.connect(bell.queue_free)
 	bell.play()
+
+func menu_party():
+	close()
+	finger = -1
+	stick = Vector2.ZERO
+	panel = PanelContainer.new()
+	panel.add_theme_stylebox_override("panel",style("101522fa"))
+	place(panel,-310,-224,620,448,0.5,0.5)
+	var list := VBoxContainer.new()
+	panel.add_child(list)
+	list.add_child(button("COMPAGNIA     •     Chiudi   ×",close))
+	for seat in party.players:
+		var p = party.players[seat]
+		var label := Label.new()
+		label.text = "Viandante %d    •    %s    •    %s"%[seat,Path.CLASSES[p.job] if p.job>=0 else "Senza classe","Pronto" if p.ready else "In attesa"]
+		list.add_child(label)
+	list.add_child(button("Cambia disponibilità",func():
+		party.command.rpc_id(1,KEY_G)
+		close()))
+	if party.leader==party.slot:
+		list.add_child(button("F    Cambia raduno    •    "+Party.PLACES[party.rally],func():
+			party.command.rpc_id(1,KEY_F)
+			close()))

@@ -6,3 +6,5 @@ User approved pushing reconstructed commits to main on servisys/Echoes-of-the-Ve
 Rebuilt solo campaign, bridge, village, abbey, spirit realm, character paths, gear, talents, save/load and touch HUD. Web export succeeded. Next restore authoritative multiplayer, guilds, crypt, events, expand region and content, validate mobile exports. Pre-reset test results do not apply.
 
 Added route indicator, synthesized bell and tests/traversal.gd. Web package generated outside git in /workspace/shared/downloads/Echoes-web.zip. Rebuild if cloud resets using README. Next priority is restoring co-op with a separate server-side save and repeatable localhost tests. No online service deployed.
+
+Local WebSocket host and clients restored. Four persistent seats, leader, readiness, rally, six roles, Sentinel and abbey oath. Two native clients passed battle and restart tests. See README. Next work crypt, guilds and estuary event.

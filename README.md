@@ -12,3 +12,17 @@ Prima di parlare con Mira premi P per scegliere origine, classe e maledizione. M
 ## Development
 
 Run `godot --headless --script res://tests/journey.gd` and check for PASS. Export with `godot --headless --export-release Web` using matching official templates.
+
+## Cooperativa locale
+
+Avvia sullo stesso computer tre terminali dalla cartella di progetto.
+
+```
+godot --headless -- --host
+godot -- --join --slot=1
+godot -- --join --slot=2
+```
+
+Sono disponibili quattro posti. Su Web apri http://127.0.0.1:8000/#1 o #2 con lo stesso server Godot in esecuzione. Il server ascolta soltanto su 127.0.0.1 alla porta 19347. Ogni posto ha progressi propri in party.cfg. Usa solo su una macchina fidata. Non ci sono account autenticati.
+
+P cambia classe vicino a Mira. G apre il gruppo, F permette al capogruppo di cambiare raduno. Colpite la Sentinella a nord e schivate il cerchio rosso. Chi ha contribuito alla vittoria può prestare giuramento con E sotto la campana.

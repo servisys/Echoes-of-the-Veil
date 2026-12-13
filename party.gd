@@ -1,0 +1,283 @@
+extends Node
+const Valley = preload("res://valley.gd")
+const Path = preload("res://path.gd")
+const SENTINEL = Vector3(0,0,1)
+const COLORS = ["932f43","386d8c","4b8541","91518c"]
+const PORT = 19347
+var server := false
+var slot := 0
+var world
+var socket := WebSocketMultiplayerPeer.new()
+var seats := {}
+var players := {}
+var inputs := {}
+var actors := {}
+var profile := ConfigFile.new()
+var boss := 240
+var pulse := 3.0
+var respawn := 0.0
+var contributors := {}
+var clock := 0.0
+var monster: Node3D
+var danger: Node3D
+var info := "Connessione al borgo…"
+var leader := 0
+var rally := 0
+const PLACES = ["Mira","Sentinella","Abbazia","Guado"]
+const POINTS = [Valley.MIRA,SENTINEL,Valley.ABBEY,Valley.PORT]
+
+static func mode() -> int:
+	var args := OS.get_cmdline_user_args()
+	if "--host" in args:
+		return -1
+	if "--join" in args:
+		for arg in args:
+			if arg.begins_with("--slot="):
+				return clampi(arg.trim_prefix("--slot=").to_int(),1,4)
+		return 1
+	if OS.has_feature("web"):
+		var url: String = JavaScriptBridge.get_interface("window").location.href
+		if url.begins_with("http://localhost:") or url.begins_with("http://127.0.0.1:"):
+			if url.right(2) in ["#1","#2","#3","#4"]:
+				return url.right(1).to_int()
+	return 0
+
+func begin(game, seat):
+	world = game
+	server = seat==-1
+	slot = seat
+	socket.handshake_timeout = 20
+	multiplayer.server_relay = false
+	if server:
+		var result := profile.load("user://party.cfg")
+		if result!=OK and result!=ERR_FILE_NOT_FOUND:
+			push_error("Cannot load party.cfg")
+			get_tree().quit(1)
+			return
+		multiplayer.peer_disconnected.connect(depart)
+		if socket.create_server(PORT,"127.0.0.1")!=OK:
+			push_error("Port unavailable")
+			get_tree().quit(1)
+			return
+		print("HOST READY")
+	else:
+		world.buttons[KEY_P].text = "P  Classe"
+		world.buttons[KEY_B].text = "G  Gruppo"
+		world.land.lights.hide()
+		world.land.guide.hide()
+		for item in world.land.chests+world.land.fires:
+			item.hide()
+		monster = world.land.figure(SENTINEL,"42263e","ff554d")
+		monster.scale *= 1.65
+		monster.rotation.y = PI
+		danger = world.land.shape(world.land,SENTINEL+Vector3.UP*0.08,Vector3(8,0.02,8),"ff554d",1)
+		danger.hide()
+		world.hero.hide()
+		multiplayer.connected_to_server.connect(func(): reserve.rpc_id(1,slot))
+		multiplayer.connection_failed.connect(func(): fail("Server non raggiungibile"))
+		multiplayer.server_disconnected.connect(func(): fail("Connessione interrotta"))
+		if socket.create_client("ws://127.0.0.1:%d"%PORT)!=OK:
+			fail("Errore di rete")
+			return
+		world.status.text = info
+	multiplayer.multiplayer_peer = socket
+
+func fail(reason):
+	players.clear()
+	world.close()
+	world.status.text = reason
+	world.task.text = "Riavvia per riconnetterti"
+	world.note.hide()
+
+func depart(id):
+	if not seats.has(id):
+		return
+	var seat = seats[id]
+	seats.erase(id)
+	players.erase(seat)
+	inputs.erase(seat)
+	contributors.erase(seat)
+	if leader==seat:
+		leader = 0 if players.is_empty() else players.keys()[0]
+		rally = 0
+
+@rpc("any_peer","reliable")
+func reserve(seat: int):
+	if not server:
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if seats.has(id):
+		return
+	if seat<1 or seat>4 or players.has(seat):
+		reject.rpc_id(id)
+		return
+	if leader==0:
+		leader = seat
+	seats[id] = seat
+	var key := str(seat)
+	players[seat] = {
+		"pos":Valley.START+Vector3.FORWARD+Vector3.RIGHT*(seat-2.5)*0.7,"hp":100,
+		"job":profile.get_value(key,"job",-1),"wins":profile.get_value(key,"wins",0),
+		"oath":profile.get_value(key,"oath",false),"ready":false,
+		"echo":0.0,"strike":0.0,"dash":0.0,"rush":0.0,"face":Vector3.FORWARD}
+	inputs[seat] = {"dir":Vector3.ZERO,"ttl":0.0}
+
+@rpc("authority","reliable")
+func reject():
+	fail("Posto occupato • scegli un altro numero")
+	socket.close()
+
+func persist(seat):
+	for key in ["job","wins","oath"]:
+		profile.set_value(str(seat),key,players[seat][key])
+	if profile.save("user://party.cfg.tmp")!=OK or DirAccess.rename_absolute("user://party.cfg.tmp","user://party.cfg")!=OK:
+		push_error("Cannot persist party")
+
+@rpc("any_peer","unreliable_ordered")
+func steer(axis: Vector3):
+	var id := multiplayer.get_remote_sender_id()
+	if server and seats.has(id) and axis.is_finite():
+		inputs[seats[id]] = {"dir":Vector3(axis.x,0,axis.z).limit_length(),"ttl":0.35}
+
+@rpc("any_peer","reliable")
+func command(key: int):
+	var id := multiplayer.get_remote_sender_id()
+	if server and seats.has(id):
+		apply(seats[id],key)
+
+func apply(seat, key):
+	var p = players[seat]
+	if key==KEY_G:
+		p.ready = not p.ready
+	elif key==KEY_F and leader==seat:
+		rally = (rally+1)%POINTS.size()
+	elif key==KEY_P and p.pos.distance_to(Valley.MIRA)<=4:
+		p.job = (p.job+1)%6
+		persist(seat)
+	elif p.job<0:
+		return
+	elif key==KEY_E and p.pos.distance_to(Valley.ABBEY)<=4 and p.wins>0 and not p.oath:
+		p.oath = true
+		persist(seat)
+	elif key in [KEY_L,KEY_SPACE] and p.dash<=0:
+		p.dash = 0.85 if p.job==2 else 1.3
+		p.rush = 0.26
+	elif key in [KEY_J,KEY_K]:
+		var special = key==KEY_K
+		var cd := "echo" if special else "strike"
+		if p[cd]>0:
+			return
+		p[cd] = 4.0 if special else 0.4
+		var radius := Path.reach(p.job,special)
+		if special and p.job==4:
+			for ally in players.values():
+				if p.pos.distance_to(ally.pos)<=radius:
+					ally.hp = mini(100,ally.hp+14)
+		if boss>0 and p.pos.distance_to(SENTINEL)<=radius:
+			contributors[seat] = true
+			boss = maxi(0,boss-Path.base_damage(p.job,special,0))
+			if boss==0:
+				respawn = 12
+				for winner in contributors:
+					var ally = players[winner]
+					ally.wins += 1
+					if ally.job==5:
+						ally.hp = mini(100,ally.hp+12)
+					persist(winner)
+				contributors.clear()
+
+func simulate(dt):
+	for seat in players:
+		var p = players[seat]
+		var input = inputs[seat]
+		input.ttl -= dt
+		for key in ["dash","echo","strike","rush"]:
+			p[key] = maxf(0,p[key]-dt)
+		var dir: Vector3 = input.dir if input.ttl>0 else Vector3.ZERO
+		if p.rush>0:
+			dir = p.face*14
+		else:
+			if dir.length()>0.05:
+				p.face = dir.normalized()
+			dir *= 5.4
+		p.pos = world.land.walkable(p.pos,p.pos+dir*dt)
+	if boss==0:
+		respawn -= dt
+		if respawn<=0:
+			boss = 240
+			pulse = 3
+	else:
+		pulse -= dt
+		if pulse<=0:
+			pulse = 3
+			for p in players.values():
+				if p.pos.distance_to(SENTINEL)<=4 and p.rush<=0:
+					p.hp -= 25
+					if p.hp<=0:
+						p.hp = 100
+						p.pos = Valley.START
+
+func tick(dt,dir):
+	clock += dt
+	if server:
+		simulate(dt)
+	if clock<0.05:
+		return
+	clock = fmod(clock,0.05)
+	if server:
+		for id in seats:
+			snapshot.rpc_id(id,players,boss,pulse,respawn,leader,rally)
+	elif players.has(slot):
+		steer.rpc_id(1,dir)
+
+@rpc("authority","unreliable_ordered")
+func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int,point: int):
+	if server or not state.has(slot):
+		return
+	players = state
+	boss = hp
+	pulse = warning
+	respawn = delay
+	leader = captain
+	rally = point
+	monster.visible = boss>0
+	danger.visible = boss>0 and pulse<0.85
+	for seat in actors.keys():
+		if not players.has(seat):
+			actors[seat].queue_free()
+			actors.erase(seat)
+	for seat in players:
+		var p = players[seat]
+		if not actors.has(seat):
+			actors[seat] = world.land.figure(p.pos,COLORS[seat-1],"79fff1")
+		var actor = actors[seat]
+		actor.position = p.pos
+		actor.look_at(p.pos+p.face)
+	var me = players[slot]
+	world.hero.position = me.pos
+	world.health = me.hp
+	world.strike = me.strike
+	world.echo = me.echo
+	world.dash = me.dash
+	world.view()
+	world.status.text = "Viandante %d   •   %s   •   Vita %d   •   Vittorie %d"%[slot,Path.CLASSES[me.job] if me.job>=0 else "Senza classe",me.hp,me.wins]
+	world.task.text = "Sentinella   %d / 240   •   Evita l’onda rossa"%boss if boss else "Ritorno della Sentinella tra %d s"%ceili(respawn)
+	if me.job<0:
+		world.task.text = "P   Scegli una classe vicino a Mira"
+	elif me.wins and not me.oath:
+		world.task.text += "   •   E   Giura all’abbazia"
+	elif me.oath:
+		world.task.text += "   •   Giuramento attivo"
+	world.note.show()
+	world.note.text = "Gruppo %d/4   •   Capo %d   •   Raduno a %s"%[players.size(),leader,PLACES[rally]]
+
+func action(key):
+	if world.panel:
+		world.close()
+		return
+	if not players.has(slot):
+		return
+	if key in [KEY_B,KEY_G]:
+		world.menu_party()
+	else:
+		command.rpc_id(1,key)
