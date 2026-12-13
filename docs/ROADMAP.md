@@ -13,7 +13,7 @@ The original local milestone ledger was lost before recovery. This working map g
 | M07 Spirits | Death encounter, guide, spirit treasure | Extend spirit-world exploration and transformations |
 | M08 Shared play | Host-managed profiles, persistent company sigils, four seats, reconnect, WSS invites and live seat revocation | Multi-device testing and player-managed identity |
 | M09 Social | Guilds, roles, glory, persistent local seats | Online persistence, permissions and moderation |
-| M10 Events | Sentinel, crypt, estuary blessing | Regional event rotation and load tests |
+| M10 Events | Sentinel, crypt, estuary blessing, Valbruma chorus | Regional event rotation and load tests |
 | M11 Platform QA | Web export, development APK, Xcode project | Physical devices, signed iOS build, sustained performance |
 | M12 Distribution | Local test packages and instructions | Release assets, licenses, privacy, crash testing, signing and approval |
 

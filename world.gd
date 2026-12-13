@@ -7,6 +7,7 @@ var camera := Camera3D.new()
 const Party = preload("res://party.gd")
 var party: Party
 var salt := preload("res://salt_pass.gd").new()
+var chorus := preload("res://chorus.gd").new()
 var village := preload("res://valbruma.gd").new()
 var path := Path.new()
 var forms := preload("res://forms.gd").new()
@@ -68,6 +69,7 @@ func _ready():
 		party.begin(self,seat,invitation)
 		return
 	forms.build(land,hero)
+	chorus.build(land)
 	village.build(land)
 	salt.build(land)
 	var data := ConfigFile.new()
@@ -142,6 +144,9 @@ func near(p: Vector3, radius:=4.0):
 
 func interact(alt:=false):
 	chime()
+	if alt and salt.complete and not spirit and chorus.call_well(hero.position):
+		say("Coro di Valbruma • Raggiungi i tre cerchi con Eco")
+		return
 	if salt.interact(self,alt) or village.interact(self,alt):
 		refresh()
 		save()
@@ -216,6 +221,10 @@ func attack(special: bool):
 			power += 24
 		village.listen(self)
 		salt.listen(self)
+		if chorus.answer(hero.position):
+			say("Coro di Valbruma • Eco cura 10 per due minuti")
+		if chorus.blessing>0:
+			heal(10)
 		if village.choice==2:
 			heal(10)
 		echo = (6.0 if path.curse==2 else 4.0)-(1 if fate==2 and phase==4 else 0)
@@ -296,9 +305,18 @@ func enemies(dt):
 			save()
 			return
 
+func offer_chorus():
+	return salt.complete and chorus.blessing<=0 and hero.position.z>=73 and hero.position.z<=117
+
 func objective():
 	if spirit:
 		return "F   Torna all’abbazia     •     E   Parla alla guida a ovest"
+	if salt.complete and chorus.remaining>0:
+		return chorus.caption()
+	if salt.complete and near(village.WELL,3.2) and chorus.blessing<=0:
+		return "F   Avvia il Coro di Valbruma   •   45 secondi"
+	if offer_chorus():
+		return "Coro di Valbruma   •   Raggiungi il pozzo e usa Scelta"
 	if stage==0:
 		return "E   Parla con Mira     •     P   Scegli il tuo cammino"
 	if stage==1:
@@ -439,6 +457,8 @@ func menu(profile):
 			info.text += "\n"+village.journal(self)
 		if village.choice:
 			info.text += "\n"+salt.journal(self)
+		if salt.complete:
+			info.text += "\nCORO   •   Usa F al pozzo, poi Eco al mulino, alla scuola e al forno."
 		list.add_child(info)
 		for i in 3:
 			list.add_child(button(Path.TALENTS[i]+"     %d / 3"%path.ranks[i],spend.bind(i)))
@@ -557,6 +577,10 @@ func view():
 	land.scenery.follow(land,camera.position.z)
 	status.text = "%s     •     Vita %d     •     Eco %s     •     Fama %d"%[path.title(),health,"pronta" if echo<=0 else "%.1f"%echo,path.renown]
 	task.text = route()+"     "+objective()
+	if not party:
+		chorus.display(land,salt.complete and not spirit)
+		if chorus.blessing>0:
+			status.text += "   •   Coro %d s"%ceili(chorus.blessing)
 	note.visible = message_time>0
 	buttons[KEY_L].disabled = dash>0
 	buttons[KEY_K].disabled = echo>0 or forms.beast()
@@ -580,6 +604,7 @@ func _physics_process(dt):
 	for key in ["echo","strike","dash","guard","rush","message_time"]:
 		set(key,maxf(0,get(key)-dt))
 	elapsed += dt
+	chorus.advance(dt)
 	if dir.length()>0.05 and rush<=0:
 		facing = dir.normalized()
 		hero.look_at(hero.position+facing)
@@ -607,6 +632,10 @@ func _physics_process(dt):
 func waypoint() -> Vector3:
 	if spirit:
 		return Valley.ABBEY if discovered else Valley.GUIDE
+	if chorus.remaining>0:
+		return chorus.site()
+	if offer_chorus():
+		return village.WELL
 	if stage==1:
 		var target := Vector3.ZERO
 		var distance := INF
@@ -635,6 +664,17 @@ func next_point() -> Vector3:
 				return Valley.CRYPT
 			return Valley.CRYPT+Valley.PAIRS[party.phase][(party.slot-1)%2]
 	var here := hero.position
+	if party and here.z>=63 and party.chorus.blessing<=0:
+		target = village.WELL if party.chorus.remaining<=0 or party.chorus.caller==party.slot else party.chorus.site()
+	if (party.chorus.remaining>0 if party else chorus.remaining>0) and here.distance_to(target)<6:
+		return target
+	if (party.chorus.remaining>0 if party else chorus.remaining>0) and here.z>=73 and target.z>=73 and absf(here.z-target.z)>1.0 and here.z<109:
+		if absf(here.x)>2:
+			return Vector3(0,0,here.z)
+		return Vector3(0,0,target.z)
+	if here.z>=109 and here.z<115 and target.z<108:
+		var side := 3 if here.x>=0 else -3
+		return Vector3(side,0,here.z if absf(here.x)<2.55 else 108)
 	if target.z>=38 and here.z<38:
 		target = Vector3(0,0,24 if here.z<23 else 39)
 	elif target.z<=25 and here.z>25:
@@ -644,7 +684,7 @@ func next_point() -> Vector3:
 		target = Vector3(side,0,here.z if absf(here.x)<2.55 else 115)
 	elif not party and village.choice and here.z>=115 and target.z>=115:
 		return target
-	elif not party and here.z>=73 and target.z>=73 and absf(here.z-target.z)>3 and absf(here.x)>3:
+	elif here.z>=73 and target.z>=73 and absf(here.z-target.z)>3 and absf(here.x)>3:
 		target = Vector3(0,0,here.z)
 	return target
 

@@ -11,6 +11,7 @@ var roster_poll := 1.0
 var joined_from_menu := false
 var save_file := "user://party.cfg"
 var guilds := preload("res://guilds.gd").new()
+var chorus := preload("res://chorus.gd").new()
 var event := preload("res://estuary.gd").new()
 var server := false
 var slot := 0
@@ -45,8 +46,8 @@ var beat := 6.0
 var helpers := {}
 var leader := 0
 var rally := 0
-const PLACES = ["Mira","Sentinella","Abbazia","Guado"]
-const POINTS = [Valley.MIRA,SENTINEL,Valley.ABBEY,Valley.PORT]
+const PLACES = ["Mira","Sentinella","Abbazia","Guado","Valbruma"]
+const POINTS = [Valley.MIRA,SENTINEL,Valley.ABBEY,Valley.PORT,Vector3(0,0,111)]
 
 static func mode() -> int:
 	var args := OS.get_cmdline_user_args()
@@ -104,6 +105,7 @@ func begin(game, seat, invitation: PrivateSession = null):
 		world.buttons[KEY_P].text = "P  Classe"
 		world.buttons[KEY_B].text = "G  Gruppo"
 		world.land.crypt_room()
+		chorus.build(world.land)
 		for z in [1,10,25,38]:
 			for i in range(-4,5):
 				var point := Vector3(i*0.55,3.4+0.06*i*i,z)
@@ -314,6 +316,8 @@ func apply(seat, key):
 		if Sigils.can_choose(p,selected):
 			p.sigil = selected
 			persist(seat)
+	elif key==KEY_E and p.pos.z>=63:
+		chorus.call_well(p.pos,identity(seat))
 	elif key==KEY_E and p.pos.z>=38:
 		if event.use(seat,p.pos,guilds.membership(identity(seat)),identity(seat)):
 			guilds.award(event.delivered,2)
@@ -341,6 +345,16 @@ func apply(seat, key):
 		if p[cd]>0:
 			return
 		p[cd] = (3.0 if p.sigil==Sigils.PRISM else 4.0) if special else 0.4
+		if special:
+			if chorus.answer(p.pos,identity(seat)):
+				var credit := {}
+				for person in chorus.credits:
+					credit[person] = guilds.membership(person)
+				guilds.award(credit,3)
+				chorus.credits.clear()
+				persist(seat)
+			if chorus.blessing>0:
+				p.hp = mini(100,p.hp+10)
 		var radius := Path.reach(p.job,special)
 		if special and p.job==4:
 			for ally in players.values():
@@ -376,6 +390,7 @@ func simulate(dt):
 			dir *= 6.21 if p.sigil==Sigils.CURRENT else 5.4
 		p.pos = world.land.walkable(p.pos,p.pos+dir*dt)
 	event.advance(dt)
+	chorus.advance(dt)
 	crypt_step(dt)
 	if boss==0:
 		respawn -= dt
@@ -425,8 +440,10 @@ func tick(dt,dir):
 	clock = fmod(clock,0.05)
 	if server:
 		var projected := public_charters()
+		var region: Array = event.state()
+		region.append(chorus.state(assigned(chorus.caller)))
 		for id in seats:
-			snapshot.rpc_id(id,players,boss,pulse,respawn,leader,rally,phase,hold,beat,projected,guilds.invitations.get(identity(seats[id]),-1),event.state())
+			snapshot.rpc_id(id,players,boss,pulse,respawn,leader,rally,phase,hold,beat,projected,guilds.invitations.get(identity(seats[id]),-1),region)
 	elif players.has(slot):
 		steer.rpc_id(1,dir)
 
@@ -471,6 +488,8 @@ func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int
 	world.strike = me.strike
 	world.echo = me.echo
 	world.dash = me.dash
+	if region.size()>5:
+		chorus.receive(region[5])
 	world.view()
 	world.status.text = "Viandante %d   •   %s   •   Vita %d   •   Vittorie %d"%[slot,Path.CLASSES[me.job] if me.job>=0 else "Senza classe",me.hp,me.wins]
 	world.task.text = "Sentinella   %d / 240   •   Evita l’onda rossa"%boss if boss else "Ritorno della Sentinella tra %d s"%ceili(respawn)
@@ -498,6 +517,8 @@ func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int
 	world.note.text = "Gruppo %d/4   •   Capo %d   •   Raduno a %s"%[players.size(),leader,PLACES[rally]]
 
 	event.show_state(region,world,slot)
+	if region.size()>5:
+		chorus.party_hud(world,me)
 	if invite>=0:
 		world.note.text = "G   Invito alla gilda "+guilds.NAMES[invite]
 

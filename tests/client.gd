@@ -15,6 +15,27 @@ func run():
 		game.action(KEY_G)
 		assert(game.panel.find_child("Sigil%d"%(seat+1),true,false).disabled)
 		game.close()
+		await walk(game,Vector3(0,0,100))
+		if seat==1:
+			await walk(game,Vector3(0,0,108.7))
+			while party.chorus.blessing<=0:
+				if party.chorus.response<1:
+					game.action(KEY_E)
+				await create_timer(.2).timeout
+		else:
+			while party.chorus.remaining<=0:
+				await process_frame
+			for i in 3:
+				var site = party.chorus.site()
+				await walk(game,Vector3(0,0,site.z))
+				await walk(game,site)
+				while party.chorus.step==i and party.chorus.blessing<=0:
+					if party.chorus.response>0:
+						game.action(KEY_K)
+					await create_timer(.15).timeout
+				if i<2:
+					await walk(game,Vector3(0,0,site.z))
+		assert(party.chorus.blessing>0 and party.guilds.charters[0].glory==8)
 		print("PASS sigils ",seat)
 		quit()
 		return

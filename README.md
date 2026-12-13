@@ -10,6 +10,8 @@ Prima di parlare con Mira premi P per scegliere origine, classe e maledizione. M
 - J colpisce, K scatena Eco, L o spazio schiva i cerchi rossi.
 - B apre diario, inventario e talenti. I attiva o rimuove il sigillo di bronzo.
 - Alla campana decidi il destino delle anime. Torna da Mira per la missione del guado. Oltre il Velo cerca la guida per ottenere una classe ibrida.
+- Dopo il Passo del Sale torna al pozzo di Valbruma e premi F (Scelta). Hai 45 secondi per usare K (Eco) nei cerchi del mulino, della scuola e del forno, in ordine. Orienta indica il percorso. Per i due minuti successivi ogni Eco ripristina anche 10 punti vita.
+- In gruppo privato, un giocatore usa E al pozzo prima di ogni risposta. Un altro ha 8 secondi per usare Eco nel cerchio. Due partecipanti della stessa gilda guadagnano 3 punti di gloria per la gilda.
 
 ## Development
 
