@@ -91,3 +91,4 @@ Published 92cacfd as gh-pages 0912415. Pages deployment 8521394835 succeeded. Ne
 
 ## Alise's observatory • 2026-12-13
 A continuous 41 m eastern extension rises 8 m above the ford. The solo journal pins the route from the village. Echo at two lenses in either order restores the astrolabe. The player chooses a permanent perfect-dodge heal or shorter dash cooldown, plus three renown once. State is stored under stars. Private parties can rally at the summit with host-authoritative elevation. The narrative and rewards are solo only. Visibility checks hide the moving astrolabe when it blocks the downhill camera. Guardian countdowns now round remaining positive time upward.
+Published 720d376 as gh-pages 1dbd2d7. GitHub Pages deployment 8521488073 succeeded. WebGL and journal touch verified in Chromium. Next work includes the spirit realm and class discovery routes, followed by more regional encounters and mobile testing.

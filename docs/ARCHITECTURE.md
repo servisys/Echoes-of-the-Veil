@@ -32,3 +32,6 @@ A private roster maps four connection slots to distinct positive profile numbers
 
 ## Guardian warnings
 Each guardian owns a world-space warning plane with an independent shader material. The ground position and radii used for the warning and grass clearance are locked by prepare() and shared with contains(). The rooted interval is deducted before consuming remaining frame time. Changing the spirit state, resolving a cast or defeating a guardian updates the corresponding grass uniform. The three uniforms assume one active guardian per spawn key.
+
+## Alise’s ridge
+The eastern branch starts at x=13 on the far bank between z=40 and z=60. Its terrain and movement use the same piecewise elevation function, including two plateaus and an eight-metre summit. The host resolves height from planar movement. The compass and Orienta use horizontal headings so a climb cannot tilt the hero. The journal tracks the lenses in either order and clears tracking on the permanent choice. Missing stars fields load as an undiscovered route.
