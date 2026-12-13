@@ -98,3 +98,7 @@ Usa **Scatto** quando appare *Scatto perfetto • Ora* per recuperare due second
 ## Il Passo del Sale
 
 Dopo la scelta al pozzo di Valbruma prosegui verso sud nella campagna in solitaria. Attraversa le raffiche tra i due segnali dorati o usa **Scatto**. La minimappa mostra il varco in movimento. Usa **Eco** alla pietra di Nera e poi a quella di Elio. Accompagna le luci all’arco e usa **Agisci** per ricevere tre punti fama e sbloccare il viaggio rapido. Con **Scelta** presso Mira o presso l’arco puoi passare da un luogo all’altro. I salvataggi precedenti conservano la decisione presa a Valbruma.
+
+## I testimoni di Valbruma
+
+Dopo la scelta al pozzo, cerca i punti turchesi sulla minimappa presso il forno, la scuola e il mulino. Se hai richiamato gli abitanti, parla con Toma, Ari e Nilo. Se li hai lasciati riposare, ascolta le loro voci nelle pietre. Il diario conserva i racconti. Raccoglili tutti per ottenere 3 punti fama una sola volta.

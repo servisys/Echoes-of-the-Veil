@@ -9,6 +9,13 @@ const NOTES = [
 	"Scuola • Sul registro, accanto a ogni nome, una piccola barca.",
 	"Mulino • Una voce di donna. «Ivo, hai tempo per un solo viaggio!»"
 ]
+const RESIDENTS = ["Toma","Ari","Nilo"]
+const ACCOUNTS = [
+	"Toma • Spezzai il pane in quattro. Leda ne prese solo due pezzi.",
+	"Ari • Elio lasciò un disegno in classe. Un arco tra due pareti rosse.",
+	"Nilo • Aprii la chiusa per la barca. Il vento li spinse verso il sale."
+]
+var heard := 0
 var started := false
 var found := 0
 var choice := 0
@@ -21,7 +28,7 @@ var surge: Node3D
 var flame: Node3D
 
 func store(data: ConfigFile):
-	for key in ["started","found","choice","tide"]:
+	for key in ["started","found","choice","tide","heard"]:
 		data.set_value("valbruma",key,get(key))
 
 func restore(data: ConfigFile):
@@ -30,11 +37,12 @@ func restore(data: ConfigFile):
 		found = clampi(data.get_value("valbruma","found",0),0,7)
 		if found==7:
 			choice = clampi(data.get_value("valbruma","choice",0),0,2)
+		if choice:
+			heard = clampi(data.get_value("valbruma","heard",0),0,7)
 		tide = clampf(data.get_value("valbruma","tide",8.0),0,8)
 
 func build(land):
-	leda = land.figure(GATE,"684e83","79fff1")
-	land.shape(leda,Vector3.UP*2.35,Vector3.ONE*0.24,"ffcb78").rotation.z = PI/4
+	leda = land.resident(GATE,2)
 	for pos in SITES:
 		var marker = land.shape(land,pos+Vector3.UP*1.6,Vector3.ONE*0.42,"79fff1")
 		marker.rotation_degrees = Vector3(45,0,45)
@@ -43,7 +51,7 @@ func build(land):
 		land.shape(ring,Vector3.UP*0.7,Vector3(0.96,1,0.96),"39414a",1)
 		shelter.append(ring)
 	for i in 3:
-		var villager = land.figure(SITES[i],["994a3a","316a62","857645"][i],"ffcb78")
+		var villager = land.resident(SITES[i],3+i)
 		villager.rotation.y = -signf(SITES[i].x)*PI/2
 		people.append(villager)
 	flame = land.shape(land,WELL+Vector3.UP*1.6,Vector3(0.76,1.3,0.76),"79fff1",0)
@@ -55,7 +63,7 @@ func refresh(game):
 	flame.visible = active and found==7 and choice!=1
 	surge.hide()
 	for i in 3:
-		markers[i].visible = active and started and not (found & (1<<i))
+		markers[i].visible = active and started and (choice==2 or not (found & (1<<i)))
 		shelter[i].visible = active and bool(found & (1<<i)) and choice!=1
 		people[i].visible = active and choice==1
 
@@ -88,7 +96,23 @@ func objective(game):
 		text += "   •   Onda tra %.1f s   •   Scatta o cerca l’oro"%tide
 	return text
 
+func witness(game) -> int:
+	if choice and not game.spirit:
+		for i in 3:
+			if game.near(SITES[i],3):
+				return i
+	return -1
+
 func interact(game,alt):
+	var index := witness(game)
+	if index>=0:
+		var old := heard
+		heard |= 1<<index
+		game.say(ACCOUNTS[index])
+		if heard==7 and old!=7:
+			game.path.renown += 3
+			game.say(ACCOUNTS[index]+"   •   Fama +3")
+		return true
 	if game.phase!=4 or game.spirit or choice:
 		return false
 	if game.near(GATE,3):
@@ -157,4 +181,8 @@ func journal(game):
 		lines.append("La campana chiamava i bambini all’ultima barca. Il pozzo ne ricorda i nomi.")
 	if choice:
 		lines.append(objective(game))
+		lines.append("TESTIMONIANZE   •   Ascolta il forno, la scuola e il mulino   •   %d/3"%[int(bool(heard&1))+int(bool(heard&2))+int(bool(heard&4))])
+		for i in 3:
+			if heard & (1<<i):
+				lines.append(ACCOUNTS[i])
 	return "\n".join(lines)

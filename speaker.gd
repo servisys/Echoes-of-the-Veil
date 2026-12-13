@@ -1,0 +1,68 @@
+extends Label
+
+var current: Node3D
+var verb := "Agisci"
+var heading := ""
+
+func _ready():
+	horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_theme_font_size_override("font_size",21)
+	add_theme_color_override("font_color",Color("ffdf92"))
+	add_theme_constant_override("outline_size",6)
+	hide()
+
+func identify(game):
+	current = null
+	verb = "Agisci"
+	heading = ""
+	if game.spirit:
+		if game.near(game.land.GUIDE):
+			select(game.land.guide,"Guida","Parla")
+		return
+	if game.near(game.land.MIRA):
+		select(game.land.mira,"Mira","Parla" if game.stage==0 or game.phase==3 or (game.stage>=3 and game.phase==0) else "Riposa")
+	elif game.phase==2 and game.near(game.land.PORT):
+		select(game.land.ivo,"Ivo","Ritorno")
+	elif game.village.leda.visible and game.near(game.village.GATE,3):
+		select(game.village.leda,"Leda","Parla")
+	else:
+		var i = game.village.witness(game)
+		if i>=0:
+			var alive: bool = game.village.choice==1
+			select(game.village.people[i] if alive else game.village.markers[i],game.village.RESIDENTS[i],"Parla" if alive else "Ascolta")
+
+func select(actor,title,action):
+	current = actor
+	verb = action
+	heading = title
+
+func follow(game):
+	hide()
+	if game.party:
+		return
+	identify(game)
+	game.buttons[KEY_E].text = "E   "+verb
+	var other := "Scelta"
+	if game.spirit:
+		other = "Torna"
+	elif current==game.land.ivo:
+		other = "Veglia"
+	elif game.salt.complete and (current==game.land.mira or game.near(game.salt.ALTAR)):
+		other = "Viaggia"
+	elif game.near(game.land.ABBEY) and game.stage>=2:
+		other = "Vincola" if game.stage==2 else "Velo"
+	game.buttons[KEY_F].text = "F   "+other
+	if not current or not current.is_visible_in_tree():
+		return
+	var anchor := current.global_position+Vector3.UP*(.53 if current is MeshInstance3D else 2.46)
+	if not game.camera.is_position_in_frustum(anchor):
+		return
+	var point: Vector2 = game.camera.unproject_position(anchor)
+	var bounds := get_viewport_rect().size
+	if point.y<125 or point.x<170 or point.x>bounds.x-180:
+		return
+	position = point-size*.5
+	text = heading
+	show()

@@ -44,6 +44,7 @@ var note := Label.new()
 var panel: PanelContainer
 var message_time := 0.0
 var buttons := {}
+var speaker := preload("res://speaker.gd").new()
 
 func _ready():
 	add_child(land)
@@ -357,6 +358,7 @@ func layout():
 	place(compass,-150,5,140,140,1,0)
 	encounter.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	place(encounter,14,147,350,83,0,0)
+	place(speaker,0,0,150,38,0,0)
 	hud.add_child(pad)
 	pad.release()
 	get_viewport().size_changed.connect(reset_touch)
@@ -551,6 +553,7 @@ func view():
 	var offset := Vector3(0,sin(pitch),cos(pitch)).rotated(Vector3.UP,yaw)*distance
 	camera.position = land.clear_view(focus,focus+offset)
 	camera.look_at(focus)
+	speaker.follow(self)
 	land.scenery.follow(land,camera.position.z)
 	status.text = "%s     •     Vita %d     •     Eco %s     •     Fama %d"%[path.title(),health,"pronta" if echo<=0 else "%.1f"%echo,path.renown]
 	task.text = route()+"     "+objective()
@@ -584,6 +587,10 @@ func _physics_process(dt):
 	var previous := hero.position
 	hero.position = land.walkable(previous,previous+velocity*dt)
 	salt.tick(self,dt,previous)
+	for resident in [land.mira,land.ivo,village.leda]+village.people:
+		if resident.visible and near(resident.position,6) and not near(resident.position,.4):
+			var delta: Vector3 = hero.position-resident.position
+			resident.rotation.y = lerp_angle(resident.rotation.y,atan2(-delta.x,-delta.z),minf(1,dt*5))
 	for side in [-1,1]:
 		hero.get_node("Leg"+str(side)).rotation.x = side*sin(elapsed*13)*minf(1,velocity.length())*0.47
 		hero.get_node("Arm"+str(side)).rotation.x = -side*sin(elapsed*13)*minf(1,velocity.length())*0.3-0.8*sin(PI*strike/0.4)

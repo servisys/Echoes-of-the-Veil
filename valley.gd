@@ -58,6 +58,9 @@ func shape(parent, pos, size, tint, kind = "box") -> MeshInstance3D:
 	node.scale = size
 	return node
 
+func resident(pos,id):
+	return preload("res://resident.gd").new().dress(self,pos,id)
+
 func figure(pos, cloth, eyes) -> Node3D:
 	return preload("res://wanderer.gd").new().build(self,pos,cloth,eyes)
 
@@ -217,15 +220,14 @@ func _ready():
 	citadel()
 	scenery.collect(self)
 	preload("res://wilds.gd").new().landscape(self,[north,south],pines)
-	mira = figure(MIRA,"32696c","ffcb78")
+	mira = resident(MIRA,0)
 	mira.rotation.y = PI
-	ivo = figure(PORT,"836444","ffcb78")
+	ivo = resident(PORT,1)
 	guide = figure(GUIDE,"36747a","79fff1")
 	add_child(lights)
 	for i in 14:
 		shape(lights,ABBEY.lerp(GUIDE,i/14.0)+Vector3.UP*0.3,Vector3.ONE*0.13,"79fff1","sphere")
-	for actor in [mira,ivo,guide]:
-		shape(actor,Vector3.UP*2.45,Vector3(0.24,0.24,0.24),"ffcb78").rotation.z = PI/4
+	shape(guide,Vector3.UP*2.45,Vector3(0.24,0.24,0.24),"ffcb78").rotation.z = PI/4
 	for p in BEACONS:
 		fires.append(shape(self,p+Vector3.UP*1.6,Vector3(0.76,1,0.76),"79fff1",0))
 	for p in CHESTS:

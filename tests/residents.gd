@@ -1,0 +1,54 @@
+extends SceneTree
+
+func _initialize():
+	run.call_deferred()
+
+func start(filename):
+	var game = preload("res://world.tscn").instantiate()
+	game.file = filename
+	root.add_child(game)
+	game.set_physics_process(false)
+	return game
+
+func run():
+	for ending in [1,2]:
+		var filename := "user://people-%d-%d.cfg"%[ending,Time.get_ticks_usec()]
+		var game = start(filename)
+		assert(game.speaker.heading=="Mira" and game.speaker.verb=="Parla")
+		assert(game.land.mira.has_node("Resident"))
+		game.stage = 3
+		game.phase = 2
+		game.hero.position = game.land.PORT
+		game.refresh()
+		game.view()
+		assert(game.speaker.heading=="Ivo" and game.buttons[KEY_F].text.contains("Veglia"))
+		game.action(KEY_E)
+		game.hero.position = game.land.MIRA
+		game.action(KEY_E)
+		game.hero.position = game.village.GATE
+		game.view()
+		assert(game.speaker.heading=="Leda")
+		game.action(KEY_E)
+		game.village.found = 7
+		game.hero.position = game.village.WELL
+		game.action(KEY_E if ending==1 else KEY_F)
+		var before = game.path.renown
+		for i in [2,0,1,1]:
+			game.hero.position = game.village.SITES[i]
+			game.view()
+			assert(game.speaker.heading==game.village.RESIDENTS[i])
+			assert(game.speaker.verb==("Parla" if ending==1 else "Ascolta"))
+			game.action(KEY_E)
+			game.free()
+			game = start(filename)
+			assert(game.village.journal(game).contains(game.village.ACCOUNTS[i]))
+		assert(game.path.renown==before+3)
+		game.spirit = true
+		game.refresh()
+		game.view()
+		assert(not game.speaker.current)
+		game.free()
+		DirAccess.remove_absolute(filename)
+	await create_timer(1.2).timeout
+	print("PASS residents")
+	quit()

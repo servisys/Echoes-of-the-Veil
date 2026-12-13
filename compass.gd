@@ -45,7 +45,10 @@ func _draw():
 			dot(Vector3(p.x,0,p.z),Color("201f21" if p.y>2 else "162c25"),minf(8,p.y*3.25))
 		for p in game.foes.values():
 			dot(p.actor.position,Color("ff5845"),3.4)
-	if not game.party and game.village.choice:
+	if not game.party and game.village.choice and not game.spirit:
+		for i in 3:
+			if not (game.village.heard & (1<<i)):
+				dot(game.village.SITES[i],Color("82ffea"),3.7)
 		for gate in game.salt.curtains:
 			if gate.visible:
 				for x in range(-13,14):
