@@ -435,6 +435,11 @@ func tick(dt,dir):
 		simulate(dt)
 	else:
 		network_step(dt)
+		for seat in actors:
+			if players.has(seat) and actors[seat].visible:
+				var p = players[seat]
+				var actor = actors[seat]
+				actor.network_pose(dt,p)
 	if clock<0.05:
 		return
 	clock = fmod(clock,0.05)
@@ -480,7 +485,7 @@ func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int
 			world.land.shape(actors[seat],Vector3.UP*2.35,Vector3.ONE*0.42,"79fff1","sphere").name = "Light"
 		var actor = actors[seat]
 		actor.show()
-		actor.position = p.pos
+		actor.sample(p.pos)
 		actor.look_at(p.pos+p.face)
 	var me = players[slot]
 	world.hero.position = me.pos

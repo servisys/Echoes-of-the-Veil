@@ -84,7 +84,7 @@ func cape(actor,tint):
 	finish(cloak,"Sun",Vector3.ZERO)
 
 func build(parent,pos,tint,eyes):
-	var actor := Node3D.new()
+	var actor := preload("res://stride.gd").new()
 	parent.add_child(actor)
 	actor.position = pos
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -116,9 +116,25 @@ func build(parent,pos,tint,eyes):
 	cape(actor,tint)
 	for s in [-1,1]:
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-		loft([[-0.91,0.12,0.187,0,-0.054],[-0.863,0.136,0.221,0,-0.062,"251e24"],[-0.784,0.132,0.188,0,-0.053,"4e382d"],[-0.7,0.102,0.13,0,0,"654535"],[-0.55,0.135,0.157,0,0.012,"33475b"],[-0.47,0.145,0.152,0,0,"b38147"],[-0.39,0.139,0.163,0,-0.032,"526980"],[-0.33,0.141,0.168,0,0,"263347"],[-0.08,0.171,0.185,0,0,"4b3935"],[0.05,0.13,0.151,0,0,"2a2a3c"]],10)
-		finish(actor,"Leg"+str(s),Vector3(0.184*s,0.925,0))
+		var leg_rows := [[-0.91,0.12,0.187,0,-0.054],[-0.863,0.136,0.221,0,-0.062,"251e24"],[-0.784,0.132,0.188,0,-0.053,"4e382d"],[-0.7,0.102,0.13,0,0,"654535"],[-0.55,0.135,0.157,0,0.012,"33475b"],[-0.47,0.145,0.152,0,0,"b38147"],[-0.39,0.139,0.163,0,-0.032,"526980"],[-0.33,0.141,0.168,0,0,"263347"],[-0.08,0.171,0.185,0,0,"4b3935"],[0.05,0.13,0.151,0,0,"2a2a3c"]]
+		loft(leg_rows.slice(5),10)
+		var leg = finish(actor,"Leg"+str(s),Vector3(0.184*s,0.925,0))
+		joint(leg,"Knee",leg_rows.slice(0,6),10)
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-		loft([[-0.78,0.046,0.057,0,-0.092],[-0.72,0.121,0.145,0,-0.115,"36252a"],[-0.594,0.124,0.149,0,-0.097,"654438"],[-0.568,0.145,0.152,0,-0.078,"e2a443"],[-0.405,0.16,0.159,0,-0.012,"506780"],[-0.36,0.161,0.153,0,0,"c4955c"],[-0.25,0.128,0.143,0,0.01,"393843"],[0,0.163,0.184,-s*0.06,0,"43566d"]],9)
-		finish(actor,"Arm"+str(s),Vector3(0.517*s,1.409,0.014))
+		var arm_rows := [[-0.78,0.046,0.057,0,-0.092],[-0.72,0.121,0.145,0,-0.115,"36252a"],[-0.594,0.124,0.149,0,-0.097,"654438"],[-0.568,0.145,0.152,0,-0.078,"e2a443"],[-0.405,0.16,0.159,0,-0.012,"506780"],[-0.36,0.161,0.153,0,0,"c4955c"],[-0.25,0.128,0.143,0,0.01,"393843"],[0,0.163,0.184,-s*0.06,0,"43566d"]]
+		loft(arm_rows.slice(5),9)
+		var arm = finish(actor,"Arm"+str(s),Vector3(0.517*s,1.409,0.014))
+		joint(arm,"Elbow",arm_rows.slice(0,6),9)
 	return actor
+
+func joint(parent,id,rows,count):
+	var pivot: float = rows[-1][0]
+	for row in rows:
+		row[0] -= pivot
+	# Round the exposed end so flexion never reveals the open mesh.
+	rows.append([.076,.13,.137,0,0,"334659"])
+	rows.append([.136,.069,.074,0,0,"526980"])
+	rows.append([.15,.001,.001,0,0,"334659"])
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	loft(rows,count)
+	finish(parent,id,Vector3.UP*pivot)

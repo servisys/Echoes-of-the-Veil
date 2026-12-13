@@ -78,6 +78,7 @@ func run():
 	game.stick = Vector2.UP
 	while game.hero.position.z>2.5:
 		await process_frame
+	assert(party.actors[seat].phase>0 and party.actors[seat].has_node("Leg1/Knee"))
 	game.stick = Vector2.ZERO
 	while party.boss>0:
 		game.action(KEY_J)

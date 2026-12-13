@@ -34,10 +34,12 @@ func landscape(land,floors,pines):
 		if not forest.has(index):
 			forest[index] = []
 		forest[index].append(transform(pos,rng.randf_range(0.83,1.38)))
+	var needles := ShaderMaterial.new()
+	needles.shader = preload("res://needles.gdshader")
 	var branches = pine()
 	var distant = pine(true)
 	for group in forest.values():
-		batch(land,branches,group,30,true)
+		batch(land,branches,group,30,true,0,needles)
 		batch(land,distant,group,64,false,30)
 	var glow := ShaderMaterial.new()
 	glow.shader = preload("res://lantern.gdshader")
@@ -130,32 +132,43 @@ func turf(bloom):
 				vertex(tip+petal.rotated(Vector3.UP,1)+Vector3.UP*.025,Color("ffefbf") if i%2 else Color("7452cb"))
 	return st.commit()
 
+func needle(p: Vector3,c: Color,u: float,v: float):
+	st.set_uv(Vector2(u,v))
+	vertex(p,c)
+
 func pine(simple:=false):
+	# A separate stream keeps grass placement independent of the canopy.
+	var tree := RandomNumberGenerator.new()
+	tree.seed = 7049
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in range(0,8,2 if simple else 1):
-		var y := 2.85+k*.75
-		var deep := Color("102b2b").lerp(Color("256044"),k*.09)
-		for j in 9:
-			var out := Vector3.FORWARD.rotated(Vector3.UP,j*TAU/9+k*2.4)
-			var len := (2.43-.274*k)*rng.randf_range(.74,1.24)
-			var root := Vector3.UP*(y+rng.randf_range(.1,.6))
-			var end := root+out*len-Vector3.UP*(.88+.19*len)
-			var sun := Color("367342").lerp(Color("718d42"),rng.randf()*.72)
+	for k in 8:
+		var y := 3.28+k*.71
+		var deep := Color("102b25").lerp(Color("38643b"),k*.085)
+		for j in 8:
+			var out := Vector3.FORWARD.rotated(Vector3.UP,j*TAU/8+k*2.4+tree.randf_range(-.12,.12))
+			var length := (2.41-.25*k)*tree.randf_range(.8,1.15)
+			var root := Vector3.UP*(y+tree.randf_range(.0,.44))
+			var tip := root+out*length-Vector3.UP*(.83+.105*length)
+			var ridge := root.lerp(tip,.51)-Vector3.UP*.17
+			var sun := Color("36663c").lerp(Color("94ae44"),tree.randf_range(.12,.8))
+			if simple and k%2==0:
+				continue
 			for side in [-1,1]:
-				var fan: Vector3 = out.cross(Vector3.UP)*side*len*.31
+				var fan: Vector3 = out.cross(Vector3.UP)*side*length*.36
+				var inner := ridge+fan-Vector3.UP*.34-out*length*.13
+				var outer := ridge+fan*.74-Vector3.UP*.54+out*length*.31
 				if simple:
 					vertex(root,sun)
-					vertex(root+fan*1.76-Vector3.UP*1.74,deep)
-					vertex(end,deep)
+					vertex(inner+fan*.61,deep)
+					vertex(tip,deep.lerp(sun,.45))
 					continue
-				for l in 2:
-					var f := l*.5
-					var spine := root.lerp(end,f)
-					var lip := spine+fan*(1-f)+out*.25-Vector3.UP*.58
-					vertex(spine,sun)
-					vertex(lip,deep)
-					vertex(root.lerp(end,f+.52),deep.lerp(sun,.45))
-					vertex(lip,deep)
-					vertex(spine,sun)
-					vertex(root+fan*.82-Vector3.UP*.38,deep)
+				needle(root,deep,0,0)
+				needle(inner,deep,.38,1)
+				needle(ridge,sun,.51,0)
+				needle(ridge,sun,.51,0)
+				needle(inner,deep,.38,1)
+				needle(outer,deep.lerp(sun,.42),.82,1)
+				needle(ridge,sun,.51,0)
+				needle(outer,deep.lerp(sun,.42),.82,1)
+				needle(tip,sun,1,0)
 	return st.commit()

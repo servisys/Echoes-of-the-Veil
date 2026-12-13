@@ -1,0 +1,54 @@
+extends Node3D
+
+# Only the visual children move. World coordinates remain authoritative.
+var phase := 0.0
+var weight := 0.0
+var breathing := 0.0
+var cast := 0.0
+var previous_echo := 0.0
+var sampled := false
+var speed := 0.0
+var sample_age := 0.0
+
+func sample(next: Vector3):
+	# A snapshot spans 50 ms. Ignore joins, respawns and crypt travel.
+	var travel := position.distance_to(next)
+	speed = minf(6.21,travel/maxf(.05,sample_age)) if sampled and travel<1.6 else 0.0
+	sample_age = 0.0
+	sampled = true
+	position = next
+
+func network_pose(dt: float,player):
+	sample_age += dt
+	if sample_age>.14:
+		speed = 0.0
+	pose(dt,speed*dt,player.strike,player.echo,player.rush)
+
+func pose(dt: float,travel: float,strike: float,echo: float,rush: float):
+	if echo>previous_echo+.25:
+		cast = .56
+	previous_echo = echo
+	cast = maxf(0,cast-dt)
+	breathing = fmod(breathing+dt*2.35,TAU)
+	var moving := clampf(travel/maxf(.001,dt*4.),0,1)
+	weight = move_toward(weight,moving,dt*9)
+	phase = fmod(phase+minf(travel,dt*6.21)*2.65,TAU)
+	var wave := sin(phase)*weight
+	var lift := sin(PI*cast/.56)
+	var swing := sin(PI*clampf(strike/.4,0,1))
+	var surge := sin(PI*clampf(rush/.26,0,1))
+	var heave := .013*sin(breathing)*(1.-weight)-.064*wave*wave-.09*surge
+	for piece in [$Armour,$Cloak]:
+		piece.position.y = heave
+		piece.rotation.y = .094*wave+.24*swing
+	for side in [-1,1]:
+		var leg := get_node("Leg"+str(side)) as Node3D
+		var arm := get_node("Arm"+str(side)) as Node3D
+		var fold := maxf(0,side*cos(phase))*weight
+		leg.position.y = .925+minf(0,heave)
+		leg.rotation.x = side*wave*.54+.42*fold+.32*surge
+		leg.get_node("Knee").rotation.x = -.99*fold-.67*surge
+		arm.position.y = 1.409+heave
+		arm.rotation.x = -.42*side*wave+1.6*lift+(.0 if side<0 else 1.2*swing)-.68*surge
+		arm.rotation.z = side*(.03+.63*lift+.15*weight)
+		arm.get_node("Elbow").rotation.x = .13+.62*weight+.25*lift+.23*swing
