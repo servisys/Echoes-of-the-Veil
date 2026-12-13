@@ -15,7 +15,7 @@ func update_target(game):
 		var f = game.foes[z]
 		var distance: float = game.hero.position.distance_to(f.actor.position)
 		if f.wind>0:
-			distance = f.wind-(10 if f.contains(game.hero.position) else 5)
+			distance = f.wind+maxf(0,f.root)-(10 if f.contains(game.hero.position) else 5)
 		if distance>=score:
 			continue
 		score = distance
@@ -29,7 +29,9 @@ func update_target(game):
 			progress = 1-f.wind/f.duration
 			danger = f.contains(game.hero.position)
 			hint = "%s   %.1f s"%[f.cue() if danger else "Al sicuro",f.wind]
-			if f.perfect_window(game.hero.position) and game.dash<=0:
+			if f.root>0:
+				hint = "Bloccato %.1f s   •   %s"%[f.root,"Spostati" if danger else "Al sicuro"]
+			elif f.perfect_window(game.hero.position) and game.dash<=0:
 				hint = "Scatto perfetto • Ora"
 	if visible:
 		queue_redraw()

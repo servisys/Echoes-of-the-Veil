@@ -15,14 +15,25 @@ func run():
 	game.view()
 	assert(game.encounter.danger and caster.center==game.hero.position)
 	assert(caster.warning.visible and caster.warning.position.z==-12)
+	assert(game.land.wind.get_shader_parameter("rune_zone")==Vector4(0,-12,2.25,0))
 	caster.root = .5
 	game.enemies(.25)
 	assert(caster.wind==caster.duration)
+	game.view()
+	assert(game.encounter.hint.contains("Bloccato"))
+	assert(caster.paint.get_shader_parameter("frozen"))
+	assert(caster.paint.get_shader_parameter("pattern")==1)
 	game.hero.position.x = 3
 	game.view()
 	assert(not game.encounter.danger)
 	game.enemies(1.3)
+	assert(caster.warning.visible and is_equal_approx(caster.wind,.1))
+	assert(not caster.paint.get_shader_parameter("frozen"))
+	assert(caster.paint.get_shader_parameter("perfect"))
+	assert(caster.center==Vector3(0,0,-12))
+	game.enemies(.11)
 	assert(game.health==100 and not caster.warning.visible)
+	assert(game.land.wind.get_shader_parameter("rune_zone")==Vector4.ZERO)
 	var boss = game.foes[-30]
 	game.hero.position = Vector3(0,0,-28)
 	game.enemies(.1)
@@ -33,6 +44,10 @@ func run():
 	game.enemies(1.1)
 	game.view()
 	assert(boss.inner>0 and game.encounter.danger)
+	assert(boss.paint.get_shader_parameter("pattern")==2)
+	assert(is_equal_approx(boss.paint.get_shader_parameter("hollow"),boss.inner/boss.radius))
+	assert(boss.contains(boss.center+Vector3.RIGHT*boss.radius))
+	assert(not boss.contains(boss.center+Vector3.RIGHT*(boss.inner-.01)))
 	assert(not boss.contains(Vector3(0,0,-23)))
 	assert(boss.contains(Vector3(0,0,-24)))
 	game.hero.position.z = -29
@@ -54,6 +69,18 @@ func run():
 	game.refresh()
 	game.view()
 	assert(not game.encounter.visible and not boss.actor.visible)
+	assert(game.land.wind.get_shader_parameter("bell_zone")==Vector4.ZERO)
+	game.spirit = false
+	game.refresh()
+	var first = game.foes[-5]
+	game.hero.position = first.actor.position
+	first.prepare(game.hero.position)
+	assert(first.paint.get_shader_parameter("pattern")==0)
+	first.tick(game,.5)
+	assert(first.actor.get_node("Arm1").rotation.x>2)
+	game.remaining[-5] = 1
+	game.attack(false)
+	assert(not game.foes.has(-5) and game.land.wind.get_shader_parameter("pine_zone")==Vector4.ZERO)
 	DirAccess.remove_absolute(game.file)
 	game.free()
 	await create_timer(1.2).timeout

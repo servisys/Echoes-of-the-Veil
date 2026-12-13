@@ -8,6 +8,7 @@ Prima di parlare con Mira premi P per scegliere origine, classe e maledizione. M
 
 - E interagisce, F sceglie la seconda risposta.
 - J colpisce, K scatena Eco, L o spazio schiva i cerchi rossi.
+- Schiva il sole della Guardia dei pini, esci dai quadrati della Tessitrice e raggiungi il centro vuoto quando il Campanaro evoca l’anello. Il blu indica un attacco temporaneamente bloccato.
 - B apre diario, inventario e talenti. I attiva o rimuove il sigillo di bronzo.
 - Alla campana decidi il destino delle anime. Torna da Mira per la missione del guado. Oltre il Velo cerca la guida per ottenere una classe ibrida.
 - Dopo il Passo del Sale torna al pozzo di Valbruma e premi F (Scelta). Hai 45 secondi per usare K (Eco) nei cerchi del mulino, della scuola e del forno, in ordine. Orienta indica il percorso. Per i due minuti successivi ogni Eco ripristina anche 10 punti vita.

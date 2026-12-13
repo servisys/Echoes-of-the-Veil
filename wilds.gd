@@ -49,7 +49,7 @@ func landscape(land,floors,pines):
 	for pos in land.lamps:
 		lights.append(Transform3D(Basis.IDENTITY,pos+Vector3.UP*1.8))
 	batch(land,quad,lights,0,false,0,glow)
-	var wind := ShaderMaterial.new()
+	var wind: ShaderMaterial = land.wind
 	wind.shader = preload("res://breeze.gdshader")
 	var grass = turf(false)
 	var flowers = turf(true)

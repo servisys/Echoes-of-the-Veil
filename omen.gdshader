@@ -2,14 +2,44 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 uniform float progress;
 uniform float hollow;
+uniform int pattern;
+uniform bool perfect;
+uniform bool frozen;
+
+float line(float dist,float width){
+	return 1.-smoothstep(width,width+.009,abs(dist));
+}
 void fragment(){
-	vec2 p = UV*2.-1.;
-	float d = length(p);
+	vec2 p=UV*2.-1.;
+	float d=length(p);
 	if(d>1. || d<hollow){ discard; }
-	float t = (d-hollow)/(1.-hollow);
-	float edge = max(step(.966,d),step(d,hollow+.025)*step(.01,hollow));
-	float wave = 1.-smoothstep(.005,.039,abs(t-progress));
-	float marks = step(.87,d)*step(.89,cos(atan(p.y,p.x)*32.));
-	ALBEDO = mix(vec3(.78,.024,.10),vec3(1.,.74,.19),max(wave,marks));
-	ALPHA = clamp(.24+.23*step(t,progress)+wave+edge+marks,0.,1.);
+	float t=(d-hollow)/(1.-hollow);
+	float a=atan(p.y,p.x+.00001);
+	float edge=max(step(.968,d),step(d,hollow+.025)*step(.01,hollow));
+	float wave=line(t-progress,.018);
+	float mark=0.;
+	if(pattern==0){
+		// Broken sun with twelve widening rays.
+		float tooth=abs(fract(a*1.90986)-.5);
+		mark=line(d-.64-.48*tooth,.015);
+		mark=max(mark,line(tooth,.038)*step(.42,d)*step(d,.87));
+	}else if(pattern==1){
+		// Two interlaced squares inscribe the rune.
+		vec2 q=abs(p);
+		float frame=max(q.x,q.y);
+		float tilt=(q.x+q.y)*.707107;
+		mark=max(line(frame-.61,.013),line(tilt-.61,.013));
+		mark=max(mark,line(d-.41,.014));
+	}else{
+		// Point the chevrons inward, leaving the eye of the ring clear.
+		float tooth=abs(fract(a*2.54648)-.5);
+		mark=line(t-.22-.55*tooth,.027)*step(tooth,.34);
+		mark=max(mark,line(t-.69,.012));
+	}
+	float trim=max(edge,max(mark,wave));
+	vec3 ink=pattern==1 ? vec3(.79,.045,.36) : vec3(.80,.038,.09);
+	vec3 gold=perfect ? vec3(1.,.98,.72) : vec3(1.,.59,.15);
+	if(frozen){ink=vec3(.18,.22,.52);gold=vec3(.47,.86,1.);}
+	ALBEDO=mix(ink,gold,trim);
+	ALPHA=clamp(.24+.23*step(t,progress)+trim,0.,1.);
 }

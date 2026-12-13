@@ -14,20 +14,48 @@ var inner := 0.0
 var center := Vector3.ZERO
 var key: int
 var ring_next := false
+const ZONES = {-5:"pine_zone",-16:"rune_zone",-30:"bell_zone"}
+var grass: ShaderMaterial
+var halo := Node3D.new()
+var clock := 0.0
 
 func _init(land,z):
 	key = z
+	grass = land.wind
 	actor = land.figure(Vector3(0,0,z),TINT[z],"ff554d")
 	actor.rotation.y = PI
-	if key==-30:
-		actor.scale *= 1.65
-		for i in 7:
-			var a := i*TAU/7
-			land.shape(actor,Vector3(.19*sin(a),2.04,.19*cos(a)),Vector3(.12,.38,.12),"bf863b",0)
-	if key==-16:
-		for i in 5:
-			var a := i*TAU/5
-			land.shape(actor,Vector3(.54*sin(a),1.96+.54*cos(a),.28),Vector3(.13,.21,.13),"79fff1","stone")
+	actor.get_node("Armour").add_child(halo)
+	halo.position = Vector3(0,1.96,.28)
+	match key:
+		-5:
+			for side in [-1,1]:
+				land.shape(halo,Vector3(side*.38,.24,-.26),Vector3(.16,.88,.15),"72442b",.45).rotation.z = -side*.8
+				for j in 3:
+					var height := .44+j*.12
+					land.shape(halo,Vector3(side*(.33+j*.16),height,-.23),Vector3(.105,.5,.1),"dfa456",0).rotation.z = side*(.35-j*.32)
+		-16:
+			for i in 8:
+				var a := i*TAU/8
+				land.shape(halo,Vector3(.69*sin(a),.69*cos(a),0),Vector3(.14,.29,.12),"79fff1","stone").rotation.z = -a
+			var rim := MeshInstance3D.new()
+			var arc := TorusMesh.new()
+			arc.inner_radius = .654
+			arc.outer_radius = .686
+			arc.rings = 32
+			arc.ring_segments = 5
+			rim.mesh = arc
+			rim.material_override = land.materials["79fff1"]
+			rim.rotation.x = PI/2
+			halo.add_child(rim)
+		-30:
+			actor.scale *= 1.65
+			for i in 7:
+				var a := i*TAU/7
+				land.shape(halo,Vector3(.21*sin(a),.23,.21*cos(a)-.28),Vector3(.13,.62,.13),"ce9542",0)
+			for side in [-1,1]:
+				var shoulder := Vector3(.63*side,-.36,-.28)
+				land.shape(halo,shoulder,Vector3(.64,.48,.64),"9b572f",.52)
+				land.shape(halo,shoulder-Vector3.UP*.23,Vector3(.71,.068,.71),"ffcb78",1)
 	paint.shader = preload("res://omen.gdshader")
 	warning.mesh = PlaneMesh.new()
 	warning.material_override = paint
@@ -64,36 +92,70 @@ func prepare(target: Vector3):
 			radius = 6.5
 		ring_next = not ring_next
 	wind = duration
+	paint.set_shader_parameter("pattern",2 if inner>0 else (1 if key==-16 else 0))
+	paint.set_shader_parameter("perfect",false)
+	paint.set_shader_parameter("frozen",false)
 	warning.position = center+Vector3.UP*.075
 	warning.scale = Vector3(radius,1,radius)
 	paint.set_shader_parameter("hollow",inner/radius)
 	paint.set_shader_parameter("progress",0.0)
 	warning.show()
+	clear_ground(true)
+
+func clear_ground(active: bool):
+	var zone := Vector4(center.x,center.z,radius,inner) if active and wind>0 else Vector4.ZERO
+	grass.set_shader_parameter(ZONES[key],zone)
+
+func animate_cast(progress: float):
+	var raise := smoothstep(0,.68,progress)*(1.-smoothstep(.76,1.,progress))
+	var spread := .19 if key==-5 else (.84 if key==-16 else 1.26)
+	for side in [-1,1]:
+		var arm := actor.get_node("Arm"+str(side)) as Node3D
+		arm.rotation.x = raise*(2.5 if key==-5 else (1.45 if key==-16 else .94))
+		arm.rotation.z = side*(.03+spread*raise)
+		arm.get_node("Elbow").rotation.x = .13+.62*raise
+	if key==-16:
+		halo.scale = Vector3.ONE*(1.+.38*raise)
+		halo.rotation.z = clock*.55+progress*PI/2
+	paint.set_shader_parameter("progress",progress)
+	paint.set_shader_parameter("perfect",wind>0 and wind<=.24)
 
 # A cast locks its footprint. The visible bounds are also the damage bounds.
 func tick(game,dt: float) -> bool:
-	wait -= dt
-	root -= dt
 	if root>0:
-		return false
+		var paused := minf(root,dt)
+		root -= paused
+		dt -= paused
+		paint.set_shader_parameter("frozen",root>0)
+		if dt<=0:
+			return false
+	wait -= dt
+	clock += dt
 	if wind>0:
 		wind = maxf(0,wind-dt)
 		var progress := 1.0-wind/duration
-		paint.set_shader_parameter("progress",progress)
-		for side in [-1,1]:
-			actor.get_node("Arm"+str(side)).rotation.x = 1.55*sin(progress*PI)
+		actor.pose(dt,0.,0.,0.,0.)
+		animate_cast(progress)
 		if wind==0:
 			warning.hide()
+			clear_ground(false)
 			wait = 1.45 if key==-16 else 1.05
 			return contains(game.hero.position)
 		return false
+	var previous := actor.position
 	var reach := 1.68*actor.scale.x
 	if key==-16 or (key==-30 and ring_next and wait<=0):
 		reach = 6.25
 	if game.near(actor.position,reach):
 		if wait<=0:
+			if actor.position.distance_squared_to(game.hero.position)>.0001:
+				actor.look_at(game.hero.position)
 			prepare(game.hero.position)
 	elif game.near(actor.position,10):
 		actor.look_at(game.hero.position)
 		actor.position = game.land.walkable(actor.position,actor.position.move_toward(game.hero.position,dt*2.35))
+	if game.near(actor.position,16) or actor.weight>0:
+		actor.pose(dt,previous.distance_to(actor.position),0.,0.,0.)
+		if key==-16:
+			halo.rotation.z = clock*.55
 	return false

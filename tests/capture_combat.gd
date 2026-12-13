@@ -11,12 +11,12 @@ func run():
 	game.interact()
 	game.message_time = 0
 	game.combat_zoom = 9.2
-	for z in [-16,-30]:
-		game.hero.position.z = z+4
+	for z in [-5,-16,-30]:
+		game.hero.position.z = z+(1.6 if z==-5 else 4)
 		var foe = game.foes[z]
 		foe.ring_next = true
 		foe.prepare(game.hero.position)
-		foe.tick(game,.6)
+		foe.tick(game,foe.duration*.64)
 		game.view()
 		for i in 4:
 			await RenderingServer.frame_post_draw

@@ -135,6 +135,7 @@ func refresh():
 	land.mira.visible = not spirit
 	for f in foes.values():
 		f.actor.visible = not spirit
+		f.clear_ground(not spirit)
 	for i in 3:
 		land.chests[i].visible = not path.owned[i+1] and [spirit,not spirit,not spirit and phase>=3][i]
 		land.fires[i].visible = (order().find(i)<solved)!=(stage==4)
@@ -258,6 +259,7 @@ func attack(special: bool):
 			heal(4)
 		remaining[z] -= power+(16 if path.hybrid and path.job==1 and near(f.actor.position,2) else 0)
 		if remaining[z]<=0:
+			f.clear_ground(false)
 			f.actor.queue_free()
 			foes.erase(z)
 			remaining.erase(z)

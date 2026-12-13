@@ -11,6 +11,7 @@ const CRYPT = Vector3(0,0,-90)
 const PAIRS = [[Vector3(-4,0,3),Vector3(4,0,3)],[Vector3(-4,0,-4),Vector3(4,0,-4)],[Vector3(0,0,-5),Vector3(0,0,4)]]
 var south_limit := 118
 var pines := []
+var wind := ShaderMaterial.new()
 var materials := {}
 var primitives := {}
 var scenery := preload("res://scenery.gd").new()
