@@ -24,3 +24,6 @@ Phone testing requested. scripts/preview.py serves only index.* assets from the 
 
 ## Touch and navigation checkpoint
 All development archives now include Valbruma and the visible stick, simultaneous action handling, orientation toward the next waypoint and automatic solo save on focus loss. Android development signature and APK content checks passed. The unsigned Xcode project passed structural checks. Physical device and iOS compilation still pending. Native and Chromium checks in TEST_RESULTS.md. The preview server supports SIGHUP to reload the latest exported files. On last portal check only SSH was configured. Confirm HTTP 3000 before giving the owner a link. See ROADMAP.md for outstanding milestones.
+
+## Local reconnect checkpoint
+Automatic reconnect and 20-second seat reservation now tested, including duplicate rejection and server restart. Full tests/party.sh passed again. Web and standalone HTML rebuilt. The Cloud editor reports a locked draft and possible publication in progress. HTTP 3000 remains unapplied at last check. Changes retained per editor. No public deployment or configuration writes made. Recheck portals and restart scripts/preview.py if publication restores the workspace.

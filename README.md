@@ -52,3 +52,7 @@ Dopo l’esportazione Web avvia `python3 scripts/preview.py` in un ambiente con 
 ## Comandi touch
 
 Trascina sulla metà sinistra per muoverti. Il joystick compare sotto il dito. Con un secondo dito trascina a destra per ruotare oppure tieni premuto Colpo mentre cammini per ripetere l’attacco. Orienta (N) gira la visuale verso la prossima meta o il punto di raduno della compagnia. Vista cambia lo zoom. Aprire il diario interrompe il movimento. In solitaria la partita viene salvata anche quando l’app perde il focus.
+
+## Riconnessione in cooperativa
+
+In caso di interruzione lascia aperta la partita. Il client riprova dopo 1, 2, 4 e 8 secondi. Il server riserva il posto per 20 secondi e conserva posizione, vita e tempi di ricarica. Seleziona di nuovo la disponibilità nel gruppo. Se i tentativi falliscono, premi E o Riprova. Dopo un riavvio del server o alla scadenza della riserva si riparte dal borgo con i progressi salvati. Una nuova scheda non eredita la prenotazione della vecchia.

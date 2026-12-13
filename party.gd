@@ -10,6 +10,16 @@ var server := false
 var slot := 0
 var world
 var socket := WebSocketMultiplayerPeer.new()
+const GRACE_SECONDS := 20.0
+const BACKOFF := [1.0,2.0,4.0,8.0]
+var resume_key := ""
+var keys := {}
+var paused := {}
+var attempts := 0
+var retry_in := -1.0
+var waiting := false
+var stopped := false
+var silent := 0.0
 var seats := {}
 var players := {}
 var inputs := {}
@@ -85,27 +95,76 @@ func begin(game, seat):
 		danger = world.land.shape(world.land,SENTINEL+Vector3.UP*0.08,Vector3(8,0.02,8),"ff554d",1)
 		danger.hide()
 		world.hero.hide()
-		multiplayer.connected_to_server.connect(func(): reserve.rpc_id(1,slot))
+		multiplayer.connected_to_server.connect(func(): reserve.rpc_id(1,slot,resume_key))
 		multiplayer.connection_failed.connect(func(): fail("Server non raggiungibile"))
 		multiplayer.server_disconnected.connect(func(): fail("Connessione interrotta"))
-		if socket.create_client("ws://127.0.0.1:%d"%PORT)!=OK:
-			fail("Errore di rete")
-			return
-		world.status.text = info
+		connect_client()
+		return
 	multiplayer.multiplayer_peer = socket
 
-func fail(reason):
+func connect_client():
+	waiting = false
+	stopped = false
+	silent = 0
+	retry_in = -1
+	world.status.text = info
+	world.task.text = ""
+	world.buttons[KEY_E].text = "E   Agisci"
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	socket.close()
+	socket = WebSocketMultiplayerPeer.new()
+	socket.handshake_timeout = 20
+	if socket.create_client("ws://127.0.0.1:%d"%PORT)!=OK:
+		fail("Errore di rete")
+		return
+	multiplayer.multiplayer_peer = socket
+
+func fail(reason, permanent:=false):
+	if waiting or stopped:
+		return
 	players.clear()
+	for actor in actors.values():
+		actor.hide()
+	danger.hide()
+	world.reset_touch()
 	world.close()
 	world.status.text = reason
-	world.task.text = "Riavvia per riconnetterti"
 	world.note.hide()
+	if permanent or attempts>=BACKOFF.size():
+		stopped = true
+		world.task.text = "E   Riprova la connessione"
+		world.buttons[KEY_E].text = "Riprova"
+	else:
+		waiting = true
+		retry_in = BACKOFF[attempts]
+		attempts += 1
+
+func network_step(dt):
+	if stopped:
+		return
+	if waiting:
+		retry_in -= dt
+		world.task.text = "Riconnessione tra %d s   •   Tentativo %d/%d"%[maxi(0,ceili(retry_in)),attempts,BACKOFF.size()]
+		if retry_in<=0:
+			connect_client()
+		return
+	silent += dt
+	if socket.get_connection_status()==MultiplayerPeer.CONNECTION_DISCONNECTED or silent>22:
+		fail("Connessione interrotta")
+
+func expire(dt):
+	for seat in paused.keys():
+		paused[seat].time -= dt
+		if paused[seat].time<=0:
+			paused.erase(seat)
+			keys.erase(seat)
 
 func depart(id):
 	if not seats.has(id):
 		return
 	var seat = seats[id]
 	seats.erase(id)
+	paused[seat] = {"time":GRACE_SECONDS,"player":players[seat]}
 	players.erase(seat)
 	inputs.erase(seat)
 	guilds.invitations.erase(seat)
@@ -117,13 +176,16 @@ func depart(id):
 		rally = 0
 
 @rpc("any_peer","reliable")
-func reserve(seat: int):
+func reserve(seat: int, proof: String):
 	if not server:
 		return
 	var id := multiplayer.get_remote_sender_id()
 	if seats.has(id):
 		return
 	if seat<1 or seat>4 or players.has(seat):
+		reject.rpc_id(id)
+		return
+	if paused.has(seat) and keys[seat]!=proof:
 		reject.rpc_id(id)
 		return
 	if leader==0:
@@ -135,11 +197,23 @@ func reserve(seat: int):
 		"job":profile.get_value(key,"job",-1),"wins":profile.get_value(key,"wins",0),
 		"relic":profile.get_value(key,"relic",false),"oath":profile.get_value(key,"oath",false),"ready":false,
 		"echo":0.0,"strike":0.0,"dash":0.0,"rush":0.0,"face":Vector3.FORWARD}
+	if paused.has(seat):
+		var saved = paused[seat].player
+		for field in ["pos","hp","face","strike","echo","dash"]:
+			players[seat][field] = saved[field]
+		paused.erase(seat)
+	else:
+		keys[seat] = Crypto.new().generate_random_bytes(24).hex_encode()
+	grant.rpc_id(id,keys[seat])
 	inputs[seat] = {"dir":Vector3.ZERO,"ttl":0.0}
 
 @rpc("authority","reliable")
+func grant(proof: String):
+	resume_key = proof
+
+@rpc("authority","reliable")
 func reject():
-	fail("Posto occupato • scegli un altro numero")
+	fail("Posto occupato o riservato",true)
 	socket.close()
 
 func persist(seat):
@@ -248,7 +322,10 @@ func simulate(dt):
 func tick(dt,dir):
 	clock += dt
 	if server:
+		expire(dt)
 		simulate(dt)
+	else:
+		network_step(dt)
 	if clock<0.05:
 		return
 	clock = fmod(clock,0.05)
@@ -260,8 +337,10 @@ func tick(dt,dir):
 
 @rpc("authority","unreliable_ordered")
 func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int,point: int,step: int,progress: float,wave: float,roster: Dictionary,invite: int,region: Array):
-	if server or not state.has(slot):
+	if server or stopped or waiting or not state.has(slot):
 		return
+	attempts = 0
+	silent = 0
 	guilds.charters = roster
 	guilds.invitations[slot] = invite
 	phase = step
@@ -287,6 +366,7 @@ func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int
 			actors[seat] = world.land.figure(p.pos,COLORS[seat-1],"79fff1")
 			world.land.shape(actors[seat],Vector3.UP*2.35,Vector3.ONE*0.42,"79fff1","sphere").name = "Light"
 		var actor = actors[seat]
+		actor.show()
 		actor.position = p.pos
 		actor.look_at(p.pos+p.face)
 	var me = players[slot]
@@ -335,6 +415,10 @@ func guild_command(action_name: String, target: int):
 		persist(seat)
 
 func action(key):
+	if stopped and key==KEY_E:
+		attempts = 0
+		connect_client()
+		return
 	if world.panel:
 		world.close()
 		return
