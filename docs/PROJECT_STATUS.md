@@ -48,3 +48,5 @@ Run scripts/release-web.sh --publish after pushing each new playable revision to
 
 ## Abbey guardians • 2026-12-13
 The solo guardians now have separate attacks, danger footprints with a timer, a focus panel and automatic combat framing. Last-moment evasion restores Echo cooldown and can charge a dormant curse. The abbey replay uses the same mechanics. No migration needed. Group Sentinel rules are unchanged. Added tests/guardians.gd to the Web release gate and tests/capture_combat.gd for visual checks.
+
+Public Web update d17a399 deployed to gh-pages 3a5e83d, GitHub Pages deployment 8515550266. The release script reported built. Development Web, standalone HTML, Android dev APK and iOS Xcode archive refreshed in the cloud. Next steps include expanded regional encounters, improved character variety and device validation. The project is still in development.
