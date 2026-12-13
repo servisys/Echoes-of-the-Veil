@@ -102,3 +102,21 @@ Dopo la scelta al pozzo di Valbruma prosegui verso sud nella campagna in solitar
 ## I testimoni di Valbruma
 
 Dopo la scelta al pozzo, cerca i punti turchesi sulla minimappa presso il forno, la scuola e il mulino. Se hai richiamato gli abitanti, parla con Toma, Ari e Nilo. Se li hai lasciati riposare, ascolta le loro voci nelle pietre. Il diario conserva i racconti. Raccoglili tutti per ottenere 3 punti fama una sola volta.
+
+### Revocare o rinnovare un singolo invito
+
+Su Linux, dalla macchina dell’host, usa la cartella privata originale degli inviti. Per disattivare il posto 2 esegui
+
+```bash
+python3 scripts/invitations.py --revoke 2 "$HOME/echoes-inviti"
+```
+
+Per emettere un nuovo invito per lo stesso posto, anche senza revoca preliminare, esegui
+
+```bash
+python3 scripts/invitations.py --renew 2 wss://borgo.example:19347 "$HOME/echoes-inviti"
+```
+
+Sostituisci il dominio con quello del tuo host. Il comando aggiorna il file privato `invite-2.txt`. Il server controlla `roster.cfg` ogni secondo. Attendi la conferma `ACCESS UPDATED 2` prima di distribuire il nuovo invito. Il titolare precedente viene disconnesso e perde la prenotazione temporanea. Gli altri giocatori restano nella sessione. **Chi riceve il nuovo invito eredita i progressi e la gilda del posto.** Rinnova l'invito solo per il titolare autorizzato.
+
+Se il server segnala un elenco non valido, gli ingressi sono sospesi e i giocatori già connessi restano attivi. Ripristina il file valido e verifica l’aggiornamento del posto. Conserva la cartella con permessi 700 fuori dal progetto. Il test locale è `bash tests/access.sh`.

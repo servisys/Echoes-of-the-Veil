@@ -5,6 +5,8 @@ var seat := 0
 var invite := ""
 var hashes := {}
 var authorized := {}
+var roster_valid := false
+var denied := false
 var tls: TLSOptions
 var address := "127.0.0.1"
 var network: SceneMultiplayer
@@ -39,14 +41,10 @@ func configure_host() -> bool:
 			return false
 	if key.load(OS.get_environment("ECHOES_KEY"))!=OK or cert.load(OS.get_environment("ECHOES_CERT"))!=OK:
 		return false
-	var roster := ConfigFile.new()
-	if roster.load(OS.get_environment("ECHOES_ROSTER"))!=OK:
+	hashes = read_roster()
+	roster_valid = not hashes.is_empty()
+	if not roster_valid:
 		return false
-	for i in range(1,5):
-		var digest = roster.get_value("seats",str(i),"")
-		if not digest is String or digest.length()!=64 or not digest.is_valid_hex_number(false) or digest in hashes.values():
-			return false
-		hashes[i] = digest
 	var bind_ip := OS.get_environment("ECHOES_BIND")
 	if not bind_ip.is_empty():
 		if not bind_ip.is_valid_ip_address():
@@ -54,6 +52,38 @@ func configure_host() -> bool:
 		address = bind_ip
 	tls = TLSOptions.server(key,cert)
 	return true
+
+func read_roster() -> Dictionary:
+	var roster := ConfigFile.new()
+	if roster.load(OS.get_environment("ECHOES_ROSTER"))!=OK or not roster.has_section("seats"):
+		return {}
+	if roster.get_section_keys("seats").size()!=4:
+		return {}
+	var next := {}
+	var valid := RegEx.create_from_string("^[0-9a-f]{64}$")
+	for i in range(1,5):
+		var digest = roster.get_value("seats",str(i),"")
+		if not digest is String:
+			return {}
+		if digest!="disabled" and (digest.length()!=64 or not valid.search(digest) or digest in next.values()):
+			return {}
+		next[i] = digest
+	return next
+
+func refresh_roster() -> Array:
+	var next := read_roster()
+	if next.is_empty():
+		if roster_valid:
+			push_warning("Invalid private roster. New admissions suspended.")
+		roster_valid = false
+		return []
+	roster_valid = true
+	var changed := []
+	for i in next:
+		if hashes.get(i)!=next[i]:
+			changed.append(i)
+	hashes = next
+	return changed
 
 func setup(api: SceneMultiplayer,host: bool):
 	network = api
@@ -79,7 +109,7 @@ func verify(id: int,data: PackedByteArray):
 	if data.size()==66 and data[1]==45:
 		var number := data[0]-48
 		var token := data.slice(2).get_string_from_ascii()
-		if hashes.has(number) and Crypto.new().constant_time_compare(token.sha256_buffer(),hashes[number].hex_decode()):
+		if roster_valid and hashes.has(number) and hashes[number]!="disabled" and Crypto.new().constant_time_compare(token.sha256_buffer(),hashes[number].hex_decode()):
 			authorized[id] = number
 			network.send_auth(id,PackedByteArray([1]))
 			network.complete_auth(id)
@@ -90,6 +120,7 @@ func receive(id: int,data: PackedByteArray):
 	if id==1 and data==PackedByteArray([1]):
 		network.complete_auth(id)
 	elif id==1:
+		denied = true
 		network.disconnect_peer(id)
 
 func clear():

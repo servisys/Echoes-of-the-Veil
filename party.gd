@@ -6,6 +6,7 @@ const COLORS = ["932f43","386d8c","4b8541","91518c"]
 const PORT = 19347
 const PrivateSession = preload("res://private_session.gd")
 var session: PrivateSession
+var roster_poll := 1.0
 var joined_from_menu := false
 var save_file := "user://party.cfg"
 var guilds := preload("res://guilds.gd").new()
@@ -124,6 +125,8 @@ func begin(game, seat, invitation: PrivateSession = null):
 	multiplayer.multiplayer_peer = socket
 
 func connect_client():
+	if session:
+		session.denied = false
 	waiting = false
 	stopped = false
 	silent = 0
@@ -146,6 +149,10 @@ func connect_client():
 func fail(reason, permanent:=false):
 	if waiting or stopped:
 		return
+	if session and session.denied:
+		reason = "Invito revocato o non valido"
+		permanent = true
+		resume_key = ""
 	players.clear()
 	for actor in actors.values():
 		actor.hide()
@@ -348,9 +355,27 @@ func simulate(dt):
 						p.hp = 100
 						p.pos = Valley.START
 
+func refresh_access():
+	var changed := session.refresh_roster()
+	for seat in changed:
+		# Remove authority immediately, including peers still completing authentication.
+		for id in session.authorized.keys():
+			if session.authorized[id]==seat:
+				session.cleanup(id)
+				depart(id)
+				multiplayer.disconnect_peer(id)
+		paused.erase(seat)
+		keys.erase(seat)
+		print("ACCESS UPDATED ",seat)
+
 func tick(dt,dir):
 	clock += dt
 	if server:
+		if session:
+			roster_poll -= dt
+			if roster_poll<=0:
+				roster_poll = 1.0
+				refresh_access()
 		expire(dt)
 		simulate(dt)
 	else:
