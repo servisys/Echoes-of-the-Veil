@@ -25,7 +25,7 @@ var dash := 0.0
 var guard := 0.0
 var rush := 0.0
 var yaw := 0.0
-var zoom := 7.0
+var zoom := 4.85
 var stick := Vector2.ZERO
 var finger := -1
 var pad := preload("res://thumbstick.gd").new()
@@ -44,10 +44,10 @@ var buttons := {}
 
 func _ready():
 	add_child(land)
-	hero = land.figure(Valley.START,"932f43","79fff1")
+	hero = land.figure(Valley.START,"419855","79fff1")
 	add_child(camera)
 	camera.fov = 49
-	camera.far = land.scenery.FAR
+	camera.far = 105
 	add_child(hud)
 	layout()
 	var seat := Party.mode()
@@ -122,7 +122,7 @@ func refresh():
 	if spirit:
 		forms.reset()
 	village.refresh(self)
-	land.atmosphere.fog_light_color = Color("24998f") if spirit else Color("617586")
+	land.atmosphere.fog_light_color = Color("24998f") if spirit else Color("6697bb")
 	land.guide.visible = spirit
 	land.lights.visible = spirit
 	land.ivo.position = Vector3(-2,0,9) if fate==1 else Valley.PORT
@@ -358,6 +358,9 @@ func button(title, callback):
 	return b
 
 func layout():
+	var compass := preload("res://compass.gd").new()
+	compass.game = self
+	place(compass,-150,5,140,140,1,0)
 	hud.add_child(pad)
 	pad.release()
 	get_viewport().size_changed.connect(reset_touch)
@@ -370,7 +373,7 @@ func layout():
 		label.add_theme_constant_override("outline_size",6)
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		place(label,-347,8+i*31,694,31,0.5,0)
-	for spec in [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-128,14,1,0],[KEY_N,"Orienta",-128,75,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L   Scatto",-132,-169,1,1],[KEY_E,"E   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1]]:
+	for spec in [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L   Scatto",-132,-169,1,1],[KEY_E,"E   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1]]:
 		var b = button(spec[1],action.bind(spec[0]))
 		buttons[spec[0]] = b
 		place(b,spec[2],spec[3],114,68 if spec[5] else 54,spec[4],spec[5])
@@ -543,8 +546,9 @@ func _unhandled_input(event):
 			zoom = clampf(zoom+(-1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1),4,16)
 
 func view():
-	var focus := hero.position+Vector3.UP
-	var offset := Vector3(0,sin(zoom*0.064),cos(zoom*0.064)).rotated(Vector3.UP,yaw)*zoom
+	var focus := hero.position+Vector3.UP*lerpf(1.67,1.0,clampf((zoom-5)/6,0,1))
+	var pitch := 0.089+maxf(0,zoom-5)*0.082
+	var offset := Vector3(0,sin(pitch),cos(pitch)).rotated(Vector3.UP,yaw)*zoom
 	camera.position = land.clear_view(focus,focus+offset)
 	camera.look_at(focus)
 	land.scenery.follow(land,camera.position.z)
@@ -580,6 +584,7 @@ func _physics_process(dt):
 	hero.position = land.walkable(hero.position,hero.position+velocity*dt)
 	for side in [-1,1]:
 		hero.get_node("Leg"+str(side)).rotation.x = side*sin(elapsed*13)*minf(1,velocity.length())*0.47
+		hero.get_node("Arm"+str(side)).rotation.x = -side*sin(elapsed*13)*minf(1,velocity.length())*0.3-0.8*sin(PI*strike/0.4)
 	if not spirit:
 		forms.tick(dt,velocity,self)
 		enemies(dt)

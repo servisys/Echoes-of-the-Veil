@@ -9,6 +9,7 @@ const GUIDE = Vector3(-7,0,-29)
 const CHESTS = [Vector3(9,0,-28),Vector3(-8,0,22),Vector3(11,0,55)]
 const CRYPT = Vector3(0,0,-90)
 const PAIRS = [[Vector3(-4,0,3),Vector3(4,0,3)],[Vector3(-4,0,-4),Vector3(4,0,-4)],[Vector3(0,0,-5),Vector3(0,0,4)]]
+var pines := []
 var materials := {}
 var primitives := {}
 var scenery := preload("res://scenery.gd").new()
@@ -57,21 +58,7 @@ func shape(parent, pos, size, tint, kind = "box") -> MeshInstance3D:
 	return node
 
 func figure(pos, cloth, eyes) -> Node3D:
-	var actor := Node3D.new()
-	add_child(actor)
-	actor.position = pos
-	for side in [-1,1]:
-		shape(actor,Vector3(side*0.15,0.36,0),Vector3(0.21,0.72,0.24),"231e2b").name = "Leg"+str(side)
-		shape(actor,Vector3(side*0.36,1.02,0),Vector3(0.2,0.65,0.23),"373042").rotation.z = side*0.18
-		shape(actor,Vector3(side*0.34,1.3,0),Vector3(0.37,0.2,0.43),"bd9256",0.6)
-	shape(actor,Vector3(0,1.02,0),Vector3(0.55,0.72,0.4),"39465a",1.3)
-	shape(actor,Vector3(0,0.83,0),Vector3(0.62,0.11,0.54),"b68b53",1)
-	shape(actor,Vector3(0,0.81,0.25),Vector3(1,1.33,0.42),cloth,0.54).rotation.x = -0.22
-	shape(actor,Vector3(0,1.63,0),Vector3(0.63,0.69,0.64),cloth,0.52)
-	shape(actor,Vector3(0,1.58,-0.23),Vector3(0.4,0.39,0.22),"131622","sphere")
-	shape(actor,Vector3(0,1.62,-0.345),Vector3(0.23,0.04,0.03),eyes)
-	shape(actor,Vector3(0,1,0.51),Vector3(0.17,0.17,0.04),"ffcb78").rotation.z = PI/4
-	return actor
+	return preload("res://wanderer.gd").new().build(self,pos,cloth,eyes)
 
 func lamp(pos):
 	lamps.append(pos)
@@ -79,7 +66,7 @@ func lamp(pos):
 	shape(self,pos+Vector3.UP*1.8,Vector3(0.38,0.52,0.38),"ffcb78",1)
 	shape(self,pos+Vector3.UP*2.15,Vector3(0.65,0.35,0.65),"252537",0)
 	var light := OmniLight3D.new()
-	add_child(light)
+	lights.add_child(light)
 	light.position = pos+Vector3.UP*1.8
 	light.light_color = Color("ffa051")
 	light.light_energy = 3
@@ -112,7 +99,7 @@ func house(pos: Vector3):
 			shape(self,frame+Vector3.RIGHT*side*0.08,Vector3(0.04,1.2,0.73),"ffcb78")
 			shape(self,frame+Vector3.RIGHT*side*0.13,Vector3(0.07,1.2,0.07),"433135")
 			shape(self,frame+Vector3.RIGHT*side*0.13,Vector3(0.07,0.08,0.83),"433135")
-			shape(self,pos+Vector3(k,1.5,side*2.59),Vector3(2.18,0.14,0.16),"493137").rotation.z = signf(k)*0.88
+			shape(self,pos+Vector3(k,1.5,side*2.59),Vector3(2.18,0.14,0.16),"493137").rotation.z = signf(k)*0.68
 		shape(self,pos+Vector3(0,4.4,side*2.54),Vector3(0.19,2.55,0.19),"382937")
 		shape(self,pos+Vector3(0,1.56,side*2.62),Vector3(0.7,1.15,0.05),"ffcb78")
 		shape(self,pos+Vector3(0,1.56,side*2.67),Vector3(0.09,1.2,0.08),"453036")
@@ -154,24 +141,24 @@ func _ready():
 	var sky := WorldEnvironment.new()
 	sky.environment = atmosphere
 	atmosphere.background_mode = Environment.BG_COLOR
-	atmosphere.background_color = Color("617586")
+	atmosphere.background_color = Color("6697bb")
 	atmosphere.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	atmosphere.ambient_light_color = Color("b4c6df")
-	atmosphere.ambient_light_energy = 0.43
+	atmosphere.ambient_light_energy = 0.44
 	atmosphere.fog_enabled = true
 	atmosphere.fog_light_color = atmosphere.background_color
-	atmosphere.fog_density = 0.016
+	atmosphere.fog_density = 0.021
 	add_child(sky)
 	var moon := DirectionalLight3D.new()
 	moon.rotation_degrees = Vector3(-47,-38,0)
-	moon.light_color = Color("b7ceff")
-	moon.light_energy = 0.55
+	moon.light_color = Color("ffedba")
+	moon.light_energy = 0.68
 	moon.shadow_enabled = true
 	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	moon.directional_shadow_max_distance = 24
 	add_child(moon)
-	shape(self,Vector3(0,-0.61,-25),Vector3(130,1.2,100),"324347")
-	shape(self,Vector3(0,-0.61,86),Vector3(130,1.2,96),"384347")
+	var north := shape(self,Vector3(0,-0.61,-25),Vector3(130,1.2,100),"324347")
+	var south := shape(self,Vector3(0,-0.61,86),Vector3(130,1.2,96),"384347")
 	var river := shape(self,Vector3(0,-0.66,31.5),Vector3(130,0.12,15),"265766")
 	var water := ShaderMaterial.new()
 	water.shader = Shader.new()
@@ -189,7 +176,7 @@ func _ready():
 		shape(self,Vector3(0,-0.08,24.75+i*0.5),Vector3(4.8,0.18,0.48),"664638" if i%2 else "795641")
 	for z in range(-39,24):
 		for x in range(-2,3):
-			shape(self,Vector3(x+sin(z*0.2),0,z),Vector3(0.96,0.05,0.97),["655e5b","665d59","554f51"][(z*7+x*5+x*x)%3]).rotation.y = rng.randf_range(-0.06,0.06)
+			shape(self,Vector3(x+sin(z*0.2)+cos(z*24+x)*.44,-.009,z+.4*sin(z*31+x*13)),Vector3(.12+.13*absf(sin(z*14+x)),.035,.16),["897867","938478","786647"][(z*7+x*5+x*x)%3],"stone").rotation.y = rng.randf_range(-0.06,0.06)
 	for side in [-1,1]:
 		for z in [4,14]:
 			house(Vector3(side*7,0,z))
@@ -208,15 +195,14 @@ func _ready():
 		for j in 10:
 			shape(self,Vector3(side*(4.8-0.48*j),8.4+j*0.43,-36),Vector3(0.68,1.15,1.55),"817988").rotation.z = side*0.73
 		for j in 17:
-			shape(self,Vector3(side*26,3,j*7-46),Vector3(24,rng.randf_range(19,46),20),"323947",0)
+			shape(self,Vector3(side*26,3,j*7-46),Vector3(24,rng.randf_range(13,36),20),"495867","stone").rotation.z=side*.28
 		for j in 100:
 			var p := Vector3(side*rng.randf_range(4,21),0,rng.randf_range(-49,67))
 			if p.z>19 and p.z<62 or p.z< -21 and absf(p.x)<12 or p.z>0 and absf(p.x)<11:
 				continue
 			blockers.append(Vector3(p.x,0.67,p.z))
 			shape(self,p+Vector3.UP*2,Vector3(0.55,4,0.55),"342730",0.6)
-			for k in 3:
-				shape(self,p+Vector3.UP*(3+1.4*k),Vector3(3.9-k,4,3.9-k),"173338",0)
+			pines.append(p)
 		for i in 80:
 			var bank := Vector3(side*rng.randf_range(3,19),0,[25,38][i%2]+rng.randf_range(-0.5,0.5))
 			shape(self,bank,Vector3.ONE*rng.randf_range(0.3,1.4),"50525b","stone")
@@ -227,7 +213,9 @@ func _ready():
 		shape(self,p+Vector3.UP*0.5,Vector3(1.2,1,1.2),"494453",0.7)
 		shape(self,p+Vector3.UP,Vector3(1,0.34,1),"aa7649",1.5)
 	hamlet()
+	citadel()
 	scenery.collect(self)
+	preload("res://wilds.gd").new().landscape(self,[north,south],pines)
 	mira = figure(MIRA,"32696c","ffcb78")
 	mira.rotation.y = PI
 	ivo = figure(PORT,"836444","ffcb78")
@@ -263,7 +251,7 @@ func hamlet():
 	for z in range(62,119):
 		for x in [-1,0,1]:
 			var pos := Vector3(x+sin(z*0.3)*0.45,0,z)
-			shape(self,pos,Vector3(0.93,0.05,0.94),"52505a").rotation.y = rng.randf_range(-0.15,0.15)
+			shape(self,pos,Vector3(.19,.035,.15),"827463","stone").rotation.y = rng.randf_range(-0.15,0.15)
 	for side in [-1,1]:
 		for z in [67,74,85,96,107,114]:
 			lamp(Vector3(side*3,0,z))
@@ -272,8 +260,7 @@ func hamlet():
 		for i in 44:
 			var pos := Vector3(side*rng.randf_range(14.5,20),0,rng.randf_range(62,122))
 			shape(self,pos+Vector3.UP*3,Vector3(0.6,6,0.6),"342834",0.4)
-			for k in 3:
-				shape(self,pos+Vector3.UP*(4+k*1.7),Vector3(4-k,5,4-k),"1c3339",0)
+			pines.append(pos)
 		for z in [74,85,96,107]:
 			var base := Vector3(side*9,0,z)
 			blockers.append(Vector3(base.x,3.8,z))
@@ -297,3 +284,41 @@ func hamlet():
 	shape(self,Vector3(0,0.33,111),Vector3(3,0.12,3),"14333c",1)
 	for i in range(-4,5):
 		shape(self,Vector3(i*5,4,129),Vector3(15,28,17),"303146",0)
+
+func citadel():
+	# The ridge screens the separate crypt beyond the northern edge.
+	for i in range(-9,10):
+		var h := 7+absf(i)*2.1+sin(i*4.8)*4
+		shape(self,Vector3(i*5,0,-59+cos(i*13)*4),Vector3(16,h*2,16),"354860","stone").rotation.z = .38*sin(i*8)
+	for i in range(-3,4):
+		var top: int = [13,17,11,14][absi(i)]
+		var base := Vector3(i*6,0,-52+absf(i)*1.5)
+		shape(self,base+Vector3.UP*top*.5,Vector3(4.6,top,4.6),"354458",.85)
+		shape(self,base+Vector3.UP*(top-.6),Vector3(5,1.3,5),"4c6071",1.08)
+		if i<3:
+			shape(self,base+Vector3(3,4.5,0),Vector3(7,9,2),"394859")
+		for j in 10:
+			var dir := Vector3.FORWARD.rotated(Vector3.UP,j*TAU/10)
+			shape(self,base+dir*2.15+Vector3.UP*(top+.39),Vector3(.77,.88,.84),"49576c").rotation.y = j*TAU/10
+			shape(self,base+dir*2.06+Vector3.UP*(top-2.7),Vector3(.26,1.42,.26),"152337")
+		if absi(i)%2:
+			shape(self,base+Vector3.UP*(top+2.55),Vector3(4.25,5.9,4.25),"1d3746",0)
+			shape(self,base+Vector3.UP*(top+5.25),Vector3(.16,2.4,.16),"d29b53")
+			shape(self,base+Vector3(-.86,top+5.87,0),Vector3(1.74,.81,.1),"9f4641").rotation.z = .13
+	for side in [-1,1]:
+		var base := Vector3(side*5,0,-36)
+		for y in [0.42,3.8,7.88,9.12]:
+			shape(self,base+Vector3.UP*y,Vector3(2.42,.45,2.42),"454256",.93)
+		shape(self,base+Vector3.UP*10.83,Vector3(2.38,3.34,2.38),"234650",0)
+		shape(self,base+Vector3.UP*4.8,Vector3(1.78,9,1.78),"515164",.91)
+		shape(self,base+Vector3(0,6,1),Vector3(.84,3.4,.08),"115449")
+		shape(self,base+Vector3(0,4.4,1.05),Vector3(.88,.16,.09),"ecb952")
+		for j in 8:
+			shape(self,base+Vector3(side*.61,j*.69+.345,.38),Vector3(1.3-j*.07,.67,2.2-j*.11),"646072")
+		for j in 10:
+			shape(self,Vector3(side*(4.8-.48*j),9.2+j*.43,-36),Vector3(.7,1.2,2.1),"363847").rotation.z = side*.73
+	for y in [4.38,4.65,6.98,7.63]:
+		var radius: float = 4.12-(y-4)*.54
+		shape(self,Vector3(0,y,-36),Vector3(radius,.16,radius),"8c5422",1)
+	shape(self,Vector3(0,3.6,-36),Vector3(.72,.86,.72),"925423","sphere")
+	shape(self,Vector3(0,10,-34.85),Vector3(1.36,1.36,.21),"79fff1").rotation.z = PI/4
