@@ -27,3 +27,6 @@ All development archives now include Valbruma and the visible stick, simultaneou
 
 ## Local reconnect checkpoint
 Automatic reconnect and 20-second seat reservation now tested, including duplicate rejection and server restart. Full tests/party.sh passed again. Web and standalone HTML rebuilt. The Cloud editor reports a locked draft and possible publication in progress. HTTP 3000 remains unapplied at last check. Changes retained per editor. No public deployment or configuration writes made. Recheck portals and restart scripts/preview.py if publication restores the workspace.
+
+## Public browser playtest • 2026-12-13
+User explicitly requested public access from outside home. Published the single-player Web export from 1d8d3cc via the public repository's separate gh-pages branch at https://servisys.github.io/Echoes-of-the-Veil/ . No changes to Cloud configuration required. GitHub Pages deployment 8511268306 succeeded at 2bd47acad1246291990aa985f295e69110423120. The cloud draft issue is separate. No multiplayer host, signing materials, mobile artifacts or user saves included on Pages. Main does not automatically publish. scripts/public_web.py prepares a separate static directory after a Web export. Include matching Godot LICENSE.txt and COPYRIGHT.txt in the static package. Additional releases require appropriate authorization.
