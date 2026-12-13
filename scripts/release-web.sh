@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Run from the committed game version. --check exercises staging without writing refs.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+case "${1:-}" in --check|--publish) ;; *) echo 'Use --check or --publish' >&2; exit 2;; esac
+repo=servisys/Echoes-of-the-Veil
+source_sha=$(git rev-parse HEAD)
+scratch=$(mktemp -d)
+trap 'if [[ -n "${server:-}" ]]; then kill "$server" 2>/dev/null || true; fi; rm -rf -- "$scratch"' EXIT
+git fetch origin gh-pages:refs/remotes/origin/gh-pages
+base=$(git rev-parse origin/gh-pages)
+mkdir -p "$scratch/game/build" "$scratch/site"
+git archive "$source_sha" | tar -x -C "$scratch/game"
+for file in Godot-LICENSE.txt Godot-COPYRIGHT.txt; do
+    git show "$base:$file" > "$scratch/site/$file"
+done
+(
+    cd "$scratch/game"
+    godot --headless --export-release Web
+    for test in art touch journey traversal; do
+        timeout 40 godot --headless --script "res://tests/$test.gd" | tee "$scratch/test.log"
+        grep -q "^PASS $test" "$scratch/test.log"
+    done
+    python3 scripts/public_web.py "$scratch/site"
+)
+python3 - "$scratch" <<'PY' &
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from pathlib import Path
+import os, sys
+root = Path(sys.argv[1])
+os.chdir(root/'site')
+with ThreadingHTTPServer(('127.0.0.1', 0), SimpleHTTPRequestHandler) as server:
+    (root/'port').write_text(str(server.server_port))
+    server.serve_forever()
+PY
+server=$!
+for i in {1..100}; do [[ -s "$scratch/port" ]] && break; sleep .1; done
+node "$scratch/game/tests/render.cjs" "http://127.0.0.1:$(cat "$scratch/port")/"
+kill "$server"
+server=
+tree=$(
+    export GIT_INDEX_FILE="$scratch/index" GIT_WORK_TREE="$scratch/site" GIT_DIR="$(git rev-parse --absolute-git-dir)"
+    cd "$scratch/site"
+    git add -f -- .
+    git write-tree
+)
+if [[ "$1" == --check ]]; then echo "Verified $source_sha ($tree)"; exit 0; fi
+[[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$source_sha" ]] || {
+    echo 'Only publish the current remote main revision' >&2; exit 1;
+}
+release=$base
+if [[ "$tree" != "$(git rev-parse "$base^{tree}")" ]]; then
+    release=$(git commit-tree "$tree" -p "$base" -m "Publish tested Web playtest from $source_sha")
+    git push origin "$release:refs/heads/gh-pages"
+fi
+for i in {1..40}; do
+    result=$(gh api "repos/$repo/pages/builds/latest" --jq '.commit+" "+.status')
+    if [[ "$result" == "$release built" ]]; then
+        echo "Published $release at https://servisys.github.io/Echoes-of-the-Veil/"
+        exit 0
+    fi
+    [[ "$result" == "$release errored" ]] && break
+    sleep 5
+done
+echo "Check GitHub Pages build for $release" >&2
+exit 1

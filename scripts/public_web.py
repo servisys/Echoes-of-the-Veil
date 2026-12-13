@@ -2,6 +2,7 @@
 from pathlib import Path
 from shutil import copyfile
 import sys
+from hashlib import sha256
 
 build = Path(__file__).resolve().parents[1] / 'build'
 out = Path(sys.argv[1])
@@ -12,6 +13,13 @@ for suffix in ['js','wasm','pck','png','icon.png','apple-touch-icon.png',
     copyfile(build/name,out/name)
 html = (build/'index.html').read_text()
 assert 'const GODOT_THREADS_ENABLED = false;' in html
+# Keep the stable Pages URL while invalidating cached game data.
+digest = sha256((out/'index.pck').read_bytes()).hexdigest()
+pack = f'veil-{digest[:16]}.pck'
+(out/'index.pck').rename(out/pack)
+assert '"index.pck":' in html and '"executable":"index"' in html
+html = html.replace('"index.pck":', f'"{pack}":').replace(
+    '"executable":"index"', f'"executable":"index","mainPack":"{pack}"')
 html = html.replace('lang="en"','lang="it"').replace('</head>', '''<meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#101522">
 <style>

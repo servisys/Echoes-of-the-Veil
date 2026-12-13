@@ -61,7 +61,7 @@ In caso di interruzione lascia aperta la partita. Il client riprova dopo 1, 2, 4
 
 ## Compagnia privata su invito
 
-Questa opzione è disponibile nella build di sviluppo. L’anteprima pubblica su GitHub Pages resta in solitaria. Apri **Patto → Entra in una compagnia privata**, incolla l’invito e controlla che il server sia quello concordato. L’invito dà accesso ai progressi del posto assegnato. Conservalo in privato e usalo soltanto con un server fidato. Per uscire seleziona **Gruppo → Torna alla campagna**. Se il collegamento non riesce, usa **Indietro**.
+La partita pubblica inizia in solitaria. Per il gioco in gruppo serve un server privato raggiungibile tramite WSS. Apri **Patto → Entra in una compagnia privata**, incolla l’invito e controlla che il server sia quello concordato. L’invito dà accesso ai progressi del posto assegnato. Conservalo in privato e usalo soltanto con un server fidato. Per uscire seleziona **Gruppo → Torna alla campagna**. Se il collegamento non riesce, usa **Indietro**.
 
 Per configurare un host di prova su una rete privata serve un certificato TLS valido per il nome dell’host e attendibile dai client. Da Linux, con Godot 4.7.2 e Python 3, scegli un nome reale della rete privata e un indirizzo della macchina al posto degli esempi.
 
@@ -84,3 +84,7 @@ Prima di parlare con Mira, apri Patto e tocca Mortale per scegliere Vampiro o Li
 - Il licantropo assume forma di lupo. Corre il 50% più veloce e Colpo guadagna 16 danni e un metro di portata. Per usare Eco torna in forma umana.
 
 Le trasformazioni attive sono disponibili nei pacchetti di sviluppo in solitaria. L’anteprima pubblica precedente conserva gli effetti passivi delle maledizioni.
+
+## Versione Web pubblica
+
+[Gioca dal browser](https://servisys.github.io/Echoes-of-the-Veil/) in orizzontale. Per ogni nuova versione, dopo il push su main, esegui `bash scripts/release-web.sh --publish`. Il comando esporta il commit in una cartella temporanea, esegue i test, aggiorna GitHub Pages e controlla la compilazione. Usa `--check` per provare senza pubblicare. Servono Godot 4.7.2 con template Web, Git, Python 3, Node con Playwright e Chromium, e GitHub CLI autenticato per la pubblicazione.
