@@ -37,6 +37,31 @@ const { chromium } = require('playwright')
     await page.goto(process.argv[2] || 'http://127.0.0.1:3174/')
     await page.waitForFunction(()=>window.samples.length>=6, null, {timeout:140000})
     console.log(JSON.stringify(await page.evaluate(()=>window.samples.slice(-5))))
+    if (process.env.CHECK_TOUCH_MENU === '1') {
+      // Check the final composited canvas in a disposable touch browser.
+      const { PNG } = require('pngjs')
+      const capture = async () => PNG.sync.read(await page.screenshot({ timeout: 90000 }))
+      const tap = async (x,y) => {
+        await page.touchscreen.tap(x,y)
+        const start = await page.evaluate(() => window.samples.length)
+        await page.waitForFunction(n => window.samples.length >= n+3, start, {timeout: 90000})
+        return capture()
+      }
+      const changed = (a,b) => {
+        let pixels = 0
+        for(let y=50;y<195;y++) for(let x=102;x<378;x++) {
+          const i = (a.width*y+x)*4
+          if(Math.abs(a.data[i+1]-b.data[i+1])>25) pixels++
+        }
+        return pixels/(145*276)
+      }
+      const scene = await capture()
+      const menu = await tap(26,16)
+      const restored = await tap(240,26)
+      const open = changed(scene,menu), close = changed(scene,restored)
+      console.log({open,close})
+      if(open<.35 || close>.15) throw Error('Touch profile failed to open or close')
+    }
     if(errors.length) throw Error(errors.join('\n'))
     if(process.argv[3]) await page.screenshot({path:process.argv[3],timeout:90000})
   } finally { await browser.close() }
