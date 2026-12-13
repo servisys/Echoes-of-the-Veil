@@ -21,6 +21,10 @@ var clock := 0.0
 var monster: Node3D
 var danger: Node3D
 var info := "Connessione al borgo…"
+var phase := 0
+var hold := 0.0
+var beat := 6.0
+var helpers := {}
 var leader := 0
 var rally := 0
 const PLACES = ["Mira","Sentinella","Abbazia","Guado"]
@@ -63,6 +67,7 @@ func begin(game, seat):
 	else:
 		world.buttons[KEY_P].text = "P  Classe"
 		world.buttons[KEY_B].text = "G  Gruppo"
+		world.land.crypt_room()
 		world.land.lights.hide()
 		world.land.guide.hide()
 		for item in world.land.chests+world.land.fires:
@@ -96,6 +101,7 @@ func depart(id):
 	seats.erase(id)
 	players.erase(seat)
 	inputs.erase(seat)
+	helpers.erase(seat)
 	contributors.erase(seat)
 	if leader==seat:
 		leader = 0 if players.is_empty() else players.keys()[0]
@@ -118,7 +124,7 @@ func reserve(seat: int):
 	players[seat] = {
 		"pos":Valley.START+Vector3.FORWARD+Vector3.RIGHT*(seat-2.5)*0.7,"hp":100,
 		"job":profile.get_value(key,"job",-1),"wins":profile.get_value(key,"wins",0),
-		"oath":profile.get_value(key,"oath",false),"ready":false,
+		"relic":profile.get_value(key,"relic",false),"oath":profile.get_value(key,"oath",false),"ready":false,
 		"echo":0.0,"strike":0.0,"dash":0.0,"rush":0.0,"face":Vector3.FORWARD}
 	inputs[seat] = {"dir":Vector3.ZERO,"ttl":0.0}
 
@@ -128,7 +134,7 @@ func reject():
 	socket.close()
 
 func persist(seat):
-	for key in ["job","wins","oath"]:
+	for key in ["job","wins","oath","relic"]:
 		profile.set_value(str(seat),key,players[seat][key])
 	if profile.save("user://party.cfg.tmp")!=OK or DirAccess.rename_absolute("user://party.cfg.tmp","user://party.cfg")!=OK:
 		push_error("Cannot persist party")
@@ -156,9 +162,14 @@ func apply(seat, key):
 		persist(seat)
 	elif p.job<0:
 		return
-	elif key==KEY_E and p.pos.distance_to(Valley.ABBEY)<=4 and p.wins>0 and not p.oath:
-		p.oath = true
-		persist(seat)
+	elif key==KEY_E and p.pos.z< -70:
+		p.pos = Valley.ABBEY
+	elif key==KEY_E and p.pos.distance_to(Valley.ABBEY)<=4 and p.wins>0:
+		if p.oath:
+			p.pos = Valley.CRYPT
+		else:
+			p.oath = true
+			persist(seat)
 	elif key in [KEY_L,KEY_SPACE] and p.dash<=0:
 		p.dash = 0.85 if p.job==2 else 1.3
 		p.rush = 0.26
@@ -175,7 +186,7 @@ func apply(seat, key):
 					ally.hp = mini(100,ally.hp+14)
 		if boss>0 and p.pos.distance_to(SENTINEL)<=radius:
 			contributors[seat] = true
-			boss = maxi(0,boss-Path.base_damage(p.job,special,0))
+			boss = maxi(0,boss-Path.base_damage(p.job,special,0)-(5 if p.relic else 0))
 			if boss==0:
 				respawn = 12
 				for winner in contributors:
@@ -201,6 +212,7 @@ func simulate(dt):
 				p.face = dir.normalized()
 			dir *= 5.4
 		p.pos = world.land.walkable(p.pos,p.pos+dir*dt)
+	crypt_step(dt)
 	if boss==0:
 		respawn -= dt
 		if respawn<=0:
@@ -226,14 +238,19 @@ func tick(dt,dir):
 	clock = fmod(clock,0.05)
 	if server:
 		for id in seats:
-			snapshot.rpc_id(id,players,boss,pulse,respawn,leader,rally)
+			snapshot.rpc_id(id,players,boss,pulse,respawn,leader,rally,phase,hold,beat)
 	elif players.has(slot):
 		steer.rpc_id(1,dir)
 
 @rpc("authority","unreliable_ordered")
-func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int,point: int):
+func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int,point: int,step: int,progress: float,wave: float):
 	if server or not state.has(slot):
 		return
+	phase = step
+	hold = progress
+	beat = wave
+	for i in world.land.plates.size():
+		world.land.plates[i].visible = i/2==phase
 	players = state
 	boss = hp
 	pulse = warning
@@ -267,7 +284,17 @@ func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int
 	elif me.wins and not me.oath:
 		world.task.text += "   •   E   Giura all’abbazia"
 	elif me.oath:
-		world.task.text += "   •   Giuramento attivo"
+		world.task.text += "   •   E   Cripta all’abbazia"
+	if me.relic:
+		world.status.text += "   •   Prisma +5"
+	if me.pos.z< -70:
+		if phase==3:
+			world.task.text = "Cripta purificata   •   E   Esci"
+		else:
+			world.task.text = "Due cerchi   %d/3   •   %.1f / 1.5 s   •   Onda tra %.1f s   •   E   Esci"%[phase+1,hold,beat]
+			world.task.modulate = Color("ff6655") if beat<0.85 else Color.WHITE
+	else:
+		world.task.modulate = Color.WHITE
 	world.note.show()
 	world.note.text = "Gruppo %d/4   •   Capo %d   •   Raduno a %s"%[players.size(),leader,PLACES[rally]]
 
@@ -281,3 +308,46 @@ func action(key):
 		world.menu_party()
 	else:
 		command.rpc_id(1,key)
+
+func crypt_step(dt):
+	var inside := []
+	for seat in players:
+		if players[seat].pos.z< -70:
+			inside.append(seat)
+	if inside.is_empty():
+		phase = 0
+		hold = 0
+		beat = 6
+		helpers.clear()
+		return
+	if phase>=3:
+		return
+	beat -= dt
+	if beat<=0:
+		beat = 6
+		for seat in inside:
+			var p = players[seat]
+			if p.rush<=0:
+				p.hp -= 24
+				if p.hp<=0:
+					p.hp = 100
+					p.pos = Valley.CRYPT
+	var occupied := {}
+	for seat in inside:
+		for pos in Valley.PAIRS[phase]:
+			if players[seat].pos.distance_to(Valley.CRYPT+pos)<=1.35:
+				occupied[pos] = seat
+	if occupied.size()!=2:
+		hold = 0
+		return
+	hold += dt
+	if hold>=1.5:
+		for seat in occupied.values():
+			helpers[seat] = true
+		hold = 0
+		phase += 1
+		if phase==3:
+			for seat in inside:
+				if helpers.has(seat):
+					players[seat].relic = true
+					persist(seat)

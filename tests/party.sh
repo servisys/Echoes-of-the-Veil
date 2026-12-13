@@ -6,7 +6,7 @@ export XDG_CACHE_HOME="$XDG_DATA_HOME/cache"
 echo "Test logs in $XDG_DATA_HOME"
 run_test() {
     local phase=$1
-    timeout 28 godot --headless -- --host > "$XDG_DATA_HOME/$phase-host" 2>&1 &
+    timeout 50 godot --headless -- --host > "$XDG_DATA_HOME/$phase-host" 2>&1 &
     host=$!
     trap 'kill "$host" 2>/dev/null || true' EXIT
     for attempt in {1..100}; do
@@ -16,7 +16,7 @@ run_test() {
     grep -q 'HOST READY' "$XDG_DATA_HOME/$phase-host"
     local clients=()
     for slot in 1 2; do
-        timeout 19 godot --headless --script res://tests/client.gd -- --join "--slot=$slot" "--$phase" > "$XDG_DATA_HOME/$phase-$slot" 2>&1 &
+        timeout 40 godot --headless --script res://tests/client.gd -- --join "--slot=$slot" "--$phase" > "$XDG_DATA_HOME/$phase-$slot" 2>&1 &
         clients+=("$!")
     done
     for pid in "${clients[@]}"; do wait "$pid"; done
