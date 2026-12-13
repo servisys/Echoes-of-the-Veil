@@ -58,3 +58,20 @@ Trascina sulla metà sinistra per muoverti. Il joystick compare sotto il dito. C
 ## Riconnessione in cooperativa
 
 In caso di interruzione lascia aperta la partita. Il client riprova dopo 1, 2, 4 e 8 secondi. Il server riserva il posto per 20 secondi e conserva posizione, vita e tempi di ricarica. Seleziona di nuovo la disponibilità nel gruppo. Se i tentativi falliscono, premi E o Riprova. Dopo un riavvio del server o alla scadenza della riserva si riparte dal borgo con i progressi salvati. Una nuova scheda non eredita la prenotazione della vecchia.
+
+## Compagnia privata su invito
+
+Questa opzione è disponibile nella build di sviluppo. L’anteprima pubblica su GitHub Pages resta in solitaria. Apri **Patto → Entra in una compagnia privata**, incolla l’invito e controlla che il server sia quello concordato. L’invito dà accesso ai progressi del posto assegnato. Conservalo in privato e usalo soltanto con un server fidato. Per uscire seleziona **Gruppo → Torna alla campagna**. Se il collegamento non riesce, usa **Indietro**.
+
+Per configurare un host di prova su una rete privata serve un certificato TLS valido per il nome dell’host e attendibile dai client. Da Linux, con Godot 4.7.2 e Python 3, scegli un nome reale della rete privata e un indirizzo della macchina al posto degli esempi.
+
+```bash
+python3 scripts/invitations.py wss://borgo.example:19347 "$HOME/echoes-inviti"
+export ECHOES_CERT="$HOME/echoes-tls/cert.pem"
+export ECHOES_KEY="$HOME/echoes-tls/key.pem"
+export ECHOES_ROSTER="$HOME/echoes-inviti/roster.cfg"
+export ECHOES_BIND=192.168.1.30
+godot --headless -- --host --private
+```
+
+Omettendo ECHOES_BIND, l’host resta accessibile solo sul computer locale. Ogni file invite-N.txt è un invito personale riutilizzabile. Il server legge soltanto roster.cfg, la chiave e il certificato. Generare un nuovo set e riavviare con il nuovo roster invalida i vecchi inviti. I dati dei quattro posti restano in private-party.cfg sul server. Esegui `bash tests/private.sh` per una prova isolata con certificato temporaneo e due client locali.

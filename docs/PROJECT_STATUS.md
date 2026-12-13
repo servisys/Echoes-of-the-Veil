@@ -30,3 +30,6 @@ Automatic reconnect and 20-second seat reservation now tested, including duplica
 
 ## Public browser playtest • 2026-12-13
 User explicitly requested public access from outside home. Published the single-player Web export from 1d8d3cc via the public repository's separate gh-pages branch at https://servisys.github.io/Echoes-of-the-Veil/ . No changes to Cloud configuration required. GitHub Pages deployment 8511268306 succeeded at 2bd47acad1246291990aa985f295e69110423120. The cloud draft issue is separate. No multiplayer host, signing materials, mobile artifacts or user saves included on Pages. Main does not automatically publish. scripts/public_web.py prepares a separate static directory after a Web export. Include matching Godot LICENSE.txt and COPYRIGHT.txt in the static package. Additional releases require appropriate authorization.
+
+## Private transport checkpoint
+Added optional WSS private hosts, four reusable seat credentials, explicit endpoint confirmation and return to campaign. The public GitHub Pages playtest still runs the solo version from 1d8d3cc. No remote multiplayer service deployed. The standard host is still loopback only. See README and tests/private.sh. Development downloads refreshed. Next work remains cross-device testing, durable identity and revocation, further region and gameplay content, visual and performance polish and device QA.

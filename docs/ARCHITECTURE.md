@@ -11,3 +11,9 @@ Use bash tests/party.sh with port 19347 free. It creates isolated Godot data, st
 ## Short interruptions
 
 The loopback host creates a random 24-byte proof per seat. Only the assigned peer receives it, outside shared snapshots. A disconnect removes the player from simulation, clears movement and transient participation, and reserves the seat for 20 seconds. A returning client in the same process can reclaim its position, health, facing and cooldowns. Readiness, held lights and party leadership do not resume. After expiry or a server restart, joining an available seat restores only persisted progress at the village. This temporary reservation does not authenticate remote accounts.
+
+## Invite-only test sessions
+
+The unconfigured default stays offline. A separate --host --private listener requires a TLS key, certificate and four distinct SHA-256 verifiers. No plaintext fallback. The host defaults to loopback. Private saves are separate from local party and campaign saves. Invitation text contains an endpoint, a seat number and a random 256-bit bearer credential. A player confirms the endpoint before the game sends the credential over WSS, outside the URL. SceneMultiplayer authentication precedes normal RPCs. The host checks that the authenticated peer owns the requested seat before granting access to snapshots. Connection retries reuse the in-memory credential and temporary proof. Explicit exit resets the peer and callbacks before restoring solo mode.
+
+Browser WebSockets use browser trust settings. Native testing can point ECHOES_CA at a test CA file. Keep credentials outside the checkout. The four-seat roster model still needs production identity management and individual revocation before wider use.

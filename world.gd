@@ -49,12 +49,17 @@ func _ready():
 	add_child(hud)
 	layout()
 	var seat := Party.mode()
+	var invitation: Party.PrivateSession
+	if get_tree().has_meta("pending_party"):
+		invitation = get_tree().get_meta("pending_party")
+		get_tree().remove_meta("pending_party")
+		seat = invitation.seat
 	if seat!=0:
 		party = Party.new()
 		party.name = "Party"
 		add_child(party)
 		view()
-		party.begin(self,seat)
+		party.begin(self,seat,invitation)
 		return
 	village.build(land)
 	var data := ConfigFile.new()
@@ -89,6 +94,8 @@ func save():
 	village.store(data)
 	if data.save(file+".tmp")!=OK or DirAccess.rename_absolute(file+".tmp",file)!=OK:
 		say("Salvataggio non riuscito")
+		return false
+	return true
 
 func wave():
 	return {-5:55,-16:55,-30:150}
@@ -385,6 +392,7 @@ func menu(profile):
 	scroll.add_child(list)
 	list.add_child(button("PATTO     •     "+path.title()+"                         Chiudi   ×" if profile else "DIARIO     •     Fama %d                         Chiudi   ×"%path.renown,close))
 	if profile:
+		list.add_child(button("Entra in una compagnia privata",invite_menu))
 		var editable = stage==0
 		var altar = stage>=3 and near(Valley.ABBEY) and not spirit
 		for row in [["origin",Path.ORIGINS,Path.ROOTS,editable],["job",Path.CLASSES,Path.GIFTS,editable],["curse",Path.CURSES,Path.PRICES,editable or altar]]:
@@ -624,6 +632,8 @@ func menu_party():
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
 	list.add_child(button("COMPAGNIA     •     Chiudi   ×",close))
+	if party.joined_from_menu:
+		list.add_child(button("Torna alla campagna",return_to_campaign))
 	for seat in party.players:
 		var p = party.players[seat]
 		var label := Label.new()
@@ -678,3 +688,61 @@ func confirm_leave(id):
 func send_guild(operation,target):
 	party.guild_command.rpc_id(1,operation,target)
 	close()
+
+func invite_menu():
+	close()
+	panel = PanelContainer.new()
+	panel.add_theme_stylebox_override("panel",style("101522fa"))
+	place(panel,-373,-272,746,275,0.5,0.5)
+	var list := VBoxContainer.new()
+	panel.add_child(list)
+	var hint := Label.new()
+	hint.text = "Incolla un invito ricevuto da una persona fidata.\nLa campagna verrà salvata prima di entrare."
+	list.add_child(hint)
+	var field := LineEdit.new()
+	field.name = "Invite"
+	field.placeholder_text = "Invito privato"
+	field.secret = true
+	field.max_length = 350
+	field.custom_minimum_size.y = 54
+	field.add_theme_font_size_override("font_size",19)
+	list.add_child(field)
+	list.add_child(button("Verifica destinazione",func():
+		var request := Party.PrivateSession.new()
+		if not request.parse(field.text):
+			hint.text = "Invito non valido. Incolla il codice completo ricevuto dal server."
+			return
+		field.clear()
+		confirm_invite(request)))
+	list.add_child(button("Annulla",close))
+
+func confirm_invite(request):
+	close()
+	panel = PanelContainer.new()
+	panel.add_theme_stylebox_override("panel",style("101522fa"))
+	place(panel,-362,-180,724,360,0.5,0.5)
+	var list := VBoxContainer.new()
+	panel.add_child(list)
+	var hint := Label.new()
+	hint.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	hint.text = "Posto %d   •   Controlla il server prima di entrare\n\n%s"%[request.seat,request.endpoint]
+	list.add_child(hint)
+	list.add_child(button("Entra nella compagnia",enter_party.bind(request)))
+	list.add_child(button("Annulla",close))
+
+func enter_party(request):
+	if party:
+		return
+	if not save():
+		close()
+		return
+	get_tree().set_meta("pending_party",request)
+	if get_tree().reload_current_scene()!=OK:
+		get_tree().remove_meta("pending_party")
+		close()
+		say("Impossibile aprire la compagnia")
+
+func return_to_campaign():
+	if party and party.joined_from_menu:
+		party.leave()
+		get_tree().reload_current_scene()

@@ -11,7 +11,7 @@ The original local milestone ledger was lost before recovery. This working map g
 | M05 Story | Three linked solo quest arcs, journal, choices | More inhabitants, dialogue, consequences and endings |
 | M06 Progression | Origins, classes, hybrids, curses, talents and relics | Distinct discovery routes, loot and balance |
 | M07 Spirits | Death encounter, guide, spirit treasure | Extend spirit-world exploration and transformations |
-| M08 Shared play | Local authoritative host and group of four | Authenticated identities, private remote transport and reconnection |
+| M08 Shared play | Local authority, four seats, reconnect and WSS invites | Multi-device testing, durable identities and revocation |
 | M09 Social | Guilds, roles, glory, persistent local seats | Online persistence, permissions and moderation |
 | M10 Events | Sentinel, crypt, estuary blessing | Regional event rotation and load tests |
 | M11 Platform QA | Web export, development APK, Xcode project | Physical devices, signed iOS build, sustained performance |

@@ -4,6 +4,10 @@ const Path = preload("res://path.gd")
 const SENTINEL = Vector3(0,0,1)
 const COLORS = ["932f43","386d8c","4b8541","91518c"]
 const PORT = 19347
+const PrivateSession = preload("res://private_session.gd")
+var session: PrivateSession
+var joined_from_menu := false
+var save_file := "user://party.cfg"
 var guilds := preload("res://guilds.gd").new()
 var event := preload("res://estuary.gd").new()
 var server := false
@@ -58,21 +62,38 @@ static func mode() -> int:
 				return url.right(1).to_int()
 	return 0
 
-func begin(game, seat):
+func begin(game, seat, invitation: PrivateSession = null):
 	world = game
 	server = seat==-1
 	slot = seat
 	socket.handshake_timeout = 20
 	multiplayer.server_relay = false
+	session = invitation
+	joined_from_menu = invitation!=null
+	if "--private" in OS.get_cmdline_user_args() and session==null:
+		session = PrivateSession.new()
+		if not server and not session.parse(OS.get_environment("ECHOES_INVITE")):
+			push_error("Missing or invalid invitation")
+			get_tree().quit(1)
+			return
+	if session:
+		save_file = "user://private-party.cfg"
+		if not (session.configure_host() if server else session.configure_client()):
+			push_error("Private session configuration invalid")
+			get_tree().quit(1)
+			return
+		session.setup(multiplayer,server)
+		if not server:
+			slot = session.seat
 	if server:
-		var result := profile.load("user://party.cfg")
+		var result := profile.load(save_file)
 		if result!=OK and result!=ERR_FILE_NOT_FOUND:
 			push_error("Cannot load party.cfg")
 			get_tree().quit(1)
 			return
 		guilds.charters = profile.get_value("social","charters",{})
 		multiplayer.peer_disconnected.connect(depart)
-		if socket.create_server(PORT,"127.0.0.1")!=OK:
+		if socket.create_server(PORT,session.address if session else "127.0.0.1",session.tls if session else null)!=OK:
 			push_error("Port unavailable")
 			get_tree().quit(1)
 			return
@@ -108,13 +129,16 @@ func connect_client():
 	silent = 0
 	retry_in = -1
 	world.status.text = info
+	if joined_from_menu:
+		world.buttons[KEY_B].text = "Indietro"
 	world.task.text = ""
 	world.buttons[KEY_E].text = "E   Agisci"
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	socket.close()
 	socket = WebSocketMultiplayerPeer.new()
 	socket.handshake_timeout = 20
-	if socket.create_client("ws://127.0.0.1:%d"%PORT)!=OK:
+	var endpoint := session.endpoint if session else "ws://127.0.0.1:%d"%PORT
+	if socket.create_client(endpoint,session.tls if session else null)!=OK:
 		fail("Errore di rete")
 		return
 	multiplayer.multiplayer_peer = socket
@@ -129,6 +153,8 @@ func fail(reason, permanent:=false):
 	world.reset_touch()
 	world.close()
 	world.status.text = reason
+	if joined_from_menu:
+		world.buttons[KEY_B].text = "Indietro"
 	world.note.hide()
 	if permanent or attempts>=BACKOFF.size():
 		stopped = true
@@ -180,6 +206,9 @@ func reserve(seat: int, proof: String):
 	if not server:
 		return
 	var id := multiplayer.get_remote_sender_id()
+	if session and session.authorized.get(id,0)!=seat:
+		reject.rpc_id(id)
+		return
 	if seats.has(id):
 		return
 	if seat<1 or seat>4 or players.has(seat):
@@ -220,7 +249,7 @@ func persist(seat):
 	for key in ["job","wins","oath","relic"]:
 		profile.set_value(str(seat),key,players[seat][key])
 	profile.set_value("social","charters",guilds.charters)
-	if profile.save("user://party.cfg.tmp")!=OK or DirAccess.rename_absolute("user://party.cfg.tmp","user://party.cfg")!=OK:
+	if profile.save(save_file+".tmp")!=OK or DirAccess.rename_absolute(save_file+".tmp",save_file)!=OK:
 		push_error("Cannot persist party")
 
 @rpc("any_peer","unreliable_ordered")
@@ -341,6 +370,7 @@ func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int
 		return
 	attempts = 0
 	silent = 0
+	world.buttons[KEY_B].text = "G  Gruppo"
 	guilds.charters = roster
 	guilds.invitations[slot] = invite
 	phase = step
@@ -415,6 +445,9 @@ func guild_command(action_name: String, target: int):
 		persist(seat)
 
 func action(key):
+	if joined_from_menu and not players.has(slot) and key in [KEY_G,KEY_B,KEY_ESCAPE]:
+		world.return_to_campaign()
+		return
 	if stopped and key==KEY_E:
 		attempts = 0
 		connect_client()
@@ -476,3 +509,12 @@ func crypt_step(dt):
 				if helpers.has(seat):
 					players[seat].relic = true
 					persist(seat)
+
+func leave():
+	stopped = true
+	waiting = false
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	socket.close()
+	if session:
+		session.clear()
+	resume_key = ""

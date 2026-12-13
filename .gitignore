@@ -7,3 +7,6 @@ build/
 *.p12
 *.mobileprovision
 __pycache__/
+invite-*.txt
+roster.cfg
+*.pem
