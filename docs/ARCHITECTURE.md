@@ -29,3 +29,6 @@ The server owns each profile's active sigil, class, Sentinel wins, oath, Prism a
 
 ## Host-managed profiles
 A private roster maps four connection slots to distinct positive profile numbers. Legacy mappings are the identity function. Only host configuration can select an identity. A mapping change requires a new verifier for enabled seats. The host evicts affected connections and clears ephemeral reservations. Movement, readiness, transient party leadership and the crypt's occupied circles remain slot-based. Progress, guild membership, invitations and estuary deliveries are keyed by profile. Server-side guild membership is projected to slots in snapshots with zero for unassigned members. Client commands resolve a target slot only for invitations and leadership transfers. Guild IDs remain unchanged. No public account directory or recovery service is involved.
+
+## Guardian warnings
+Each guardian owns a world-space warning plane with an independent shader material. The ground position and radii used for the warning and grass clearance are locked by prepare() and shared with contains(). The rooted interval is deducted before consuming remaining frame time. Changing the spirit state, resolving a cast or defeating a guardian updates the corresponding grass uniform. The three uniforms assume one active guardian per spawn key.

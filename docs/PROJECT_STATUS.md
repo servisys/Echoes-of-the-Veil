@@ -87,3 +87,4 @@ Published fc249a8 as gh-pages 73b85c6. GitHub Pages deployment 8521330470 succee
 
 ## Guardian silhouettes and warnings • 2026-12-13
 The pine warden has a forked crest and sunburst, the weaver a turning halo and interlaced squares, and the bell keeper a brass mantle and inward chevrons around a safe center. Pursuit uses the articulated gait. The warning uses the same progress and radii as damage. Grass responds separately to each zone. Rooted casts pause, turn blue and now consume only time after the root expires when a frame crosses that boundary. The combat panel accounts for pauses when prioritizing simultaneous attacks. Next work is terrain relief and explorable regional routes.
+Published 92cacfd as gh-pages 0912415. Pages deployment 8521394835 succeeded. Next HUD refinement should round positive sub-tenth warnings upward. The current countdown can display 0.0 shortly before impact.
