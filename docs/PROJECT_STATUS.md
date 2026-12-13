@@ -4,3 +4,5 @@ The restored workspace had no commits. Reconstruct from the approved design and 
 ## 2026-12-13
 User approved pushing reconstructed commits to main on servisys/Echoes-of-the-Veil. Initial recovery push succeeded. Local branch work, use git push origin HEAD:main and compare remote hash. No release authorization.
 Rebuilt solo campaign, bridge, village, abbey, spirit realm, character paths, gear, talents, save/load and touch HUD. Web export succeeded. Next restore authoritative multiplayer, guilds, crypt, events, expand region and content, validate mobile exports. Pre-reset test results do not apply.
+
+Added route indicator, synthesized bell and tests/traversal.gd. Web package generated outside git in /workspace/shared/downloads/Echoes-web.zip. Rebuild if cloud resets using README. Next priority is restoring co-op with a separate server-side save and repeatable localhost tests. No online service deployed.

@@ -105,6 +105,7 @@ func near(p: Vector3, radius:=4.0):
 	return hero.position.distance_to(p)<=radius
 
 func interact(alt:=false):
+	chime()
 	for i in 3:
 		if land.chests[i].visible and near(Valley.CHESTS[i],2.5):
 			path.owned[i+1] = true
@@ -431,7 +432,7 @@ func view():
 	camera.position = land.clear_view(focus,focus+offset)
 	camera.look_at(focus)
 	status.text = "%s     •     Vita %d     •     Eco %s     •     Fama %d"%[path.title(),health,"pronta" if echo<=0 else "%.1f"%echo,path.renown]
-	task.text = objective()
+	task.text = route()+"     "+objective()
 	note.visible = message_time>0
 	buttons[KEY_L].disabled = dash>0
 	buttons[KEY_K].disabled = echo>0
@@ -458,3 +459,53 @@ func _physics_process(dt):
 		save()
 		elapsed = 0
 	view()
+
+func waypoint() -> Vector3:
+	if spirit:
+		return Valley.ABBEY if discovered else Valley.GUIDE
+	if stage==1:
+		var target := Vector3.ZERO
+		var distance := INF
+		for enemy in foes.values():
+			var d := hero.position.distance_to(enemy.actor.position)
+			if d<distance:
+				distance = d
+				target = enemy.actor.position
+		return target
+	if stage==2 or phase==4:
+		return Valley.ABBEY
+	if phase==1:
+		return Valley.BEACONS[order()[solved]]
+	if phase==2:
+		return Valley.PORT
+	return Valley.MIRA
+
+func route():
+	var target := waypoint()
+	var here := hero.position
+	if target.z>=38 and here.z<38:
+		target = Vector3(0,0,24 if here.z<23 else 39)
+	elif target.z<=25 and here.z>25:
+		target = Vector3(0,0,39 if here.z>40 else 24)
+	var delta := (target-here).rotated(Vector3.UP,-yaw)
+	var arrows := ["↑","↗","→","↘","↓","↙","←","↖"]
+	if delta.length()<2:
+		return "◆"
+	return arrows[roundi(atan2(delta.x,-delta.z)*4/PI)%8]+" %d m"%roundi(delta.length())
+
+func chime():
+	var sound := AudioStreamWAV.new()
+	sound.format = AudioStreamWAV.FORMAT_16_BITS
+	sound.mix_rate = 22050
+	var samples := PackedByteArray()
+	samples.resize(44100)
+	for i in 22050:
+		var t := i/22050.0
+		var wave_value := sin(TAU*440*t)+0.4*sin(TAU*660*t)+0.18*sin(TAU*1190*t)
+		samples.encode_s16(i*2,int(5400*wave_value*minf(1,t*120)*exp(-6*t)))
+	sound.data = samples
+	var bell := AudioStreamPlayer.new()
+	bell.stream = sound
+	add_child(bell)
+	bell.finished.connect(bell.queue_free)
+	bell.play()
