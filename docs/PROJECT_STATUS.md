@@ -53,3 +53,4 @@ Public Web update d17a399 deployed to gh-pages 3a5e83d, GitHub Pages deployment 
 
 ## Passo del Sale • 2026-12-13
 Extended the southern boundary from 118 to 181 metres for solo saves with either Valbruma outcome. The pass adds a warm canyon, moving salt winds, two recoverable voices and a permanent fast travel link to Mira. The salt save section defaults to an unexplored pass. The original multiplayer boundary remains unchanged. Added tests/salt.gd to the release gate and tests/capture_salt.gd for visual checks.
+Published 132c24a as gh-pages ccd4a36. Deployment 8515625778 succeeded at https://servisys.github.io/Echoes-of-the-Veil/. Updated development downloads. Next work includes NPC variety, multiplayer progression and persistent identity. Distribution and physical device testing are still open.
