@@ -1,6 +1,7 @@
 extends Node
 const Valley = preload("res://valley.gd")
 const Path = preload("res://path.gd")
+const Sigils = preload("res://sigils.gd")
 const SENTINEL = Vector3(0,0,1)
 const COLORS = ["932f43","386d8c","4b8541","91518c"]
 const PORT = 19347
@@ -233,6 +234,7 @@ func reserve(seat: int, proof: String):
 		"job":profile.get_value(key,"job",-1),"wins":profile.get_value(key,"wins",0),
 		"relic":profile.get_value(key,"relic",false),"oath":profile.get_value(key,"oath",false),"ready":false,
 		"echo":0.0,"strike":0.0,"dash":0.0,"rush":0.0,"face":Vector3.FORWARD}
+	Sigils.restore(players[seat],profile,key)
 	if paused.has(seat):
 		var saved = paused[seat].player
 		for field in ["pos","hp","face","strike","echo","dash"]:
@@ -253,7 +255,7 @@ func reject():
 	socket.close()
 
 func persist(seat):
-	for key in ["job","wins","oath","relic"]:
+	for key in ["job","wins","oath","relic","ferry","sigil"]:
 		profile.set_value(str(seat),key,players[seat][key])
 	profile.set_value("social","charters",guilds.charters)
 	if profile.save(save_file+".tmp")!=OK or DirAccess.rename_absolute(save_file+".tmp",save_file)!=OK:
@@ -282,9 +284,19 @@ func apply(seat, key):
 		persist(seat)
 	elif p.job<0:
 		return
+	elif key in Sigils.KEYS:
+		var selected := Sigils.KEYS.find(key)+1
+		if Sigils.can_choose(p,selected):
+			p.sigil = selected
+			persist(seat)
 	elif key==KEY_E and p.pos.z>=38:
 		if event.use(seat,p.pos,guilds.membership(seat)):
 			guilds.award(event.delivered,2)
+			# One save also covers contributors who left after their delivery.
+			for helper in event.delivered:
+				profile.set_value(str(helper),"ferry",true)
+				if players.has(helper):
+					players[helper].ferry = true
 			persist(seat)
 	elif key==KEY_E and p.pos.z< -70:
 		p.pos = Valley.ABBEY
@@ -302,7 +314,7 @@ func apply(seat, key):
 		var cd := "echo" if special else "strike"
 		if p[cd]>0:
 			return
-		p[cd] = 4.0 if special else 0.4
+		p[cd] = (3.0 if p.sigil==Sigils.PRISM else 4.0) if special else 0.4
 		var radius := Path.reach(p.job,special)
 		if special and p.job==4:
 			for ally in players.values():
@@ -335,7 +347,7 @@ func simulate(dt):
 		else:
 			if dir.length()>0.05:
 				p.face = dir.normalized()
-			dir *= 5.4
+			dir *= 6.21 if p.sigil==Sigils.CURRENT else 5.4
 		p.pos = world.land.walkable(p.pos,p.pos+dir*dt)
 	event.advance(dt)
 	crypt_step(dt)
@@ -350,7 +362,7 @@ func simulate(dt):
 			pulse = 3
 			for p in players.values():
 				if p.pos.distance_to(SENTINEL)<=4 and p.rush<=0:
-					p.hp -= 15 if event.blessing>0 else 25
+					p.hp -= (15 if event.blessing>0 else 25)-(5 if p.sigil==Sigils.BASTION else 0)
 					if p.hp<=0:
 						p.hp = 100
 						p.pos = Valley.START
@@ -441,6 +453,10 @@ func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int
 		world.task.text += "   •   E   Cripta all’abbazia"
 	if me.relic:
 		world.status.text += "   •   Prisma +5"
+	if me.get("sigil",0):
+		world.status.text += "   •   "+Sigils.NAMES[me.sigil]
+	elif (me.wins or me.get("ferry",false)) and me.pos.distance_to(Valley.MIRA)<=4:
+		world.task.text = "Gruppo   •   Scegli un sigillo da Mira"
 	if me.pos.z< -70:
 		if phase==3:
 			world.task.text = "Cripta purificata   •   E   Esci"
@@ -506,7 +522,7 @@ func crypt_step(dt):
 		for seat in inside:
 			var p = players[seat]
 			if p.rush<=0:
-				p.hp -= 24
+				p.hp -= 19 if p.sigil==Sigils.BASTION else 24
 				if p.hp<=0:
 					p.hp = 100
 					p.pos = Valley.CRYPT

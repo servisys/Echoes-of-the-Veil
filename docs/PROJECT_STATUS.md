@@ -62,3 +62,6 @@ Published a93dfdf at gh-pages c5284fe, GitHub Pages deployment 8515691423 succee
 ## Private access control • 2026-12-13
 Added live per-seat revocation and renewal for private WSS sessions. The server polls a local roster, rejects admissions during an invalid update, removes stale reservations on key changes and leaves unrelated players connected. No external host was provisioned and no real invitation was changed. The host command and test procedure are in README.md.
 Published 83da980 as gh-pages b154c55. GitHub Pages deployment 8515746900 succeeded. Web, standalone HTML, development APK and unsigned Xcode project refreshed. Durable identity independent of roster position, shared progression and physical device testing remain open.
+
+## Company sigils • 2026-12-13
+Bastion, Resonance and Current are earned through the Sentinel, Prism and successful estuary deliveries. Solo progression remains independent. Group members may change one active sigil near Mira. The host checks eligibility, range and movement or skill effects. Old profiles use existing wins and relic fields. Previous individual estuary contributions were not stored, so Current requires a new successful event. tests/sigils.gd covers host mechanics. tests/party.sh now performs a third host launch to check both players' saved choices.

@@ -672,6 +672,10 @@ func chime():
 	bell.finished.connect(bell.queue_free)
 	bell.play()
 
+func choose_sigil(id: int):
+	party.command.rpc_id(1,Party.Sigils.KEYS[id-1])
+	close()
+
 func menu_party():
 	close()
 	reset_touch()
@@ -698,6 +702,16 @@ func menu_party():
 		list.add_child(button("F    Cambia raduno    •    "+Party.PLACES[party.rally],func():
 			party.command.rpc_id(1,KEY_F)
 			close()))
+	var me = party.players[party.slot]
+	if me.has("sigil"):
+		var heading := Label.new()
+		heading.text = "SIGILLI   •   Uno attivo per volta   •   Cambia presso Mira"
+		list.add_child(heading)
+		for index in range(1,4):
+			var item: Button = button(Party.Sigils.title(me,index),choose_sigil.bind(index))
+			item.name = "Sigil%d"%index
+			item.disabled = not Party.Sigils.can_choose(me,index)
+			list.add_child(item)
 	var guilds = party.guilds
 	var id = guilds.membership(party.slot)
 	var invite = guilds.invitations.get(party.slot,-1)

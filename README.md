@@ -120,3 +120,15 @@ python3 scripts/invitations.py --renew 2 wss://borgo.example:19347 "$HOME/echoes
 Sostituisci il dominio con quello del tuo host. Il comando aggiorna il file privato `invite-2.txt`. Il server controlla `roster.cfg` ogni secondo. Attendi la conferma `ACCESS UPDATED 2` prima di distribuire il nuovo invito. Il titolare precedente viene disconnesso e perde la prenotazione temporanea. Gli altri giocatori restano nella sessione. **Chi riceve il nuovo invito eredita i progressi e la gilda del posto.** Rinnova l'invito solo per il titolare autorizzato.
 
 Se il server segnala un elenco non valido, gli ingressi sono sospesi e i giocatori già connessi restano attivi. Ripristina il file valido e verifica l’aggiornamento del posto. Conserva la cartella con permessi 700 fuori dal progetto. Il test locale è `bash tests/access.sh`.
+
+## Sigilli della compagnia
+
+In una partita di gruppo apri **Gruppo** vicino a Mira e scegli un sigillo. Puoi cambiarlo gratuitamente presso Mira. Ne resta attivo uno alla volta. Il server conserva la scelta per il tuo posto anche dopo un riavvio.
+
+| Sigillo | Come si ottiene | Effetto |
+| --- | --- | --- |
+| Baluardo | Partecipa alla vittoria sulla Sentinella | Subisci 5 danni in meno dalle onde della Sentinella e della cripta |
+| Risonanza | Conquista il Prisma nella cripta | Eco si ricarica in 3 secondi |
+| Corrente | Consegna almeno una luce in un evento del guado completato | Corri il 15% più veloce, con Scatto invariato |
+
+Gli host precedenti conservano vittorie e Prisma. Per ottenere Corrente occorre completare una nuova consegna con il server aggiornato. I sigilli della compagnia restano separati dai talenti della campagna.

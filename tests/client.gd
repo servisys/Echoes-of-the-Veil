@@ -10,9 +10,25 @@ func run():
 	var seat = party.slot
 	while not party.players.has(seat):
 		await process_frame
+	if "--sigils" in OS.get_cmdline_user_args():
+		assert(party.players[seat].sigil==seat+1)
+		game.action(KEY_G)
+		assert(game.panel.find_child("Sigil%d"%(seat+1),true,false).disabled)
+		game.close()
+		print("PASS sigils ",seat)
+		quit()
+		return
 	if "--restore" in OS.get_cmdline_user_args():
 		assert(party.players[seat].wins==1 and party.players[seat].job==0 and party.players[seat].relic)
 		assert(party.guilds.charters[0].glory==5 and party.guilds.charters[0].members==[2,1])
+		assert(party.players[seat].ferry and party.players[seat].sigil==0)
+		game.action(KEY_G)
+		var option = game.panel.find_child("Sigil%d"%(seat+1),true,false)
+		assert(not option.disabled)
+		option.pressed.emit()
+		while party.players[seat].sigil!=seat+1:
+			await process_frame
+		assert(not game.panel)
 		print("PASS restore ",seat)
 		quit()
 		return
@@ -34,6 +50,7 @@ func run():
 	assert(party.players[seat].job==0)
 	game.action(KEY_G)
 	assert(game.panel)
+	assert(game.panel.find_child("Sigil1",true,false).disabled)
 	game.close()
 	if party.leader==seat:
 		game.action(KEY_F)
@@ -75,6 +92,7 @@ func run():
 	while party.event.blessing<=0 or party.guilds.charters[0].members[0]!=2:
 		await process_frame
 	assert(party.guilds.charters[0].glory==5)
+	assert(party.players[seat].ferry)
 	print("PASS battle ",seat)
 	await create_timer(0.8).timeout
 	quit()
