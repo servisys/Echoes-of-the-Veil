@@ -42,6 +42,7 @@ func shape(parent, pos, size, tint, kind = "box") -> MeshInstance3D:
 			_:
 				var column := CylinderMesh.new()
 				column.radial_segments = 8
+				column.rings = 0
 				column.top_radius = float(kind)*0.5
 				column.height = 1
 				primitives[kind] = column

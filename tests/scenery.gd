@@ -8,6 +8,8 @@ func run():
 	root.add_child(land)
 	var scenery = land.scenery
 	assert(scenery.total>1000 and scenery.active.is_empty())
+	assert(land.primitives[1].rings==0)
+	assert(not scenery.meadows.is_empty())
 	var blockers = land.blockers.duplicate()
 	var camera_bounds = land.buildings.duplicate()
 	var lamps = land.lamps.duplicate()
@@ -22,6 +24,9 @@ func run():
 	var seen := {}
 	for z in range(-48,193):
 		scenery.follow(land,z)
+		for batch in scenery.meadows:
+			var gap = absf(z-scenery.meadows[batch])
+			assert(batch.visible if gap<=27 else not batch.visible)
 		for index in scenery.groups:
 			var distance: float = absf(z-(index+0.5)*scenery.WIDTH)-scenery.WIDTH/2.0
 			if distance<=scenery.FAR:

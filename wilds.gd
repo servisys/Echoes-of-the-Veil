@@ -53,6 +53,10 @@ func landscape(land,floors,pines):
 	var flowers = turf(true)
 	for start in range(-48,120,12):
 		var blades := []
+		var footprints := []
+		for house in land.buildings:
+			if house.position.z<start+12 and house.end.z>start:
+				footprints.append(house.grow(-.49))
 		var blooms := []
 		for i in 870:
 			var x := rng.randf_range(-15,15)
@@ -62,16 +66,26 @@ func landscape(land,floors,pines):
 				continue
 			var size := rng.randf_range(.62,1.57)*minf(1,edge*.49)
 			var pos := Vector3(x,-.025,z)
-			blades.append(transform(pos,size))
+			# Consume the same seed sequence even for plants below floors.
+			var blade = transform(pos,size)
+			var indoors := false
+			for floor_box in footprints:
+				if floor_box.has_point(pos+Vector3.UP):
+					indoors = true
+					break
+			if not indoors:
+				blades.append(blade)
 			if i%10==0 or (i%3==0 and sin(x*1.3+z*.91)>.86):
-				blooms.append(transform(pos,size))
-		batch(land,grass,blades,22,false,0,wind)
-		batch(land,flowers,blooms,21,false,0,wind)
+				var flower = transform(pos,size)
+				if not indoors:
+					blooms.append(flower)
+		batch(land,grass,blades,28,false,0,wind,start+6)
+		batch(land,flowers,blooms,28,false,0,wind,start+6)
 
 func transform(pos,size):
 	return Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*size),pos)
 
-func batch(land,mesh,items,distance,shadow=false,near=0,material=null):
+func batch(land,mesh,items,distance,shadow=false,near=0,material=null,strip=null):
 	if items.is_empty():
 		return
 	var draw := MultiMeshInstance3D.new()
@@ -84,7 +98,9 @@ func batch(land,mesh,items,distance,shadow=false,near=0,material=null):
 	draw.multimesh = multi
 	draw.material_override = material if material else leaves
 	draw.visibility_range_begin = near
-	draw.visibility_range_end = distance
+	draw.visibility_range_end = distance if strip==null else 0
+	if strip!=null:
+		land.scenery.meadows[draw] = strip
 	if not shadow:
 		draw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	land.add_child(draw)

@@ -6,6 +6,7 @@ const FAR := 56.0
 const PRELOAD := FAR+9
 const EVICT := PRELOAD+8
 var groups := {}
+var meadows := {}
 var active := {}
 var lit := ShaderMaterial.new()
 var glow := StandardMaterial3D.new()
@@ -79,6 +80,10 @@ func follow(land,z: float):
 	if absf(last_z-z)<1:
 		return
 	last_z = z
+	# Wind bends each tuft into the ground beyond 21 m. Allow half
+	# a 12 m strip and the 1 m update interval before skipping its draw.
+	for batch in meadows:
+		batch.visible = absf(z-meadows[batch])<28
 	for index in groups:
 		var distance := absf(z-(index+0.5)*WIDTH)-WIDTH/2.0
 		if distance<=PRELOAD and not active.has(index):
