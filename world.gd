@@ -27,7 +27,10 @@ var yaw := 0.0
 var zoom := 7.0
 var stick := Vector2.ZERO
 var finger := -1
-var anchor := Vector2.ZERO
+var pad := preload("res://thumbstick.gd").new()
+var turning := -1
+var held_keys := {}
+var repeat_timer := 0.0
 var facing := Vector3.FORWARD
 var elapsed := 0.0
 var hud := CanvasLayer.new()
@@ -329,6 +332,9 @@ func button(title, callback):
 	return b
 
 func layout():
+	hud.add_child(pad)
+	pad.release()
+	get_viewport().size_changed.connect(reset_touch)
 	for i in 3:
 		var label: Label = [status,task,note][i]
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -338,7 +344,7 @@ func layout():
 		label.add_theme_constant_override("outline_size",6)
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		place(label,-347,8+i*31,694,31,0.5,0)
-	for spec in [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-125,14,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L   Scatto",-132,-169,1,1],[KEY_E,"E   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1]]:
+	for spec in [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-128,14,1,0],[KEY_N,"Orienta",-128,75,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L   Scatto",-132,-169,1,1],[KEY_E,"E   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1]]:
 		var b = button(spec[1],action.bind(spec[0]))
 		buttons[spec[0]] = b
 		place(b,spec[2],spec[3],114,68 if spec[5] else 54,spec[4],spec[5])
@@ -368,8 +374,7 @@ func equip(i):
 
 func menu(profile):
 	close()
-	stick = Vector2.ZERO
-	finger = -1
+	reset_touch()
 	panel = PanelContainer.new()
 	panel.add_theme_stylebox_override("panel",style("101522fa"))
 	place(panel,-415,-287,830,574,0.5,0.5)
@@ -394,7 +399,7 @@ func menu(profile):
 		hybrid.disabled = not (altar and discovered and path.renown>=3)
 		list.add_child(hybrid)
 		var hint := Label.new()
-		hint.text = "Scegli origine e classe prima di parlare a Mira.\nPer il cammino ibrido incontra la guida oltre il Velo e torna alla campana.\n\nWASD o trascina a sinistra per muoverti. Trascina a destra per ruotare.\nEvita i cerchi rossi con Scatto. La rotella regola la distanza."
+		hint.text = "Scegli origine e classe prima di parlare a Mira.\nPer il cammino ibrido incontra la guida oltre il Velo e torna alla campana.\n\nWASD o trascina a sinistra per muoverti. Trascina a destra per ruotare.\nEvita i cerchi rossi con Scatto. N orienta la visuale verso la meta."
 		list.add_child(hint)
 	else:
 		var info := Label.new()
@@ -412,6 +417,13 @@ func menu(profile):
 			list.add_child(b)
 
 func action(key):
+	if key==KEY_N and not panel:
+		var target := next_point()
+		var delta := target-hero.position
+		if delta.length()>0.05:
+			yaw = atan2(-delta.x,-delta.z)
+			facing = delta.normalized()
+		return
 	if party and key!=KEY_Z:
 		party.action(key)
 		return
@@ -430,24 +442,65 @@ func action(key):
 			save()
 		KEY_Z: zoom = 12 if zoom<10 else 5
 
+func reset_touch():
+	finger = -1
+	turning = -1
+	held_keys.clear()
+	stick = Vector2.ZERO
+	pad.release()
+
+func _notification(what):
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+		reset_touch()
+		if not party:
+			save()
+
 func _input(event):
-	if event is InputEventScreenTouch and not event.pressed and event.index==finger:
-		finger = -1
-		stick = Vector2.ZERO
+	if event is InputEventScreenTouch:
+		var id: int = event.index
+		if not event.pressed or event.canceled:
+			if id==finger:
+				finger = -1
+				stick = Vector2.ZERO
+				pad.release()
+			if id==turning:
+				turning = -1
+			held_keys.erase(id)
+			return
+		if panel:
+			return
+		# Godot emulates a mouse for one touch. Route simultaneous actions
+		# directly while another finger owns movement or the camera.
+		if finger!=-1 or turning!=-1:
+			for key in buttons:
+				var button_node: Button = buttons[key]
+				if button_node.is_visible_in_tree() and button_node.get_global_rect().has_point(event.position):
+					get_viewport().set_input_as_handled()
+					held_keys[id] = key
+					if not button_node.disabled:
+						action(key)
+					if key==KEY_J:
+						repeat_timer = 0.41
+					return
+	if event is InputEventScreenDrag:
+		if event.index==finger:
+			pad.move(event.position)
+			stick = pad.axis
+		elif event.index==turning:
+			yaw -= event.relative.x*0.006
 
 func _unhandled_input(event):
 	if event is InputEventKey and event.pressed and not event.echo:
 		action(event.keycode)
 	if panel:
 		return
-	if event is InputEventScreenTouch and event.pressed and event.position.x<get_viewport().get_visible_rect().size.x/2:
-		finger = event.index
-		anchor = event.position
-	if event is InputEventScreenDrag:
-		if event.index==finger:
-			stick = ((event.position-anchor)/72).limit_length()
-		else:
-			yaw -= event.relative.x*0.006
+	if event is InputEventScreenTouch and event.pressed and not event.canceled:
+		if event.position.x<get_viewport().get_visible_rect().size.x/2:
+			if finger==-1:
+				finger = event.index
+				pad.engage(event.position)
+		elif turning==-1:
+			turning = event.index
 	if event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_RIGHT:
 		yaw -= event.relative.x*0.006
 	if event is InputEventMouseButton and event.pressed:
@@ -467,6 +520,10 @@ func view():
 	buttons[KEY_J].disabled = strike>0
 
 func _physics_process(dt):
+	repeat_timer = maxf(0,repeat_timer-dt)
+	if not panel and repeat_timer<=0 and strike<=0 and held_keys.values().has(KEY_J):
+		action(KEY_J)
+		repeat_timer = 0.41
 	var axis := stick+Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
 	var dir := Vector3(axis.x,0,axis.y).limit_length().rotated(Vector3.UP,yaw)
 	if party:
@@ -514,14 +571,25 @@ func waypoint() -> Vector3:
 		return Valley.PORT
 	return Valley.MIRA
 
-func route():
+func next_point() -> Vector3:
 	var target := waypoint()
+	if party:
+		target = Party.POINTS[party.rally]
+		if hero.position.z< -70:
+			if party.phase>=3:
+				return Valley.CRYPT
+			return Valley.CRYPT+Valley.PAIRS[party.phase][(party.slot-1)%2]
 	var here := hero.position
 	if target.z>=38 and here.z<38:
 		target = Vector3(0,0,24 if here.z<23 else 39)
 	elif target.z<=25 and here.z>25:
 		target = Vector3(0,0,39 if here.z>40 else 24)
-	var delta := (target-here).rotated(Vector3.UP,-yaw)
+	elif not party and here.z>=73 and target.z>=73 and absf(here.z-target.z)>3 and absf(here.x)>3:
+		target = Vector3(0,0,here.z)
+	return target
+
+func route():
+	var delta := (next_point()-hero.position).rotated(Vector3.UP,-yaw)
 	var arrows := ["↑","↗","→","↘","↓","↙","←","↖"]
 	if delta.length()<2:
 		return "◆"
@@ -546,8 +614,7 @@ func chime():
 
 func menu_party():
 	close()
-	finger = -1
-	stick = Vector2.ZERO
+	reset_touch()
 	panel = PanelContainer.new()
 	panel.add_theme_stylebox_override("panel",style("101522fa"))
 	place(panel,-330,-276,660,552,0.5,0.5)

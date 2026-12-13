@@ -48,3 +48,7 @@ Dopo aver riferito a Mira l’esito del guado prosegui verso sud, oltre i bracie
 ## Anteprima privata
 
 Dopo l’esportazione Web avvia `python3 scripts/preview.py` in un ambiente con anteprima HTTP privata sulla porta 3000. Il server conserva in memoria la build corrente, serve soltanto i file Web e mostra un avviso in verticale. Per ottenere un singolo file HTML con le risorse incorporate usa `python3 scripts/standalone.py`. Servono WebGL 2 e DecompressionStream. Alcuni browser mobili impediscono l’esecuzione di file HTML scaricati.
+
+## Comandi touch
+
+Trascina sulla metà sinistra per muoverti. Il joystick compare sotto il dito. Con un secondo dito trascina a destra per ruotare oppure tieni premuto Colpo mentre cammini per ripetere l’attacco. Orienta (N) gira la visuale verso la prossima meta o il punto di raduno della compagnia. Vista cambia lo zoom. Aprire il diario interrompe il movimento. In solitaria la partita viene salvata anche quando l’app perde il focus.

@@ -3,26 +3,37 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 import gzip
+import signal
 import mimetypes
 
 root = Path(__file__).resolve().parents[1] / "build"
-assets = {}
-for path in root.glob("index.*"):
-    if path.suffix not in {".js", ".html", ".png", ".wasm", ".pck"}:
-        continue
-    raw = path.read_bytes()
-    if path.name == "index.html":
-        raw = raw.replace(b'lang="en"', b'lang="it"').replace(b'</head>', b"""
-<style>
-@media (orientation:portrait) {
- body::after {content:"Ruota il telefono per giocare in orizzontale";
- position:fixed;inset:0;display:grid;place-items:center;padding:12%;
- background:#101522;color:#ffdfaa;font:22px/1.5 Georgia,serif;text-align:center;z-index:5}
-}
-</style></head>""")
-    assets["/"+path.name] = (mimetypes.guess_type(path.name)[0] or "application/octet-stream",
-                             raw, gzip.compress(raw, 5) if path.suffix != ".png" else None)
-assert all("/index."+suffix in assets for suffix in ("html","wasm","pck","js"))
+def bundle():
+    assets = {}
+    for path in root.glob("index.*"):
+        if path.suffix not in {".js", ".html", ".png", ".wasm", ".pck"}:
+            continue
+        raw = path.read_bytes()
+        if path.name == "index.html":
+            raw = raw.replace(b'lang="en"', b'lang="it"').replace(b'</head>', b"""
+    <style>
+    @media (orientation:portrait) {
+     body::after {content:"Ruota il telefono per giocare in orizzontale";
+     position:fixed;inset:0;display:grid;place-items:center;padding:12%;
+     background:#101522;color:#ffdfaa;font:22px/1.5 Georgia,serif;text-align:center;z-index:5}
+    }
+    </style></head>""")
+        assets["/"+path.name] = (mimetypes.guess_type(path.name)[0] or "application/octet-stream",
+                                 raw, gzip.compress(raw, 5) if path.suffix != ".png" else None)
+    assert all("/index."+suffix in assets for suffix in ("html","wasm","pck","js"))
+
+    return assets
+
+def reload_build(*_):
+    global assets
+    assets = bundle()
+
+reload_build()
+signal.signal(signal.SIGHUP, reload_build)
 
 class Preview(BaseHTTPRequestHandler):
     def do_HEAD(self):
