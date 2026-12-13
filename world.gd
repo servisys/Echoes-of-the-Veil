@@ -18,6 +18,8 @@ var phase := 0
 var solved := 0
 var fate := 0
 var foes := {}
+var encounter := preload("res://encounter_bar.gd").new()
+var combat_zoom := 0.0
 var remaining := {}
 var strike := 0.0
 var echo := 0.0
@@ -107,13 +109,7 @@ func wave():
 
 func spawn():
 	for z in remaining:
-		var actor := land.figure(Vector3(0,0,z),"42263e","ff554d")
-		actor.rotation.y = PI
-		if z==-30:
-			actor.scale *= 1.65
-		var warning := land.shape(actor,Vector3.UP*0.09,Vector3(4,0.02,4),"ff554d",1)
-		warning.visible = false
-		foes[z] = {"actor":actor,"warning":warning,"wait":0.0,"root":0.0,"wind":0.0}
+		foes[z] = preload("res://guardian.gd").new(land,z)
 
 func order():
 	return [1,2,0] if stage==4 else [0,2,1]
@@ -254,8 +250,6 @@ func attack(special: bool):
 				stage = 2
 				path.owned[0] = true
 				say("Sigillo di bronzo ottenuto • I per equipaggiare")
-		else:
-			say("Custode • %d vita"%remaining[z])
 	if hit:
 		forms.hit()
 	save()
@@ -265,6 +259,12 @@ func evade():
 		return
 	dash = 0.85 if path.job==2 or path.origin==3 else 1.3
 	rush = 0.26
+	for foe in foes.values():
+		if not spirit and foe.perfect_window(hero.position):
+			echo = maxf(0,echo-2)
+			forms.hit()
+			say("Schivata perfetta • Eco −2 s")
+			break
 	guard = maxf(guard,0.65 if fate==1 and phase==4 else rush)
 	if path.worn[1]==3:
 		echo = maxf(0,echo-1)
@@ -272,34 +272,21 @@ func evade():
 func enemies(dt):
 	for z in foes:
 		var f = foes[z]
-		var actor: Node3D = f.actor
-		f.wait -= dt
-		f.root -= dt
-		if f.root>0:
+		if not f.tick(self,dt):
 			continue
-		var reach := 2*actor.scale.x
-		if f.wind>0:
-			f.wind -= dt
-			if f.wind<=0:
-				f.warning.hide()
-				f.wait = 1.05
-				if guard<=0 and near(actor.position,reach):
-					health -= (28 if z==-30 else 16)+(6 if path.curse==1 else 0)-(4 if path.origin==2 else 0)-(4 if path.worn[1]==2 else 0)
-					if health<=0:
-						forms.reset()
-						health = 100
-						spirit = z==-30
-						hero.position = Valley.ABBEY if spirit else Valley.START
-						refresh()
-						save()
-						return
-		elif near(actor.position,reach*0.84):
-			if f.wait<=0:
-				f.wind = 0.78
-				f.warning.show()
-		elif near(actor.position,10):
-			actor.look_at(hero.position)
-			actor.position = land.walkable(actor.position,actor.position.move_toward(hero.position,dt*2.35))
+		if guard>0:
+			continue
+		var damage := (28 if z==-30 else 16)+(6 if path.curse==1 else 0)-(4 if path.origin==2 else 0)-(4 if path.worn[1]==2 else 0)
+		health -= damage
+		say("−%d vita"%damage)
+		if health<=0:
+			forms.reset()
+			health = 100
+			spirit = z==-30
+			hero.position = Valley.ABBEY if spirit else Valley.START
+			refresh()
+			save()
+			return
 
 func objective():
 	if spirit:
@@ -361,6 +348,8 @@ func layout():
 	var compass := preload("res://compass.gd").new()
 	compass.game = self
 	place(compass,-150,5,140,140,1,0)
+	encounter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	place(encounter,14,147,350,83,0,0)
 	hud.add_child(pad)
 	pad.release()
 	get_viewport().size_changed.connect(reset_touch)
@@ -546,9 +535,11 @@ func _unhandled_input(event):
 			zoom = clampf(zoom+(-1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1),4,16)
 
 func view():
-	var focus := hero.position+Vector3.UP*lerpf(1.67,1.0,clampf((zoom-5)/6,0,1))
-	var pitch := 0.089+maxf(0,zoom-5)*0.082
-	var offset := Vector3(0,sin(pitch),cos(pitch)).rotated(Vector3.UP,yaw)*zoom
+	encounter.update_target(self)
+	var distance := maxf(zoom,combat_zoom)
+	var focus := hero.position+Vector3.UP*lerpf(1.67,1.0,clampf((distance-5)/6,0,1))
+	var pitch := 0.089+maxf(0,distance-5)*0.082
+	var offset := Vector3(0,sin(pitch),cos(pitch)).rotated(Vector3.UP,yaw)*distance
 	camera.position = land.clear_view(focus,focus+offset)
 	camera.look_at(focus)
 	land.scenery.follow(land,camera.position.z)
@@ -589,6 +580,7 @@ func _physics_process(dt):
 		forms.tick(dt,velocity,self)
 		enemies(dt)
 		village.tick(self,dt)
+	combat_zoom = move_toward(maxf(zoom,combat_zoom),9.2 if encounter.visible and zoom<9.2 else zoom,dt*7)
 	if elapsed>=5:
 		save()
 		elapsed = 0

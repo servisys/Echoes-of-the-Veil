@@ -88,3 +88,9 @@ Le trasformazioni attive sono disponibili nei pacchetti di sviluppo in solitaria
 ## Versione Web pubblica
 
 [Gioca dal browser](https://servisys.github.io/Echoes-of-the-Veil/) in orizzontale. Per ogni nuova versione, dopo il push su main, esegui `bash scripts/release-web.sh --publish`. Il comando esporta il commit in una cartella temporanea, esegue i test, aggiorna GitHub Pages e controlla la compilazione. Usa `--check` per provare senza pubblicare. Servono Godot 4.7.2 con template Web, Git, Python 3, Node con Playwright e Chromium, e GitHub CLI autenticato per la pubblicazione.
+
+## I custodi dell’abbazia
+
+Parla con Mira e segui la strada verso nord. Se hai già finito la missione, usa **Agisci** alla campana per richiamare i custodi. Allontanati dalla Guardia dei pini quando prepara il colpo. La Tessitrice lascia una runa dove ti trovavi quando ha iniziato a evocarla. Il Campanaro alterna un impatto vicino a sé e un rintocco ad anello. Per evitare il rintocco entra al centro oppure supera il bordo esterno.
+
+Usa **Scatto** quando appare *Scatto perfetto • Ora* per recuperare due secondi di ricarica di Eco e una carica della maledizione, se disponibile. Questa meccanica riguarda la campagna in solitaria.
