@@ -34,7 +34,7 @@ func _draw():
 	angle = game.yaw
 	var crypt := center.z< -70
 	draw_circle(MID,65,Color("11151de8"),true,-1,true)
-	draw_circle(MID,58,Color("39304b" if crypt else "394728"),true,-1,true)
+	draw_circle(MID,58,Color("39304b" if crypt else ("82482e" if center.z>=119 else "394728")),true,-1,true)
 	if not crypt:
 		for z in range(floori(center.z)-18,ceili(center.z)+19):
 			if z>25 and z<38:
@@ -45,6 +45,12 @@ func _draw():
 			dot(Vector3(p.x,0,p.z),Color("201f21" if p.y>2 else "162c25"),minf(8,p.y*3.25))
 		for p in game.foes.values():
 			dot(p.actor.position,Color("ff5845"),3.4)
+	if not game.party and game.village.choice:
+		for gate in game.salt.curtains:
+			if gate.visible:
+				for x in range(-13,14):
+					if absf(x-gate.position.x)>game.salt.HALF_GAP:
+						dot(Vector3(x,0,gate.position.z),Color("ff7451"),1.9)
 	if game.party:
 		for actor in game.party.actors.values():
 			dot(actor.position,Color("42e4de"),3)

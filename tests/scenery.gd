@@ -20,7 +20,7 @@ func run():
 	assert(instances_at_start<scenery.total)
 	var gate = weakref(scenery.active[0])
 	var seen := {}
-	for z in range(-48,130):
+	for z in range(-48,193):
 		scenery.follow(land,z)
 		for index in scenery.groups:
 			var distance: float = absf(z-(index+0.5)*scenery.WIDTH)-scenery.WIDTH/2.0

@@ -9,6 +9,7 @@ const GUIDE = Vector3(-7,0,-29)
 const CHESTS = [Vector3(9,0,-28),Vector3(-8,0,22),Vector3(11,0,55)]
 const CRYPT = Vector3(0,0,-90)
 const PAIRS = [[Vector3(-4,0,3),Vector3(4,0,3)],[Vector3(-4,0,-4),Vector3(4,0,-4)],[Vector3(0,0,-5),Vector3(0,0,4)]]
+var south_limit := 118
 var pines := []
 var materials := {}
 var primitives := {}
@@ -122,7 +123,7 @@ func walkable(previous: Vector3, target: Vector3) -> Vector3:
 	if previous.z< -70:
 		return CRYPT+(target-CRYPT).clamp(Vector3(-7,0,-7),Vector3(7,0,7))
 	target.x = clampf(target.x,-13,13)
-	target.z = clampf(target.z,-39,118)
+	target.z = clampf(target.z,-39,south_limit)
 	if target.z>25 and target.z<38 and absf(target.x)>2:
 		if previous.z<=25:
 			target.z = 25
@@ -158,7 +159,7 @@ func _ready():
 	moon.directional_shadow_max_distance = 24
 	add_child(moon)
 	var north := shape(self,Vector3(0,-0.61,-25),Vector3(130,1.2,100),"324347")
-	var south := shape(self,Vector3(0,-0.61,86),Vector3(130,1.2,96),"384347")
+	var south := shape(self,Vector3(0,-0.61,118),Vector3(130,1.2,160),"384347")
 	var river := shape(self,Vector3(0,-0.66,31.5),Vector3(130,0.12,15),"265766")
 	var water := ShaderMaterial.new()
 	water.shader = Shader.new()
@@ -282,8 +283,39 @@ func hamlet():
 			shape(self,point+Vector3.UP*(0.15+j*0.3),Vector3(0.61,0.28,0.45),"847274").rotation.y = angle
 	blockers.append(Vector3(0,2,111))
 	shape(self,Vector3(0,0.33,111),Vector3(3,0.12,3),"14333c",1)
-	for i in range(-4,5):
-		shape(self,Vector3(i*5,4,129),Vector3(15,28,17),"303146",0)
+	salt_cliffs()
+
+func salt_cliffs():
+	var shades := ["753d38","aa5237","b96139","dd874d","eaaf77"]
+	for side in [-1,1]:
+		for z in range(123,191,6):
+			var base := Vector3(side*rng.randf_range(18.9,22),0,z)
+			var height := rng.randi_range(5,11)
+			for i in height:
+				var width := 12.0-i*.64+rng.randf_range(-.55,.55)
+				shape(self,base+Vector3.UP*(.88+i*1.72),Vector3(width,1.82,width),shades[i%5],.92).rotation.y = sin(z)*.4
+			for i in 8:
+				var pos := Vector3(side*rng.randf_range(10,15),0,z+rng.randf_range(-3,3))
+				shape(self,pos,Vector3(1.7,1.9,1.4)*rng.randf_range(.33,1.28),shades[i%5],"stone")
+		for j in 29:
+			var stem := Vector3(side*rng.randf_range(8.7,13),0,rng.randf_range(122,181))
+			for k in 6:
+				var tip := shape(self,stem+Vector3.UP*.26,Vector3(.17,rng.randf_range(.66,1.3),.15),"63764b" if k%2 else "8a9b50",0)
+				tip.rotation = Vector3(.5+k*.14,TAU*k/6,0)
+		for j in 9:
+			var a := j*PI/16
+			var block := Vector3(side*4*cos(a),4+4*sin(a),177)
+			shape(self,block,Vector3(1.4,.74,2.1),"994835" if j%2 else "c67449").rotation.z = a*side
+		for i in 6:
+			shape(self,Vector3(side*4,i*.67+.33,177),Vector3(1.5,.65,2.2),"974e3a")
+		for z in [129,149,175]:
+			shape(self,Vector3(side*11,3.8,z),Vector3(1.7,7.6,1.7),"7a3634",.41)
+			shape(self,Vector3(side*11,7.9,z),Vector3(.51,1.6,.51),"ffcb78","stone")
+	for pos in preload("res://salt_pass.gd").STONES:
+		for j in 3:
+			shape(self,pos+Vector3.UP*(.21+j*.4),Vector3(2.4-j*.55,.42,2.4-j*.55),"b57253",.89)
+	for i in range(-5,6):
+		shape(self,Vector3(i*6,2,191),Vector3(14,24+cos(i*5)*11,15),"a95940","stone").rotation.z = .45*sin(i*7)
 
 func citadel():
 	# The ridge screens the separate crypt beyond the northern edge.

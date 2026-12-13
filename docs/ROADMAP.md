@@ -6,9 +6,9 @@ The original local milestone ledger was lost before recovery. This working map g
 | --- | --- | --- |
 | M01 Foundation | Godot 4.7.2, Git, headless tests | Reproduce builds in a fresh runtime |
 | M02 Controls | Movement, orbit, zoom, touch stick, automatic orientation | Physical phones and accessibility checks |
-| M03 Region | Village, woodland, abbey, river, crossing and Valbruma | Sector streaming, terrain variety, landmark art |
+| M03 Region | Village, woodland, abbey, river, crossing, Valbruma and the Salt Pass | Sector streaming, terrain variety, landmark art |
 | M04 Combat | Three guardian patterns, timed warnings, perfect evasion and combat framing | Additional encounters, animation, encounter tuning |
-| M05 Story | Three linked solo quest arcs, journal, choices | More inhabitants, dialogue, consequences and endings |
+| M05 Story | Four linked solo quest arcs, journal, choices | More inhabitants, dialogue, consequences and endings |
 | M06 Progression | Origins, classes, hybrids, curses, talents and relics | Distinct discovery routes, loot and balance |
 | M07 Spirits | Death encounter, guide, spirit treasure | Extend spirit-world exploration and transformations |
 | M08 Shared play | Local authority, four seats, reconnect and WSS invites | Multi-device testing, durable identities and revocation |

@@ -6,6 +6,7 @@ var hero: Node3D
 var camera := Camera3D.new()
 const Party = preload("res://party.gd")
 var party: Party
+var salt := preload("res://salt_pass.gd").new()
 var village := preload("res://valbruma.gd").new()
 var path := Path.new()
 var forms := preload("res://forms.gd").new()
@@ -67,6 +68,7 @@ func _ready():
 		return
 	forms.build(land,hero)
 	village.build(land)
+	salt.build(land)
 	var data := ConfigFile.new()
 	if data.load(file)==OK:
 		stage = clampi(data.get_value("hero","stage",0),0,4)
@@ -80,6 +82,8 @@ func _ready():
 		forms.restore(data,path.curse)
 		if phase==4:
 			village.restore(data)
+			if village.choice:
+				salt.restore(data)
 		remaining = data.get_value("battle","remaining",{})
 		if stage==1 and remaining.is_empty():
 			remaining = wave()
@@ -99,6 +103,7 @@ func save():
 	path.store(data)
 	forms.store(data)
 	village.store(data)
+	salt.store(data)
 	if data.save(file+".tmp")!=OK or DirAccess.rename_absolute(file+".tmp",file)!=OK:
 		say("Salvataggio non riuscito")
 		return false
@@ -118,6 +123,7 @@ func refresh():
 	if spirit:
 		forms.reset()
 	village.refresh(self)
+	salt.refresh(self)
 	land.atmosphere.fog_light_color = Color("24998f") if spirit else Color("6697bb")
 	land.guide.visible = spirit
 	land.lights.visible = spirit
@@ -135,7 +141,7 @@ func near(p: Vector3, radius:=4.0):
 
 func interact(alt:=false):
 	chime()
-	if village.interact(self,alt):
+	if salt.interact(self,alt) or village.interact(self,alt):
 		refresh()
 		save()
 		return
@@ -208,6 +214,7 @@ func attack(special: bool):
 		if forms.vampire():
 			power += 24
 		village.listen(self)
+		salt.listen(self)
 		if village.choice==2:
 			heal(10)
 		echo = (6.0 if path.curse==2 else 4.0)-(1 if fate==2 and phase==4 else 0)
@@ -305,7 +312,7 @@ func objective():
 		0,3: return "E   Torna da Mira al borgo"
 		1: return "E   %s il braciere a %s oltre il ponte   %d/3"%["Spegni" if stage==4 else "Accendi",["ovest","est","sud"][order()[solved]],solved]
 		2: return "Ivo al guado     •     E   Ritorno     •     F   Veglia"
-	return village.objective(self)
+	return salt.objective(self) if village.choice else village.objective(self)
 
 func say(message):
 	note.text = message
@@ -428,6 +435,8 @@ func menu(profile):
 		info.text = objective()+"\nTalenti disponibili   %d   •   Un punto ogni 3 fama"%path.points()
 		if village.started:
 			info.text += "\n"+village.journal(self)
+		if village.choice:
+			info.text += "\n"+salt.journal(self)
 		list.add_child(info)
 		for i in 3:
 			list.add_child(button(Path.TALENTS[i]+"     %d / 3"%path.ranks[i],spend.bind(i)))
@@ -572,7 +581,9 @@ func _physics_process(dt):
 		facing = dir.normalized()
 		hero.look_at(hero.position+facing)
 	var velocity := facing*14 if rush>0 else dir*(8.1 if forms.beast() else 5.4)
-	hero.position = land.walkable(hero.position,hero.position+velocity*dt)
+	var previous := hero.position
+	hero.position = land.walkable(previous,previous+velocity*dt)
+	salt.tick(self,dt,previous)
 	for side in [-1,1]:
 		hero.get_node("Leg"+str(side)).rotation.x = side*sin(elapsed*13)*minf(1,velocity.length())*0.47
 		hero.get_node("Arm"+str(side)).rotation.x = -side*sin(elapsed*13)*minf(1,velocity.length())*0.3-0.8*sin(PI*strike/0.4)
@@ -598,9 +609,9 @@ func waypoint() -> Vector3:
 				distance = d
 				target = enemy.actor.position
 		return target
-	if phase==4 and not village.choice:
-		return village.target(self)
-	if stage==2 or phase==4:
+	if phase==4:
+		return salt.target(self) if village.choice else village.target(self)
+	if stage==2:
 		return Valley.ABBEY
 	if phase==1:
 		return Valley.BEACONS[order()[solved]]
@@ -621,6 +632,11 @@ func next_point() -> Vector3:
 		target = Vector3(0,0,24 if here.z<23 else 39)
 	elif target.z<=25 and here.z>25:
 		target = Vector3(0,0,39 if here.z>40 else 24)
+	elif not party and village.choice and target.z>114 and here.z>=106 and here.z<114:
+		var side := 3 if here.x>=0 else -3
+		target = Vector3(side,0,here.z if absf(here.x)<2.55 else 115)
+	elif not party and village.choice and here.z>=115 and target.z>=115:
+		return target
 	elif not party and here.z>=73 and target.z>=73 and absf(here.z-target.z)>3 and absf(here.x)>3:
 		target = Vector3(0,0,here.z)
 	return target

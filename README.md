@@ -94,3 +94,7 @@ Le trasformazioni attive sono disponibili nei pacchetti di sviluppo in solitaria
 Parla con Mira e segui la strada verso nord. Se hai già finito la missione, usa **Agisci** alla campana per richiamare i custodi. Allontanati dalla Guardia dei pini quando prepara il colpo. La Tessitrice lascia una runa dove ti trovavi quando ha iniziato a evocarla. Il Campanaro alterna un impatto vicino a sé e un rintocco ad anello. Per evitare il rintocco entra al centro oppure supera il bordo esterno.
 
 Usa **Scatto** quando appare *Scatto perfetto • Ora* per recuperare due secondi di ricarica di Eco e una carica della maledizione, se disponibile. Questa meccanica riguarda la campagna in solitaria.
+
+## Il Passo del Sale
+
+Dopo la scelta al pozzo di Valbruma prosegui verso sud nella campagna in solitaria. Attraversa le raffiche tra i due segnali dorati o usa **Scatto**. La minimappa mostra il varco in movimento. Usa **Eco** alla pietra di Nera e poi a quella di Elio. Accompagna le luci all’arco e usa **Agisci** per ricevere tre punti fama e sbloccare il viaggio rapido. Con **Scelta** presso Mira o presso l’arco puoi passare da un luogo all’altro. I salvataggi precedenti conservano la decisione presa a Valbruma.

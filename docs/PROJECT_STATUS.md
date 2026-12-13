@@ -50,3 +50,6 @@ Run scripts/release-web.sh --publish after pushing each new playable revision to
 The solo guardians now have separate attacks, danger footprints with a timer, a focus panel and automatic combat framing. Last-moment evasion restores Echo cooldown and can charge a dormant curse. The abbey replay uses the same mechanics. No migration needed. Group Sentinel rules are unchanged. Added tests/guardians.gd to the Web release gate and tests/capture_combat.gd for visual checks.
 
 Public Web update d17a399 deployed to gh-pages 3a5e83d, GitHub Pages deployment 8515550266. The release script reported built. Development Web, standalone HTML, Android dev APK and iOS Xcode archive refreshed in the cloud. Next steps include expanded regional encounters, improved character variety and device validation. The project is still in development.
+
+## Passo del Sale • 2026-12-13
+Extended the southern boundary from 118 to 181 metres for solo saves with either Valbruma outcome. The pass adds a warm canyon, moving salt winds, two recoverable voices and a permanent fast travel link to Mira. The salt save section defaults to an unexplored pass. The original multiplayer boundary remains unchanged. Added tests/salt.gd to the release gate and tests/capture_salt.gd for visual checks.
