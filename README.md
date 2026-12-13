@@ -34,3 +34,9 @@ Dopo il giuramento, premi ancora E alla campana per entrare nella cripta. Occupa
 In cooperativa apri G per fondare una gilda, invitare un compagno o rispondere a un invito. Il fondatore può cedere la guida. Quando la guida lascia la gilda, le subentra il primo membro rimasto. La gloria aumenta se almeno due membri partecipano alla stessa impresa. La Sentinella vale 1 punto, la cripta e il guado ne valgono 2 ciascuno.
 
 Oltre il ponte premi E presso Ivo per raccogliere una luce. Consegnala con E a uno dei tre bracieri spenti. Dal primo ritiro avete 38 secondi per accenderli tutti. La benedizione riduce di 10 i danni dell’onda della Sentinella per 90 secondi. Dopo un fallimento riprovate tra 15 secondi.
+
+## Build mobili di sviluppo
+
+Android usa il pacchetto org.servisys.echoesoftheveil.dev (ARM64 e x86-64) con certificato di sviluppo. L’APK avvia la campagna in solitaria. La cooperativa locale richiede un client desktop o Web. Per rigenerarlo usa Godot 4.7.2 con i modelli ufficiali, Java e gli strumenti Android configurati nelle impostazioni dell’editor. Esegui `bash scripts/android-dev.sh` con apksigner nel PATH e il keystore di debug generato da Godot. Il file firmato è build/Echoes-Android-dev.apk. Una nuova chiave di sviluppo non consente l’aggiornamento diretto di una copia firmata con una chiave diversa.
+
+Per iOS, esegui `mkdir -p build/ios`, `godot --headless --export-release iOS` e `python3 scripts/ios-project.py`. Il valore provvisorio LOCAL_ONLY consente l’esportazione del progetto senza un account Apple. Lo script lo rimuove prima dell’uso. Apri Echoes.xcodeproj in Xcode su macOS per compilare e provare su simulatore. Per un dispositivo fisico va configurata la firma. Nessun pacchetto è destinato allo store.

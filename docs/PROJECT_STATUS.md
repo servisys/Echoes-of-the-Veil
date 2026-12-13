@@ -12,3 +12,8 @@ Local WebSocket host and clients restored. Four persistent seats, leader, readin
 Crypt and persistent Prism integrated. Two native clients passed the full journey and restart. Remaining shared systems include guild membership, invitations, glory and the timed estuary event. See ARCHITECTURE.md for authority boundaries and KNOWN_ISSUES.md for release gaps.
 
 Restored persistent local guilds, invitations, succession, glory and timed estuary event. Web exported successfully. Two native clients earned five total glory, transferred leadership and restored state on a new host. Next work mobile packaging, regional content, network beyond localhost and improved visual fidelity.
+
+## Mobile development packaging
+Added an original SVG icon and ARM64/x86-64 Android preset. Exported, signed with a development certificate and verified the APK. Exported unsigned iOS Xcode project with simulator and device libraries. No Android device, KVM or macOS/Xcode here. Device execution, profiling, production signing and distribution are pending. Web rebuilt. Archives live under /workspace/shared/downloads and are disposable. Sources and export presets tracked in Git.
+
+For this Linux workspace use /tmp/gdmobile with bash for headless exports, /tmp/data/godot/export_templates/4.7.2.stable, /tmp/apktools/usr/lib/android-sdk and LD_LIBRARY_PATH=/tmp/apktools/usr/lib/x86_64-linux-gnu/android. These temporary dependencies can disappear. See README for standard setup. Do not commit keys. Further priorities include expanded original regional content, online identity, private multi-machine testing, multiplayer HUD and controls, performance and release QA.

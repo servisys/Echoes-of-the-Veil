@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+<defs>
+ <radialGradient id="mist" cx=".5" cy=".4" r=".6"><stop stop-color="#32666a"/><stop offset="1" stop-color="#0e1020"/></radialGradient>
+ <linearGradient id="brass" x2="0.35" y2="1"><stop stop-color="#fff1bc"/><stop offset=".5" stop-color="#be884b"/><stop offset=".8" stop-color="#ffe4a0"/><stop offset="1" stop-color="#a55b39"/></linearGradient>
+</defs>
+<path fill="url(#mist)" d="M0 0h512v512H0z"/>
+<g fill="none" stroke="url(#brass)">
+ <path stroke-width="7" d="M88 350V210Q88 117 256 38Q424 117 424 210V350L256 473Z"/>
+ <path stroke-width="3" d="M103 343V210Q103 126 256 55Q409 126 409 210V343L256 455Z"/>
+ <circle cx="256" cy="228" r="115" stroke-width="12"/>
+</g>
+<path fill="#131825" stroke="url(#brass)" stroke-width="8" d="M256 145C144 157 226 265 131 315L151 330H361L381 315C286 265 368 157 256 145Z"/>
+<path fill="url(#brass)" d="M135 218L256 379L377 218L256 430Z"/>
+<path fill="#84ffed" d="M256 184L288 252L256 324L224 252Z M256 67L271 103L256 137L241 103Z"/>
+<path fill="#227679" d="M256 206V303L278 252Z"/>
+</svg>
