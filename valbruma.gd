@@ -139,6 +139,7 @@ func tick(game,dt):
 		game.health -= 24
 		if game.health<=0:
 			game.hero.position = GATE
+			game.forms.reset()
 			game.health = 100
 			game.say("Leda • Ti ho trovato al limitare del bosco.")
 		else:

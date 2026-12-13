@@ -33,3 +33,6 @@ User explicitly requested public access from outside home. Published the single-
 
 ## Private transport checkpoint
 Added optional WSS private hosts, four reusable seat credentials, explicit endpoint confirmation and return to campaign. The public GitHub Pages playtest still runs the solo version from 1d8d3cc. No remote multiplayer service deployed. The standard host is still loopback only. See README and tests/private.sh. Development downloads refreshed. Next work remains cross-device testing, durable identity and revocation, further region and gameplay content, visual and performance polish and device QA.
+
+## Solo transformations checkpoint
+Vampire wings and animated wolf form integrated with combat, HUD, light sources, Patto, death and persistence. 180 path combinations tested. Refreshed Web, standalone HTML, development APK and unsigned Xcode project. Android signature and content verification plus Xcode structural and archive checks passed. No device execution. Public playtest unchanged. Next priorities include regional combat variety, more discovery routes, art refinement and streaming. Continue to separate solo progression from the authoritative party.

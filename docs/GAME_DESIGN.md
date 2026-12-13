@@ -17,3 +17,9 @@ South beyond the crossing is Valbruma. Leda asks what happened when the bell ran
 The valley geometry is common to both modes. One local server coordinates four seats. Group members can select class near Mira, mark readiness and follow the leader's rally. Victories over the Sentinel permit a personal oath and access to a two-player minimum crypt. Three paired switches require simultaneous occupation while timing dodges against periodic waves. Participants earn a persistent Prism.
 
 The estuary event lasts 38 seconds from the first pickup. Deliveries to all three braziers bless the party for 90 seconds. Failure starts a 15-second cooldown. Guilds earn glory for shared contributions to the Sentinel, crypt and crossing. Solo decisions remain local to the campaign.
+
+## Active transformations
+
+Origin, profession, hybrid path and curse remain independent. Solo players may commit to vampirism or lycanthropy at creation and switch conditions at the abbey after resolving the bell. Three damaging attacks charge the transformation. A single area attack awards at most one charge. A miss or an attack during a transformation awards none. Both forms last up to ten seconds. Changing condition, death and crossing into the spirit world clear the resource. Solo saves retain charge or remaining duration.
+
+Vampire wings strengthen Echo and add healing per target. Lamp proximity accelerates expiry. The wolf runs 50 percent faster, increases melee radius and damage, and loses access to Echo. Players can cancel either state early. Origins and jobs continue to affect base actions.

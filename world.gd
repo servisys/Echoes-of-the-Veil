@@ -8,6 +8,7 @@ const Party = preload("res://party.gd")
 var party: Party
 var village := preload("res://valbruma.gd").new()
 var path := Path.new()
+var forms := preload("res://forms.gd").new()
 var file := "user://bell.cfg"
 var stage := 0
 var health := 100
@@ -61,6 +62,7 @@ func _ready():
 		view()
 		party.begin(self,seat,invitation)
 		return
+	forms.build(land,hero)
 	village.build(land)
 	var data := ConfigFile.new()
 	if data.load(file)==OK:
@@ -72,6 +74,7 @@ func _ready():
 		fate = data.get_value("ferry","fate",0)
 		solved = clampi(data.get_value("ferry","solved",0),0,3)
 		path.restore(data,stage)
+		forms.restore(data,path.curse)
 		if phase==4:
 			village.restore(data)
 		remaining = data.get_value("battle","remaining",{})
@@ -91,6 +94,7 @@ func save():
 		data.set_value("ferry",key,get(key))
 	data.set_value("battle","remaining",remaining)
 	path.store(data)
+	forms.store(data)
 	village.store(data)
 	if data.save(file+".tmp")!=OK or DirAccess.rename_absolute(file+".tmp",file)!=OK:
 		say("Salvataggio non riuscito")
@@ -114,6 +118,8 @@ func order():
 	return [1,2,0] if stage==4 else [0,2,1]
 
 func refresh():
+	if spirit:
+		forms.reset()
 	village.refresh(self)
 	land.atmosphere.fog_light_color = Color("24998f") if spirit else Color("617586")
 	land.guide.visible = spirit
@@ -194,11 +200,16 @@ func heal(amount):
 	health = mini(100,health+amount)
 
 func attack(special: bool):
-	if spirit or (echo if special else strike)>0:
+	if spirit or (special and forms.beast()) or (echo if special else strike)>0:
 		return
 	var radius := Path.reach(path.job,special)
 	var power: int = path.damage(special,stage)+(5 if not special and village.choice==1 else 0)
+	if forms.beast():
+		radius += 1
+		power += 16
 	if special:
+		if forms.vampire():
+			power += 24
 		village.listen(self)
 		if village.choice==2:
 			heal(10)
@@ -219,10 +230,14 @@ func attack(special: bool):
 	var tween := create_tween()
 	tween.tween_property(fx,"scale",Vector3(radius*2,0.02,radius*2),0.17)
 	tween.tween_callback(fx.queue_free)
+	var hit := false
 	for z in foes.keys():
 		var f = foes[z]
 		if not near(f.actor.position,radius):
 			continue
+		hit = true
+		if special and forms.vampire():
+			heal(8)
 		if special and (path.worn[0]==1 or path.hybrid and path.job==3):
 			f.root = 1.0
 		if not special and path.curse==1:
@@ -240,6 +255,8 @@ func attack(special: bool):
 				say("Sigillo di bronzo ottenuto • I per equipaggiare")
 		else:
 			say("Custode • %d vita"%remaining[z])
+	if hit:
+		forms.hit()
 	save()
 
 func evade():
@@ -268,6 +285,7 @@ func enemies(dt):
 				if guard<=0 and near(actor.position,reach):
 					health -= (28 if z==-30 else 16)+(6 if path.curse==1 else 0)-(4 if path.origin==2 else 0)-(4 if path.worn[1]==2 else 0)
 					if health<=0:
+						forms.reset()
 						health = 100
 						spirit = z==-30
 						hero.position = Valley.ABBEY if spirit else Valley.START
@@ -351,7 +369,7 @@ func layout():
 		label.add_theme_constant_override("outline_size",6)
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		place(label,-347,8+i*31,694,31,0.5,0)
-	for spec in [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-128,14,1,0],[KEY_N,"Orienta",-128,75,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L   Scatto",-132,-169,1,1],[KEY_E,"E   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1]]:
+	for spec in [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-128,14,1,0],[KEY_N,"Orienta",-128,75,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L   Scatto",-132,-169,1,1],[KEY_E,"E   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1]]:
 		var b = button(spec[1],action.bind(spec[0]))
 		buttons[spec[0]] = b
 		place(b,spec[2],spec[3],114,68 if spec[5] else 54,spec[4],spec[5])
@@ -363,6 +381,7 @@ func close():
 
 func change(key, count):
 	path.set(key,(path.get(key)+1)%count)
+	forms.choose(path.curse)
 	save()
 	menu(true)
 
@@ -408,6 +427,8 @@ func menu(profile):
 		list.add_child(hybrid)
 		var hint := Label.new()
 		hint.text = "Scegli origine e classe prima di parlare a Mira.\nPer il cammino ibrido incontra la guida oltre il Velo e torna alla campana.\n\nWASD o trascina a sinistra per muoverti. Trascina a destra per ruotare.\nEvita i cerchi rossi con Scatto. N orienta la visuale verso la meta."
+		if path.curse:
+			hint.text = forms.GIFTS[path.curse]+"\n\n"+hint.text
 		list.add_child(hint)
 	else:
 		var info := Label.new()
@@ -441,6 +462,11 @@ func action(key):
 		return
 	match key:
 		KEY_P,KEY_B: menu(key==KEY_P)
+		KEY_R:
+			if not spirit and path.curse and (forms.left>0 or forms.charge==3):
+				forms.toggle()
+				chime()
+				save()
 		KEY_J: attack(false)
 		KEY_K: attack(true)
 		KEY_L,KEY_SPACE: evade()
@@ -524,7 +550,10 @@ func view():
 	task.text = route()+"     "+objective()
 	note.visible = message_time>0
 	buttons[KEY_L].disabled = dash>0
-	buttons[KEY_K].disabled = echo>0
+	buttons[KEY_K].disabled = echo>0 or forms.beast()
+	buttons[KEY_R].visible = not party and path.curse>0 and not spirit
+	buttons[KEY_R].disabled = forms.left<=0 and forms.charge<3
+	buttons[KEY_R].text = forms.caption()
 	buttons[KEY_J].disabled = strike>0
 
 func _physics_process(dt):
@@ -545,11 +574,12 @@ func _physics_process(dt):
 	if dir.length()>0.05 and rush<=0:
 		facing = dir.normalized()
 		hero.look_at(hero.position+facing)
-	var velocity := facing*14 if rush>0 else dir*5.4
+	var velocity := facing*14 if rush>0 else dir*(8.1 if forms.beast() else 5.4)
 	hero.position = land.walkable(hero.position,hero.position+velocity*dt)
 	for side in [-1,1]:
 		hero.get_node("Leg"+str(side)).rotation.x = side*sin(elapsed*13)*minf(1,velocity.length())*0.47
 	if not spirit:
+		forms.tick(dt,velocity,self)
 		enemies(dt)
 		village.tick(self,dt)
 	if elapsed>=5:

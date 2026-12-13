@@ -16,6 +16,7 @@ var rng := RandomNumberGenerator.new()
 var atmosphere := Environment.new()
 var fires := []
 var garlands := []
+var lamps := []
 var plates := []
 var chests := []
 var mira: Node3D
@@ -69,6 +70,7 @@ func figure(pos, cloth, eyes) -> Node3D:
 	return actor
 
 func lamp(pos):
+	lamps.append(pos)
 	shape(self,pos+Vector3.UP*0.85,Vector3(0.16,1.7,0.16),"423133")
 	shape(self,pos+Vector3.UP*1.8,Vector3(0.38,0.52,0.38),"ffcb78",1)
 	shape(self,pos+Vector3.UP*2.15,Vector3(0.65,0.35,0.65),"252537",0)

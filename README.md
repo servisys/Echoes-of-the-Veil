@@ -75,3 +75,12 @@ godot --headless -- --host --private
 ```
 
 Omettendo ECHOES_BIND, l’host resta accessibile solo sul computer locale. Ogni file invite-N.txt è un invito personale riutilizzabile. Il server legge soltanto roster.cfg, la chiave e il certificato. Generare un nuovo set e riavviare con il nuovo roster invalida i vecchi inviti. I dati dei quattro posti restano in private-party.cfg sul server. Esegui `bash tests/private.sh` per una prova isolata con certificato temporaneo e due client locali.
+
+## Trasformazioni nella campagna di sviluppo
+
+Prima di parlare con Mira, apri Patto e tocca Mortale per scegliere Vampiro o Licantropo. Dopo la decisione sulla campana puoi cambiare condizione all’abbazia. Ogni attacco che raggiunge almeno un nemico carica una tacca. Dopo tre attacchi, premi **Muta** o R. La forma dura dieci secondi e puoi interromperla con lo stesso comando.
+
+- Il vampiro apre le ali. Eco infligge 24 danni aggiuntivi e restituisce 8 vita per bersaglio. Entro tre metri da una lanterna la trasformazione si consuma tre volte più rapidamente.
+- Il licantropo assume forma di lupo. Corre il 50% più veloce e Colpo guadagna 16 danni e un metro di portata. Per usare Eco torna in forma umana.
+
+Le trasformazioni attive sono disponibili nei pacchetti di sviluppo in solitaria. L’anteprima pubblica precedente conserva gli effetti passivi delle maledizioni.
