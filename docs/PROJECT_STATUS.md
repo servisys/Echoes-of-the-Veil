@@ -73,3 +73,4 @@ Published 5bba180 as gh-pages 8888a83. GitHub Pages reported built. Verified all
 
 ## Coro di Valbruma • 2026-12-13
 Repeatable solo event after the Salt Pass and cooperative event at the fifth party rally. The host checks distances, sequence, time and distinct profiles. Successful responses count toward guild glory. The 120-second Echo healing effect and event progress expire on session end. The party test now plays through the event after restoring two profiles. Remaining work includes device playtests, wider encounter variety and shared hosting.
+Published 7b94145 as gh-pages 0d0032a. GitHub Pages deployment 8520763711 succeeded. Staged WebGL startup passed in Chromium. Direct public HTTP check blocked by the Cloud proxy. The public game remains solo.
