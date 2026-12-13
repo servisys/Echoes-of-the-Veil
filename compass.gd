@@ -41,6 +41,12 @@ func _draw():
 				for x in range(-18,19,2):
 					dot(Vector3(x,0,z),Color("266082"),4)
 			dot(Vector3(.62*sin(z*.27),0,z),Color("997a4a"),4)
+		if center.z>22 and center.z<78:
+			for x in range(2,55,2):
+				dot(game.land.Ridge.ground(x,50+.58*sin(x*.43)),Color("aa8658"),4)
+			for p in game.land.ridge.LENSES:
+				dot(p,Color("79fff1"),3)
+			dot(game.land.ridge.ORRERY,GOLD,4)
 		for p in game.land.blockers:
 			dot(Vector3(p.x,0,p.z),Color("201f21" if p.y>2 else "162c25"),minf(8,p.y*3.25))
 		for p in game.foes.values():

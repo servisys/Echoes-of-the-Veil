@@ -82,6 +82,7 @@ func _ready():
 		fate = data.get_value("ferry","fate",0)
 		solved = clampi(data.get_value("ferry","solved",0),0,3)
 		path.restore(data,stage)
+		land.ridge.restore(data)
 		forms.restore(data,path.curse)
 		if phase==4:
 			village.restore(data)
@@ -107,6 +108,7 @@ func save():
 	forms.store(data)
 	village.store(data)
 	salt.store(data)
+	land.ridge.store(data)
 	if data.save(file+".tmp")!=OK or DirAccess.rename_absolute(file+".tmp",file)!=OK:
 		say("Salvataggio non riuscito")
 		return false
@@ -127,6 +129,7 @@ func refresh():
 		forms.reset()
 	village.refresh(self)
 	salt.refresh(self)
+	land.ridge.refresh(land)
 	land.atmosphere.fog_light_color = Color("24998f") if spirit else Color("6697bb")
 	land.guide.visible = spirit
 	land.lights.visible = spirit
@@ -145,6 +148,8 @@ func near(p: Vector3, radius:=4.0):
 
 func interact(alt:=false):
 	chime()
+	if land.ridge.decide(self,alt):
+		return
 	if alt and salt.complete and not spirit and chorus.call_well(hero.position):
 		say("Coro di Valbruma • Raggiungi i tre cerchi con Eco")
 		return
@@ -222,6 +227,7 @@ func attack(special: bool):
 			power += 24
 		village.listen(self)
 		salt.listen(self)
+		land.ridge.listen(self)
 		if chorus.answer(hero.position):
 			say("Coro di Valbruma • Eco cura 10 per due minuti")
 		if chorus.blessing>0:
@@ -277,11 +283,15 @@ func evade():
 	if dash>0:
 		return
 	dash = 0.85 if path.job==2 or path.origin==3 else 1.3
+	if land.ridge.choice==2:
+		dash -= .25
 	rush = 0.26
 	for foe in foes.values():
 		if not spirit and foe.perfect_window(hero.position):
 			echo = maxf(0,echo-2)
 			forms.hit()
+			if land.ridge.choice==1:
+				heal(5)
 			say("Schivata perfetta • Eco −2 s")
 			break
 	guard = maxf(guard,0.65 if fate==1 and phase==4 else rush)
@@ -313,6 +323,10 @@ func offer_chorus():
 func objective():
 	if spirit:
 		return "F   Torna all’abbazia     •     E   Parla alla guida a ovest"
+	if hero.position.x>13:
+		return land.ridge.objective(self)
+	if land.ridge.tracked:
+		return "Osservatorio • Raggiungi il sentiero a est del guado"
 	if salt.complete and chorus.remaining>0:
 		return chorus.caption()
 	if salt.complete and near(village.WELL,3.2) and chorus.blessing<=0:
@@ -432,6 +446,13 @@ func equip(i):
 	save()
 	menu(false)
 
+func track_ridge():
+	land.ridge.leaving = hero.position.x>13 and not land.ridge.leaving
+	land.ridge.tracked = not land.ridge.leaving if hero.position.x>13 else not land.ridge.tracked
+	close()
+	save()
+	view()
+
 func menu(profile):
 	close()
 	reset_touch()
@@ -467,6 +488,7 @@ func menu(profile):
 	else:
 		var info := Label.new()
 		info.text = objective()+"\nTalenti disponibili   %d   •   Un punto ogni 3 fama"%path.points()
+		info.text += "\n"+land.ridge.journal()
 		if village.started:
 			info.text += "\n"+village.journal(self)
 		if village.choice:
@@ -474,6 +496,10 @@ func menu(profile):
 		if salt.complete:
 			info.text += "\nCORO   •   Usa F al pozzo, poi Eco al mulino, alla scuola e al forno."
 		list.add_child(info)
+		if not land.ridge.choice and not spirit:
+			var track = button("Riprendi la storia" if land.ridge.tracked or (hero.position.x>13 and not land.ridge.leaving) else "Segui le luci dell’Osservatorio",track_ridge)
+			track.name = "TrackRidge"
+			list.add_child(track)
 		for i in 3:
 			list.add_child(button(Path.TALENTS[i]+"     %d / 3"%path.ranks[i],spend.bind(i)))
 		list.add_child(button("Riassegna punti",spend.bind(-1)))
@@ -487,6 +513,7 @@ func action(key):
 	if key==KEY_N and not panel:
 		var target := next_point()
 		var delta := target-hero.position
+		delta.y = 0
 		if delta.length()>0.05:
 			yaw = atan2(-delta.x,-delta.z)
 			facing = delta.normalized()
@@ -586,7 +613,11 @@ func view():
 	var pitch := 0.089+maxf(0,distance-5)*0.082
 	var offset := Vector3(0,sin(pitch),cos(pitch)).rotated(Vector3.UP,yaw)*distance
 	camera.position = land.clear_view(focus,focus+offset)
-	camera.look_at(focus)
+	var uphill := 0.0
+	if hero.position.x>=10 and hero.position.z>=38 and hero.position.z<=62:
+		uphill = clampf((land.Ridge.elevation(hero.position.x-offset.x)-hero.position.y)*.27,0,.49)
+	camera.look_at(focus+Vector3.UP*uphill)
+	land.ridge.frame_view(camera.position,focus)
 	speaker.follow(self)
 	land.scenery.follow(land,camera.position.z)
 	status.text = "%s     •     Vita %d     •     Eco %s     •     Fama %d"%[path.title(),health,"pronta" if echo<=0 else "%.1f"%echo,path.renown]
@@ -608,6 +639,8 @@ func view():
 	buttons[KEY_J].disabled = strike>0
 
 func _physics_process(dt):
+	if hero.position.z>=12:
+		land.ridge.tick(dt)
 	repeat_timer = maxf(0,repeat_timer-dt)
 	if not panel and repeat_timer<=0 and strike<=0 and held_keys.values().has(KEY_J):
 		action(KEY_J)
@@ -680,7 +713,17 @@ func next_point() -> Vector3:
 				return Valley.CRYPT
 			return Valley.CRYPT+Valley.PAIRS[party.phase][(party.slot-1)%2]
 	var here := hero.position
-	if party and here.z>=63 and party.chorus.blessing<=0:
+	if here.x>13:
+		if not party and not spirit:
+			return land.ridge.target(here)
+		if target!=land.ridge.ORRERY:
+			return land.ridge.RETURN
+	var climbing: bool = party.rally==5 if party else land.ridge.tracked and not spirit
+	if climbing and here.x<=13:
+		if here.z>=38 and here.z<=60:
+			return Vector3(14,land.Ridge.elevation(14),47)
+		target = Vector3(0,0,47)
+	if party and not climbing and here.z>=63 and party.chorus.blessing<=0:
 		target = village.WELL if party.chorus.remaining<=0 or party.chorus.caller==party.slot else party.chorus.site()
 	if (party.chorus.remaining>0 if party else chorus.remaining>0) and here.distance_to(target)<6:
 		return target

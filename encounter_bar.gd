@@ -28,9 +28,9 @@ func update_target(game):
 		if f.wind>0:
 			progress = 1-f.wind/f.duration
 			danger = f.contains(game.hero.position)
-			hint = "%s   %.1f s"%[f.cue() if danger else "Al sicuro",f.wind]
+			hint = "%s   %.1f s"%[f.cue() if danger else "Al sicuro",ceilf(f.wind*10)/10]
 			if f.root>0:
-				hint = "Bloccato %.1f s   •   %s"%[f.root,"Spostati" if danger else "Al sicuro"]
+				hint = "Bloccato %.1f s   •   %s"%[ceilf(f.root*10)/10,"Spostati" if danger else "Al sicuro"]
 			elif f.perfect_window(game.hero.position) and game.dash<=0:
 				hint = "Scatto perfetto • Ora"
 	if visible:

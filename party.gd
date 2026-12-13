@@ -46,8 +46,8 @@ var beat := 6.0
 var helpers := {}
 var leader := 0
 var rally := 0
-const PLACES = ["Mira","Sentinella","Abbazia","Guado","Valbruma"]
-const POINTS = [Valley.MIRA,SENTINEL,Valley.ABBEY,Valley.PORT,Vector3(0,0,111)]
+const PLACES = ["Mira","Sentinella","Abbazia","Guado","Valbruma","Osservatorio"]
+const POINTS = [Valley.MIRA,SENTINEL,Valley.ABBEY,Valley.PORT,Vector3(0,0,111),Valley.Ridge.ORRERY]
 
 static func mode() -> int:
 	var args := OS.get_cmdline_user_args()
@@ -524,6 +524,8 @@ func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int
 	event.show_state(region,world,slot)
 	if region.size()>5:
 		chorus.party_hud(world,me)
+	if rally==5 or me.pos.x>13:
+		world.task.text = world.route()+"   •   "+("Raduno all’Osservatorio" if rally==5 else "Scendi al guado")
 	if invite>=0:
 		world.note.text = "G   Invito alla gilda "+guilds.NAMES[invite]
 

@@ -8,7 +8,9 @@ void fragment(){
 	float patch=texture(grain,uv*.19).r;
 	float speck=texture(grain,uv*.94).r;
 	float grit=texture(grain,uv*2.7).r;
-	float border=abs(p.x-.62*sin(p.z*.27))+.85*patch+.46*speck+.33*grit;
+	float path=abs(p.x-.62*sin(p.z*.27));
+	if(p.x>2. && p.z>38. && p.z<62.){path=min(path,abs(p.z-50.-.58*sin(p.x*.43)));}
+	float border=path+.85*patch+.46*speck+.33*grit;
 	float trail=1.-smoothstep(1.88,2.52,border+.28*moss);
 	vec3 meadow=mix(vec3(.085,.17,.052),vec3(.47,.626,.125),smoothstep(.2,.87,moss*.55+patch*.33+speck*.22));
 	vec3 soil=mix(vec3(.256,.18,.146),vec3(.64,.545,.375),.36*moss+.34*patch+.3*speck);

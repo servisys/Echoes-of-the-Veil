@@ -11,6 +11,7 @@ Prima di parlare con Mira premi P per scegliere origine, classe e maledizione. M
 - Schiva il sole della Guardia dei pini, esci dai quadrati della Tessitrice e raggiungi il centro vuoto quando il Campanaro evoca l’anello. Il blu indica un attacco temporaneamente bloccato.
 - B apre diario, inventario e talenti. I attiva o rimuove il sigillo di bronzo.
 - Alla campana decidi il destino delle anime. Torna da Mira per la missione del guado. Oltre il Velo cerca la guida per ottenere una classe ibrida.
+- Apri Diario e scegli «Segui le luci dell’Osservatorio». Usa Orienta e cammina verso est dopo il ponte. Usa Eco vicino alle due lenti, poi scegli all’astrolabio. Guidare i vivi cura 5 punti vita a ogni schivata perfetta. Guidare i morti riduce di 0,25 secondi la ricarica di Scatto. La scelta è permanente. In compagnia la cima è un punto di raduno.
 - Dopo il Passo del Sale torna al pozzo di Valbruma e premi F (Scelta). Hai 45 secondi per usare K (Eco) nei cerchi del mulino, della scuola e del forno, in ordine. Orienta indica il percorso. Per i due minuti successivi ogni Eco ripristina anche 10 punti vita.
 - In gruppo privato, un giocatore usa E al pozzo prima di ogni risposta. Un altro ha 8 secondi per usare Eco nel cerchio. Due partecipanti della stessa gilda guadagnano 3 punti di gloria per la gilda.
 

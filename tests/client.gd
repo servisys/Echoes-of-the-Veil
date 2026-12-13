@@ -50,6 +50,15 @@ func run():
 		while party.players[seat].sigil!=seat+1:
 			await process_frame
 		assert(not game.panel)
+		if party.leader==seat:
+			for i in 5:
+				game.action(KEY_F)
+				await create_timer(.14).timeout
+		while party.rally!=5:
+			await process_frame
+		await walk(game,Vector3(0,0,47))
+		await walk(game,game.land.Ridge.ORRERY)
+		assert(game.hero.position.y==8 and party.actors[seat].position.y==8)
 		print("PASS restore ",seat)
 		quit()
 		return

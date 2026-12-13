@@ -84,6 +84,21 @@ func landscape(land,floors,pines):
 		batch(land,grass,blades,28,false,0,wind,start+6)
 		batch(land,flowers,blooms,28,false,0,wind,start+6)
 
+	var upland := []
+	var petals := []
+	for i in 1680:
+		var x := rng.randf_range(14,56)
+		var z := rng.randf_range(39,61)
+		if absf(z-50.-.58*sin(x*.43))<1.6:
+			continue
+		var point := Vector3(x,land.Ridge.elevation(x)-.03,z)
+		var tuft = transform(point,rng.randf_range(.62,1.44))
+		upland.append(tuft)
+		if i%6==0:
+			petals.append(tuft)
+	batch(land,grass,upland,36,false,0,wind)
+	batch(land,flowers,petals,36,false,0,wind)
+
 func transform(pos,size):
 	return Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*size),pos)
 

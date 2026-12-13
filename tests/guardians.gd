@@ -78,6 +78,10 @@ func run():
 	assert(first.paint.get_shader_parameter("pattern")==0)
 	first.tick(game,.5)
 	assert(first.actor.get_node("Arm1").rotation.x>2)
+	first.tick(game,.25)
+	game.dash = 1
+	game.view()
+	assert(game.encounter.hint.contains("0.1 s"))
 	game.remaining[-5] = 1
 	game.attack(false)
 	assert(not game.foes.has(-5) and game.land.wind.get_shader_parameter("pine_zone")==Vector4.ZERO)

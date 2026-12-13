@@ -9,6 +9,8 @@ const GUIDE = Vector3(-7,0,-29)
 const CHESTS = [Vector3(9,0,-28),Vector3(-8,0,22),Vector3(11,0,55)]
 const CRYPT = Vector3(0,0,-90)
 const PAIRS = [[Vector3(-4,0,3),Vector3(4,0,3)],[Vector3(-4,0,-4),Vector3(4,0,-4)],[Vector3(0,0,-5),Vector3(0,0,4)]]
+const Ridge = preload("res://observatory.gd")
+var ridge := Ridge.new()
 var south_limit := 118
 var pines := []
 var wind := ShaderMaterial.new()
@@ -128,12 +130,18 @@ func clear_view(focus: Vector3, desired: Vector3) -> Vector3:
 		var hit = building.intersects_segment(focus,result)
 		if hit!=null and hit.distance_to(focus)>0.25:
 			result = hit.move_toward(focus,0.18)
+	if result.x>13 and result.z>=38 and result.z<=62:
+		result.y = maxf(result.y,Ridge.elevation(result.x)+.9)
 	return result
 
 func walkable(previous: Vector3, target: Vector3) -> Vector3:
 	if previous.z< -70:
 		return CRYPT+(target-CRYPT).clamp(Vector3(-7,0,-7),Vector3(7,0,7))
-	target.x = clampf(target.x,-13,13)
+	if previous.x>13:
+		target.z = clampf(target.z,40,60)
+	var on_trail := target.z>=40 and target.z<=60
+	target.x = clampf(target.x,-13,54 if on_trail else 13)
+	target.y = 0
 	target.z = clampf(target.z,-39,south_limit)
 	if target.z>25 and target.z<38 and absf(target.x)>2:
 		if previous.z<=25:
@@ -146,6 +154,7 @@ func walkable(previous: Vector3, target: Vector3) -> Vector3:
 		var center := Vector3(obstacle.x,0,obstacle.z)
 		if target.distance_to(center)<obstacle.y:
 			target = center+center.direction_to(target)*obstacle.y
+	target.y = Ridge.elevation(target.x)
 	return target
 
 func _ready():
@@ -207,7 +216,7 @@ func _ready():
 		for j in 10:
 			shape(self,Vector3(side*(4.8-0.48*j),8.4+j*0.43,-36),Vector3(0.68,1.15,1.55),"817988").rotation.z = side*0.73
 		for j in 17:
-			shape(self,Vector3(side*26,3,j*7-46),Vector3(24,rng.randf_range(13,36),20),"495867","stone").rotation.z=side*.28
+			shape(self,Vector3(74 if side>0 and j>=11 else side*26,3,j*7-46),Vector3(24,rng.randf_range(13,36),20),"495867","stone").rotation.z=side*.28
 		for j in 100:
 			var p := Vector3(side*rng.randf_range(4,21),0,rng.randf_range(-49,67))
 			if p.z>19 and p.z<62 or p.z< -21 and absf(p.x)<12 or p.z>0 and absf(p.x)<11:
@@ -227,8 +236,10 @@ func _ready():
 	hamlet()
 	citadel()
 	west_front()
+	ridge.build(self)
 	scenery.collect(self)
-	preload("res://wilds.gd").new().landscape(self,[north,south],pines)
+	ridge.mount(self)
+	preload("res://wilds.gd").new().landscape(self,[north,south,ridge.floor_mesh(self)],pines)
 	mira = resident(MIRA,0)
 	mira.rotation.y = PI
 	ivo = resident(PORT,1)
