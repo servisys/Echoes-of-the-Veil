@@ -36,3 +36,4 @@ Added optional WSS private hosts, four reusable seat credentials, explicit endpo
 
 ## Solo transformations checkpoint
 Vampire wings and animated wolf form integrated with combat, HUD, light sources, Patto, death and persistence. 180 path combinations tested. Refreshed Web, standalone HTML, development APK and unsigned Xcode project. Android signature and content verification plus Xcode structural and archive checks passed. No device execution. Public playtest unchanged. Next priorities include regional combat variety, more discovery routes, art refinement and streaming. Continue to separate solo progression from the authoritative party.
+Implemented camera-driven static scenery streaming before visual redesign. See tests/render.cjs for draw counts, tests/scenery.gd for boundaries.

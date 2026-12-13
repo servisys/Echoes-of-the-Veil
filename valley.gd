@@ -10,6 +10,8 @@ const CHESTS = [Vector3(9,0,-28),Vector3(-8,0,22),Vector3(11,0,55)]
 const CRYPT = Vector3(0,0,-90)
 const PAIRS = [[Vector3(-4,0,3),Vector3(4,0,3)],[Vector3(-4,0,-4),Vector3(4,0,-4)],[Vector3(0,0,-5),Vector3(0,0,4)]]
 var materials := {}
+var primitives := {}
+var scenery := preload("res://scenery.gd").new()
 var blockers: Array[Vector3] = []
 var buildings: Array[AABB] = []
 var rng := RandomNumberGenerator.new()
@@ -26,20 +28,22 @@ var lights := Node3D.new()
 
 func shape(parent, pos, size, tint, kind = "box") -> MeshInstance3D:
 	var node := MeshInstance3D.new()
-	match kind:
-		"box":
-			node.mesh = BoxMesh.new()
-		"sphere":
-			var ball := SphereMesh.new()
-			ball.radial_segments = 10
-			ball.rings = 5
-			node.mesh = ball
-		_:
-			var column := CylinderMesh.new()
-			column.radial_segments = 8
-			column.top_radius = float(kind)*0.5
-			column.height = 1
-			node.mesh = column
+	if not primitives.has(kind):
+		match kind:
+			"box":
+				primitives[kind] = BoxMesh.new()
+			"sphere","stone":
+				var ball := SphereMesh.new()
+				ball.radial_segments = 6 if kind=="stone" else 10
+				ball.rings = 2 if kind=="stone" else 5
+				primitives[kind] = ball
+			_:
+				var column := CylinderMesh.new()
+				column.radial_segments = 8
+				column.top_radius = float(kind)*0.5
+				column.height = 1
+				primitives[kind] = column
+	node.mesh = primitives[kind]
 	if not materials.has(tint):
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color(tint)
@@ -80,6 +84,9 @@ func lamp(pos):
 	light.light_color = Color("ffa051")
 	light.light_energy = 3
 	light.omni_range = 6
+	light.distance_fade_enabled = true
+	light.distance_fade_begin = 14
+	light.distance_fade_length = 6
 
 func house(pos: Vector3):
 	blockers.append(Vector3(pos.x,4.1,pos.z))
@@ -142,30 +149,6 @@ func walkable(previous: Vector3, target: Vector3) -> Vector3:
 			target = center+center.direction_to(target)*obstacle.y
 	return target
 
-func batch():
-	var groups := {}
-	for node in get_children():
-		if node is MeshInstance3D:
-			var radius = node.mesh.top_radius if node.mesh is CylinderMesh else -1
-			var key = [node.mesh.get_class(),radius,node.material_override,floori(node.position.z/20)]
-			if not groups.has(key):
-				groups[key] = []
-			groups[key].append(node)
-	for group in groups.values():
-		if group.size()<3:
-			continue
-		var draw := MultiMeshInstance3D.new()
-		var instances := MultiMesh.new()
-		instances.transform_format = MultiMesh.TRANSFORM_3D
-		instances.mesh = group[0].mesh
-		instances.instance_count = group.size()
-		draw.multimesh = instances
-		draw.material_override = group[0].material_override
-		add_child(draw)
-		for i in group.size():
-			instances.set_instance_transform(i,group[i].transform)
-			group[i].free()
-
 func _ready():
 	rng.seed = 378
 	var sky := WorldEnvironment.new()
@@ -184,7 +167,8 @@ func _ready():
 	moon.light_color = Color("b7ceff")
 	moon.light_energy = 0.55
 	moon.shadow_enabled = true
-	moon.directional_shadow_max_distance = 36
+	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	moon.directional_shadow_max_distance = 24
 	add_child(moon)
 	shape(self,Vector3(0,-0.61,-25),Vector3(130,1.2,100),"324347")
 	shape(self,Vector3(0,-0.61,86),Vector3(130,1.2,96),"384347")
@@ -205,7 +189,7 @@ func _ready():
 		shape(self,Vector3(0,-0.08,24.75+i*0.5),Vector3(4.8,0.18,0.48),"664638" if i%2 else "795641")
 	for z in range(-39,24):
 		for x in range(-2,3):
-			shape(self,Vector3(x+sin(z*0.2),0,z),Vector3(0.96,0.05,0.97),["655e5b","665d59","554f51"].pick_random()).rotation.y = rng.randf_range(-0.06,0.06)
+			shape(self,Vector3(x+sin(z*0.2),0,z),Vector3(0.96,0.05,0.97),["655e5b","665d59","554f51"][(z*7+x*5+x*x)%3]).rotation.y = rng.randf_range(-0.06,0.06)
 	for side in [-1,1]:
 		for z in [4,14]:
 			house(Vector3(side*7,0,z))
@@ -235,7 +219,7 @@ func _ready():
 				shape(self,p+Vector3.UP*(3+1.4*k),Vector3(3.9-k,4,3.9-k),"173338",0)
 		for i in 80:
 			var bank := Vector3(side*rng.randf_range(3,19),0,[25,38][i%2]+rng.randf_range(-0.5,0.5))
-			shape(self,bank,Vector3.ONE*rng.randf_range(0.3,1.4),"50525b","sphere")
+			shape(self,bank,Vector3.ONE*rng.randf_range(0.3,1.4),"50525b","stone")
 	shape(self,Vector3(0,7,-36),Vector3(0.35,9,0.35),"52403a")
 	shape(self,Vector3(0,6,-36),Vector3(4,4,4),"b78040",0.45)
 	shape(self,Vector3(0,4,-36),Vector3(4.4,0.24,4.4),"ffcb78",1)
@@ -243,7 +227,7 @@ func _ready():
 		shape(self,p+Vector3.UP*0.5,Vector3(1.2,1,1.2),"494453",0.7)
 		shape(self,p+Vector3.UP,Vector3(1,0.34,1),"aa7649",1.5)
 	hamlet()
-	batch()
+	scenery.collect(self)
 	mira = figure(MIRA,"32696c","ffcb78")
 	mira.rotation.y = PI
 	ivo = figure(PORT,"836444","ffcb78")

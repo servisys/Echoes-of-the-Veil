@@ -47,6 +47,7 @@ func _ready():
 	hero = land.figure(Valley.START,"932f43","79fff1")
 	add_child(camera)
 	camera.fov = 49
+	camera.far = land.scenery.FAR
 	add_child(hud)
 	layout()
 	var seat := Party.mode()
@@ -546,6 +547,7 @@ func view():
 	var offset := Vector3(0,sin(zoom*0.064),cos(zoom*0.064)).rotated(Vector3.UP,yaw)*zoom
 	camera.position = land.clear_view(focus,focus+offset)
 	camera.look_at(focus)
+	land.scenery.follow(land,camera.position.z)
 	status.text = "%s     •     Vita %d     •     Eco %s     •     Fama %d"%[path.title(),health,"pronta" if echo<=0 else "%.1f"%echo,path.renown]
 	task.text = route()+"     "+objective()
 	note.visible = message_time>0
