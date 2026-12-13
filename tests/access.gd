@@ -10,7 +10,21 @@ func run():
 	var args = OS.get_cmdline_user_args()
 	while not party.players.has(party.slot):
 		await process_frame
-	if "--observer" in args:
+	if "--newcomer" in args:
+		assert(party.players[1].job==-1 and party.players[1].wins==0)
+		assert(party.guilds.membership(1)==-1 and party.guilds.charters[0].members==[0])
+		game.action(KEY_P)
+		while party.players[1].job!=0:
+			await process_frame
+		game.action(KEY_P)
+		while party.players[1].job!=1:
+			await process_frame
+		print("PASS newcomer")
+	elif "--moved" in args:
+		assert(party.slot==3 and party.players[3].job==0)
+		assert(party.guilds.membership(3)==0 and party.guilds.charters[0].members==[3])
+		print("PASS moved")
+	elif "--observer" in args:
 		var proof = party.resume_key
 		while not party.players.has(1):
 			await process_frame
@@ -31,6 +45,9 @@ func run():
 	else:
 		game.action(KEY_P)
 		while party.players[1].job!=0:
+			await process_frame
+		game.send_guild("found",0)
+		while party.guilds.membership(1)!=0:
 			await process_frame
 		print("FIRST READY")
 		while not party.waiting and not party.stopped:

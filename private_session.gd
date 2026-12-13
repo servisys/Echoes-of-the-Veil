@@ -4,6 +4,7 @@ var endpoint := ""
 var seat := 0
 var invite := ""
 var hashes := {}
+var profiles := {1:1,2:2,3:3,4:4}
 var authorized := {}
 var roster_valid := false
 var denied := false
@@ -41,8 +42,7 @@ func configure_host() -> bool:
 			return false
 	if key.load(OS.get_environment("ECHOES_KEY"))!=OK or cert.load(OS.get_environment("ECHOES_CERT"))!=OK:
 		return false
-	hashes = read_roster()
-	roster_valid = not hashes.is_empty()
+	refresh_roster()
 	if not roster_valid:
 		return false
 	var bind_ip := OS.get_environment("ECHOES_BIND")
@@ -60,6 +60,10 @@ func read_roster() -> Dictionary:
 	if roster.get_section_keys("seats").size()!=4:
 		return {}
 	var next := {}
+	var identities := {}
+	var mapped := roster.has_section("profiles")
+	if mapped and roster.get_section_keys("profiles").size()!=4:
+		return {}
 	var valid := RegEx.create_from_string("^[0-9a-f]{64}$")
 	for i in range(1,5):
 		var digest = roster.get_value("seats",str(i),"")
@@ -67,8 +71,12 @@ func read_roster() -> Dictionary:
 			return {}
 		if digest!="disabled" and (digest.length()!=64 or not valid.search(digest) or digest in next.values()):
 			return {}
+		var number = roster.get_value("profiles",str(i),0) if mapped else i
+		if not number is int or number<1 or number>999999999 or number in identities.values():
+			return {}
+		identities[i] = number
 		next[i] = digest
-	return next
+	return {"verifiers":next,"profiles":identities}
 
 func refresh_roster() -> Array:
 	var next := read_roster()
@@ -77,12 +85,18 @@ func refresh_roster() -> Array:
 			push_warning("Invalid private roster. New admissions suspended.")
 		roster_valid = false
 		return []
-	roster_valid = true
 	var changed := []
-	for i in next:
-		if hashes.get(i)!=next[i]:
+	for i in next.verifiers:
+		if profiles[i]!=next.profiles[i] and hashes.get(i)==next.verifiers[i] and next.verifiers[i]!="disabled":
+			if roster_valid:
+				push_warning("Changing a profile requires a fresh invitation.")
+			roster_valid = false
+			return []
+		if hashes.get(i)!=next.verifiers[i] or profiles[i]!=next.profiles[i]:
 			changed.append(i)
-	hashes = next
+	roster_valid = true
+	hashes = next.verifiers
+	profiles = next.profiles
 	return changed
 
 func setup(api: SceneMultiplayer,host: bool):

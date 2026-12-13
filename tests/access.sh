@@ -63,3 +63,19 @@ client --renewed >"$XDG_DATA_HOME/renewed" 2>&1
 wait "$observer"
 for name in first observer renewed; do grep PASS "$XDG_DATA_HOME/$name"; done
 if grep ERROR "$XDG_DATA_HOME"/{first,observer,renewed,host}; then exit 1; fi
+# A fresh identity must not inherit the previous resident's role or guild.
+python3 scripts/invitations.py --assign 1 5 "$url" "$folder"
+for attempt in {1..60}; do
+    if [[ $(grep -c 'ACCESS UPDATED 1' "$XDG_DATA_HOME/host") -ge 3 ]]; then break; fi
+    sleep .1
+done
+export ECHOES_INVITE="$(cat "$folder/invite-1.txt")"
+client --newcomer >"$XDG_DATA_HOME/newcomer" 2>&1
+grep 'PASS newcomer' "$XDG_DATA_HOME/newcomer"
+if python3 scripts/invitations.py --assign 3 5 "$url" "$folder" 2>/dev/null; then exit 1; fi
+python3 scripts/invitations.py --assign 3 1 "$url" "$folder"
+await_log host 'ACCESS UPDATED 3'
+export ECHOES_INVITE="$(cat "$folder/invite-3.txt")"
+client --moved >"$XDG_DATA_HOME/moved" 2>&1
+grep 'PASS moved' "$XDG_DATA_HOME/moved"
+if grep ERROR "$XDG_DATA_HOME"/{newcomer,moved,host}; then exit 1; fi

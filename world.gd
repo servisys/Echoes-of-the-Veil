@@ -726,7 +726,7 @@ func menu_party():
 	else:
 		var guild = guilds.charters[id]
 		var title := Label.new()
-		title.text = "%s   •   Gloria %d   •   Guida %d"%[guilds.NAMES[id],guild.glory,guild.members[0]]
+		title.text = "%s   •   Gloria %d   •   Guida %s"%[guilds.NAMES[id],guild.glory,str(guild.members[0]) if guild.members[0] else "assente"]
 		list.add_child(title)
 		if guild.members[0]==party.slot:
 			for other in party.players:

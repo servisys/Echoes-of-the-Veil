@@ -193,6 +193,31 @@ func expire(dt):
 			paused.erase(seat)
 			keys.erase(seat)
 
+func identity(seat: int) -> int:
+	return session.profiles[seat] if session else seat
+
+func assigned(person: int) -> int:
+	if not session:
+		return person
+	var seat = session.profiles.find_key(person)
+	return seat if seat!=null else 0
+
+func public_charters() -> Dictionary:
+	if not session:
+		return guilds.charters
+	# Offline, unassigned members appear as zero. Never transmit private profile IDs.
+	var visible := guilds.charters.duplicate(true)
+	for guild in visible.values():
+		for i in guild.members.size():
+			guild.members[i] = assigned(guild.members[i])
+	return visible
+
+func profile_award(participants: Dictionary, points: int):
+	var by_profile := {}
+	for seat in participants:
+		by_profile[identity(seat)] = participants[seat]
+	guilds.award(by_profile,points)
+
 func depart(id):
 	if not seats.has(id):
 		return
@@ -201,7 +226,7 @@ func depart(id):
 	paused[seat] = {"time":GRACE_SECONDS,"player":players[seat]}
 	players.erase(seat)
 	inputs.erase(seat)
-	guilds.invitations.erase(seat)
+	guilds.invitations.erase(identity(seat))
 	event.carriers.erase(seat)
 	helpers.erase(seat)
 	contributors.erase(seat)
@@ -228,7 +253,7 @@ func reserve(seat: int, proof: String):
 	if leader==0:
 		leader = seat
 	seats[id] = seat
-	var key := str(seat)
+	var key := str(identity(seat))
 	players[seat] = {
 		"pos":Valley.START+Vector3.FORWARD+Vector3.RIGHT*(seat-2.5)*0.7,"hp":100,
 		"job":profile.get_value(key,"job",-1),"wins":profile.get_value(key,"wins",0),
@@ -256,7 +281,7 @@ func reject():
 
 func persist(seat):
 	for key in ["job","wins","oath","relic","ferry","sigil"]:
-		profile.set_value(str(seat),key,players[seat][key])
+		profile.set_value(str(identity(seat)),key,players[seat][key])
 	profile.set_value("social","charters",guilds.charters)
 	if profile.save(save_file+".tmp")!=OK or DirAccess.rename_absolute(save_file+".tmp",save_file)!=OK:
 		push_error("Cannot persist party")
@@ -290,13 +315,14 @@ func apply(seat, key):
 			p.sigil = selected
 			persist(seat)
 	elif key==KEY_E and p.pos.z>=38:
-		if event.use(seat,p.pos,guilds.membership(seat)):
+		if event.use(seat,p.pos,guilds.membership(identity(seat)),identity(seat)):
 			guilds.award(event.delivered,2)
 			# One save also covers contributors who left after their delivery.
 			for helper in event.delivered:
 				profile.set_value(str(helper),"ferry",true)
-				if players.has(helper):
-					players[helper].ferry = true
+				var active := assigned(helper)
+				if players.has(active):
+					players[active].ferry = true
 			persist(seat)
 	elif key==KEY_E and p.pos.z< -70:
 		p.pos = Valley.ABBEY
@@ -321,11 +347,11 @@ func apply(seat, key):
 				if p.pos.distance_to(ally.pos)<=radius:
 					ally.hp = mini(100,ally.hp+14)
 		if boss>0 and p.pos.distance_to(SENTINEL)<=radius:
-			contributors[seat] = guilds.membership(seat)
+			contributors[seat] = guilds.membership(identity(seat))
 			boss = maxi(0,boss-Path.base_damage(p.job,special,0)-(5 if p.relic else 0))
 			if boss==0:
 				respawn = 12
-				guilds.award(contributors,1)
+				profile_award(contributors,1)
 				for winner in contributors:
 					var ally = players[winner]
 					ally.wins += 1
@@ -368,8 +394,10 @@ func simulate(dt):
 						p.pos = Valley.START
 
 func refresh_access():
+	var previous := session.profiles
 	var changed := session.refresh_roster()
 	for seat in changed:
+		guilds.invitations.erase(previous[seat])
 		# Remove authority immediately, including peers still completing authentication.
 		for id in session.authorized.keys():
 			if session.authorized[id]==seat:
@@ -396,8 +424,9 @@ func tick(dt,dir):
 		return
 	clock = fmod(clock,0.05)
 	if server:
+		var projected := public_charters()
 		for id in seats:
-			snapshot.rpc_id(id,players,boss,pulse,respawn,leader,rally,phase,hold,beat,guilds.charters,guilds.invitations.get(seats[id],-1),event.state())
+			snapshot.rpc_id(id,players,boss,pulse,respawn,leader,rally,phase,hold,beat,projected,guilds.invitations.get(identity(seats[id]),-1),event.state())
 	elif players.has(slot):
 		steer.rpc_id(1,dir)
 
@@ -478,9 +507,18 @@ func guild_command(action_name: String, target: int):
 	if not server or not seats.has(id):
 		return
 	var seat = seats[id]
-	if guilds.change(seat,action_name,target,players):
+	var online := {}
+	for active in players:
+		online[identity(active)] = true
+	if action_name in ["invite","promote"]:
+		if not players.has(target):
+			return
+		target = identity(target)
+	if guilds.change(identity(seat),action_name,target,online):
 		if action_name=="leave":
-			for group in [helpers,contributors,event.delivered]:
+			if event.delivered.has(identity(seat)):
+				event.delivered[identity(seat)] = -1
+			for group in [helpers,contributors]:
 				if group.has(seat):
 					group[seat] = -1
 		persist(seat)
@@ -537,7 +575,7 @@ func crypt_step(dt):
 	hold += dt
 	if hold>=1.5:
 		for seat in occupied.values():
-			helpers[seat] = guilds.membership(seat)
+			helpers[seat] = guilds.membership(identity(seat))
 		hold = 0
 		phase += 1
 		if phase==3:
@@ -545,7 +583,7 @@ func crypt_step(dt):
 			for seat in inside:
 				if helpers.has(seat):
 					eligible[seat] = helpers[seat]
-			guilds.award(eligible,2)
+			profile_award(eligible,2)
 			for seat in inside:
 				if helpers.has(seat):
 					players[seat].relic = true

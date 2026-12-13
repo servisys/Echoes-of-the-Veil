@@ -66,3 +66,6 @@ Published 83da980 as gh-pages b154c55. GitHub Pages deployment 8515746900 succee
 ## Company sigils • 2026-12-13
 Bastion, Resonance and Current are earned through the Sentinel, Prism and successful estuary deliveries. Solo progression remains independent. Group members may change one active sigil near Mira. The host checks eligibility, range and movement or skill effects. Old profiles use existing wins and relic fields. Previous individual estuary contributions were not stored, so Current requires a new successful event. tests/sigils.gd covers host mechanics. tests/party.sh now performs a third host launch to check both players' saved choices.
 Published 2a39f49 as gh-pages 8c3cf54. Deployment 8515801258 succeeded. Web, standalone HTML, development APK and unsigned Xcode project refreshed. No shared server deployed. Next priorities include identity outside assigned seats, regional party encounters and device QA.
+
+## Private profiles • 2026-12-13
+The private server now separates persistent identities from connection slots. Operators can use --assign to issue a fresh invitation for another profile and recover a previous profile on a different seat. Original profiles 1–4 remain compatible. Durable guild ownership and estuary progress follow the player. Operators must retain a private index of assigned numbers. Tests use disposable profiles only.

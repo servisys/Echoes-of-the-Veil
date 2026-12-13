@@ -117,13 +117,13 @@ Per emettere un nuovo invito per lo stesso posto, anche senza revoca preliminare
 python3 scripts/invitations.py --renew 2 wss://borgo.example:19347 "$HOME/echoes-inviti"
 ```
 
-Sostituisci il dominio con quello del tuo host. Il comando aggiorna il file privato `invite-2.txt`. Il server controlla `roster.cfg` ogni secondo. Attendi la conferma `ACCESS UPDATED 2` prima di distribuire il nuovo invito. Il titolare precedente viene disconnesso e perde la prenotazione temporanea. Gli altri giocatori restano nella sessione. **Chi riceve il nuovo invito eredita i progressi e la gilda del posto.** Rinnova l'invito solo per il titolare autorizzato.
+Sostituisci il dominio con quello del tuo host. Il comando aggiorna il file privato `invite-2.txt`. Il server controlla `roster.cfg` ogni secondo. Attendi la conferma `ACCESS UPDATED 2` prima di distribuire il nuovo invito. Il titolare precedente viene disconnesso e perde la prenotazione temporanea. Gli altri giocatori restano nella sessione. **Il rinnovo mantiene il profilo attuale con i suoi progressi e la sua gilda.** Rinnova l'invito solo per il titolare autorizzato.
 
 Se il server segnala un elenco non valido, gli ingressi sono sospesi e i giocatori già connessi restano attivi. Ripristina il file valido e verifica l’aggiornamento del posto. Conserva la cartella con permessi 700 fuori dal progetto. Il test locale è `bash tests/access.sh`.
 
 ## Sigilli della compagnia
 
-In una partita di gruppo apri **Gruppo** vicino a Mira e scegli un sigillo. Puoi cambiarlo gratuitamente presso Mira. Ne resta attivo uno alla volta. Il server conserva la scelta per il tuo posto anche dopo un riavvio.
+In una partita di gruppo apri **Gruppo** vicino a Mira e scegli un sigillo. Puoi cambiarlo gratuitamente presso Mira. Ne resta attivo uno alla volta. Il server conserva la scelta nel tuo profilo anche dopo un riavvio.
 
 | Sigillo | Come si ottiene | Effetto |
 | --- | --- | --- |
@@ -132,3 +132,21 @@ In una partita di gruppo apri **Gruppo** vicino a Mira e scegli un sigillo. Puoi
 | Corrente | Consegna almeno una luce in un evento del guado completato | Corri il 15% più veloce, con Scatto invariato |
 
 Gli host precedenti conservano vittorie e Prisma. Per ottenere Corrente occorre completare una nuova consegna con il server aggiornato. I sigilli della compagnia restano separati dai talenti della campagna.
+
+### Cambiare giocatore o recuperare un profilo privato
+
+Aggiorna prima la versione del server. I posti disponibili sono quattro, mentre i profili restano nell’archivio privato anche quando il proprietario lascia il gruppo. Gli elenchi precedenti usano inizialmente i profili da 1 a 4. Conserva insieme le copie di sicurezza di `private-party.cfg` e della cartella degli inviti. Tieni un registro privato dei numeri assegnati. **Riutilizzare un numero esistente dà accesso ai dati del suo titolare.**
+
+Per assegnare al posto 1 un profilo nuovo, scegli un numero mai usato, ad esempio 5 se hai soltanto i quattro profili iniziali.
+
+```bash
+python3 scripts/invitations.py --assign 1 5 wss://borgo.example:19347 "$HOME/echoes-inviti"
+```
+
+Per riammettere il titolare del profilo 1 al posto 3, dopo aver liberato il profilo 1 e verificato di poter sostituire il giocatore del posto 3, usa
+
+```bash
+python3 scripts/invitations.py --assign 3 1 wss://borgo.example:19347 "$HOME/echoes-inviti"
+```
+
+Il primo numero indica il posto, il secondo il profilo (da 1 a 999999999). Il comando sostituisce l’invito del solo posto selezionato. Attendi la conferma dell’host prima di consegnarlo. Un profilo già associato a un altro posto, anche disabilitato, non può essere assegnato due volte. Usa `--renew` per lo stesso giocatore. La guida di una gilda assente mantiene il proprio ruolo finché non torna.

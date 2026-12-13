@@ -33,8 +33,9 @@ def make_invite(endpoint, seat):
     return f'{endpoint}#{seat}-{secret}\n', hashlib.sha256(secret.encode()).hexdigest()
 
 
-def write_roster(folder, seats):
+def write_roster(folder, seats, profiles):
     lines = ['[seats]'] + [f'{i}="{seats[i]}"' for i in range(1, 5)]
+    lines += ['', '[profiles]'] + [f'{i}={profiles[i]}' for i in range(1, 5)]
     replace(folder/'roster.cfg', '\n'.join(lines)+'\n')
 
 
@@ -44,10 +45,10 @@ def generate(endpoint, folder):
     folder.mkdir(mode=0o700)
     for i, (invite, _) in invites.items():
         replace(folder/f'invite-{i}.txt', invite)
-    write_roster(folder, {i: value[1] for i, value in invites.items()})
+    write_roster(folder, {i: value[1] for i, value in invites.items()}, {i: i for i in range(1, 5)})
 
 
-def update(folder, seat, endpoint):
+def update(folder, seat, endpoint, profile=None):
     validate_folder(folder)
     if folder.stat().st_mode & 0o077:
         raise ValueError("The invitation directory must be private (mode 700)")
@@ -55,8 +56,23 @@ def update(folder, seat, endpoint):
         fcntl.flock(lock, fcntl.LOCK_EX)
         roster = configparser.ConfigParser(interpolation=None)
         roster.read(folder/'roster.cfg')
-        if roster.sections() != ['seats'] or set(roster['seats']) != set('1234'):
+        if set(roster.sections()) not in ({'seats'}, {'seats', 'profiles'}) or set(roster['seats']) != set('1234'):
             raise ValueError("Invalid roster structure")
+        profiles = {i: i for i in range(1, 5)}
+        if 'profiles' in roster:
+            if set(roster['profiles']) != set('1234'):
+                raise ValueError("Incomplete profile mapping")
+            for i in profiles:
+                value = roster['profiles'][str(i)]
+                if not re.fullmatch(r'[1-9][0-9]{0,8}', value):
+                    raise ValueError("Invalid profile number")
+                profiles[i] = int(value)
+            if len(set(profiles.values())) != 4:
+                raise ValueError("Repeated profile number")
+        if profile is not None:
+            if not endpoint or not 1 <= profile <= 999999999 or profile in profiles.values():
+                raise ValueError("Choose an unassigned profile from 1 to 999999999")
+            profiles[seat] = profile
         seats = {}
         for i in range(1, 5):
             match = re.fullmatch(r'"(disabled|[0-9a-f]{64})"', roster['seats'][str(i)])
@@ -68,7 +84,7 @@ def update(folder, seat, endpoint):
             replace(folder/f'invite-{seat}.txt', invitation)
         else:
             seats[seat] = "disabled"
-        write_roster(folder, seats)
+        write_roster(folder, seats, profiles)
         if not endpoint:
             replace(folder/f'invite-{seat}.txt', 'REVOKED\n')
 
@@ -80,6 +96,7 @@ if __name__ == '__main__':
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--renew', type=int, choices=range(1, 5))
     mode.add_argument('--revoke', type=int, choices=range(1, 5))
+    mode.add_argument('--assign', type=int, nargs=2, metavar=('SEAT', 'PROFILE'))
     args = parser.parse_args()
     folder = args.directory.expanduser().resolve()
     if args.revoke:
@@ -88,6 +105,11 @@ if __name__ == '__main__':
         update(folder, args.revoke, None)
     elif not args.endpoint:
         parser.error("An endpoint is required to issue invitations")
+    elif args.assign:
+        seat, profile = args.assign
+        if seat not in range(1, 5):
+            parser.error("Choose seat 1 to 4")
+        update(folder, seat, args.endpoint, profile)
     elif args.renew:
         update(folder, args.renew, args.endpoint)
     else:

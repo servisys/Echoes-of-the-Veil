@@ -8,7 +8,7 @@ var lit := 0
 var carriers := {}
 var delivered := {}
 
-func use(seat,position: Vector3,guild: int) -> bool:
+func use(seat,position: Vector3,guild: int,person:=0) -> bool:
 	if cooldown>0 or blessing>0:
 		return false
 	if position.distance_to(Valley.PORT)<=3 and not carriers.has(seat):
@@ -20,7 +20,7 @@ func use(seat,position: Vector3,guild: int) -> bool:
 			if position.distance_to(Valley.BEACONS[i])<=2.5 and not (lit & (1<<i)):
 				lit |= 1<<i
 				carriers.erase(seat)
-				delivered[seat] = guild
+				delivered[person if person else seat] = guild
 				if lit==7:
 					remaining = 0
 					blessing = 90
