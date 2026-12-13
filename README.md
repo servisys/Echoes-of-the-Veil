@@ -40,3 +40,11 @@ Oltre il ponte premi E presso Ivo per raccogliere una luce. Consegnala con E a u
 Android usa il pacchetto org.servisys.echoesoftheveil.dev (ARM64 e x86-64) con certificato di sviluppo. L’APK avvia la campagna in solitaria. La cooperativa locale richiede un client desktop o Web. Per rigenerarlo usa Godot 4.7.2 con i modelli ufficiali, Java e gli strumenti Android configurati nelle impostazioni dell’editor. Esegui `bash scripts/android-dev.sh` con apksigner nel PATH e il keystore di debug generato da Godot. Il file firmato è build/Echoes-Android-dev.apk. Una nuova chiave di sviluppo non consente l’aggiornamento diretto di una copia firmata con una chiave diversa.
 
 Per iOS, esegui `mkdir -p build/ios`, `godot --headless --export-release iOS` e `python3 scripts/ios-project.py`. Il valore provvisorio LOCAL_ONLY consente l’esportazione del progetto senza un account Apple. Lo script lo rimuove prima dell’uso. Apri Echoes.xcodeproj in Xcode su macOS per compilare e provare su simulatore. Per un dispositivo fisico va configurata la firma. Nessun pacchetto è destinato allo store.
+
+## Valbruma
+
+Dopo aver riferito a Mira l’esito del guado prosegui verso sud, oltre i bracieri. Parla con Leda, usa Eco accanto ai cristalli e leggi i ricordi nel diario. Durante la piena, riparati negli anelli dorati o scatta quando arriva l’onda. Al pozzo dei nomi potrai decidere la sorte degli abitanti.
+
+## Anteprima privata
+
+Dopo l’esportazione Web avvia `python3 scripts/preview.py` in un ambiente con anteprima HTTP privata sulla porta 3000. Il server conserva in memoria la build corrente, serve soltanto i file Web e mostra un avviso in verticale. Per ottenere un singolo file HTML con le risorse incorporate usa `python3 scripts/standalone.py`. Servono WebGL 2 e DecompressionStream. Alcuni browser mobili impediscono l’esecuzione di file HTML scaricati.

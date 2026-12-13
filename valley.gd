@@ -126,7 +126,7 @@ func walkable(previous: Vector3, target: Vector3) -> Vector3:
 	if previous.z< -70:
 		return CRYPT+(target-CRYPT).clamp(Vector3(-7,0,-7),Vector3(7,0,7))
 	target.x = clampf(target.x,-13,13)
-	target.z = clampf(target.z,-39,61)
+	target.z = clampf(target.z,-39,118)
 	if target.z>25 and target.z<38 and absf(target.x)>2:
 		if previous.z<=25:
 			target.z = 25
@@ -185,7 +185,7 @@ func _ready():
 	moon.directional_shadow_max_distance = 36
 	add_child(moon)
 	shape(self,Vector3(0,-0.61,-25),Vector3(130,1.2,100),"324347")
-	shape(self,Vector3(0,-0.61,56.5),Vector3(130,1.2,37),"384347")
+	shape(self,Vector3(0,-0.61,86),Vector3(130,1.2,96),"384347")
 	var river := shape(self,Vector3(0,-0.66,31.5),Vector3(130,0.12,15),"265766")
 	var water := ShaderMaterial.new()
 	water.shader = Shader.new()
@@ -240,6 +240,7 @@ func _ready():
 	for p in BEACONS:
 		shape(self,p+Vector3.UP*0.5,Vector3(1.2,1,1.2),"494453",0.7)
 		shape(self,p+Vector3.UP,Vector3(1,0.34,1),"aa7649",1.5)
+	hamlet()
 	batch()
 	mira = figure(MIRA,"32696c","ffcb78")
 	mira.rotation.y = PI
@@ -271,3 +272,42 @@ func crypt_room():
 			var disc := shape(self,CRYPT+pos+Vector3.UP*0.05,Vector3(2.7,0.04,2.7),"79fff1",1)
 			shape(disc,Vector3.UP*0.6,Vector3(0.9,1,0.9),"23464f",1)
 			plates.append(disc)
+
+func hamlet():
+	for z in range(62,119):
+		for x in [-1,0,1]:
+			var pos := Vector3(x+sin(z*0.3)*0.45,0,z)
+			shape(self,pos,Vector3(0.93,0.05,0.94),"52505a").rotation.y = rng.randf_range(-0.15,0.15)
+	for side in [-1,1]:
+		for z in [67,74,85,96,107,114]:
+			lamp(Vector3(side*3,0,z))
+		for z in range(68,133,4):
+			shape(self,Vector3(side*23,4,z),Vector3(18,rng.randf_range(24,44),18),"303146",0)
+		for i in 44:
+			var pos := Vector3(side*rng.randf_range(14.5,20),0,rng.randf_range(62,122))
+			shape(self,pos+Vector3.UP*3,Vector3(0.6,6,0.6),"342834",0.4)
+			for k in 3:
+				shape(self,pos+Vector3.UP*(4+k*1.7),Vector3(4-k,5,4-k),"1c3339",0)
+		for z in [74,85,96,107]:
+			var base := Vector3(side*9,0,z)
+			blockers.append(Vector3(base.x,3.8,z))
+			buildings.append(AABB(base-Vector3(2.6,0,2.6),Vector3(5.2,4.2,5.2)))
+			for x in [-2,2]:
+				for d in [-2,2]:
+					shape(self,base+Vector3(x,1.7,d),Vector3(0.27,3.4,0.27),"422f30")
+				for k in 7:
+					shape(self,base+Vector3(x,k*0.32+0.16,0),Vector3(0.23,0.3,4),"64504a")
+				shape(self,base+Vector3(x*0.55,3.55,0),Vector3(3.1,0.22,4.7),"34313d").rotation.z = -x*0.36
+			for i in 6:
+				shape(self,base+Vector3(rng.randf_range(-1.6,1.6),0.42,side*2),Vector3(0.65,0.84,0.65),"514e59","sphere")
+			shape(self,base+Vector3(0,2.4,0),Vector3(4.4,0.27,4.4),"4a3332")
+			shape(self,base+Vector3(1.25,3,1),Vector3(0.72,4.2,0.72),"514655")
+	for i in 16:
+		var angle := TAU*i/16
+		var point := Vector3(sin(angle)*1.6,0,111+cos(angle)*1.6)
+		for j in 3:
+			shape(self,point+Vector3.UP*(0.15+j*0.3),Vector3(0.61,0.28,0.45),"847274").rotation.y = angle
+	blockers.append(Vector3(0,2,111))
+	shape(self,Vector3(0,0.33,111),Vector3(3,0.12,3),"14333c",1)
+	for i in range(-4,5):
+		shape(self,Vector3(i*5,4,129),Vector3(15,28,17),"303146",0)

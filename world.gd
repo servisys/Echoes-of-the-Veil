@@ -6,6 +6,7 @@ var hero: Node3D
 var camera := Camera3D.new()
 const Party = preload("res://party.gd")
 var party: Party
+var village := preload("res://valbruma.gd").new()
 var path := Path.new()
 var file := "user://bell.cfg"
 var stage := 0
@@ -52,6 +53,7 @@ func _ready():
 		view()
 		party.begin(self,seat)
 		return
+	village.build(land)
 	var data := ConfigFile.new()
 	if data.load(file)==OK:
 		stage = clampi(data.get_value("hero","stage",0),0,4)
@@ -62,6 +64,8 @@ func _ready():
 		fate = data.get_value("ferry","fate",0)
 		solved = clampi(data.get_value("ferry","solved",0),0,3)
 		path.restore(data,stage)
+		if phase==4:
+			village.restore(data)
 		remaining = data.get_value("battle","remaining",{})
 		if stage==1 and remaining.is_empty():
 			remaining = wave()
@@ -79,6 +83,7 @@ func save():
 		data.set_value("ferry",key,get(key))
 	data.set_value("battle","remaining",remaining)
 	path.store(data)
+	village.store(data)
 	if data.save(file+".tmp")!=OK or DirAccess.rename_absolute(file+".tmp",file)!=OK:
 		say("Salvataggio non riuscito")
 
@@ -99,6 +104,7 @@ func order():
 	return [1,2,0] if stage==4 else [0,2,1]
 
 func refresh():
+	village.refresh(self)
 	land.atmosphere.fog_light_color = Color("24998f") if spirit else Color("617586")
 	land.guide.visible = spirit
 	land.lights.visible = spirit
@@ -116,6 +122,10 @@ func near(p: Vector3, radius:=4.0):
 
 func interact(alt:=false):
 	chime()
+	if village.interact(self,alt):
+		refresh()
+		save()
+		return
 	for i in 3:
 		if land.chests[i].visible and near(Valley.CHESTS[i],2.5):
 			path.owned[i+1] = true
@@ -177,8 +187,11 @@ func attack(special: bool):
 	if spirit or (echo if special else strike)>0:
 		return
 	var radius := Path.reach(path.job,special)
-	var power: int = path.damage(special,stage)
+	var power: int = path.damage(special,stage)+(5 if not special and village.choice==1 else 0)
 	if special:
+		village.listen(self)
+		if village.choice==2:
+			heal(10)
 		echo = (6.0 if path.curse==2 else 4.0)-(1 if fate==2 and phase==4 else 0)
 		radius += 1 if path.origin==1 else 0
 		heal((14 if path.job==4 else 0)+(25 if stage==3 else 0))
@@ -276,7 +289,7 @@ func objective():
 		0,3: return "E   Torna da Mira al borgo"
 		1: return "E   %s il braciere a %s oltre il ponte   %d/3"%["Spegni" if stage==4 else "Accendi",["ovest","est","sud"][order()[solved]],solved]
 		2: return "Ivo al guado     •     E   Ritorno     •     F   Veglia"
-	return "Guado salvo     •     Cerca le reliquie o torna all’abbazia"
+	return village.objective(self)
 
 func say(message):
 	note.text = message
@@ -386,6 +399,8 @@ func menu(profile):
 	else:
 		var info := Label.new()
 		info.text = objective()+"\nTalenti disponibili   %d   •   Un punto ogni 3 fama"%path.points()
+		if village.started:
+			info.text += "\n"+village.journal(self)
 		list.add_child(info)
 		for i in 3:
 			list.add_child(button(Path.TALENTS[i]+"     %d / 3"%path.ranks[i],spend.bind(i)))
@@ -471,6 +486,7 @@ func _physics_process(dt):
 		hero.get_node("Leg"+str(side)).rotation.x = side*sin(elapsed*13)*minf(1,velocity.length())*0.47
 	if not spirit:
 		enemies(dt)
+		village.tick(self,dt)
 	if elapsed>=5:
 		save()
 		elapsed = 0
@@ -488,6 +504,8 @@ func waypoint() -> Vector3:
 				distance = d
 				target = enemy.actor.position
 		return target
+	if phase==4 and not village.choice:
+		return village.target(self)
 	if stage==2 or phase==4:
 		return Valley.ABBEY
 	if phase==1:
