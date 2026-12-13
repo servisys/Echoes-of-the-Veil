@@ -1,0 +1,460 @@
+extends Node3D
+const Valley = preload("res://valley.gd")
+const Path = preload("res://path.gd")
+var land := Valley.new()
+var hero: Node3D
+var camera := Camera3D.new()
+var path := Path.new()
+var file := "user://bell.cfg"
+var stage := 0
+var health := 100
+var discovered := false
+var spirit := false
+var phase := 0
+var solved := 0
+var fate := 0
+var foes := {}
+var remaining := {}
+var strike := 0.0
+var echo := 0.0
+var dash := 0.0
+var guard := 0.0
+var rush := 0.0
+var yaw := 0.0
+var zoom := 7.0
+var stick := Vector2.ZERO
+var finger := -1
+var anchor := Vector2.ZERO
+var facing := Vector3.FORWARD
+var elapsed := 0.0
+var hud := CanvasLayer.new()
+var status := Label.new()
+var task := Label.new()
+var note := Label.new()
+var panel: PanelContainer
+var message_time := 0.0
+var buttons := {}
+
+func _ready():
+	add_child(land)
+	hero = land.figure(Valley.START,"932f43","79fff1")
+	add_child(camera)
+	camera.fov = 49
+	add_child(hud)
+	layout()
+	var data := ConfigFile.new()
+	if data.load(file)==OK:
+		stage = clampi(data.get_value("hero","stage",0),0,4)
+		health = clampi(data.get_value("hero","health",100),1,100)
+		hero.position = data.get_value("hero","position",Valley.START)
+		discovered = data.get_value("hero","discovered",false)
+		phase = clampi(data.get_value("ferry","phase",0),0,4)
+		fate = data.get_value("ferry","fate",0)
+		solved = clampi(data.get_value("ferry","solved",0),0,3)
+		path.restore(data,stage)
+		remaining = data.get_value("battle","remaining",{})
+		if stage==1 and remaining.is_empty():
+			remaining = wave()
+		spawn()
+		spirit = data.get_value("hero","spirit",false)
+	refresh()
+	view()
+
+func save():
+	var data := ConfigFile.new()
+	for key in ["stage","health","discovered","spirit"]:
+		data.set_value("hero",key,get(key))
+	data.set_value("hero","position",hero.position)
+	for key in ["phase","fate","solved"]:
+		data.set_value("ferry",key,get(key))
+	data.set_value("battle","remaining",remaining)
+	path.store(data)
+	if data.save(file+".tmp")!=OK or DirAccess.rename_absolute(file+".tmp",file)!=OK:
+		say("Salvataggio non riuscito")
+
+func wave():
+	return {-5:55,-16:55,-30:150}
+
+func spawn():
+	for z in remaining:
+		var actor := land.figure(Vector3(0,0,z),"42263e","ff554d")
+		actor.rotation.y = PI
+		if z==-30:
+			actor.scale *= 1.65
+		var warning := land.shape(actor,Vector3.UP*0.09,Vector3(4,0.02,4),"ff554d",1)
+		warning.visible = false
+		foes[z] = {"actor":actor,"warning":warning,"wait":0.0,"root":0.0,"wind":0.0}
+
+func order():
+	return [1,2,0] if stage==4 else [0,2,1]
+
+func refresh():
+	land.atmosphere.fog_light_color = Color("24998f") if spirit else Color("617586")
+	land.guide.visible = spirit
+	land.lights.visible = spirit
+	land.ivo.position = Vector3(-2,0,9) if fate==1 else Valley.PORT
+	land.ivo.visible = not spirit
+	land.mira.visible = not spirit
+	for f in foes.values():
+		f.actor.visible = not spirit
+	for i in 3:
+		land.chests[i].visible = not path.owned[i+1] and [spirit,not spirit,not spirit and phase>=3][i]
+		land.fires[i].visible = (order().find(i)<solved)!=(stage==4)
+
+func near(p: Vector3, radius:=4.0):
+	return hero.position.distance_to(p)<=radius
+
+func interact(alt:=false):
+	for i in 3:
+		if land.chests[i].visible and near(Valley.CHESTS[i],2.5):
+			path.owned[i+1] = true
+			say("Ritrovato • "+Path.ITEMS[i+1][0])
+			refresh()
+			save()
+			return
+	if spirit:
+		if alt:
+			spirit = false
+			hero.position = Valley.ABBEY
+		elif near(Valley.GUIDE):
+			discovered = true
+			say("Guida • Il tuo secondo cammino ti attende alla campana. F per tornare.")
+	elif near(Valley.MIRA):
+		if stage==0:
+			stage = 1
+			remaining = wave()
+			spawn()
+			say("Mira • Spezza la veglia dei tre custodi a nord.")
+		elif stage>=3 and phase==0:
+			phase = 1
+			say("Mira • Oltre il ponte, tre fuochi tengono prigioniero Ivo.")
+		elif phase==3:
+			phase = 4
+			path.renown += 4
+			say("Mira • Il guado è salvo. Fama +4")
+		else:
+			health = 100
+			say("Mira • Riposa un istante.")
+	elif near(Valley.ABBEY):
+		if stage==2:
+			stage = 4 if alt else 3
+			say("Il Velo è vincolato. Eco più potente." if alt else "Le anime sono libere. Eco restituisce vita.")
+		elif stage>=3:
+			if alt:
+				spirit = true
+			elif remaining.is_empty():
+				remaining = wave()
+				spawn()
+	elif phase==1:
+		for i in 3:
+			if near(Valley.BEACONS[i],2.5):
+				solved = solved+1 if order()[solved]==i else 0
+				say("Fuochi • %d / 3"%solved if solved else "Le rune si spengono. Ricomincia.")
+				if solved==3:
+					phase = 2
+	elif phase==2 and near(Valley.PORT):
+		fate = 2 if alt else 1
+		phase = 3
+		say("Ivo • Veglierò sul guado." if alt else "Ivo • Torno a casa.")
+	refresh()
+	save()
+
+func heal(amount):
+	health = mini(100,health+amount)
+
+func attack(special: bool):
+	if spirit or (echo if special else strike)>0:
+		return
+	var radius := Path.reach(path.job,special)
+	var power: int = path.damage(special,stage)
+	if special:
+		echo = (6.0 if path.curse==2 else 4.0)-(1 if fate==2 and phase==4 else 0)
+		radius += 1 if path.origin==1 else 0
+		heal((14 if path.job==4 else 0)+(25 if stage==3 else 0))
+		if path.hybrid:
+			match path.job:
+				0: guard = 1.2
+				2: dash = 0
+				5:
+					if health>12:
+						health -= 12
+						power += 30
+	else:
+		strike = 0.4
+	var fx := land.shape(land,hero.position+Vector3.UP*0.14,Vector3.ONE*0.05,"79fff1" if special else "ffcb78",1)
+	var tween := create_tween()
+	tween.tween_property(fx,"scale",Vector3(radius*2,0.02,radius*2),0.17)
+	tween.tween_callback(fx.queue_free)
+	for z in foes.keys():
+		var f = foes[z]
+		if not near(f.actor.position,radius):
+			continue
+		if special and (path.worn[0]==1 or path.hybrid and path.job==3):
+			f.root = 1.0
+		if not special and path.curse==1:
+			heal(4)
+		remaining[z] -= power+(16 if path.hybrid and path.job==1 and near(f.actor.position,2) else 0)
+		if remaining[z]<=0:
+			f.actor.queue_free()
+			foes.erase(z)
+			remaining.erase(z)
+			path.renown += 1
+			heal(15+(5 if path.origin==0 else 0)+(12 if path.job==5 else 0)+path.ranks[2]*5+(25 if special and path.hybrid and path.job==4 else 0))
+			if foes.is_empty() and stage==1:
+				stage = 2
+				path.owned[0] = true
+				say("Sigillo di bronzo ottenuto • I per equipaggiare")
+		else:
+			say("Custode • %d vita"%remaining[z])
+	save()
+
+func evade():
+	if dash>0:
+		return
+	dash = 0.85 if path.job==2 or path.origin==3 else 1.3
+	rush = 0.26
+	guard = maxf(guard,0.65 if fate==1 and phase==4 else rush)
+	if path.worn[1]==3:
+		echo = maxf(0,echo-1)
+
+func enemies(dt):
+	for z in foes:
+		var f = foes[z]
+		var actor: Node3D = f.actor
+		f.wait -= dt
+		f.root -= dt
+		if f.root>0:
+			continue
+		var reach := 2*actor.scale.x
+		if f.wind>0:
+			f.wind -= dt
+			if f.wind<=0:
+				f.warning.hide()
+				f.wait = 1.05
+				if guard<=0 and near(actor.position,reach):
+					health -= (28 if z==-30 else 16)+(6 if path.curse==1 else 0)-(4 if path.origin==2 else 0)-(4 if path.worn[1]==2 else 0)
+					if health<=0:
+						health = 100
+						spirit = z==-30
+						hero.position = Valley.ABBEY if spirit else Valley.START
+						refresh()
+						save()
+						return
+		elif near(actor.position,reach*0.84):
+			if f.wait<=0:
+				f.wind = 0.78
+				f.warning.show()
+		elif near(actor.position,10):
+			actor.look_at(hero.position)
+			actor.position = land.walkable(actor.position,actor.position.move_toward(hero.position,dt*2.35))
+
+func objective():
+	if spirit:
+		return "F   Torna all’abbazia     •     E   Parla alla guida a ovest"
+	if stage==0:
+		return "E   Parla con Mira     •     P   Scegli il tuo cammino"
+	if stage==1:
+		return "Abbazia a nord     •     Custodi rimasti   %d"%foes.size()
+	if near(Valley.ABBEY):
+		if stage==2:
+			return "E   Libera le anime     •     F   Vincola il Velo"
+		return "E   Richiama i custodi     •     F   Oltre il Velo     •     P   Patto"
+	if stage==2:
+		return "Raggiungi la campana a nord"
+	match phase:
+		0,3: return "E   Torna da Mira al borgo"
+		1: return "E   %s il braciere a %s oltre il ponte   %d/3"%["Spegni" if stage==4 else "Accendi",["ovest","est","sud"][order()[solved]],solved]
+		2: return "Ivo al guado     •     E   Ritorno     •     F   Veglia"
+	return "Guado salvo     •     Cerca le reliquie o torna all’abbazia"
+
+func say(message):
+	note.text = message
+	message_time = 3.2
+
+func place(control, x,y,w,h,ax,ay):
+	hud.add_child(control)
+	control.set_anchor(SIDE_LEFT,ax)
+	control.set_anchor(SIDE_RIGHT,ax)
+	control.set_anchor(SIDE_TOP,ay)
+	control.set_anchor(SIDE_BOTTOM,ay)
+	control.offset_left = x
+	control.offset_right = x+w
+	control.offset_top = y
+	control.offset_bottom = y+h
+
+func style(color):
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(color)
+	box.border_color = Color("bc955f")
+	box.set_border_width_all(1)
+	box.set_corner_radius_all(7)
+	box.set_content_margin_all(7)
+	return box
+
+func button(title, callback):
+	var b := Button.new()
+	b.text = title
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size",19)
+	b.add_theme_color_override("font_color",Color("ffdfaa"))
+	b.add_theme_stylebox_override("normal",style("101724ea"))
+	b.add_theme_stylebox_override("hover",style("35313a"))
+	b.add_theme_stylebox_override("pressed",style("754636"))
+	b.custom_minimum_size.y = 54
+	b.pressed.connect(callback)
+	return b
+
+func layout():
+	for i in 3:
+		var label: Label = [status,task,note][i]
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.add_theme_font_size_override("font_size",19)
+		label.add_theme_color_override("font_color",Color(["ffda94","ffffff","87f2dc"][i]))
+		label.add_theme_constant_override("outline_size",6)
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		place(label,-347,8+i*31,694,31,0.5,0)
+	for spec in [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-125,14,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L   Scatto",-132,-169,1,1],[KEY_E,"E   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1]]:
+		var b = button(spec[1],action.bind(spec[0]))
+		buttons[spec[0]] = b
+		place(b,spec[2],spec[3],114,68 if spec[5] else 54,spec[4],spec[5])
+
+func close():
+	if panel:
+		panel.queue_free()
+		panel = null
+
+func change(key, count):
+	path.set(key,(path.get(key)+1)%count)
+	save()
+	menu(true)
+
+func spend(i):
+	if i<0:
+		path.ranks = [0,0,0]
+	else:
+		path.train(i)
+	save()
+	menu(false)
+
+func equip(i):
+	path.wear(i)
+	save()
+	menu(false)
+
+func menu(profile):
+	close()
+	stick = Vector2.ZERO
+	finger = -1
+	panel = PanelContainer.new()
+	panel.add_theme_stylebox_override("panel",style("101522fa"))
+	place(panel,-415,-287,830,574,0.5,0.5)
+	var scroll := ScrollContainer.new()
+	panel.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	list.add_child(button("PATTO     •     "+path.title()+"                         Chiudi   ×" if profile else "DIARIO     •     Fama %d                         Chiudi   ×"%path.renown,close))
+	if profile:
+		var editable = stage==0
+		var altar = stage>=3 and near(Valley.ABBEY) and not spirit
+		for row in [["origin",Path.ORIGINS,Path.ROOTS,editable],["job",Path.CLASSES,Path.GIFTS,editable],["curse",Path.CURSES,Path.PRICES,editable or altar]]:
+			var index = path.get(row[0])
+			var b = button(row[1][index]+"    •    "+row[2][index],change.bind(row[0],row[1].size()))
+			b.disabled = not row[3]
+			list.add_child(b)
+		var hybrid = button(Path.HYBRIDS[path.job]+"    •    "+Path.ARTS[path.job],func():
+			path.hybrid = not path.hybrid
+			save()
+			menu(true))
+		hybrid.disabled = not (altar and discovered and path.renown>=3)
+		list.add_child(hybrid)
+		var hint := Label.new()
+		hint.text = "Scegli origine e classe prima di parlare a Mira.\nPer il cammino ibrido incontra la guida oltre il Velo e torna alla campana.\n\nWASD o trascina a sinistra per muoverti. Trascina a destra per ruotare.\nEvita i cerchi rossi con Scatto. La rotella regola la distanza."
+		list.add_child(hint)
+	else:
+		var info := Label.new()
+		info.text = objective()+"\nTalenti disponibili   %d   •   Un punto ogni 3 fama"%path.points()
+		list.add_child(info)
+		for i in 3:
+			list.add_child(button(Path.TALENTS[i]+"     %d / 3"%path.ranks[i],spend.bind(i)))
+		list.add_child(button("Riassegna punti",spend.bind(-1)))
+		for i in 4:
+			var item = Path.ITEMS[i]
+			var b = button(("◆   " if i in path.worn else "")+item[0]+"   •   "+item[1 if path.owned[i] else 2],equip.bind(i))
+			b.disabled = not path.owned[i]
+			list.add_child(b)
+
+func action(key):
+	if panel:
+		if key in [KEY_P,KEY_B,KEY_ESCAPE]:
+			close()
+		return
+	match key:
+		KEY_P,KEY_B: menu(key==KEY_P)
+		KEY_J: attack(false)
+		KEY_K: attack(true)
+		KEY_L,KEY_SPACE: evade()
+		KEY_E,KEY_F: interact(key==KEY_F)
+		KEY_I:
+			path.wear(0)
+			save()
+		KEY_Z: zoom = 12 if zoom<10 else 5
+
+func _input(event):
+	if event is InputEventScreenTouch and not event.pressed and event.index==finger:
+		finger = -1
+		stick = Vector2.ZERO
+
+func _unhandled_input(event):
+	if event is InputEventKey and event.pressed and not event.echo:
+		action(event.keycode)
+	if panel:
+		return
+	if event is InputEventScreenTouch and event.pressed and event.position.x<get_viewport().get_visible_rect().size.x/2:
+		finger = event.index
+		anchor = event.position
+	if event is InputEventScreenDrag:
+		if event.index==finger:
+			stick = ((event.position-anchor)/72).limit_length()
+		else:
+			yaw -= event.relative.x*0.006
+	if event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_RIGHT:
+		yaw -= event.relative.x*0.006
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+			zoom = clampf(zoom+(-1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1),4,16)
+
+func view():
+	var focus := hero.position+Vector3.UP
+	var offset := Vector3(0,sin(zoom*0.064),cos(zoom*0.064)).rotated(Vector3.UP,yaw)*zoom
+	camera.position = land.clear_view(focus,focus+offset)
+	camera.look_at(focus)
+	status.text = "%s     •     Vita %d     •     Eco %s     •     Fama %d"%[path.title(),health,"pronta" if echo<=0 else "%.1f"%echo,path.renown]
+	task.text = objective()
+	note.visible = message_time>0
+	buttons[KEY_L].disabled = dash>0
+	buttons[KEY_K].disabled = echo>0
+	buttons[KEY_J].disabled = strike>0
+
+func _physics_process(dt):
+	if panel:
+		return
+	for key in ["echo","strike","dash","guard","rush","message_time"]:
+		set(key,maxf(0,get(key)-dt))
+	elapsed += dt
+	var axis := stick+Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
+	var dir := Vector3(axis.x,0,axis.y).limit_length().rotated(Vector3.UP,yaw)
+	if dir.length()>0.05 and rush<=0:
+		facing = dir.normalized()
+		hero.look_at(hero.position+facing)
+	var velocity := facing*14 if rush>0 else dir*5.4
+	hero.position = land.walkable(hero.position,hero.position+velocity*dt)
+	for side in [-1,1]:
+		hero.get_node("Leg"+str(side)).rotation.x = side*sin(elapsed*13)*minf(1,velocity.length())*0.47
+	if not spirit:
+		enemies(dt)
+	if elapsed>=5:
+		save()
+		elapsed = 0
+	view()

@@ -1,0 +1,1 @@
+2026-12-13 • Godot 4.7.2 stable, Linux headless. tests/journey.gd PASS for both bell endings crossed with both ferry fates, incorrect puzzle reset, combat, spirit discovery, inventory, talents, reload and reward idempotence. Test relocates hero between encounters. Web release export succeeded.

@@ -1,0 +1,87 @@
+extends RefCounted
+
+const ORIGINS = ["Umano","Elfo crepuscolare","Nano","Ferino","Morvano"]
+const CLASSES = ["Guerriero","Mago","Ladro","Custode","Chierico","Negromante"]
+const CURSES = ["Mortale","Vampiro","Licantropo"]
+const HYBRIDS = ["Cavaliere della Morte","Lama Arcana","Predatore del Velo","Druido della Putrefazione","Pastore delle Anime","Emomante"]
+const GIFTS = ["Colpo +8","Eco +18","Scatto rapido","Eco estesa","Eco curativa","Cura a ogni vittoria"]
+const ROOTS = ["Cura +5 a ogni vittoria","Eco estesa","Danni subiti −4","Scatto rapido","Eco +6"]
+const PRICES = ["Nessuna maledizione","Colpo cura 4, danni subiti +6","Colpo +12, Eco più lenta"]
+const ARTS = ["Guardia dopo Eco","Colpo vicino più forte","Eco ricarica lo scatto","Eco immobilizza","Eco cura alla sconfitta di un nemico","Eco spende vita per potenza"]
+const ITEMS = [
+	["Sigillo di bronzo","Colpo +12","Sconfiggi i tre custodi della campana."],
+	["Sigillo lunare","Eco immobilizza per un secondo.","Cerca a est dell’abbazia oltre il Velo."],
+	["Mantello di cenere","Riduce i danni di 4.","Esplora la sponda ovest a nord del ponte."],
+	["Mantello di marea","Scatto riduce la ricarica di Eco.","Torna alle colonne orientali dopo il guado."]
+]
+const TALENTS = ["Vigore   +3 al colpo","Risonanza   +5 a Eco","Sollievo   +5 vita per vittoria"]
+var origin := 0
+var job := 0
+var curse := 0
+var renown := 0
+var hybrid := false
+var owned := [false,false,false,false]
+var worn := [-1,-1]
+var ranks := [0,0,0]
+
+func title():
+	return HYBRIDS[job] if hybrid else CLASSES[job]
+
+static func base_damage(discipline: int, special: bool, ending: int) -> int:
+	if special:
+		return (75 if ending==4 else 42)+(18 if discipline==1 else 0)
+	return 28 if discipline==0 else 20
+
+static func reach(discipline: int, special: bool) -> float:
+	if not special:
+		return 2.8
+	return 7.5 if discipline==3 else 5.5
+
+func damage(special,ending):
+	var base := base_damage(job,special,ending)
+	if special:
+		return base+(6 if origin==4 else 0)+(10 if hybrid else 0)+ranks[1]*5
+	return base+(12 if worn[0]==0 else 0)+(12 if curse==2 else 0)-(6 if hybrid else 0)+ranks[0]*3
+
+func points() -> int:
+	return mini(6,renown/3)-ranks[0]-ranks[1]-ranks[2]
+
+func train(index: int):
+	if index>=0 and index<3 and ranks[index]<3 and points()>0:
+		ranks[index] += 1
+
+func wear(item: int):
+	if item>=0 and item<4 and owned[item]:
+		var slot := item/2
+		worn[slot] = -1 if worn[slot]==item else item
+
+func store(data: ConfigFile):
+	for key in ["origin","job","curse","renown","hybrid"]:
+		data.set_value("path",key,get(key))
+	for key in ["owned","worn","ranks"]:
+		data.set_value("progress",key,get(key))
+	data.set_value("hero","equipped",worn[0]==0)
+
+func restore(data: ConfigFile,stage: int):
+	origin = clampi(data.get_value("path","origin",0),0,4)
+	job = clampi(data.get_value("path","job",0),0,5)
+	curse = clampi(data.get_value("path","curse",0),0,2)
+	renown = maxi(0,data.get_value("path","renown",0))
+	hybrid = renown>=3 and data.get_value("path","hybrid",false)
+	owned[0] = stage>=2
+	var bag = data.get_value("progress","owned",[])
+	if bag is Array:
+		for i in range(1,mini(4,bag.size())):
+			owned[i] = bag[i] is bool and bag[i]
+	var slots = data.get_value("progress","worn",[])
+	if slots is Array and slots.size()==2:
+		for i in 2:
+			if slots[i] is int and slots[i]>=0 and slots[i]<4 and slots[i]/2==i:
+				wear(slots[i])
+	elif data.get_value("hero","equipped",false):
+		wear(0)
+	var talents = data.get_value("progress","ranks",[])
+	if talents is Array:
+		for i in mini(3,talents.size()):
+			if talents[i] is int:
+				ranks[i] = clampi(talents[i],0,mini(3,points()))

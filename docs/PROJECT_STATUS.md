@@ -1,2 +1,6 @@
 # Recovery
 The restored workspace had no commits. Reconstruct from the approved design and conversation, revalidate every feature. Previous local history through 1cb92f3 unavailable. Read git log -1 for current HEAD. No remote writes without explicit permission.
+
+## 2026-12-13
+User approved pushing reconstructed commits to main on servisys/Echoes-of-the-Veil. Initial recovery push succeeded. Local branch work, use git push origin HEAD:main and compare remote hash. No release authorization.
+Rebuilt solo campaign, bridge, village, abbey, spirit realm, character paths, gear, talents, save/load and touch HUD. Web export succeeded. Next restore authoritative multiplayer, guilds, crypt, events, expand region and content, validate mobile exports. Pre-reset test results do not apply.
