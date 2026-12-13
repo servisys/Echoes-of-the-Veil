@@ -7,16 +7,26 @@ const PRELOAD := FAR+9
 const EVICT := PRELOAD+8
 var groups := {}
 var active := {}
-var lit := StandardMaterial3D.new()
+var lit := ShaderMaterial.new()
 var glow := StandardMaterial3D.new()
 var last_z := INF
 var total := 0
 
 func _init():
-	for material in [lit,glow]:
-		material.vertex_color_use_as_albedo = true
-		material.vertex_color_is_srgb = true
+	lit.shader = preload("res://masonry.gdshader")
+	glow.vertex_color_use_as_albedo = true
+	glow.vertex_color_is_srgb = true
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+func finish(tint: Color) -> float:
+	match tint.to_html(false):
+		"393748","3f394a","34313d","282939":
+			return 1.0
+		"676379","354458","4c6071","394859","515164","646072","363847","514655","544850","454256","494453","49576c":
+			return .6
+		"372b32","392b30","342730","342834","423133","633e32","64504a","422f30","6d554b","493137","664638","795641":
+			return .3
+	return 0.0
 
 func collect(land):
 	for node in land.get_children():
@@ -36,7 +46,7 @@ func collect(land):
 		var key := [node.mesh,emissive,shadow]
 		if not batches.has(key):
 			batches[key] = []
-		batches[key].append([node.transform,material.albedo_color])
+		batches[key].append([node.transform,material.albedo_color,finish(material.albedo_color)])
 		node.free()
 		total += 1
 
@@ -51,11 +61,14 @@ func load_sector(land,index):
 		var instances := MultiMesh.new()
 		instances.transform_format = MultiMesh.TRANSFORM_3D
 		instances.use_colors = true
+		instances.use_custom_data = not key[1]
 		instances.mesh = key[0]
 		instances.instance_count = pieces.size()
 		for i in pieces.size():
 			instances.set_instance_transform(i,pieces[i][0])
 			instances.set_instance_color(i,pieces[i][1])
+			if not key[1]:
+				instances.set_instance_custom_data(i,Color(pieces[i][2],0,0))
 		draw.multimesh = instances
 		draw.material_override = glow if key[1] else lit
 		if not key[2]:

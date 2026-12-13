@@ -65,6 +65,7 @@ func cape(actor,tint):
 					c = Color("cda153").darkened(0.15+0.1*fold)
 				elif j in [1,22] or i==12:
 					c = Color("153635")
+				surface.set_uv(Vector2(x,t))
 				point(p,n,c)
 	var cloak = finish(actor,"Cloak",Vector3.ZERO)
 	var fabric := ShaderMaterial.new()
@@ -92,11 +93,25 @@ func build(parent,pos,tint,eyes):
 	loft([[1.59,0.185,0.163,0,-0.03],[1.74,0.219,0.204,0,-0.034,"242234"],[1.84,0.213,0.21,0,-0.02,"313048"],[1.87,0.233,0.225,0,-0.02,"bc8945"],[2,0.175,0.18,0,0,"465a6d"],[2.056,0.083,0.095,0,0.03,"263341"],[2.061,0.001,0.001,0,0.03,"deb360"]])
 	for s in [-1,1]:
 		loft([[1.765,0.062,0.019,s*0.081,-0.223],[1.796,0.061,0.018,s*0.08,-0.224,eyes]],6)
+		# Raised, swept crests share the armour mesh and follow the torso.
+		for j in 3:
+			var start: float = s*(.48+j*.073)
+			var lift := 1.65-j*.046
+			var reach: float = start+s*(.065+j*.032)
+			loft([[lift-.084,.072,.16,start,0],
+				[lift,.079,.13,start,.012,"b07836"],
+				[lift+.03,.072,.126,start,.016,"ffcf78"],
+				[lift+.104,.047,.085,reach,.035,"244553"],
+				[lift+.158,.011,.036,reach+s*.032,.074,"5e9996"],
+				[lift+.19,.001,.001,reach+s*.042,.088,"eaba60"]],7)
 		for j in 3:
 			var x: float = s*(0.45+j*0.016)
 			var y := 1.27+j*0.108
 			var r := 0.22+j*0.014
 			loft([[y,r,0.247,x,0],[y+0.034,r+0.012,0.262,x,0,"edb859"],[y+0.09,r,0.243,x,0,"496984"],[y+0.147,r*0.83,0.221,x,0,"839eb6"],[y+0.21,r*0.45,0.124,x,0,"455775"],[y+0.23,0.001,0.001,x,0,"d5ae63"]],10)
+	loft([[2.01,.094,.1,0,.03],[2.067,.096,.11,0,.032,"c99651"],
+		[2.103,.069,.083,0,.045,"f9d487"],[2.19,.079,.122,0,.092,tint],
+		[2.25,.057,.142,0,.167,"216259"],[2.28,.001,.001,0,.31,"173947"]],9)
 	finish(actor,"Armour",Vector3.ZERO)
 	cape(actor,tint)
 	for s in [-1,1]:

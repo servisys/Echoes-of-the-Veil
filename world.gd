@@ -29,7 +29,7 @@ var dash := 0.0
 var guard := 0.0
 var rush := 0.0
 var yaw := 0.0
-var zoom := 4.85
+var zoom := 5.55
 var stick := Vector2.ZERO
 var finger := -1
 var pad := preload("res://thumbstick.gd").new()
@@ -370,6 +370,10 @@ func button(title, callback):
 	b.pressed.connect(callback)
 	return b
 
+const Trim = preload("res://hud_trim.gd")
+var vitals := Trim.new()
+var cooldowns := {}
+
 func layout():
 	var compass := preload("res://compass.gd").new()
 	compass.game = self
@@ -380,6 +384,7 @@ func layout():
 	hud.add_child(pad)
 	pad.release()
 	get_viewport().size_changed.connect(reset_touch)
+	place(vitals,-347,8,694,31,0.5,0)
 	for i in 3:
 		var label: Label = [status,task,note][i]
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -388,10 +393,17 @@ func layout():
 		label.add_theme_color_override("font_color",Color(["ffda94","ffffff","87f2dc"][i]))
 		label.add_theme_constant_override("outline_size",6)
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		place(label,-347,8+i*31,694,31,0.5,0)
+		place(label,-347,6+i*37,694,31,0.5,0)
+	var colors := {KEY_J:"f38558",KEY_K:"50ebde",KEY_L:"9cbcff"}
 	for spec in [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L   Scatto",-132,-169,1,1],[KEY_E,"E   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1]]:
 		var b = button(spec[1],action.bind(spec[0]))
 		buttons[spec[0]] = b
+		if colors.has(spec[0]):
+			var trim := Trim.new()
+			trim.attach(b,Color(colors[spec[0]]))
+			cooldowns[spec[0]] = trim
+			b.add_theme_stylebox_override("disabled",style("171a23e6"))
+			b.add_theme_color_override("font_disabled_color",Color("b8bcc3"))
 		place(b,spec[2],spec[3],114,68 if spec[5] else 54,spec[4],spec[5])
 
 func close():
@@ -582,6 +594,10 @@ func view():
 		if chorus.blessing>0:
 			status.text += "   •   Coro %d s"%ceili(chorus.blessing)
 	note.visible = message_time>0
+	vitals.health(health)
+	cooldowns[KEY_K].cooldown(echo)
+	cooldowns[KEY_L].cooldown(dash)
+	cooldowns[KEY_J].cooldown(strike)
 	buttons[KEY_L].disabled = dash>0
 	buttons[KEY_K].disabled = echo>0 or forms.beast()
 	buttons[KEY_R].visible = not party and path.curse>0 and not spirit

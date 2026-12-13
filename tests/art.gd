@@ -19,6 +19,19 @@ func run():
 	assert(game.hero.has_node("Arm-1") and game.hero.has_node("Arm1"))
 	assert(game.land.atmosphere.sky.sky_material is ShaderMaterial)
 	assert(not game.land.lights.visible)
+	assert(game.land.scenery.lit.get_shader_parameter("grain") is ImageTexture)
+	assert(game.vitals.last_health==100 and game.vitals.mouse_filter==Control.MOUSE_FILTER_IGNORE)
+	game.health = 23
+	game.echo = 4
+	game.view()
+	assert(game.vitals.last_health==23 and game.cooldowns[KEY_K].fraction==0)
+	game.echo = 2
+	game.view()
+	assert(is_equal_approx(game.cooldowns[KEY_K].fraction,.5))
+	game.echo = 0
+	game.view()
+	assert(game.cooldowns[KEY_K].fraction==1 and game.cooldowns[KEY_K].peak==0)
+	assert(game.cooldowns[KEY_K].mouse_filter==Control.MOUSE_FILTER_IGNORE)
 	game.spirit = true
 	game.refresh()
 	assert(game.land.lights.visible)

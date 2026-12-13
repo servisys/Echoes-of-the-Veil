@@ -12,6 +12,7 @@ func landscape(land,floors,pines):
 	var img := noise.get_seamless_image(512,512)
 	img.generate_mipmaps()
 	var grain := ImageTexture.create_from_image(img)
+	land.scenery.lit.set_shader_parameter("grain",grain)
 	var soil := ShaderMaterial.new()
 	soil.shader = preload("res://meadow.gdshader")
 	soil.set_shader_parameter("grain",grain)
@@ -38,29 +39,39 @@ func landscape(land,floors,pines):
 	for group in forest.values():
 		batch(land,branches,group,30,true)
 		batch(land,distant,group,64,false,30)
+	var glow := ShaderMaterial.new()
+	glow.shader = preload("res://lantern.gdshader")
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.95,1.95)
+	var lights := []
+	for pos in land.lamps:
+		lights.append(Transform3D(Basis.IDENTITY,pos+Vector3.UP*1.8))
+	batch(land,quad,lights,0,false,0,glow)
+	var wind := ShaderMaterial.new()
+	wind.shader = preload("res://breeze.gdshader")
 	var grass = turf(false)
 	var flowers = turf(true)
 	for start in range(-48,120,12):
 		var blades := []
 		var blooms := []
-		for i in 835:
+		for i in 870:
 			var x := rng.randf_range(-15,15)
 			var z := start+rng.randf()*12
 			var edge := absf(x-0.62*sin(z*0.27))
 			if (z>24.8 and z<38.2) or edge<rng.randf_range(1.16,1.97):
 				continue
-			var size := rng.randf_range(.52,1.52)*minf(1,edge*.4)
+			var size := rng.randf_range(.62,1.57)*minf(1,edge*.49)
 			var pos := Vector3(x,-.025,z)
 			blades.append(transform(pos,size))
-			if i%13==0:
+			if i%10==0 or (i%3==0 and sin(x*1.3+z*.91)>.86):
 				blooms.append(transform(pos,size))
-		batch(land,grass,blades,18)
-		batch(land,flowers,blooms,16)
+		batch(land,grass,blades,22,false,0,wind)
+		batch(land,flowers,blooms,21,false,0,wind)
 
 func transform(pos,size):
 	return Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*size),pos)
 
-func batch(land,mesh,items,distance,shadow=false,near=0):
+func batch(land,mesh,items,distance,shadow=false,near=0,material=null):
 	if items.is_empty():
 		return
 	var draw := MultiMeshInstance3D.new()
@@ -71,7 +82,7 @@ func batch(land,mesh,items,distance,shadow=false,near=0):
 	for i in items.size():
 		multi.set_instance_transform(i,items[i])
 	draw.multimesh = multi
-	draw.material_override = leaves
+	draw.material_override = material if material else leaves
 	draw.visibility_range_begin = near
 	draw.visibility_range_end = distance
 	if not shadow:
@@ -85,20 +96,22 @@ func vertex(p,c):
 
 func turf(bloom):
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in (5 if bloom else 16):
+	for i in (4 if bloom else 13):
 		var out := Vector3.FORWARD.rotated(Vector3.UP,i*2.4)
 		var base := out*rng.randf_range(0,.37)
-		var side := out.cross(Vector3.UP)*rng.randf_range(.019,.047)
+		var side := out.cross(Vector3.UP)*rng.randf_range(.026,.06)
 		var tip := base+out*rng.randf_range(.08,.27)+Vector3.UP*rng.randf_range(.17,.36)
+		if bloom:
+			tip.y += .14
 		vertex(base-side,Color("263b16"))
 		vertex(base+side,Color("577322"))
 		vertex(tip,Color("608e29").lerp(Color("c3cf5b"),rng.randf()))
 		if bloom:
 			for j in 5:
-				var petal := Vector3.FORWARD.rotated(Vector3.UP,j*TAU/5)*.064
+				var petal := Vector3.FORWARD.rotated(Vector3.UP,j*TAU/5)*.078
 				vertex(tip,Color("ffb735"))
-				vertex(tip+petal+Vector3.UP*.021,Color("fffde6"))
-				vertex(tip+petal.rotated(Vector3.UP,1)+Vector3.UP*.025,Color("eee3ff"))
+				vertex(tip+petal+Vector3.UP*.021,Color("fffde6") if i%2 else Color("b997fd"))
+				vertex(tip+petal.rotated(Vector3.UP,1)+Vector3.UP*.025,Color("ffefbf") if i%2 else Color("7452cb"))
 	return st.commit()
 
 func pine(simple:=false):

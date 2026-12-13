@@ -69,6 +69,12 @@ func lamp(pos):
 	shape(self,pos+Vector3.UP*0.85,Vector3(0.16,1.7,0.16),"423133")
 	shape(self,pos+Vector3.UP*1.8,Vector3(0.38,0.52,0.38),"ffcb78",1)
 	shape(self,pos+Vector3.UP*2.15,Vector3(0.65,0.35,0.65),"252537",0)
+	for y in [.21,1.44,1.56,2.04]:
+		shape(self,pos+Vector3.UP*y,Vector3(.46,.076,.46),"594031",1)
+	for i in 4:
+		var offset := Vector3(.149,1.8,.149).rotated(Vector3.UP,i*PI/2)
+		shape(self,pos+offset,Vector3(.045,.5,.045),"392b30")
+	shape(self,pos+Vector3.UP*2.38,Vector3(.13,.21,.13),"ce9245",0)
 	var light := OmniLight3D.new()
 	lights.add_child(light)
 	light.position = pos+Vector3.UP*1.8
@@ -148,15 +154,15 @@ func _ready():
 	atmosphere.background_color = Color("6697bb")
 	atmosphere.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	atmosphere.ambient_light_color = Color("b4c6df")
-	atmosphere.ambient_light_energy = 0.44
+	atmosphere.ambient_light_energy = 0.32
 	atmosphere.fog_enabled = true
 	atmosphere.fog_light_color = atmosphere.background_color
-	atmosphere.fog_density = 0.021
+	atmosphere.fog_density = 0.013
 	add_child(sky)
 	var moon := DirectionalLight3D.new()
-	moon.rotation_degrees = Vector3(-47,-38,0)
+	moon.rotation_degrees = Vector3(-39,-52,0)
 	moon.light_color = Color("ffedba")
-	moon.light_energy = 0.68
+	moon.light_energy = 0.86
 	moon.shadow_enabled = true
 	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	moon.directional_shadow_max_distance = 24
@@ -218,6 +224,7 @@ func _ready():
 		shape(self,p+Vector3.UP,Vector3(1,0.34,1),"aa7649",1.5)
 	hamlet()
 	citadel()
+	west_front()
 	scenery.collect(self)
 	preload("res://wilds.gd").new().landscape(self,[north,south],pines)
 	mira = resident(MIRA,0)
@@ -356,3 +363,32 @@ func citadel():
 		shape(self,Vector3(0,y,-36),Vector3(radius,.16,radius),"8c5422",1)
 	shape(self,Vector3(0,3.6,-36),Vector3(.72,.86,.72),"925423","sphere")
 	shape(self,Vector3(0,10,-34.85),Vector3(1.36,1.36,.21),"79fff1").rotation.z = PI/4
+
+func west_front():
+	# Keep the entire facade beyond the playable north boundary.
+	var foot := Vector3(0,0,-45)
+	shape(self,foot+Vector3.UP*5.2,Vector3(14,10.4,2),"354458")
+	shape(self,foot+Vector3(0,2.4,1.08),Vector3(5,4.8,.22),"232032")
+	for side in [-1,1]:
+		for i in 7:
+			shape(self,foot+Vector3(side*(.21+.34*i),2.27,1.25),Vector3(.32,4.55,.16),"493137")
+		for height in [.49,1.58,3.8]:
+			shape(self,foot+Vector3(side*1.35,height,1.4),Vector3(2.15,.12,.1),"b88a52")
+		shape(self,foot+Vector3(side*2.83,2.28,1.23),Vector3(.74,4.56,1),"515164")
+		for i in 8:
+			var a := (i+.5)*PI/16
+			shape(self,foot+Vector3(side*2.82*cos(a),4.56+2.82*sin(a),1.23),Vector3(.73,.53,1),"646072").rotation.z=side*a
+		shape(self,foot+Vector3(side*5,5.9,1.22),Vector3(1.48,6.1,.19),"872f41")
+		shape(self,foot+Vector3(side*5,3.34,1.36),Vector3(1.52,.23,.12),"d8a44e")
+		shape(self,foot+Vector3(side*5,6.7,1.39),Vector3(.83,.83,.08),"e4b85c").rotation.z=PI/4
+		for i in 6:
+			shape(self,foot+Vector3(side*6.66,.86+i*1.7,1.3),Vector3(1.28,1.68,2.6-i*.26),"515164")
+	for i in 11:
+		shape(self,foot+Vector3(i*1.24-6.2,10.75,0),Vector3(.76,.88,2),"49576c")
+	var center := foot+Vector3(0,4.64,1.31)
+	for ring in [[5.1,"232032"],[4.41,"b28650"],[4.18,"79fff1"],[2.62,"185064"],[1.16,"ffcb78"]]:
+		shape(self,center,Vector3(ring[0],.09,ring[0]),ring[1],1).rotation.x=PI/2
+		center.z+=.08
+	for i in 8:
+		var ray := Vector3.UP.rotated(Vector3.BACK,i*PI/4)
+		shape(self,center+ray*1.38,Vector3(.15,1.84,.12),"35262e").rotation.z=i*PI/4
