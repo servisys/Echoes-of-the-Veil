@@ -13,6 +13,7 @@ var chain_left := 0.
 const Vesper = preload("res://vesper.gd")
 var quest := preload("res://quest_guide.gd").new()
 var feather := false
+var brina := preload("res://brina.gd").new()
 var archive := preload("res://archive.gd").new()
 var salt := preload("res://salt_pass.gd").new()
 var chorus := preload("res://chorus.gd").new()
@@ -105,6 +106,8 @@ func _ready():
 		spirit = data.get_value("hero","spirit",false)
 		archive.restore(self,data)
 		feather = archive.choice!=0 and data.get_value("battle","feather",false)==true
+		if feather:
+			brina.restore(data)
 		cloister.restore(self)
 	refresh()
 	view()
@@ -118,6 +121,7 @@ func save():
 		data.set_value("ferry",key,get(key))
 	data.set_value("battle","remaining",remaining)
 	data.set_value("battle","feather",feather)
+	brina.store(data)
 	path.store(data)
 	forms.store(data)
 	village.store(data)
@@ -152,6 +156,7 @@ func order():
 	return [1,2,0] if stage==4 else [0,2,1]
 
 func refresh():
+	brina.refresh(self)
 	if feather:
 		Vesper.pin(hero)
 	preload("res://wanderer.gd").dress_class(hero,path.job)
@@ -183,7 +188,7 @@ func near(p: Vector3, radius:=4.0):
 
 func interact(alt:=false):
 	chime()
-	if archive.interact(self,alt):
+	if brina.interact(self,alt) or archive.interact(self,alt):
 		refresh()
 		save()
 		return
@@ -283,6 +288,7 @@ func attack(special: bool):
 	if special:
 		if forms.vampire():
 			power += 24
+		brina.listen(self)
 		village.listen(self)
 		salt.listen(self)
 		land.ridge.listen(self)
@@ -359,6 +365,12 @@ func resolve_contact(wave,z,distance: float):
 	if payload.finisher and path.owned[0] and not forms.beast():
 		resonance = 5.
 		say("Sigillo di bronzo • Eco +12 per 5 s")
+	if payload.finisher and brina.bond:
+		if brina.bond==1:
+			heal(6)
+		else:
+			echo = maxf(0,echo-.75)
+		impact.sparks(land,brina.fox.position,Color("ffcb78" if brina.bond==1 else "79fff1"))
 	impact.number(land,f.actor,damage,payload.finisher or payload.charged)
 	remaining[z] -= damage
 	if remaining[z]<=0:
@@ -632,6 +644,8 @@ func menu(profile):
 			info.text += "\nCORO   •   Usa F al pozzo, poi Eco al mulino, alla scuola e al forno."
 		if feather:
 			info.text += "\nPIUMA DEL VESPRO   •   Ogni schivata perfetta restituisce 8 vita."
+		if brina.bond:
+			info.text += "\nBRINA   •   "+brina.GIFTS[brina.bond]
 		if archive.choice and not feather and not spirit and not foes.has(Vesper.KEY):
 			var challenge = button("Invoca la Serafide del Vespro",call_vesper)
 			challenge.name = "Vesper"
@@ -838,6 +852,7 @@ func _physics_process(dt):
 	else:
 		hero.position = land.walkable(previous,previous+velocity*dt)
 	salt.tick(self,dt,previous)
+	brina.tick(self,dt)
 	for resident in [land.mira,land.ivo,village.leda]+village.people:
 		if resident.visible and near(resident.position,6) and not near(resident.position,.4):
 			var delta: Vector3 = hero.position-resident.position
@@ -865,7 +880,7 @@ func waypoint() -> Vector3:
 	if foes.has(Vesper.KEY) and not land.ridge.tracked and chorus.remaining<=0:
 		return foes[Vesper.KEY].actor.position
 	if salt.complete and archive.choice and not land.ridge.tracked and chorus.remaining<=0:
-		return hero.position
+		return brina.target(self) if feather and not brina.bond else hero.position
 	if chorus.remaining>0:
 		return chorus.site()
 	if stage==1:

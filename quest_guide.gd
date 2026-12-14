@@ -107,6 +107,8 @@ func describe(g):
 		return step(g,"Archivio delle campane",v.ABBEY,8,"Vai alla campana dell’abbazia a nord","E Entra nell’Archivio • F Oltre il Velo",[KEY_E],"Dal borgo vai a nord. Alla campana premi Entra. Il Coro al pozzo è facoltativo.")
 	if not g.feather:
 		return step(g,"Il Vespro",here,0,"","B Diario • Invoca la Serafide del Vespro",[KEY_B],"Apri il Diario e premi Invoca. La Serafide compare a sud della campana.")
+	if not g.brina.bond:
+		return g.brina.guide(g,self)
 	return step(g,"Esplorazione libera",here,0,"","Archivio concluso • B Diario per le attività",[KEY_B],"Restano le attività facoltative. Al pozzo premi F per il Coro. Alla campana usa F per il Chiostro o E per riaffrontare i custodi.")
 
 func follow(game,point: Vector3):

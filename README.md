@@ -177,3 +177,7 @@ In solitaria puoi interrompere un Colpo con Scatto nei primi 130 millisecondi. S
 ### Serafide del Vespro
 
 Dopo la scelta nell’Archivio apri **B · Diario** e seleziona **Invoca la Serafide del Vespro**. Usa **Orienta** sul sentiero a sud della campana. Esci dalle strisce della croce e riparati al centro dell’anello. A metà vita cambiano il ritmo e le zone di pericolo. La vittoria vale 5 Fama e la Piuma del Vespro, che restituisce 8 vita a ogni schivata perfetta. Questa sfida in solitaria si completa una volta per salvataggio.
+
+### Le orme di Brina
+
+Con la Piuma del Vespro torna da **Mira** e premi **E Parla**. Segui la volpe lungo il sentiero dell’abbazia e usa **K Eco** entro tre metri da ciascuna delle tre tracce. Sull’ultima scegli il legame permanente con Brina. **E Alba** restituisce 6 vita al terzo colpo consecutivo a segno. **F Notte** riduce di 0,75 secondi la ricarica di Eco allo stesso colpo. Entrambe le scelte valgono 3 Fama. Brina resta al tuo fianco nel mondo dei vivi. I salvataggi precedenti con la Piuma possono iniziare da Mira.

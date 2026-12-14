@@ -26,7 +26,7 @@ func identify(game):
 			select(game.land.guide,"Guida","Parla")
 		return
 	if game.near(game.land.MIRA):
-		select(game.land.mira,"Mira","Parla" if game.stage==0 or game.phase==3 or (game.stage>=3 and game.phase==0) else "Riposa")
+		select(game.land.mira,"Mira","Parla" if (game.feather and not game.brina.step) or game.stage==0 or game.phase==3 or (game.stage>=3 and game.phase==0) else "Riposa")
 	elif game.phase==2 and game.near(game.land.PORT):
 		select(game.land.ivo,"Ivo","Ritorno")
 	elif game.village.leda.visible and game.near(game.village.GATE,3):
@@ -52,6 +52,9 @@ func follow(game):
 	if game.archive.inside(game):
 		game.buttons[KEY_E].text = "E   Custodia" if game.archive.notes==3 else "E   Sole"
 		other = "Canto" if game.archive.notes==3 else "Luna"
+	elif game.brina.choosing(game):
+		game.buttons[KEY_E].text = "E   Alba"
+		other = "Notte"
 	elif game.archive.entrance(game):
 		game.buttons[KEY_E].text = "E   Entra"
 		other = "Velo"
