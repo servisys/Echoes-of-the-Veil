@@ -147,3 +147,8 @@ Published 372ebeb as gh-pages e7aad67. All 27 staged checks passed. GitHub Pages
 Mira, Ivo, Leda and the three residents of Valbruma now fade individually when they obstruct the view of the player. Dialogue and interaction eligibility are unchanged. The floating name disappears for a strongly faded resident. Tracking a visible chest raises the camera and offsets the view for the last eight metres. The stored yaw, movement direction and manual zoom are preserved. The view eases back after opening the chest or cancelling tracking.
 
 Published fc35fc6 as gh-pages f2d8c88. All 28 staged checks passed. Deployment 8538354724 succeeded with the expected veil-8a5993f758ccb214.pck. Two local clients passed battle, restore and sigils. Next extend regional gameplay and encounter variety. Physical device validation, iOS compilation and public multiplayer hosting remain outstanding.
+
+## The debt of Valbruma • 2026-12-14
+Both well endings now unlock a Journal challenge near the school. The Collector alternates a locked fan and a broad sweep with a rotating escape sector. At half health the windup and recovery shorten. The HUD reacts to the player's actual position and available actions. Abandoning restores campaign guidance and resets boss health. Victory grants four renown and a persistent half-second dash refund once per successful Echo cast.
+
+Native captures exposed an inherited half-turn on the warning mesh. The plane now uses world axes. The collector test exercises both endings, geometry and cues, save restoration, abandonment and the multi-target reward limit.

@@ -68,6 +68,25 @@ func describe(g):
 		return step(g,"Coro di Valbruma",g.chorus.site(),3,g.chorus.caption(),g.chorus.caption(),[KEY_K],"Usa Eco al mulino, alla scuola e al forno entro 45 secondi. Se scade il tempo, riprova al pozzo.")
 	if salt.complete and here.z>118:
 		return step(g,"Ritorno dal Passo",salt.ALTAR,4,"Raggiungi l’arco in fondo al passo","F Viaggia al borgo di Mira",[KEY_F],"Premi Viaggia sotto l’arco per tornare al borgo. Prosegui a nord verso la campana.")
+	if g.foes.has(g.Collector.KEY):
+		var story := "L’Esattore vuole riprendersi i nomi dei vivi." if village.choice==1 else "L’Esattore vuole spezzare il riposo dei morti."
+		var foe = g.foes[g.Collector.KEY]
+		var tip := "Avvicinati per colpire"
+		var actions := [KEY_J,KEY_K]
+		if foe.wind>0:
+			if foe.contains(here):
+				tip = foe.cue()+" • Muoviti di lato"
+				actions = [KEY_L] if g.dash<=0 else []
+			else:
+				tip = "Al sicuro • Resta fuori dal rosso"
+				actions = []
+		elif g.near(foe.actor.position,2.8):
+			tip = "Usa Colpo ed Eco" if g.echo<=0 else "Usa Colpo"
+			if g.echo>0:
+				actions = [KEY_J]
+		else:
+			actions = []
+		return step(g,"Il debito di Valbruma",foe.actor.position,9.,"Vai dall’Esattore vicino alla scuola",tip,actions,story+" Esci dal ventaglio, poi cerca lo spicchio libero. Sotto metà vita attacca più in fretta. Puoi abbandonare la sfida qui.")
 	if g.foes.has(g.Vesper.KEY) or g.stage==1:
 		var target = g.waypoint()
 		var boss: bool = g.foes.has(g.Vesper.KEY)

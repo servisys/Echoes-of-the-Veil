@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, world_vertex_coords;
+uniform vec4 collector_zone;
 uniform vec4 vesper_zone;
 uniform vec4 pine_zone;
 uniform vec4 rune_zone;
@@ -17,6 +18,7 @@ void vertex(){
 	float height=max(0.,VERTEX.y-MODEL_MATRIX[3].y);
 	float clear=max(flatten(tuft,pine_zone),max(flatten(tuft,rune_zone),flatten(tuft,bell_zone)));
 	clear=max(clear,flatten(tuft,vesper_zone));
+	clear=max(clear,flatten(tuft,collector_zone));
 	VERTEX.y-=height*max(clear,smoothstep(14.,21.,distance(CAMERA_POSITION_WORLD.xz,tuft)));
 	VERTEX.xz+=height*height*vec2(.25*gust+.12*rustle,.13*gust);
 	COLOR.rgb*=mix(vec3(.64,.79,.77),vec3(1.07,1.,.71),.5+.5*sin(tuft.x*.6+tuft.y*.89));

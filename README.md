@@ -194,3 +194,9 @@ Da **Tutti i legami** puoi indossare entrambi i pezzi con un tocco. I bonus si a
 | Corrente | Bronzo e Marea | Il terzo colpo a segno ricarica Scatto. |
 | Brina lunare | Luna e Cenere | Eco immobilizza per 2,5 s. |
 | Riflusso | Luna e Marea | Una schivata perfetta ricarica Eco. |
+
+### Il debito di Valbruma
+
+Dopo la scelta al pozzo, apri **B · Diario** e tocca **Valbruma • Sfida l’Esattore dei Nomi**. Usa **Orienta** e raggiungi la scuola. Al primo attacco esci dal ventaglio rosso. Al secondo raggiungi lo spicchio libero. Quando leggi **Al sicuro**, resta fuori dal rosso fino alla fine del conto alla rovescia. Avvicinati tra gli attacchi e usa **Colpo** ed **Eco**. Sotto metà vita il ritmo accelera.
+
+La sfida in solitaria è facoltativa. Puoi abbandonarla dal Diario per riprendere la missione principale. Se riprovi, l’Esattore riparte con tutta la vita. La vittoria vale 4 Fama e la **Lanterna dei Nomi**. Da quel momento ogni Eco che va a segno riduce di mezzo secondo la ricarica di Scatto, anche se colpisce più nemici contemporaneamente.

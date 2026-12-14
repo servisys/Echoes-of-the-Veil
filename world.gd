@@ -11,6 +11,8 @@ var impact := preload("res://impact.gd").new()
 var resonance := 0.
 var combo := 0
 var chain_left := 0.
+const Collector = preload("res://collector.gd")
+var lantern := false
 const Vesper = preload("res://vesper.gd")
 var quest := preload("res://quest_guide.gd").new()
 var seeking := 0
@@ -102,6 +104,9 @@ func _ready():
 			if village.choice:
 				salt.restore(data)
 		remaining = data.get_value("battle","remaining",{})
+		lantern = village.choice!=0 and data.get_value("battle","lantern",false)==true
+		if not village.choice or lantern:
+			remaining.erase(Collector.KEY)
 		if stage==1 and remaining.is_empty():
 			remaining = wave()
 		spawn()
@@ -126,6 +131,7 @@ func save():
 		data.set_value("ferry",key,get(key))
 	data.set_value("battle","remaining",remaining)
 	data.set_value("battle","feather",feather)
+	data.set_value("battle","lantern",lantern)
 	brina.store(data)
 	path.store(data)
 	data.set_value("progress","seeking",seeking)
@@ -142,8 +148,29 @@ func save():
 func wave():
 	return {-5:55,-16:55,-30:150}
 
+func toggle_collector():
+	if not village.choice or lantern or spirit or archive.inside(self):
+		return
+	if foes.has(Collector.KEY):
+		var enemy = foes[Collector.KEY]
+		enemy.clear_ground(false)
+		enemy.actor.queue_free()
+		foes.erase(Collector.KEY)
+		remaining.erase(Collector.KEY)
+		say("Sfida interrotta • Puoi ricominciare dal Diario.")
+	elif not foes.has(Vesper.KEY) and chorus.remaining<=0:
+		seeking = 0
+		land.ridge.tracked = false
+		land.ridge.leaving = hero.position.x>13
+		remaining[Collector.KEY] = Collector.HEALTH
+		foes[Collector.KEY] = preload("res://guardian.gd").new(land,Collector.KEY)
+		say("L’Esattore reclama i nomi del pozzo. Torna a Valbruma.")
+	close()
+	save()
+	view()
+
 func call_vesper():
-	if not archive.choice or spirit or feather or foes.has(Vesper.KEY):
+	if not archive.choice or spirit or feather or foes.has(Vesper.KEY) or foes.has(Collector.KEY):
 		return
 	close()
 	seeking = 0
@@ -396,7 +423,11 @@ func resolve_contact(wave,z,distance: float):
 		impact.defeat(f.actor)
 		foes.erase(z)
 		remaining.erase(z)
-		if z==Vesper.KEY:
+		if z==Collector.KEY:
+			lantern = true
+			path.renown += 4
+			say("Lanterna dei Nomi • Eco a segno ricarica Scatto di 0,5 s • Fama +4")
+		elif z==Vesper.KEY:
 			feather = true
 			Vesper.pin(hero)
 			path.renown += 5
@@ -409,6 +440,8 @@ func resolve_contact(wave,z,distance: float):
 			path.owned[0] = true
 			say("Sigillo di bronzo • Tre colpi caricano Eco • B Diario")
 	if not wave.charged:
+		if special and lantern:
+			dash = maxf(0,dash-.5)
 		wave.charged = true
 		impact.play(land,1)
 		if not special and payload.secret and payload.job==4:
@@ -449,7 +482,7 @@ func enemies(dt):
 			continue
 		if guard>0:
 			continue
-		var damage := (30 if z==Vesper.KEY else (28 if z==-30 else 16))+(6 if path.curse==1 else 0)-(4 if path.origin==2 else 0)-(4 if path.worn[1]==2 else 0)
+		var damage := (30 if z==Vesper.KEY else (28 if z in [-30,Collector.KEY] else 16))+(6 if path.curse==1 else 0)-(4 if path.origin==2 else 0)-(4 if path.worn[1]==2 else 0)
 		damage -= 3 if archive.choice==1 else 0
 		health -= damage
 		hero.recoil = .3
@@ -666,7 +699,15 @@ func menu(profile):
 			info.text += "\nPIUMA DEL VESPRO   •   Ogni schivata perfetta restituisce 8 vita."
 		if brina.bond:
 			info.text += "\nBRINA   •   "+brina.GIFTS[brina.bond]
-		if archive.choice and not feather and not spirit and not foes.has(Vesper.KEY):
+		if lantern:
+			info.text += "\nLANTERNA DEI NOMI   •   Eco a segno riduce di 0,5 s la ricarica di Scatto."
+		elif village.choice and not spirit and not archive.inside(self) and not foes.has(Vesper.KEY):
+			var active := foes.has(Collector.KEY)
+			var summon = button("Abbandona la sfida • L’Esattore recupererà tutta la vita" if active else "Valbruma   •   Sfida l’Esattore dei Nomi",toggle_collector)
+			summon.name = "Collector"
+			summon.disabled = not active and chorus.remaining>0
+			list.add_child(summon)
+		if archive.choice and not feather and not spirit and not foes.has(Vesper.KEY) and not foes.has(Collector.KEY):
 			var challenge = button("Invoca la Serafide del Vespro",call_vesper)
 			challenge.name = "Vesper"
 			list.add_child(challenge)
@@ -898,6 +939,8 @@ func waypoint() -> Vector3:
 		return cloister.target(self)
 	if salt.complete and hero.position.z>118 and not land.ridge.tracked and chorus.remaining<=0:
 		return salt.ALTAR
+	if foes.has(Collector.KEY) and not land.ridge.tracked and chorus.remaining<=0:
+		return foes[Collector.KEY].actor.position
 	if foes.has(Vesper.KEY) and not land.ridge.tracked and chorus.remaining<=0:
 		return foes[Vesper.KEY].actor.position
 	if salt.complete and archive.choice and not land.ridge.tracked and chorus.remaining<=0:

@@ -20,7 +20,7 @@ func update_target(game):
 			continue
 		score = distance
 		visible = true
-		var maximum: int = game.Vesper.HEALTH if z==game.Vesper.KEY else game.wave()[z]
+		var maximum: int = game.Collector.HEALTH if f.collector else (game.Vesper.HEALTH if f.vesper else game.wave()[z])
 		title = "%s   %d/%d"%[f.TITLES[z],game.remaining[z],maximum]
 		hp = float(game.remaining[z])/maximum
 		progress = 0

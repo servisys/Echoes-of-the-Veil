@@ -1,6 +1,12 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 uniform float lane;
+uniform vec2 axis;
+uniform float threshold;
+varying vec2 plane;
+void vertex(){
+	plane=VERTEX.xz;
+}
 uniform float progress;
 uniform float hollow;
 uniform int pattern;
@@ -19,7 +25,12 @@ void fragment(){
 	float edge=max(step(.968,d),step(d,hollow+.025)*step(.01,hollow));
 	float wave=line(t-progress,.018);
 	float mark=0.;
-	if(pattern>=3){
+	if(pattern==5 || pattern==6){
+		float facing=dot(plane,axis)/max(d,.00001);
+		if(d>=.0001111111 && ((pattern==5 && facing<threshold) || (pattern==6 && facing>=threshold))){discard;}
+		edge=max(edge,line((facing-threshold)*d,.01));
+		mark=line(fract(d*4.-progress)-.5,.04)*step(.12,d);
+	}else if(pattern>=3){
 		vec2 axes=pattern==3 ? p : vec2(p.x-p.y,p.x+p.y)*.70710678;
 		float gap=min(abs(axes.x),abs(axes.y));
 		if(gap>lane){discard;}
