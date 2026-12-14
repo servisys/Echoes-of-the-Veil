@@ -5,13 +5,13 @@ The original local milestone ledger was lost before recovery. This working map g
 | Milestone | Implemented | Next acceptance work |
 | --- | --- | --- |
 | M01 Foundation | Godot 4.7.2, Git, headless tests | Reproduce builds in a fresh runtime |
-| M02 Controls | Movement, orbit, zoom, touch stick, automatic orientation | Physical phones and accessibility checks |
+| M02 Controls | Movement, orbit, zoom, touch stick, automatic orientation, offscreen bearings | Physical phones and accessibility checks |
 | M03 Region | Village, woodland, abbey, river, crossing, Valbruma, the Salt Pass and Alise’s ridge | Sector streaming, terrain variety, landmark art |
-| M04 Combat | Three animated guardian patterns, distinct ground warnings, perfect evasion, timed strikes, expanding Echo and combat framing | Additional encounters, animation, encounter tuning |
-| M05 Story | Five linked solo quest arcs and an optional observatory quest, six resident designs, testimony journal and choices | More inhabitants, dialogue, consequences and endings |
+| M04 Combat | Three animated guardian patterns, distinct ground warnings, perfect evasion, timed strikes, class-specific Echo waves, bronze seal combos, Vesper boss and combat framing | Additional encounters, animation, encounter tuning |
+| M05 Story | Contextual guidance, the Archive, five linked solo quest arcs and an optional observatory quest, six resident designs, testimony journal and choices | More inhabitants, dialogue, consequences and endings |
 | M06 Progression | Origins, classes, hybrids, curses, talents, relics and six optional disciplines | Loot, additional discovery quests and balance |
 | M07 Spirits | Death encounter, guide, spirit treasure, sunken cloister and class-specific voice orders | Extend transformations and spirit encounters |
-| M08 Shared play | Host-managed profiles, persistent company sigils, four seats, reconnect, WSS invites and live seat revocation | Multi-device testing and player-managed identity |
+| M08 Shared play | Host-managed profiles, persistent company sigils, four seats, role-based guidance, reconnect, WSS invites and live seat revocation | Multi-device testing and player-managed identity |
 | M09 Social | Guilds, roles, glory, persistent local seats | Online persistence, permissions and moderation |
 | M10 Events | Sentinel, crypt, estuary blessing, Valbruma chorus | Regional event rotation and load tests |
 | M11 Platform QA | Web export, development APK, Xcode project | Physical devices, signed iOS build, sustained performance |

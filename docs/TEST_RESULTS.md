@@ -113,3 +113,10 @@ In a second disposable Web export, Chromium at 480×240 started six metres south
 All 21 staged checks and the WebGL rendering check passed. The two-client local run passed battle, restore and sigils for both clients, including the group menu hint and the crypt exit prompt. A separate reconnect run passed duplicate rejection, resumption and server restart. The party guide test covers seats 1 and 3, reversed occupancy, caller and responder prompts, window expiry and unlit brazier selection.
 
 The additional guided_walk test passed both oath paths from the abbey to the well. It uses Orienta, collision checks and the suggested action at each of 11 stops. Hazard timers are frozen and Echo cooldown reset between steps to isolate routing. A temporary Web export in Chromium at 480×240 showed the rear-right arrow and then the eastern brazier diamond after tapping Orienta. Local preview PCK matches the export. Web ZIP, Android APK contents and v2/v3 signature, Xcode project inputs and ZIP passed. Physical device QA and iOS compilation are pending.
+
+## Echo resonance 89697d3
+All 24 staged tests passed, including 180 character combinations. The new resonance test checks the third melee contact, menu pause, cooldown rejection, a single boosted cast, hybrid rotation, timeout, six cached class motifs, secret and origin ranges and clearing on entry into the spirit realm. The impact test still verifies ordinary pre-seal combo damage. Six native class captures were inspected at the same expansion time. A scripted solo Vesper encounter using the hybrid warrior and an owned bronze seal recorded 158 frames at 20 fps with audio. The charged cast dealt 105 and the player finished at 100 HP.
+
+The local preview PCK hash matched the export. Chromium touch opened and closed the Pact panel at 480×240. Web ZIP, Android development signature v2/v3 and APK contents, Xcode inputs and project ZIP passed. The iOS app has not been compiled or run on a device.
+
+Both local party clients passed battle, restore and sigils with no errors in the host or client logs. A separate Chromium touch cast started the Echo cooldown, observed at 3.2 and 1.7 seconds.

@@ -130,3 +130,5 @@ Published 721ae9c as gh-pages 16bccfd. Deployment 8534357772 succeeded. Remote i
 
 ## Echo resonance • 2026-12-14
 Six cached class meshes and distinct tones accompany the expanding Echo in solo and party play. Solo hybrids add a counter-rotating motif and a violet strand. Owning the bronze seal lets a third consecutive melee contact prime the next Echo for five seconds, adding 12 damage per target and a gold strand. Transient charge pauses in menus and clears on expiry, death, entering the Veil or Archive, and reload. The Pact panel displays base Echo damage and range. No save format change.
+
+Published 89697d3 as gh-pages 69fc92e. Deployment 8537839789 succeeded and the remote game page references veil-b39a6a8314a360c1.pck. The local two-client battle, restore and sigil runs passed. Continue with new regional encounters and player progression. Shared hosting, physical mobile QA and store distribution are still pending.
