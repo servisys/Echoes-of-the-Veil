@@ -3,6 +3,8 @@ render_mode unshaded, cull_disabled, blend_add, depth_draw_never;
 uniform float age;
 uniform vec3 tint : source_color;
 uniform bool echo;
+uniform bool hybrid;
+uniform bool charged;
 void vertex(){
 	if(echo){
 		float a=UV.x*6.283185;
@@ -22,5 +24,11 @@ void fragment(){
 		strength*=smoothstep(0.,.15,UV.x)*(1.-smoothstep(.85,1.,UV.x));
 	}
 	ALBEDO=mix(tint,vec3(1.),center*center*.22);
+	if(echo && (charged || hybrid)){
+		float edge = abs(UV.y-.82+.055*sin(UV.x*75.398+age*9.));
+		float strand = 1.-smoothstep(.012,.085,edge);
+		ALBEDO = mix(ALBEDO,charged ? vec3(1.,.51,.06) : vec3(.6,.33,1.),strand);
+		strength += strand*.93;
+	}
 	ALPHA=.78*strength*(1.-smoothstep(.45,1.,age));
 }

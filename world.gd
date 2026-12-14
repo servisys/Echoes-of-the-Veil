@@ -7,6 +7,7 @@ var camera := Camera3D.new()
 const Party = preload("res://party.gd")
 var party: Party
 var impact := preload("res://impact.gd").new()
+var resonance := 0.
 var combo := 0
 var chain_left := 0.
 const Vesper = preload("res://vesper.gd")
@@ -163,6 +164,7 @@ func refresh():
 	archive.refresh(self)
 	if spirit or archive.inside(self):
 		impact.clear()
+		resonance = 0
 		combo = 0
 	land.guide.visible = spirit
 	land.lights.visible = spirit
@@ -257,18 +259,19 @@ func interact(alt:=false):
 func heal(amount):
 	health = mini(100,health+amount)
 
+func echo_radius() -> float:
+	return Path.reach(path.job,true)+(1 if path.origin==1 else 0)-(3 if path.secret and path.job==3 else 0)
+
 func attack(special: bool):
 	if archive.inside(self) or spirit or (special and forms.beast()) or (echo if special else strike)>0:
 		return
-	var radius := Path.reach(path.job,special)
+	var radius := echo_radius() if special else Path.reach(path.job,false)
 	var power: int = path.damage(special,stage)+(5 if not special and village.choice==1 else 0)
 	if archive.choice==2 and special:
 		power += 8
 	if path.secret and special:
 		if path.job==1:
 			heal(24)
-		elif path.job==3:
-			radius -= 3
 		elif path.job==5:
 			if health<=6:
 				say("Eco richiede più di 6 vita.")
@@ -292,7 +295,6 @@ func attack(special: bool):
 		echo = (6.0 if path.curse==2 else 4.0)-(1 if fate==2 and phase==4 else 0)
 		if path.secret and path.job==2:
 			echo -= 1.5
-		radius += 1 if path.origin==1 else 0
 		heal((14 if path.job==4 else 0)+(25 if stage==3 else 0))
 		if path.hybrid:
 			match path.job:
@@ -323,11 +325,15 @@ func attack(special: bool):
 				hero.look_at(target.position)
 		else:
 			combo = 0
-	var wave = impact.cast(land,hero,path.job,special,radius)
+	var charged := special and resonance>0
+	if charged:
+		power += 12
+		resonance = 0.
+	var wave = impact.cast(land,hero,path.job,special,radius,charged,path.hybrid)
 	# Capture offensive modifiers at launch. A menu change cannot rewrite a cast.
 	wave.payload = {"power":power,"vampire":forms.vampire(),"curse":path.curse,
 		"job":path.job,"root":path.worn[0]==1 or path.hybrid and path.job==3,
-		"secret":path.secret,"hybrid":path.hybrid,"finisher":not special and combo==3}
+		"secret":path.secret,"hybrid":path.hybrid,"charged":charged,"finisher":not special and combo==3}
 	for z in foes:
 		var actor = foes[z].actor
 		if (special and near(actor.position,radius)) or (not special and actor==target):
@@ -350,7 +356,10 @@ func resolve_contact(wave,z,distance: float):
 	if not special and payload.curse==1:
 		heal(4)
 	var damage: int = payload.power+(16 if payload.hybrid and payload.job==1 and distance<=2 else 0)
-	impact.number(land,f.actor,damage,payload.finisher)
+	if payload.finisher and path.owned[0] and not forms.beast():
+		resonance = 5.
+		say("Sigillo di bronzo • Eco +12 per 5 s")
+	impact.number(land,f.actor,damage,payload.finisher or payload.charged)
 	remaining[z] -= damage
 	if remaining[z]<=0:
 		f.clear_ground(false)
@@ -369,7 +378,7 @@ func resolve_contact(wave,z,distance: float):
 		if foes.is_empty() and stage==1:
 			stage = 2
 			path.owned[0] = true
-			say("Sigillo di bronzo ottenuto • I per equipaggiare")
+			say("Sigillo di bronzo • Tre colpi caricano Eco • B Diario")
 	if not wave.charged:
 		wave.charged = true
 		impact.play(land,1)
@@ -420,6 +429,7 @@ func enemies(dt):
 		say("−%d vita"%damage)
 		if health<=0:
 			impact.clear()
+			resonance = 0
 			combo = 0
 			forms.reset()
 			health = 100
@@ -577,6 +587,14 @@ func menu(profile):
 			secret.name = "Secret"
 			secret.disabled = not (altar and discovered and path.renown>=3)
 			list.add_child(secret)
+		var power := Label.new()
+		power.name = "EchoPower"
+		power.add_theme_color_override("font_color",Color(impact.COLORS[path.job]))
+		power.add_theme_font_size_override("font_size",20)
+		power.text = "Eco   •   %d danni base   •   Raggio %.1f m"%[path.damage(true,stage)+(8 if archive.choice==2 else 0),echo_radius()]
+		if path.owned[0]:
+			power.text += "\nSigillo di bronzo   •   Dopo il terzo colpo a segno usa Eco entro 5 s per +12 danni."
+		list.add_child(power)
 		var hint := Label.new()
 		hint.text = "Scegli origine e classe prima di parlare a Mira.\nPer il cammino ibrido incontra la guida oltre il Velo e torna alla campana.\n\nWASD o trascina a sinistra per muoverti. Trascina a destra per ruotare.\nEvita i cerchi rossi con Scatto. N orienta la visuale verso la meta."
 		if path.curse:
@@ -782,6 +800,9 @@ func view():
 	buttons[KEY_R].text = forms.caption()
 	buttons[KEY_J].disabled = strike>0
 	if not party:
+		buttons[KEY_K].text = "K Eco +12" if resonance>0 else "K   Eco"
+		if resonance>0:
+			status.text += "   •   Sigillo %.1f s"%resonance
 		buttons[KEY_J].text = "J   Colpo" if chain_left<=0 or combo==0 else "J   %d / 3"%combo
 
 func _physics_process(dt):
@@ -799,7 +820,7 @@ func _physics_process(dt):
 		return
 	if panel:
 		return
-	for key in ["echo","strike","dash","guard","rush","message_time","chain_left"]:
+	for key in ["echo","strike","dash","guard","rush","resonance","message_time","chain_left"]:
 		set(key,maxf(0,get(key)-dt))
 	elapsed += dt
 	chorus.advance(dt)

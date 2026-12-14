@@ -1,6 +1,7 @@
 extends RefCounted
 
 const COLORS = ["64e6ff","ae88ff","ff7096","63ffac","ffe37f","91ffce"]
+var sigils := preload("res://echo_sigil.gd").new()
 var sounds := {}
 var ribbons := {}
 var waves := []
@@ -15,17 +16,18 @@ func sound(kind: int) -> AudioStreamWAV:
 	stream.format = AudioStreamWAV.FORMAT_16_BITS
 	stream.mix_rate = 22050
 	var bytes := PackedByteArray()
-	var length := 22050 if kind==2 else 7938
+	var length := 22050 if kind>=2 else 7938
 	bytes.resize(length*2)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 701
 	var air := 0.
+	var tone: float = [329.63,493.88,440.,293.66,392.,196.][maxi(0,kind-2)]
 	for i in length:
 		var t := i/22050.
 		air = lerpf(air,rng.randf_range(-1.,1.),.24)
 		var sample := air*sin(PI*minf(1,t/.23))*.37
-		if kind==2:
-			sample += (sin(TAU*(95.*t+7.*(1.-exp(-18.*t))))*.32+sin(TAU*329.63*t)*.14+sin(TAU*493.88*t)*.08)*exp(-4.4*t)
+		if kind>=2:
+			sample += (sin(TAU*(95.*t+7.*(1.-exp(-18.*t))))*.32+sin(TAU*tone*t)*.14+sin(TAU*tone*1.5*t)*.08)*exp(-4.4*t)
 		elif kind==1:
 			var u := t
 			sample = 0.
@@ -69,7 +71,7 @@ func extent(age: float,radius: float) -> float:
 	var t := clampf((age-LIFT)/EXPANSION,0.,1.)
 	return lerpf(.3,radius,t*(2.-t))
 
-func cast(land,actor,job: int,echo: bool,radius: float):
+func cast(land,actor,job: int,echo: bool,radius: float,charged:=false,hybrid:=false):
 	var fx := MeshInstance3D.new()
 	fx.mesh = ribbon(echo,actor.hand)
 	fx.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -85,7 +87,12 @@ func cast(land,actor,job: int,echo: bool,radius: float):
 	var wave := {"fx":fx,"age":0.,"origin":actor.position,"radius":radius,"echo":echo,
 		"targets":{},"charged":false,"payload":{}}
 	waves.append(wave)
-	play(land,2 if echo else 0)
+	if echo:
+		wave.sigil = sigils.attach(fx,job,Color(COLORS[job]),charged)
+		wave.spin = -1.35 if hybrid else .76
+		mat.set_shader_parameter("hybrid",hybrid)
+		mat.set_shader_parameter("charged",charged)
+	play(land,2+job if echo else 0)
 	return wave
 
 func interrupt() -> bool:
@@ -113,6 +120,8 @@ func advance(game,dt: float):
 		fx.material_override.set_shader_parameter("age",minf(1.,age/duration))
 		var r: float
 		if wave.echo:
+			wave.sigil.material_override.set_shader_parameter("age",minf(1.,age/duration))
+			wave.sigil.rotation.y = age*wave.spin
 			r = extent(age,wave.radius)
 			fx.position.y = wave.origin.y+lerpf(1.15,.32,clampf((age-LIFT)/.42,0.,1.))
 		else:

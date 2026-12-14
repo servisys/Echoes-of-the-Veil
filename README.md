@@ -12,6 +12,7 @@ Apri **B Diario** per leggere il passaggio attivo e gli indizi. Usa **Orienta** 
 - J colpisce, K scatena Eco, L o spazio schiva i cerchi rossi.
 - Schiva il sole della Guardia dei pini, esci dai quadrati della Tessitrice e raggiungi il centro vuoto quando il Campanaro evoca l’anello. Il blu indica un attacco temporaneamente bloccato.
 - B apre diario, inventario e talenti. I attiva o rimuove il sigillo di bronzo.
+- In solitaria, ottenuto il Sigillo di bronzo, il terzo Colpo consecutivo a segno carica Eco per 5 secondi, anche senza equipaggiarlo. Premi K o tocca Eco +12 per aggiungere 12 danni a ogni bersaglio dell’onda. Patto mostra i danni base e il raggio. Ogni classe ha una forma e una nota diversa. Le classi ibride aggiungono una seconda scia viola e il potenziamento la illumina d’oro.
 - Alla campana decidi il destino delle anime. Torna da Mira per la missione del guado. Oltre il Velo cerca la guida per ottenere una classe ibrida.
 - Apri Diario e scegli «Segui le luci dell’Osservatorio». Usa Orienta e cammina verso est dopo il ponte. Usa Eco vicino alle due lenti, poi scegli all’astrolabio. Guidare i vivi cura 5 punti vita a ogni schivata perfetta. Guidare i morti riduce di 0,25 secondi la ricarica di Scatto. La scelta è permanente. In compagnia la cima è un punto di raduno.
 - Dopo il Passo del Sale torna al pozzo di Valbruma e premi F (Scelta). Hai 45 secondi per usare K (Eco) nei cerchi del mulino, della scuola e del forno, in ordine. Orienta indica il percorso. Per i due minuti successivi ogni Eco ripristina anche 10 punti vita.
