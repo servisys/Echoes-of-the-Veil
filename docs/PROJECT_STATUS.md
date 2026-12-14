@@ -107,3 +107,4 @@ Published d145e68 as gh-pages 6a8d3d8. GitHub Pages deployment 8527682697 succee
 
 ## Combat and Echo • 2026-12-14
 Solo basic strikes turn toward the closest in-range foe and hit that foe only. Consecutive hits alternate hands and add eight damage on the third within a 0.93 second window between hits. Misses break the sequence. Echo retains area effects. Animated ribbons, class colors, torso motion, reactions, particles and synthesized audio replace the flat attack disk. Private party clients render actions from snapshots. No new server damage bonus. Hit resolution remains immediate, with animation follow-through.
+Published e28cce0 as gh-pages dc40c9c. GitHub Pages deployment 8527745027 succeeded. The remote HTML references the staged veil-c172ef7d75d109a7.pck. The 480×240 touch run showed Echo cooling down after Colpo and Eco. Next work includes encounter variety, combat timing and mobile readability. Archive completion currently leads to free play.
