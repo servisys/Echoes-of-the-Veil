@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
+uniform float lane;
 uniform float progress;
 uniform float hollow;
 uniform int pattern;
@@ -18,7 +19,13 @@ void fragment(){
 	float edge=max(step(.968,d),step(d,hollow+.025)*step(.01,hollow));
 	float wave=line(t-progress,.018);
 	float mark=0.;
-	if(pattern==0){
+	if(pattern>=3){
+		vec2 axes=pattern==3 ? p : vec2(p.x-p.y,p.x+p.y)*.70710678;
+		float gap=min(abs(axes.x),abs(axes.y));
+		if(gap>lane){discard;}
+		edge=max(edge,step(lane-.018,gap));
+		mark=line(gap-.045,.009)*step(.45,fract(d*8.-progress*3.));
+	}else if(pattern==0){
 		// Broken sun with twelve widening rays.
 		float tooth=abs(fract(a*1.90986)-.5);
 		mark=line(d-.64-.48*tooth,.015);

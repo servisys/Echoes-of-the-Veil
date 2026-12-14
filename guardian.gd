@@ -1,7 +1,9 @@
 extends RefCounted
 
-const TITLES = {-5:"Guardia dei pini",-16:"Tessitrice di rune",-30:"Campanaro del Velo"}
-const TINT = {-5:"983533",-16:"6437aa",-30:"88224a"}
+const Vesper = preload("res://vesper.gd")
+var vesper: Vesper
+const TITLES = {-23:"Serafide del Vespro",-5:"Guardia dei pini",-16:"Tessitrice di rune",-30:"Campanaro del Velo"}
+const TINT = {-23:"482463",-5:"983533",-16:"6437aa",-30:"88224a"}
 var actor: Node3D
 var warning := MeshInstance3D.new()
 var paint := ShaderMaterial.new()
@@ -14,7 +16,7 @@ var inner := 0.0
 var center := Vector3.ZERO
 var key: int
 var ring_next := false
-const ZONES = {-5:"pine_zone",-16:"rune_zone",-30:"bell_zone"}
+const ZONES = {-23:"vesper_zone",-5:"pine_zone",-16:"rune_zone",-30:"bell_zone"}
 var grass: ShaderMaterial
 var halo := Node3D.new()
 var clock := 0.0
@@ -27,6 +29,9 @@ func _init(land,z):
 	actor.get_node("Armour").add_child(halo)
 	halo.position = Vector3(0,1.96,.28)
 	match key:
+		Vesper.KEY:
+			vesper = Vesper.new()
+			vesper.dress(actor)
 		-5:
 			for side in [-1,1]:
 				land.shape(halo,Vector3(side*.38,.24,-.26),Vector3(.16,.88,.15),"72442b",.45).rotation.z = -side*.8
@@ -66,12 +71,16 @@ func _init(land,z):
 
 func contains(point: Vector3) -> bool:
 	var d := point.distance_to(center)
-	return d>=inner and d<=radius
+	if d<inner or d>radius:
+		return false
+	return not vesper or vesper.pattern<3 or vesper.hits(point-center)
 
 func perfect_window(point: Vector3) -> bool:
 	return root<=0 and wind>0 and wind<=.24 and contains(point)
 
 func cue() -> String:
+	if vesper:
+		return vesper.cue()
 	if inner>0:
 		return "Rintocco • Entra al centro"
 	return "Runa • Spostati" if key==-16 else "Impatto • Schiva"
@@ -91,8 +100,12 @@ func prepare(target: Vector3):
 			inner = 2.45
 			radius = 6.5
 		ring_next = not ring_next
+	if vesper:
+		vesper.prepare(self)
 	wind = duration
 	paint.set_shader_parameter("pattern",2 if inner>0 else (1 if key==-16 else 0))
+	if vesper:
+		paint.set_shader_parameter("pattern",vesper.pattern)
 	paint.set_shader_parameter("perfect",false)
 	paint.set_shader_parameter("frozen",false)
 	warning.position = center+Vector3.UP*.075
@@ -131,6 +144,9 @@ func tick(game,dt: float) -> bool:
 			return false
 	wait -= dt
 	clock += dt
+	if vesper:
+		vesper.enraged = game.remaining[key]<=Vesper.HEALTH/2
+		vesper.pose(clock,sin(PI*wind/duration) if wind>0 else 0.)
 	if wind>0:
 		wind = maxf(0,wind-dt)
 		var progress := 1.0-wind/duration
@@ -139,12 +155,12 @@ func tick(game,dt: float) -> bool:
 		if wind==0:
 			warning.hide()
 			clear_ground(false)
-			wait = 1.45 if key==-16 else 1.05
+			wait = (.56 if vesper.enraged else .91) if vesper else (1.45 if key==-16 else 1.05)
 			return contains(game.hero.position)
 		return false
 	var previous := actor.position
 	var reach := 1.68*actor.scale.x
-	if key==-16 or (key==-30 and ring_next and wait<=0):
+	if vesper or key==-16 or (key==-30 and ring_next and wait<=0):
 		reach = 6.25
 	if game.near(actor.position,reach):
 		if wait<=0:

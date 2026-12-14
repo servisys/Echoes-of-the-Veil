@@ -9,6 +9,8 @@ var party: Party
 var impact := preload("res://impact.gd").new()
 var combo := 0
 var chain_left := 0.
+const Vesper = preload("res://vesper.gd")
+var feather := false
 var archive := preload("res://archive.gd").new()
 var salt := preload("res://salt_pass.gd").new()
 var chorus := preload("res://chorus.gd").new()
@@ -44,9 +46,10 @@ var repeat_timer := 0.0
 var facing := Vector3.FORWARD
 var elapsed := 0.0
 var hud := CanvasLayer.new()
-var status := Label.new()
-var task := Label.new()
-var note := Label.new()
+const HudLine = preload("res://hud_line.gd")
+var status := HudLine.new()
+var task := HudLine.new()
+var note := HudLine.new()
 var panel: PanelContainer
 var message_time := 0.0
 var buttons := {}
@@ -99,6 +102,7 @@ func _ready():
 		spawn()
 		spirit = data.get_value("hero","spirit",false)
 		archive.restore(self,data)
+		feather = archive.choice!=0 and data.get_value("battle","feather",false)==true
 		cloister.restore(self)
 	refresh()
 	view()
@@ -111,6 +115,7 @@ func save():
 	for key in ["phase","fate","solved"]:
 		data.set_value("ferry",key,get(key))
 	data.set_value("battle","remaining",remaining)
+	data.set_value("battle","feather",feather)
 	path.store(data)
 	forms.store(data)
 	village.store(data)
@@ -125,6 +130,18 @@ func save():
 func wave():
 	return {-5:55,-16:55,-30:150}
 
+func call_vesper():
+	if not archive.choice or spirit or feather or foes.has(Vesper.KEY):
+		return
+	close()
+	land.ridge.tracked = false
+	land.ridge.leaving = hero.position.x>13
+	remaining[Vesper.KEY] = Vesper.HEALTH
+	foes[Vesper.KEY] = preload("res://guardian.gd").new(land,Vesper.KEY)
+	say("Il Vespro scende sul sentiero a sud della campana.")
+	save()
+	view()
+
 func spawn():
 	for z in remaining:
 		foes[z] = preload("res://guardian.gd").new(land,z)
@@ -133,6 +150,8 @@ func order():
 	return [1,2,0] if stage==4 else [0,2,1]
 
 func refresh():
+	if feather:
+		Vesper.pin(hero)
 	preload("res://wanderer.gd").dress_class(hero,path.job)
 	if spirit:
 		forms.reset()
@@ -338,7 +357,13 @@ func resolve_contact(wave,z,distance: float):
 		impact.defeat(f.actor)
 		foes.erase(z)
 		remaining.erase(z)
-		path.renown += 1
+		if z==Vesper.KEY:
+			feather = true
+			Vesper.pin(hero)
+			path.renown += 5
+			say("Piuma del Vespro • Schivata perfetta cura 8 • Fama +5")
+		else:
+			path.renown += 1
 		heal(15+(5 if path.origin==0 else 0)+(12 if path.job==5 else 0)+path.ranks[2]*5+(25 if special and payload.hybrid and payload.job==4 else 0))
 		if foes.is_empty() and stage==1:
 			stage = 2
@@ -368,6 +393,8 @@ func evade():
 		if not spirit and foe.perfect_window(hero.position):
 			echo = 0. if path.secret and path.job==0 else maxf(0,echo-2)
 			forms.hit()
+			if feather:
+				heal(8)
 			if land.ridge.choice==1:
 				heal(5)
 			say("Schivata perfetta • Eco pronta" if echo<=0 else "Schivata perfetta • Eco −2 s")
@@ -383,7 +410,7 @@ func enemies(dt):
 			continue
 		if guard>0:
 			continue
-		var damage := (28 if z==-30 else 16)+(6 if path.curse==1 else 0)-(4 if path.origin==2 else 0)-(4 if path.worn[1]==2 else 0)
+		var damage := (30 if z==Vesper.KEY else (28 if z==-30 else 16))+(6 if path.curse==1 else 0)-(4 if path.origin==2 else 0)-(4 if path.worn[1]==2 else 0)
 		damage -= 3 if archive.choice==1 else 0
 		health -= damage
 		hero.recoil = .3
@@ -421,6 +448,10 @@ func objective():
 		return "F   Avvia il Coro di Valbruma   •   45 secondi"
 	if offer_chorus():
 		return "Coro di Valbruma   •   Raggiungi il pozzo e usa Scelta"
+	if foes.has(Vesper.KEY):
+		return "Vespro • Segui Orienta e sconfiggi la Serafide"
+	if archive.choice and not feather and hero.position.z<73:
+		return "B   Diario  •  Invoca la Serafide del Vespro"
 	if stage==0:
 		return "E   Parla con Mira     •     P   Scegli il tuo cammino"
 	if stage==1:
@@ -483,21 +514,22 @@ func layout():
 	compass.game = self
 	place(compass,-150,5,140,140,1,0)
 	encounter.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	place(encounter,14,147,350,83,0,0)
+	place(encounter,14,147,414,102,0,0)
 	place(speaker,0,0,150,38,0,0)
 	hud.add_child(pad)
 	pad.release()
 	get_viewport().size_changed.connect(reset_touch)
-	place(vitals,-347,8,694,31,0.5,0)
+	place(vitals,-HudLine.WIDTH/2,8,HudLine.WIDTH,31,0.5,0)
 	for i in 3:
 		var label: Label = [status,task,note][i]
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		label.add_theme_font_size_override("font_size",19)
+		label.add_theme_font_size_override("font_size",HudLine.MAX_SIZE)
+		label.clip_text = true
 		label.add_theme_color_override("font_color",Color(["ffda94","ffffff","87f2dc"][i]))
 		label.add_theme_constant_override("outline_size",6)
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		place(label,-347,6+i*37,694,31,0.5,0)
+		place(label,-HudLine.WIDTH/2,4+i*38,HudLine.WIDTH,34,0.5,0)
 	var colors := {KEY_J:"f38558",KEY_K:"50ebde",KEY_L:"9cbcff"}
 	for spec in [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L   Scatto",-132,-169,1,1],[KEY_E,"E   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1]]:
 		var b = button(spec[1],action.bind(spec[0]))
@@ -598,6 +630,12 @@ func menu(profile):
 			info.text += "\n"+salt.journal(self)
 		if salt.complete:
 			info.text += "\nCORO   •   Usa F al pozzo, poi Eco al mulino, alla scuola e al forno."
+		if feather:
+			info.text += "\nPIUMA DEL VESPRO   •   Ogni schivata perfetta restituisce 8 vita."
+		if archive.choice and not feather and not spirit and not foes.has(Vesper.KEY):
+			var challenge = button("Invoca la Serafide del Vespro",call_vesper)
+			challenge.name = "Vesper"
+			list.add_child(challenge)
 		list.add_child(info)
 		if archive.inside(self):
 			var exit_room = button("Esci dall’Archivio e conserva le voci",func():
@@ -813,6 +851,8 @@ func _physics_process(dt):
 func waypoint() -> Vector3:
 	if spirit:
 		return cloister.target(self)
+	if foes.has(Vesper.KEY) and not land.ridge.tracked and not offer_chorus() and chorus.remaining<=0:
+		return foes[Vesper.KEY].actor.position
 	if salt.complete and archive.choice and not land.ridge.tracked and not offer_chorus() and chorus.remaining<=0 and hero.position.z<73:
 		return hero.position
 	if chorus.remaining>0:

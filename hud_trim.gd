@@ -40,7 +40,7 @@ func _draw():
 		var y := size.y+1
 		var border := Color("ce9d54")
 		var top := Color("0d1421eb")
-		var fade := Color("10142200")
+		var fade := Color("1014225e")
 		draw_polygon([Vector2(0,-8),Vector2(size.x,-8),Vector2(size.x,y+37),Vector2(0,y+37)],[top,top,fade,fade])
 		draw_rect(Rect2(mid-span,y-3,span*2,7),Color("0a1221"))
 		draw_rect(Rect2(mid-span,y-2,span*2*clampf(last_health*.01,0,1),4),Color("cd373c" if last_health<=30 else "40c994"))

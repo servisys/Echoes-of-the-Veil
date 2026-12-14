@@ -168,3 +168,7 @@ Dopo il Passo del Sale, torna alla campana dell’abbazia e premi **E · Entra**
 In solitaria **Colpo** si orienta verso il bersaglio più vicino a portata. Tre colpi a segno a meno di 0,93 secondi l’uno dall’altro aggiungono 8 danni al terzo. Il pulsante indica la sequenza. Un colpo a vuoto la interrompe. **Eco** raggiunge tutti i bersagli nel raggio della classe, anche alle spalle. In compagnia valgono i danni e i tempi calcolati dal server.
 
 In solitaria puoi interrompere un Colpo con Scatto nei primi 130 millisecondi. Se il bersaglio si allontana prima del contatto, il colpo va a vuoto. Eco si propaga dal punto di lancio, raggiungendo prima i custodi più vicini. I numeri dorati mostrano i danni del terzo colpo. Il Diario mette in pausa anche le onde già partite.
+
+### Serafide del Vespro
+
+Dopo la scelta nell’Archivio apri **B · Diario** e seleziona **Invoca la Serafide del Vespro**. Usa **Orienta** sul sentiero a sud della campana. Esci dalle strisce della croce e riparati al centro dell’anello. A metà vita cambiano il ritmo e le zone di pericolo. La vittoria vale 5 Fama e la Piuma del Vespro, che restituisce 8 vita a ogni schivata perfetta. Questa sfida in solitaria si completa una volta per salvataggio.
