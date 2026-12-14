@@ -1,5 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled;
+uniform int mantle = -1;
+uniform int seal = -1;
 void vertex(){
 	float hem=smoothstep(.45,1.1,1.58-VERTEX.y);
 	float flutter=sin(TIME*2.7+VERTEX.x*6.+VERTEX.y*3.);
@@ -16,6 +18,24 @@ void fragment(){
 	float thread=1.-smoothstep(.013,.041,trim);
 	thread*=1.-smoothstep(.81,.85,panel.y);
 	vec3 gold=mix(vec3(.64,.36,.13),vec3(1.,.86,.42),.5+.5*sin(UV.x*14.+UV.y*1.6));
-	ALBEDO=mix(COLOR.rgb,gold,thread*.92);
+	vec3 cloth=COLOR.rgb;
+	if(mantle>=2){
+		float fold=.78+.22*sin(UV.x*14.+UV.y*1.6);
+		float scallop=abs(fract(UV.x*2.5)-.5);
+		float motif=mantle==2 ? scallop*.14 : .032*sin(UV.x*13.+UV.y*3.);
+		float stripe=abs(UV.y-.68+motif);
+		float stitch2=1.-smoothstep(.007,.02,stripe);
+		vec3 dye=mantle==2 ? vec3(.32,.038,.016) : vec3(.016,.16,.28);
+		cloth=dye*fold*(1.15-.4*UV.y);
+		thread=max(thread,stitch2);
+	}
+	if(seal==1){
+		gold=mix(vec3(.16,.42,.6),vec3(.75,1.,1.),.5+.5*cos(UV.x*9.));
+	}
+	if(seal>=0){
+		float glint=.58+.25*sin(TIME*2.);
+		EMISSION=gold*thread*glint;
+	}
+	ALBEDO=mix(cloth,gold,thread*.92);
 	ROUGHNESS=.93;
 }

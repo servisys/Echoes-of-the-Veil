@@ -25,6 +25,10 @@ func identify(game):
 		elif game.near(game.land.GUIDE):
 			select(game.land.guide,"Guida","Parla")
 		return
+	for i in 3:
+		if game.land.chests[i].visible and game.near(game.land.CHESTS[i],2.5):
+			verb = "Apri"
+			return
 	if game.near(game.land.MIRA):
 		select(game.land.mira,"Mira","Parla" if (game.feather and not game.brina.step) or game.stage==0 or game.phase==3 or (game.stage>=3 and game.phase==0) else "Riposa")
 	elif game.phase==2 and game.near(game.land.PORT):

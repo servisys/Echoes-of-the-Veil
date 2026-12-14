@@ -251,8 +251,20 @@ func _ready():
 	for p in BEACONS:
 		fires.append(shape(self,p+Vector3.UP*1.6,Vector3(0.76,1,0.76),"79fff1",0))
 	for p in CHESTS:
-		var chest := shape(self,p+Vector3.UP*0.4,Vector3(1.15,0.8,0.85),"966142")
-		shape(chest,Vector3.UP*0.4,Vector3(1.04,0.1,1.04),"ffcb78")
+		var chest := Node3D.new()
+		add_child(chest)
+		chest.position = p
+		chest.rotation.y = -signf(p.x)*PI*.5
+		shape(chest,Vector3.UP*.38,Vector3(1.34,.66,.85),"492934")
+		shape(chest,Vector3.UP*.7,Vector3(.86,.86,1.34),"754433",1).rotation.z = PI*.5
+		for side in [-1,1]:
+			var x: float = side*.49
+			shape(chest,Vector3(x,.38,0),Vector3(.108,.69,.91),"b48749")
+			shape(chest,Vector3(x,.7,0),Vector3(.93,.93,.108),"d7ac62",1).rotation.z = PI*.5
+		for y in [.13,.68]:
+			shape(chest,Vector3.UP*y,Vector3(1.4,.066,.93),"d7ac62")
+		shape(chest,Vector3(0,.64,.49),Vector3(.32,.32,.07),"d7ac62").rotation.z = PI*.25
+		shape(chest,Vector3(0,.64,.55),Vector3(.2,.2,.08),"79fff1" if p.x>0 else "ffcb78").rotation.z = PI*.25
 		chests.append(chest)
 
 func crypt_room():

@@ -4,6 +4,7 @@ const Path = preload("res://path.gd")
 var land := Valley.new()
 var hero: Node3D
 var camera := Camera3D.new()
+const Relics = preload("res://relics.gd")
 const Party = preload("res://party.gd")
 var party: Party
 var impact := preload("res://impact.gd").new()
@@ -12,6 +13,7 @@ var combo := 0
 var chain_left := 0.
 const Vesper = preload("res://vesper.gd")
 var quest := preload("res://quest_guide.gd").new()
+var seeking := 0
 var feather := false
 var brina := preload("res://brina.gd").new()
 var archive := preload("res://archive.gd").new()
@@ -109,6 +111,9 @@ func _ready():
 		if feather:
 			brina.restore(data)
 		cloister.restore(self)
+		var search = data.get_value("progress","seeking",0)
+		if search is int and search in [1,2,3] and not path.owned[search]:
+			seeking = search
 	refresh()
 	view()
 
@@ -123,6 +128,7 @@ func save():
 	data.set_value("battle","feather",feather)
 	brina.store(data)
 	path.store(data)
+	data.set_value("progress","seeking",seeking)
 	forms.store(data)
 	village.store(data)
 	salt.store(data)
@@ -140,6 +146,7 @@ func call_vesper():
 	if not archive.choice or spirit or feather or foes.has(Vesper.KEY):
 		return
 	close()
+	seeking = 0
 	land.ridge.tracked = false
 	land.ridge.leaving = hero.position.x>13
 	remaining[Vesper.KEY] = Vesper.HEALTH
@@ -160,6 +167,7 @@ func refresh():
 	if feather:
 		Vesper.pin(hero)
 	preload("res://wanderer.gd").dress_class(hero,path.job)
+	Relics.dress(self)
 	if spirit:
 		forms.reset()
 	village.refresh(self)
@@ -211,6 +219,8 @@ func interact(alt:=false):
 	for i in 3:
 		if land.chests[i].visible and near(Valley.CHESTS[i],2.5):
 			path.owned[i+1] = true
+			if seeking==i+1:
+				seeking = 0
 			say("Ritrovato • "+Path.ITEMS[i+1][0])
 			refresh()
 			save()
@@ -338,7 +348,7 @@ func attack(special: bool):
 	var wave = impact.cast(land,hero,path.job,special,radius,charged,path.hybrid)
 	# Capture offensive modifiers at launch. A menu change cannot rewrite a cast.
 	wave.payload = {"power":power,"vampire":forms.vampire(),"curse":path.curse,
-		"job":path.job,"root":path.worn[0]==1 or path.hybrid and path.job==3,
+		"job":path.job,"pair":Relics.active(path),"root":path.worn[0]==1 or path.hybrid and path.job==3,
 		"secret":path.secret,"hybrid":path.hybrid,"charged":charged,"finisher":not special and combo==3}
 	for z in foes:
 		var actor = foes[z].actor
@@ -356,7 +366,7 @@ func resolve_contact(wave,z,distance: float):
 	if special and payload.vampire:
 		heal(8)
 	if special and payload.root:
-		f.root = maxf(f.root,1.)
+		f.root = maxf(f.root,2.5 if payload.pair==Relics.FROST else 1.)
 	if special and payload.secret and payload.job==5:
 		f.root = maxf(f.root,2.)
 	if not special and payload.curse==1:
@@ -365,6 +375,13 @@ func resolve_contact(wave,z,distance: float):
 	if payload.finisher and path.owned[0] and not forms.beast():
 		resonance = 5.
 		say("Sigillo di bronzo • Eco +12 per 5 s")
+	if payload.finisher and payload.pair in [Relics.BASTION,Relics.CURRENT]:
+		if payload.pair==Relics.BASTION:
+			guard = maxf(guard,.65)
+		else:
+			dash = 0.
+		impact.sparks(land,hero.position,Color("ffb36b" if payload.pair==Relics.BASTION else "5be4dc"))
+		say(("Bastione • Guardia 0,65 s" if payload.pair==Relics.BASTION else "Corrente • Scatto pronto")+(" • Eco +12" if resonance>0 else ""))
 	if payload.finisher and brina.bond:
 		if brina.bond==1:
 			heal(6)
@@ -413,7 +430,7 @@ func evade():
 	rush = 0.26
 	for foe in foes.values():
 		if not spirit and foe.perfect_window(hero.position):
-			echo = 0. if path.secret and path.job==0 else maxf(0,echo-2)
+			echo = 0. if (path.secret and path.job==0) or Relics.active(path)==Relics.REFLUX else maxf(0,echo-2)
 			forms.hit()
 			if feather:
 				heal(8)
@@ -539,6 +556,7 @@ func change(key, count):
 	path.set(key,(path.get(key)+1)%count)
 	forms.choose(path.curse)
 	preload("res://wanderer.gd").dress_class(hero,path.job)
+	Relics.dress(self)
 	save()
 	menu(true)
 
@@ -552,10 +570,12 @@ func spend(i):
 
 func equip(i):
 	path.wear(i)
+	Relics.dress(self)
 	save()
-	menu(false)
+	Relics.open(self)
 
 func track_ridge():
+	seeking = 0
 	land.ridge.leaving = hero.position.x>13 and not land.ridge.leaving
 	land.ridge.tracked = not land.ridge.leaving if hero.position.x>13 else not land.ridge.tracked
 	close()
@@ -650,6 +670,9 @@ func menu(profile):
 			var challenge = button("Invoca la Serafide del Vespro",call_vesper)
 			challenge.name = "Vesper"
 			list.add_child(challenge)
+		var gear = button("Equipaggiamento   •   "+Relics.NAMES[Relics.active(path)],Relics.open.bind(self))
+		gear.name = "Equipment"
+		list.add_child(gear)
 		list.add_child(info)
 		if archive.inside(self):
 			var exit_room = button("Esci dall’Archivio e conserva le voci",func():
@@ -667,11 +690,6 @@ func menu(profile):
 		for i in 3:
 			list.add_child(button(Path.TALENTS[i]+"     %d / 3"%path.ranks[i],spend.bind(i)))
 		list.add_child(button("Riassegna punti",spend.bind(-1)))
-		for i in 4:
-			var item = Path.ITEMS[i]
-			var b = button(("◆   " if i in path.worn else "")+item[0]+"   •   "+item[1 if path.owned[i] else 2],equip.bind(i))
-			b.disabled = not path.owned[i]
-			list.add_child(b)
 
 func action(key):
 	if key==KEY_N and not panel:
@@ -702,6 +720,7 @@ func action(key):
 		KEY_E,KEY_F: interact(key==KEY_F)
 		KEY_I:
 			path.wear(0)
+			Relics.dress(self)
 			save()
 		KEY_Z: zoom = 12 if zoom<10 else 5
 
@@ -905,6 +924,8 @@ func waypoint() -> Vector3:
 func next_point() -> Vector3:
 	if archive.inside(self):
 		return archive.target()
+	if seeking and Relics.available(self,seeking):
+		return Relics.goal(self) if spirit else route_over_land(Relics.goal(self))
 	if spirit and path.verses==4:
 		return hero.position
 	var target := waypoint()
@@ -912,13 +933,16 @@ func next_point() -> Vector3:
 		target = quest.destination if party.players.has(party.slot) else Party.POINTS[party.rally]
 		if hero.position.z< -70 or quest.ready_here:
 			return target
+	return route_over_land(target)
+
+func route_over_land(target: Vector3) -> Vector3:
 	var here := hero.position
 	if here.x>13:
 		if not party and not spirit:
 			return land.ridge.target(here)
 		if target!=land.ridge.ORRERY:
 			return land.ridge.RETURN
-	var climbing: bool = target==land.ridge.ORRERY if party else land.ridge.tracked and not spirit
+	var climbing: bool = target==land.ridge.ORRERY if party else land.ridge.tracked and not spirit and not Relics.available(self,seeking)
 	if climbing and here.x<=13:
 		if here.z>=38 and here.z<=60:
 			return Vector3(14,land.Ridge.elevation(14),47)

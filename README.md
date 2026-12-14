@@ -181,3 +181,16 @@ Dopo la scelta nell’Archivio apri **B · Diario** e seleziona **Invoca la Sera
 ### Le orme di Brina
 
 Con la Piuma del Vespro torna da **Mira** e premi **E Parla**. Segui la volpe lungo il sentiero dell’abbazia e usa **K Eco** entro tre metri da ciascuna delle tre tracce. Sull’ultima scegli il legame permanente con Brina. **E Alba** restituisce 6 vita al terzo colpo consecutivo a segno. **F Notte** riduce di 0,75 secondi la ricarica di Eco allo stesso colpo. Entrambe le scelte valgono 3 Fama. Brina resta al tuo fianco nel mondo dei vivi. I salvataggi precedenti con la Piuma possono iniziare da Mira.
+
+### Equipaggiamento e legami
+
+In solitaria apri **Diario → Equipaggiamento**. Tocca un oggetto per indossarlo o rimuoverlo. Se compare **Segui il rombo**, tocca la scheda per raggiungere il forziere. La ricerca si salva e termina quando apri il forziere o tocchi **Interrompi ricerca**. Il sigillo lunare richiede il passaggio nel Velo, il mantello di marea la scelta di Ivo.
+
+Da **Tutti i legami** puoi indossare entrambi i pezzi con un tocco. I bonus si aggiungono agli effetti dei singoli oggetti.
+
+| Legame | Sigillo e mantello | Effetto |
+| --- | --- | --- |
+| Bastione | Bronzo e Cenere | Il terzo colpo a segno protegge per 0,65 s. |
+| Corrente | Bronzo e Marea | Il terzo colpo a segno ricarica Scatto. |
+| Brina lunare | Luna e Cenere | Eco immobilizza per 2,5 s. |
+| Riflusso | Luna e Marea | Una schivata perfetta ricarica Eco. |

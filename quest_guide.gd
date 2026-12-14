@@ -42,6 +42,8 @@ func describe(g):
 	var salt = g.salt
 	var here: Vector3 = g.hero.position
 	var both := [KEY_E,KEY_F]
+	if g.seeking and g.Relics.available(g,g.seeking):
+		return g.Relics.guide(g,self)
 	if a.inside(g):
 		if a.notes==3:
 			return step(g,"Archivio • La scelta",a.ALTAR,2.8,"Vai all’altare centrale",a.caption(g),both,"Custodia riduce di 3 i danni dei custodi. Canto aumenta di 8 i danni di Eco. La scelta è permanente.")
