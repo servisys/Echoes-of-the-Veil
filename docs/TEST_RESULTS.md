@@ -108,3 +108,8 @@ All 20 staged headless checks passed. The guide regression covers both oath orde
 The touch test again reported three objects at shutdown under load. Letting the short strike sounds finish before freeing the scene gave two clean verbose runs around a clean guide test. Local preview and Web PCK SHA-256 matched. Web ZIP, Android APK v2/v3 and contents, iOS project inputs and ZIP passed. No physical device testing or iOS compilation.
 
 In a second disposable Web export, Chromium at 480×240 started six metres south of the bell after completing the Salt Pass. Tapping the highlighted E Entra button opened the Archive with the first gold marker and the prompt to reach Nera.
+
+## Party guidance 721ae9c
+All 21 staged checks and the WebGL rendering check passed. The two-client local run passed battle, restore and sigils for both clients, including the group menu hint and the crypt exit prompt. A separate reconnect run passed duplicate rejection, resumption and server restart. The party guide test covers seats 1 and 3, reversed occupancy, caller and responder prompts, window expiry and unlit brazier selection.
+
+The additional guided_walk test passed both oath paths from the abbey to the well. It uses Orienta, collision checks and the suggested action at each of 11 stops. Hazard timers are frozen and Echo cooldown reset between steps to isolate routing. A temporary Web export in Chromium at 480×240 showed the rear-right arrow and then the eastern brazier diamond after tapping Orienta. Local preview PCK matches the export. Web ZIP, Android APK contents and v2/v3 signature, Xcode project inputs and ZIP passed. Physical device QA and iOS compilation are pending.

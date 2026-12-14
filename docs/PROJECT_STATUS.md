@@ -125,3 +125,5 @@ Published 44948a5 as gh-pages d8ad690. GitHub Pages deployment 8528048616 succee
 
 ## Party navigation • 2026-12-14
 Added camera-relative offscreen chevrons in solo and party play. The group menu and HUD use a per-player objective updated from server snapshots. Crypt assignments account for occupied circles and nonconsecutive seats. The Chorus separates the caller from responders, and the ford guides light carriers to an unlit brazier. No change to network packets or saved profiles. Both local WebSocket clients passed battle, restore and sigils, including the crypt and timed events.
+
+Published 721ae9c as gh-pages 16bccfd. Deployment 8534357772 succeeded. Remote index references the staged veil-73df8a590ed08c89.pck. The follow-up adds the guided walk regression and rejects mixed PASS and error output from Godot tests. These changes do not affect exported gameplay. Next work includes expanding regional content and progression, continued mobile QA and multiplayer load testing.
