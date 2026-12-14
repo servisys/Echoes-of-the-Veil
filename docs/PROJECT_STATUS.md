@@ -98,3 +98,4 @@ Solo M06/M07 adds a second spirit area with an arched gallery, animated lake, sp
 
 ## Ground contact and spirit wakes • 2026-12-14
 Articulated figures have a soft contact shadow following the two eastern slopes. The wolf keeps a longer shadow while human meshes are hidden. The cloister samples the planted boot at alternating stride peaks. Six reusable planes carry cyan foam and gold dash ripples. They fade in 0.92 seconds and clear on exit. No gameplay or profile data changes. The Web release includes the wake test.
+Published 374c81a as gh-pages ba60f26. Pages deployment 8527548237 succeeded. A disposable Chromium run showed the center crystal obscuring the hero. The follow-up camera change hides intervening gems, stops the camera short of the outer pillars and clamps restored lake positions to the walkable circle.

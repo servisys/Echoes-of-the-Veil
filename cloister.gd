@@ -19,6 +19,10 @@ func inside(game) -> bool:
 	return game.spirit and game.hero.position.z< -180
 
 func restore(game):
+	if inside(game):
+		var offset: Vector3 = game.hero.position-CENTER
+		offset.y = 0
+		game.hero.position = CENTER+offset.limit_length(16.6)
 	if game.hero.position.z< -180 and not (game.spirit and game.discovered and game.path.owned[1]):
 		game.hero.position = game.land.ABBEY
 
@@ -229,3 +233,18 @@ func interact(game):
 	else:
 		game.say(WORDS[ORDERS[game.path.job][game.path.verses]])
 		game.path.verses += 1
+
+func frame_view(camera: Vector3,focus: Vector3) -> Vector3:
+	# Keep the boom inside the gallery, preserving its pitch even by a pillar.
+	var delta := camera-focus
+	var flat := Vector2(delta.x,delta.z)
+	var start := Vector2(focus.x-CENTER.x,focus.z-CENTER.z)
+	if (start+flat).length_squared()>18.6*18.6:
+		var along := start.dot(flat.normalized())
+		var reach := sqrt(along*along+18.6*18.6-start.length_squared())-along
+		camera = focus+delta*(reach/flat.length())
+	for gem in gems:
+		var p: Vector3 = gem.position
+		var nearest := Geometry3D.get_closest_point_to_segment(p,camera,focus)
+		gem.visible = (p-focus).dot(camera-focus)<0 or nearest.distance_squared_to(p)>1.21
+	return camera

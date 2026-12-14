@@ -44,6 +44,23 @@ func run():
 	assert(lake.inside(game) and lake.wakes.size()==6)
 	for wake in lake.wakes:
 		assert(not wake.visible)
+	game.hero.position = lake.CENTER+Vector3.FORWARD*2
+	game.zoom = 5
+	game.combat_zoom = 5
+	game.yaw = 0
+	game.view()
+	assert(not lake.gems[3].visible)
+	game.yaw = PI
+	game.view()
+	assert(lake.gems[3].visible)
+	for i in 16:
+		game.yaw = i*TAU/16
+		game.hero.position = lake.CENTER+Vector3.BACK.rotated(Vector3.UP,game.yaw)*16.6
+		game.zoom = 12
+		game.view()
+		var offset: Vector3 = game.camera.position-lake.CENTER
+		assert(is_equal_approx(Vector2(offset.x,offset.z).length(),18.6))
+		assert(game.camera.is_position_in_frustum(game.hero.position+Vector3.UP))
 	DirAccess.remove_absolute(game.file)
 	game.free()
 	await create_timer(1.2).timeout

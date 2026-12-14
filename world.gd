@@ -651,6 +651,8 @@ func view():
 	var pitch := 0.089+maxf(0,distance-5)*0.082
 	var offset := Vector3(0,sin(pitch),cos(pitch)).rotated(Vector3.UP,yaw)*distance
 	camera.position = land.clear_view(focus,focus+offset)
+	if cloister.inside(self):
+		camera.position = cloister.frame_view(camera.position,focus)
 	var uphill := 0.0
 	if hero.position.x>=10 and hero.position.z>=38 and hero.position.z<=62:
 		uphill = clampf((land.Ridge.elevation(hero.position.x-offset.x)-hero.position.y)*.27,0,.49)
