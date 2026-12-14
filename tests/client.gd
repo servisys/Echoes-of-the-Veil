@@ -36,6 +36,7 @@ func run():
 				if i<2:
 					await walk(game,Vector3(0,0,site.z))
 		assert(party.chorus.blessing>0 and party.guilds.charters[0].glory==8)
+		await create_timer(1.25).timeout
 		print("PASS sigils ",seat)
 		quit()
 		return
@@ -80,6 +81,7 @@ func run():
 	assert(party.players[seat].job==0)
 	game.action(KEY_G)
 	assert(game.panel)
+	assert("Sentinella" in game.panel.find_child("PartyObjective",true,false).text)
 	assert(game.panel.find_child("Sigil1",true,false).disabled)
 	game.close()
 	if party.leader==seat:
@@ -106,6 +108,7 @@ func run():
 		while party.phase==i:
 			await process_frame
 	assert(party.players[seat].relic)
+	assert("Esci" in game.buttons[KEY_E].text)
 	game.action(KEY_E)
 	while game.hero.position.z< -70:
 		await process_frame

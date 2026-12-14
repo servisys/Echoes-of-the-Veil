@@ -23,10 +23,11 @@ func run():
 	g.action(KEY_F)
 	g.view()
 	assert(g.stage==4 and q.destination==g.land.MIRA and q.keys.is_empty())
+	assert(q.bearing.y>0.9)
 	g.action(KEY_B)
 	assert("Mira" in g.panel.find_child("CurrentQuest",true,false).text)
 	g.panel.find_child("QuestOrient",true,false).pressed.emit()
-	assert(not g.panel and q.show_marker)
+	assert(not g.panel and q.show_marker and q.bearing==Vector2.ZERO)
 	g.hero.position = g.land.MIRA
 	g.action(KEY_E)
 	for i in [1,2,0]:

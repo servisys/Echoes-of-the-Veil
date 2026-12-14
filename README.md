@@ -33,6 +33,8 @@ godot -- --join --slot=2
 
 Sono disponibili quattro posti. Su Web apri http://127.0.0.1:8000/#1 o #2 con lo stesso server Godot in esecuzione. Il server ascolta soltanto su 127.0.0.1 alla porta 19347. Ogni posto ha progressi propri in party.cfg. Usa solo su una macchina fidata. Non ci sono account autenticati.
 
+La doppia freccia dorata indica da che parte girarti quando la meta è fuori campo. Premi Orienta per inquadrarla. Apri **Gruppo** per leggere il tuo compito. In Cripta occupate cerchi diversi. Nel Coro il giocatore al pozzo richiama e un altro risponde con Eco entro otto secondi.
+
 P cambia classe vicino a Mira. G apre il gruppo, F permette al capogruppo di cambiare raduno. Colpite la Sentinella a nord e schivate il cerchio rosso. Chi ha contribuito alla vittoria può prestare giuramento con E sotto la campana.
 
 Dopo il giuramento, premi ancora E alla campana per entrare nella cripta. Occupate due cerchi diversi per 1,5 secondi, schivando l’onda ogni sei secondi. Completate tre coppie per ottenere il Prisma, che aggiunge 5 danni contro la Sentinella. E permette di uscire in qualsiasi momento. La cripta si ripristina quando esce l’ultimo giocatore.

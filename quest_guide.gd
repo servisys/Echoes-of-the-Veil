@@ -9,6 +9,7 @@ var destination := Vector3.ZERO
 var ready_here := false
 var diamond := Vector2.ZERO
 var show_marker := false
+var bearing := Vector2.ZERO
 var highlights := []
 var clock := 0.
 
@@ -111,7 +112,8 @@ func describe(g):
 func follow(game,point: Vector3):
 	highlights.clear()
 	show_marker = false
-	if game.party or game.panel:
+	bearing = Vector2.ZERO
+	if game.panel:
 		hide()
 		return
 	show()
@@ -124,8 +126,10 @@ func follow(game,point: Vector3):
 		if game.camera.is_position_in_frustum(spot):
 			diamond = game.camera.unproject_position(spot)
 			diamond.y = maxf(144,diamond.y-38)
-			show_marker = diamond.x>155 and diamond.x<size.x-155
+			show_marker = diamond.x>155 and diamond.x<size.x-155 and diamond.y<size.y-42
 		if not show_marker:
+			var local: Vector3 = (point-game.hero.position).rotated(Vector3.UP,-game.yaw)
+			bearing = Vector2(local.x,local.z).normalized()
 			highlights.append(game.buttons[KEY_N].get_global_rect().grow(3))
 	queue_redraw()
 
@@ -140,6 +144,16 @@ func _draw():
 	for box in highlights:
 		draw_rect(box,ink,false,6)
 		draw_rect(box,gold,false,3)
+	if bearing!=Vector2.ZERO:
+		# Off-screen targets keep a camera-relative bearing outside the avatar.
+		var center := size*Vector2(.5,.53)
+		var origin := center+bearing*Vector2(size.x*.25,size.y*.29)
+		var side := bearing.orthogonal()
+		for i in 2:
+			var tip := origin+bearing*(5*sin(clock*3)-i*15)
+			var arrow := PackedVector2Array([tip+side*13-bearing*11,tip,tip-side*13-bearing*11])
+			draw_polyline(arrow,ink,10,true)
+			draw_polyline(arrow,gold if i==0 else Color("da9846"),5,true)
 	if show_marker:
 		var p := diamond+Vector2.DOWN*4*sin(clock*3)
 		var points := PackedVector2Array([p+Vector2.UP*17,p+Vector2.RIGHT*13,p+Vector2.DOWN*17,p+Vector2.LEFT*13,p+Vector2.UP*17])

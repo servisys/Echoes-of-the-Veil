@@ -162,6 +162,7 @@ func fail(reason, permanent:=false):
 	danger.hide()
 	world.reset_touch()
 	world.close()
+	world.quest.hide()
 	world.status.text = reason
 	if joined_from_menu:
 		world.buttons[KEY_B].text = "Indietro"
@@ -513,35 +514,45 @@ func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int
 		chorus.receive(region[5])
 	world.view()
 	world.status.text = "Viandante %d   •   %s   •   Vita %d   •   Vittorie %d"%[slot,Path.CLASSES[me.job] if me.job>=0 else "Senza classe",me.hp,me.wins]
-	world.task.text = "Sentinella   %d / 240   •   Evita l’onda rossa"%boss if boss else "Ritorno della Sentinella tra %d s"%ceili(respawn)
-	if me.job<0:
-		world.task.text = "P   Scegli una classe vicino a Mira"
-	elif me.wins and not me.oath:
-		world.task.text += "   •   E   Giura all’abbazia"
-	elif me.oath:
-		world.task.text += "   •   E   Cripta all’abbazia"
 	if me.relic:
 		world.status.text += "   •   Prisma +5"
 	if me.get("sigil",0):
 		world.status.text += "   •   "+Sigils.NAMES[me.sigil]
-	elif (me.wins or me.get("ferry",false)) and me.pos.distance_to(Valley.MIRA)<=4:
-		world.task.text = "Gruppo   •   Scegli un sigillo da Mira"
-	if me.pos.z< -70:
-		if phase==3:
-			world.task.text = "Cripta purificata   •   E   Esci"
-		else:
-			world.task.text = "Due cerchi   %d/3   •   %.1f / 1.5 s   •   Onda tra %.1f s   •   E   Esci"%[phase+1,hold,beat]
-			world.task.modulate = Color("ff6655") if beat<0.85 else Color.WHITE
-	else:
-		world.task.modulate = Color.WHITE
 	world.note.show()
-	world.note.text = "Gruppo %d/4   •   Capo %d   •   Raduno a %s"%[players.size(),leader,PLACES[rally]]
-
+	var group_info := "Gruppo %d/4   •   Capo %d   •   Raduno a %s"%[players.size(),leader,PLACES[rally]]
+	world.note.text = group_info
 	event.show_state(region,world,slot)
-	if region.size()>5:
-		chorus.party_hud(world,me)
-	if rally==5 or me.pos.x>13:
-		world.task.text = world.route()+"   •   "+("Raduno all’Osservatorio" if rally==5 else "Scendi al guado")
+	var q = world.quest
+	var prompt = preload("res://party_guide.gd").describe(self,slot in region[4])
+	if q.chapter!="Guado":
+		world.note.text = group_info
+	if world.panel:
+		var hint = world.panel.find_child("PartyObjective",true,false)
+		if hint:
+			hint.text = q.chapter+"   •   "+prompt+"\n"+q.detail
+	world.task.text = prompt if q.ready_here else world.route()+"   •   "+prompt
+	world.task.modulate = Color.WHITE
+	world.buttons[KEY_E].text = "E   Agisci"
+	world.buttons[KEY_F].text = "F   Raduno"
+	world.buttons[KEY_F].visible = leader==slot
+	if KEY_E in q.keys:
+		world.buttons[KEY_E].text = "E   "+prompt.split(" ")[1]
+	if me.pos.z < -70:
+		world.buttons[KEY_E].text = "E   Esci"
+		if phase<3:
+			world.note.text = "Cripta %d/3   •   Onda tra %.1f s   •   L Scatto"%[phase+1,beat]
+			world.task.modulate = Color("ff6655") if beat<0.85 else Color.WHITE
+	elif q.chapter=="Coro":
+		world.note.text = "Uno chiama al pozzo, l’altro risponde nei cerchi"
+		if chorus.remaining>0:
+			world.note.text = "Coro %d/3   •   %d s   •   "%[chorus.step,ceili(chorus.remaining)]
+			world.note.text += "Richiamo di %d • %.1f s"%[chorus.caller,chorus.response] if chorus.response>0 else "Serve un richiamo"
+	elif q.chapter=="Sentinella" and boss and world.near(SENTINEL,8):
+		world.note.text = "Onda tra %.1f s   •   Esci dal rosso o usa Scatto"%pulse
+	elif me.pos.z<63 and chorus.blessing>0:
+		world.note.text += "   •   Coro %d s"%ceili(chorus.blessing)
+	chorus.display(world.land,true)
+	q.follow(world,world.next_point())
 	if invite>=0:
 		world.note.text = "G   Invito alla gilda "+guilds.NAMES[invite]
 

@@ -100,18 +100,3 @@ func display(land,enabled: bool):
 
 func caption():
 	return "Coro   •   %d/3   •   %d s   •   K   Eco presso %s"%[step,ceili(remaining),Village.NAMES[ORDER[step]]]
-
-func party_hud(game,me):
-	display(game.land,true)
-	if me.pos.z<63 and blessing>0:
-		game.note.text += "   •   Coro %d s"%ceili(blessing)
-	if me.pos.z<63 or me.job<0:
-		return
-	if blessing>0:
-		game.task.text = "Coro di Valbruma   •   Eco cura 10   •   %d s"%ceili(blessing)
-	elif remaining>0:
-		game.task.text = game.route()+"   "+caption()
-		game.note.text = "E al pozzo   •   Un compagno risponde con Eco" if response<=0 else "Richiamo di %d   •   Rispondi entro %.1f s"%[caller,response]
-	else:
-		game.task.text = game.route()+"   Coro di Valbruma   •   E al pozzo per iniziare in due"
-		game.note.text = "Uno chiama al pozzo, l’altro risponde nei cerchi turchesi"

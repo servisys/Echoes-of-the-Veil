@@ -873,24 +873,20 @@ func next_point() -> Vector3:
 		return hero.position
 	var target := waypoint()
 	if party:
-		target = Party.POINTS[party.rally]
-		if hero.position.z< -70:
-			if party.phase>=3:
-				return Valley.CRYPT
-			return Valley.CRYPT+Valley.PAIRS[party.phase][(party.slot-1)%2]
+		target = quest.destination if party.players.has(party.slot) else Party.POINTS[party.rally]
+		if hero.position.z< -70 or quest.ready_here:
+			return target
 	var here := hero.position
 	if here.x>13:
 		if not party and not spirit:
 			return land.ridge.target(here)
 		if target!=land.ridge.ORRERY:
 			return land.ridge.RETURN
-	var climbing: bool = party.rally==5 if party else land.ridge.tracked and not spirit
+	var climbing: bool = target==land.ridge.ORRERY if party else land.ridge.tracked and not spirit
 	if climbing and here.x<=13:
 		if here.z>=38 and here.z<=60:
 			return Vector3(14,land.Ridge.elevation(14),47)
 		target = Vector3(0,0,47)
-	if party and not climbing and here.z>=63 and party.chorus.blessing<=0:
-		target = village.WELL if party.chorus.remaining<=0 or party.chorus.caller==party.slot else party.chorus.site()
 	if (party.chorus.remaining>0 if party else chorus.remaining>0) and here.distance_to(target)<6:
 		return target
 	if (party.chorus.remaining>0 if party else chorus.remaining>0) and here.z>=73 and target.z>=73 and absf(here.z-target.z)>1.0 and here.z<109:
@@ -953,6 +949,17 @@ func menu_party():
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
 	list.add_child(button("COMPAGNIA     •     Chiudi   ×",close))
+	var hint := Label.new()
+	hint.name = "PartyObjective"
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.add_theme_color_override("font_color",Color("ffdc96"))
+	hint.add_theme_font_size_override("font_size",20)
+	hint.text = quest.chapter+"   •   "+quest.instruction+"\n"+quest.detail
+	list.add_child(hint)
+	if not quest.ready_here:
+		list.add_child(button("Orienta e chiudi il gruppo",func():
+			close()
+			action(KEY_N)))
 	if party.joined_from_menu:
 		list.add_child(button("Torna alla campagna",return_to_campaign))
 	for seat in party.players:
