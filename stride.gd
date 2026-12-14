@@ -52,3 +52,18 @@ func pose(dt: float,travel: float,strike: float,echo: float,rush: float):
 		arm.rotation.x = -.42*side*wave+1.6*lift+(.0 if side<0 else 1.2*swing)-.68*surge
 		arm.rotation.z = side*(.03+.63*lift+.15*weight)
 		arm.get_node("Elbow").rotation.x = .13+.62*weight+.25*lift+.23*swing
+
+func _ready():
+	var patch := MeshInstance3D.new()
+	patch.name = "Contact"
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(1.86,1.68)
+	plane.subdivide_width = 5
+	plane.subdivide_depth = 5
+	var ink := ShaderMaterial.new()
+	ink.shader = preload("res://contact.gdshader")
+	plane.material = ink
+	patch.mesh = plane
+	patch.position.y = .024
+	patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(patch)

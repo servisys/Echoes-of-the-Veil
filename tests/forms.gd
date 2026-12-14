@@ -41,6 +41,7 @@ func run():
 			assert(game.forms.illuminated and game.forms.left==7)
 		else:
 			assert(game.forms.wolf.visible and not game.hero.get_node("Leg1").visible)
+			assert(game.hero.get_node("Contact").visible and game.hero.get_node("Contact").scale.z>1.5)
 			game.action(KEY_K)
 			assert(game.echo==0 and game.remaining[-30]==hp)
 			game.hero.position = Vector3(0,0,-26.5)

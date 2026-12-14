@@ -10,6 +10,10 @@ var gateway: Node3D
 var gems := []
 var seals := []
 var clock := 0.0
+var wakes: Array[MeshInstance3D] = []
+var ages := PackedFloat32Array()
+var cursor := 0
+const LIFETIME := .92
 
 func inside(game) -> bool:
 	return game.spirit and game.hero.position.z< -180
@@ -87,6 +91,18 @@ func build(land):
 	floor_node.material_override = material
 	chamber.add_child(floor_node)
 	floor_node.position = CENTER-Vector3.UP*.012
+	var tile := PlaneMesh.new()
+	for i in 6:
+		var wake := MeshInstance3D.new()
+		wake.mesh = tile
+		var foam := ShaderMaterial.new()
+		foam.shader = preload("res://wake.gdshader")
+		wake.material_override = foam
+		wake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		wake.hide()
+		chamber.add_child(wake)
+		wakes.append(wake)
+		ages.append(LIFETIME)
 	var teal = land.materials["79fff1"]
 	var gold = land.materials["ffcb78"]
 	ring(chamber,CENTER+Vector3.UP*.035,16.9,teal)
@@ -132,6 +148,8 @@ func refresh(game):
 	if chamber:
 		chamber.visible = active
 	if not active:
+		for wake in wakes:
+			wake.hide()
 		return
 	var route = ORDERS[game.path.job]
 	for i in 4:
@@ -139,7 +157,30 @@ func refresh(game):
 		gems[i].material_override = land.materials["ffcb78" if n<game.path.verses else "79fff1"]
 		seals[i].visible = game.path.verses==n or (game.path.verses==4 and i==3)
 
+func footfall(hero,previous_phase: float,dash: bool):
+	# A boot plants as its thigh reaches maximum forward swing.
+	if signf(cos(previous_phase))==signf(cos(hero.phase)):
+		return
+	var knee = hero.get_node("Leg1/Knee" if sin(hero.phase)>0 else "Leg-1/Knee")
+	var sole: Vector3 = knee.global_transform*Vector3(0,-.44,-.054)
+	var wake := wakes[cursor]
+	wake.position = Vector3(sole.x,.006,sole.z)
+	wake.rotation.y = hero.rotation.y
+	wake.scale = Vector3(1.15,1,1.85) if dash else Vector3.ONE
+	wake.material_override.set_shader_parameter("dash",dash)
+	wake.material_override.set_shader_parameter("age",0.)
+	wake.show()
+	ages[cursor] = 0.
+	cursor = (cursor+1)%wakes.size()
+
 func tick(dt):
+	for i in wakes.size():
+		if wakes[i].visible:
+			ages[i] += dt
+			if ages[i]>=LIFETIME:
+				wakes[i].hide()
+			else:
+				wakes[i].material_override.set_shader_parameter("age",ages[i]/LIFETIME)
 	clock += dt
 	for i in 4:
 		gems[i].position.y = 1.65+.24*sin(clock*1.7+i)

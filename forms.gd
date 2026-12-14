@@ -21,6 +21,7 @@ var phase := 0.0
 
 func build(land,hero):
 	human = hero.get_children()
+	human.erase(hero.get_node("Contact"))
 	wolf = Node3D.new()
 	hero.add_child(wolf)
 	body = Node3D.new()
@@ -98,6 +99,7 @@ func refresh():
 	for hinge in wings:
 		hinge.visible = vampire()
 	wolf.visible = beast()
+	wolf.get_parent().get_node("Contact").scale.z = 1.65 if beast() else 1.
 
 func choose(value):
 	if curse!=value:

@@ -711,7 +711,10 @@ func _physics_process(dt):
 		if resident.visible and near(resident.position,6) and not near(resident.position,.4):
 			var delta: Vector3 = hero.position-resident.position
 			resident.rotation.y = lerp_angle(resident.rotation.y,atan2(-delta.x,-delta.z),minf(1,dt*5))
+	var previous_phase: float = hero.phase
 	hero.pose(dt,previous.distance_to(hero.position),strike,echo,rush)
+	if cloister.inside(self):
+		cloister.footfall(hero,previous_phase,rush>0)
 	if not spirit:
 		forms.tick(dt,velocity,self)
 		enemies(dt)
