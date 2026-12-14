@@ -304,10 +304,16 @@ func heal(amount):
 func echo_radius() -> float:
 	return Path.reach(path.job,true)+(1 if path.origin==1 else 0)-(3 if path.secret and path.job==3 else 0)
 
+func melee_radius() -> float:
+	return Path.reach(path.job,false)+(1 if forms.beast() else 0)
+
+func echo_available() -> bool:
+	return echo<=0 and not forms.beast() and not (path.secret and path.job==5 and health<=6)
+
 func attack(special: bool):
 	if archive.inside(self) or spirit or (special and forms.beast()) or (echo if special else strike)>0:
 		return
-	var radius := echo_radius() if special else Path.reach(path.job,false)
+	var radius := echo_radius() if special else melee_radius()
 	var power: int = path.damage(special,stage)+(5 if not special and village.choice==1 else 0)
 	if archive.choice==2 and special:
 		power += 8
@@ -320,7 +326,6 @@ func attack(special: bool):
 				return
 			health -= 6
 	if forms.beast():
-		radius += 1
 		power += 16
 	if special:
 		if forms.vampire():
@@ -849,11 +854,13 @@ func view():
 	land.sightline.update(camera.global_position,hero.global_position)
 	speaker.follow(self)
 	land.scenery.follow(land,camera.position.z)
-	status.text = "%s     •     Vita %d     •     Eco %s     •     Fama %d"%[path.title(),health,"pronta" if echo<=0 else "%.1f"%echo,path.renown]
+	status.text = "%s     •     Vita %d     •     Eco %s     •     Fama %d"%[path.title(),health,"pronta" if echo_available() else ("%.1f"%echo if echo>0 else "bloccata"),path.renown]
 	if not party:
 		var text = objective()
 		var point := next_point()
 		quest.follow(self,point)
+		if quest.escape!=Vector2.ZERO and quest.ready_here:
+			text = "Segui la freccia turchese per schivare"
 		if not quest.ready_here and point!=quest.destination and point.z in [24.,39.]:
 			text = "Attraversa il ponte • "+quest.chapter
 		task.text = text if quest.ready_here else route()+"   •   "+text

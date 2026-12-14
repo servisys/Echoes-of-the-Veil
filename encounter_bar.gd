@@ -1,5 +1,6 @@
 extends Control
 
+const Combat = preload("res://combat_guide.gd")
 var title := ""
 var hint := ""
 var hp := 0.0
@@ -8,24 +9,18 @@ var danger := false
 
 func update_target(game):
 	visible = false
+	danger = false
 	if game.spirit or game.party:
 		return
-	var score := 10.0
-	for z in game.foes:
-		var f = game.foes[z]
-		var distance: float = game.hero.position.distance_to(f.actor.position)
-		if f.wind>0:
-			distance = f.wind+maxf(0,f.root)-(10 if f.contains(game.hero.position) else 5)
-		if distance>=score:
-			continue
-		score = distance
+	var f = Combat.focus(game)
+	if f:
+		var z = f.key
 		visible = true
 		var maximum: int = game.Collector.HEALTH if f.collector else (game.Vesper.HEALTH if f.vesper else game.wave()[z])
 		title = "%s   %d/%d"%[f.TITLES[z],game.remaining[z],maximum]
 		hp = float(game.remaining[z])/maximum
 		progress = 0
 		hint = ""
-		danger = false
 		if f.wind>0:
 			progress = 1-f.wind/f.duration
 			danger = f.contains(game.hero.position)

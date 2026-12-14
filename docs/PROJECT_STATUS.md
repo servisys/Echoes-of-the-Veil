@@ -154,3 +154,8 @@ Both well endings now unlock a Journal challenge near the school. The Collector 
 Native captures exposed an inherited half-turn on the warning mesh. The plane now uses world axes. The collector test exercises both endings, geometry and cues, save restoration, abandonment and the multi-target reward limit.
 
 Published 8abc718 as gh-pages 220fb84. All 29 staged checks passed and deployment 8538576077 succeeded. The remote HTML references veil-eac07f55099ba491.pck. Two local clients passed battle, restore and sigils. Next extend position-aware combat help to the opening guardians and Serafide, including transformed states, Echo availability and overlapping attacks. Physical device validation, iOS compilation and public multiplayer hosting remain outstanding.
+
+## Directional evasion • 2026-12-14
+Added a camera-relative turquoise escape chevron to solo combat. It checks sixteen directions against active attack footprints and static movement constraints, preferring short exits and existing movement. It gives a direction, without predicting whether the player can get there in time. When the search finds no route it leaves the attack cue visible. The first guardian wave, Serafide and the Collector share the encounter bar's threat ranking. Action tips account for actual melee and Echo ranges, cooldowns, beast form and the secret life cost.
+
+The new combat_guide test covers overlapping casts, a frozen attacker, camera rotation, a blocked exit, available buttons, safe positions and spirit mode. Native rendering inspected both Serafide patterns from dangerous and safe positions.

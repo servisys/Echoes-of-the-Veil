@@ -1,6 +1,8 @@
 extends Control
 
 # One instruction supplies the HUD, journal and touch highlights.
+const Combat = preload("res://combat_guide.gd")
+var escape := Vector2.ZERO
 var chapter := ""
 var instruction := ""
 var detail := ""
@@ -70,27 +72,11 @@ func describe(g):
 		return step(g,"Ritorno dal Passo",salt.ALTAR,4,"Raggiungi l’arco in fondo al passo","F Viaggia al borgo di Mira",[KEY_F],"Premi Viaggia sotto l’arco per tornare al borgo. Prosegui a nord verso la campana.")
 	if g.foes.has(g.Collector.KEY):
 		var story := "L’Esattore vuole riprendersi i nomi dei vivi." if village.choice==1 else "L’Esattore vuole spezzare il riposo dei morti."
-		var foe = g.foes[g.Collector.KEY]
-		var tip := "Avvicinati per colpire"
-		var actions := [KEY_J,KEY_K]
-		if foe.wind>0:
-			if foe.contains(here):
-				tip = foe.cue()+" • Muoviti di lato"
-				actions = [KEY_L] if g.dash<=0 else []
-			else:
-				tip = "Al sicuro • Resta fuori dal rosso"
-				actions = []
-		elif g.near(foe.actor.position,2.8):
-			tip = "Usa Colpo ed Eco" if g.echo<=0 else "Usa Colpo"
-			if g.echo>0:
-				actions = [KEY_J]
-		else:
-			actions = []
-		return step(g,"Il debito di Valbruma",foe.actor.position,9.,"Vai dall’Esattore vicino alla scuola",tip,actions,story+" Esci dal ventaglio, poi cerca lo spicchio libero. Sotto metà vita attacca più in fretta. Puoi abbandonare la sfida qui.")
+		return Combat.describe(self,g,"Il debito di Valbruma",g.foes[g.Collector.KEY].actor.position,"Vai dall’Esattore vicino alla scuola",story+" Esci dal ventaglio, poi cerca lo spicchio libero. Sotto metà vita attacca più in fretta. Puoi abbandonare la sfida qui.")
 	if g.foes.has(g.Vesper.KEY) or g.stage==1:
 		var target = g.waypoint()
 		var boss: bool = g.foes.has(g.Vesper.KEY)
-		return step(g,"Serafide del Vespro" if boss else "Custodi • %d rimasti"%g.foes.size(),target,2.8,"Raggiungi la Serafide" if boss else "Raggiungi il custode • %d rimasti"%g.foes.size(),"Tieni premuto Colpo • Usa Eco • Evita il rosso",[KEY_J,KEY_K],"Tieni premuto Colpo da vicino. Eco colpisce anche a distanza. Esci dalle strisce rosse. Per l’anello, raggiungi il centro vuoto o esci dal bordo.")
+		return Combat.describe(self,g,"Serafide del Vespro" if boss else "Custodi • %d rimasti"%g.foes.size(),target,"Raggiungi la Serafide" if boss else "Raggiungi il custode • %d rimasti"%g.foes.size(),"Tieni premuto Colpo da vicino. Eco colpisce anche a distanza. Esci dalle strisce rosse. Per l’anello, raggiungi il centro vuoto o esci dal bordo.")
 	if g.stage==0:
 		return step(g,"Il risveglio",v.MIRA,4,"Vai da Mira al borgo","E Parla a Mira • Prima puoi scegliere la classe in Patto",[KEY_E],"Apri Patto per scegliere origine, classe e maledizione prima di parlare con Mira. Poi premi Parla per iniziare.")
 	if g.stage==2:
@@ -133,6 +119,10 @@ func describe(g):
 	return step(g,"Esplorazione libera",here,0,"","Archivio concluso • B Diario per le attività",[KEY_B],"Restano le attività facoltative. Al pozzo premi F per il Coro. Alla campana usa F per il Chiostro o E per riaffrontare i custodi.")
 
 func follow(game,point: Vector3):
+	escape = Vector2.ZERO
+	if not game.party and game.encounter.danger and not game.panel:
+		var local_exit := Combat.exit_vector(game).rotated(Vector3.UP,-game.yaw)
+		escape = Vector2(local_exit.x,local_exit.z).normalized()
 	highlights.clear()
 	show_marker = false
 	bearing = Vector2.ZERO
@@ -167,7 +157,14 @@ func _draw():
 	for box in highlights:
 		draw_rect(box,ink,false,6)
 		draw_rect(box,gold,false,3)
-	if bearing!=Vector2.ZERO:
+	if escape!=Vector2.ZERO:
+		var tip := size*Vector2(.5,.53)+escape*(94.+6.*sin(clock*9.))
+		var wing := escape.orthogonal()*19.
+		var tail := tip-escape*18.
+		var arrow := PackedVector2Array([tail-wing,tip,tail+wing])
+		draw_polyline(arrow,ink,14,true)
+		draw_polyline(arrow,Color("79ffdb"),8,true)
+	elif bearing!=Vector2.ZERO:
 		# Off-screen targets keep a camera-relative bearing outside the avatar.
 		var center := size*Vector2(.5,.53)
 		var origin := center+bearing*Vector2(size.x*.25,size.y*.29)

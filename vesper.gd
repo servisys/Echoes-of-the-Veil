@@ -60,9 +60,9 @@ func hits(offset: Vector3):
 
 func cue():
 	match pattern:
-		3: return "Croce • Vai in diagonale"
+		3: return "Croce • Esci dalle strisce"
 		4: return "X • Esci dalle strisce"
-		2: return "Anello • Entra al centro"
+		2: return "Anello • Esci dalla fascia"
 	return "Onda • Allontanati"
 
 static func pin(hero):

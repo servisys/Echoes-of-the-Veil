@@ -93,7 +93,7 @@ func cue() -> String:
 	if vesper:
 		return vesper.cue()
 	if inner>0:
-		return "Rintocco • Entra al centro"
+		return "Rintocco • Esci dalla fascia"
 	return "Runa • Spostati" if key==-16 else "Impatto • Schiva"
 
 func prepare(target: Vector3):

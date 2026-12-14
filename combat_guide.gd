@@ -1,0 +1,84 @@
+extends RefCounted
+
+# Prioritize the first incoming hit, even when a nearer caster misses.
+static func focus(game):
+	var chosen = null
+	var best := 10.
+	for f in game.foes.values():
+		var score: float = game.hero.position.distance_to(f.actor.position)
+		if f.wind>0:
+			score = f.wind+maxf(0,f.root)-(10 if f.contains(game.hero.position) else 5)
+		if score<best:
+			best = score
+			chosen = f
+	return chosen
+
+static func exposed(game,point: Vector3):
+	for id in game.foes:
+		var f = game.foes[id]
+		if f.wind>0 and f.contains(point):
+			return true
+	return false
+
+# Sample short, walkable rays. Prefer continuing the player's movement
+# when multiple exits are equally close. Leave space past the edge.
+static func exit_vector(game) -> Vector3:
+	var here: Vector3 = game.hero.position
+	var best := INF
+	var exit := Vector3.ZERO
+	for i in 16:
+		var dir := Vector3.FORWARD.rotated(Vector3.UP,i*TAU/16.)
+		for j in range(1,21):
+			var distance := j*.4
+			if distance>best:
+				break
+			var point := here+dir*distance
+			if exposed(game,point) or exposed(game,point-dir*.23):
+				continue
+			var cost: float = distance+.12*(1.-dir.dot(game.facing))
+			if cost<best and clear_path(game.land,here,dir,j):
+				best = cost
+				exit = point-here
+			break
+	return exit
+
+static func clear_path(land,here: Vector3,dir: Vector3,steps: int) -> bool:
+	var prev := here
+	for j in range(1,steps+1):
+		var point := here+dir*(j*.4)
+		if not land.walkable(prev,point).is_equal_approx(point):
+			return false
+		prev = point
+	return true
+
+static func describe(q,g,chapter,goal,travel,story):
+	var f = focus(g)
+	if not f:
+		return q.step(g,chapter,goal,0,travel,travel,[],story)
+	var here: Vector3 = g.hero.position
+	var p: Vector3 = f.actor.position
+	var actions := []
+	var tip := "Avvicinati per colpire"
+	if f.wind>0:
+		if f.contains(here):
+			tip = f.cue()
+			if g.dash<=0:
+				actions = [KEY_L]
+		else:
+			tip = "Al sicuro • Resta fuori dal rosso"
+	else:
+		var melee: bool = g.near(p,g.melee_radius())
+		var echo: bool = g.echo_available() and g.near(p,g.echo_radius())
+		if melee:
+			tip = "Tieni premuto Colpo"
+			actions.append(KEY_J)
+		if echo:
+			tip = tip+" • Usa Eco" if melee else "Usa Eco a distanza"
+			actions.append(KEY_K)
+		elif g.forms.beast():
+			tip = "Forma bestiale • "+tip
+		elif not melee and g.echo>0 and g.near(p,g.echo_radius()):
+			tip = "Avvicinati per colpire • Eco tra %.1f s"%(ceilf(g.echo*10)/10)
+		elif not melee and not g.echo_available() and g.echo<=0:
+			tip = "Eco richiede più di 6 vita • Avvicinati"
+	return q.step(g,chapter,p,10. if f.wind<=0 else maxf(10.,here.distance_to(p)),travel,tip,actions,story)

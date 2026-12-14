@@ -200,3 +200,7 @@ Da **Tutti i legami** puoi indossare entrambi i pezzi con un tocco. I bonus si a
 Dopo la scelta al pozzo, apri **B · Diario** e tocca **Valbruma • Sfida l’Esattore dei Nomi**. Usa **Orienta** e raggiungi la scuola. Al primo attacco esci dal ventaglio rosso. Al secondo raggiungi lo spicchio libero. Quando leggi **Al sicuro**, resta fuori dal rosso fino alla fine del conto alla rovescia. Avvicinati tra gli attacchi e usa **Colpo** ed **Eco**. Sotto metà vita il ritmo accelera.
 
 La sfida in solitaria è facoltativa. Puoi abbandonarla dal Diario per riprendere la missione principale. Se riprovi, l’Esattore riparte con tutta la vita. La vittoria vale 4 Fama e la **Lanterna dei Nomi**. Da quel momento ogni Eco che va a segno riduce di mezzo secondo la ricarica di Scatto, anche se colpisce più nemici contemporaneamente.
+
+### Come leggere il combattimento
+
+In solitaria, se sei nella zona di un attacco, la **freccia turchese** indica in che direzione spingere la levetta rispetto alla visuale attuale. Cerca un punto raggiungibile fuori da tutte le aree di danno già visibili. Muoviti subito e fermati quando compare **Al sicuro**. La freccia indica la direzione, senza garantire che ci sia ancora tempo per raggiungere il punto. Con **Scatto perfetto • Ora** puoi schivare all’ultimo istante. Il rombo dorato continua a indicare le destinazioni delle missioni.
