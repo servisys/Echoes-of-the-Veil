@@ -61,6 +61,6 @@ func run():
 	assert(FileAccess.file_exists(game.file))
 	DirAccess.remove_absolute(game.file)
 	game.free()
-	await process_frame
+	await create_timer(.3).timeout
 	print("PASS touch")
 	quit()
