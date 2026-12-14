@@ -135,3 +135,5 @@ Published 89697d3 as gh-pages 69fc92e. Deployment 8537839789 succeeded and the r
 
 ## Brina • 2026-12-14
 After the solo Vesper encounter, return to Mira and use Echo at three tracks. A spirit fox guides the player, then follows them outside the Veil. The permanent Dawn bond heals six on a third melee hit. Night removes 0.75 seconds of Echo cooldown instead. Either grants three renown once. The optional brina save section stores the current track and bond and is restored only after the feather. Missing data starts at Mira. The fox and track meshes are built on demand.
+
+Published c70f8ca as gh-pages abe73df. All 25 staged checks passed. GitHub Pages deployment 8538002930 succeeded and remote index.html references veil-807afb37641732ff.pck. The next gameplay priorities are equipment synergies and more varied regional encounters. Mobile device validation, iOS compilation and public multiplayer hosting remain outstanding.

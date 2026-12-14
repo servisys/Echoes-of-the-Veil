@@ -120,3 +120,8 @@ All 24 staged tests passed, including 180 character combinations. The new resona
 The local preview PCK hash matched the export. Chromium touch opened and closed the Pact panel at 480×240. Web ZIP, Android development signature v2/v3 and APK contents, Xcode inputs and project ZIP passed. The iOS app has not been compiled or run on a device.
 
 Both local party clients passed battle, restore and sigils with no errors in the host or client logs. A separate Chromium touch cast started the Echo cooldown, observed at 3.2 and 1.7 seconds.
+
+## Brina c70f8ca
+Both bond runs began with an old-format save containing the feather and no brina section. The test rejects distant Echo, uses Orienta and collision checks to reach each track, reloads after each one and again after the bond, checks the single +3 renown award, confirms the two different third-hit effects and verifies spirit visibility and catch-up after fast travel. A temporary Web export in Chromium at 480×240 started within reach of the final track. Touching Echo showed both options, then touching Night awarded +3 renown and moved the fox beside the player. Native screenshots were inspected at four stages.
+
+Local preview and exported PCK hashes match. Web ZIP, Android development v2/v3 signature and package contents, iOS project inputs and ZIP passed. Physical device validation and iOS compilation are still pending.
