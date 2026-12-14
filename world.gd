@@ -141,6 +141,9 @@ func refresh():
 	land.ridge.refresh(land)
 	cloister.refresh(self)
 	archive.refresh(self)
+	if spirit or archive.inside(self):
+		impact.clear()
+		combo = 0
 	land.guide.visible = spirit
 	land.lights.visible = spirit
 	land.ivo.position = Vector3(-2,0,9) if fate==1 else Valley.PORT
@@ -300,38 +303,51 @@ func attack(special: bool):
 				hero.look_at(target.position)
 		else:
 			combo = 0
-	impact.cast(land,hero,path.job,special,radius,target!=null)
-	var hit := false
-	for z in foes.keys():
-		var f = foes[z]
-		if not near(f.actor.position,radius) or (not special and f.actor!=target):
-			continue
-		hit = true
-		f.actor.recoil = .3
-		impact.sparks(land,f.actor.position,Color(impact.COLORS[path.job] if special else "ffbc67"))
-		if special and forms.vampire():
-			heal(8)
-		if special and (path.worn[0]==1 or path.hybrid and path.job==3):
-			f.root = 1.0
-		if special and path.secret and path.job==5:
-			f.root = 2.0
-		if not special and path.curse==1:
-			heal(4)
-		remaining[z] -= power+(16 if path.hybrid and path.job==1 and near(f.actor.position,2) else 0)
-		if remaining[z]<=0:
-			f.clear_ground(false)
-			f.warning.hide()
-			impact.defeat(f.actor)
-			foes.erase(z)
-			remaining.erase(z)
-			path.renown += 1
-			heal(15+(5 if path.origin==0 else 0)+(12 if path.job==5 else 0)+path.ranks[2]*5+(25 if special and path.hybrid and path.job==4 else 0))
-			if foes.is_empty() and stage==1:
-				stage = 2
-				path.owned[0] = true
-				say("Sigillo di bronzo ottenuto • I per equipaggiare")
-	if hit:
-		if not special and path.secret and path.job==4:
+	var wave = impact.cast(land,hero,path.job,special,radius)
+	# Capture offensive modifiers at launch. A menu change cannot rewrite a cast.
+	wave.payload = {"power":power,"vampire":forms.vampire(),"curse":path.curse,
+		"job":path.job,"root":path.worn[0]==1 or path.hybrid and path.job==3,
+		"secret":path.secret,"hybrid":path.hybrid,"finisher":not special and combo==3}
+	for z in foes:
+		var actor = foes[z].actor
+		if (special and near(actor.position,radius)) or (not special and actor==target):
+			wave.targets[z] = actor.get_instance_id()
+	if special:
+		save()
+
+func resolve_contact(wave,z,distance: float):
+	var f = foes[z]
+	var special: bool = wave.echo
+	var payload = wave.payload
+	f.actor.recoil = .3
+	impact.sparks(land,f.actor.position,Color(impact.COLORS[payload.job] if special else "ffbc67"))
+	if special and payload.vampire:
+		heal(8)
+	if special and payload.root:
+		f.root = maxf(f.root,1.)
+	if special and payload.secret and payload.job==5:
+		f.root = maxf(f.root,2.)
+	if not special and payload.curse==1:
+		heal(4)
+	var damage: int = payload.power+(16 if payload.hybrid and payload.job==1 and distance<=2 else 0)
+	impact.number(land,f.actor,damage,payload.finisher)
+	remaining[z] -= damage
+	if remaining[z]<=0:
+		f.clear_ground(false)
+		f.warning.hide()
+		impact.defeat(f.actor)
+		foes.erase(z)
+		remaining.erase(z)
+		path.renown += 1
+		heal(15+(5 if path.origin==0 else 0)+(12 if path.job==5 else 0)+path.ranks[2]*5+(25 if special and payload.hybrid and payload.job==4 else 0))
+		if foes.is_empty() and stage==1:
+			stage = 2
+			path.owned[0] = true
+			say("Sigillo di bronzo ottenuto • I per equipaggiare")
+	if not wave.charged:
+		wave.charged = true
+		impact.play(land,1)
+		if not special and payload.secret and payload.job==4:
 			echo = maxf(0,echo-.5)
 		forms.hit()
 	save()
@@ -339,6 +355,9 @@ func attack(special: bool):
 func evade():
 	if dash>0:
 		return
+	if impact.interrupt():
+		combo = 0
+		strike = 0
 	dash = 0.85 if path.job==2 or path.origin==3 else 1.3
 	if path.secret and path.job==0:
 		dash += .25
@@ -372,6 +391,8 @@ func enemies(dt):
 		impact.play(land,1)
 		say("−%d vita"%damage)
 		if health<=0:
+			impact.clear()
+			combo = 0
 			forms.reset()
 			health = 100
 			spirit = z==-30
@@ -747,6 +768,7 @@ func _physics_process(dt):
 	var axis := stick+Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
 	var dir := Vector3(axis.x,0,axis.y).limit_length().rotated(Vector3.UP,yaw)
 	if party:
+		impact.advance(self,dt)
 		party.tick(dt,Vector3.ZERO if panel else dir)
 		return
 	if panel:
@@ -778,6 +800,7 @@ func _physics_process(dt):
 	if cloister.inside(self):
 		cloister.footfall(hero,previous_phase,rush>0)
 	if not spirit:
+		impact.advance(self,dt)
 		forms.tick(dt,velocity,self)
 		enemies(dt)
 		village.tick(self,dt)

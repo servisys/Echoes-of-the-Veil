@@ -2,6 +2,11 @@ extends RefCounted
 
 const COLORS = ["64e6ff","ae88ff","ff7096","63ffac","ffe37f","91ffce"]
 var sounds := {}
+var ribbons := {}
+var waves := []
+const CONTACT := .13
+const EXPANSION := .48
+const LIFT := .09
 
 func sound(kind: int) -> AudioStreamWAV:
 	if sounds.has(kind):
@@ -21,8 +26,9 @@ func sound(kind: int) -> AudioStreamWAV:
 		var sample := air*sin(PI*minf(1,t/.23))*.37
 		if kind==2:
 			sample += (sin(TAU*(95.*t+7.*(1.-exp(-18.*t))))*.32+sin(TAU*329.63*t)*.14+sin(TAU*493.88*t)*.08)*exp(-4.4*t)
-		elif kind==1 and t>.085:
-			var u := t-.085
+		elif kind==1:
+			var u := t
+			sample = 0.
 			sample += (.54*sin(TAU*(68.*u+1.6*(1.-exp(-32.*u))))+air*.7)*exp(-23.*u)
 			sample += .13*sin(TAU*1032.*u)*exp(-34.*u)
 		bytes.encode_s16(i*2,clampi(int(sample*25000*minf(t*180.,1.)),-32767,32767))
@@ -38,6 +44,9 @@ func play(parent,kind):
 	player.play()
 
 func ribbon(echo: bool,side: int) -> ArrayMesh:
+	var key := 0 if echo else side
+	if ribbons.has(key):
+		return ribbons[key]
 	var mesh := SurfaceTool.new()
 	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in 64:
@@ -53,12 +62,14 @@ func ribbon(echo: bool,side: int) -> ArrayMesh:
 				p.y = .36-.69*t+width*.29
 			mesh.set_uv(Vector2(t,corner.y))
 			mesh.add_vertex(p)
-	return mesh.commit()
+	ribbons[key] = mesh.commit()
+	return ribbons[key]
 
-func fade(material: ShaderMaterial,progress: float):
-	material.set_shader_parameter("age",progress)
+func extent(age: float,radius: float) -> float:
+	var t := clampf((age-LIFT)/EXPANSION,0.,1.)
+	return lerpf(.3,radius,t*(2.-t))
 
-func cast(land,actor,job: int,echo: bool,radius: float,hit: bool):
+func cast(land,actor,job: int,echo: bool,radius: float):
 	var fx := MeshInstance3D.new()
 	fx.mesh = ribbon(echo,actor.hand)
 	fx.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -70,18 +81,78 @@ func cast(land,actor,job: int,echo: bool,radius: float,hit: bool):
 	land.add_child(fx)
 	fx.position = actor.position+Vector3.UP*1.15
 	fx.rotation.y = actor.rotation.y
-	var duration := .62 if echo else .32
-	var tween := fx.create_tween().set_parallel()
-	tween.tween_method(func(t): fade(mat,t),0.,1.,duration)
-	if echo:
-		fx.scale = Vector3(.3,1,.3)
-		tween.tween_property(fx,"scale",Vector3(radius,1,radius),.48).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tween.tween_property(fx,"position:y",actor.position.y+.32,.42)
-	else:
-		fx.scale = Vector3(radius*.6,1,radius*.6)
-		tween.tween_property(fx,"scale",Vector3(radius,1,radius),.17)
-	tween.chain().tween_callback(fx.queue_free)
-	play(land,2 if echo else (1 if hit else 0))
+	fx.scale = Vector3(.3,1,.3) if echo else Vector3(radius*.6,1,radius*.6)
+	var wave := {"fx":fx,"age":0.,"origin":actor.position,"radius":radius,"echo":echo,
+		"targets":{},"charged":false,"payload":{}}
+	waves.append(wave)
+	play(land,2 if echo else 0)
+	return wave
+
+func interrupt() -> bool:
+	for i in range(waves.size()-1,-1,-1):
+		var wave = waves[i]
+		if not wave.echo and wave.age<CONTACT:
+			wave.fx.queue_free()
+			waves.remove_at(i)
+			return true
+	return false
+
+func clear():
+	for wave in waves:
+		wave.fx.queue_free()
+	waves.clear()
+
+func advance(game,dt: float):
+	# A single simulation clock drives the ring, the hit and the target reaction.
+	for i in range(waves.size()-1,-1,-1):
+		var wave = waves[i]
+		var fx: MeshInstance3D = wave.fx
+		wave.age += dt
+		var age: float = wave.age
+		var duration := .71 if wave.echo else .32
+		fx.material_override.set_shader_parameter("age",minf(1.,age/duration))
+		var r: float
+		if wave.echo:
+			r = extent(age,wave.radius)
+			fx.position.y = wave.origin.y+lerpf(1.15,.32,clampf((age-LIFT)/.42,0.,1.))
+		else:
+			r = wave.radius*lerpf(.6,1.,minf(age/CONTACT,1.))
+		fx.scale = Vector3(r,1,r)
+		if not wave.targets.is_empty() and age>=(LIFT if wave.echo else CONTACT):
+			for key in wave.targets.keys():
+				var foe = game.foes.get(key)
+				if foe==null or foe.actor.get_instance_id()!=wave.targets[key]:
+					wave.targets.erase(key)
+					if not wave.echo:
+						game.combo = 0
+					continue
+				var distance: float = wave.origin.distance_to(foe.actor.position)
+				if distance<=r+.0001:
+					game.resolve_contact(wave,key,distance)
+					wave.targets.erase(key)
+				elif not wave.echo or age>=LIFT+EXPANSION:
+					wave.targets.erase(key)
+					if not wave.echo:
+						game.combo = 0
+		if age>=duration:
+			fx.queue_free()
+			waves.remove_at(i)
+
+func number(land,actor,damage: int,strong: bool):
+	var label := Label3D.new()
+	label.text = str(damage)
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.font_size = 57 if strong else 46
+	label.outline_size = 12
+	label.modulate = Color("ffce68" if strong else "fff4dd")
+	label.pixel_size = .008
+	label.position = actor.position+Vector3(.58,2.1*actor.scale.y,0)
+	land.add_child(label)
+	var tween := label.create_tween().set_parallel()
+	tween.tween_property(label,"position:y",label.position.y+.95,.68).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(label,"modulate:a",0.,.32).set_delay(.36)
+	tween.tween_property(label,"outline_modulate:a",0.,.32).set_delay(.36)
+	tween.chain().tween_callback(label.queue_free)
 
 func sparks(land,point: Vector3,tint: Color):
 	var spray := CPUParticles3D.new()

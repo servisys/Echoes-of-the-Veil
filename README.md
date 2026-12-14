@@ -166,3 +166,5 @@ Dopo il Passo del Sale, torna alla campana dell’abbazia e premi **E · Entra**
 ### Colpi ed Eco
 
 In solitaria **Colpo** si orienta verso il bersaglio più vicino a portata. Tre colpi a segno a meno di 0,93 secondi l’uno dall’altro aggiungono 8 danni al terzo. Il pulsante indica la sequenza. Un colpo a vuoto la interrompe. **Eco** raggiunge tutti i bersagli nel raggio della classe, anche alle spalle. In compagnia valgono i danni e i tempi calcolati dal server.
+
+In solitaria puoi interrompere un Colpo con Scatto nei primi 130 millisecondi. Se il bersaglio si allontana prima del contatto, il colpo va a vuoto. Eco si propaga dal punto di lancio, raggiungendo prima i custodi più vicini. I numeri dorati mostrano i danni del terzo colpo. Il Diario mette in pausa anche le onde già partite.

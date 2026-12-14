@@ -74,24 +74,30 @@ func run():
 				assert(game.echo==0 and is_equal_approx(game.dash,1.55))
 			1:
 				game.attack(true)
+				game.impact.advance(game,.72)
 				assert(game.health==99 and game.remaining[-5]==13)
 			2:
 				game.attack(true)
+				game.impact.advance(game,.72)
 				assert(game.echo==2.5 and game.remaining[-5]==31)
 			3:
 				game.hero.position.z+=5
 				game.attack(true)
+				game.impact.advance(game,.72)
 				assert(game.remaining[-5]==55 and game.path.damage(true,3)==70)
 			4:
 				game.echo = 4.
 				game.attack(false)
+				game.impact.advance(game,.72)
 				assert(game.echo==3.5 and game.remaining[-5]==41)
 			5:
 				game.health = 6
 				game.attack(true)
+				game.impact.advance(game,.72)
 				assert(game.echo==0 and game.health==6)
 				game.health = 50
 				game.attack(true)
+				game.impact.advance(game,.72)
 				assert(game.health==69 and foe.root==2.)
 		game.free()
 		DirAccess.remove_absolute(file)

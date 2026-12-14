@@ -31,9 +31,11 @@ func run():
 				game.dash = 0
 				game.echo = 0
 				game.attack(true)
+				game.impact.advance(game,.72)
 				for i in 6:
 					game.strike = 0
 					game.attack(false)
+					game.impact.advance(game,.72)
 			assert(game.stage==2 and game.path.renown==3)
 			game.hero.position = v.ABBEY
 			game.interact(ending==4)

@@ -84,6 +84,7 @@ func run():
 	assert(game.encounter.hint.contains("0.1 s"))
 	game.remaining[-5] = 1
 	game.attack(false)
+	game.impact.advance(game,.72)
 	assert(not game.foes.has(-5) and game.land.wind.get_shader_parameter("pine_zone")==Vector4.ZERO)
 	DirAccess.remove_absolute(game.file)
 	game.free()

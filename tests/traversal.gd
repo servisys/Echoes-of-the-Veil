@@ -21,6 +21,9 @@ func run():
 	for i in 240:
 		game._physics_process(1.0/60)
 		game.action(KEY_J)
+	# The final strike now resolves on contact, eight physics ticks after input.
+	for frame in 8:
+		game._physics_process(1./60)
 	assert(game.stage==2)
 	game.action(KEY_E)
 	game.stick = Vector2.DOWN

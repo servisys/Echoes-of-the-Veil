@@ -469,6 +469,7 @@ func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int
 	var before = players
 	players = state
 	if hp<boss:
+		world.impact.play(world.land,1)
 		world.impact.sparks(world.land,SENTINEL,Color("ffbc67"))
 	boss = hp
 	pulse = warning
@@ -501,7 +502,7 @@ func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int
 					if not magic:
 						actor.hand *= -1
 					var radius := Path.reach(p.job,magic)
-					world.impact.cast(world.land,actor,p.job,magic,radius,boss>0 and p.pos.distance_to(SENTINEL)<=radius)
+					world.impact.cast(world.land,actor,p.job,magic,radius)
 	var me = players[slot]
 	world.hero.position = me.pos
 	world.health = me.hp
