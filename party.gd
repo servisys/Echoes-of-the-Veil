@@ -466,7 +466,10 @@ func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int
 	beat = wave
 	for i in world.land.plates.size():
 		world.land.plates[i].visible = i/2==phase
+	var before = players
 	players = state
+	if hp<boss:
+		world.impact.sparks(world.land,SENTINEL,Color("ffbc67"))
 	boss = hp
 	pulse = warning
 	respawn = delay
@@ -488,6 +491,17 @@ func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int
 		actor.show()
 		actor.sample(p.pos)
 		actor.look_at(p.pos+p.face)
+		if before.has(seat) and p.job>=0:
+			var old = before[seat]
+			if p.hp<old.hp:
+				actor.recoil = .3
+			for key in ["echo","strike"]:
+				if p[key]>old[key]+.14:
+					var magic: bool = key=="echo"
+					if not magic:
+						actor.hand *= -1
+					var radius := Path.reach(p.job,magic)
+					world.impact.cast(world.land,actor,p.job,magic,radius,boss>0 and p.pos.distance_to(SENTINEL)<=radius)
 	var me = players[slot]
 	world.hero.position = me.pos
 	world.health = me.hp

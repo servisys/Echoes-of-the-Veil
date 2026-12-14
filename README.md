@@ -162,3 +162,7 @@ In solitaria, dopo la scelta alla campana dell’abbazia, premi **F** per attrav
 ### Archivio delle campane
 
 Dopo il Passo del Sale, torna alla campana dell’abbazia e premi **E · Entra** entro 8 metri. **Orienta** indica la prossima campana. Rispondi con **E · Sole** o **F · Luna** secondo la voce. Puoi riprovare senza perdere progressi o uscire dal Diario. All’altare scegli Custodia (3 danni in meno dai custodi) o Canto (8 danni in più con Eco). Ottieni 4 Fama e puoi tornare alle attività libere.
+
+### Colpi ed Eco
+
+In solitaria **Colpo** si orienta verso il bersaglio più vicino a portata. Tre colpi a segno a meno di 0,93 secondi l’uno dall’altro aggiungono 8 danni al terzo. Il pulsante indica la sequenza. Un colpo a vuoto la interrompe. **Eco** raggiunge tutti i bersagli nel raggio della classe, anche alle spalle. In compagnia valgono i danni e i tempi calcolati dal server.

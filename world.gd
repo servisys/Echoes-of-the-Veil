@@ -6,6 +6,9 @@ var hero: Node3D
 var camera := Camera3D.new()
 const Party = preload("res://party.gd")
 var party: Party
+var impact := preload("res://impact.gd").new()
+var combo := 0
+var chain_left := 0.
 var archive := preload("res://archive.gd").new()
 var salt := preload("res://salt_pass.gd").new()
 var chorus := preload("res://chorus.gd").new()
@@ -278,16 +281,34 @@ func attack(special: bool):
 						power += 30
 	else:
 		strike = 0.4
-	var fx := land.shape(land,hero.position+Vector3.UP*0.14,Vector3.ONE*0.05,"79fff1" if special else "ffcb78",1)
-	var tween := create_tween()
-	tween.tween_property(fx,"scale",Vector3(radius*2,0.02,radius*2),0.17)
-	tween.tween_callback(fx.queue_free)
+	var target: Node3D
+	var closest: float = radius
+	for foe in foes.values():
+		var distance := hero.position.distance_to(foe.actor.position)
+		if distance<=closest:
+			target = foe.actor
+			closest = distance
+	if not special:
+		if target:
+			combo = combo%3+1 if chain_left>0 else 1
+			chain_left = .93
+			hero.hand = -1 if combo==2 else 1
+			if combo==3:
+				power += 8
+			if closest>.01 and rush<=0:
+				facing = hero.position.direction_to(target.position)
+				hero.look_at(target.position)
+		else:
+			combo = 0
+	impact.cast(land,hero,path.job,special,radius,target!=null)
 	var hit := false
 	for z in foes.keys():
 		var f = foes[z]
-		if not near(f.actor.position,radius):
+		if not near(f.actor.position,radius) or (not special and f.actor!=target):
 			continue
 		hit = true
+		f.actor.recoil = .3
+		impact.sparks(land,f.actor.position,Color(impact.COLORS[path.job] if special else "ffbc67"))
 		if special and forms.vampire():
 			heal(8)
 		if special and (path.worn[0]==1 or path.hybrid and path.job==3):
@@ -299,7 +320,8 @@ func attack(special: bool):
 		remaining[z] -= power+(16 if path.hybrid and path.job==1 and near(f.actor.position,2) else 0)
 		if remaining[z]<=0:
 			f.clear_ground(false)
-			f.actor.queue_free()
+			f.warning.hide()
+			impact.defeat(f.actor)
 			foes.erase(z)
 			remaining.erase(z)
 			path.renown += 1
@@ -345,6 +367,9 @@ func enemies(dt):
 		var damage := (28 if z==-30 else 16)+(6 if path.curse==1 else 0)-(4 if path.origin==2 else 0)-(4 if path.worn[1]==2 else 0)
 		damage -= 3 if archive.choice==1 else 0
 		health -= damage
+		hero.recoil = .3
+		impact.sparks(land,hero.position,Color("ff715b"))
+		impact.play(land,1)
 		say("−%d vita"%damage)
 		if health<=0:
 			forms.reset()
@@ -709,6 +734,8 @@ func view():
 	buttons[KEY_R].disabled = forms.left<=0 and forms.charge<3
 	buttons[KEY_R].text = forms.caption()
 	buttons[KEY_J].disabled = strike>0
+	if not party:
+		buttons[KEY_J].text = "J   Colpo" if chain_left<=0 or combo==0 else "J   %d / 3"%combo
 
 func _physics_process(dt):
 	if hero.position.z>=12:
@@ -724,7 +751,7 @@ func _physics_process(dt):
 		return
 	if panel:
 		return
-	for key in ["echo","strike","dash","guard","rush","message_time"]:
+	for key in ["echo","strike","dash","guard","rush","message_time","chain_left"]:
 		set(key,maxf(0,get(key)-dt))
 	elapsed += dt
 	chorus.advance(dt)

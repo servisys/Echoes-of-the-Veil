@@ -103,3 +103,7 @@ Published 0fd55e8 as gh-pages 2e670bc. GitHub Pages deployment 8527575699 succee
 
 ## Archive of Bells • 2026-12-14
 Fixed the post-Salt loop reported at 48 renown. The old objective kept pointing back to the abbey with no quest continuation. E within eight metres now opens the Archive. F still reaches the spirit realm. Match three voices to sun or moon, with Leda tied to the Valbruma ending. At the altar choose protection or stronger Echo and receive four renown once. The journal allows an early exit. Tests import a profile without the archive section and resume in the chamber. Class silhouettes now vary across six jobs. Party members retain their seat colors.
+Published d145e68 as gh-pages 6a8d3d8. GitHub Pages deployment 8527682697 succeeded. The entrance is active at the reported distance of six metres.
+
+## Combat and Echo • 2026-12-14
+Solo basic strikes turn toward the closest in-range foe and hit that foe only. Consecutive hits alternate hands and add eight damage on the third within a 0.93 second window between hits. Misses break the sequence. Echo retains area effects. Animated ribbons, class colors, torso motion, reactions, particles and synthesized audio replace the flat attack disk. Private party clients render actions from snapshots. No new server damage bonus. Hit resolution remains immediate, with animation follow-through.
