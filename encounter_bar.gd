@@ -28,7 +28,7 @@ func update_target(game):
 			if f.root>0:
 				hint = "Bloccato %.1f s   •   %s"%[ceilf(f.root*10)/10,"Spostati" if danger else "Al sicuro"]
 			elif f.perfect_window(game.hero.position) and game.dash<=0:
-				hint = "Scatto perfetto • Ora"
+				hint = "Schivata perfetta • Ora"
 	if visible:
 		queue_redraw()
 

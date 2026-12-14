@@ -64,7 +64,7 @@ func describe(g):
 		if here.x<=13 or r.leaving or r.choice:
 			return step(g,"Osservatorio",r.RETURN,-1,"Scendi al guado" if here.x>13 else "Segui il sentiero a est del guado","",[],"Segui il rombo lungo il sentiero. Puoi riprendere la storia dal Diario.")
 		if r.found==3:
-			return step(g,"Il faro di Alise",r.ORRERY,3,"Raggiungi l’astrolabio in cima",r.objective(g),both,"Scegli chi guiderà il faro. Vivi cura 5 vita per schivata perfetta. Morti riduce il recupero di Scatto di 0,25 s.")
+			return step(g,"Il faro di Alise",r.ORRERY,3,"Raggiungi l’astrolabio in cima",r.objective(g),both,"Scegli chi guiderà il faro. Vivi cura 5 vita per schivata perfetta. Morti riduce il recupero di Schiva di 0,25 s.")
 		return step(g,"Le lenti di Alise",r.target(here),2.65,"Raggiungi la lente luminosa • %d/2"%int(r.found!=0),"K Usa Eco accanto alla lente",[KEY_K],"Attiva entrambe le lenti con Eco, poi prosegui verso il meccanismo in cima.")
 	if g.chorus.remaining>0:
 		return step(g,"Coro di Valbruma",g.chorus.site(),3,g.chorus.caption(),g.chorus.caption(),[KEY_K],"Usa Eco al mulino, alla scuola e al forno entro 45 secondi. Se scade il tempo, riprova al pozzo.")
@@ -92,7 +92,7 @@ func describe(g):
 			sequence.append(sides[index])
 		return step(g,"I tre bracieri • %d/3"%g.solved,v.BEACONS[i],2.5,"Vai al braciere a %s • %d/3"%[side,g.solved],"E %s il braciere a %s"%["Spegni" if g.stage==4 else "Accendi",side],[KEY_E],"Attraversa il ponte e usa E solo al braciere indicato. Ordine corretto — "+", ".join(sequence)+". Se sbagli, ricomincia dal primo.")
 	if g.phase==2:
-		return step(g,"Il destino di Ivo",v.PORT,4,"Raggiungi Ivo vicino al ponte","E Ritorno • F Veglia",both,"Ritorno riporta Ivo al borgo e prolunga la protezione di Scatto. Veglia lo lascia al guado e riduce il recupero di Eco. Poi torna da Mira.")
+		return step(g,"Il destino di Ivo",v.PORT,4,"Raggiungi Ivo vicino al ponte","E Ritorno • F Veglia",both,"Ritorno riporta Ivo al borgo e prolunga la protezione di Schiva. Veglia lo lascia al guado e riduce il recupero di Eco. Poi torna da Mira.")
 	if not village.started:
 		return step(g,"Valbruma",village.GATE,3,"Vai da Leda a sud del guado","E Parla con Leda",[KEY_E],"Supera il guado e cerca Leda all’ingresso di Valbruma.")
 	if not village.choice:
@@ -107,7 +107,7 @@ func describe(g):
 			return step(g,"Passo del Sale",salt.ALTAR,4,"Accompagna le luci all’arco in fondo al passo","E Riunisci Nera ed Elio",[KEY_E],"Prosegui a sud dopo la seconda pietra. Sotto l’arco premi E e poi F per tornare al borgo.")
 		var i := 1 if salt.found==1 else 0
 		if here.z<salt.WALLS[i]:
-			return step(g,"Passo del Sale",salt.target(g),4,"Segui il rombo verso il varco tra le luci","Passa tra le luci o usa Scatto",[KEY_L],"Aggira il pozzo da un lato. Attraversa la barriera tra le due luci mobili o usa Scatto. Poi cerca la pietra.")
+			return step(g,"Passo del Sale",salt.target(g),4,"Segui il rombo verso il varco tra le luci","Passa tra le luci o usa Schiva",[KEY_L],"Aggira il pozzo da un lato. Attraversa la barriera tra le due luci mobili o usa Schiva. Poi cerca la pietra.")
 		var name := "Nera" if i==0 else "Elio"
 		return step(g,"Le due voci",salt.STONES[i],3,"Vai alla pietra di "+name,"K Usa Eco alla pietra di "+name,[KEY_K],"Usa Eco prima alla pietra di Nera e poi a quella di Elio. Accompagna le due luci all’arco.")
 	if not a.choice:
@@ -134,7 +134,7 @@ func follow(game,point: Vector3):
 		var b: Button = game.buttons[key]
 		if b.visible and not b.disabled:
 			highlights.append(b.get_global_rect().grow(3))
-	if not ready_here and point.distance_to(game.hero.position)>.8:
+	if not ready_here and game.jump<=0 and point.distance_to(game.hero.position)>.8:
 		var spot := point+Vector3.UP*1.25
 		if game.camera.is_position_in_frustum(spot):
 			diamond = game.camera.unproject_position(spot)

@@ -57,6 +57,14 @@ func run():
 				await create_timer(.14).timeout
 		while party.rally!=5:
 			await process_frame
+		game.action(KEY_C)
+		game.action(KEY_SPACE)
+		while not party.players[seat].run or party.players[seat].jump<=0:
+			await process_frame
+		assert(game.running and game.jump>0)
+		game.action(KEY_C)
+		while party.players[seat].run:
+			await process_frame
 		await walk(game,Vector3(0,0,47))
 		await walk(game,game.land.Ridge.ORRERY)
 		assert(game.hero.position.y==8 and party.actors[seat].position.y==8)

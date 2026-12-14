@@ -22,27 +22,45 @@ func point(p: Vector3,n: Vector3,c: Color):
 func at(row,angle) -> Vector3:
 	return Vector3(row[3]+row[1]*sin(angle),row[0],row[4]+row[2]*cos(angle))
 
+# Tangents run along elliptical sections. Share their normals across
+# facets and blend the vertical slope only across shallow bends.
 func loft(rows, count:=12):
-	for i in range(1,rows.size()):
-		var low = rows[i-1]
-		var high = rows[i]
-		var shade := Color(high[5])
+	count = maxi(count,12) if count<12 else 18
+	var rings := []
+	for row in rows:
+		var ring := PackedVector3Array()
 		for j in count:
-			var a := TAU*j/count
-			var b := TAU*(j+1)/count
-			var pa := at(low,a)
-			var pb := at(low,b)
-			var pc := at(high,a)
-			var pd := at(high,b)
-			var normal := (pb-pa).cross(pc-pa).normalized()
-			var c := shade.darkened(0.055+0.055*sin(j*4.82))
-			var light := shade.lerp(Color.WHITE,0.055)
-			point(pa,normal,c)
-			point(pc,normal,light)
-			point(pd,normal,light)
-			point(pd,normal,light)
-			point(pb,normal,c)
-			point(pa,normal,c)
+			ring.append(at(row,TAU*j/count))
+		rings.append(ring)
+	for i in range(1,rows.size()):
+		var shade := Color(rows[i][5])
+		var shadows := shade.darkened(.075)
+		var lights := shade.lerp(Color.WHITE,.031)
+		var lower := PackedVector3Array()
+		var upper := PackedVector3Array()
+		for j in count:
+			var tangent: Vector3 = rings[i][(j+1)%count]-rings[i][j-1]
+			var normal := tangent.cross(rings[i][j]-rings[i-1][j]).normalized()
+			var down := normal
+			var up := normal
+			if i>1:
+				var prior := tangent.cross(rings[i-1][j]-rings[i-2][j]).normalized()
+				if prior.dot(normal)>.52:
+					down = (normal+prior).normalized()
+			if i+1<rings.size():
+				var next := tangent.cross(rings[i+1][j]-rings[i][j]).normalized()
+				if next.dot(normal)>.52:
+					up = (normal+next).normalized()
+			lower.append(down)
+			upper.append(up)
+		for j in count:
+			var k := (j+1)%count
+			point(rings[i-1][j],lower[j],shadows)
+			point(rings[i][j],upper[j],lights)
+			point(rings[i][k],upper[k],lights)
+			point(rings[i][k],upper[k],lights)
+			point(rings[i-1][k],lower[k],shadows)
+			point(rings[i-1][j],lower[j],shadows)
 
 func finish(parent,id,origin):
 	if parent.has_node(id):
@@ -134,8 +152,8 @@ func torso(actor,tint,eyes,job):
 		for j in 3:
 			var x: float = s*(0.45+j*0.016)
 			var y := 1.27+j*0.108
-			var r := (.15 if job in [1,2] else .22)+j*.014
-			loft([[y,r,0.247,x,0],[y+0.034,r+0.012,0.262,x,0,trim],[y+0.09,r,0.243,x,0,plate],[y+0.147,r*0.83,0.221,x,0,"839eb6"],[y+0.21,r*0.45,0.124,x,0,"455775"],[y+0.23,0.001,0.001,x,0,"d5ae63"]],10)
+			var r := (.14 if job in [1,2] else .185)+j*.014
+			loft([[y,r,0.223,x,0],[y+0.034,r+0.012,0.234,x,0,trim],[y+0.09,r,0.222,x,0,plate],[y+0.147,r*0.83,0.221,x,0,"839eb6"],[y+0.21,r*0.45,0.124,x,0,"455775"],[y+0.23,0.001,0.001,x,0,"d5ae63"]],10)
 	match job:
 		0:
 			# Ribbed sallet and overlapping nape guards.
@@ -201,7 +219,7 @@ func build(parent,pos,tint,eyes):
 	torso(actor,tint,eyes,-1)
 	for s in [-1,1]:
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var leg_rows := [[-0.91,0.12,0.187,0,-0.054],[-0.863,0.136,0.221,0,-0.062,"251e24"],[-0.784,0.132,0.188,0,-0.053,"4e382d"],[-0.7,0.102,0.13,0,0,"654535"],[-0.55,0.135,0.157,0,0.012,"33475b"],[-0.47,0.145,0.152,0,0,"b38147"],[-0.39,0.139,0.163,0,-0.032,"526980"],[-0.33,0.141,0.168,0,0,"263347"],[-0.08,0.171,0.185,0,0,"4b3935"],[0.05,0.13,0.151,0,0,"2a2a3c"]]
+		var leg_rows := [[-0.91,0.12,0.187,0,-0.054],[-0.863,0.121,0.201,0,-0.052,"251e24"],[-0.784,0.118,0.178,0,-0.053,"4e382d"],[-0.7,0.087,0.106,0,0,"654535"],[-0.55,0.135,0.157,0,0.012,"33475b"],[-0.47,0.145,0.152,0,0,"b38147"],[-0.39,0.139,0.163,0,-0.032,"526980"],[-0.33,0.141,0.168,0,0,"263347"],[-0.08,0.171,0.185,0,0,"4b3935"],[0.05,0.13,0.151,0,0,"2a2a3c"]]
 		loft(leg_rows.slice(5),10)
 		var leg = finish(actor,"Leg"+str(s),Vector3(0.155*s,0.925,0))
 		joint(leg,"Knee",leg_rows.slice(0,6),10)

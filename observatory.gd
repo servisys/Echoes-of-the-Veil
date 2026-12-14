@@ -160,13 +160,13 @@ func journal():
 	return "Osservatorio • A est del guado, risveglia le due lenti di Alise con Eco."
 
 func gift():
-	return "Via dei morti • Scatto si ricarica 0,25 s prima" if choice==2 else "Faro dei vivi • Schivata perfetta cura 5"
+	return "Via dei morti • Schiva si ricarica 0,25 s prima" if choice==2 else "Faro dei vivi • Schivata perfetta cura 5"
 
 func objective(game):
 	if choice or leaving:
 		return "Osservatorio • Scendi verso il guado"
 	if found==3:
 		if game.near(ORRERY,3):
-			return "E Vivi • Schivata perfetta +5 vita    F Morti • Scatto −0,25 s"
+			return "E Vivi • Schivata perfetta +5 vita    F Morti • Schiva −0,25 s"
 		return "Osservatorio • Porta la luce all’astrolabio"
 	return "Osservatorio • K Eco accanto alle lenti   %d/2"%int(found!=0)

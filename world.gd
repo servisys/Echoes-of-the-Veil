@@ -41,6 +41,11 @@ var strike := 0.0
 var echo := 0.0
 var dash := 0.0
 var guard := 0.0
+const Motion = preload("res://movement.gd")
+var running := false
+var pace := 0.
+var jump := 0.
+var roll := 0.
 var rush := 0.0
 var yaw := 0.0
 var zoom := 5.55
@@ -230,7 +235,7 @@ func interact(alt:=false):
 	if spirit and alt:
 		spirit = false
 		hero.position = Valley.ABBEY
-		rush = 0
+		cancel_motion()
 		refresh()
 		save()
 		return
@@ -368,7 +373,7 @@ func attack(special: bool):
 			hero.hand = -1 if combo==2 else 1
 			if combo==3:
 				power += 8
-			if closest>.01 and rush<=0:
+			if closest>.01 and roll<=0:
 				facing = hero.position.direction_to(target.position)
 				hero.look_at(target.position)
 		else:
@@ -413,7 +418,7 @@ func resolve_contact(wave,z,distance: float):
 		else:
 			dash = 0.
 		impact.sparks(land,hero.position,Color("ffb36b" if payload.pair==Relics.BASTION else "5be4dc"))
-		say(("Bastione • Guardia 0,65 s" if payload.pair==Relics.BASTION else "Corrente • Scatto pronto")+(" • Eco +12" if resonance>0 else ""))
+		say(("Bastione • Guardia 0,65 s" if payload.pair==Relics.BASTION else "Corrente • Schivata pronta")+(" • Eco +12" if resonance>0 else ""))
 	if payload.finisher and brina.bond:
 		if brina.bond==1:
 			heal(6)
@@ -431,7 +436,7 @@ func resolve_contact(wave,z,distance: float):
 		if z==Collector.KEY:
 			lantern = true
 			path.renown += 4
-			say("Lanterna dei Nomi • Eco a segno ricarica Scatto di 0,5 s • Fama +4")
+			say("Lanterna dei Nomi • Eco a segno ricarica Schiva di 0,5 s • Fama +4")
 		elif z==Vesper.KEY:
 			feather = true
 			Vesper.pin(hero)
@@ -454,6 +459,11 @@ func resolve_contact(wave,z,distance: float):
 		forms.hit()
 	save()
 
+func cancel_motion():
+	rush = 0.
+	jump = 0.
+	roll = 0.
+
 func evade():
 	if dash>0:
 		return
@@ -465,6 +475,12 @@ func evade():
 		dash += .25
 	if land.ridge.choice==2:
 		dash -= .25
+	var input := Motion.direction(stick,yaw)
+	if input.length()>.05:
+		facing = input.normalized()
+	hero.look_at(hero.position+facing)
+	jump = 0.
+	roll = Motion.ROLL
 	rush = 0.26
 	for foe in foes.values():
 		if not spirit and foe.perfect_window(hero.position):
@@ -485,7 +501,7 @@ func enemies(dt):
 		var f = foes[z]
 		if not f.tick(self,dt):
 			continue
-		if guard>0:
+		if guard>0 or (f.inner>0 and Motion.over_ring(jump)):
 			continue
 		var damage := (30 if z==Vesper.KEY else (28 if z in [-30,Collector.KEY] else 16))+(6 if path.curse==1 else 0)-(4 if path.origin==2 else 0)-(4 if path.worn[1]==2 else 0)
 		damage -= 3 if archive.choice==1 else 0
@@ -498,6 +514,7 @@ func enemies(dt):
 			impact.clear()
 			resonance = 0
 			combo = 0
+			cancel_motion()
 			forms.reset()
 			health = 100
 			spirit = z==-30
@@ -572,7 +589,7 @@ func layout():
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		place(label,-HudLine.WIDTH/2,4+i*38,HudLine.WIDTH,34,0.5,0)
 	var colors := {KEY_J:"f38558",KEY_K:"50ebde",KEY_L:"9cbcff"}
-	for spec in [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L   Scatto",-132,-169,1,1],[KEY_E,"E   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1]]:
+	for spec in [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"C  Corri",-380,-169,1,1],[KEY_E,"E   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1]]:
 		var b = button(spec[1],action.bind(spec[0]))
 		buttons[spec[0]] = b
 		if colors.has(spec[0]):
@@ -666,7 +683,7 @@ func menu(profile):
 			power.text += "\nSigillo di bronzo   •   Dopo il terzo colpo a segno usa Eco entro 5 s per +12 danni."
 		list.add_child(power)
 		var hint := Label.new()
-		hint.text = "Scegli origine e classe prima di parlare a Mira.\nPer il cammino ibrido incontra la guida oltre il Velo e torna alla campana.\n\nWASD o trascina a sinistra per muoverti. Trascina a destra per ruotare.\nEvita i cerchi rossi con Scatto. N orienta la visuale verso la meta."
+		hint.text = "Scegli origine e classe prima di parlare a Mira.\nPer il cammino ibrido incontra la guida oltre il Velo e torna alla campana.\n\nWASD o trascina a sinistra per muoverti. Trascina a destra per ruotare.\nC alterna corsa e passo. Spazio salta. L esegue una capriola. N orienta la visuale verso la meta."
 		if path.curse:
 			hint.text = forms.GIFTS[path.curse]+"\n\n"+hint.text
 		list.add_child(hint)
@@ -705,7 +722,7 @@ func menu(profile):
 		if brina.bond:
 			info.text += "\nBRINA   •   "+brina.GIFTS[brina.bond]
 		if lantern:
-			info.text += "\nLANTERNA DEI NOMI   •   Eco a segno riduce di 0,5 s la ricarica di Scatto."
+			info.text += "\nLANTERNA DEI NOMI   •   Eco a segno riduce di 0,5 s la ricarica di Schiva."
 		elif village.choice and not spirit and not archive.inside(self) and not foes.has(Vesper.KEY):
 			var active := foes.has(Collector.KEY)
 			var summon = button("Abbandona la sfida • L’Esattore recupererà tutta la vita" if active else "Valbruma   •   Sfida l’Esattore dei Nomi",toggle_collector)
@@ -762,7 +779,11 @@ func action(key):
 				save()
 		KEY_J: attack(false)
 		KEY_K: attack(true)
-		KEY_L,KEY_SPACE: evade()
+		KEY_L: evade()
+		KEY_SPACE:
+			if jump<=0 and roll<=0:
+				jump = Motion.AIR
+		KEY_C: running = not running
 		KEY_E,KEY_F: interact(key==KEY_F)
 		KEY_I:
 			path.wear(0)
@@ -838,7 +859,7 @@ func _unhandled_input(event):
 func view():
 	encounter.update_target(self)
 	var distance := maxf(zoom,combat_zoom)
-	var focus := hero.position+Vector3.UP*lerpf(1.67,1.0,clampf((distance-5)/6,0,1))
+	var focus := hero.position+Vector3.UP*(lerpf(1.67,1.0,clampf((distance-5)/6,0,1))+.29*Motion.height(jump))
 	var pitch := 0.089+maxf(0,distance-5)*0.082
 	var offset := land.sightline.orbit(self,pitch,distance)
 	camera.position = land.clear_view(focus,focus+offset)
@@ -859,7 +880,7 @@ func view():
 		var text = objective()
 		var point := next_point()
 		quest.follow(self,point)
-		if quest.escape!=Vector2.ZERO and quest.ready_here:
+		if quest.escape!=Vector2.ZERO and quest.ready_here and not quest.keys.has(KEY_SPACE):
 			text = "Segui la freccia turchese per schivare"
 		if not quest.ready_here and point!=quest.destination and point.z in [24.,39.]:
 			text = "Attraversa il ponte • "+quest.chapter
@@ -873,6 +894,8 @@ func view():
 	cooldowns[KEY_K].cooldown(echo)
 	cooldowns[KEY_L].cooldown(dash)
 	cooldowns[KEY_J].cooldown(strike)
+	buttons[KEY_C].text = "C  Passo" if running else "C  Corri"
+	buttons[KEY_SPACE].disabled = jump>0 or roll>0
 	buttons[KEY_L].disabled = dash>0
 	buttons[KEY_J].visible = not spirit and not archive.inside(self)
 	buttons[KEY_K].visible = not spirit and not archive.inside(self)
@@ -894,23 +917,26 @@ func _physics_process(dt):
 	if not panel and repeat_timer<=0 and strike<=0 and held_keys.values().has(KEY_J):
 		action(KEY_J)
 		repeat_timer = 0.41
-	var axis := stick+Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
-	var dir := Vector3(axis.x,0,axis.y).limit_length().rotated(Vector3.UP,yaw)
+	var dir := Motion.direction(stick,yaw)
 	if party:
 		impact.advance(self,dt)
 		party.tick(dt,Vector3.ZERO if panel else dir)
 		return
 	if panel:
 		return
-	for key in ["echo","strike","dash","guard","rush","resonance","message_time","chain_left"]:
+	var roll_step := Motion.roll_speed(roll,dt)
+	for key in ["echo","strike","dash","guard","rush","jump","roll","resonance","message_time","chain_left"]:
 		set(key,maxf(0,get(key)-dt))
 	elapsed += dt
 	land.sightline.advance(dt)
 	chorus.advance(dt)
-	if dir.length()>0.05 and rush<=0:
+	if dir.length()>0.05 and roll_step<=0.:
 		facing = dir.normalized()
-		hero.look_at(hero.position+facing)
-	var velocity := facing*14 if rush>0 else dir*(8.1 if forms.beast() else 5.4)
+		hero.rotation.y = rotate_toward(hero.rotation.y,atan2(-facing.x,-facing.z),dt*16.)
+	var sprint := running or Input.is_key_pressed(KEY_SHIFT)
+	pace = move_toward(pace,1. if sprint and dir.length()>.05 else 0.,dt*5.)
+	var speed := lerpf(8.1,10.6,pace) if forms.beast() else 5.4*lerpf(1.,Motion.RUN,pace)
+	var velocity := facing*roll_step if roll_step>0. else dir*speed
 	var previous := hero.position
 	if archive.inside(self):
 		archive.tick(dt)
@@ -927,8 +953,8 @@ func _physics_process(dt):
 			var delta: Vector3 = hero.position-resident.position
 			resident.rotation.y = lerp_angle(resident.rotation.y,atan2(-delta.x,-delta.z),minf(1,dt*5))
 	var previous_phase: float = hero.phase
-	hero.pose(dt,previous.distance_to(hero.position),strike,echo,rush)
-	if cloister.inside(self):
+	hero.pose(dt,previous.distance_to(hero.position),strike,echo,rush,jump,roll,pace)
+	if cloister.inside(self) and jump<=0:
 		cloister.footfall(hero,previous_phase,rush>0)
 	if not spirit:
 		impact.advance(self,dt)

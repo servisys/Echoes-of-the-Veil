@@ -64,6 +64,10 @@ static func describe(q,g,chapter,goal,travel,story):
 			tip = f.cue()
 			if g.dash<=0:
 				actions = [KEY_L]
+			var until_hit: float = f.wind+maxf(0.,f.root)
+			if f.inner>0 and until_hit>=.16 and until_hit<=.49 and g.jump<=0 and g.roll<=0:
+				tip = "Salta ora o segui la freccia"
+				actions.append(KEY_SPACE)
 		else:
 			tip = "Al sicuro • Resta fuori dal rosso"
 	else:

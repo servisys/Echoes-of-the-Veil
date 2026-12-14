@@ -168,3 +168,8 @@ The user requested a darker, less cartoon-like visual direction while retaining 
 The art test checks physical light visibility, shaders and spirit-to-valley fog restoration. Captured the same five viewpoints before and after the change. Characters and buildings remain procedural stylized meshes. Continue refining resident faces, silhouettes and animation, and profile real mobile devices.
 
 Published ba69c57 as gh-pages f20a3d1. All 30 staged checks passed. GitHub Pages deployment 8545400844 succeeded and the remote index references veil-a0225c75f8ed5b01.pck. The two local clients passed battle, restore and sigils. Next focus on the faces, hair, cloth and gestures of the six residents and closer combat animation. Real mobile testing, iOS compilation and public multiplayer hosting remain open.
+
+## Movement and smoother silhouettes • 2026-12-14
+C toggles running and Shift temporarily runs. Space now jumps, L rolls toward the movement input or current facing. Three separate touch controls support simultaneous movement. The campaign and local party host compute the same decelerating 3.5 m roll and 0.72 s jump. The early 0.26 s dodge window is independent of the half-second roll animation. Timed jumps clear the two solo boss rings and the party crypt wave. Other attacks still need evasion. Ground coordinates remain authoritative for navigation and saves.
+
+The articulated pose uses a moving pivot, folded legs, bent elbows and a gathered cloak, leaving the contact shadow on the ground. Smoother elliptical normals and denser profiles round armour, boots, NPC faces, stone and columns. Resident proportions and clothing are more subdued. The existing stylized meshes and buildings remain works in progress.

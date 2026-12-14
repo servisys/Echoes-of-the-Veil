@@ -5,14 +5,14 @@ const NAMES = ["Nessun legame", "Bastione", "Corrente", "Brina lunare", "Rifluss
 const EFFECTS = [
 	"Indossa un sigillo e un mantello per attivare un legame.",
 	"Il terzo colpo a segno ti protegge per 0,65 s.",
-	"Il terzo colpo a segno ricarica subito Scatto.",
+	"Il terzo colpo a segno ricarica subito Schiva.",
 	"Eco immobilizza per 2,5 s anziché 1 s.",
 	"Una schivata perfetta ricarica subito Eco."
 ]
 const PAIRS = [[],[0,2],[0,3],[1,2],[1,3]]
 const TINTS = ["f4cf82","acdaff","f59367","5be4dc"]
 const HINTS = ["Sconfiggi i tre custodi","Dopo la scelta alla campana","A ovest, prima del ponte","Dopo la scelta di Ivo"]
-const TRAITS = ["Colpo +12","Eco immobilizza per 1 s","Danni subiti −4","Scatto riduce di 1 s il recupero di Eco"]
+const TRAITS = ["Colpo +12","Eco immobilizza per 1 s","Danni subiti −4","Schiva riduce di 1 s il recupero di Eco"]
 
 static func active(path) -> int:
 	return maxi(0,PAIRS.find(path.worn))

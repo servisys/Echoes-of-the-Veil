@@ -64,7 +64,7 @@ static func describe(p,carrying):
 			hold = "Resta qui • Serve un alleato sull’altro cerchio"
 		var title := "Cripta %d/3"%(p.phase+1)
 		var travel := "Vai al centro" if goal==v.CRYPT else "Entra nel cerchio dorato"
-		return q.step(g,title,goal,1.35,title+" • "+travel,hold,[],"Due alleati devono occupare due cerchi diversi per 1,5 secondi. Schiva l’onda con Scatto. E per uscire.")
+		return q.step(g,title,goal,1.35,title+" • "+travel,hold,[],"Due alleati devono occupare due cerchi diversi per 1,5 secondi. Schiva l’onda con Schiva. E per uscire.")
 	if p.rally==5 or pos.x>13:
 		if p.rally==5:
 			return q.step(g,"Osservatorio",v.Ridge.ORRERY,3,"Sali all’Osservatorio","Raduno raggiunto • G Gruppo",[KEY_B],"Segui la salita a est del guado. Il capo può cambiare raduno nel menu Gruppo.")
@@ -95,7 +95,7 @@ static func describe(p,carrying):
 		return q.step(g,"Guado",v.PORT,3,"Raduno al guado","Raduno raggiunto • G Gruppo",[KEY_B],"Il capo può cambiare raduno nel menu Gruppo.")
 	if not me.wins or (p.rally==1 and p.boss and g.near(p.SENTINEL,8)):
 		var prompt := "Colpo ed Eco • Sentinella %d/240"%p.boss
-		return q.step(g,"Sentinella",p.SENTINEL,2.8,"Vai alla Sentinella",prompt if p.boss else "Ritorno tra %d s"%ceili(p.respawn),[KEY_J,KEY_K] if p.boss else [],"Contribuisci alla vittoria con almeno un colpo. Esci dal cerchio rosso o usa Scatto prima dell’onda.")
+		return q.step(g,"Sentinella",p.SENTINEL,2.8,"Vai alla Sentinella",prompt if p.boss else "Ritorno tra %d s"%ceili(p.respawn),[KEY_J,KEY_K] if p.boss else [],"Contribuisci alla vittoria con almeno un colpo. Esci dal cerchio rosso o usa Schiva prima dell’onda.")
 	if p.rally==0 and me.relic:
 		return q.step(g,"Raduno",v.MIRA,4,"Raggiungi Mira","G Gruppo • Scegli un sigillo",[KEY_B],"Apri Gruppo vicino a Mira per cambiare il sigillo attivo.")
 	return q.step(g,"Abbazia",v.ABBEY,4,"Vai alla campana dell’abbazia","E Entra nella Cripta" if me.oath else "E Giura alla campana",[KEY_E],"Ogni giocatore deve sconfiggere la Sentinella e giurare alla campana. Premete ancora E per entrare nella Cripta in due.")

@@ -43,12 +43,12 @@ func shape(parent, pos, size, tint, kind = "box") -> MeshInstance3D:
 				primitives[kind] = BoxMesh.new()
 			"sphere","stone":
 				var ball := SphereMesh.new()
-				ball.radial_segments = 6 if kind=="stone" else 10
-				ball.rings = 2 if kind=="stone" else 5
+				ball.radial_segments = 9 if kind=="stone" else 14
+				ball.rings = 3 if kind=="stone" else 7
 				primitives[kind] = ball
 			_:
 				var column := CylinderMesh.new()
-				column.radial_segments = 8
+				column.radial_segments = 14 if kind==1 else 9
 				column.rings = 0
 				column.top_radius = float(kind)*0.5
 				column.height = 1

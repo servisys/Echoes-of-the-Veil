@@ -76,7 +76,7 @@ func tick(game,dt,previous: Vector3):
 			var crossing := previous.lerp(here,(WALLS[i]-previous.z)/(here.z-previous.z))
 			if absf(crossing.x-x)>HALF_GAP:
 				game.hero.position.z = WALLS[i]-1.2
-				game.say("Vento di sale • Passa tra le luci o usa Scatto")
+				game.say("Vento di sale • Passa tra le luci o usa Schiva")
 
 func target(game) -> Vector3:
 	if complete:
@@ -104,7 +104,7 @@ func objective(game):
 		return "E   Accompagna le due luci all’arco in fondo al passo"
 	var i := 1 if found & 1 else 0
 	if game.hero.position.z<WALLS[i]:
-		return "Vento di sale   •   Passa tra le luci dorate o usa Scatto"
+		return "Vento di sale   •   Passa tra le luci dorate o usa Schiva"
 	return "K   Eco presso la pietra di "+("Nera" if i==0 else "Elio")
 
 func listen(game):
@@ -127,7 +127,7 @@ func interact(game,alt):
 		game.yaw = PI if to_pass else 0.0
 		game.facing = Vector3.FORWARD.rotated(Vector3.UP,game.yaw)
 		game.hero.rotation.y = game.yaw
-		game.rush = 0
+		game.cancel_motion()
 		game.say("Passo del Sale" if to_pass else "Borgo di Mira")
 		return true
 	if not complete and game.near(ALTAR) and found==3:

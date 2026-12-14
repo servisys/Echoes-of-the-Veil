@@ -1,4 +1,5 @@
 extends Node
+const Motion = preload("res://movement.gd")
 const Valley = preload("res://valley.gd")
 const Path = preload("res://path.gd")
 const Sigils = preload("res://sigils.gd")
@@ -261,7 +262,7 @@ func reserve(seat: int, proof: String):
 		"pos":Valley.START+Vector3.FORWARD+Vector3.RIGHT*(seat-2.5)*0.7,"hp":100,
 		"job":profile.get_value(key,"job",-1),"wins":profile.get_value(key,"wins",0),
 		"relic":profile.get_value(key,"relic",false),"oath":profile.get_value(key,"oath",false),"ready":false,
-		"echo":0.0,"strike":0.0,"dash":0.0,"rush":0.0,"face":Vector3.FORWARD}
+		"echo":0.0,"strike":0.0,"dash":0.0,"rush":0.0,"jump":0.,"roll":0.,"run":false,"face":Vector3.FORWARD}
 	Sigils.restore(players[seat],profile,key)
 	if paused.has(seat):
 		var saved = paused[seat].player
@@ -290,10 +291,10 @@ func persist(seat):
 		push_error("Cannot persist party")
 
 @rpc("any_peer","unreliable_ordered")
-func steer(axis: Vector3):
+func steer(axis: Vector3,sprint: bool=false):
 	var id := multiplayer.get_remote_sender_id()
 	if server and seats.has(id) and axis.is_finite():
-		inputs[seats[id]] = {"dir":Vector3(axis.x,0,axis.z).limit_length(),"ttl":0.35}
+		inputs[seats[id]] = {"dir":Vector3(axis.x,0,axis.z).limit_length(),"ttl":0.35,"sprint":sprint}
 
 @rpc("any_peer","reliable")
 func command(key: int):
@@ -337,7 +338,13 @@ func apply(seat, key):
 		else:
 			p.oath = true
 			persist(seat)
-	elif key in [KEY_L,KEY_SPACE] and p.dash<=0:
+	elif key==KEY_C:
+		p.run = not p.get("run",false)
+	elif key==KEY_SPACE and p.get("jump",0.)<=0 and p.get("roll",0.)<=0:
+		p.jump = Motion.AIR
+	elif key==KEY_L and p.dash<=0:
+		p.jump = 0.
+		p.roll = Motion.ROLL
 		p.dash = 0.85 if p.job==2 else 1.3
 		p.rush = 0.26
 	elif key in [KEY_J,KEY_K]:
@@ -380,14 +387,17 @@ func simulate(dt):
 		var p = players[seat]
 		var input = inputs[seat]
 		input.ttl -= dt
-		for key in ["dash","echo","strike","rush"]:
-			p[key] = maxf(0,p[key]-dt)
+		var roll_step := Motion.roll_speed(p.get("roll",0.),dt)
+		for key in ["dash","echo","strike","rush","jump","roll"]:
+			p[key] = maxf(0,p.get(key,0.)-dt)
 		var dir: Vector3 = input.dir if input.ttl>0 else Vector3.ZERO
-		if p.rush>0:
-			dir = p.face*14
+		if roll_step>0.:
+			dir = p.face*roll_step
 		else:
 			if dir.length()>0.05:
 				p.face = dir.normalized()
+			if p.get("run",false) or input.get("sprint",false):
+				dir *= Motion.RUN
 			dir *= 6.21 if p.sigil==Sigils.CURRENT else 5.4
 		p.pos = world.land.walkable(p.pos,p.pos+dir*dt)
 	event.advance(dt)
@@ -451,7 +461,7 @@ func tick(dt,dir):
 		for id in seats:
 			snapshot.rpc_id(id,players,boss,pulse,respawn,leader,rally,phase,hold,beat,projected,guilds.invitations.get(identity(seats[id]),-1),region)
 	elif players.has(slot):
-		steer.rpc_id(1,dir)
+		steer.rpc_id(1,dir,Input.is_key_pressed(KEY_SHIFT))
 
 @rpc("authority","unreliable_ordered")
 func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int,point: int,step: int,progress: float,wave: float,roster: Dictionary,invite: int,region: Array):
@@ -510,6 +520,9 @@ func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int
 	world.strike = me.strike
 	world.echo = me.echo
 	world.dash = me.dash
+	world.running = me.get("run",false)
+	world.jump = me.get("jump",0.)
+	world.roll = me.get("roll",0.)
 	if region.size()>5:
 		chorus.receive(region[5])
 	world.view()
@@ -540,7 +553,7 @@ func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int
 	if me.pos.z < -70:
 		world.buttons[KEY_E].text = "E   Esci"
 		if phase<3:
-			world.note.text = "Cripta %d/3   •   Onda tra %.1f s   •   L Scatto"%[phase+1,beat]
+			world.note.text = "Cripta %d/3   •   Onda tra %.1f s   •   L Schiva"%[phase+1,beat]
 			world.task.modulate = Color("ff6655") if beat<0.85 else Color.WHITE
 	elif q.chapter=="Coro":
 		world.note.text = "Uno chiama al pozzo, l’altro risponde nei cerchi"
@@ -548,7 +561,7 @@ func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int
 			world.note.text = "Coro %d/3   •   %d s   •   "%[chorus.step,ceili(chorus.remaining)]
 			world.note.text += "Richiamo di %d • %.1f s"%[chorus.caller,chorus.response] if chorus.response>0 else "Serve un richiamo"
 	elif q.chapter=="Sentinella" and boss and world.near(SENTINEL,8):
-		world.note.text = "Onda tra %.1f s   •   Esci dal rosso o usa Scatto"%pulse
+		world.note.text = "Onda tra %.1f s   •   Esci dal rosso o usa Schiva"%pulse
 	elif me.pos.z<63 and chorus.blessing>0:
 		world.note.text += "   •   Coro %d s"%ceili(chorus.blessing)
 	chorus.display(world.land,true)
@@ -614,7 +627,7 @@ func crypt_step(dt):
 		beat = 6
 		for seat in inside:
 			var p = players[seat]
-			if p.rush<=0:
+			if p.rush<=0 and not Motion.over_ring(p.get("jump",0.)):
 				p.hp -= 19 if p.sigil==Sigils.BASTION else 24
 				if p.hp<=0:
 					p.hp = 100

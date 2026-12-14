@@ -106,7 +106,7 @@ func leave(game):
 	game.facing = Vector3.BACK
 	game.yaw = PI
 	game.hero.rotation.y = PI
-	game.rush = 0
+	game.cancel_motion()
 
 func interact(game,alt):
 	if not inside(game):
@@ -116,7 +116,7 @@ func interact(game,alt):
 		game.yaw = 0
 		game.hero.rotation.y = 0
 		game.facing = Vector3.FORWARD
-		game.rush = 0
+		game.cancel_motion()
 		game.say("Archivio • Segui Orienta e accorda le tre campane.")
 	elif not game.near(target(),2.8):
 		game.say("Avvicinati alla meta con Orienta. Dal Diario puoi uscire.")

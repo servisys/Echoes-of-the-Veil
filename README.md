@@ -9,12 +9,14 @@ Prima di parlare con Mira premi P per scegliere origine, classe e maledizione. M
 Apri **B Diario** per leggere il passaggio attivo e gli indizi. Usa **Orienta** e procedi in avanti verso il rombo dorato. La distanza indica la prossima tappa del percorso. Al tuo arrivo premi il comando con il bordo dorato. Nelle scelte con E e F puoi leggere le conseguenze nel Diario. Dopo il Passo del Sale usa **E Entra** alla campana dell’abbazia per raggiungere l’Archivio.
 
 - E interagisce, F sceglie la seconda risposta.
-- J colpisce, K scatena Eco, L o spazio schiva i cerchi rossi.
+- J colpisce, K scatena Eco, L esegue una capriola nella direzione del movimento.
+- **Corri** o **C** alterna la corsa e il passo. Puoi anche tenere premuto **Maiusc** per correre.
+- **Salta** o **Spazio** supera le onde ad anello del Campanaro e della Serafide e le onde della cripta se sei abbastanza in alto al momento dell’impatto. **Schiva** interrompe il salto e avvia la capriola.
 - Schiva il sole della Guardia dei pini, esci dai quadrati della Tessitrice e raggiungi il centro vuoto quando il Campanaro evoca l’anello. Il blu indica un attacco temporaneamente bloccato.
 - B apre diario, inventario e talenti. I attiva o rimuove il sigillo di bronzo.
 - In solitaria, ottenuto il Sigillo di bronzo, il terzo Colpo consecutivo a segno carica Eco per 5 secondi, anche senza equipaggiarlo. Premi K o tocca Eco +12 per aggiungere 12 danni a ogni bersaglio dell’onda. Patto mostra i danni base e il raggio. Ogni classe ha una forma e una nota diversa. Le classi ibride aggiungono una seconda scia viola e il potenziamento la illumina d’oro.
 - Alla campana decidi il destino delle anime. Torna da Mira per la missione del guado. Oltre il Velo cerca la guida per ottenere una classe ibrida.
-- Apri Diario e scegli «Segui le luci dell’Osservatorio». Usa Orienta e cammina verso est dopo il ponte. Usa Eco vicino alle due lenti, poi scegli all’astrolabio. Guidare i vivi cura 5 punti vita a ogni schivata perfetta. Guidare i morti riduce di 0,25 secondi la ricarica di Scatto. La scelta è permanente. In compagnia la cima è un punto di raduno.
+- Apri Diario e scegli «Segui le luci dell’Osservatorio». Usa Orienta e cammina verso est dopo il ponte. Usa Eco vicino alle due lenti, poi scegli all’astrolabio. Guidare i vivi cura 5 punti vita a ogni schivata perfetta. Guidare i morti riduce di 0,25 secondi la ricarica di Schiva. La scelta è permanente. In compagnia la cima è un punto di raduno.
 - Dopo il Passo del Sale torna al pozzo di Valbruma e premi F (Scelta). Hai 45 secondi per usare K (Eco) nei cerchi del mulino, della scuola e del forno, in ordine. Orienta indica il percorso. Per i due minuti successivi ogni Eco ripristina anche 10 punti vita.
 - In gruppo privato, un giocatore usa E al pozzo prima di ogni risposta. Un altro ha 8 secondi per usare Eco nel cerchio. Due partecipanti della stessa gilda guadagnano 3 punti di gloria per la gilda.
 
@@ -102,11 +104,11 @@ Le trasformazioni attive sono disponibili nei pacchetti di sviluppo in solitaria
 
 Parla con Mira e segui la strada verso nord. Se hai già finito la missione, usa **Agisci** alla campana per richiamare i custodi. Allontanati dalla Guardia dei pini quando prepara il colpo. La Tessitrice lascia una runa dove ti trovavi quando ha iniziato a evocarla. Il Campanaro alterna un impatto vicino a sé e un rintocco ad anello. Per evitare il rintocco entra al centro oppure supera il bordo esterno.
 
-Usa **Scatto** quando appare *Scatto perfetto • Ora* per recuperare due secondi di ricarica di Eco e una carica della maledizione, se disponibile. Questa meccanica riguarda la campagna in solitaria.
+Usa **Schiva** quando appare *Schivata perfetta • Ora* per recuperare due secondi di ricarica di Eco e una carica della maledizione, se disponibile. Questa meccanica riguarda la campagna in solitaria.
 
 ## Il Passo del Sale
 
-Dopo la scelta al pozzo di Valbruma prosegui verso sud nella campagna in solitaria. Attraversa le raffiche tra i due segnali dorati o usa **Scatto**. La minimappa mostra il varco in movimento. Usa **Eco** alla pietra di Nera e poi a quella di Elio. Accompagna le luci all’arco e usa **Agisci** per ricevere tre punti fama e sbloccare il viaggio rapido. Con **Scelta** presso Mira o presso l’arco puoi passare da un luogo all’altro. I salvataggi precedenti conservano la decisione presa a Valbruma.
+Dopo la scelta al pozzo di Valbruma prosegui verso sud nella campagna in solitaria. Attraversa le raffiche tra i due segnali dorati o usa **Schiva**. La minimappa mostra il varco in movimento. Usa **Eco** alla pietra di Nera e poi a quella di Elio. Accompagna le luci all’arco e usa **Agisci** per ricevere tre punti fama e sbloccare il viaggio rapido. Con **Scelta** presso Mira o presso l’arco puoi passare da un luogo all’altro. I salvataggi precedenti conservano la decisione presa a Valbruma.
 
 ## I testimoni di Valbruma
 
@@ -138,7 +140,7 @@ In una partita di gruppo apri **Gruppo** vicino a Mira e scegli un sigillo. Puoi
 | --- | --- | --- |
 | Baluardo | Partecipa alla vittoria sulla Sentinella | Subisci 5 danni in meno dalle onde della Sentinella e della cripta |
 | Risonanza | Conquista il Prisma nella cripta | Eco si ricarica in 3 secondi |
-| Corrente | Consegna almeno una luce in un evento del guado completato | Corri il 15% più veloce, con Scatto invariato |
+| Corrente | Consegna almeno una luce in un evento del guado completato | Corri il 15% più veloce, con Schiva invariato |
 
 Gli host precedenti conservano vittorie e Prisma. Per ottenere Corrente occorre completare una nuova consegna con il server aggiornato. I sigilli della compagnia restano separati dai talenti della campagna.
 
@@ -172,7 +174,7 @@ Dopo il Passo del Sale, torna alla campana dell’abbazia e premi **E · Entra**
 
 In solitaria **Colpo** si orienta verso il bersaglio più vicino a portata. Tre colpi a segno a meno di 0,93 secondi l’uno dall’altro aggiungono 8 danni al terzo. Il pulsante indica la sequenza. Un colpo a vuoto la interrompe. **Eco** raggiunge tutti i bersagli nel raggio della classe, anche alle spalle. In compagnia valgono i danni e i tempi calcolati dal server.
 
-In solitaria puoi interrompere un Colpo con Scatto nei primi 130 millisecondi. Se il bersaglio si allontana prima del contatto, il colpo va a vuoto. Eco si propaga dal punto di lancio, raggiungendo prima i custodi più vicini. I numeri dorati mostrano i danni del terzo colpo. Il Diario mette in pausa anche le onde già partite.
+In solitaria puoi interrompere un Colpo con Schiva nei primi 130 millisecondi. Se il bersaglio si allontana prima del contatto, il colpo va a vuoto. Eco si propaga dal punto di lancio, raggiungendo prima i custodi più vicini. I numeri dorati mostrano i danni del terzo colpo. Il Diario mette in pausa anche le onde già partite.
 
 ### Serafide del Vespro
 
@@ -191,7 +193,7 @@ Da **Tutti i legami** puoi indossare entrambi i pezzi con un tocco. I bonus si a
 | Legame | Sigillo e mantello | Effetto |
 | --- | --- | --- |
 | Bastione | Bronzo e Cenere | Il terzo colpo a segno protegge per 0,65 s. |
-| Corrente | Bronzo e Marea | Il terzo colpo a segno ricarica Scatto. |
+| Corrente | Bronzo e Marea | Il terzo colpo a segno ricarica Schiva. |
 | Brina lunare | Luna e Cenere | Eco immobilizza per 2,5 s. |
 | Riflusso | Luna e Marea | Una schivata perfetta ricarica Eco. |
 
@@ -199,8 +201,8 @@ Da **Tutti i legami** puoi indossare entrambi i pezzi con un tocco. I bonus si a
 
 Dopo la scelta al pozzo, apri **B · Diario** e tocca **Valbruma • Sfida l’Esattore dei Nomi**. Usa **Orienta** e raggiungi la scuola. Al primo attacco esci dal ventaglio rosso. Al secondo raggiungi lo spicchio libero. Quando leggi **Al sicuro**, resta fuori dal rosso fino alla fine del conto alla rovescia. Avvicinati tra gli attacchi e usa **Colpo** ed **Eco**. Sotto metà vita il ritmo accelera.
 
-La sfida in solitaria è facoltativa. Puoi abbandonarla dal Diario per riprendere la missione principale. Se riprovi, l’Esattore riparte con tutta la vita. La vittoria vale 4 Fama e la **Lanterna dei Nomi**. Da quel momento ogni Eco che va a segno riduce di mezzo secondo la ricarica di Scatto, anche se colpisce più nemici contemporaneamente.
+La sfida in solitaria è facoltativa. Puoi abbandonarla dal Diario per riprendere la missione principale. Se riprovi, l’Esattore riparte con tutta la vita. La vittoria vale 4 Fama e la **Lanterna dei Nomi**. Da quel momento ogni Eco che va a segno riduce di mezzo secondo la ricarica di Schiva, anche se colpisce più nemici contemporaneamente.
 
 ### Come leggere il combattimento
 
-In solitaria, se sei nella zona di un attacco, la **freccia turchese** indica in che direzione spingere la levetta rispetto alla visuale attuale. Cerca un punto raggiungibile fuori da tutte le aree di danno già visibili. Muoviti subito e fermati quando compare **Al sicuro**. La freccia indica la direzione, senza garantire che ci sia ancora tempo per raggiungere il punto. Con **Scatto perfetto • Ora** puoi schivare all’ultimo istante. Il rombo dorato continua a indicare le destinazioni delle missioni.
+In solitaria, se sei nella zona di un attacco, la **freccia turchese** indica in che direzione spingere la levetta rispetto alla visuale attuale. Cerca un punto raggiungibile fuori da tutte le aree di danno già visibili. Muoviti subito e fermati quando compare **Al sicuro**. La freccia indica la direzione, senza garantire che ci sia ancora tempo per raggiungere il punto. Con **Schivata perfetta • Ora** puoi schivare all’ultimo istante. Il rombo dorato continua a indicare le destinazioni delle missioni.

@@ -220,7 +220,7 @@ func interact(game):
 			game.yaw = 0
 			game.facing = Vector3.FORWARD
 			game.hero.rotation.y = 0
-			game.rush = 0
+			game.cancel_motion()
 			game.say("Chiostro sommerso • Ascolta le tre voci nella luce.")
 		return
 	if game.path.verses==4:

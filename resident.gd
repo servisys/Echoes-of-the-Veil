@@ -1,8 +1,8 @@
 extends "res://wanderer.gd"
 
 # Clothing, hair and accessories share a single vertex-painted mesh per resident.
-const COATS = ["147478","35536a","624180","914237","237265","77633d"]
-const HAIR = ["9c3d20","463126","b9afc9","523226","312335","b8aa94"]
+const COATS = ["294447","34404d","48394f","65352c","32473f","594933"]
+const HAIR = ["5e3023","463126","b9afc9","523226","312335","b8aa94"]
 const SKIN = ["e3a673","a56a45","c49278","b47555","e2ae7b","ac7450"]
 
 func bead(x,y,z,w,h,d,color):
@@ -16,7 +16,7 @@ func dress(parent,pos,id):
 	var cloth: String = COATS[id]
 	var hair: String = HAIR[id]
 	var skin: String = SKIN[id]
-	var trim := "d9ad62" if id<3 else "dbbe8f"
+	var trim := "a68450" if id<3 else "ad9164"
 	var hem := .63 if id in [1,3,5] else .15
 	var radius := .35 if hem>.5 else .46
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -39,16 +39,16 @@ func dress(parent,pos,id):
 	bead(0,.92,-.216,.066,.071,.02,trim)
 	bead(0,1.37,-.231,.043,.066,.023,trim)
 	bead(0,1.73,.062,.224,.279,.194,hair)
-	loft([[1.525,.055,.086,0,-.071],[1.59,.142,.135,0,-.055,skin],
-		[1.715,.194,.181,0,-.028,skin],[1.86,.186,.176,0,-.02,skin],
+	loft([[1.525,.055,.086,0,-.071],[1.565,.099,.111,0,-.066,skin],[1.61,.145,.143,0,-.051,skin],
+		[1.676,.174,.168,0,-.035,skin],[1.712,.179,.176,0,-.028,skin],[1.745,.176,.164,0,-.031,skin],[1.783,.18,.179,0,-.029,skin],[1.86,.186,.176,0,-.02,skin],
 		[1.95,.116,.135,0,.01,skin]])
-	bead(0,1.699,-.211,.028,.044,.035,skin)
+	bead(0,1.702,-.205,.023,.064,.035,skin)
 	bead(0,1.62,-.186,.055,.011,.014,"88483a")
 	for side in [-1,1]:
-		var x: float = side*.082
-		bead(x,1.735,-.196,.043,.024,.016,"ffebce")
-		bead(x,1.736,-.211,.018,.024,.01,"271e25")
-		bead(x,1.78,-.19,.058,.013,.018,hair)
+		var x: float = side*.072
+		bead(x,1.735,-.196,.033,.014,.011,"c4aa8d")
+		bead(x,1.736,-.204,.014,.014,.007,"271e25")
+		bead(x,1.771,-.191,.046,.01,.014,hair)
 		bead(side*.19,1.693,-.008,.034,.064,.03,skin)
 		bead(side*.155,1.875,-.091,.074,.154,.102,hair)
 	bead(0,1.928,-.028,.208,.117,.199,hair)
@@ -77,5 +77,5 @@ func dress(parent,pos,id):
 		3:
 			bead(0,1.96,0,.237,.16,.226,"eed9af")
 			bead(0,.903,-.196,.239,.31,.053,"dbc292")
-	finish(actor,"Resident",Vector3.ZERO)
+	finish(actor,"Resident",Vector3.ZERO).scale = Vector3(.84,1.,.91)
 	return actor

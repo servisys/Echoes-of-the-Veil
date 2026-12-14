@@ -5,16 +5,16 @@ const CLASSES = ["Guerriero","Mago","Ladro","Custode","Chierico","Negromante"]
 const CURSES = ["Mortale","Vampiro","Licantropo"]
 const HYBRIDS = ["Cavaliere della Morte","Lama Arcana","Predatore del Velo","Druido della Putrefazione","Pastore delle Anime","Emomante"]
 const SECRETS = ["Cavaliere Runico","Teurgo","Ombra del lago","Astromante","Cantore del Velo","Signore delle Ossa"]
-const COSTS = ["Schivata perfetta azzera Eco • Scatto +0,25 s","Eco cura 24 • Potenza Eco −18","Eco −1,5 s • Potenza Eco −18","Eco +28 • Raggio Eco −3 m","Colpo ricarica Eco di 0,5 s • Colpo −6","Eco blocca per 2 s • Costa 6 vita"]
-const GIFTS = ["Colpo +8","Eco +18","Scatto rapido","Eco estesa","Eco curativa","Cura a ogni vittoria"]
-const ROOTS = ["Cura +5 a ogni vittoria","Eco estesa","Danni subiti −4","Scatto rapido","Eco +6"]
+const COSTS = ["Schivata perfetta azzera Eco • Schiva +0,25 s","Eco cura 24 • Potenza Eco −18","Eco −1,5 s • Potenza Eco −18","Eco +28 • Raggio Eco −3 m","Colpo ricarica Eco di 0,5 s • Colpo −6","Eco blocca per 2 s • Costa 6 vita"]
+const GIFTS = ["Colpo +8","Eco +18","Schivata rapida","Eco estesa","Eco curativa","Cura a ogni vittoria"]
+const ROOTS = ["Cura +5 a ogni vittoria","Eco estesa","Danni subiti −4","Schivata rapida","Eco +6"]
 const PRICES = ["Nessuna maledizione","Colpo cura 4, danni subiti +6","Colpo +12, Eco più lenta"]
 const ARTS = ["Guardia dopo Eco","Colpo vicino più forte","Eco ricarica lo scatto","Eco immobilizza","Eco cura alla sconfitta di un nemico","Eco spende vita per potenza"]
 const ITEMS = [
 	["Sigillo di bronzo","Colpo +12","Sconfiggi i tre custodi della campana."],
 	["Sigillo lunare","Eco immobilizza per un secondo.","Cerca a est dell’abbazia oltre il Velo."],
 	["Mantello di cenere","Riduce i danni di 4.","Esplora la sponda ovest a nord del ponte."],
-	["Mantello di marea","Scatto riduce la ricarica di Eco.","Torna alle colonne orientali dopo il guado."]
+	["Mantello di marea","Schiva riduce la ricarica di Eco.","Torna alle colonne orientali dopo il guado."]
 ]
 const TALENTS = ["Vigore   +3 al colpo","Risonanza   +5 a Eco","Sollievo   +5 vita per vittoria"]
 var origin := 0
