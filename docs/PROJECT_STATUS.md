@@ -145,3 +145,5 @@ Published 372ebeb as gh-pages e7aad67. All 27 staged checks passed. GitHub Pages
 
 ## Camera visibility • 2026-12-14
 Mira, Ivo, Leda and the three residents of Valbruma now fade individually when they obstruct the view of the player. Dialogue and interaction eligibility are unchanged. The floating name disappears for a strongly faded resident. Tracking a visible chest raises the camera and offsets the view for the last eight metres. The stored yaw, movement direction and manual zoom are preserved. The view eases back after opening the chest or cancelling tracking.
+
+Published fc35fc6 as gh-pages f2d8c88. All 28 staged checks passed. Deployment 8538354724 succeeded with the expected veil-8a5993f758ccb214.pck. Two local clients passed battle, restore and sigils. Next extend regional gameplay and encounter variety. Physical device validation, iOS compilation and public multiplayer hosting remain outstanding.
