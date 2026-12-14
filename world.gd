@@ -10,6 +10,7 @@ var impact := preload("res://impact.gd").new()
 var combo := 0
 var chain_left := 0.
 const Vesper = preload("res://vesper.gd")
+var quest := preload("res://quest_guide.gd").new()
 var feather := false
 var archive := preload("res://archive.gd").new()
 var salt := preload("res://salt_pass.gd").new()
@@ -243,7 +244,7 @@ func interact(alt:=false):
 		for i in 3:
 			if near(Valley.BEACONS[i],2.5):
 				solved = solved+1 if order()[solved]==i else 0
-				say("Fuochi • %d / 3"%solved if solved else "Le rune si spengono. Ricomincia.")
+				say("Fuochi • %d / 3"%solved if solved else "Ordine errato • Riparti da "+("est" if stage==4 else "ovest"))
 				if solved==3:
 					phase = 2
 	elif phase==2 and near(Valley.PORT):
@@ -428,45 +429,8 @@ func enemies(dt):
 			save()
 			return
 
-func offer_chorus():
-	return salt.complete and chorus.blessing<=0 and hero.position.z>=73 and hero.position.z<=117
-
 func objective():
-	if archive.inside(self):
-		return archive.caption(self)
-	if archive.entrance(self):
-		return "E   Entra nell’Archivio   •   F   Oltre il Velo"
-	if spirit:
-		return cloister.objective(self)
-	if hero.position.x>13:
-		return land.ridge.objective(self)
-	if land.ridge.tracked:
-		return "Osservatorio • Raggiungi il sentiero a est del guado"
-	if salt.complete and chorus.remaining>0:
-		return chorus.caption()
-	if salt.complete and near(village.WELL,3.2) and chorus.blessing<=0:
-		return "F   Avvia il Coro di Valbruma   •   45 secondi"
-	if offer_chorus():
-		return "Coro di Valbruma   •   Raggiungi il pozzo e usa Scelta"
-	if foes.has(Vesper.KEY):
-		return "Vespro • Segui Orienta e sconfiggi la Serafide"
-	if archive.choice and not feather and hero.position.z<73:
-		return "B   Diario  •  Invoca la Serafide del Vespro"
-	if stage==0:
-		return "E   Parla con Mira     •     P   Scegli il tuo cammino"
-	if stage==1:
-		return "Abbazia a nord     •     Custodi rimasti   %d"%foes.size()
-	if near(Valley.ABBEY):
-		if stage==2:
-			return "E   Libera le anime     •     F   Vincola il Velo"
-		return "E   Richiama i custodi     •     F   Oltre il Velo     •     P   Patto"
-	if stage==2:
-		return "Raggiungi la campana a nord"
-	match phase:
-		0,3: return "E   Torna da Mira al borgo"
-		1: return "E   %s il braciere a %s oltre il ponte   %d/3"%["Spegni" if stage==4 else "Accendi",["ovest","est","sud"][order()[solved]],solved]
-		2: return "Ivo al guado     •     E   Ritorno     •     F   Veglia"
-	return salt.objective(self) if village.choice else village.objective(self)
+	return quest.describe(self)
 
 func say(message):
 	note.text = message
@@ -541,6 +505,8 @@ func layout():
 			b.add_theme_stylebox_override("disabled",style("171a23e6"))
 			b.add_theme_color_override("font_disabled_color",Color("b8bcc3"))
 		place(b,spec[2],spec[3],114,68 if spec[5] else 54,spec[4],spec[5])
+
+	hud.add_child(quest)
 
 func close():
 	if panel:
@@ -618,7 +584,23 @@ func menu(profile):
 		list.add_child(hint)
 	else:
 		var info := Label.new()
-		info.text = objective()+"\nTalenti disponibili   %d   •   Un punto ogni 3 fama"%path.points()
+		var step_text = objective()
+		var help := Label.new()
+		help.name = "CurrentQuest"
+		help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		help.add_theme_font_size_override("font_size",21)
+		help.add_theme_color_override("font_color",Color("ffdc96"))
+		help.text = quest.chapter+"   •   "+step_text+"\n"+quest.detail
+		list.add_child(help)
+		if not quest.ready_here:
+			help.text += "\nPremi Orienta, poi spingi la levetta in alto o usa W. All’arrivo premi il tasto con il bordo dorato."
+			var orient = button("Orienta verso il rombo dorato e chiudi il Diario",func():
+				close()
+				action(KEY_N)
+				view())
+			orient.name = "QuestOrient"
+			list.add_child(orient)
+		info.text = "ALTRE ATTIVITÀ E PROGRESSI\nTalenti disponibili   %d   •   Un punto ogni 3 fama"%path.points()
 		if stage>=3:
 			info.text += "\nCHIOSTRO   •   " + (Path.SECRETS[path.job] if path.verses==4 else "F alla campana, poi cerca la Guida e il sigillo lunare. Voci %d/3"%path.verses)
 		info.text += "\n"+land.ridge.journal()
@@ -775,7 +757,13 @@ func view():
 	speaker.follow(self)
 	land.scenery.follow(land,camera.position.z)
 	status.text = "%s     •     Vita %d     •     Eco %s     •     Fama %d"%[path.title(),health,"pronta" if echo<=0 else "%.1f"%echo,path.renown]
-	task.text = route()+"     "+objective()
+	if not party:
+		var text = objective()
+		var point := next_point()
+		quest.follow(self,point)
+		if not quest.ready_here and point!=quest.destination and point.z in [24.,39.]:
+			text = "Attraversa il ponte • "+quest.chapter
+		task.text = text if quest.ready_here else route()+"   •   "+text
 	if not party:
 		chorus.display(land,salt.complete and not spirit)
 		if chorus.blessing>0:
@@ -851,14 +839,14 @@ func _physics_process(dt):
 func waypoint() -> Vector3:
 	if spirit:
 		return cloister.target(self)
-	if foes.has(Vesper.KEY) and not land.ridge.tracked and not offer_chorus() and chorus.remaining<=0:
+	if salt.complete and hero.position.z>118 and not land.ridge.tracked and chorus.remaining<=0:
+		return salt.ALTAR
+	if foes.has(Vesper.KEY) and not land.ridge.tracked and chorus.remaining<=0:
 		return foes[Vesper.KEY].actor.position
-	if salt.complete and archive.choice and not land.ridge.tracked and not offer_chorus() and chorus.remaining<=0 and hero.position.z<73:
+	if salt.complete and archive.choice and not land.ridge.tracked and chorus.remaining<=0:
 		return hero.position
 	if chorus.remaining>0:
 		return chorus.site()
-	if offer_chorus():
-		return village.WELL
 	if stage==1:
 		var target := Vector3.ZERO
 		var distance := INF
@@ -881,6 +869,8 @@ func waypoint() -> Vector3:
 func next_point() -> Vector3:
 	if archive.inside(self):
 		return archive.target()
+	if spirit and path.verses==4:
+		return hero.position
 	var target := waypoint()
 	if party:
 		target = Party.POINTS[party.rally]

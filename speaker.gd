@@ -62,7 +62,21 @@ func follow(game):
 	elif game.salt.complete and (current==game.land.mira or game.near(game.salt.ALTAR)):
 		other = "Viaggia"
 	elif game.near(game.land.ABBEY) and game.stage>=2:
+		game.buttons[KEY_E].text = "E   Libera" if game.stage==2 else "E   Richiama"
 		other = "Vincola" if game.stage==2 else "Velo"
+	elif game.phase==1 and game.near(game.land.BEACONS[game.order()[game.solved]],2.5):
+		game.buttons[KEY_E].text = "E   Spegni" if game.stage==4 else "E   Accendi"
+	elif game.near(game.village.WELL,3.2):
+		if game.salt.complete and game.chorus.blessing<=0:
+			other = "Coro"
+		elif game.village.found==7 and not game.village.choice and game.near(game.village.WELL,3):
+			game.buttons[KEY_E].text = "E Richiama"
+			other = "Riposo"
+	elif game.land.ridge.found==3 and not game.land.ridge.choice and game.near(game.land.ridge.ORRERY,3):
+		game.buttons[KEY_E].text = "E   Vivi"
+		other = "Morti"
+	elif game.salt.found==3 and game.near(game.salt.ALTAR):
+		game.buttons[KEY_E].text = "E   Riunisci"
 	game.buttons[KEY_F].text = "F   "+other
 	if not current or not current.is_visible_in_tree():
 		return

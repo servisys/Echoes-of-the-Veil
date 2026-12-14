@@ -6,6 +6,8 @@ Versione di sviluppo in italiano. Apri project.godot in Godot 4.7.2 e premi F5. 
 
 Prima di parlare con Mira premi P per scegliere origine, classe e maledizione. Muoviti con WASD o trascina a sinistra. Ruota la visuale trascinando a destra o col pulsante destro del mouse. Usa Z o la rotella per lo zoom. All’inizio il nord è davanti al personaggio.
 
+Apri **B Diario** per leggere il passaggio attivo e gli indizi. Usa **Orienta** e procedi in avanti verso il rombo dorato. La distanza indica la prossima tappa del percorso. Al tuo arrivo premi il comando con il bordo dorato. Nelle scelte con E e F puoi leggere le conseguenze nel Diario. Dopo il Passo del Sale usa **E Entra** alla campana dell’abbazia per raggiungere l’Archivio.
+
 - E interagisce, F sceglie la seconda risposta.
 - J colpisce, K scatena Eco, L o spazio schiva i cerchi rossi.
 - Schiva il sole della Guardia dei pini, esci dai quadrati della Tessitrice e raggiungi il centro vuoto quando il Campanaro evoca l’anello. Il blu indica un attacco temporaneamente bloccato.

@@ -115,3 +115,8 @@ Published 52cef77 as gh-pages d7b364b. GitHub Pages deployment 8527829674 succee
 
 ## Vesper • 2026-12-14
 After either Archive ending, the solo journal can summon the winged Serafide del Vespro on the abbey approach. Saved in the existing battle dictionary at key -23, the encounter has 320 HP. The first phase alternates a cross and a hollow ring. At 160 HP the shorter cycle adds a diagonal cross and a close pulse. Defeating her adds five renown and a permanent shoulder feather with eight healing on perfect evasion. Previous Archive saves need no conversion. The encounter bar uses larger type, and the top HUD adjusts its text size to the available width.
+
+Published 4fcfeda as gh-pages 2894002. GitHub Pages deployment 8527929188 succeeded.
+
+## Solo mission guidance • 2026-12-14
+The HUD and journal share contextual objectives, nearby actions and travel hints. Follow the gold diamond or tap Orienta when off camera. Highlighted keys use actual interaction ranges. The journal includes both brazier orders based on the saved oath and explains the Archive clues. Crossing the well no longer changes the objective unless the player opts into the timed Chorus. At six metres from the abbey after the Salt Pass, old saves show E Entra. No save schema change. Party rally guidance is separate.
