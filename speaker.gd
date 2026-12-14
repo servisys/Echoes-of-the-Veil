@@ -49,7 +49,13 @@ func follow(game):
 	identify(game)
 	game.buttons[KEY_E].text = "E   "+verb
 	var other := "Scelta"
-	if game.spirit:
+	if game.archive.inside(game):
+		game.buttons[KEY_E].text = "E   Custodia" if game.archive.notes==3 else "E   Sole"
+		other = "Canto" if game.archive.notes==3 else "Luna"
+	elif game.archive.entrance(game):
+		game.buttons[KEY_E].text = "E   Entra"
+		other = "Velo"
+	elif game.spirit:
 		other = "Torna"
 	elif current==game.land.ivo:
 		other = "Veglia"

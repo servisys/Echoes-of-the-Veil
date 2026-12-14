@@ -6,6 +6,7 @@ var hero: Node3D
 var camera := Camera3D.new()
 const Party = preload("res://party.gd")
 var party: Party
+var archive := preload("res://archive.gd").new()
 var salt := preload("res://salt_pass.gd").new()
 var chorus := preload("res://chorus.gd").new()
 var village := preload("res://valbruma.gd").new()
@@ -94,6 +95,7 @@ func _ready():
 			remaining = wave()
 		spawn()
 		spirit = data.get_value("hero","spirit",false)
+		archive.restore(self,data)
 		cloister.restore(self)
 	refresh()
 	view()
@@ -110,6 +112,7 @@ func save():
 	forms.store(data)
 	village.store(data)
 	salt.store(data)
+	archive.store(data)
 	land.ridge.store(data)
 	if data.save(file+".tmp")!=OK or DirAccess.rename_absolute(file+".tmp",file)!=OK:
 		say("Salvataggio non riuscito")
@@ -127,12 +130,14 @@ func order():
 	return [1,2,0] if stage==4 else [0,2,1]
 
 func refresh():
+	preload("res://wanderer.gd").dress_class(hero,path.job)
 	if spirit:
 		forms.reset()
 	village.refresh(self)
 	salt.refresh(self)
 	land.ridge.refresh(land)
 	cloister.refresh(self)
+	archive.refresh(self)
 	land.guide.visible = spirit
 	land.lights.visible = spirit
 	land.ivo.position = Vector3(-2,0,9) if fate==1 else Valley.PORT
@@ -150,6 +155,10 @@ func near(p: Vector3, radius:=4.0):
 
 func interact(alt:=false):
 	chime()
+	if archive.interact(self,alt):
+		refresh()
+		save()
+		return
 	if spirit and alt:
 		spirit = false
 		hero.position = Valley.ABBEY
@@ -195,7 +204,7 @@ func interact(alt:=false):
 		else:
 			health = 100
 			say("Mira • Riposa un istante.")
-	elif near(Valley.ABBEY):
+	elif near(Valley.ABBEY) or (alt and archive.entrance(self)):
 		if stage==2:
 			stage = 4 if alt else 3
 			say("Il Velo è vincolato. Eco più potente." if alt else "Le anime sono libere. Eco restituisce vita.")
@@ -223,10 +232,12 @@ func heal(amount):
 	health = mini(100,health+amount)
 
 func attack(special: bool):
-	if spirit or (special and forms.beast()) or (echo if special else strike)>0:
+	if archive.inside(self) or spirit or (special and forms.beast()) or (echo if special else strike)>0:
 		return
 	var radius := Path.reach(path.job,special)
 	var power: int = path.damage(special,stage)+(5 if not special and village.choice==1 else 0)
+	if archive.choice==2 and special:
+		power += 8
 	if path.secret and special:
 		if path.job==1:
 			heal(24)
@@ -332,6 +343,7 @@ func enemies(dt):
 		if guard>0:
 			continue
 		var damage := (28 if z==-30 else 16)+(6 if path.curse==1 else 0)-(4 if path.origin==2 else 0)-(4 if path.worn[1]==2 else 0)
+		damage -= 3 if archive.choice==1 else 0
 		health -= damage
 		say("−%d vita"%damage)
 		if health<=0:
@@ -347,6 +359,10 @@ func offer_chorus():
 	return salt.complete and chorus.blessing<=0 and hero.position.z>=73 and hero.position.z<=117
 
 func objective():
+	if archive.inside(self):
+		return archive.caption(self)
+	if archive.entrance(self):
+		return "E   Entra nell’Archivio   •   F   Oltre il Velo"
 	if spirit:
 		return cloister.objective(self)
 	if hero.position.x>13:
@@ -456,6 +472,7 @@ func close():
 func change(key, count):
 	path.set(key,(path.get(key)+1)%count)
 	forms.choose(path.curse)
+	preload("res://wanderer.gd").dress_class(hero,path.job)
 	save()
 	menu(true)
 
@@ -529,12 +546,23 @@ func menu(profile):
 		info.text += "\n"+land.ridge.journal()
 		if village.started:
 			info.text += "\n"+village.journal(self)
+		if salt.complete:
+			info.text += "\n"+archive.journal()
 		if village.choice:
 			info.text += "\n"+salt.journal(self)
 		if salt.complete:
 			info.text += "\nCORO   •   Usa F al pozzo, poi Eco al mulino, alla scuola e al forno."
 		list.add_child(info)
-		if not land.ridge.choice and not spirit:
+		if archive.inside(self):
+			var exit_room = button("Esci dall’Archivio e conserva le voci",func():
+				close()
+				archive.leave(self)
+				refresh()
+				save()
+				view())
+			exit_room.name = "LeaveArchive"
+			list.add_child(exit_room)
+		elif not land.ridge.choice and not spirit:
 			var track = button("Riprendi la storia" if land.ridge.tracked or (hero.position.x>13 and not land.ridge.leaving) else "Segui le luci dell’Osservatorio",track_ridge)
 			track.name = "TrackRidge"
 			list.add_child(track)
@@ -651,6 +679,8 @@ func view():
 	var pitch := 0.089+maxf(0,distance-5)*0.082
 	var offset := Vector3(0,sin(pitch),cos(pitch)).rotated(Vector3.UP,yaw)*distance
 	camera.position = land.clear_view(focus,focus+offset)
+	if archive.inside(self):
+		camera.position = archive.frame_view(camera.position,focus)
 	if cloister.inside(self):
 		camera.position = cloister.frame_view(camera.position,focus)
 	var uphill := 0.0
@@ -672,8 +702,8 @@ func view():
 	cooldowns[KEY_L].cooldown(dash)
 	cooldowns[KEY_J].cooldown(strike)
 	buttons[KEY_L].disabled = dash>0
-	buttons[KEY_J].visible = not spirit
-	buttons[KEY_K].visible = not spirit
+	buttons[KEY_J].visible = not spirit and not archive.inside(self)
+	buttons[KEY_K].visible = not spirit and not archive.inside(self)
 	buttons[KEY_K].disabled = echo>0 or forms.beast()
 	buttons[KEY_R].visible = not party and path.curse>0 and not spirit
 	buttons[KEY_R].disabled = forms.left<=0 and forms.charge<3
@@ -703,7 +733,10 @@ func _physics_process(dt):
 		hero.look_at(hero.position+facing)
 	var velocity := facing*14 if rush>0 else dir*(8.1 if forms.beast() else 5.4)
 	var previous := hero.position
-	if cloister.inside(self):
+	if archive.inside(self):
+		archive.tick(dt)
+		hero.position = archive.walk(previous+velocity*dt)
+	elif cloister.inside(self):
 		cloister.tick(dt)
 		hero.position = cloister.CENTER+(previous+velocity*dt-cloister.CENTER).limit_length(16.6)
 	else:
@@ -730,6 +763,8 @@ func _physics_process(dt):
 func waypoint() -> Vector3:
 	if spirit:
 		return cloister.target(self)
+	if salt.complete and archive.choice and not land.ridge.tracked and not offer_chorus() and chorus.remaining<=0 and hero.position.z<73:
+		return hero.position
 	if chorus.remaining>0:
 		return chorus.site()
 	if offer_chorus():
@@ -754,6 +789,8 @@ func waypoint() -> Vector3:
 	return Valley.MIRA
 
 func next_point() -> Vector3:
+	if archive.inside(self):
+		return archive.target()
 	var target := waypoint()
 	if party:
 		target = Party.POINTS[party.rally]
@@ -798,7 +835,7 @@ func next_point() -> Vector3:
 
 func route():
 	var delta := (next_point()-hero.position).rotated(Vector3.UP,-yaw)
-	var arrows := ["↑","↗","→","↘","↓","↙","←","↖"]
+	var arrows := ["Avanti","Avanti dx","Destra","Dietro dx","Dietro","Dietro sx","Sinistra","Avanti sx"]
 	if delta.length()<2:
 		return "◆"
 	return arrows[roundi(atan2(delta.x,-delta.z)*4/PI)%8]+" %d m"%roundi(delta.length())

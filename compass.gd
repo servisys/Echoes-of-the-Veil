@@ -35,7 +35,11 @@ func _draw():
 	var crypt := center.z< -70
 	draw_circle(MID,65,Color("11151de8"),true,-1,true)
 	draw_circle(MID,58,Color("39304b" if crypt else ("82482e" if center.z>=119 else "394728")),true,-1,true)
-	if game.cloister.inside(game):
+	if game.archive.inside(game):
+		for site in game.archive.SITES:
+			dot(site,Color("79fff1"),3.5)
+		dot(game.archive.CENTER,GOLD,4)
+	elif game.cloister.inside(game):
 		for site in game.cloister.SHRINES:
 			dot(site,Color("79fff1"),3.5)
 		dot(game.cloister.CENTER,GOLD,4)

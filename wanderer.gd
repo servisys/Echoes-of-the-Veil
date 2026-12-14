@@ -1,6 +1,8 @@
 extends RefCounted
 
 # A ring profile describes the changing width, depth and slope of a piece of armour.
+const CLOTH = ["419855","6759d6","b53951","317e83","e6d7b3","602e75"]
+const TRIM = ["edb859","91eaff","cc946a","e2ae53","ffbf57","bde895"]
 var surface := SurfaceTool.new()
 var paint := StandardMaterial3D.new()
 
@@ -41,6 +43,10 @@ func loft(rows, count:=12):
 			point(pa,normal,c)
 
 func finish(parent,id,origin):
+	if parent.has_node(id):
+		var current = parent.get_node(id)
+		current.mesh = surface.commit()
+		return current
 	var node := MeshInstance3D.new()
 	node.mesh = surface.commit()
 	node.material_override = paint
@@ -49,7 +55,7 @@ func finish(parent,id,origin):
 	node.position = origin
 	return node
 
-func cape(actor,tint):
+func cape(actor,tint,job):
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var cloth := Color(tint)
 	for i in 14:
@@ -59,6 +65,12 @@ func cape(actor,tint):
 				var t: float = (i+corner.y)/14.0
 				var fold := sin(x*14+t*1.6)
 				var p := Vector3(x*(0.255+t*0.16),1.58-t*(1.12-0.09*absf(x)),0.302+0.123*t*t+fold*0.046)
+				match job:
+					1: p.y -= t*t*.22*(1.-absf(x))
+					2: p.y += t*t*(.3+.16*(1.-absf(x)))
+					3: p.y += t*t*.15*absf(sin(x*5.))
+					4: p.y -= t*t*.28
+					5: p.y -= t*t*(.13+.16*cos(x*9.))
 				var n := Vector3(-cos(x*14+t*1.6)*0.68,0.16,1).normalized()
 				var c := cloth.darkened(0.21+0.13*fold+0.18*t)
 				if j in [0,23] or i==13:
@@ -73,20 +85,27 @@ func cape(actor,tint):
 	cloak.material_override = fabric
 	# A raised gold star and a split diamond clasp.
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 16:
-		var a := PI*i/8
-		var b := PI*(i+1)/8
+	var rays: int = [4,6,3,5,8,7][maxi(0,job)]
+	for i in rays*2:
+		var a := PI*i/rays
+		var b := PI*(i+1)/rays
 		var center := Vector3(0,1.14,0.381)
 		var gold := Color("ffe299") if i%2 else Color("b88643")
 		point(center+Vector3.BACK*0.04,Vector3.BACK,gold)
-		point(center+Vector3(sin(a)*0.158,cos(a)*0.267,0)*(1.0 if i%4==0 else 0.38),Vector3.BACK,gold)
-		point(center+Vector3(sin(b)*0.158,cos(b)*0.267,0)*(1.0 if (i+1)%4==0 else 0.38),Vector3.BACK,gold)
+		point(center+Vector3(sin(a)*0.158,cos(a)*0.267,0)*(1.0 if i%2==0 else 0.38),Vector3.BACK,gold)
+		point(center+Vector3(sin(b)*0.158,cos(b)*0.267,0)*(1.0 if (i+1)%2==0 else 0.38),Vector3.BACK,gold)
 	finish(cloak,"Sun",Vector3.ZERO)
 
-func build(parent,pos,tint,eyes):
-	var actor := preload("res://stride.gd").new()
-	parent.add_child(actor)
-	actor.position = pos
+static func dress_class(actor,job: int,seat_color: String=""):
+	if actor.outfit==job:
+		return
+	var tint: String = seat_color if seat_color!="" else CLOTH[job]
+	new().torso(actor,tint,"79fff1",job)
+
+func torso(actor,tint,eyes,job):
+	actor.outfit = job
+	var trim: String = TRIM[maxi(job,0)]
+	var plate: String = ["496984","493b75","483343","336960","a48149","3e3051"][maxi(job,0)]
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	loft([[0.72,0.35,0.225,0,0],[0.8,0.34,0.22,0,0,"402934"],[0.98,0.256,0.18,0,0,"35465c"],[1.05,0.28,0.205,0,0,"955c35"],[1.085,0.285,0.216,0,0,"f4c160"],[1.29,0.324,0.22,0,0,"263849"],[1.45,0.427,0.256,0,-0.01,"527088"],[1.57,0.38,0.21,0,0,"8097a4"],[1.63,0.215,0.18,0,0,"bd9257"]])
 	loft([[1.46,0.255,0.235,0,0],[1.55,0.335,0.27,0,0,"153837"],[1.62,0.292,0.255,0,0,tint],[1.67,0.253,0.208,0,0,"d5a856"]])
@@ -94,7 +113,7 @@ func build(parent,pos,tint,eyes):
 	for s in [-1,1]:
 		loft([[1.765,0.062,0.019,s*0.081,-0.223],[1.796,0.061,0.018,s*0.08,-0.224,eyes]],6)
 		# Raised, swept crests share the armour mesh and follow the torso.
-		for j in 3:
+		for j in (3 if job in [-1,0,3,5] else 0):
 			var start: float = s*(.48+j*.073)
 			var lift := 1.65-j*.046
 			var reach: float = start+s*(.065+j*.032)
@@ -107,13 +126,63 @@ func build(parent,pos,tint,eyes):
 		for j in 3:
 			var x: float = s*(0.45+j*0.016)
 			var y := 1.27+j*0.108
-			var r := 0.22+j*0.014
-			loft([[y,r,0.247,x,0],[y+0.034,r+0.012,0.262,x,0,"edb859"],[y+0.09,r,0.243,x,0,"496984"],[y+0.147,r*0.83,0.221,x,0,"839eb6"],[y+0.21,r*0.45,0.124,x,0,"455775"],[y+0.23,0.001,0.001,x,0,"d5ae63"]],10)
-	loft([[2.01,.094,.1,0,.03],[2.067,.096,.11,0,.032,"c99651"],
-		[2.103,.069,.083,0,.045,"f9d487"],[2.19,.079,.122,0,.092,tint],
-		[2.25,.057,.142,0,.167,"216259"],[2.28,.001,.001,0,.31,"173947"]],9)
+			var r := (.15 if job in [1,2] else .22)+j*.014
+			loft([[y,r,0.247,x,0],[y+0.034,r+0.012,0.262,x,0,trim],[y+0.09,r,0.243,x,0,plate],[y+0.147,r*0.83,0.221,x,0,"839eb6"],[y+0.21,r*0.45,0.124,x,0,"455775"],[y+0.23,0.001,0.001,x,0,"d5ae63"]],10)
+	match job:
+		1:
+			# A bent velvet cap with two narrow bands and a wide brim.
+			loft([[1.87,.48,.43,0,0],[1.9,.51,.46,0,0,trim],[1.94,.26,.26,0,0,tint],
+				[2.05,.23,.22,0,0,"30275d"],[2.09,.22,.21,0,0,trim],
+				[2.33,.16,.15,.035,.01,tint],[2.5,.095,.1,.15,.06,"514592"],
+				[2.56,.055,.06,.27,.12,tint],[2.51,.002,.003,.43,.17,trim]])
+		2:
+			loft([[1.59,.31,.29,0,.03],[1.82,.28,.26,0,.042,"522336"],
+				[1.9,.29,.29,0,0,trim],[2.05,.246,.245,0,.02,tint],
+				[2.16,.11,.14,0,.14,"69293c"],[2.2,.001,.001,0,.27,"391d32"]])
+			for side in [-1,1]:
+				loft([[1.51,.08,.08,side*.18,.18],[1.64,.13,.12,side*.22,.31,tint],
+					[1.66,.018,.02,side*.48,.52,"9f263c"]],7)
+		3:
+			for side in [-1,1]:
+				loft([[1.84,.086,.093,side*.14,0],[2.03,.078,.073,side*.29,.02,"815337"],
+					[2.2,.057,.058,side*.48,.06,trim],[2.38,.033,.039,side*.54,.09,"bb8141"],
+					[2.54,.002,.002,side*.48,.16,"fff0c3"]],8)
+				for k in 2:
+					loft([[2.+.16*k,.047,.05,side*(.29+.17*k),.04],
+						[2.15+.16*k,.036,.03,side*(.33+.31*k),.06,trim],
+						[2.31+.16*k,.002,.002,side*(.29+.44*k),.04,"ffe9be"]],7)
+		4:
+			for i in 24:
+				var a := TAU*i/24
+				var b := TAU*(i+1)/24
+				var c := Vector3(0,1.97,.28)
+				var u := Vector3(sin(a),cos(a),0)
+				var v := Vector3(sin(b),cos(b),0)
+				for p in [u*.39,u*.44,v*.39,v*.39,u*.44,v*.44]:
+					point(c+p,Vector3.BACK,Color(trim))
+				if i%2==0:
+					for p in [u*.44,(u+v)*.29,v*.44]:
+						point(c+p,Vector3.BACK,Color("ffe5a0"))
+		5:
+			for i in 9:
+				var a := TAU*i/9
+				var h := 2.26+.2*cos(3*a)
+				loft([[1.85,.082,.08,sin(a)*.17,cos(a)*.17],
+					[1.97,.084,.085,sin(a)*.21,cos(a)*.21,"4b3953"],
+					[2.04,.066,.059,sin(a)*.24,cos(a)*.24,trim],
+					[h,.001,.001,sin(a)*.34,cos(a)*.34,"eee3c5"]],6)
+		_:
+			loft([[2.01,.094,.1,0,.03],[2.067,.096,.11,0,.032,"c99651"],
+				[2.103,.069,.083,0,.045,"f9d487"],[2.19,.079,.122,0,.092,tint],
+				[2.25,.057,.142,0,.167,"216259"],[2.28,.001,.001,0,.31,"173947"]],9)
 	finish(actor,"Armour",Vector3.ZERO)
-	cape(actor,tint)
+	cape(actor,tint,job)
+
+func build(parent,pos,tint,eyes):
+	var actor := preload("res://stride.gd").new()
+	parent.add_child(actor)
+	actor.position = pos
+	torso(actor,tint,eyes,-1)
 	for s in [-1,1]:
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var leg_rows := [[-0.91,0.12,0.187,0,-0.054],[-0.863,0.136,0.221,0,-0.062,"251e24"],[-0.784,0.132,0.188,0,-0.053,"4e382d"],[-0.7,0.102,0.13,0,0,"654535"],[-0.55,0.135,0.157,0,0.012,"33475b"],[-0.47,0.145,0.152,0,0,"b38147"],[-0.39,0.139,0.163,0,-0.032,"526980"],[-0.33,0.141,0.168,0,0,"263347"],[-0.08,0.171,0.185,0,0,"4b3935"],[0.05,0.13,0.151,0,0,"2a2a3c"]]

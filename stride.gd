@@ -1,6 +1,7 @@
 extends Node3D
 
 # Only the visual children move. World coordinates remain authoritative.
+var outfit := -1
 var phase := 0.0
 var weight := 0.0
 var breathing := 0.0

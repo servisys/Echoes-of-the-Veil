@@ -95,7 +95,9 @@ func objective(game):
 			return "F   Viaggia al Passo del Sale   •   E   Riposa"
 		if game.hero.position.z>118:
 			return "F   Torna da Mira" if game.near(ALTAR) else "Raggiungi l’arco del Sale per tornare da Mira"
-		return "Passo del Sale aperto   •   Torna all’abbazia"
+		if game.archive.choice:
+			return "Archivio concluso   •   B   Diario e attività libere"
+		return "Archivio   •   Raggiungi la campana a nord e usa E"
 	if game.hero.position.z<118:
 		return "Oltre il pozzo   •   Segui le voci nel Passo del Sale"
 	if found==3:
