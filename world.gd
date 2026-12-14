@@ -16,6 +16,7 @@ var stage := 0
 var health := 100
 var discovered := false
 var spirit := false
+var cloister := preload("res://cloister.gd").new()
 var phase := 0
 var solved := 0
 var fate := 0
@@ -93,6 +94,7 @@ func _ready():
 			remaining = wave()
 		spawn()
 		spirit = data.get_value("hero","spirit",false)
+		cloister.restore(self)
 	refresh()
 	view()
 
@@ -130,7 +132,7 @@ func refresh():
 	village.refresh(self)
 	salt.refresh(self)
 	land.ridge.refresh(land)
-	land.atmosphere.fog_light_color = Color("24998f") if spirit else Color("6697bb")
+	cloister.refresh(self)
 	land.guide.visible = spirit
 	land.lights.visible = spirit
 	land.ivo.position = Vector3(-2,0,9) if fate==1 else Valley.PORT
@@ -148,6 +150,13 @@ func near(p: Vector3, radius:=4.0):
 
 func interact(alt:=false):
 	chime()
+	if spirit and alt:
+		spirit = false
+		hero.position = Valley.ABBEY
+		rush = 0
+		refresh()
+		save()
+		return
 	if land.ridge.decide(self,alt):
 		return
 	if alt and salt.complete and not spirit and chorus.call_well(hero.position):
@@ -165,12 +174,11 @@ func interact(alt:=false):
 			save()
 			return
 	if spirit:
-		if alt:
-			spirit = false
-			hero.position = Valley.ABBEY
-		elif near(Valley.GUIDE):
+		if near(Valley.GUIDE):
 			discovered = true
-			say("Guida • Il tuo secondo cammino ti attende alla campana. F per tornare.")
+			say("Guida • Il sigillo lunare apre un varco a est. F per tornare.")
+		else:
+			cloister.interact(self)
 	elif near(Valley.MIRA):
 		if stage==0:
 			stage = 1
@@ -219,6 +227,16 @@ func attack(special: bool):
 		return
 	var radius := Path.reach(path.job,special)
 	var power: int = path.damage(special,stage)+(5 if not special and village.choice==1 else 0)
+	if path.secret and special:
+		if path.job==1:
+			heal(24)
+		elif path.job==3:
+			radius -= 3
+		elif path.job==5:
+			if health<=6:
+				say("Eco richiede più di 6 vita.")
+				return
+			health -= 6
 	if forms.beast():
 		radius += 1
 		power += 16
@@ -235,6 +253,8 @@ func attack(special: bool):
 		if village.choice==2:
 			heal(10)
 		echo = (6.0 if path.curse==2 else 4.0)-(1 if fate==2 and phase==4 else 0)
+		if path.secret and path.job==2:
+			echo -= 1.5
 		radius += 1 if path.origin==1 else 0
 		heal((14 if path.job==4 else 0)+(25 if stage==3 else 0))
 		if path.hybrid:
@@ -261,6 +281,8 @@ func attack(special: bool):
 			heal(8)
 		if special and (path.worn[0]==1 or path.hybrid and path.job==3):
 			f.root = 1.0
+		if special and path.secret and path.job==5:
+			f.root = 2.0
 		if not special and path.curse==1:
 			heal(4)
 		remaining[z] -= power+(16 if path.hybrid and path.job==1 and near(f.actor.position,2) else 0)
@@ -276,6 +298,8 @@ func attack(special: bool):
 				path.owned[0] = true
 				say("Sigillo di bronzo ottenuto • I per equipaggiare")
 	if hit:
+		if not special and path.secret and path.job==4:
+			echo = maxf(0,echo-.5)
 		forms.hit()
 	save()
 
@@ -283,16 +307,18 @@ func evade():
 	if dash>0:
 		return
 	dash = 0.85 if path.job==2 or path.origin==3 else 1.3
+	if path.secret and path.job==0:
+		dash += .25
 	if land.ridge.choice==2:
 		dash -= .25
 	rush = 0.26
 	for foe in foes.values():
 		if not spirit and foe.perfect_window(hero.position):
-			echo = maxf(0,echo-2)
+			echo = 0. if path.secret and path.job==0 else maxf(0,echo-2)
 			forms.hit()
 			if land.ridge.choice==1:
 				heal(5)
-			say("Schivata perfetta • Eco −2 s")
+			say("Schivata perfetta • Eco pronta" if echo<=0 else "Schivata perfetta • Eco −2 s")
 			break
 	guard = maxf(guard,0.65 if fate==1 and phase==4 else rush)
 	if path.worn[1]==3:
@@ -322,7 +348,7 @@ func offer_chorus():
 
 func objective():
 	if spirit:
-		return "F   Torna all’abbazia     •     E   Parla alla guida a ovest"
+		return cloister.objective(self)
 	if hero.position.x>13:
 		return land.ridge.objective(self)
 	if land.ridge.tracked:
@@ -476,10 +502,20 @@ func menu(profile):
 			list.add_child(b)
 		var hybrid = button(Path.HYBRIDS[path.job]+"    •    "+Path.ARTS[path.job],func():
 			path.hybrid = not path.hybrid
+			path.secret = false
 			save()
 			menu(true))
 		hybrid.disabled = not (altar and discovered and path.renown>=3)
 		list.add_child(hybrid)
+		if path.verses==4:
+			var secret = button(("Disattiva " if path.secret else "")+Path.SECRETS[path.job]+" • "+Path.COSTS[path.job],func():
+				path.secret = not path.secret
+				path.hybrid = false
+				save()
+				menu(true))
+			secret.name = "Secret"
+			secret.disabled = not (altar and discovered and path.renown>=3)
+			list.add_child(secret)
 		var hint := Label.new()
 		hint.text = "Scegli origine e classe prima di parlare a Mira.\nPer il cammino ibrido incontra la guida oltre il Velo e torna alla campana.\n\nWASD o trascina a sinistra per muoverti. Trascina a destra per ruotare.\nEvita i cerchi rossi con Scatto. N orienta la visuale verso la meta."
 		if path.curse:
@@ -488,6 +524,8 @@ func menu(profile):
 	else:
 		var info := Label.new()
 		info.text = objective()+"\nTalenti disponibili   %d   •   Un punto ogni 3 fama"%path.points()
+		if stage>=3:
+			info.text += "\nCHIOSTRO   •   " + (Path.SECRETS[path.job] if path.verses==4 else "F alla campana, poi cerca la Guida e il sigillo lunare. Voci %d/3"%path.verses)
 		info.text += "\n"+land.ridge.journal()
 		if village.started:
 			info.text += "\n"+village.journal(self)
@@ -632,6 +670,8 @@ func view():
 	cooldowns[KEY_L].cooldown(dash)
 	cooldowns[KEY_J].cooldown(strike)
 	buttons[KEY_L].disabled = dash>0
+	buttons[KEY_J].visible = not spirit
+	buttons[KEY_K].visible = not spirit
 	buttons[KEY_K].disabled = echo>0 or forms.beast()
 	buttons[KEY_R].visible = not party and path.curse>0 and not spirit
 	buttons[KEY_R].disabled = forms.left<=0 and forms.charge<3
@@ -661,7 +701,11 @@ func _physics_process(dt):
 		hero.look_at(hero.position+facing)
 	var velocity := facing*14 if rush>0 else dir*(8.1 if forms.beast() else 5.4)
 	var previous := hero.position
-	hero.position = land.walkable(previous,previous+velocity*dt)
+	if cloister.inside(self):
+		cloister.tick(dt)
+		hero.position = cloister.CENTER+(previous+velocity*dt-cloister.CENTER).limit_length(16.6)
+	else:
+		hero.position = land.walkable(previous,previous+velocity*dt)
 	salt.tick(self,dt,previous)
 	for resident in [land.mira,land.ivo,village.leda]+village.people:
 		if resident.visible and near(resident.position,6) and not near(resident.position,.4):
@@ -680,7 +724,7 @@ func _physics_process(dt):
 
 func waypoint() -> Vector3:
 	if spirit:
-		return Valley.ABBEY if discovered else Valley.GUIDE
+		return cloister.target(self)
 	if chorus.remaining>0:
 		return chorus.site()
 	if offer_chorus():

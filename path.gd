@@ -4,6 +4,8 @@ const ORIGINS = ["Umano","Elfo crepuscolare","Nano","Ferino","Morvano"]
 const CLASSES = ["Guerriero","Mago","Ladro","Custode","Chierico","Negromante"]
 const CURSES = ["Mortale","Vampiro","Licantropo"]
 const HYBRIDS = ["Cavaliere della Morte","Lama Arcana","Predatore del Velo","Druido della Putrefazione","Pastore delle Anime","Emomante"]
+const SECRETS = ["Cavaliere Runico","Teurgo","Ombra del lago","Astromante","Cantore del Velo","Signore delle Ossa"]
+const COSTS = ["Schivata perfetta azzera Eco • Scatto +0,25 s","Eco cura 24 • Potenza Eco −18","Eco −1,5 s • Potenza Eco −18","Eco +28 • Raggio Eco −3 m","Colpo ricarica Eco di 0,5 s • Colpo −6","Eco blocca per 2 s • Costa 6 vita"]
 const GIFTS = ["Colpo +8","Eco +18","Scatto rapido","Eco estesa","Eco curativa","Cura a ogni vittoria"]
 const ROOTS = ["Cura +5 a ogni vittoria","Eco estesa","Danni subiti −4","Scatto rapido","Eco +6"]
 const PRICES = ["Nessuna maledizione","Colpo cura 4, danni subiti +6","Colpo +12, Eco più lenta"]
@@ -20,11 +22,15 @@ var job := 0
 var curse := 0
 var renown := 0
 var hybrid := false
+var verses := 0
+var secret := false
 var owned := [false,false,false,false]
 var worn := [-1,-1]
 var ranks := [0,0,0]
 
 func title():
+	if secret:
+		return SECRETS[job]
 	return HYBRIDS[job] if hybrid else CLASSES[job]
 
 static func base_damage(discipline: int, special: bool, ending: int) -> int:
@@ -39,6 +45,13 @@ static func reach(discipline: int, special: bool) -> float:
 
 func damage(special,ending):
 	var base := base_damage(job,special,ending)
+	if secret:
+		if special and job in [1,2]:
+			base -= 18
+		elif special and job==3:
+			base += 28
+		elif not special and job==4:
+			base -= 6
 	if special:
 		return base+(6 if origin==4 else 0)+(10 if hybrid else 0)+ranks[1]*5
 	return base+(12 if worn[0]==0 else 0)+(12 if curse==2 else 0)-(6 if hybrid else 0)+ranks[0]*3
@@ -56,7 +69,7 @@ func wear(item: int):
 		worn[slot] = -1 if worn[slot]==item else item
 
 func store(data: ConfigFile):
-	for key in ["origin","job","curse","renown","hybrid"]:
+	for key in ["origin","job","curse","renown","hybrid","verses","secret"]:
 		data.set_value("path",key,get(key))
 	for key in ["owned","worn","ranks"]:
 		data.set_value("progress",key,get(key))
@@ -68,6 +81,9 @@ func restore(data: ConfigFile,stage: int):
 	curse = clampi(data.get_value("path","curse",0),0,2)
 	renown = maxi(0,data.get_value("path","renown",0))
 	hybrid = renown>=3 and data.get_value("path","hybrid",false)
+	var memory = data.get_value("path","verses",0)
+	verses = memory if memory is int and memory in range(5) and stage>0 else 0
+	secret = verses==4 and stage>=3 and renown>=3 and not hybrid and data.get_value("path","secret",false)==true
 	owned[0] = stage>=2
 	var bag = data.get_value("progress","owned",[])
 	if bag is Array:

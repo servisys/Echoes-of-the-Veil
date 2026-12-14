@@ -154,3 +154,7 @@ python3 scripts/invitations.py --assign 3 1 wss://borgo.example:19347 "$HOME/ech
 ```
 
 Il primo numero indica il posto, il secondo il profilo (da 1 a 999999999). Il comando sostituisce l’invito del solo posto selezionato. Attendi la conferma dell’host prima di consegnarlo. Un profilo già associato a un altro posto, anche disabilitato, non può essere assegnato due volte. Usa `--renew` per lo stesso giocatore. La guida di una gilda assente mantiene il proprio ruolo finché non torna.
+
+### Chiostro sommerso
+
+In solitaria, dopo la scelta alla campana dell’abbazia, premi **F** per attraversare il Velo. Parla alla Guida, raccogli il Sigillo lunare a est e usa **E** sul varco nello stesso punto. Se hai già il sigillo, puoi entrare direttamente dopo aver incontrato la Guida. **Orienta** indica la prossima voce. Ascoltane tre nell’ordine della tua classe, poi risveglia il nome al centro del lago. **F** ti riporta alla campana anche a percorso incompleto. Con almeno 3 Fama apri **Patto** alla campana per attivare la nuova disciplina. Puoi cambiare scelta senza ripetere il percorso.

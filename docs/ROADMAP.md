@@ -9,8 +9,8 @@ The original local milestone ledger was lost before recovery. This working map g
 | M03 Region | Village, woodland, abbey, river, crossing, Valbruma, the Salt Pass and Alise’s ridge | Sector streaming, terrain variety, landmark art |
 | M04 Combat | Three animated guardian patterns, distinct ground warnings, perfect evasion and combat framing | Additional encounters, animation, encounter tuning |
 | M05 Story | Four linked solo quest arcs and an optional observatory quest, six resident designs, testimony journal and choices | More inhabitants, dialogue, consequences and endings |
-| M06 Progression | Origins, classes, hybrids, curses, talents and relics | Distinct discovery routes, loot and balance |
-| M07 Spirits | Death encounter, guide, spirit treasure | Extend spirit-world exploration and transformations |
+| M06 Progression | Origins, classes, hybrids, curses, talents, relics and six optional disciplines | Loot, additional discovery quests and balance |
+| M07 Spirits | Death encounter, guide, spirit treasure, sunken cloister and class-specific voice orders | Extend transformations and spirit encounters |
 | M08 Shared play | Host-managed profiles, persistent company sigils, four seats, reconnect, WSS invites and live seat revocation | Multi-device testing and player-managed identity |
 | M09 Social | Guilds, roles, glory, persistent local seats | Online persistence, permissions and moderation |
 | M10 Events | Sentinel, crypt, estuary blessing, Valbruma chorus | Regional event rotation and load tests |

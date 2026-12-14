@@ -18,7 +18,11 @@ func identify(game):
 	verb = "Agisci"
 	heading = ""
 	if game.spirit:
-		if game.near(game.land.GUIDE):
+		if game.cloister.inside(game):
+			verb = "Ascolta" if game.path.verses<3 else "Nome"
+		elif game.near(game.land.CHESTS[0],2.5):
+			verb = "Apri" if not game.path.owned[1] else ("Entra" if game.discovered else "Agisci")
+		elif game.near(game.land.GUIDE):
 			select(game.land.guide,"Guida","Parla")
 		return
 	if game.near(game.land.MIRA):
