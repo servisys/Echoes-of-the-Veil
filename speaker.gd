@@ -87,6 +87,8 @@ func follow(game):
 	game.buttons[KEY_F].text = "F   "+other
 	if not current or not current.is_visible_in_tree():
 		return
+	if current.has_node("Resident") and current.get_node("Resident").material_override.albedo_color.a<.5:
+		return
 	var anchor := current.global_position+Vector3.UP*(.53 if current is MeshInstance3D else 2.46)
 	if not game.camera.is_position_in_frustum(anchor):
 		return

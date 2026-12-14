@@ -19,6 +19,7 @@ var primitives := {}
 var scenery := preload("res://scenery.gd").new()
 var blockers: Array[Vector3] = []
 var buildings: Array[AABB] = []
+var sightline := preload("res://sightline.gd").new()
 var rng := RandomNumberGenerator.new()
 var atmosphere := Environment.new()
 var fires := []
@@ -63,7 +64,9 @@ func shape(parent, pos, size, tint, kind = "box") -> MeshInstance3D:
 	return node
 
 func resident(pos,id):
-	return preload("res://resident.gd").new().dress(self,pos,id)
+	var actor = preload("res://resident.gd").new().dress(self,pos,id)
+	sightline.register(actor)
+	return actor
 
 func figure(pos, cloth, eyes) -> Node3D:
 	return preload("res://wanderer.gd").new().build(self,pos,cloth,eyes)

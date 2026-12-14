@@ -794,7 +794,7 @@ func view():
 	var distance := maxf(zoom,combat_zoom)
 	var focus := hero.position+Vector3.UP*lerpf(1.67,1.0,clampf((distance-5)/6,0,1))
 	var pitch := 0.089+maxf(0,distance-5)*0.082
-	var offset := Vector3(0,sin(pitch),cos(pitch)).rotated(Vector3.UP,yaw)*distance
+	var offset := land.sightline.orbit(self,pitch,distance)
 	camera.position = land.clear_view(focus,focus+offset)
 	if archive.inside(self):
 		camera.position = archive.frame_view(camera.position,focus)
@@ -805,6 +805,7 @@ func view():
 		uphill = clampf((land.Ridge.elevation(hero.position.x-offset.x)-hero.position.y)*.27,0,.49)
 	camera.look_at(focus+Vector3.UP*uphill)
 	land.ridge.frame_view(camera.position,focus)
+	land.sightline.update(camera.global_position,hero.global_position)
 	speaker.follow(self)
 	land.scenery.follow(land,camera.position.z)
 	status.text = "%s     •     Vita %d     •     Eco %s     •     Fama %d"%[path.title(),health,"pronta" if echo<=0 else "%.1f"%echo,path.renown]
@@ -856,6 +857,7 @@ func _physics_process(dt):
 	for key in ["echo","strike","dash","guard","rush","resonance","message_time","chain_left"]:
 		set(key,maxf(0,get(key)-dt))
 	elapsed += dt
+	land.sightline.advance(dt)
 	chorus.advance(dt)
 	if dir.length()>0.05 and rush<=0:
 		facing = dir.normalized()
