@@ -9,15 +9,13 @@ var groups := {}
 var meadows := {}
 var active := {}
 var lit := ShaderMaterial.new()
-var glow := StandardMaterial3D.new()
+var glow := ShaderMaterial.new()
 var last_z := INF
 var total := 0
 
 func _init():
 	lit.shader = preload("res://masonry.gdshader")
-	glow.vertex_color_use_as_albedo = true
-	glow.vertex_color_is_srgb = true
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.shader = preload("res://leaded_glass.gdshader")
 
 func finish(tint: Color) -> float:
 	match tint.to_html(false):

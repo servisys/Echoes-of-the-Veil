@@ -21,6 +21,9 @@ var blockers: Array[Vector3] = []
 var buildings: Array[AABB] = []
 var sightline := preload("res://sightline.gd").new()
 var rng := RandomNumberGenerator.new()
+const MIST := Color("45505a")
+const FILL := Color("a4b3ce")
+const HAZE := .019
 var atmosphere := Environment.new()
 var fires := []
 var garlands := []
@@ -83,11 +86,11 @@ func lamp(pos):
 		shape(self,pos+offset,Vector3(.045,.5,.045),"392b30")
 	shape(self,pos+Vector3.UP*2.38,Vector3(.13,.21,.13),"ce9245",0)
 	var light := OmniLight3D.new()
-	lights.add_child(light)
+	add_child(light)
 	light.position = pos+Vector3.UP*1.8
-	light.light_color = Color("ffa051")
-	light.light_energy = 3
-	light.omni_range = 6
+	light.light_color = Color("ff913f")
+	light.light_energy = 2.45
+	light.omni_range = 5.7
 	light.distance_fade_enabled = true
 	light.distance_fade_begin = 14
 	light.distance_fade_length = 6
@@ -165,18 +168,18 @@ func _ready():
 	var sky := WorldEnvironment.new()
 	sky.environment = atmosphere
 	atmosphere.background_mode = Environment.BG_COLOR
-	atmosphere.background_color = Color("6697bb")
+	atmosphere.background_color = MIST
 	atmosphere.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	atmosphere.ambient_light_color = Color("b4c6df")
-	atmosphere.ambient_light_energy = 0.32
+	atmosphere.ambient_light_color = FILL
+	atmosphere.ambient_light_energy = 0.30
 	atmosphere.fog_enabled = true
 	atmosphere.fog_light_color = atmosphere.background_color
-	atmosphere.fog_density = 0.013
+	atmosphere.fog_density = HAZE
 	add_child(sky)
 	var moon := DirectionalLight3D.new()
-	moon.rotation_degrees = Vector3(-39,-52,0)
-	moon.light_color = Color("ffedba")
-	moon.light_energy = 0.86
+	moon.rotation_degrees = Vector3(-32,142,0)
+	moon.light_color = Color("c1d0e7")
+	moon.light_energy = 0.69
 	moon.shadow_enabled = true
 	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	moon.directional_shadow_max_distance = 24
@@ -193,7 +196,7 @@ func _ready():
 	void fragment(){
 		float wave=sin(p.x*3.+TIME*2.+sin(5.*p.z))+sin(p.z*15.+TIME+p.x);
 		float edge=smoothstep(5.9,6.6,abs(p.z-31.5)+wave*.24);
-		ALBEDO=mix(vec3(.09,.26,.33),vec3(.55,.86,.84),edge+.18*smoothstep(1.5,2.,wave));
+		ALBEDO=mix(vec3(.042,.083,.095),vec3(.38,.47,.45),edge+.18*smoothstep(1.5,2.,wave));
 	}"""
 	river.material_override = water
 	for i in 28:
@@ -225,14 +228,17 @@ func _ready():
 			if p.z>19 and p.z<62 or p.z< -21 and absf(p.x)<12 or p.z>0 and absf(p.x)<11:
 				continue
 			blockers.append(Vector3(p.x,0.67,p.z))
-			shape(self,p+Vector3.UP*2,Vector3(0.55,4,0.55),"342730",0.6)
-			pines.append(p)
+			if absf(p.x)<11 and j%4==0:
+				preload("res://thorn.gd").grow(self,p,721+j+side*100)
+			else:
+				shape(self,p+Vector3.UP*2,Vector3(0.55,4,0.55),"342730",0.6)
+				pines.append(p)
 		for i in 80:
 			var bank := Vector3(side*rng.randf_range(3,19),0,[25,38][i%2]+rng.randf_range(-0.5,0.5))
 			shape(self,bank,Vector3.ONE*rng.randf_range(0.3,1.4),"50525b","stone")
 	shape(self,Vector3(0,7,-36),Vector3(0.35,9,0.35),"52403a")
-	shape(self,Vector3(0,6,-36),Vector3(4,4,4),"b78040",0.45)
-	shape(self,Vector3(0,4,-36),Vector3(4.4,0.24,4.4),"ffcb78",1)
+	shape(self,Vector3(0,6,-36),Vector3(4,4,4),"68503e",0.45)
+	shape(self,Vector3(0,4,-36),Vector3(4.4,0.24,4.4),"a37740",1)
 	for p in BEACONS:
 		shape(self,p+Vector3.UP*0.5,Vector3(1.2,1,1.2),"494453",0.7)
 		shape(self,p+Vector3.UP,Vector3(1,0.34,1),"aa7649",1.5)

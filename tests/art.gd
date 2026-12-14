@@ -19,6 +19,14 @@ func run():
 	assert(game.hero.has_node("Arm-1") and game.hero.has_node("Arm1"))
 	assert(game.land.atmosphere.sky.sky_material is ShaderMaterial)
 	assert(not game.land.lights.visible)
+	var lanterns := 0
+	for child in game.land.get_children():
+		if child is OmniLight3D and child.is_visible_in_tree() and child.distance_fade_enabled:
+			lanterns += 1
+	assert(lanterns==game.land.lamps.size() and lanterns>0)
+	assert(game.land.atmosphere.fog_light_color.is_equal_approx(game.land.MIST))
+	assert(game.hero.get_node("Armour").material_override.shader==preload("res://tempered.gdshader"))
+	assert(game.land.scenery.glow.shader==preload("res://leaded_glass.gdshader"))
 	assert(game.land.scenery.lit.get_shader_parameter("grain") is ImageTexture)
 	assert(game.vitals.last_health==100 and game.vitals.mouse_filter==Control.MOUSE_FILTER_IGNORE)
 	game.health = 23
@@ -42,6 +50,10 @@ func run():
 			game.yaw = i*TAU/12
 			game.view()
 			assert(camera.is_position_in_frustum(game.hero.position+Vector3.UP))
+	game.spirit = false
+	game.refresh()
+	assert(game.land.atmosphere.fog_light_color.is_equal_approx(game.land.MIST))
+	assert(is_equal_approx(game.land.atmosphere.fog_density,game.land.HAZE))
 	game.free()
 	print("PASS art")
 	quit()

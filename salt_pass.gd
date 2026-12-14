@@ -58,8 +58,8 @@ func tick(game,dt,previous: Vector3):
 	if not game.village.choice or game.spirit:
 		return
 	var dust := smoothstep(112,131,game.hero.position.z)
-	game.land.atmosphere.fog_light_color = Color("6697bb").lerp(Color("de975f"),dust)
-	game.land.atmosphere.ambient_light_color = Color("b4c6df").lerp(Color("ffd8b5"),dust)
+	game.land.atmosphere.fog_light_color = game.land.MIST.lerp(Color("986450"),dust)
+	game.land.atmosphere.ambient_light_color = game.land.FILL.lerp(Color("e5b491"),dust)
 	clock += dt
 	var here: Vector3 = game.hero.position
 	arch.rotation.y = clock

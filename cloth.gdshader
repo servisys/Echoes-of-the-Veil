@@ -17,7 +17,7 @@ void fragment(){
 	float trim=min(min(hem*3.,ring),min(edge,abs(stitch-.113)));
 	float thread=1.-smoothstep(.013,.041,trim);
 	thread*=1.-smoothstep(.81,.85,panel.y);
-	vec3 gold=mix(vec3(.64,.36,.13),vec3(1.,.86,.42),.5+.5*sin(UV.x*14.+UV.y*1.6));
+	vec3 gold=mix(vec3(.28,.155,.066),vec3(.78,.584,.319),.5+.5*sin(UV.x*14.+UV.y*1.6));
 	vec3 cloth=COLOR.rgb;
 	if(mantle>=2){
 		float fold=.78+.22*sin(UV.x*14.+UV.y*1.6);
@@ -36,6 +36,8 @@ void fragment(){
 		float glint=.58+.25*sin(TIME*2.);
 		EMISSION=gold*thread*glint;
 	}
-	ALBEDO=mix(cloth,gold,thread*.92);
+	float wear=.88+.07*sin(UV.y*239.)+.05*cos(UV.x*165.);
+	EMISSION+=cloth*vec3(.21,.17,.13)*(1.-.6*panel.y);
+	ALBEDO=mix(cloth*wear,gold,thread*.73)*(.69+.32*smoothstep(.02,.45,panel.y))*(1.-.52*smoothstep(.68,1.,panel.y));
 	ROUGHNESS=.93;
 }

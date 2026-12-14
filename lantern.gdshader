@@ -10,5 +10,5 @@ void fragment(){
 	float r=length(UV-.5)*2.;
 	float heat=max(0.,1.-r);
 	ALBEDO=vec3(1.,.51,.115);
-	ALPHA=heat*heat*heat*.49;
+	ALPHA=heat*heat*(.54+.03*sin(TIME*9.+MODEL_MATRIX[3].z));
 }

@@ -17,6 +17,6 @@ void fragment(){
 	ALPHA=step(UV.y,tip);
 	ALPHA_SCISSOR_THRESHOLD=.5;
 	float ridges=1.-smoothstep(.0,.45,fork);
-	ALBEDO=COLOR.rgb*(.78+.38*ridges+.23*fringe);
+	ALBEDO=mix(COLOR.rgb,vec3(COLOR.g)*vec3(.56,.65,.66),.7)*(.65+.38*ridges+.23*fringe);
 	ROUGHNESS=.93;
 }

@@ -38,6 +38,9 @@ void fragment(){
 		float streak=texture(grain,uv*vec2(2.4,.15)+.025*mottling).r;
 		paint*=vec3(1.12,1.,.92)*(.53+.94*streak);
 	}
-	ALBEDO=paint*mix(.55,1.,smoothstep(.0,1.2,world.y));
-	ROUGHNESS=.89;
+	float stain=texture(grain,uv*vec2(.82,.057)).r;
+	paint=mix(paint,vec3(dot(paint,vec3(.27,.61,.12))),.29);
+	paint*=.64+.46*stain+.16*(fleck-.5);
+	ALBEDO=paint*mix(.35,1.,smoothstep(.0,1.8,world.y+.58*stain));
+	ROUGHNESS=.55+.35*stain;
 }

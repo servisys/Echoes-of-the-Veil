@@ -140,8 +140,8 @@ func refresh(game):
 	var land = game.land
 	var active := inside(game)
 	land.atmosphere.sky.sky_material.set_shader_parameter("beyond",game.spirit)
-	land.atmosphere.fog_density = .026 if game.spirit else .013
-	land.atmosphere.fog_light_color = Color("292b56") if active else (Color("226572") if game.spirit else Color("6697bb"))
+	land.atmosphere.fog_density = .026 if game.spirit else land.HAZE
+	land.atmosphere.fog_light_color = Color("292b56") if active else (Color("226572") if game.spirit else land.MIST)
 	if game.spirit and game.discovered and game.path.owned[1] and not gateway:
 		gateway = ring(land,land.CHESTS[0]+Vector3.UP*1.65,1.51,land.materials["79fff1"])
 		gateway.rotation.x = PI/2

@@ -132,8 +132,8 @@ func turf(bloom):
 	for i in (4 if bloom else 13):
 		var out := Vector3.FORWARD.rotated(Vector3.UP,i*2.4)
 		var base := out*rng.randf_range(0,.37)
-		var side := out.cross(Vector3.UP)*rng.randf_range(.026,.06)
-		var tip := base+out*rng.randf_range(.08,.27)+Vector3.UP*rng.randf_range(.17,.36)
+		var side := out.cross(Vector3.UP)*rng.randf_range(.017,.037)
+		var tip := base+out*rng.randf_range(.08,.27)+Vector3.UP*rng.randf_range(.15,.32)
 		if bloom:
 			tip.y += .14
 		vertex(base-side,Color("263b16"))

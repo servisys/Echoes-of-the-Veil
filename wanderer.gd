@@ -1,12 +1,14 @@
 extends RefCounted
 
 # A ring profile describes the changing width, depth and slope of a piece of armour.
-const CLOTH = ["419855","6759d6","b53951","317e83","e6d7b3","602e75"]
+const CLOTH = ["79232a","443658","67212c","285055","ab936d","452445"]
 const TRIM = ["edb859","91eaff","cc946a","e2ae53","ffbf57","bde895"]
 var surface := SurfaceTool.new()
+var iron := ShaderMaterial.new()
 var paint := StandardMaterial3D.new()
 
 func _init():
+	iron.shader = preload("res://tempered.gdshader")
 	paint.vertex_color_use_as_albedo = true
 	paint.vertex_color_is_srgb = true
 	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -49,7 +51,11 @@ func finish(parent,id,origin):
 		return current
 	var node := MeshInstance3D.new()
 	node.mesh = surface.commit()
-	node.material_override = paint
+	node.material_override = paint if id=="Resident" else iron
+	if id in ["Armour","Cloak"]:
+		node.scale.x = .84
+	elif id in ["Leg-1","Leg1","Arm-1","Arm1"]:
+		node.scale = Vector3(.84,1.,.91)
 	node.name = id
 	parent.add_child(node)
 	node.position = origin
@@ -64,7 +70,9 @@ func cape(actor,tint,job):
 				var x: float = (j+corner.x)/12.0-1.0
 				var t: float = (i+corner.y)/14.0
 				var fold := sin(x*14+t*1.6)
-				var p := Vector3(x*(0.255+t*0.16),1.58-t*(1.12-0.09*absf(x)),0.302+0.123*t*t+fold*0.046)
+				var p := Vector3(x*(0.255+t*0.16),1.58-t*(1.24-0.09*absf(x)),0.302+0.123*t*t+fold*0.046)
+				# Frayed, uneven cloth with a split at the lower hem.
+				p.y += pow(t,6.)*(.041*sin(x*37.)+.11*maxf(0.,1.-absf(x+.24)*13.))
 				match job:
 					1: p.y -= t*t*.22*(1.-absf(x))
 					2: p.y += t*t*(.3+.16*(1.-absf(x)))
@@ -92,8 +100,8 @@ func cape(actor,tint,job):
 		var center := Vector3(0,1.14,0.381)
 		var gold := Color("ffe299") if i%2 else Color("b88643")
 		point(center+Vector3.BACK*0.04,Vector3.BACK,gold)
-		point(center+Vector3(sin(a)*0.158,cos(a)*0.267,0)*(1.0 if i%2==0 else 0.38),Vector3.BACK,gold)
-		point(center+Vector3(sin(b)*0.158,cos(b)*0.267,0)*(1.0 if (i+1)%2==0 else 0.38),Vector3.BACK,gold)
+		point(center+Vector3(sin(a)*0.107,cos(a)*0.205,0)*(1.0 if i%2==0 else 0.38),Vector3.BACK,gold)
+		point(center+Vector3(sin(b)*0.107,cos(b)*0.205,0)*(1.0 if (i+1)%2==0 else 0.38),Vector3.BACK,gold)
 	finish(cloak,"Sun",Vector3.ZERO)
 
 static func dress_class(actor,job: int,seat_color: String=""):
@@ -129,6 +137,14 @@ func torso(actor,tint,eyes,job):
 			var r := (.15 if job in [1,2] else .22)+j*.014
 			loft([[y,r,0.247,x,0],[y+0.034,r+0.012,0.262,x,0,trim],[y+0.09,r,0.243,x,0,plate],[y+0.147,r*0.83,0.221,x,0,"839eb6"],[y+0.21,r*0.45,0.124,x,0,"455775"],[y+0.23,0.001,0.001,x,0,"d5ae63"]],10)
 	match job:
+		0:
+			# Ribbed sallet and overlapping nape guards.
+			loft([[1.83,.225,.218,0,0],[1.89,.217,.22,0,0,"51463b"],
+				[2.03,.15,.152,0,.03,"58616b"],[2.112,.045,.054,0,.045,"99917c"]],16)
+			for i in 3:
+				var y := 1.65+i*.07
+				loft([[y,.22,.109,0,.168],[y+.018,.216,.105,0,.16,"a38759"],
+					[y+.11,.198,.09,0,.132,"434b53"]],12)
 		1:
 			# A bent velvet cap with two narrow bands and a wide brim.
 			loft([[1.87,.48,.43,0,0],[1.9,.51,.46,0,0,trim],[1.94,.26,.26,0,0,tint],
@@ -187,12 +203,12 @@ func build(parent,pos,tint,eyes):
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var leg_rows := [[-0.91,0.12,0.187,0,-0.054],[-0.863,0.136,0.221,0,-0.062,"251e24"],[-0.784,0.132,0.188,0,-0.053,"4e382d"],[-0.7,0.102,0.13,0,0,"654535"],[-0.55,0.135,0.157,0,0.012,"33475b"],[-0.47,0.145,0.152,0,0,"b38147"],[-0.39,0.139,0.163,0,-0.032,"526980"],[-0.33,0.141,0.168,0,0,"263347"],[-0.08,0.171,0.185,0,0,"4b3935"],[0.05,0.13,0.151,0,0,"2a2a3c"]]
 		loft(leg_rows.slice(5),10)
-		var leg = finish(actor,"Leg"+str(s),Vector3(0.184*s,0.925,0))
+		var leg = finish(actor,"Leg"+str(s),Vector3(0.155*s,0.925,0))
 		joint(leg,"Knee",leg_rows.slice(0,6),10)
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var arm_rows := [[-0.78,0.046,0.057,0,-0.092],[-0.72,0.121,0.145,0,-0.115,"36252a"],[-0.594,0.124,0.149,0,-0.097,"654438"],[-0.568,0.145,0.152,0,-0.078,"e2a443"],[-0.405,0.16,0.159,0,-0.012,"506780"],[-0.36,0.161,0.153,0,0,"c4955c"],[-0.25,0.128,0.143,0,0.01,"393843"],[0,0.163,0.184,-s*0.06,0,"43566d"]]
 		loft(arm_rows.slice(5),9)
-		var arm = finish(actor,"Arm"+str(s),Vector3(0.517*s,1.409,0.014))
+		var arm = finish(actor,"Arm"+str(s),Vector3(0.434*s,1.409,0.014))
 		joint(arm,"Elbow",arm_rows.slice(0,6),9)
 	return actor
 

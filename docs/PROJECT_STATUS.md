@@ -159,3 +159,10 @@ Published 8abc718 as gh-pages 220fb84. All 29 staged checks passed and deploymen
 Added a camera-relative turquoise escape chevron to solo combat. It checks sixteen directions against active attack footprints and static movement constraints, preferring short exits and existing movement. It gives a direction, without predicting whether the player can get there in time. When the search finds no route it leaves the attack cue visible. The first guardian wave, Serafide and the Collector share the encounter bar's threat ranking. Action tips account for actual melee and Echo ranges, cooldowns, beast form and the secret life cost.
 
 The new combat_guide test covers overlapping casts, a frozen attacker, camera rotation, a blocked exit, available buttons, safe positions and spirit mode. Native rendering inspected both Serafide patterns from dangerous and safe positions.
+
+Published 742e8fd as gh-pages 4ca9041. All 30 staged checks and battle, restore and sigils on two local clients passed.
+
+## Gothic dusk art direction • 2026-12-14
+The user requested a darker, less cartoon-like visual direction while retaining third-person MMO play. The valley now uses slate fog, copper cloud breaks and cold directional light. Warm, distance-faded lantern lights are independent of spirit-only markers. Leaded windows, stained stone, wet road joints, autumn grasses, bare trees, weathered steel, narrower articulated limbs and torn cloth share the existing Godot Compatibility pipeline. The warrior wears a ribbed helm and a wine-red mantle. World collisions, mission markers and attack timing are unchanged.
+
+The art test checks physical light visibility, shaders and spirit-to-valley fog restoration. Captured the same five viewpoints before and after the change. Characters and buildings remain procedural stylized meshes. Continue refining resident faces, silhouettes and animation, and profile real mobile devices.
