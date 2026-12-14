@@ -60,6 +60,8 @@ func run():
 	game._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	assert(FileAccess.file_exists(game.file))
 	DirAccess.remove_absolute(game.file)
+	# Let the 360 ms strike clips finish before detaching their players.
+	await create_timer(.65).timeout
 	game.free()
 	await create_timer(.3).timeout
 	print("PASS touch")

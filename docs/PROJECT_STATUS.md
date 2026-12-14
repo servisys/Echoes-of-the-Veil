@@ -120,3 +120,5 @@ Published 4fcfeda as gh-pages 2894002. GitHub Pages deployment 8527929188 succee
 
 ## Solo mission guidance • 2026-12-14
 The HUD and journal share contextual objectives, nearby actions and travel hints. Follow the gold diamond or tap Orienta when off camera. Highlighted keys use actual interaction ranges. The journal includes both brazier orders based on the saved oath and explains the Archive clues. Crossing the well no longer changes the objective unless the player opts into the timed Chorus. At six metres from the abbey after the Salt Pass, old saves show E Entra. No save schema change. Party rally guidance is separate.
+
+Published 44948a5 as gh-pages d8ad690. GitHub Pages deployment 8528048616 succeeded and remote index.html points to the tested veil-727622973a2304ec.pck. The following test cleanup and documentation changes do not affect player builds. Next priorities include extending contextual guidance to party play, physical mobile QA and expanding the region. Production multiplayer hosting and store distribution remain outstanding.

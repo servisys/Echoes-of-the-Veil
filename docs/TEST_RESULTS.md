@@ -101,3 +101,10 @@ A disposable Web export started the warrior two metres from the bell keeper with
 
 ## Vesper and mission guidance
 All 19 checks passed for 4fcfeda. Vesper coverage includes saved encounter state and attack geometry. The scripted native victory recording contains 158 frames at 20 fps. Native guidance captures cover Mira, the bridge, the brazier action, the Archive entrance at six metres and both journal views.
+
+## Solo guidance 44948a5
+All 20 staged headless checks passed. The guide regression covers both oath orders, returning to Mira, journal orientation, brazier progress, Ivo, Echo recovery, the optional well and the six-metre Archive entrance through the first correct note. A temporary 480×240 Chromium WebGL export with simulated touch started at the far end of the bridge facing away. Tapping Diario and then Orienta closed the menu and turned toward the gold marker at the eastern brazier. Test starting positions are excluded from release builds.
+
+The touch test again reported three objects at shutdown under load. Letting the short strike sounds finish before freeing the scene gave two clean verbose runs around a clean guide test. Local preview and Web PCK SHA-256 matched. Web ZIP, Android APK v2/v3 and contents, iOS project inputs and ZIP passed. No physical device testing or iOS compilation.
+
+In a second disposable Web export, Chromium at 480×240 started six metres south of the bell after completing the Salt Pass. Tapping the highlighted E Entra button opened the Archive with the first gold marker and the prompt to reach Nera.

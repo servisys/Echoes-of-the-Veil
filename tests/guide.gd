@@ -70,6 +70,7 @@ func run():
 	g.view()
 	assert(g.archive.notes==1 and q.destination==g.archive.SITES[1])
 	await create_timer(1.2).timeout
+	DirAccess.remove_absolute(g.file)
 	g.queue_free()
 	await create_timer(.35).timeout
 	print("PASS guide")
