@@ -1,0 +1,149 @@
+extends RefCounted
+
+# Solo inventory. Party profiles and server rewards remain separate.
+const STOCK = [
+	["Tonico di achillea", "Recupera 35 vita fuori dal combattimento", 8],
+	["Lama di ferro", "Arma • Colpo +4", 24],
+	["Bastone di frassino", "Arma • Eco +6", 24],
+	["Stivali da viandante", "Piedi • recupero Schiva −0,15 s", 18]
+]
+const NAMES = ["Rugo • Fabbro itinerante", "Ada • Speziale"]
+const SITES = [Vector3(-3,0,19), Vector3(3,0,21.5)]
+const OFFERS = [[1,2,3], [0]]
+var coins := 24
+var tonics := 1
+var owned := [true,false,false,false]
+var weapon := 0
+var boots := false
+var paid := 0
+var actors := []
+
+func restore(data: ConfigFile):
+	var money = data.get_value("satchel","coins",24)
+	coins = clampi(money,0,9999) if money is int else 24
+	var count = data.get_value("satchel","tonics",1)
+	tonics = clampi(count,0,9) if count is int else 1
+	var items = data.get_value("satchel","owned",[])
+	if items is Array and items.size()==4:
+		for i in range(1,4):
+			owned[i] = items[i] is bool and items[i]
+	var equipped = data.get_value("satchel","weapon",0)
+	weapon = equipped if equipped is int and equipped in [0,1,2] and owned[equipped] else 0
+	boots = owned[3] and data.get_value("satchel","boots",false)==true
+	var rewards = data.get_value("satchel","paid",0)
+	paid = clampi(rewards,0,4095) if rewards is int else 0
+
+func store(data: ConfigFile):
+	for key in ["coins","tonics","owned","weapon","boots","paid"]:
+		data.set_value("satchel",key,get(key))
+
+func settle(g):
+	# Each story milestone pays once, including existing saves. Replayed foes do not.
+	var milestones = [g.stage>=2,g.phase==4,g.village.choice!=0,g.salt.complete,
+		g.archive.choice!=0,g.feather,g.brina.bond!=0,g.lantern,
+		g.path.owned[1],g.path.owned[2],g.path.owned[3],g.land.ridge.choice!=0]
+	for i in milestones.size():
+		if milestones[i] and (paid & (1<<i))==0:
+			paid |= 1<<i
+			coins = mini(9999,coins+12)
+
+func apply(g):
+	g.path.weapon = weapon
+	preload("res://kit_visual.gd").dress(g.hero,weapon,boots)
+
+func nearby(g) -> int:
+	if g.party or g.spirit or g.archive.inside(g):
+		return -1
+	for i in SITES.size():
+		if g.near(SITES[i],2.6):
+			return i
+	return -1
+
+func safe(g) -> bool:
+	if g.party or g.spirit or g.archive.inside(g) or g.jump>0 or g.roll>0:
+		return false
+	for f in g.foes.values():
+		if g.near(f.actor.position,12.):
+			return false
+	return g.impact.waves.is_empty()
+
+func buy(g,merchant: int,item: int) -> bool:
+	if merchant not in [0,1] or nearby(g)!=merchant or item not in OFFERS[merchant] or not safe(g):
+		return false
+	var price: int = STOCK[item][2]
+	if coins<price or (tonics>=9 if item==0 else owned[item]):
+		return false
+	coins -= price
+	if item==0:
+		tonics += 1
+	else:
+		owned[item] = true
+	if not g.save():
+		coins += price
+		if item==0:
+			tonics -= 1
+		else:
+			owned[item] = false
+		return false
+	return true
+
+func wear(g,item: int):
+	if item not in [0,1,2,3] or not owned[item]:
+		return
+	if item==3:
+		boots = not boots
+	else:
+		weapon = item
+	apply(g)
+	g.save()
+
+func sell_tonic(g) -> bool:
+	if nearby(g)!=1 or not safe(g) or tonics<=0 or coins>9995:
+		return false
+	tonics -= 1
+	coins += 4
+	if not g.save():
+		tonics += 1
+		coins -= 4
+		return false
+	return true
+
+func drink(g) -> bool:
+	if tonics<=0 or g.health>=100 or not safe(g):
+		return false
+	var before: int = g.health
+	tonics -= 1
+	g.heal(35)
+	if not g.save():
+		g.health = before
+		tonics += 1
+		return false
+	g.view()
+	return true
+
+func build(g):
+	for i in SITES.size():
+		var actor = g.land.resident(SITES[i],5 if i==0 else 4)
+		actors.append(actor)
+		actor.rotation.y = -PI/2 if i==0 else PI/2
+		var nameplate := Label3D.new()
+		actor.add_child(nameplate)
+		nameplate.text = NAMES[i]+"\nE • Commercia"
+		nameplate.position.y = 2.45
+		nameplate.font_size = 27
+		nameplate.pixel_size = .006
+		nameplate.modulate = Color("d0c3a3")
+		nameplate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		nameplate.no_depth_test = false
+		var stall := Node3D.new()
+		g.land.add_child(stall)
+		stall.position = SITES[i]+Vector3(-1.3 if i==0 else 1.3,0,0)
+		for side in [-1,1]:
+			g.land.shape(stall,Vector3(side*.48,.4,0),Vector3(.09,.8,.58),"463b32")
+		g.land.shape(stall,Vector3(0,.82,0),Vector3(1.2,.1,.76),"675744")
+		for j in 3:
+			g.land.shape(stall,Vector3(-.35+j*.34,.99,0),Vector3(.12,.25,.12),"625a47" if i==0 else "667267",1)
+
+func refresh(g):
+	for actor in actors:
+		actor.visible = not g.spirit and not g.archive.inside(g)

@@ -72,7 +72,7 @@ static func open(g,sets:=false):
 	list.add_theme_constant_override("separation",10)
 	var nav := HBoxContainer.new()
 	list.add_child(nav)
-	for b in [g.button("‹   Diario",g.menu.bind(false)),g.button("Oggetti" if sets else "Tutti i legami",open.bind(g,not sets)),g.button("Chiudi   ×",g.close)]:
+	for b in [g.button("‹   Personaggio",g.CharacterSheet.open.bind(g)),g.button("Oggetti" if sets else "Tutti i legami",open.bind(g,not sets)),g.button("Chiudi   ×",g.close)]:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nav.add_child(b)
 	nav.get_child(1).name = "SwitchRelics"

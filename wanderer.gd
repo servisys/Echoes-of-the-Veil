@@ -12,7 +12,7 @@ func _init():
 	paint.vertex_color_use_as_albedo = true
 	paint.vertex_color_is_srgb = true
 	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
-	paint.roughness = 0.74
+	paint.roughness = .88
 
 func point(p: Vector3,n: Vector3,c: Color):
 	surface.set_normal(n)
@@ -137,10 +137,10 @@ func torso(actor,tint,eyes,job):
 	loft([[1.46,0.255,0.235,0,0],[1.55,0.335,0.27,0,0,"153837"],[1.62,0.292,0.255,0,0,tint],[1.67,0.253,0.208,0,0,"d5a856"]])
 	loft([[1.59,0.185,0.163,0,-0.03],[1.74,0.219,0.204,0,-0.034,"242234"],[1.84,0.213,0.21,0,-0.02,"313048"],[1.87,0.233,0.225,0,-0.02,"bc8945"],[2,0.175,0.18,0,0,"465a6d"],[2.056,0.083,0.095,0,0.03,"263341"],[2.061,0.001,0.001,0,0.03,"deb360"]])
 	for s in [-1,1]:
-		loft([[1.765,0.062,0.019,s*0.081,-0.223],[1.796,0.061,0.018,s*0.08,-0.224,eyes]],6)
+		loft([[1.777,0.045,0.012,s*0.081,-0.223],[1.790,0.044,0.011,s*0.08,-0.224,"6c7d82"]],6)
 		# Raised, swept crests share the armour mesh and follow the torso.
-		for j in (3 if job in [-1,0,3,5] else 0):
-			var start: float = s*(.48+j*.073)
+		for j in (2 if job in [-1,0,3,5] else 0):
+			var start: float = s*(.42+j*.06)
 			var lift := 1.65-j*.046
 			var reach: float = start+s*(.065+j*.032)
 			loft([[lift-.084,.072,.16,start,0],
@@ -150,9 +150,9 @@ func torso(actor,tint,eyes,job):
 				[lift+.158,.011,.036,reach+s*.032,.074,"5e9996"],
 				[lift+.19,.001,.001,reach+s*.042,.088,"eaba60"]],7)
 		for j in 3:
-			var x: float = s*(0.45+j*0.016)
+			var x: float = s*(0.39+j*0.012)
 			var y := 1.27+j*0.108
-			var r := (.14 if job in [1,2] else .185)+j*.014
+			var r := (.12 if job in [1,2] else .145)+j*.011
 			loft([[y,r,0.223,x,0],[y+0.034,r+0.012,0.234,x,0,trim],[y+0.09,r,0.222,x,0,plate],[y+0.147,r*0.83,0.221,x,0,"839eb6"],[y+0.21,r*0.45,0.124,x,0,"455775"],[y+0.23,0.001,0.001,x,0,"d5ae63"]],10)
 	match job:
 		0:

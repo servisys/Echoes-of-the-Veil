@@ -19,6 +19,7 @@ const ITEMS = [
 const TALENTS = ["Vigore   +3 al colpo","Risonanza   +5 a Eco","Sollievo   +5 vita per vittoria"]
 var origin := 0
 var job := 0
+var weapon := 0
 var curse := 0
 var renown := 0
 var hybrid := false
@@ -45,6 +46,7 @@ static func reach(discipline: int, special: bool) -> float:
 
 func damage(special,ending):
 	var base := base_damage(job,special,ending)
+	base += (6 if special and weapon==2 else 0)+(4 if not special and weapon==1 else 0)
 	if secret:
 		if special and job in [1,2]:
 			base -= 18

@@ -5,6 +5,20 @@ const COATS = ["294447","34404d","48394f","65352c","32473f","594933"]
 const HAIR = ["5e3023","463126","b9afc9","523226","312335","b8aa94"]
 const SKIN = ["e3a673","a56a45","c49278","b47555","e2ae7b","ac7450"]
 
+func _init():
+	super._init()
+	var image := Image.create(64,64,false,Image.FORMAT_RGB8)
+	for y in 64:
+		for x in 64:
+			var grain := .94+.025*sin(x*17.+y*31.)+.018*sin(x*3.)*cos(y*7.)
+			image.set_pixel(x,y,Color(grain,grain,grain))
+	paint.albedo_texture = ImageTexture.create_from_image(image)
+
+func point(p: Vector3,n: Vector3,c: Color):
+	surface.set_uv(Vector2(p.x*3.,p.y*3.+p.z))
+	var luma := c.r*.27+c.g*.59+c.b*.14
+	super.point(p,n,c.lerp(Color(luma,luma,luma),.15))
+
 func bead(x,y,z,w,h,d,color):
 	loft([[y-h,.001,.001,x,z],[y-h*.48,w*.84,d*.84,x,z,color],
 		[y+h*.37,w,d,x,z,color],[y+h,.001,.001,x,z,color]],8)
@@ -42,12 +56,12 @@ func dress(parent,pos,id):
 	loft([[1.525,.055,.086,0,-.071],[1.565,.099,.111,0,-.066,skin],[1.61,.145,.143,0,-.051,skin],
 		[1.676,.174,.168,0,-.035,skin],[1.712,.179,.176,0,-.028,skin],[1.745,.176,.164,0,-.031,skin],[1.783,.18,.179,0,-.029,skin],[1.86,.186,.176,0,-.02,skin],
 		[1.95,.116,.135,0,.01,skin]])
-	bead(0,1.702,-.205,.023,.064,.035,skin)
+	bead(0,1.702,-.205,.024,.061,.043,skin)
 	bead(0,1.62,-.186,.055,.011,.014,"88483a")
 	for side in [-1,1]:
 		var x: float = side*.072
-		bead(x,1.735,-.196,.033,.014,.011,"c4aa8d")
-		bead(x,1.736,-.204,.014,.014,.007,"271e25")
+		bead(x,1.735,-.196,.027,.009,.009,"ad927c")
+		bead(x,1.736,-.204,.010,.009,.005,"271e25")
 		bead(x,1.771,-.191,.046,.01,.014,hair)
 		bead(side*.19,1.693,-.008,.034,.064,.03,skin)
 		bead(side*.155,1.875,-.091,.074,.154,.102,hair)

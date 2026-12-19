@@ -33,11 +33,11 @@ void fragment(){
 		gold=mix(vec3(.16,.42,.6),vec3(.75,1.,1.),.5+.5*cos(UV.x*9.));
 	}
 	if(seal>=0){
-		float glint=.58+.25*sin(TIME*2.);
+		float glint=.08+.035*sin(TIME*2.);
 		EMISSION=gold*thread*glint;
 	}
 	float wear=.88+.07*sin(UV.y*239.)+.05*cos(UV.x*165.);
-	EMISSION+=cloth*vec3(.21,.17,.13)*(1.-.6*panel.y);
+	EMISSION+=cloth*vec3(.025,.02,.015)*(1.-.6*panel.y);
 	ALBEDO=mix(cloth*wear,gold,thread*.73)*(.69+.32*smoothstep(.02,.45,panel.y))*(1.-.52*smoothstep(.68,1.,panel.y));
 	ROUGHNESS=.93;
 }

@@ -13,7 +13,7 @@ func run():
 	var mira = g.land.mira
 	var mesh = mira.get_node("Resident")
 	var solid = mesh.material_override
-	assert(g.land.sightline.residents.size()==6)
+	assert(g.land.sightline.residents.size()==8)
 	assert(solid.albedo_color.a==1.)
 	g.Relics.track(g,2)
 	assert(g.speaker.current==mira and mira.visible and "Parla" in g.buttons[KEY_E].text)

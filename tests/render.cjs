@@ -63,6 +63,33 @@ const { chromium } = require('playwright')
       if(open<.35 || close>.15) throw Error('Touch profile failed to open or close')
     }
     if(errors.length) throw Error(errors.join('\n'))
+    if (process.env.CHECK_CHARACTER_MENU === '1') {
+      const { PNG } = require('pngjs')
+      const capture = async () => PNG.sync.read(await page.screenshot({timeout:90000}))
+      const tap = async (x,y) => {
+        await page.touchscreen.tap(x,y)
+        const n = await page.evaluate(()=>window.samples.length)
+        await page.waitForFunction(n=>window.samples.length>=n+4,n,{timeout:90000})
+        return capture()
+      }
+      const difference = (a,b) => {
+        let changed=0
+        for(let y=53;y<210;y++) for(let x=90;x<390;x++) {
+          const i=(y*a.width+x)*4
+          if(Math.abs(a.data[i]-b.data[i])+Math.abs(a.data[i+1]-b.data[i+1])+Math.abs(a.data[i+2]-b.data[i+2])>45) changed++
+        }
+        return changed/(157*300)
+      }
+      await tap(26,38) // Diary.
+      const character = await tap(240,48) // Character entry.
+      const bag = await tap(223,26)
+      const merchants = await tap(312,26)
+      const dc=difference(character,bag), dm=difference(bag,merchants)
+      console.log({characterToBag:dc,bagToMerchants:dm})
+      if(dc<.035 || dm<.035) throw Error('Character touch tabs did not change')
+      await tap(374,26)
+    }
+    if(errors.length) throw Error(errors.join('\n'))
     if(process.argv[3]) await page.screenshot({path:process.argv[3],timeout:90000})
   } finally { await browser.close() }
 })()

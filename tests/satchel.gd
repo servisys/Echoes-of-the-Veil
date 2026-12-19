@@ -1,0 +1,102 @@
+extends SceneTree
+
+func _initialize():
+	run.call_deferred()
+
+func start(file):
+	var g = preload("res://world.tscn").instantiate()
+	g.file = file
+	root.add_child(g)
+	g.set_physics_process(false)
+	return g
+
+func run():
+	var file = "user://satchel-%d.cfg"%Time.get_ticks_usec()
+	var g = start(file)
+	var bag = g.satchel
+	for site in bag.SITES:
+		assert(g.land.walkable(Vector3(0,0,site.z),site).distance_to(site)<.1)
+	assert(bag.coins==24 and bag.tonics==1 and bag.weapon==0)
+	assert(not bag.buy(g,0,1)) # No remote trading.
+	g.hero.position = bag.SITES[0]
+	g.action(KEY_E)
+	assert(g.panel.find_child("Buy1",true,false)!=null)
+	g.panel.find_child("Buy1",true,false).pressed.emit()
+	assert(bag.owned[1] and bag.coins==0)
+	assert(not bag.buy(g,0,1) and not bag.buy(g,0,-1))
+	assert(not bag.buy(g,1,0)) # Wrong merchant.
+	bag.wear(g,1)
+	assert(g.path.damage(false,0)==32)
+	g.stage = 2
+	g.save()
+	assert(bag.coins==12)
+	g.save()
+	assert(bag.coins==12) # No repeat reward on saves.
+	g.hero.position = bag.SITES[1]
+	assert(bag.buy(g,1,0) and bag.tonics==2 and bag.coins==4)
+	assert(not bag.buy(g,1,0)) # Insufficient funds.
+	g.health = 60
+	assert(bag.drink(g) and g.health==95 and bag.tonics==1)
+	g.spirit = true
+	assert(not bag.drink(g) and not bag.buy(g,1,0))
+	g.spirit = false
+	g.save()
+	g.free()
+	g = start(file)
+	bag = g.satchel
+	assert(bag.coins==4 and bag.tonics==1 and bag.weapon==1 and g.path.weapon==1)
+	g.save()
+	assert(bag.coins==4)
+	bag.coins = 100
+	g.hero.position = bag.SITES[0]
+	assert(bag.buy(g,0,2) and bag.buy(g,0,3))
+	bag.wear(g,2)
+	assert(g.path.damage(true,2)==48)
+	bag.wear(g,3)
+	g.evade()
+	assert(is_equal_approx(g.dash,1.15))
+	g.cancel_motion()
+	g.dash = 0
+	g.CharacterSheet.open(g)
+	assert(g.panel.find_child("Portrait",true,false)!=null)
+	assert("Eco 48" in g.panel.find_child("CharacterStats",true,false).text)
+	g.panel.find_child("SheetTab1",true,false).pressed.emit()
+	g.panel.find_child("PackItem1",true,false).pressed.emit()
+	assert(g.path.weapon==1 and g.satchel.weapon==1)
+	assert(g.hero.get_node("Arm1/Elbow/HeldWeapon").get_child_count()==4)
+	g.hero.position = bag.SITES[1]
+	bag.coins = 100
+	bag.tonics = 9
+	assert(not bag.buy(g,1,0))
+	assert(bag.sell_tonic(g) and bag.coins==104 and bag.tonics==8)
+	bag.tonics = 0
+	assert(not bag.sell_tonic(g))
+	bag.tonics = 1
+	g.save()
+	g.free()
+	g = start(file)
+	bag = g.satchel
+	assert(bag.boots and bag.weapon==1 and bag.coins==104 and bag.tonics==1)
+	assert(g.hero.get_node("Leg1/Knee").has_node("BootStrap"))
+	g.health = 90
+	g.jump = .3
+	assert(not bag.drink(g))
+	g.cancel_motion()
+	g.remaining = {-5:55}
+	g.spawn()
+	g.hero.position = Vector3(0,0,-5)
+	assert(not bag.drink(g))
+	g.free()
+	var old := ConfigFile.new()
+	var legacy = preload("res://satchel.gd").new()
+	legacy.restore(old)
+	assert(legacy.coins==24 and legacy.tonics==1)
+	old.set_value("satchel","owned",[true,false,false,false])
+	old.set_value("satchel","weapon",2)
+	old.set_value("satchel","coins","invalid")
+	legacy.restore(old)
+	assert(legacy.weapon==0 and legacy.coins==24)
+	DirAccess.remove_absolute(file)
+	await create_timer(.8).timeout
+	print("PASS satchel")
+	quit()

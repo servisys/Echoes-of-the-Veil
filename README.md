@@ -20,7 +20,15 @@ Apri **B Diario** per leggere il passaggio attivo e gli indizi. Usa **Orienta** 
 - Dopo il Passo del Sale torna al pozzo di Valbruma e premi F (Scelta). Hai 45 secondi per usare K (Eco) nei cerchi del mulino, della scuola e del forno, in ordine. Orienta indica il percorso. Per i due minuti successivi ogni Eco ripristina anche 10 punti vita.
 - In gruppo privato, un giocatore usa E al pozzo prima di ogni risposta. Un altro ha 8 secondi per usare Eco nel cerchio. Due partecipanti della stessa gilda guadagnano 3 punti di gloria per la gilda.
 
-## Development
+## Personaggio, zaino e mercanti
+
+In solitaria apri **B Diario → Personaggio • Equipaggiamento • Zaino • Mercanti** (disponibile anche da Patto). La scheda mostra il modello 3D ruotabile, i valori effettivi e gli oggetti indossati. Sigilli e mantelli conservano i quattro legami esistenti. Nello Zaino scegli l'arma e gli stivali: gli oggetti acquistati si conservano anche quando li togli.
+
+**Rugo**, a sud di Mira, vende una lama di ferro (24 corone, Colpo +4), un bastone di frassino (24, Eco +6) e stivali da viandante (18, recupero Schiva −0,15 s). **Ada**, prima del ponte sulla destra, vende tonici di achillea (8 corone, +35 vita) e li ricompra per 4 corone. Avvicinati al banco e premi **E Commercia**. Le armi seguono il movimento della mano; gli stivali aggiungono una fascia visibile.
+
+Ogni campagna parte con 24 corone e un tonico. Dodici traguardi della storia, esplorazione e forzieri assegnano 12 corone ciascuno, una sola volta. Anche i vecchi salvataggi ricevono i traguardi già raggiunti. I custodi rievocati non generano altre corone. Puoi tenere fino a nove tonici e usarli dallo Zaino a terra, fuori dal Velo e lontano dai nemici. Valuta, acquisti e scelte di equipaggiamento si salvano insieme alla campagna. Questi sistemi sono per la campagna in solitaria.
+
+## Development checks
 
 Run `godot --headless --script res://tests/journey.gd` and check for PASS. Export with `godot --headless --export-release Web` using matching official templates.
 

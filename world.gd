@@ -5,6 +5,8 @@ var land := Valley.new()
 var hero: Node3D
 var camera := Camera3D.new()
 const Relics = preload("res://relics.gd")
+const CharacterSheet = preload("res://character_sheet.gd")
+var satchel := preload("res://satchel.gd").new()
 const Party = preload("res://party.gd")
 var party: Party
 var impact := preload("res://impact.gd").new()
@@ -92,6 +94,7 @@ func _ready():
 	chorus.build(land)
 	village.build(land)
 	salt.build(land)
+	satchel.build(self)
 	var data := ConfigFile.new()
 	if data.load(file)==OK:
 		stage = clampi(data.get_value("hero","stage",0),0,4)
@@ -102,6 +105,8 @@ func _ready():
 		fate = data.get_value("ferry","fate",0)
 		solved = clampi(data.get_value("ferry","solved",0),0,3)
 		path.restore(data,stage)
+		satchel.restore(data)
+		satchel.apply(self)
 		land.ridge.restore(data)
 		forms.restore(data,path.curse)
 		if phase==4:
@@ -128,7 +133,9 @@ func _ready():
 	view()
 
 func save():
+	satchel.settle(self)
 	var data := ConfigFile.new()
+	satchel.store(data)
 	for key in ["stage","health","discovered","spirit"]:
 		data.set_value("hero",key,get(key))
 	data.set_value("hero","position",hero.position)
@@ -195,11 +202,13 @@ func order():
 	return [1,2,0] if stage==4 else [0,2,1]
 
 func refresh():
+	satchel.refresh(self)
 	brina.refresh(self)
 	if feather:
 		Vesper.pin(hero)
 	preload("res://wanderer.gd").dress_class(hero,path.job)
 	Relics.dress(self)
+	satchel.apply(self)
 	if spirit:
 		forms.reset()
 	village.refresh(self)
@@ -228,6 +237,10 @@ func near(p: Vector3, radius:=4.0):
 
 func interact(alt:=false):
 	chime()
+	var merchant: int = satchel.nearby(self)
+	if not alt and merchant>=0:
+		CharacterSheet.open(self,2,merchant)
+		return
 	if brina.interact(self,alt) or archive.interact(self,alt):
 		refresh()
 		save()
@@ -475,6 +488,8 @@ func evade():
 		dash += .25
 	if land.ridge.choice==2:
 		dash -= .25
+	if satchel.boots:
+		dash -= .15
 	var input := Motion.direction(stick,yaw)
 	if input.length()>.05:
 		facing = input.normalized()
@@ -649,6 +664,9 @@ func menu(profile):
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
 	list.add_child(button("PATTO     •     "+path.title()+"                         Chiudi   ×" if profile else "DIARIO     •     Fama %d                         Chiudi   ×"%path.renown,close))
+	var character_button = button("Personaggio • Equipaggiamento • Zaino • Mercanti",CharacterSheet.open.bind(self))
+	character_button.name = "Character"
+	list.add_child(character_button)
 	if profile:
 		list.add_child(button("Entra in una compagnia privata",invite_menu))
 		var editable = stage==0
@@ -874,6 +892,8 @@ func view():
 	land.ridge.frame_view(camera.position,focus)
 	land.sightline.update(camera.global_position,hero.global_position)
 	speaker.follow(self)
+	if satchel.nearby(self)>=0:
+		buttons[KEY_E].text = "E Commercia"
 	land.scenery.follow(land,camera.position.z)
 	status.text = "%s     •     Vita %d     •     Eco %s     •     Fama %d"%[path.title(),health,"pronta" if echo_available() else ("%.1f"%echo if echo>0 else "bloccata"),path.renown]
 	if not party:
