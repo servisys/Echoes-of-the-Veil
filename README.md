@@ -4,7 +4,7 @@
 
 Versione di sviluppo in italiano. Apri project.godot in Godot 4.7.2 e premi F5. Per il pacchetto Web estrai l’archivio, avvia `python3 -m http.server 8000 --bind 127.0.0.1` nella cartella estratta e apri http://127.0.0.1:8000. Usa sempre lo stesso browser e indirizzo per conservare i progressi.
 
-Prima di parlare con Mira premi P per scegliere origine, classe e maledizione. Muoviti con WASD o trascina a sinistra. Tieni premuto **Q** per ruotare la visuale a sinistra o **E** per ruotarla a destra, anche mentre cammini o corri. Puoi anche trascinare sulla metà destra dello schermo o usare il pulsante destro del mouse. Usa Z o la rotella per lo zoom. All’inizio il nord è davanti al personaggio.
+Prima di parlare con Mira premi P per scegliere origine, classe e maledizione. Muoviti con WASD o trascina a sinistra. Tieni premuto **Q** per ruotare la visuale a sinistra o **E** per ruotarla a destra, anche mentre cammini o corri. Tieni premuto il **tasto destro del mouse** e muovi il mouse per guardare in alto, in basso o di lato. Al rilascio la visuale mantiene l’angolo scelto. **N** o **Orienta** ripristina l’inquadratura automatica verso la meta. Su touch trascina sulla metà destra dello schermo per ruotare. Usa Z o la rotella per lo zoom. All’inizio il nord è davanti al personaggio.
 
 Apri **B Diario** per leggere il passaggio attivo e gli indizi. Usa **Orienta** e procedi in avanti verso il rombo dorato. La distanza indica la prossima tappa del percorso. Al tuo arrivo premi il comando con il bordo dorato. Nelle scelte con T e F puoi leggere le conseguenze nel Diario. Dopo il Passo del Sale usa **T Entra** alla campana dell’abbazia per raggiungere l’Archivio.
 

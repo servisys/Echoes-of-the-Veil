@@ -53,6 +53,10 @@ var roll := 0.
 var rush := 0.0
 const CAMERA_TURN_RATE := TAU / 3.0
 var yaw := 0.0
+const LOOK_SENSITIVITY := .006
+var mouse_look := false
+# Positive pitch places the camera above its target. INF uses automatic framing.
+var look_pitch := INF
 var zoom := 5.55
 var stick := Vector2.ZERO
 var finger := -1
@@ -742,7 +746,7 @@ func menu(profile):
 			power.text += "\nSigillo di bronzo   •   Dopo il terzo colpo a segno usa Eco entro 5 s per +12 danni."
 		list.add_child(power)
 		var hint := Label.new()
-		hint.text = "Scegli origine e classe prima di parlare a Mira.\nPer il cammino ibrido incontra la guida oltre il Velo e torna alla campana.\n\nWASD o trascina a sinistra per muoverti. Q/E ruotano la visuale. T interagisce.\nC alterna corsa e passo. Spazio salta. L esegue una capriola. N orienta la visuale verso la meta."
+		hint.text = "Scegli origine e classe prima di parlare a Mira.\nPer il cammino ibrido incontra la guida oltre il Velo e torna alla campana.\n\nWASD o trascina a sinistra per muoverti. Q/E ruotano la visuale. T interagisce.\nTieni premuto il tasto destro e muovi il mouse per guardarti attorno.\nC alterna corsa e passo. Spazio salta. L esegue una capriola. N orienta la visuale verso la meta."
 		if path.curse:
 			hint.text = forms.GIFTS[path.curse]+"\n\n"+hint.text
 		list.add_child(hint)
@@ -815,6 +819,7 @@ func menu(profile):
 
 func action(key):
 	if key==KEY_N and not panel:
+		look_pitch = INF
 		var target := next_point()
 		var delta := target-hero.position
 		delta.y = 0
@@ -850,7 +855,13 @@ func action(key):
 			save()
 		KEY_Z: zoom = 12 if zoom<10 else 5
 
+func stop_look():
+	if mouse_look:
+		mouse_look = false
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
 func reset_touch():
+	stop_look()
 	finger = -1
 	turning = -1
 	held_keys.clear()
@@ -864,6 +875,30 @@ func _notification(what):
 			save()
 
 func _input(event):
+	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT:
+		if not event.pressed or event.canceled:
+			stop_look()
+		elif not panel:
+			mouse_look = true
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		if not panel:
+			get_viewport().set_input_as_handled()
+		return
+	if mouse_look and event is InputEventMouseMotion:
+		if panel or not (event.button_mask & MOUSE_BUTTON_MASK_RIGHT):
+			stop_look()
+			return
+		var delta: Vector2 = event.screen_relative
+		yaw -= delta.x*LOOK_SENSITIVITY
+		if delta.y!=0:
+			if is_inf(look_pitch):
+				look_pitch = -camera.rotation.x
+			look_pitch = clampf(look_pitch+delta.y*LOOK_SENSITIVITY,deg_to_rad(-55),deg_to_rad(80))
+		get_viewport().set_input_as_handled()
+		return
+	if mouse_look and event is InputEventKey and event.keycode==KEY_ESCAPE:
+		stop_look()
+		return
 	if event is InputEventScreenTouch:
 		var id: int = event.index
 		if not event.pressed or event.canceled:
@@ -914,8 +949,6 @@ func _unhandled_input(event):
 				pad.engage(event.position)
 		elif turning==-1:
 			turning = event.index
-	if event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_RIGHT:
-		yaw -= event.relative.x*0.006
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			zoom = clampf(zoom+(-1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1),4,16)
@@ -926,11 +959,22 @@ func view():
 	var focus := hero.position+Vector3.UP*(lerpf(1.67,1.0,clampf((distance-5)/6,0,1))+.29*Motion.height(jump))
 	var pitch := 0.089+maxf(0,distance-5)*0.082
 	var offset := land.sightline.orbit(self,pitch,distance)
-	camera.position = land.clear_view(focus,focus+offset)
 	if descent.level:
 		var back := Vector3.BACK.rotated(Vector3.UP,yaw)
-		camera.position = focus+back*7.7+Vector3.UP*(6.4 if zoom>=10. else 3.8)
-		focus -= back*2.35
+		offset = back*10.05+Vector3.UP*(6.4 if zoom>=10. else 3.8)
+		# Ease the arena's forward framing back over the player at steep angles.
+		var lead := 1. if is_inf(look_pitch) else 1.-smoothstep(.0,.68,absf(look_pitch-atan2(offset.y,10.05)))
+		focus -= back*2.35*lead
+	if not is_inf(look_pitch):
+		var arm := offset.length()
+		var ground := hero.position.y+.55
+		if look_pitch<0.:
+			# Shorten the boom at the floor, leaving room behind the character.
+			arm = minf(arm,maxf(3.35,(focus.y-ground)/-sin(look_pitch)))
+		offset = offset.slide(Vector3.UP).normalized()*cos(look_pitch)*arm
+		offset.y = maxf(ground-focus.y,sin(look_pitch)*arm)
+	camera.position = land.clear_view(focus,focus+offset)
+	if descent.level:
 		descent.frame(camera.position)
 	if archive.inside(self):
 		camera.position = archive.frame_view(camera.position,focus)
@@ -940,6 +984,8 @@ func view():
 	if hero.position.x>=10 and hero.position.z>=38 and hero.position.z<=62:
 		uphill = clampf((land.Ridge.elevation(hero.position.x-offset.x)-hero.position.y)*.27,0,.49)
 	camera.look_at(focus+Vector3.UP*uphill)
+	if not is_inf(look_pitch):
+		camera.rotation.x = -look_pitch
 	land.ridge.frame_view(camera.position,focus)
 	land.sightline.update(camera.global_position,hero.global_position)
 	speaker.follow(self)
