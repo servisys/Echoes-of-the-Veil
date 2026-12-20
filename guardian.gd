@@ -5,7 +5,7 @@ var vesper: Vesper
 const Collector = preload("res://collector.gd")
 var collector: Collector
 const TITLES = {90:"Esattore dei Nomi",-23:"Serafide del Vespro",-5:"Guardia dei pini",-16:"Tessitrice di rune",-30:"Campanaro del Velo"}
-const TINT = {-40:"263f64",90:"682546",-23:"482463",-5:"983533",-16:"6437aa",-30:"88224a"}
+const TINT = {-51:"963820",-52:"346e87",-40:"263f64",90:"682546",-23:"482463",-5:"983533",-16:"6437aa",-30:"88224a"}
 var actor: Node3D
 var warning := MeshInstance3D.new()
 var paint := ShaderMaterial.new()
@@ -25,6 +25,8 @@ var clock := 0.0
 var underworld := false
 var sequence := 0
 var furious := false
+const Passage = preload("res://transept.gd")
+var cut := Vector2.ZERO
 const REAPER := -40
 var wings := []
 var lane := 0.
@@ -92,6 +94,45 @@ func _init(land,z):
 	warning.basis = Basis.IDENTITY
 	warning.hide()
 
+func dress_warden(land,origin: Vector3):
+	var bounds := PackedVector4Array()
+	for rect in Passage.ROOMS:
+		var low: Vector2 = rect.position+Vector2(origin.x,origin.z)
+		bounds.append(Vector4(low.x,low.y,low.x+rect.size.x,low.y+rect.size.y))
+	paint.set_shader_parameter("in_chapel",true)
+	paint.set_shader_parameter("slabs",bounds)
+	var axe := key==Passage.WEST
+	actor.scale *= Vector3(1.64,1.36,1.52) if axe else Vector3(1.05,1.48,1.05)
+	var smith = preload("res://wanderer.gd").new()
+	var hand = actor.get_node("Arm1/Elbow")
+	smith.surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	smith.loft([[-.76,.014,.014,0,0],[-.7,.055,.055,0,0,"e4b46d"],
+		[-.62,.038,.038,0,0,"453536"],[.78,.036,.036,0,0,"855537"],
+		[.85,.069,.069,0,0,"e0ac57"],[1.16,.038,.038,0,0,"856452"]])
+	if axe:
+		for side in [-1,1]:
+			smith.loft([[.52,.001,.001,0,side*.54],[.74,.046,.16,0,side*.35,"c9c4af"],
+				[.86,.064,.24,0,side*.22,"58525b"],[1.04,.061,.23,0,side*.23,"48373a"],
+				[1.16,.036,.16,0,side*.34,"ba9e72"],[1.27,.001,.001,0,side*.48,"e9dcbf"]])
+			for i in 3:
+				land.shape(halo,Vector3(side*(.33+.1*i),-.31,-.23),Vector3(.18,.7-i*.1,.19),"a56338",0).rotation.z = -side*.74
+	else:
+		for i in 9:
+			var a := i*TAU/9
+			land.shape(halo,Vector3(.68*sin(a),.68*cos(a),0),Vector3(.18,.65,.18),"79fff1",0).rotation.z = -a
+		smith.loft([[.8,.04,.04,0,0],[1.26,.17,.17,0,0,"7dbbcd"],[1.55,.001,.001,0,0,"d9fcff"]])
+	var held = smith.finish(hand,"Ritual",Vector3(0,-.31,-.1))
+	held.rotation.x = -.72
+	var shield = actor.get_node("Arm-1/Elbow")
+	if axe:
+		for i in 3:
+			land.shape(shield,Vector3(0,-.23,-.14-i*.05),Vector3(.82-i*.21,.12,.82-i*.21),["a57241","3a2a27","c8a265"][i],1).rotation.x = PI/2
+		for i in 8:
+			var a := i*TAU/8
+			land.shape(shield,Vector3(.34*sin(a),-.23+.34*cos(a),-.21),Vector3(.049,.049,.049),"d9b866","stone")
+	else:
+		land.shape(shield,Vector3(0,-.52,0),Vector3(.29,.29,.29),"79fff1","stone")
+
 func dress_reaper(land):
 	var rim := MeshInstance3D.new()
 	var disc := TorusMesh.new()
@@ -128,6 +169,9 @@ func contains(point: Vector3) -> bool:
 	var d := point.distance_to(center)
 	if d<inner or d>radius:
 		return false
+	if key==Passage.WEST:
+		var v := Vector2(point.x-center.x,point.z-center.z)
+		return v.length()<.001 or cut.dot(v.normalized())>=.38
 	if key==REAPER and lane>0.:
 		var offset := Vector2(point.x-center.x,point.z-center.z)
 		if sequence==2:
@@ -141,6 +185,10 @@ func perfect_window(point: Vector3) -> bool:
 	return root<=0 and wind>0 and wind<=.24 and contains(point)
 
 func cue() -> String:
+	if key==Passage.WEST:
+		return "Fendente • Aggira il boia"
+	if key==Passage.EAST:
+		return "Gelo • Salta" if inner else "Gelo • Esci dal cerchio"
 	if key==REAPER:
 		return ["","Croce • Vai in diagonale","Falci • Esci dalla X","Eclissi • Salta"][sequence]
 	if underworld and key==-5:
@@ -196,6 +244,26 @@ func prepare(target: Vector3):
 	paint.set_shader_parameter("pattern",2 if inner>0 else (1 if key==-16 else 0))
 	if vesper:
 		paint.set_shader_parameter("pattern",vesper.pattern)
+	if key==Passage.WEST:
+		radius = 8.5
+		duration = 1.18
+		cut = Vector2(target.x-center.x,target.z-center.z).normalized()
+		if cut==Vector2.ZERO:
+			cut = Vector2.RIGHT
+		paint.set_shader_parameter("pattern",5)
+		paint.set_shader_parameter("axis",cut)
+		paint.set_shader_parameter("threshold",.38)
+	if key==Passage.EAST:
+		ring_next = not ring_next
+		duration = 1.23
+		if ring_next:
+			center = target
+			radius = 2.85
+			paint.set_shader_parameter("pattern",1)
+		else:
+			inner = 1.6
+			radius = 8.5
+			paint.set_shader_parameter("pattern",2)
 	if key==REAPER:
 		sequence = sequence%3+1
 		radius = 9.
@@ -223,7 +291,7 @@ func prepare(target: Vector3):
 	clear_ground(true)
 
 func clear_ground(active: bool):
-	if key==REAPER:
+	if key not in ZONES:
 		return
 	var zone := Vector4(center.x,center.z,radius,inner) if active and wind>0 else Vector4.ZERO
 	grass.set_shader_parameter(ZONES[key],zone)
@@ -236,6 +304,21 @@ func animate_cast(progress: float):
 		arm.rotation.x = raise*(2.5 if key==-5 else (1.45 if key==-16 else .94))
 		arm.rotation.z = side*(.03+spread*raise)
 		arm.get_node("Elbow").rotation.x = .13+.62*raise
+	if key==Passage.WEST:
+		var chop := smoothstep(.67,.97,progress)
+		var arm = actor.get_node("Arm1")
+		arm.rotation.x = .18+.94*raise+.48*chop
+		arm.rotation.z = .1+.49*raise
+		arm.rotation.y = -.49*raise+1.05*chop
+		actor.get_node("Armour").rotation.y = -.24*raise+.37*chop
+		var offhand = actor.get_node("Arm-1")
+		offhand.rotation.z = -.25
+		offhand.rotation.x = .18+.22*raise
+		offhand.get_node("Elbow").rotation.x = .16
+	elif key==Passage.EAST:
+		halo.rotation.z = clock*.72
+		halo.scale = Vector3.ONE*(1.+.42*raise)
+		actor.get_node("Arm-1").rotation.x += .86*raise
 	if key==REAPER:
 		halo.rotation.z = (sequence-1+progress)*PI/2.
 		for i in wings.size():
@@ -306,12 +389,14 @@ func tick(game,dt: float) -> bool:
 		reach = 8.
 	if collector:
 		reach = Collector.RADIUS
+	if key in [Passage.WEST,Passage.EAST]:
+		reach = 8.5
 	if game.near(actor.position,reach):
 		if wait<=0:
 			if actor.position.distance_squared_to(game.hero.position)>.0001:
 				actor.look_at(game.hero.position)
 			prepare(game.hero.position)
-	elif not collector and game.near(actor.position,20 if underworld else 10):
+	elif key not in [Passage.WEST,Passage.EAST] and not collector and game.near(actor.position,20 if underworld else 10):
 		actor.look_at(game.hero.position)
 		actor.position = game.land.walkable(actor.position,actor.position.move_toward(game.hero.position,dt*2.35))
 	if game.near(actor.position,16) or actor.weight>0:

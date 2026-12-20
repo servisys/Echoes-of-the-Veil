@@ -36,17 +36,20 @@ static func exit_vector(game) -> Vector3:
 			if exposed(game,point) or exposed(game,point-dir*.23):
 				continue
 			var cost: float = distance+.12*(1.-dir.dot(game.facing))
-			if cost<best and clear_path(game.land,here,dir,j):
+			if cost<best and clear_path(game,here,dir,j):
 				best = cost
 				exit = point-here
 			break
 	return exit
 
-static func clear_path(land,here: Vector3,dir: Vector3,steps: int) -> bool:
+static func clear_path(game,here: Vector3,dir: Vector3,steps: int) -> bool:
 	var prev := here
 	for j in range(1,steps+1):
 		var point := here+dir*(j*.4)
-		if not land.walkable(prev,point).is_equal_approx(point):
+		if game.descent.level==game.descent.CROSSING:
+			if not game.descent.crossing.inside(point-game.descent.CENTER):
+				return false
+		elif not game.land.walkable(prev,point).is_equal_approx(point):
 			return false
 		prev = point
 	return true

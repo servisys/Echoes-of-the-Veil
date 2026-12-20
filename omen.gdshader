@@ -4,8 +4,12 @@ uniform float lane;
 uniform vec2 axis;
 uniform float threshold;
 varying vec2 plane;
+varying vec2 floor_pos;
+uniform bool in_chapel;
+uniform vec4 slabs[7];
 void vertex(){
 	plane=VERTEX.xz;
+	floor_pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
 }
 uniform float progress;
 uniform float hollow;
@@ -20,6 +24,14 @@ void fragment(){
 	vec2 p=UV*2.-1.;
 	float d=length(p);
 	if(d>1. || d<hollow){ discard; }
+	if(in_chapel){
+		bool on_floor=false;
+		for(int i=0;i<7;i++){
+			vec4 rect=slabs[i];
+			if(all(greaterThanEqual(floor_pos,rect.xy)) && all(lessThan(floor_pos,rect.zw))) on_floor=true;
+		}
+		if(!on_floor) discard;
+	}
 	float t=(d-hollow)/(1.-hollow);
 	float a=atan(p.y,p.x+.00001);
 	float edge=max(step(.968,d),step(d,hollow+.025)*step(.01,hollow));

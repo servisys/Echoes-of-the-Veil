@@ -75,7 +75,57 @@ func run():
 	assert(d.invoked and not d.king and d.completed==2 and g.satchel.coins==coins+36)
 	d.victory(g)
 	assert(g.satchel.coins==coins+36)
+	g.hero.position = d.GATE
+	g.action(KEY_E)
+	assert(d.level==d.CROSSING)
+	var cross = d.crossing
+	var gate = weakref(cross.grille)
+	assert(not cross.inside(Vector3(0,0,-5)))
+	var west = g.foes[cross.WEST]
+	var east = g.foes[cross.EAST]
+	west.prepare(west.actor.position+Vector3.RIGHT)
+	assert(west.contains(west.actor.position+Vector3.RIGHT*3))
+	assert(not west.contains(west.actor.position+Vector3.LEFT))
+	g.hero.position = east.actor.position+Vector3.BACK*4.5
+	east.prepare(g.hero.position)
+	g.facing = Vector3.BACK
+	var retreat = preload("res://combat_guide.gd").exit_vector(g)
+	assert(retreat.length()>2.85 and cross.inside(g.hero.position+retreat-d.CENTER))
+	east.prepare(g.hero.position)
+	assert(east.inner>0 and not east.contains(east.actor.position))
+	# Both orders, with a mid-room retreat and no extra campaign rewards.
+	for order in [[cross.EAST,cross.WEST],[cross.WEST,cross.EAST]]:
+		for key in order:
+			g.hero.position = g.foes[key].actor.position+Vector3.BACK
+			for i in 16:
+				g.strike = 0.
+				g.attack(false)
+				g.impact.advance(g,.41)
+				if not g.foes.has(key):
+					break
+			assert(not cross.locks.has(key))
+			if key==order[0]:
+				assert(not cross.inside(Vector3(0,0,-5)))
+				g.health = 40
+		assert(g.health==75 and cross.inside(Vector3(0,0,-5)))
+		assert(d.completed==2 and g.satchel.coins==coins+36)
+		g.hero.position = d.CENTER+cross.EXIT
+		g.action(KEY_E)
+		assert(d.level==3 and g.foes.has(-40))
+		d.start(g,d.CROSSING)
+		assert(cross.locks.size()==2)
+	g.hero.position = g.foes[cross.EAST].actor.position+Vector3.BACK
+	for i in 16:
+		g.strike = 0.
+		g.attack(false)
+		g.impact.advance(g,.41)
+		if not g.foes.has(cross.EAST):
+			break
+	assert(cross.locks.size()==1)
 	g.action(KEY_F)
+	assert(cross.locks.is_empty() and not cross.grille)
+	await process_frame
+	assert(not gate.get_ref())
 	assert(g.stage==1 and g.foes.size()==3 and g.hero.position==home)
 	assert(file.load(g.file)==OK and file.get_value("descent","completed")==2)
 	# Unlock ownership is derived from cleared rooms for older saves.

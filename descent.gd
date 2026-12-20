@@ -2,11 +2,13 @@ extends RefCounted
 
 const CENTER := Vector3(-160,0,0)
 const GATE := CENTER+Vector3(0,0,-7)
-const NAMES := ["Ossario delle Ceneri","Trono del Sangue","Meridiana nera","Via delle urne"]
+const NAMES := ["Ossario delle Ceneri","Trono del Sangue","Meridiana nera","Via delle urne","Transetto dei sigilli"]
+const CROSSING := 5
+var crossing := preload("res://transept.gd").new()
 const TRAIL := 4
 var trail := preload("res://urns.gd").new()
-const HEALTH := {-5:136,-16:115,-30:720,-40:960}
-const TITLES := {-5:"Segugio di cenere",-16:"Cantora cieca",-30:"Re delle spine",-40:"Falciatrice"}
+const HEALTH := {-51:320,-52:285,-5:136,-16:115,-30:720,-40:960}
+const TITLES := {-51:"Boia votivo",-52:"Veglia di gelo",-5:"Segugio di cenere",-16:"Cantora cieca",-30:"Re delle spine",-40:"Falciatrice"}
 var level := 0
 var completed := 0
 var invoked := false
@@ -47,6 +49,9 @@ func reset(g):
 	g.guard = 0.
 	g.chain_left = 0.
 	if level:
+		if level==CROSSING:
+			crossing.locks.clear()
+			crossing.grille = null
 		invoked = false
 		if king:
 			king.actor.queue_free()
@@ -69,6 +74,14 @@ func start(g,index: int):
 	g.foes = {}
 	g.remaining = {}
 	build(g.land)
+	if level==CROSSING:
+		trail.blessing = 0
+		summon(g,crossing.WEST,Vector3(-13,0,0))
+		summon(g,crossing.EAST,Vector3(13,0,0))
+		g.say("Transetto • Libera entrambe le cappelle")
+		g.view()
+		g.save()
+		return
 	if level==TRAIL:
 		g.say("Via delle urne • Scegli un fuoco")
 		g.view()
@@ -87,7 +100,9 @@ func summon(g,key: int,at: Vector3):
 	f.underworld = true
 	f.actor.position = CENTER+at
 	f.wait = .32 if key==-5 else .9
-	if key==-40:
+	if key in [crossing.WEST,crossing.EAST]:
+		f.dress_warden(g.land,CENTER)
+	elif key==-40:
 		f.dress_reaper(g.land)
 	else:
 		preload("res://kit_visual.gd").dress(f.actor,2 if key==-16 else 1,false)
@@ -169,15 +184,22 @@ func victory(g):
 func interact(g,alt):
 	if alt:
 		leave(g)
+	elif level==CROSSING:
+		if g.foes.is_empty() and g.near(CENTER+crossing.EXIT,2.):
+			start(g,3)
 	elif level==TRAIL:
 		trail.interact(g)
 	elif g.foes.is_empty() and g.near(GATE,2.6):
 		if level==1:
 			start(g,2)
+		elif level==2:
+			start(g,CROSSING)
 		else:
 			leave(g)
 
 func guide(g):
+	if level==CROSSING:
+		return crossing.guide(g)
 	if level==TRAIL:
 		return trail.guide(g)
 	var title: String = NAMES[level-1]
@@ -188,7 +210,7 @@ func guide(g):
 	if trail.blessing:
 		title += " • "+trail.title(trail.blessing)
 	if g.foes.is_empty():
-		return g.quest.step(g,title,GATE,2.6,"Raggiungi il varco rosso","T Scendi al trono" if level==1 else "T Torna in valle",[KEY_E],"Torna in valle e apri il Diario per la Meridiana nera." if level==2 else "La sala è salva. Puoi ripartire dal Diario.")
+		return g.quest.step(g,title,GATE,2.6,"Raggiungi il varco rosso",["T Scendi al trono","T Entra nel Transetto","T Torna in valle"][level-1],[KEY_E],"Il Transetto conduce alla Meridiana nera. F torna in valle." if level==2 else "La sala è salva. Puoi ripartire dal Diario.")
 	return preload("res://combat_guide.gd").describe(g.quest,g,title,g.waypoint(),"Raggiungi il nemico","Schiva all’ultimo istante e colpisci entro 2,5 s per interrompere il nemico. A metà vita il Re si protegge. Sconfiggi entrambe le ombre. F torna in valle.")
 
 func tick(time: float):
@@ -212,6 +234,9 @@ func build(land):
 	stone.set_shader_parameter("grain",land.scenery.lit.get_shader_parameter("grain"))
 	stone.set_shader_parameter("throne",level==2)
 	stone.set_shader_parameter("dial",level==3)
+	if level==CROSSING:
+		crossing.build(land,room,stone)
+		return
 	if level==TRAIL:
 		trail.build(land,room,stone)
 		return

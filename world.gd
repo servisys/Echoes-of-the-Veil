@@ -497,7 +497,9 @@ func resolve_contact(wave,z,distance: float):
 		impact.defeat(f.actor)
 		foes.erase(z)
 		remaining.erase(z)
-		if descent.level:
+		if descent.level==descent.CROSSING:
+			descent.crossing.unlock(self,z)
+		elif descent.level:
 			if foes.is_empty():
 				if descent.king:
 					descent.break_crown(self)
@@ -1030,7 +1032,7 @@ func view():
 		offset = back*10.05+Vector3.UP*(6.4 if zoom>=10. else 3.8)
 		# Ease the arena's forward framing back over the player at steep angles.
 		var lead := 1. if is_inf(look_pitch) else 1.-smoothstep(.0,.68,absf(look_pitch-atan2(offset.y,10.05)))
-		if descent.level==descent.TRAIL:
+		if descent.level in [descent.TRAIL,descent.CROSSING]:
 			offset = back*5.+Vector3.UP*10.
 		else:
 			focus -= back*2.35*lead
@@ -1148,6 +1150,8 @@ func _physics_process(dt):
 	elif cloister.inside(self):
 		cloister.tick(dt)
 		hero.position = cloister.CENTER+(previous+velocity*dt-cloister.CENTER).limit_length(16.6)
+	elif descent.level==descent.CROSSING:
+		hero.position = descent.CENTER+descent.crossing.walk(previous-descent.CENTER,velocity*dt)
 	elif descent.level==descent.TRAIL:
 		hero.position = descent.CENTER+descent.trail.walk(previous-descent.CENTER,velocity*dt)
 		descent.trail.trap(self,previous)
@@ -1178,6 +1182,8 @@ func _physics_process(dt):
 
 func waypoint() -> Vector3:
 	if descent.level:
+		if descent.level==descent.CROSSING:
+			return descent.crossing.target(self)
 		if descent.level==descent.TRAIL:
 			return descent.CENTER+descent.trail.target(hero.position-descent.CENTER)
 		var nearest := descent.GATE
