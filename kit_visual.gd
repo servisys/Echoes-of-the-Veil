@@ -13,6 +13,27 @@ static func part(parent,at: Vector3,size: Vector3,tint: String,metal:=false):
 	parent.add_child(mesh)
 	return mesh
 
+static func blade(held,iron: bool):
+	var smith = preload("res://wanderer.gd").new()
+	smith.surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var length := .68 if iron else .56
+	var width := .053 if iron else .042
+	var steel := Color("bdc6cc" if iron else "899399")
+	# Diamond cross section with a raised ridge, a short ricasso and a point.
+	var previous := PackedVector3Array()
+	for section in [[0.,.78],[.10,1.],[.79,.65],[1.,.001]]:
+		var y: float = -.15-length*section[0]
+		var w: float = width*section[1]
+		var ring := PackedVector3Array([Vector3(-w,y,0),Vector3(0,y,-.35*w),Vector3(w,y,0),Vector3(0,y,.35*w)])
+		if not previous.is_empty():
+			for i in 4:
+				var j := (i+1)%4
+				var normal := (previous[j]-previous[i]).cross(ring[i]-previous[i]).normalized()
+				for p in [previous[i],previous[j],ring[j],ring[j],ring[i],previous[i]]:
+					smith.point(p,normal,steel if p.z==0 else steel.darkened(.32))
+		previous = ring
+	smith.finish(held,"Blade",Vector3.ZERO)
+
 static func dress(actor,weapon: int,boots: bool):
 	var signature := weapon+(4 if boots else 0)
 	if actor.get_meta("kit",-1)==signature:
@@ -25,17 +46,25 @@ static func dress(actor,weapon: int,boots: bool):
 	held.name = "HeldWeapon"
 	hand.add_child(held)
 	held.position = Vector3(0,-.31,-.1)
-	held.rotation.x = -.3
+	held.rotation.x = -.49 if weapon==2 else .61
+	var smith = preload("res://wanderer.gd").new()
+	smith.surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	if weapon==2:
-		part(held,Vector3(0,.27,0),Vector3(.055,1.52,.055),"65503b")
-		part(held,Vector3(0,.96,0),Vector3(.13,.05,.13),"92816a",true)
+		smith.loft([[-.62,.021,.021,0,0],[-.54,.029,.029,0,0,"937c58"],
+			[.72,.035,.035,.01,0,"694630"],[.88,.046,.046,0,0,"46372b"],
+			[.93,.044,.044,0,0,"be995b"],[.98,.077,.077,0,0,"65533f"]])
+		smith.finish(held,"Ash",Vector3.ZERO)
 		var stone = part(held,Vector3(0,1.06,0),Vector3(.1,.17,.1),"778d8d")
 		stone.rotation.z = PI/4
 	else:
-		part(held,Vector3(0,.02,0),Vector3(.065,.24,.065),"49382d")
-		part(held,Vector3(0,-.13,0),Vector3(.28,.045,.08),"7a7569",true)
-		part(held,Vector3(0,-.49,0),Vector3(.075,.69,.025),"a1a5a1" if weapon==1 else "6a7479",true)
-		part(held,Vector3(0,-.49,-.016),Vector3(.012,.65,.012),"b0b4ab",true)
+		smith.loft([[-.13,.033,.033,0,0],[.12,.029,.029,0,0,"553424"],
+			[.14,.033,.033,0,0,"c4a26a"]])
+		smith.finish(held,"Grip",Vector3.ZERO)
+		smith.surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		smith.loft([[.14,.03,.03,0,0],[.18,.05,.05,0,0,"99805a"],[.23,.001,.001,0,0,"c2b393"]])
+		smith.finish(held,"Pommel",Vector3.ZERO)
+		part(held,Vector3(0,-.13,0),Vector3(.29,.042,.08),"927855",true)
+		blade(held,weapon==1)
 	for side in [-1,1]:
 		var knee = actor.get_node("Leg%d/Knee"%side)
 		if knee.has_node("BootStrap"):

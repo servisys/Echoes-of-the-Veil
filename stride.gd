@@ -15,6 +15,10 @@ var sampled := false
 var speed := 0.0
 var sample_age := 0.0
 
+func _process(dt: float):
+	# Only the isolated portrait runs independently of the simulation.
+	pose(dt,0.,0.,0.,0.)
+
 func sample(next: Vector3):
 	# A snapshot spans 50 ms. Ignore joins, respawns and crypt travel.
 	var travel := position.distance_to(next)
@@ -44,6 +48,8 @@ func pose(dt: float,travel: float,strike: float,echo: float,rush: float,jump:=0.
 	weight = move_toward(weight,moving,dt*9)
 	phase = fmod(phase+minf(travel,dt*9.6)*lerpf(2.65,2.14,pace),TAU)
 	var wave := sin(phase)*weight*(1.+.27*pace)
+	var sway := .022*wave+.009*sin(breathing*.5)*(1.-weight)
+	var breath := .024*sin(breathing)*(1.-weight)
 	var lift := sin(PI*cast/.56)
 	var time := 1.-clampf(strike/.4,0,1)
 	var swing := smoothstep(.05,.36,time)*(1.-smoothstep(.48,1.,time))
@@ -53,8 +59,9 @@ func pose(dt: float,travel: float,strike: float,echo: float,rush: float,jump:=0.
 	var surge := sin(PI*clampf(rush/.26,0,1))
 	var heave := .013*sin(breathing)*(1.-weight)-.064*wave*wave-.09*surge-.08*wind-.065*lift
 	for piece in [$Armour,$Cloak]:
+		piece.position.x = sway
 		piece.position.y = heave
-		piece.rotation.y = .094*wave+hand*(.48*swing-.32*wind)
+		piece.rotation.y = .094*wave+hand*(.48*swing-.32*wind)+breath
 		piece.rotation.x = .15*flinch-.10*swing+.06*lift-.19*pace*weight
 		piece.position.z = sin(piece.rotation.x)*-.91-.09*flinch-.04*swing
 	for side in [-1,1]:
@@ -63,13 +70,14 @@ func pose(dt: float,travel: float,strike: float,echo: float,rush: float,jump:=0.
 		var fold := maxf(0,side*cos(phase))*weight
 		leg.position.y = .925+minf(0,heave)
 		leg.rotation.x = side*wave*.54+.42*fold+.32*surge
-		leg.get_node("Knee").rotation.x = -.99*fold-.67*surge
+		leg.get_node("Knee").rotation.x = -(.99+.45*pace)*fold-.67*surge
+		arm.position.x = .434*side+sway
 		arm.position.y = 1.409+heave
 		arm.rotation.x = -.42*side*wave+1.6*lift+(1.46*swing-.56*wind if side==hand else -.41*swing)-.68*surge
 		arm.rotation.y = side*(.47*swing if side==hand else .0)
 		arm.position.z = (-.26*swing if side==hand else .07*swing)-.095*pace*weight
-		arm.rotation.z = side*(.03+.83*lift+.15*weight+.32*wind)
-		arm.get_node("Elbow").rotation.x = .13+.62*weight+.25*lift+.23*swing+.74*pace*weight
+		arm.rotation.z = side*(.085+breath+.83*lift+.15*weight+.32*wind)
+		arm.get_node("Elbow").rotation.x = .18+breath+.62*weight+.25*lift+.23*swing+.53*pace*weight-.12*side*wave
 
 	if jump>0 or roll>0:
 		acrobatic_pose(jump,roll)
@@ -121,6 +129,7 @@ func acrobatic_pose(jump: float,roll: float):
 		piece.transform = local
 
 func _ready():
+	set_process(false)
 	var patch := MeshInstance3D.new()
 	patch.name = "Contact"
 	var plane := PlaneMesh.new()

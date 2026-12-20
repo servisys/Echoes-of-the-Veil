@@ -73,6 +73,14 @@ static func portrait(g,parent):
 	fabric.set_shader_parameter("mantle",g.path.worn[1])
 	fabric.set_shader_parameter("seal",g.path.worn[0])
 	actor.rotation.y = .3
+	actor.name = "Preview"
+	actor.set_process(true)
+	container.mouse_default_cursor_shape = Control.CURSOR_DRAG
+	container.gui_input.connect(func(event):
+		# Primary touch also generates mouse motion. Apply the gesture once.
+		if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			actor.rotation.y -= event.relative.x*TAU/container.size.x
+			container.accept_event())
 	preload("res://kit_visual.gd").dress(actor,g.satchel.weapon,g.satchel.boots)
 	var environment := WorldEnvironment.new()
 	var settings := Environment.new()
@@ -89,9 +97,9 @@ static func portrait(g,parent):
 	light.light_energy = 1.6
 	scene.add_child(light)
 	var fill := OmniLight3D.new()
-	fill.position = Vector3(-1.6,2.4,-2.5)
+	fill.position = Vector3(-1.35,2.45,-1.65)
 	fill.omni_range = 7.
-	fill.light_energy = 1.4
+	fill.light_energy = 3.2
 	fill.light_color = Color("bcc9d0")
 	scene.add_child(fill)
 	var camera := Camera3D.new()
@@ -105,6 +113,37 @@ static func portrait(g,parent):
 		var b = g.button("↶ Ruota" if direction==-1 else "Ruota ↷",func(): actor.rotation.y+=direction*PI/4)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		spin.add_child(b)
+
+static func cycle(g,slot: int):
+	var bag = g.satchel
+	if slot==0:
+		for offset in [1,2]:
+			var next: int = (bag.weapon+offset)%3
+			if bag.owned[next]:
+				bag.wear(g,next)
+				open(g)
+				return
+	elif slot==3:
+		if bag.owned[3]:
+			bag.wear(g,3)
+			open(g)
+			return
+	else:
+		var choices := [-1]
+		for i in range((slot-1)*2,slot*2):
+			if g.path.owned[i]:
+				choices.append(i)
+		if choices.size()==1:
+			Gear.open(g)
+			return
+		var current: int = g.path.worn[slot-1]
+		var next: int = choices[(choices.find(current)+1)%choices.size()]
+		g.path.wear(current if next==-1 else next)
+		Gear.dress(g)
+		g.save()
+		open(g)
+		return
+	open(g,2)
 
 static func character(g,body):
 	var row := HBoxContainer.new()
@@ -121,10 +160,19 @@ static func character(g,body):
 	details.add_child(stats)
 	var seal: String = g.Path.ITEMS[g.path.worn[0]][0] if g.path.worn[0]>=0 else "Nessun sigillo"
 	var cloak: String = g.Path.ITEMS[g.path.worn[1]][0] if g.path.worn[1]>=0 else "Mantello da viaggio"
-	details.add_child(text("MANO   "+WEAPONS[g.satchel.weapon]+"\nSIGILLO   "+seal+"\nSPALLE   "+cloak+"\nPIEDI   "+("Stivali da viandante" if g.satchel.boots else "Stivali consumati"),20,"b4c0c4"))
+	var slots := GridContainer.new()
+	slots.columns = 2
+	details.add_child(slots)
+	var names := [WEAPONS[g.satchel.weapon],seal,cloak,"Stivali da viandante" if g.satchel.boots else "Stivali consumati"]
+	for i in 4:
+		var b = g.button(["MANO","SIGILLO","SPALLE","PIEDI"][i]+"\n"+names[i],cycle.bind(g,i))
+		b.name = "GearSlot%d"%i
+		b.custom_minimum_size = Vector2(240,68)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slots.add_child(b)
+	details.add_child(text("Tocca uno slot per cambiare oggetto o scoprire dove trovarlo.",17))
 	details.add_child(text(Gear.NAMES[Gear.active(g.path)]+"\n"+Gear.EFFECTS[Gear.active(g.path)],19,"c6b789"))
-	details.add_child(g.button("Gestisci sigilli e mantelli",Gear.open.bind(g)))
-	details.add_child(g.button("Scegli arma e stivali",open.bind(g,1,-1)))
+	details.add_child(g.button("Sigilli, mantelli e legami",Gear.open.bind(g)))
 	body.add_child(g.button("Patto e talenti • torna al Diario",g.menu.bind(false)))
 
 static func inventory(g,body):

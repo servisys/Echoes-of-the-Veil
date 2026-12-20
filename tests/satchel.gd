@@ -58,8 +58,30 @@ func run():
 	g.cancel_motion()
 	g.dash = 0
 	g.CharacterSheet.open(g)
-	assert(g.panel.find_child("Portrait",true,false)!=null)
+	var portrait = g.panel.find_child("Portrait",true,false)
+	var preview = portrait.find_child("Preview",true,false)
+	var yaw: float = g.hero.rotation.y
+	var angle: float = preview.rotation.y
+	var drag := InputEventMouseMotion.new()
+	drag.button_mask = MOUSE_BUTTON_MASK_LEFT
+	drag.relative = Vector2(65,0)
+	portrait.gui_input.emit(drag)
+	assert(not is_equal_approx(angle,preview.rotation.y) and yaw==g.hero.rotation.y)
+	assert(preview.is_processing() and not g.hero.is_processing())
 	assert("Eco 48" in g.panel.find_child("CharacterStats",true,false).text)
+	g.panel.find_child("GearSlot0",true,false).pressed.emit()
+	assert(bag.weapon==0 and g.path.weapon==0)
+	g.panel.find_child("GearSlot3",true,false).pressed.emit()
+	assert(not bag.boots and not g.hero.has_node("Leg1/Knee/BootStrap"))
+	g.panel.find_child("GearSlot3",true,false).pressed.emit()
+	g.path.owned[0] = true
+	g.path.owned[2] = true
+	for slot in [1,2]:
+		g.panel.find_child("GearSlot%d"%slot,true,false).pressed.emit()
+	assert(g.path.worn==[0,2])
+	for slot in [1,2]:
+		g.panel.find_child("GearSlot%d"%slot,true,false).pressed.emit()
+	assert(g.path.worn==[-1,-1])
 	g.panel.find_child("SheetTab1",true,false).pressed.emit()
 	g.panel.find_child("PackItem1",true,false).pressed.emit()
 	assert(g.path.weapon==1 and g.satchel.weapon==1)
