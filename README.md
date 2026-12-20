@@ -32,7 +32,14 @@ Dopo aver liberato l’Ossario, torna in valle e apri **B Diario → Via delle u
 
 Le vittorie sbloccano anche gli amuleti, compresi quelli delle sale completate in un salvataggio precedente. Il **Dente di cenere** dell’Ossario recupera 4 vita quando va a segno il terzo colpo della combo. Il **Cuore di spine** del Trono porta il bonus della Risposta dopo una schivata perfetta da 14 a 32 danni.
 
-Dopo aver sconfitto il Re, torna in valle e apri **B Diario → Discesa 3 • Meridiana nera**. La Falciatrice traccia una croce centrata su di sé, poi una X centrata sulla tua posizione al momento del lancio. Spostati nelle zone libere. Salta l’anello successivo o entra nel centro sicuro. Dopo l’anello la Falciatrice si teletrasporta. La prima vittoria assegna 36 corone, 3 fama e il **Sole sepolto**, amuleto leggendario che blocca per 1,4 secondi i nemici colpiti da Eco. Con altri effetti di blocco prevale la durata maggiore.
+Dopo aver sconfitto il Re, premi **T** al varco rosso per entrare nel **Transetto dei sigilli**. Puoi visitare le due cappelle nell’ordine che preferisci.
+
+- A ovest, nella cappella dorata, il **Boia votivo** prepara un fendente a ventaglio. Aggiralo mentre alza l’ascia.
+- A est, nella cappella azzurra, la **Veglia di gelo** alterna un cerchio sulla tua posizione e un anello centrato su di sé. Allontanati dal primo e salta il secondo.
+
+Ogni vittoria spezza un sigillo. Il secondo apre il ponte a nord e ripristina fino a 25 vita oltre alla cura della vittoria. Premi **T** al varco in fondo al ponte per raggiungere la **Meridiana nera**. Se lasci il Transetto, al prossimo ingresso dovrai spezzare entrambi i sigilli. Puoi anche saltare il Transetto e raggiungere la Falciatrice dalla valle con **B Diario → Discesa 3 • Meridiana nera** dopo aver sconfitto il Re.
+
+In questa sala la Falciatrice traccia una croce centrata su di sé, poi una X centrata sulla tua posizione al momento del lancio. Spostati nelle zone libere. Salta l’anello successivo o entra nel centro sicuro. Dopo l’anello la Falciatrice si teletrasporta. La prima vittoria assegna 36 corone, 3 fama e il **Sole sepolto**, amuleto leggendario che blocca per 1,4 secondi i nemici colpiti da Eco. Con altri effetti di blocco prevale la durata maggiore.
 
 ### Cripta del sole e maestrie
 
