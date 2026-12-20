@@ -22,15 +22,19 @@ Apri **B Diario** per leggere il passaggio attivo e gli indizi. Usa **Orienta** 
 
 ## La Discesa
 
-In solitaria, lontano dai nemici e fuori dal Velo, apri **B Diario → Discesa 1 • Ossario delle Ceneri**. Affronta il Segugio e la Cantora. Quando la grata si alza, raggiungi la soglia rossa e premi **T** per scendere al **Trono del Sangue**. Il Re delle spine alterna un attacco mirato, un anello e un colpo ravvicinato. A metà vita accelera.
+In solitaria, lontano dai nemici e fuori dal Velo, apri **B Diario → Discesa 1 • Ossario delle Ceneri**. Affronta il Segugio e la Cantora. Quando la grata si alza, raggiungi la soglia rossa e premi **T** per scendere al **Trono del Sangue**. Il Re delle spine alterna un attacco mirato, un anello e un colpo ravvicinato. A metà vita si protegge con una corona di spine. Abbatti le due ombre per spezzarla e preparati ad attacchi più rapidi.
 
 Una schivata perfetta apre una finestra di **2,5 secondi** anche in valle. Rientra in portata e premi **J Risposta** per infliggere 14 danni aggiuntivi e interrompere l’attacco del nemico.
 
 La prima vittoria nell’Ossario assegna 12 corone e 1 fama e sblocca il secondo livello nel Diario. La prima vittoria sul Re vale 24 corone e 2 fama. **F Torna** riporta al punto di partenza in valle. Se esci, perdi o ricarichi la partita, i livelli sbloccati restano disponibili e il combattimento della sala riparte da capo.
 
+Dopo aver liberato l’Ossario, torna in valle e apri **B Diario → Via delle urne** per un percorso facoltativo. Premi **T** accanto a una delle due urne. **Brace** aggiunge 5 danni in mischia, **Brina** aggiunge 12 danni a Eco. Attraversa il ponte e premi **T** al varco rosso per affrontare il Re. La benedizione vale solo per questo tentativo.
+
+Le due vittorie sbloccano anche gli amuleti, compresi quelli delle sale completate in un salvataggio precedente. Il **Dente di cenere** dell’Ossario recupera 4 vita quando va a segno il terzo colpo della combo. Il **Cuore di spine** del Trono porta il bonus della Risposta dopo una schivata perfetta da 14 a 32 danni.
+
 ## Personaggio, zaino e mercanti
 
-In solitaria apri **B Diario → Personaggio • Equipaggiamento • Zaino • Mercanti** (disponibile anche da Patto). La scheda mostra il modello 3D ruotabile, i valori effettivi e gli oggetti indossati. Sigilli e mantelli conservano i quattro legami esistenti. Nello **Zaino** trascina un oggetto su **Mano**, **Sigillo**, **Spalle** o **Piedi**. Lo slot compatibile si illumina. Trascina un oggetto equipaggiato su **Riponi** per rimuoverlo. Se riponi l’arma torni alla lama da viaggio. Puoi anche toccare gli oggetti per gestirli.
+In solitaria apri **B Diario → Personaggio • Equipaggiamento • Zaino • Mercanti** (disponibile anche da Patto). La scheda mostra il modello 3D ruotabile, i valori effettivi e gli oggetti indossati. Sigilli e mantelli conservano i quattro legami esistenti. Nello **Zaino** trascina un oggetto su **Mano**, **Sigillo**, **Spalle**, **Piedi** o **Collo**. Lo slot compatibile si illumina. Trascina un oggetto equipaggiato su **Riponi** per rimuoverlo. Se riponi l’arma torni alla lama da viaggio. Puoi anche toccare gli oggetti per gestirli.
 
 **Rugo**, a sud di Mira, vende una lama di ferro (24 corone, Colpo +4), un bastone di frassino (24, Eco +6) e stivali da viandante (18, recupero Schiva −0,15 s). **Ada**, prima del ponte sulla destra, vende tonici di achillea (8 corone, +35 vita) e li ricompra per 4 corone. Avvicinati al banco e premi **T Commercia**. Le armi seguono il movimento della mano; gli stivali aggiungono una fascia visibile.
 
