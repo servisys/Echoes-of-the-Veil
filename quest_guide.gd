@@ -58,8 +58,8 @@ func describe(g):
 			var name: String = "il centro del lago" if g.path.verses==3 else c.NAMES[c.ORDERS[g.path.job][g.path.verses]]
 			return step(g,"Chiostro sommerso",c.target(g),2.1,"Segui il rombo verso "+name,c.objective(g),[KEY_E],"Ascolta le tre voci nell’ordine indicato. Dopo la terza, attiva il cristallo al centro. Con F torni alla campana senza perdere i progressi.")
 		if not g.discovered:
-			return step(g,"Oltre il Velo",v.GUIDE,4,"Raggiungi la Guida tra le colonne","E Parla alla Guida",[KEY_E],"La Guida sblocca il cammino ibrido. Poi segui il rombo verso est fino al forziere.")
-		return step(g,"Il sigillo lunare",v.CHESTS[0],2.5,"Vai al varco a est" if g.path.owned[1] else "Cerca il forziere a est","E Entra nel Chiostro" if g.path.owned[1] else "E Apri il forziere",[KEY_E],"Dopo aver raccolto il sigillo, premi di nuovo E sul varco. F ti riporta alla campana.")
+			return step(g,"Oltre il Velo",v.GUIDE,4,"Raggiungi la Guida tra le colonne","T Parla alla Guida",[KEY_E],"La Guida sblocca il cammino ibrido. Poi segui il rombo verso est fino al forziere.")
+		return step(g,"Il sigillo lunare",v.CHESTS[0],2.5,"Vai al varco a est" if g.path.owned[1] else "Cerca il forziere a est","T Entra nel Chiostro" if g.path.owned[1] else "T Apri il forziere",[KEY_E],"Dopo aver raccolto il sigillo, premi di nuovo T sul varco. F ti riporta alla campana.")
 	if here.x>13 or r.tracked:
 		if here.x<=13 or r.leaving or r.choice:
 			return step(g,"Osservatorio",r.RETURN,-1,"Scendi al guado" if here.x>13 else "Segui il sentiero a est del guado","",[],"Segui il rombo lungo il sentiero. Puoi riprendere la storia dal Diario.")
@@ -78,11 +78,11 @@ func describe(g):
 		var boss: bool = g.foes.has(g.Vesper.KEY)
 		return Combat.describe(self,g,"Serafide del Vespro" if boss else "Custodi • %d rimasti"%g.foes.size(),target,"Raggiungi la Serafide" if boss else "Raggiungi il custode • %d rimasti"%g.foes.size(),"Tieni premuto Colpo da vicino. Eco colpisce anche a distanza. Esci dalle strisce rosse. Per l’anello, raggiungi il centro vuoto o esci dal bordo.")
 	if g.stage==0:
-		return step(g,"Il risveglio",v.MIRA,4,"Vai da Mira al borgo","E Parla a Mira • Prima puoi scegliere la classe in Patto",[KEY_E],"Apri Patto per scegliere origine, classe e maledizione prima di parlare con Mira. Poi premi Parla per iniziare.")
+		return step(g,"Il risveglio",v.MIRA,4,"Vai da Mira al borgo","T Parla a Mira • Prima puoi scegliere la classe in Patto",[KEY_E],"Apri Patto per scegliere origine, classe e maledizione prima di parlare con Mira. Poi premi Parla per iniziare.")
 	if g.stage==2:
-		return step(g,"La campana dell’abbazia",v.ABBEY,4,"Avvicinati alla grande campana a nord","E Libera le anime • F Vincola il Velo",both,"Libera fa recuperare 25 vita con Eco. Vincola porta la sua potenza base a 75. Dopo la scelta torna da Mira.")
+		return step(g,"La campana dell’abbazia",v.ABBEY,4,"Avvicinati alla grande campana a nord","T Libera le anime • F Vincola il Velo",both,"Libera fa recuperare 25 vita con Eco. Vincola porta la sua potenza base a 75. Dopo la scelta torna da Mira.")
 	if g.phase in [0,3]:
-		return step(g,"Il ritorno al borgo",v.MIRA,4,"Torna da Mira al borgo","E Parla a Mira per proseguire",[KEY_E],"Lascia l’abbazia e segui la strada per il borgo. Alla campana puoi anche entrare nel Velo con F. È un percorso facoltativo.")
+		return step(g,"Il ritorno al borgo",v.MIRA,4,"Torna da Mira al borgo","T Parla a Mira per proseguire",[KEY_E],"Lascia l’abbazia e segui la strada per il borgo. Alla campana puoi anche entrare nel Velo con F. È un percorso facoltativo.")
 	if g.phase==1:
 		var i = g.order()[g.solved]
 		var sides := ["ovest","est","sud"]
@@ -90,33 +90,33 @@ func describe(g):
 		var sequence := PackedStringArray()
 		for index in g.order():
 			sequence.append(sides[index])
-		return step(g,"I tre bracieri • %d/3"%g.solved,v.BEACONS[i],2.5,"Vai al braciere a %s • %d/3"%[side,g.solved],"E %s il braciere a %s"%["Spegni" if g.stage==4 else "Accendi",side],[KEY_E],"Attraversa il ponte e usa E solo al braciere indicato. Ordine corretto — "+", ".join(sequence)+". Se sbagli, ricomincia dal primo.")
+		return step(g,"I tre bracieri • %d/3"%g.solved,v.BEACONS[i],2.5,"Vai al braciere a %s • %d/3"%[side,g.solved],"T %s il braciere a %s"%["Spegni" if g.stage==4 else "Accendi",side],[KEY_E],"Attraversa il ponte e usa T solo al braciere indicato. Ordine corretto — "+", ".join(sequence)+". Se sbagli, ricomincia dal primo.")
 	if g.phase==2:
-		return step(g,"Il destino di Ivo",v.PORT,4,"Raggiungi Ivo vicino al ponte","E Ritorno • F Veglia",both,"Ritorno riporta Ivo al borgo e prolunga la protezione di Schiva. Veglia lo lascia al guado e riduce il recupero di Eco. Poi torna da Mira.")
+		return step(g,"Il destino di Ivo",v.PORT,4,"Raggiungi Ivo vicino al ponte","T Ritorno • F Veglia",both,"Ritorno riporta Ivo al borgo e prolunga la protezione di Schiva. Veglia lo lascia al guado e riduce il recupero di Eco. Poi torna da Mira.")
 	if not village.started:
-		return step(g,"Valbruma",village.GATE,3,"Vai da Leda a sud del guado","E Parla con Leda",[KEY_E],"Supera il guado e cerca Leda all’ingresso di Valbruma.")
+		return step(g,"Valbruma",village.GATE,3,"Vai da Leda a sud del guado","T Parla con Leda",[KEY_E],"Supera il guado e cerca Leda all’ingresso di Valbruma.")
 	if not village.choice:
 		if village.found==7:
-			return step(g,"Il pozzo dei nomi",village.WELL,3,"Vai al pozzo a sud","E Richiama gli abitanti • F Lasciali riposare",both,"Richiama aumenta Colpo di 5. Lascia riposare aggiunge 10 vita a ogni Eco. Poi aggira il pozzo verso sud.")
+			return step(g,"Il pozzo dei nomi",village.WELL,3,"Vai al pozzo a sud","T Richiama gli abitanti • F Lasciali riposare",both,"Richiama aumenta Colpo di 5. Lascia riposare aggiunge 10 vita a ogni Eco. Poi aggira il pozzo verso sud.")
 		var site = village.target(g)
 		var place = village.NAMES[village.SITES.find(site)]
 		var warning := " • Onda tra %.1f s"%village.tide if village.exposed(g) else ""
 		return step(g,"Le memorie di Valbruma",site,3,"Raggiungi "+place+warning,"K Usa Eco • "+place+warning,[KEY_K],"Usa Eco presso forno, scuola e mulino. I luoghi già ascoltati offrono riparo dall’onda. Dopo la terza voce vai al pozzo.")
 	if not salt.complete:
 		if salt.found==3:
-			return step(g,"Passo del Sale",salt.ALTAR,4,"Accompagna le luci all’arco in fondo al passo","E Riunisci Nera ed Elio",[KEY_E],"Prosegui a sud dopo la seconda pietra. Sotto l’arco premi E e poi F per tornare al borgo.")
+			return step(g,"Passo del Sale",salt.ALTAR,4,"Accompagna le luci all’arco in fondo al passo","T Riunisci Nera ed Elio",[KEY_E],"Prosegui a sud dopo la seconda pietra. Sotto l’arco premi T e poi F per tornare al borgo.")
 		var i := 1 if salt.found==1 else 0
 		if here.z<salt.WALLS[i]:
 			return step(g,"Passo del Sale",salt.target(g),4,"Segui il rombo verso il varco tra le luci","Passa tra le luci o usa Schiva",[KEY_L],"Aggira il pozzo da un lato. Attraversa la barriera tra le due luci mobili o usa Schiva. Poi cerca la pietra.")
 		var name := "Nera" if i==0 else "Elio"
 		return step(g,"Le due voci",salt.STONES[i],3,"Vai alla pietra di "+name,"K Usa Eco alla pietra di "+name,[KEY_K],"Usa Eco prima alla pietra di Nera e poi a quella di Elio. Accompagna le due luci all’arco.")
 	if not a.choice:
-		return step(g,"Archivio delle campane",v.ABBEY,8,"Vai alla campana dell’abbazia a nord","E Entra nell’Archivio • F Oltre il Velo",[KEY_E],"Dal borgo vai a nord. Alla campana premi Entra. Il Coro al pozzo è facoltativo.")
+		return step(g,"Archivio delle campane",v.ABBEY,8,"Vai alla campana dell’abbazia a nord","T Entra nell’Archivio • F Oltre il Velo",[KEY_E],"Dal borgo vai a nord. Alla campana premi Entra. Il Coro al pozzo è facoltativo.")
 	if not g.feather:
 		return step(g,"Il Vespro",here,0,"","B Diario • Invoca la Serafide del Vespro",[KEY_B],"Apri il Diario e premi Invoca. La Serafide compare a sud della campana.")
 	if not g.brina.bond:
 		return g.brina.guide(g,self)
-	return step(g,"Esplorazione libera",here,0,"","Archivio concluso • B Diario per le attività",[KEY_B],"Restano le attività facoltative. Al pozzo premi F per il Coro. Alla campana usa F per il Chiostro o E per riaffrontare i custodi.")
+	return step(g,"Esplorazione libera",here,0,"","Archivio concluso • B Diario per le attività",[KEY_B],"Restano le attività facoltative. Al pozzo premi F per il Coro. Alla campana usa F per il Chiostro o T per riaffrontare i custodi.")
 
 func follow(game,point: Vector3):
 	escape = Vector2.ZERO

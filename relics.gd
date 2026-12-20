@@ -142,4 +142,4 @@ static func guide(g,q):
 	var stop := " Per interrompere la ricerca tocca la scheda in Equipaggiamento."
 	if g.seeking==1 and not g.spirit:
 		return q.step(g,title,goal(g),4,"Vai alla campana dell’abbazia","F Attraversa il Velo",[KEY_F],"Alla campana premi F. Cerca il forziere a est nel mondo degli spiriti."+stop)
-	return q.step(g,title,goal(g),2.5,"Cerca il forziere • "+title,"E Apri • "+title,[KEY_E],"Segui il rombo fino al forziere. Poi apri Diario ed Equipaggiamento per indossare l’oggetto."+stop)
+	return q.step(g,title,goal(g),2.5,"Cerca il forziere • "+title,"T Apri • "+title,[KEY_E],"Segui il rombo fino al forziere. Poi apri Diario ed Equipaggiamento per indossare l’oggetto."+stop)

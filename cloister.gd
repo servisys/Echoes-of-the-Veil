@@ -201,17 +201,17 @@ func target(game) -> Vector3:
 
 func objective(game):
 	if not game.discovered:
-		return "E   Parla alla Guida   •   F   Torna all’abbazia"
+		return "T   Parla alla Guida   •   F   Torna all’abbazia"
 	if not inside(game):
 		if game.path.verses==4:
 			return "F   Torna alla campana e apri Patto"
-		return "E   Entra nel Chiostro   •   F   Torna" if game.path.owned[1] else "E   Cerca il sigillo lunare a est   •   F   Torna"
+		return "T   Entra nel Chiostro   •   F   Torna" if game.path.owned[1] else "T   Cerca il sigillo lunare a est   •   F   Torna"
 	if game.path.verses==4:
 		return "F   Torna alla campana   •   P   Patto in vita"
 	if game.path.verses==3:
-		return "E   Risveglia il nome al centro   •   F   Torna"
+		return "T   Risveglia il nome al centro   •   F   Torna"
 	var index = ORDERS[game.path.job][game.path.verses]
-	return "Chiostro   •   E   Ascolta %s   %d/3   •   F   Torna"%[NAMES[index],game.path.verses]
+	return "Chiostro   •   T   Ascolta %s   %d/3   •   F   Torna"%[NAMES[index],game.path.verses]
 
 func interact(game):
 	if not inside(game):

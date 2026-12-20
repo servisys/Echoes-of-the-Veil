@@ -139,7 +139,7 @@ func connect_client():
 	if joined_from_menu:
 		world.buttons[KEY_B].text = "Indietro"
 	world.task.text = ""
-	world.buttons[KEY_E].text = "E   Agisci"
+	world.buttons[KEY_E].text = "T   Agisci"
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	socket.close()
 	socket = WebSocketMultiplayerPeer.new()
@@ -170,7 +170,7 @@ func fail(reason, permanent:=false):
 	world.note.hide()
 	if permanent or attempts>=BACKOFF.size():
 		stopped = true
-		world.task.text = "E   Riprova la connessione"
+		world.task.text = "T   Riprova la connessione"
 		world.buttons[KEY_E].text = "Riprova"
 	else:
 		waiting = true
@@ -545,13 +545,13 @@ func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int
 			hint.text = q.chapter+"   •   "+prompt+"\n"+q.detail
 	world.task.text = prompt if q.ready_here else world.route()+"   •   "+prompt
 	world.task.modulate = Color.WHITE
-	world.buttons[KEY_E].text = "E   Agisci"
+	world.buttons[KEY_E].text = "T   Agisci"
 	world.buttons[KEY_F].text = "F   Raduno"
 	world.buttons[KEY_F].visible = leader==slot
 	if KEY_E in q.keys:
-		world.buttons[KEY_E].text = "E   "+prompt.split(" ")[1]
+		world.buttons[KEY_E].text = "T   "+prompt.split(" ")[1]
 	if me.pos.z < -70:
-		world.buttons[KEY_E].text = "E   Esci"
+		world.buttons[KEY_E].text = "T   Esci"
 		if phase<3:
 			world.note.text = "Cripta %d/3   •   Onda tra %.1f s   •   L Schiva"%[phase+1,beat]
 			world.task.modulate = Color("ff6655") if beat<0.85 else Color.WHITE

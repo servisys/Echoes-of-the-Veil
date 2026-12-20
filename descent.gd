@@ -116,7 +116,7 @@ func interact(g,alt):
 func guide(g):
 	var title: String = NAMES[level-1]
 	if g.foes.is_empty():
-		return g.quest.step(g,title,GATE,2.6,"Raggiungi il varco rosso","E Scendi al trono" if level==1 else "E Torna in valle",[KEY_E],"La sala è salva. Puoi ripartire dal Diario.")
+		return g.quest.step(g,title,GATE,2.6,"Raggiungi il varco rosso","T Scendi al trono" if level==1 else "T Torna in valle",[KEY_E],"La sala è salva. Puoi ripartire dal Diario.")
 	return preload("res://combat_guide.gd").describe(g.quest,g,title,g.waypoint(),"Raggiungi il nemico","Schiva all’ultimo istante e colpisci entro 2,5 s per interrompere il nemico. F torna in valle.")
 
 func tick(time: float):

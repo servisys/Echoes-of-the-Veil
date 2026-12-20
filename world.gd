@@ -51,6 +51,7 @@ var pace := 0.
 var jump := 0.
 var roll := 0.
 var rush := 0.0
+const CAMERA_TURN_RATE := TAU / 3.0
 var yaw := 0.0
 var zoom := 5.55
 var stick := Vector2.ZERO
@@ -631,7 +632,7 @@ func layout():
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		place(label,-HudLine.WIDTH/2,4+i*38,HudLine.WIDTH,34,0.5,0)
 	var colors := {KEY_J:"f38558",KEY_K:"50ebde",KEY_L:"9cbcff"}
-	for spec in [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"C  Corri",-380,-169,1,1],[KEY_E,"E   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1]]:
+	for spec in [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"C  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1]]:
 		var b = button(spec[1],action.bind(spec[0]))
 		buttons[spec[0]] = b
 		if colors.has(spec[0]):
@@ -741,7 +742,7 @@ func menu(profile):
 			power.text += "\nSigillo di bronzo   •   Dopo il terzo colpo a segno usa Eco entro 5 s per +12 danni."
 		list.add_child(power)
 		var hint := Label.new()
-		hint.text = "Scegli origine e classe prima di parlare a Mira.\nPer il cammino ibrido incontra la guida oltre il Velo e torna alla campana.\n\nWASD o trascina a sinistra per muoverti. Trascina a destra per ruotare.\nC alterna corsa e passo. Spazio salta. L esegue una capriola. N orienta la visuale verso la meta."
+		hint.text = "Scegli origine e classe prima di parlare a Mira.\nPer il cammino ibrido incontra la guida oltre il Velo e torna alla campana.\n\nWASD o trascina a sinistra per muoverti. Q/E ruotano la visuale. T interagisce.\nC alterna corsa e passo. Spazio salta. L esegue una capriola. N orienta la visuale verso la meta."
 		if path.curse:
 			hint.text = forms.GIFTS[path.curse]+"\n\n"+hint.text
 		list.add_child(hint)
@@ -897,7 +898,12 @@ func _input(event):
 			yaw -= event.relative.x*0.006
 
 func _unhandled_input(event):
-	if event is InputEventKey and event.pressed and not event.echo:
+	if event.is_action_pressed(&"interact"):
+		# Preserve the existing touch button and party protocol action ID.
+		action(KEY_E)
+	elif event is InputEventKey and event.pressed and not event.echo:
+		if event.is_action(&"camera_left") or event.is_action(&"camera_right"):
+			return
 		action(event.keycode)
 	if panel:
 		return
@@ -939,12 +945,12 @@ func view():
 	speaker.follow(self)
 	if descent.level:
 		buttons[KEY_F].text = "F   Torna"
-		buttons[KEY_E].text = "E   Varco"
+		buttons[KEY_E].text = "T   Varco"
 		buttons[KEY_E].visible = foes.is_empty()
 	elif not party:
 		buttons[KEY_E].visible = true
 	if satchel.nearby(self)>=0:
-		buttons[KEY_E].text = "E Commercia"
+		buttons[KEY_E].text = "T Commercia"
 	land.scenery.follow(land,camera.position.z)
 	status.text = "%s     •     Vita %d     •     Eco %s     •     Fama %d"%[path.title(),health,"pronta" if echo_available() else ("%.1f"%echo if echo>0 else "bloccata"),path.renown]
 	if not party:
@@ -992,6 +998,9 @@ func _physics_process(dt):
 	if not panel and repeat_timer<=0 and strike<=0 and held_keys.values().has(KEY_J):
 		action(KEY_J)
 		repeat_timer = 0.41
+	if not panel:
+		# Positive yaw turns Godot's forward vector toward the left.
+		yaw += Input.get_axis(&"camera_right",&"camera_left")*CAMERA_TURN_RATE*dt
 	var dir := Motion.direction(stick,yaw)
 	if party:
 		impact.advance(self,dt)

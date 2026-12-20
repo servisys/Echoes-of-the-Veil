@@ -63,7 +63,7 @@ func show_state(data,game,seat):
 	if blessing>0:
 		game.note.text = "Guado benedetto   •   Danni dell’onda −10   •   %d s"%ceili(blessing)
 	elif remaining>0:
-		var goal := "E   Consegna al braciere" if seat in data[4] else "E   Prendi luce da Ivo"
+		var goal := "T   Consegna al braciere" if seat in data[4] else "T   Prendi luce da Ivo"
 		game.note.text = "%s   •   %d/3   •   %d s"%[goal,int(bool(lit&1))+int(bool(lit&2))+int(bool(lit&4)),ceili(remaining)]
 	elif game.hero.position.z>20:
-		game.note.text = "Nuovo tentativo tra %d s"%ceili(cooldown) if cooldown>0 else "E   Prendi la luce da Ivo oltre il ponte   •   Accendi tre bracieri"
+		game.note.text = "Nuovo tentativo tra %d s"%ceili(cooldown) if cooldown>0 else "T   Prendi la luce da Ivo oltre il ponte   •   Accendi tre bracieri"

@@ -92,14 +92,14 @@ func moon(game):
 
 func caption(game):
 	if notes==3:
-		return "Altare   •   E   Custodia (−3 danni subiti)   •   F   Canto (+8 Eco)"
+		return "Altare   •   T   Custodia (−3 danni subiti)   •   F   Canto (+8 Eco)"
 	var clue: String = ["giorno","stelle","alba" if game.village.choice==1 else "notte"][notes]
-	return "%s canta di %s   •   E   Sole   •   F   Luna   •   %d/3"%[NAMES[notes],clue,notes]
+	return "%s canta di %s   •   T   Sole   •   F   Luna   •   %d/3"%[NAMES[notes],clue,notes]
 
 func journal():
 	if choice:
 		return "ARCHIVIO   •   "+("Custodia, −3 danni subiti" if choice==1 else "Canto, +8 potenza Eco")
-	return "ARCHIVIO   •   E alla campana dell’abbazia. Voci accordate %d/3"%notes
+	return "ARCHIVIO   •   T alla campana dell’abbazia. Voci accordate %d/3"%notes
 
 func leave(game):
 	game.hero.position = game.land.ABBEY

@@ -4,11 +4,11 @@
 
 Versione di sviluppo in italiano. Apri project.godot in Godot 4.7.2 e premi F5. Per il pacchetto Web estrai l’archivio, avvia `python3 -m http.server 8000 --bind 127.0.0.1` nella cartella estratta e apri http://127.0.0.1:8000. Usa sempre lo stesso browser e indirizzo per conservare i progressi.
 
-Prima di parlare con Mira premi P per scegliere origine, classe e maledizione. Muoviti con WASD o trascina a sinistra. Ruota la visuale trascinando a destra o col pulsante destro del mouse. Usa Z o la rotella per lo zoom. All’inizio il nord è davanti al personaggio.
+Prima di parlare con Mira premi P per scegliere origine, classe e maledizione. Muoviti con WASD o trascina a sinistra. Tieni premuto **Q** per ruotare la visuale a sinistra o **E** per ruotarla a destra, anche mentre cammini o corri. Puoi anche trascinare sulla metà destra dello schermo o usare il pulsante destro del mouse. Usa Z o la rotella per lo zoom. All’inizio il nord è davanti al personaggio.
 
-Apri **B Diario** per leggere il passaggio attivo e gli indizi. Usa **Orienta** e procedi in avanti verso il rombo dorato. La distanza indica la prossima tappa del percorso. Al tuo arrivo premi il comando con il bordo dorato. Nelle scelte con E e F puoi leggere le conseguenze nel Diario. Dopo il Passo del Sale usa **E Entra** alla campana dell’abbazia per raggiungere l’Archivio.
+Apri **B Diario** per leggere il passaggio attivo e gli indizi. Usa **Orienta** e procedi in avanti verso il rombo dorato. La distanza indica la prossima tappa del percorso. Al tuo arrivo premi il comando con il bordo dorato. Nelle scelte con T e F puoi leggere le conseguenze nel Diario. Dopo il Passo del Sale usa **T Entra** alla campana dell’abbazia per raggiungere l’Archivio.
 
-- E interagisce, F sceglie la seconda risposta.
+- T interagisce, F sceglie la seconda risposta.
 - J colpisce, K scatena Eco, L esegue una capriola nella direzione del movimento.
 - **Corri** o **C** alterna la corsa e il passo. Puoi anche tenere premuto **Maiusc** per correre.
 - **Salta** o **Spazio** supera le onde ad anello del Campanaro e della Serafide e le onde della cripta se sei abbastanza in alto al momento dell’impatto. **Schiva** interrompe il salto e avvia la capriola.
@@ -18,11 +18,11 @@ Apri **B Diario** per leggere il passaggio attivo e gli indizi. Usa **Orienta** 
 - Alla campana decidi il destino delle anime. Torna da Mira per la missione del guado. Oltre il Velo cerca la guida per ottenere una classe ibrida.
 - Apri Diario e scegli «Segui le luci dell’Osservatorio». Usa Orienta e cammina verso est dopo il ponte. Usa Eco vicino alle due lenti, poi scegli all’astrolabio. Guidare i vivi cura 5 punti vita a ogni schivata perfetta. Guidare i morti riduce di 0,25 secondi la ricarica di Schiva. La scelta è permanente. In compagnia la cima è un punto di raduno.
 - Dopo il Passo del Sale torna al pozzo di Valbruma e premi F (Scelta). Hai 45 secondi per usare K (Eco) nei cerchi del mulino, della scuola e del forno, in ordine. Orienta indica il percorso. Per i due minuti successivi ogni Eco ripristina anche 10 punti vita.
-- In gruppo privato, un giocatore usa E al pozzo prima di ogni risposta. Un altro ha 8 secondi per usare Eco nel cerchio. Due partecipanti della stessa gilda guadagnano 3 punti di gloria per la gilda.
+- In gruppo privato, un giocatore usa T al pozzo prima di ogni risposta. Un altro ha 8 secondi per usare Eco nel cerchio. Due partecipanti della stessa gilda guadagnano 3 punti di gloria per la gilda.
 
 ## La Discesa
 
-In solitaria, lontano dai nemici e fuori dal Velo, apri **B Diario → Discesa 1 • Ossario delle Ceneri**. Affronta il Segugio e la Cantora. Quando la grata si alza, raggiungi la soglia rossa e premi **E** per scendere al **Trono del Sangue**. Il Re delle spine alterna un attacco mirato, un anello e un colpo ravvicinato. A metà vita accelera.
+In solitaria, lontano dai nemici e fuori dal Velo, apri **B Diario → Discesa 1 • Ossario delle Ceneri**. Affronta il Segugio e la Cantora. Quando la grata si alza, raggiungi la soglia rossa e premi **T** per scendere al **Trono del Sangue**. Il Re delle spine alterna un attacco mirato, un anello e un colpo ravvicinato. A metà vita accelera.
 
 Una schivata perfetta apre una finestra di **2,5 secondi** anche in valle. Rientra in portata e premi **J Risposta** per infliggere 14 danni aggiuntivi e interrompere l’attacco del nemico.
 
@@ -32,7 +32,7 @@ La prima vittoria nell’Ossario assegna 12 corone e 1 fama e sblocca il secondo
 
 In solitaria apri **B Diario → Personaggio • Equipaggiamento • Zaino • Mercanti** (disponibile anche da Patto). La scheda mostra il modello 3D ruotabile, i valori effettivi e gli oggetti indossati. Sigilli e mantelli conservano i quattro legami esistenti. Nello **Zaino** trascina un oggetto su **Mano**, **Sigillo**, **Spalle** o **Piedi**. Lo slot compatibile si illumina. Trascina un oggetto equipaggiato su **Riponi** per rimuoverlo. Se riponi l’arma torni alla lama da viaggio. Puoi anche toccare gli oggetti per gestirli.
 
-**Rugo**, a sud di Mira, vende una lama di ferro (24 corone, Colpo +4), un bastone di frassino (24, Eco +6) e stivali da viandante (18, recupero Schiva −0,15 s). **Ada**, prima del ponte sulla destra, vende tonici di achillea (8 corone, +35 vita) e li ricompra per 4 corone. Avvicinati al banco e premi **E Commercia**. Le armi seguono il movimento della mano; gli stivali aggiungono una fascia visibile.
+**Rugo**, a sud di Mira, vende una lama di ferro (24 corone, Colpo +4), un bastone di frassino (24, Eco +6) e stivali da viandante (18, recupero Schiva −0,15 s). **Ada**, prima del ponte sulla destra, vende tonici di achillea (8 corone, +35 vita) e li ricompra per 4 corone. Avvicinati al banco e premi **T Commercia**. Le armi seguono il movimento della mano; gli stivali aggiungono una fascia visibile.
 
 Ogni campagna parte con 24 corone e un tonico. Dodici traguardi della storia, esplorazione e forzieri assegnano 12 corone ciascuno, una sola volta. Anche i vecchi salvataggi ricevono i traguardi già raggiunti. I custodi rievocati non generano altre corone. Puoi tenere fino a nove tonici e usarli dallo Zaino a terra, fuori dal Velo e lontano dai nemici. Valuta, acquisti e scelte di equipaggiamento si salvano insieme alla campagna. Questi sistemi sono per la campagna in solitaria.
 
@@ -54,15 +54,15 @@ Sono disponibili quattro posti. Su Web apri http://127.0.0.1:8000/#1 o #2 con lo
 
 La doppia freccia dorata indica da che parte girarti quando la meta è fuori campo. Premi Orienta per inquadrarla. Apri **Gruppo** per leggere il tuo compito. In Cripta occupate cerchi diversi. Nel Coro il giocatore al pozzo richiama e un altro risponde con Eco entro otto secondi.
 
-P cambia classe vicino a Mira. G apre il gruppo, F permette al capogruppo di cambiare raduno. Colpite la Sentinella a nord e schivate il cerchio rosso. Chi ha contribuito alla vittoria può prestare giuramento con E sotto la campana.
+P cambia classe vicino a Mira. G apre il gruppo, F permette al capogruppo di cambiare raduno. Colpite la Sentinella a nord e schivate il cerchio rosso. Chi ha contribuito alla vittoria può prestare giuramento con T sotto la campana.
 
-Dopo il giuramento, premi ancora E alla campana per entrare nella cripta. Occupate due cerchi diversi per 1,5 secondi, schivando l’onda ogni sei secondi. Completate tre coppie per ottenere il Prisma, che aggiunge 5 danni contro la Sentinella. E permette di uscire in qualsiasi momento. La cripta si ripristina quando esce l’ultimo giocatore.
+Dopo il giuramento, premi ancora T alla campana per entrare nella cripta. Occupate due cerchi diversi per 1,5 secondi, schivando l’onda ogni sei secondi. Completate tre coppie per ottenere il Prisma, che aggiunge 5 danni contro la Sentinella. T permette di uscire in qualsiasi momento. La cripta si ripristina quando esce l’ultimo giocatore.
 
 ## Gilde e luci del guado
 
 In cooperativa apri G per fondare una gilda, invitare un compagno o rispondere a un invito. Il fondatore può cedere la guida. Quando la guida lascia la gilda, le subentra il primo membro rimasto. La gloria aumenta se almeno due membri partecipano alla stessa impresa. La Sentinella vale 1 punto, la cripta e il guado ne valgono 2 ciascuno.
 
-Oltre il ponte premi E presso Ivo per raccogliere una luce. Consegnala con E a uno dei tre bracieri spenti. Dal primo ritiro avete 38 secondi per accenderli tutti. La benedizione riduce di 10 i danni dell’onda della Sentinella per 90 secondi. Dopo un fallimento riprovate tra 15 secondi.
+Oltre il ponte premi T presso Ivo per raccogliere una luce. Consegnala con T a uno dei tre bracieri spenti. Dal primo ritiro avete 38 secondi per accenderli tutti. La benedizione riduce di 10 i danni dell’onda della Sentinella per 90 secondi. Dopo un fallimento riprovate tra 15 secondi.
 
 ## Build mobili di sviluppo
 
@@ -84,7 +84,7 @@ Trascina sulla metà sinistra per muoverti. Il joystick compare sotto il dito. C
 
 ## Riconnessione in cooperativa
 
-In caso di interruzione lascia aperta la partita. Il client riprova dopo 1, 2, 4 e 8 secondi. Il server riserva il posto per 20 secondi e conserva posizione, vita e tempi di ricarica. Seleziona di nuovo la disponibilità nel gruppo. Se i tentativi falliscono, premi E o Riprova. Dopo un riavvio del server o alla scadenza della riserva si riparte dal borgo con i progressi salvati. Una nuova scheda non eredita la prenotazione della vecchia.
+In caso di interruzione lascia aperta la partita. Il client riprova dopo 1, 2, 4 e 8 secondi. Il server riserva il posto per 20 secondi e conserva posizione, vita e tempi di ricarica. Seleziona di nuovo la disponibilità nel gruppo. Se i tentativi falliscono, premi T o Riprova. Dopo un riavvio del server o alla scadenza della riserva si riparte dal borgo con i progressi salvati. Una nuova scheda non eredita la prenotazione della vecchia.
 
 ## Compagnia privata su invito
 
@@ -180,11 +180,11 @@ Il primo numero indica il posto, il secondo il profilo (da 1 a 999999999). Il co
 
 ### Chiostro sommerso
 
-In solitaria, dopo la scelta alla campana dell’abbazia, premi **F** per attraversare il Velo. Parla alla Guida, raccogli il Sigillo lunare a est e usa **E** sul varco nello stesso punto. Se hai già il sigillo, puoi entrare direttamente dopo aver incontrato la Guida. **Orienta** indica la prossima voce. Ascoltane tre nell’ordine della tua classe, poi risveglia il nome al centro del lago. **F** ti riporta alla campana anche a percorso incompleto. Con almeno 3 Fama apri **Patto** alla campana per attivare la nuova disciplina. Puoi cambiare scelta senza ripetere il percorso.
+In solitaria, dopo la scelta alla campana dell’abbazia, premi **F** per attraversare il Velo. Parla alla Guida, raccogli il Sigillo lunare a est e usa **T** sul varco nello stesso punto. Se hai già il sigillo, puoi entrare direttamente dopo aver incontrato la Guida. **Orienta** indica la prossima voce. Ascoltane tre nell’ordine della tua classe, poi risveglia il nome al centro del lago. **F** ti riporta alla campana anche a percorso incompleto. Con almeno 3 Fama apri **Patto** alla campana per attivare la nuova disciplina. Puoi cambiare scelta senza ripetere il percorso.
 
 ### Archivio delle campane
 
-Dopo il Passo del Sale, torna alla campana dell’abbazia e premi **E · Entra** entro 8 metri. **Orienta** indica la prossima campana. Rispondi con **E · Sole** o **F · Luna** secondo la voce. Puoi riprovare senza perdere progressi o uscire dal Diario. All’altare scegli Custodia (3 danni in meno dai custodi) o Canto (8 danni in più con Eco). Ottieni 4 Fama e puoi tornare alle attività libere.
+Dopo il Passo del Sale, torna alla campana dell’abbazia e premi **T · Entra** entro 8 metri. **Orienta** indica la prossima campana. Rispondi con **T · Sole** o **F · Luna** secondo la voce. Puoi riprovare senza perdere progressi o uscire dal Diario. All’altare scegli Custodia (3 danni in meno dai custodi) o Canto (8 danni in più con Eco). Ottieni 4 Fama e puoi tornare alle attività libere.
 
 ### Colpi ed Eco
 
@@ -198,7 +198,7 @@ Dopo la scelta nell’Archivio apri **B · Diario** e seleziona **Invoca la Sera
 
 ### Le orme di Brina
 
-Con la Piuma del Vespro torna da **Mira** e premi **E Parla**. Segui la volpe lungo il sentiero dell’abbazia e usa **K Eco** entro tre metri da ciascuna delle tre tracce. Sull’ultima scegli il legame permanente con Brina. **E Alba** restituisce 6 vita al terzo colpo consecutivo a segno. **F Notte** riduce di 0,75 secondi la ricarica di Eco allo stesso colpo. Entrambe le scelte valgono 3 Fama. Brina resta al tuo fianco nel mondo dei vivi. I salvataggi precedenti con la Piuma possono iniziare da Mira.
+Con la Piuma del Vespro torna da **Mira** e premi **T Parla**. Segui la volpe lungo il sentiero dell’abbazia e usa **K Eco** entro tre metri da ciascuna delle tre tracce. Sull’ultima scegli il legame permanente con Brina. **T Alba** restituisce 6 vita al terzo colpo consecutivo a segno. **F Notte** riduce di 0,75 secondi la ricarica di Eco allo stesso colpo. Entrambe le scelte valgono 3 Fama. Brina resta al tuo fianco nel mondo dei vivi. I salvataggi precedenti con la Piuma possono iniziare da Mira.
 
 ### Equipaggiamento e legami
 

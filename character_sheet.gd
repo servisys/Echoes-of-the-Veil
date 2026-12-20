@@ -294,7 +294,7 @@ static func shop(g,body,merchant: int):
 	var current: int = g.satchel.nearby(g)
 	if merchant not in [0,1] or current!=merchant:
 		body.add_child(text("MERCANTI DELLA VALLE",27,"dfccaa"))
-		body.add_child(text("Rugo lavora lungo la strada a sud di Mira. Ada prepara i tonici prima del ponte. Avvicinati al banco e premi E per commerciare.",22))
+		body.add_child(text("Rugo lavora lungo la strada a sud di Mira. Ada prepara i tonici prima del ponte. Avvicinati al banco e premi T per commerciare.",22))
 		for i in 2:
 			var distance: float = g.hero.position.distance_to(Bag.SITES[i])
 			var b = g.button(Bag.NAMES[i]+" • %.0f m"%distance,open.bind(g,2,i))

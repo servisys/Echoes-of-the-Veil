@@ -56,9 +56,9 @@ func listen(g):
 
 func guide(g,q):
 	if step==0:
-		return q.step(g,"Le orme di Brina",target(g),4,"Porta la Piuma a Mira","E Parla con Mira della volpe",[KEY_E],"Mira riconosce la Piuma del Vespro. Parla con lei al borgo per trovare la volpe dei custodi.")
+		return q.step(g,"Le orme di Brina",target(g),4,"Porta la Piuma a Mira","T Parla con Mira della volpe",[KEY_E],"Mira riconosce la Piuma del Vespro. Parla con lei al borgo per trovare la volpe dei custodi.")
 	if step==4:
-		return q.step(g,"Il patto di Brina",target(g),3,"Torna da Brina all’ultima traccia","Scelta definitiva • E Alba +6 vita • F Notte −0,75 s Eco",[KEY_E,KEY_F],"Scegli un legame permanente con Brina. "+GIFTS[1]+". "+GIFTS[2]+".")
+		return q.step(g,"Il patto di Brina",target(g),3,"Torna da Brina all’ultima traccia","Scelta definitiva • T Alba +6 vita • F Notte −0,75 s Eco",[KEY_E,KEY_F],"Scegli un legame permanente con Brina. "+GIFTS[1]+". "+GIFTS[2]+".")
 	return q.step(g,"Le orme di Brina",target(g),3,"Segui Brina • Traccia %d/3"%step,"K Usa Eco sulle orme di Brina",[KEY_K],LINES[step-1]+" Usa Eco sulle impronte turchesi. Hai trovato %d tracce su 3."%(step-1))
 
 func build(land):

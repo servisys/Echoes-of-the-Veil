@@ -51,16 +51,16 @@ func follow(game):
 	if game.party:
 		return
 	identify(game)
-	game.buttons[KEY_E].text = "E   "+verb
+	game.buttons[KEY_E].text = "T   "+verb
 	var other := "Scelta"
 	if game.archive.inside(game):
-		game.buttons[KEY_E].text = "E   Custodia" if game.archive.notes==3 else "E   Sole"
+		game.buttons[KEY_E].text = "T   Custodia" if game.archive.notes==3 else "T   Sole"
 		other = "Canto" if game.archive.notes==3 else "Luna"
 	elif game.brina.choosing(game):
-		game.buttons[KEY_E].text = "E   Alba"
+		game.buttons[KEY_E].text = "T   Alba"
 		other = "Notte"
 	elif game.archive.entrance(game):
-		game.buttons[KEY_E].text = "E   Entra"
+		game.buttons[KEY_E].text = "T   Entra"
 		other = "Velo"
 	elif game.spirit:
 		other = "Torna"
@@ -69,21 +69,21 @@ func follow(game):
 	elif game.salt.complete and (current==game.land.mira or game.near(game.salt.ALTAR)):
 		other = "Viaggia"
 	elif game.near(game.land.ABBEY) and game.stage>=2:
-		game.buttons[KEY_E].text = "E   Libera" if game.stage==2 else "E   Richiama"
+		game.buttons[KEY_E].text = "T   Libera" if game.stage==2 else "T   Richiama"
 		other = "Vincola" if game.stage==2 else "Velo"
 	elif game.phase==1 and game.near(game.land.BEACONS[game.order()[game.solved]],2.5):
-		game.buttons[KEY_E].text = "E   Spegni" if game.stage==4 else "E   Accendi"
+		game.buttons[KEY_E].text = "T   Spegni" if game.stage==4 else "T   Accendi"
 	elif game.near(game.village.WELL,3.2):
 		if game.salt.complete and game.chorus.blessing<=0:
 			other = "Coro"
 		elif game.village.found==7 and not game.village.choice and game.near(game.village.WELL,3):
-			game.buttons[KEY_E].text = "E Richiama"
+			game.buttons[KEY_E].text = "T Richiama"
 			other = "Riposo"
 	elif game.land.ridge.found==3 and not game.land.ridge.choice and game.near(game.land.ridge.ORRERY,3):
-		game.buttons[KEY_E].text = "E   Vivi"
+		game.buttons[KEY_E].text = "T   Vivi"
 		other = "Morti"
 	elif game.salt.found==3 and game.near(game.salt.ALTAR):
-		game.buttons[KEY_E].text = "E   Riunisci"
+		game.buttons[KEY_E].text = "T   Riunisci"
 	game.buttons[KEY_F].text = "F   "+other
 	if not current or not current.is_visible_in_tree():
 		return

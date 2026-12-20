@@ -49,7 +49,7 @@ static func describe(p,carrying):
 		return q.step(g,"Compagnia",v.MIRA,4,"Raggiungi Mira","P Scegli la classe",[KEY_P],"Premi Classe vicino a Mira. Premi ancora per cambiare. Poi segui il rombo verso la Sentinella.")
 	if pos.z < -70:
 		if p.phase>=3:
-			return q.step(g,"Cripta",pos,0,"","Cripta purificata • E Esci",[KEY_E],"Hai completato i tre turni. Esci per tornare alla campana.")
+			return q.step(g,"Cripta",pos,0,"","Cripta purificata • T Esci",[KEY_E],"Hai completato i tre turni. Esci per tornare alla campana.")
 		var goal = plate(p)
 		var count := 0
 		for member in p.players.values():
@@ -64,16 +64,16 @@ static func describe(p,carrying):
 			hold = "Resta qui • Serve un alleato sull’altro cerchio"
 		var title := "Cripta %d/3"%(p.phase+1)
 		var travel := "Vai al centro" if goal==v.CRYPT else "Entra nel cerchio dorato"
-		return q.step(g,title,goal,1.35,title+" • "+travel,hold,[],"Due alleati devono occupare due cerchi diversi per 1,5 secondi. Schiva l’onda con Schiva. E per uscire.")
+		return q.step(g,title,goal,1.35,title+" • "+travel,hold,[],"Due alleati devono occupare due cerchi diversi per 1,5 secondi. Schiva l’onda con Schiva. T per uscire.")
 	if p.rally==5 or pos.x>13:
 		if p.rally==5:
 			return q.step(g,"Osservatorio",v.Ridge.ORRERY,3,"Sali all’Osservatorio","Raduno raggiunto • G Gruppo",[KEY_B],"Segui la salita a est del guado. Il capo può cambiare raduno nel menu Gruppo.")
 		return q.step(g,"Guado",v.Ridge.RETURN,-1,"Scendi al guado","",[],"Scendi dal sentiero per raggiungere il gruppo.")
 	if (p.rally==4 or pos.z>=63) and c.blessing<=0:
-		var hint := "Uno chiama dal pozzo con E. Un altro ha 8 secondi per usare Eco nel cerchio. Ripetete per mulino, scuola e forno entro 45 secondi."
+		var hint := "Uno chiama dal pozzo con T. Un altro ha 8 secondi per usare Eco nel cerchio. Ripetete per mulino, scuola e forno entro 45 secondi."
 		if not c.remaining or caller(p)==p.slot:
 			var wait: bool = c.response>0 and c.caller==p.slot
-			return q.step(g,"Coro",c.Village.WELL,3.2,"Raggiungi il pozzo","Resta al pozzo • Attendi Eco" if wait else "E Chiama dal pozzo",[] if wait else [KEY_E],hint)
+			return q.step(g,"Coro",c.Village.WELL,3.2,"Raggiungi il pozzo","Resta al pozzo • Attendi Eco" if wait else "T Chiama dal pozzo",[] if wait else [KEY_E],hint)
 		var place = c.Village.NAMES[c.ORDER[c.step]]
 		return q.step(g,"Coro",c.site(),3,"Raggiungi "+place,"K Usa Eco" if c.response>0 else "Attendi il richiamo dal pozzo",[KEY_K] if c.response>0 else [],hint)
 	if p.rally==4:
@@ -89,8 +89,8 @@ static func describe(p,carrying):
 				if not (event.lit & (1<<i)) and d<distance:
 					distance = d
 					target = v.BEACONS[i]
-			return q.step(g,"Guado",target,2.5,"Vai al braciere spento","E Consegna la luce",[KEY_E],hint)
-		return q.step(g,"Guado",v.PORT,3,"Vai da Ivo oltre il ponte","E Prendi la luce",[KEY_E],hint)
+			return q.step(g,"Guado",target,2.5,"Vai al braciere spento","T Consegna la luce",[KEY_E],hint)
+		return q.step(g,"Guado",v.PORT,3,"Vai da Ivo oltre il ponte","T Prendi la luce",[KEY_E],hint)
 	if p.rally==3:
 		return q.step(g,"Guado",v.PORT,3,"Raduno al guado","Raduno raggiunto • G Gruppo",[KEY_B],"Il capo può cambiare raduno nel menu Gruppo.")
 	if not me.wins or (p.rally==1 and p.boss and g.near(p.SENTINEL,8)):
@@ -98,4 +98,4 @@ static func describe(p,carrying):
 		return q.step(g,"Sentinella",p.SENTINEL,2.8,"Vai alla Sentinella",prompt if p.boss else "Ritorno tra %d s"%ceili(p.respawn),[KEY_J,KEY_K] if p.boss else [],"Contribuisci alla vittoria con almeno un colpo. Esci dal cerchio rosso o usa Schiva prima dell’onda.")
 	if p.rally==0 and me.relic:
 		return q.step(g,"Raduno",v.MIRA,4,"Raggiungi Mira","G Gruppo • Scegli un sigillo",[KEY_B],"Apri Gruppo vicino a Mira per cambiare il sigillo attivo.")
-	return q.step(g,"Abbazia",v.ABBEY,4,"Vai alla campana dell’abbazia","E Entra nella Cripta" if me.oath else "E Giura alla campana",[KEY_E],"Ogni giocatore deve sconfiggere la Sentinella e giurare alla campana. Premete ancora E per entrare nella Cripta in due.")
+	return q.step(g,"Abbazia",v.ABBEY,4,"Vai alla campana dell’abbazia","T Entra nella Cripta" if me.oath else "T Giura alla campana",[KEY_E],"Ogni giocatore deve sconfiggere la Sentinella e giurare alla campana. Premete ancora T per entrare nella Cripta in due.")
