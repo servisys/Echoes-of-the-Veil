@@ -20,9 +20,17 @@ Apri **B Diario** per leggere il passaggio attivo e gli indizi. Usa **Orienta** 
 - Dopo il Passo del Sale torna al pozzo di Valbruma e premi F (Scelta). Hai 45 secondi per usare K (Eco) nei cerchi del mulino, della scuola e del forno, in ordine. Orienta indica il percorso. Per i due minuti successivi ogni Eco ripristina anche 10 punti vita.
 - In gruppo privato, un giocatore usa E al pozzo prima di ogni risposta. Un altro ha 8 secondi per usare Eco nel cerchio. Due partecipanti della stessa gilda guadagnano 3 punti di gloria per la gilda.
 
+## La Discesa
+
+In solitaria, lontano dai nemici e fuori dal Velo, apri **B Diario → Discesa 1 • Ossario delle Ceneri**. Affronta il Segugio e la Cantora. Quando la grata si alza, raggiungi la soglia rossa e premi **E** per scendere al **Trono del Sangue**. Il Re delle spine alterna un attacco mirato, un anello e un colpo ravvicinato. A metà vita accelera.
+
+Una schivata perfetta apre una finestra di **2,5 secondi** anche in valle. Rientra in portata e premi **J Risposta** per infliggere 14 danni aggiuntivi e interrompere l’attacco del nemico.
+
+La prima vittoria nell’Ossario assegna 12 corone e 1 fama e sblocca il secondo livello nel Diario. La prima vittoria sul Re vale 24 corone e 2 fama. **F Torna** riporta al punto di partenza in valle. Se esci, perdi o ricarichi la partita, i livelli sbloccati restano disponibili e il combattimento della sala riparte da capo.
+
 ## Personaggio, zaino e mercanti
 
-In solitaria apri **B Diario → Personaggio • Equipaggiamento • Zaino • Mercanti** (disponibile anche da Patto). La scheda mostra il modello 3D ruotabile, i valori effettivi e gli oggetti indossati. Sigilli e mantelli conservano i quattro legami esistenti. Nello Zaino scegli l'arma e gli stivali: gli oggetti acquistati si conservano anche quando li togli.
+In solitaria apri **B Diario → Personaggio • Equipaggiamento • Zaino • Mercanti** (disponibile anche da Patto). La scheda mostra il modello 3D ruotabile, i valori effettivi e gli oggetti indossati. Sigilli e mantelli conservano i quattro legami esistenti. Nello **Zaino** trascina un oggetto su **Mano**, **Sigillo**, **Spalle** o **Piedi**. Lo slot compatibile si illumina. Trascina un oggetto equipaggiato su **Riponi** per rimuoverlo. Se riponi l’arma torni alla lama da viaggio. Puoi anche toccare gli oggetti per gestirli.
 
 **Rugo**, a sud di Mira, vende una lama di ferro (24 corone, Colpo +4), un bastone di frassino (24, Eco +6) e stivali da viandante (18, recupero Schiva −0,15 s). **Ada**, prima del ponte sulla destra, vende tonici di achillea (8 corone, +35 vita) e li ricompra per 4 corone. Avvicinati al banco e premi **E Commercia**. Le armi seguono il movimento della mano; gli stivali aggiungono una fascia visibile.
 
