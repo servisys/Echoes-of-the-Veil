@@ -10,6 +10,10 @@ func run():
 	assert(scenery.total>1000 and scenery.active.is_empty())
 	assert(land.primitives[1].rings==0)
 	assert(not scenery.meadows.is_empty())
+	assert(land.get_node("AbbeyBell").get_aabb().position.y>3.9)
+	assert(not land.peaks.is_empty())
+	for peak in land.peaks:
+		assert(peak.mesh is ArrayMesh and peak.material_override is ShaderMaterial)
 	var blockers = land.blockers.duplicate()
 	var camera_bounds = land.buildings.duplicate()
 	var lamps = land.lamps.duplicate()

@@ -13,6 +13,7 @@ const Ridge = preload("res://observatory.gd")
 var ridge := Ridge.new()
 var south_limit := 118
 var pines := []
+var peaks: Array[MeshInstance3D] = []
 var wind := ShaderMaterial.new()
 var materials := {}
 var primitives := {}
@@ -98,7 +99,11 @@ func lamp(pos):
 func house(pos: Vector3):
 	blockers.append(Vector3(pos.x,4.1,pos.z))
 	buildings.append(AABB(pos-Vector3(2.85,0,2.85),Vector3(5.7,4.4,5.7)))
-	shape(self,pos+Vector3.UP*1.6,Vector3(5,3.2,5),"856f62")
+	var style := (1 if pos.x>0 else 0)+(2 if pos.z>10 else 0)
+	var plaster: String = ["9e8170","8d8279","947464","a98d70"][style]
+	var trim: String = ["554439","455853","743d35","51465a"][style]
+	shape(self,pos+Vector3.UP*1.6,Vector3(5,3.2,5),plaster)
+	shape(self,pos+Vector3.UP*.31,Vector3(5.28,.62,5.28),"676379")
 	for i in 12:
 		shape(self,pos+Vector3.UP*(3.25+i*0.23),Vector3(5.1-i*0.42,0.24,5),"6d554b")
 	for height in [0.36,2.55,3.12]:
@@ -120,6 +125,13 @@ func house(pos: Vector3):
 			shape(self,frame+Vector3.RIGHT*side*0.13,Vector3(0.07,1.2,0.07),"433135")
 			shape(self,frame+Vector3.RIGHT*side*0.13,Vector3(0.07,0.08,0.83),"433135")
 			shape(self,pos+Vector3(k,1.5,side*2.59),Vector3(2.18,0.14,0.16),"493137").rotation.z = signf(k)*0.68
+		# Recessed loft window and raking beams follow each gable.
+		for edge in [-1,1]:
+			shape(self,pos+Vector3(edge*1.15,4.37,side*2.59),Vector3(3.55,.18,.23),"392b30").rotation.z = -edge*.82
+			shape(self,pos+Vector3(edge*.61,3.75,side*2.58),Vector3(.1,1.22,.19),"493137")
+		shape(self,pos+Vector3(0,3.8,side*2.62),Vector3(.92,1.24,.13),"35262e")
+		shape(self,pos+Vector3(0,3.8,side*2.7),Vector3(.68,1.08,.04),"ffcb78")
+		shape(self,pos+Vector3(0,3.8,side*2.74),Vector3(.07,1.12,.07),"392b30")
 		shape(self,pos+Vector3(0,4.4,side*2.54),Vector3(0.19,2.55,0.19),"382937")
 		shape(self,pos+Vector3(0,1.56,side*2.62),Vector3(0.7,1.15,0.05),"ffcb78")
 		shape(self,pos+Vector3(0,1.56,side*2.67),Vector3(0.09,1.2,0.08),"453036")
@@ -128,7 +140,30 @@ func house(pos: Vector3):
 		shape(self,pos+Vector3(face*2.65,1.1,(i-2.5)*0.19),Vector3(0.08,2.2,0.17),"633e32")
 	for i in 3:
 		shape(self,pos+Vector3(face*(2.84+i*0.32),0.25-i*0.1,0),Vector3(0.36,0.2,1.66),"74676a")
-	shape(self,pos+Vector3(1,4.8,1),Vector3(0.65,3,0.7),"544850")
+	# Street face. Keep braces and ironwork within the existing camera bounds.
+	for s in [-1,1]:
+		shape(self,pos+Vector3(face*2.73,1.18,s*.644),Vector3(.19,2.38,.152),"372b32")
+		shape(self,pos+Vector3(face*2.736,2.14,s*.49),Vector3(.14,.125,.6),"633e32").rotation.x = s*.82
+		shape(self,pos+Vector3(face*2.71,1.65,s*2.19),Vector3(.085,1.34,.27),trim)
+		for y in [1.12,2.12]:
+			shape(self,pos+Vector3(face*2.768,y,s*2.19),Vector3(.045,.085,.29),"372b32")
+		for y in [.88,2.38]:
+			shape(self,pos+Vector3(face*2.69,y,s*1.62),Vector3(.29,.12,1.19),"493137")
+		for j in 3:
+			shape(self,pos+Vector3(face*2.61,.39+j*.41,s*2.48),Vector3(.24,.36,.48),"74676a")
+	for y in [.56,1.85]:
+		shape(self,pos+Vector3(face*2.71,y,0),Vector3(.058,.096,1.08),"27232b")
+		for s in [-1,1]:
+			shape(self,pos+Vector3(face*2.756,y,s*.45),Vector3(.055,.058,.061),"b28a54","stone")
+	shape(self,pos+Vector3(face*2.75,1.23,.38),Vector3(.12,.23,.13),"b28a54","stone")
+	shape(self,pos+Vector3(face*2.68,2.38,0),Vector3(.29,.21,1.69),"493137")
+	for i in 8:
+		shape(self,pos+Vector3(face*2.77,2.72,(i-3.5)*.775),Vector3(.42,.17,.12),"392b30").rotation.z = -face*.43
+	var stack := pos+Vector3(-face*1,4.8,1 if style<2 else -1)
+	shape(self,stack,Vector3(.65,3.,.7),"544850")
+	for y in [1.18,1.51]:
+		shape(self,stack+Vector3.UP*y,Vector3(.83,.17,.88),"494453")
+	shape(self,stack+Vector3.UP*1.77,Vector3(.47,.48,.47),"543d36",.8)
 
 func clear_view(focus: Vector3, desired: Vector3) -> Vector3:
 	var result := desired
@@ -231,7 +266,9 @@ func _ready():
 		for j in 10:
 			shape(self,Vector3(side*(4.8-0.48*j),8.4+j*0.43,-36),Vector3(0.68,1.15,1.55),"817988").rotation.z = side*0.73
 		for j in 17:
-			shape(self,Vector3(74 if side>0 and j>=11 else side*26,3,j*7-46),Vector3(24,rng.randf_range(13,36),20),"495867","stone").rotation.z=side*.28
+			var peak := shape(self,Vector3(74 if side>0 and j>=11 else side*26,3,j*7-46),Vector3(24,rng.randf_range(13,36),20),"495867","stone")
+			peak.rotation.z = side*.18
+			peaks.append(peak)
 		for j in 100:
 			var p := Vector3(side*rng.randf_range(4,21),0,rng.randf_range(-49,67))
 			if p.z>19 and p.z<62 or p.z< -21 and absf(p.x)<12 or p.z>0 and absf(p.x)<11:
@@ -245,9 +282,7 @@ func _ready():
 		for i in 80:
 			var bank := Vector3(side*rng.randf_range(3,19),0,[25,38][i%2]+rng.randf_range(-0.5,0.5))
 			shape(self,bank,Vector3.ONE*rng.randf_range(0.3,1.4),"50525b","stone")
-	shape(self,Vector3(0,7,-36),Vector3(0.35,9,0.35),"52403a")
-	shape(self,Vector3(0,6,-36),Vector3(4,4,4),"68503e",0.45)
-	shape(self,Vector3(0,4,-36),Vector3(4.4,0.24,4.4),"a37740",1)
+	abbey_bell()
 	for p in BEACONS:
 		shape(self,p+Vector3.UP*0.5,Vector3(1.2,1,1.2),"494453",0.7)
 		shape(self,p+Vector3.UP,Vector3(1,0.34,1),"aa7649",1.5)
@@ -309,7 +344,7 @@ func hamlet():
 		for z in [67,74,85,96,107,114]:
 			lamp(Vector3(side*3,0,z))
 		for z in range(68,133,4):
-			shape(self,Vector3(side*23,4,z),Vector3(18,rng.randf_range(24,44),18),"303146",0)
+			peaks.append(shape(self,Vector3(side*23,4,z),Vector3(18,rng.randf_range(24,44),18),"303146","stone"))
 		for i in 44:
 			var pos := Vector3(side*rng.randf_range(14.5,20),0,rng.randf_range(62,122))
 			shape(self,pos+Vector3.UP*3,Vector3(0.6,6,0.6),"342834",0.4)
@@ -320,7 +355,7 @@ func hamlet():
 			buildings.append(AABB(base-Vector3(2.6,0,2.6),Vector3(5.2,4.2,5.2)))
 			for x in [-2,2]:
 				for d in [-2,2]:
-					shape(self,base+Vector3(x,1.7,d),Vector3(0.27,3.4,0.27),"422f30")
+					shape(self,base+Vector3(x,1.28,d),Vector3(0.27,2.56,0.27),"422f30")
 				for k in 7:
 					shape(self,base+Vector3(x,k*0.32+0.16,0),Vector3(0.23,0.3,4),"64504a")
 				shape(self,base+Vector3(x*0.55,3.55,0),Vector3(3.1,0.22,4.7),"34313d").rotation.z = -x*0.36
@@ -328,6 +363,7 @@ func hamlet():
 				shape(self,base+Vector3(rng.randf_range(-1.6,1.6),0.42,side*2),Vector3(0.65,0.84,0.65),"514e59","sphere")
 			shape(self,base+Vector3(0,2.4,0),Vector3(4.4,0.27,4.4),"4a3332")
 			shape(self,base+Vector3(1.25,3,1),Vector3(0.72,4.2,0.72),"514655")
+			river_house(base,-side,z in [74,107])
 	for i in 16:
 		var angle := TAU*i/16
 		var point := Vector3(sin(angle)*1.6,0,111+cos(angle)*1.6)
@@ -336,6 +372,30 @@ func hamlet():
 	blockers.append(Vector3(0,2,111))
 	shape(self,Vector3(0,0.33,111),Vector3(3,0.12,3),"14333c",1)
 	salt_cliffs()
+
+func river_house(base: Vector3,face: int,lit: bool):
+	var door := -.83 if lit else .83
+	shape(self,base+Vector3.UP*.23,Vector3(4.44,.46,4.35),"514655")
+	for end in [-1,1]:
+		shape(self,base+Vector3(0,1.32,end*2.),Vector3(3.92,2.24,.19),"64504a")
+		shape(self,base+Vector3(0,2.9,end*2.),Vector3(2.12,.88,.15),"422f30")
+		for side in [-1,1]:
+			shape(self,base+Vector3(side*.96,1.31,end*2.15),Vector3(.14,2.64,.15),"392b30").rotation.z = side*.73
+			shape(self,base+Vector3(side*.9,2.96,end*2.12),Vector3(2.55,.18,.15),"392b30").rotation.z = -side*.74
+		shape(self,base+Vector3(face*2.2,1.24,door+end*.59),Vector3(.17,2.28,.14),"372b32")
+	shape(self,base+Vector3(face*2.18,1.24,door),Vector3(.14,2.14,1.1),"493137")
+	shape(self,base+Vector3(face*2.27,1.27,door),Vector3(.11,.12,2.06),"64504a").rotation.x = 1.08
+	for h in [.42,1.98]:
+		shape(self,base+Vector3(face*2.31,h,door),Vector3(.075,.12,1.1),"35262e")
+	shape(self,base+Vector3(face*2.32,.19,door),Vector3(.53,.32,1.4),"514655")
+	var frame := base+Vector3(face*2.17,1.49,-door)
+	shape(self,frame,Vector3(.16,1.38,1.13),"35262e")
+	shape(self,frame+Vector3.RIGHT*face*.1,Vector3(.06,1.12,.93),"ffcb78" if lit else "243541")
+	for j in [-1,0,1]:
+		shape(self,frame+Vector3(face*.14,0,.32*j),Vector3(.07,1.2,.09),"493137")
+	if not lit:
+		shape(self,frame+Vector3.RIGHT*face*.19,Vector3(.06,.19,1.38),"64504a").rotation.x = -.34
+	shape(self,frame+Vector3(face*.1,-.66,0),Vector3(.38,.12,1.35),"493137")
 
 func salt_cliffs():
 	var shades := ["753d38","aa5237","b96139","dd874d","eaaf77"]
@@ -401,11 +461,32 @@ func citadel():
 			shape(self,base+Vector3(side*.61,j*.69+.345,.38),Vector3(1.3-j*.07,.67,2.2-j*.11),"646072")
 		for j in 10:
 			shape(self,Vector3(side*(4.8-.48*j),9.2+j*.43,-36),Vector3(.7,1.2,2.1),"363847").rotation.z = side*.73
-	for y in [4.38,4.65,6.98,7.63]:
-		var radius: float = 4.12-(y-4)*.54
-		shape(self,Vector3(0,y,-36),Vector3(radius,.16,radius),"8c5422",1)
-	shape(self,Vector3(0,3.6,-36),Vector3(.72,.86,.72),"925423","sphere")
-	shape(self,Vector3(0,10,-34.85),Vector3(1.36,1.36,.21),"79fff1").rotation.z = PI/4
+	shape(self,Vector3(0,10.06,-34.83),Vector3(3.02,.18,3.02),"8c5422",1).rotation.x = PI/2
+	shape(self,Vector3(0,10.06,-34.68),Vector3(2.72,2.72,.05),"79fff1")
+
+func abbey_bell():
+	# Roll the lip back up into the hollow underside of the casting.
+	var smith = preload("res://wanderer.gd").new()
+	smith.surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	smith.loft([[5.25,.04,.04,0,0],[4.92,1.,1.,0,0,"291e1b"],
+		[4.13,1.52,1.52,0,0,"39291f"],[3.98,1.81,1.81,0,0,"483124"],
+		[4.02,1.96,1.96,0,0,"a8683d"],[4.12,1.94,1.94,0,0,"d49551"],
+		[4.27,1.66,1.66,0,0,"7f4828"],[4.55,1.43,1.43,0,0,"b17743"],
+		[4.62,1.45,1.45,0,0,"e4b768"],[4.69,1.36,1.36,0,0,"815438"],
+		[5.22,1.12,1.12,0,0,"9f6738"],[6.15,.96,.96,0,0,"816047"],
+		[6.88,.94,.94,0,0,"6c5041"],[6.97,1.,1.,0,0,"c89862"],
+		[7.06,.96,.96,0,0,"dca766"],[7.31,.91,.91,0,0,"7c4c33"],
+		[7.55,.55,.55,0,0,"ad804b"],[7.61,.01,.01,0,0,"775536"]])
+	var bell = smith.finish(self,"AbbeyBell",Vector3(0,0,-36))
+	bell.visibility_range_end = 63.
+	shape(self,Vector3(0,9.3,-36),Vector3(.31,3.8,.31),"52403a")
+	shape(self,Vector3(0,4.1,-36),Vector3(.19,1.53,.19),"47332b",1)
+	shape(self,Vector3(0,3.38,-36),Vector3(.59,.71,.59),"b47d41","sphere")
+	for i in 12:
+		var angle := TAU*i/12
+		var point := Vector3(sin(angle)*1.15,5.32,-36+cos(angle)*1.15)
+		var seal := shape(self,point,Vector3(.28,.28,.09),"d6ab66")
+		seal.basis = Basis(Vector3.UP,angle)*Basis(Vector3.BACK,PI/4)*Basis.from_scale(seal.scale)
 
 func west_front():
 	# Keep the entire facade beyond the playable north boundary.
@@ -428,10 +509,8 @@ func west_front():
 			shape(self,foot+Vector3(side*6.66,.86+i*1.7,1.3),Vector3(1.28,1.68,2.6-i*.26),"515164")
 	for i in 11:
 		shape(self,foot+Vector3(i*1.24-6.2,10.75,0),Vector3(.76,.88,2),"49576c")
-	var center := foot+Vector3(0,4.64,1.31)
-	for ring in [[5.1,"232032"],[4.41,"b28650"],[4.18,"79fff1"],[2.62,"185064"],[1.16,"ffcb78"]]:
-		shape(self,center,Vector3(ring[0],.09,ring[0]),ring[1],1).rotation.x=PI/2
-		center.z+=.08
-	for i in 8:
-		var ray := Vector3.UP.rotated(Vector3.BACK,i*PI/4)
-		shape(self,center+ray*1.38,Vector3(.15,1.84,.12),"35262e").rotation.z=i*PI/4
+	# Above the door and two narrow lancets flanking it.
+
+	for s in [-1,1]:
+		shape(self,foot+Vector3(3.78*s,5.92,1.25),Vector3(1.05,4.65,.21),"232032")
+		shape(self,foot+Vector3(3.78*s,5.92,1.4),Vector3(.75,4.23,.05),"79fff1")

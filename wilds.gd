@@ -4,6 +4,34 @@ var rng := RandomNumberGenerator.new()
 var st := SurfaceTool.new()
 var leaves := StandardMaterial3D.new()
 
+# Shared ridgelines with a separate seed so terrain never changes prop placement.
+func peak_mesh(seed_value: int) -> ArrayMesh:
+	var local := RandomNumberGenerator.new()
+	local.seed = seed_value
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_smooth_group(-1)
+	var previous := PackedVector3Array()
+	var lean := local.randf_range(-.16,.16)
+	for layer in [Vector2(-.52,.52),Vector2(.05,.46),Vector2(.26,.32),Vector2(.39,.17),Vector2(.5,0.)]:
+		var ring := PackedVector3Array()
+		for i in 13:
+			var angle := TAU*i/13.
+			var radius: float = layer.y*local.randf_range(.76,1.11)
+			var jitter := local.randf_range(-.06,.06) if radius>0 else 0.
+			ring.append(Vector3(cos(angle)*radius+lean*(layer.x+.5),layer.x+jitter,sin(angle)*radius))
+		if not previous.is_empty():
+			for i in 13:
+				var j := (i+1)%13
+				for point in [previous[i],previous[j],ring[i]]:
+					surface.add_vertex(point)
+				if layer.y>0:
+					for point in [ring[i],previous[j],ring[j]]:
+						surface.add_vertex(point)
+		previous = ring
+	surface.generate_normals()
+	return surface.commit()
+
 func landscape(land,floors,pines):
 	rng.seed = 3788
 	var noise := FastNoiseLite.new()
@@ -13,6 +41,14 @@ func landscape(land,floors,pines):
 	img.generate_mipmaps()
 	var grain := ImageTexture.create_from_image(img)
 	land.scenery.lit.set_shader_parameter("grain",grain)
+	var crag := ShaderMaterial.new()
+	crag.shader = preload("res://crag.gdshader")
+	crag.set_shader_parameter("grain",grain)
+	var profiles := [peak_mesh(1),peak_mesh(2),peak_mesh(3)]
+	for i in land.peaks.size():
+		var part = land.peaks[i]
+		part.mesh = profiles[i%profiles.size()]
+		part.material_override = crag
 	var soil := ShaderMaterial.new()
 	soil.shader = preload("res://meadow.gdshader")
 	soil.set_shader_parameter("grain",grain)

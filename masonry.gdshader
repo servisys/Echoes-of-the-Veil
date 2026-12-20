@@ -35,8 +35,23 @@ void fragment(){
 		paint=mix(paint,paint*.38,mortar);
 		paint=mix(paint,vec3(.16,.23,.09),smoothstep(.52,.84,mottling)*(1.-smoothstep(.0,2.6,world.y)));
 	}else if(kind>.15){
-		float streak=texture(grain,uv*vec2(2.4,.15)+.025*mottling).r;
+		vec2 timber=uv*vec2(2.4,.15)+.025*mottling;
+		float streak=texture(grain,timber).r;
+		float ring=sin(184.*uv.x+streak*24.+fleck*1.8);
+		paint*=1.+.11*ring*(1.-smoothstep(.2,2.,fwidth(uv.x)*184.));
 		paint*=vec3(1.12,1.,.92)*(.53+.94*streak);
+	}
+	if(kind>.08 && kind<.15){
+		// Crumbling lime exposes irregular brickwork near the sill.
+		float wet=1.-smoothstep(.52,1.6,world.y+fleck*.21);
+		float spall=1.-smoothstep(.32,.43,mottling+.21*fleck-.26*wet);
+		vec2 bed=uv*vec2(2.45,5.6)+.047*fleck;
+		bed.x+=floor(bed.y)*.5;
+		vec2 q=abs(fract(bed)-.5);
+		vec3 brick=vec3(.27,.16,.13)*(.53+texture(grain,floor(bed)*.17).r);
+		brick*=1.-.62*smoothstep(.403,.475,max(q.x,q.y));
+		paint=mix(paint*(.78+.26*fleck),brick,spall);
+		paint*=1.-.32*wet;
 	}
 	float stain=texture(grain,uv*vec2(.82,.057)).r;
 	paint=mix(paint,vec3(dot(paint,vec3(.27,.61,.12))),.29);
