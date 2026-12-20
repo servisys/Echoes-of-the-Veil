@@ -104,8 +104,12 @@ static func portrait(g,parent):
 	scene.add_child(fill)
 	var camera := Camera3D.new()
 	scene.add_child(camera)
-	camera.position = Vector3(0,1.35,-4.3)
-	camera.look_at(Vector3(0,1.17,0))
+	# Include the rotating brim, antlers and halo, leaving space for idle sway.
+	var armour := actor.get_node("Armour") as MeshInstance3D
+	var height := maxf(2.26,armour.get_aabb().end.y*armour.scale.y)
+	var focus := Vector3.UP*height*.5
+	camera.position = focus+Vector3(0,.18,-height*1.94)
+	camera.look_at(focus)
 	camera.fov = 35
 	var spin := HBoxContainer.new()
 	column.add_child(spin)

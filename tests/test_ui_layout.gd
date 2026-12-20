@@ -35,6 +35,22 @@ func run():
 	root.add_child(g)
 	g.set_physics_process(false)
 	var sheet = g.CharacterSheet
+	for job in 6:
+		g.path.job = job
+		sheet.open(g)
+		await process_frame
+		var preview = g.panel.find_child("Preview",true,false)
+		var camera = preview.get_viewport().get_camera_3d()
+		var helm = preview.get_node("Armour")
+		var top = helm.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for angle in 8:
+			preview.rotation.y = TAU*angle/8.
+			for v in top:
+				if v.y>2.:
+					assert(camera.is_position_in_frustum(helm.to_global(v)))
+			assert(camera.is_position_in_frustum(preview.to_global(Vector3(0,0,-.22))))
+		g.close()
+	g.path.job = 0
 	assert(not sheet.accepts(g,1,0) and not sheet.accepts(g,99,1))
 	g.path.owned = [true,true,true,true]
 	g.satchel.owned = [true,true,true,true]
