@@ -10,6 +10,7 @@ var completed := 0
 var room: Node3D
 var origin: Vector3
 var yaw: float
+var prior_zoom: float
 var outside := {}
 var survivors := {}
 var lamps := []
@@ -22,6 +23,7 @@ func enter(g,index: int):
 		return
 	origin = g.hero.position
 	yaw = g.yaw
+	prior_zoom = g.combat_zoom
 	outside = g.foes
 	survivors = g.remaining
 	for f in outside.values():
@@ -84,6 +86,7 @@ func leave(g):
 	survivors = {}
 	g.hero.position = origin
 	g.yaw = yaw
+	g.combat_zoom = prior_zoom
 	g.facing = Vector3.FORWARD.rotated(Vector3.UP,yaw)
 	g.hero.rotation.y = yaw
 	g.refresh()

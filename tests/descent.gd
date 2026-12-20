@@ -52,9 +52,11 @@ func run():
 	boss.prepare(g.hero.position)
 	assert(boss.inner==0 and boss.radius>4.)
 	g.hero.position = boss.actor.position+Vector3.BACK
+	g.combat_zoom = 9.2
 	g.health = 1
 	g.guard = 0.
 	g.enemies(1.)
+	assert(g.combat_zoom==0.)
 	assert(not d.level and g.hero.position==home and g.remaining==g.wave() and not g.spirit)
 	d.enter(g,2)
 	boss = g.foes[-30]
