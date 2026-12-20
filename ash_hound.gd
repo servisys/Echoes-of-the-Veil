@@ -102,6 +102,14 @@ func segment(node: Node3D,a: Vector3,b: Vector3):
 func pose(dt: float,travel: float,_strike: float,_echo: float,_rush: float,_jump:=0.,_roll:=0.,_pace:=0.):
 	animate(dt,travel,0.)
 
+func bound(dt: float,t: float):
+	animate(dt,0.,0.)
+	var hop := .23*sin(PI*t)
+	chest.position.y += hop
+	for leg in limbs:
+		for i in range(2,6):
+			leg[i].position.y += hop
+
 func animate(dt: float,travel: float,t: float):
 	phase = fmod(phase+travel*4.8,TAU)
 	breathing += dt

@@ -31,6 +31,8 @@ const REAPER := -40
 var wings := []
 var lane := 0.
 var launch := Vector3.ZERO
+var recovery := 0.
+var retreat := Vector3.ZERO
 
 func stagger():
 	if underworld and key in [-5,-16] and wind>0.:
@@ -216,6 +218,7 @@ func cue() -> String:
 	return "Runa • Spostati" if key==-16 else "Impatto • Schiva"
 
 func prepare(target: Vector3):
+	recovery = 0.
 	inner = 0
 	center = actor.position
 	duration = .78
@@ -348,6 +351,22 @@ func animate_cast(progress: float):
 		halo.scale = Vector3.ONE*(1.+.38*raise)
 		halo.rotation.z = clock*.55+progress*PI/2
 
+# Damage is resolved at the marked point. Only then bound back into melee reach.
+func recover_space(game):
+	if not game.near(center,1.52):
+		return
+	var back := center.direction_to(launch)
+	if back==Vector3.ZERO:
+		back = actor.basis.z.normalized()
+	# Prefer a diagonal step so the snout clears the player. At the arena rim, choose a clear lateral landing.
+	for angle in [PI/4.,-PI/4.,0.,PI/2.,-PI/2.,PI*.75,-PI*.75,PI]:
+		var aim: Vector3 = game.hero.position+back.rotated(Vector3.UP,angle)*2.12
+		var point: Vector3 = game.land.walkable(center,aim)
+		if point.distance_to(game.hero.position)>=1.98 and point.distance_to(center)<=2.6:
+			retreat = point
+			recovery = .27
+			return
+
 # A cast locks its footprint. The visible bounds are also the damage bounds.
 func tick(game,dt: float) -> bool:
 	if root>0:
@@ -391,6 +410,7 @@ func tick(game,dt: float) -> bool:
 				wait = .64 if collector.angry else 1.05
 			if underworld and key==-5:
 				actor.position = center
+				recover_space(game)
 				game.impact.sparks(game.land,center,Color("ff9645"))
 			if key==REAPER and sequence==3:
 				game.impact.sparks(game.land,actor.position,Color("79fff1"))
@@ -398,12 +418,20 @@ func tick(game,dt: float) -> bool:
 				game.impact.sparks(game.land,actor.position,Color("ffcb78"))
 			return contains(game.hero.position)
 		return false
+	if recovery>0.:
+		recovery = maxf(0.,recovery-dt)
+		var t := 1.-recovery/.27
+		actor.position = center.lerp(retreat,smoothstep(.04,1.,t))
+		if actor.position.distance_squared_to(game.hero.position)>.0001:
+			actor.look_at(game.hero.position)
+		actor.bound(dt,t)
+		return false
 	var previous := actor.position
 	var reach := 1.68*actor.scale.x
 	if vesper or key in [-16,REAPER] or (key==-30 and ring_next and wait<=0):
 		reach = 6.25
-	if underworld and key==-5 and wait<=0:
-		reach = 8.
+	if underworld and key==-5:
+		reach = 8. if wait<=0 else 2.16
 	if collector:
 		reach = Collector.RADIUS
 	if key in [Passage.WEST,Passage.EAST]:

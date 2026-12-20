@@ -36,8 +36,24 @@ func run():
 	assert(f.warning.global_position.is_equal_approx(goal+Vector3.UP*.075))
 	for leg in f.actor.limbs:
 		assert(leg[5].position.y>1. and leg[2].scale.y<.56)
-	f.tick(g,.24)
+	g.hero.position = goal
+	assert(f.tick(g,.24))
 	assert(not f.actor.airborne and f.actor.position==goal and not f.warning.visible)
+	f.tick(g,.14)
+	assert(f.actor.position.distance_to(goal)>.5 and f.actor.limbs[0][5].position.y>.16)
+	f.tick(g,.14)
+	assert(f.actor.position.distance_to(goal)>1.52 and g.near(f.actor.position,g.melee_radius()))
+	assert(f.center==goal and f.recovery==0.)
+	for direction in [Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:
+		f.center = d.CENTER+direction*8.
+		f.launch = f.center
+		g.hero.position = f.center
+		f.actor.position = f.center
+		f.recover_space(g)
+		assert(f.recovery>0. and f.retreat.distance_to(d.CENTER)<8.001)
+		assert(not g.near(f.retreat,1.51))
+	f.actor.position = goal
+	g.hero.position = goal
 	f.prepare(here)
 	f.tick(g,.68)
 	f.stagger()
