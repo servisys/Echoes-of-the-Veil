@@ -17,7 +17,10 @@ func update_target(game):
 		var z = f.key
 		visible = true
 		var maximum: int = game.Collector.HEALTH if f.collector else (game.Vesper.HEALTH if f.vesper else game.wave()[z])
-		title = "%s   %d/%d"%[f.TITLES[z],game.remaining[z],maximum]
+		if f.underworld:
+			maximum = game.descent.HEALTH[z]
+		var name: String = game.descent.TITLES[z] if f.underworld else f.TITLES[z]
+		title = "%s   %d/%d"%[name,game.remaining[z],maximum]
 		hp = float(game.remaining[z])/maximum
 		progress = 0
 		hint = ""

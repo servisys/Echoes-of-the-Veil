@@ -1,0 +1,189 @@
+extends RefCounted
+
+const CENTER := Vector3(-160,0,0)
+const GATE := CENTER+Vector3(0,0,-7)
+const NAMES := ["Ossario delle Ceneri","Trono del Sangue"]
+const HEALTH := {-5:88,-16:78,-30:480}
+const TITLES := {-5:"Segugio di cenere",-16:"Cantora cieca",-30:"Re delle spine"}
+var level := 0
+var completed := 0
+var room: Node3D
+var origin: Vector3
+var yaw: float
+var outside := {}
+var survivors := {}
+var lamps := []
+var bays := []
+var portcullis: Node3D
+var threshold: MeshInstance3D
+
+func enter(g,index: int):
+	if level or index<1 or index>mini(2,completed+1) or not g.satchel.safe(g) or g.chorus.remaining>0:
+		return
+	origin = g.hero.position
+	yaw = g.yaw
+	outside = g.foes
+	survivors = g.remaining
+	for f in outside.values():
+		f.actor.hide()
+		f.clear_ground(false)
+	start(g,index)
+
+func reset(g):
+	g.close()
+	g.reset_touch()
+	g.cancel_motion()
+	g.impact.clear()
+	g.combo = 0
+	g.riposte = 0.
+	g.resonance = 0.
+	g.guard = 0.
+	g.chain_left = 0.
+	if level:
+		for f in g.foes.values():
+			f.clear_ground(false)
+			f.actor.queue_free()
+		room.queue_free()
+		lamps.clear()
+		bays.clear()
+
+func start(g,index: int):
+	reset(g)
+	level = index
+	g.hero.position = CENTER+Vector3.BACK*5.
+	g.hero.rotation.y = 0.
+	g.facing = Vector3.FORWARD
+	g.yaw = 0.
+	g.foes = {}
+	g.remaining = {}
+	build(g.land)
+	for key in ([-5,-16] if level==1 else [-30]):
+		var f = preload("res://guardian.gd").new(g.land,key)
+		g.foes[key] = f
+		g.remaining[key] = HEALTH[key]
+		f.underworld = true
+		f.actor.position = CENTER+Vector3(-2 if key==-5 else (2 if key==-16 else 0),0,-1 if key==-5 else -3)
+		f.wait = .8
+		preload("res://kit_visual.gd").dress(f.actor,2 if key==-16 else 1,false)
+		if key==-30:
+			for i in 9:
+				var a := i*TAU/9
+				g.land.shape(f.halo,Vector3(.34*sin(a),.44,.34*cos(a)-.28),Vector3(.14,.79,.14),"971e28",0).rotation.z = -.4*sin(a)
+	g.say(NAMES[level-1]+" • Schiva all’ultimo per contrattaccare")
+	g.view()
+	g.save()
+
+func leave(g):
+	if not level:
+		return
+	reset(g)
+	level = 0
+	g.foes = outside
+	g.remaining = survivors
+	outside = {}
+	survivors = {}
+	g.hero.position = origin
+	g.yaw = yaw
+	g.facing = Vector3.FORWARD.rotated(Vector3.UP,yaw)
+	g.hero.rotation.y = yaw
+	g.refresh()
+	g.save()
+	g.view()
+
+func victory(g):
+	portcullis.position.y = 4.4
+	threshold.material_override = g.land.materials["ff554d"]
+	if completed<level:
+		completed = level
+		g.satchel.coins = mini(9999,g.satchel.coins+12*level)
+		g.path.renown += level
+		g.say("Prima vittoria • +%d corone • +%d fama"%[12*level,level])
+	else:
+		g.say("Sala liberata • Raggiungi il varco")
+
+func interact(g,alt):
+	if alt:
+		leave(g)
+	elif g.foes.is_empty() and g.near(GATE,2.6):
+		if level==1:
+			start(g,2)
+		else:
+			leave(g)
+
+func guide(g):
+	var title: String = NAMES[level-1]
+	if g.foes.is_empty():
+		return g.quest.step(g,title,GATE,2.6,"Raggiungi il varco rosso","E Scendi al trono" if level==1 else "E Torna in valle",[KEY_E],"La sala è salva. Puoi ripartire dal Diario.")
+	return preload("res://combat_guide.gd").describe(g.quest,g,title,g.waypoint(),"Raggiungi il nemico","Schiva all’ultimo istante e colpisci entro 2,5 s per interrompere il nemico. F torna in valle.")
+
+func tick(time: float):
+	for i in lamps.size():
+		lamps[i].light_energy = 5.+.6*sin(time*7.+i)+.35*sin(time*13.8+i*2.)
+
+func frame(camera: Vector3):
+	# Cut away only bays between the camera and the arena.
+	for bay in bays:
+		bay.visible = (camera-CENTER).dot(-bay.basis.z)<8.45
+
+func build(land):
+	room = Node3D.new()
+	land.add_child(room)
+	room.position = CENTER
+	var floor_mesh = land.shape(room,Vector3(0,-.2,0),Vector3(24,.4,24),"393037")
+	var stone := ShaderMaterial.new()
+	stone.shader = preload("res://vault.gdshader")
+	stone.set_shader_parameter("grain",land.scenery.lit.get_shader_parameter("grain"))
+	stone.set_shader_parameter("throne",level==2)
+	floor_mesh.material_override = stone
+	var fill := OmniLight3D.new()
+	room.add_child(fill)
+	fill.position = Vector3(0,5,-2)
+	fill.light_color = Color("afccef" if level==1 else "ffa387")
+	fill.light_energy = 4.
+	fill.omni_range = 12.
+	var hue := "ff592a" if level==2 else "e79956"
+	for i in 16:
+		var a := TAU*i/16
+		var bay := Node3D.new()
+		room.add_child(bay)
+		bays.append(bay)
+		bay.rotation.y = a
+		var depth := 10.8
+		land.shape(bay,Vector3(0,4,-depth-.65),Vector3(4.7,9,1),"29232b").material_override = stone
+		land.shape(bay,Vector3(2.,3,-depth),Vector3(.93,6,1.1),"58515a",1)
+		for y in [.3,1.,4.6,5.]:
+			land.shape(bay,Vector3(2.,y,-depth),Vector3(1.2,.23,1.28),"756254",1)
+		for side in [-1,1]:
+			land.shape(bay,Vector3(side*.99,5.8,-depth),Vector3(.51,3.2,.66),"51474a").rotation.z = side*.73
+			if level==2:
+				land.shape(bay,Vector3(side*1.35,2.3,-9.9),Vector3(.22,4.7,.28),"34262c",0).rotation.z = side*.24
+			elif i!=0:
+				for j in 3:
+					land.shape(bay,Vector3(side*.82,.42+j*.85,-10),Vector3(1.44,.71,1.15),"585058").material_override = stone
+				if i%2==1:
+					var skull := Vector3(side*.82,2.77,-9.8)
+					land.shape(bay,skull,Vector3(.54,.56,.47),"c9b698","sphere")
+					land.shape(bay,skull-Vector3.UP*.24,Vector3(.33,.25,.35),"a38b73")
+					for eye in [-1,1]:
+						land.shape(bay,skull+Vector3(.104*eye,0,.202),Vector3(.146,.15,.076),"231a20","stone")
+		if i==0:
+			portcullis = Node3D.new()
+			bay.add_child(portcullis)
+			for j in 9:
+				land.shape(portcullis,Vector3((j-4)*.36,2,-10),Vector3(.1,4.8,.1),"4a3435")
+			threshold = land.shape(bay,Vector3(0,.026,-7),Vector3(2.4,.04,.32),"6b5344")
+			land.shape(bay,Vector3(0,2.4,-10.65),Vector3(3.35,5.,.04),"100c11")
+		elif level==2:
+			land.shape(bay,Vector3(0,4.1,-10),Vector3(1.34,4.3,.12),"78192a")
+			land.shape(bay,Vector3(0,4.2,-9.9),Vector3(.62,.62,.08),"bf8445").rotation.z = PI/4
+		if i%4==0 or i in [2,14]:
+			land.shape(bay,Vector3(0,.6,-9),Vector3(.52,1.2,.52),"46363a",1)
+			land.shape(bay,Vector3(0,1.25,-9),Vector3(.52,.46,.52),"875239",1.94)
+			for j in 5:
+				land.shape(bay,Vector3(.13*sin(j*4.),1.67,-9+.12*cos(j*4.)),Vector3(.26,.65+.34*sin(j),.25),"ff554d" if level==2 else "ffcb78",0).rotation.z = .27*cos(j)
+			var fire := OmniLight3D.new()
+			bay.add_child(fire)
+			fire.position = Vector3(0,2.1,-8.6)
+			fire.light_color = Color(hue)
+			fire.omni_range = 8.
+			lamps.append(fire)

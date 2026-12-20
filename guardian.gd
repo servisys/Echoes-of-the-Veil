@@ -22,6 +22,16 @@ const ZONES = {90:"collector_zone",-23:"vesper_zone",-5:"pine_zone",-16:"rune_zo
 var grass: ShaderMaterial
 var halo := Node3D.new()
 var clock := 0.0
+var underworld := false
+var sequence := 0
+var furious := false
+
+func stagger():
+	wind = 0.
+	warning.hide()
+	clear_ground(false)
+	wait = maxf(wait,.85)
+	root = maxf(root,.45)
 
 func _init(land,z):
 	key = z
@@ -111,6 +121,24 @@ func prepare(target: Vector3):
 			inner = 2.45
 			radius = 6.5
 		ring_next = not ring_next
+	if underworld and key==-30:
+		sequence = sequence%3+1
+		ring_next = true
+		inner = 0.
+		match sequence:
+			1:
+				center = target
+				radius = 2.45
+				duration = 1.05
+			2:
+				radius = 7.5
+				inner = 2.3
+				duration = 1.32
+			3:
+				radius = 4.25
+				duration = .96
+		if furious:
+			duration *= .8
 	if vesper:
 		vesper.prepare(self)
 	paint.set_shader_parameter("pattern",2 if inner>0 else (1 if key==-16 else 0))
@@ -155,6 +183,8 @@ func tick(game,dt: float) -> bool:
 		paint.set_shader_parameter("frozen",root>0)
 		if dt<=0:
 			return false
+	if underworld and key==-30:
+		furious = game.remaining[key]<=240
 	wait -= dt
 	clock += dt
 	if collector:
@@ -173,6 +203,8 @@ func tick(game,dt: float) -> bool:
 			warning.hide()
 			clear_ground(false)
 			wait = (.56 if vesper.enraged else .91) if vesper else (1.45 if key==-16 else 1.05)
+			if furious:
+				wait = .58
 			if collector:
 				wait = .64 if collector.angry else 1.05
 			return contains(game.hero.position)
@@ -188,7 +220,7 @@ func tick(game,dt: float) -> bool:
 			if actor.position.distance_squared_to(game.hero.position)>.0001:
 				actor.look_at(game.hero.position)
 			prepare(game.hero.position)
-	elif not collector and game.near(actor.position,10):
+	elif not collector and game.near(actor.position,20 if underworld else 10):
 		actor.look_at(game.hero.position)
 		actor.position = game.land.walkable(actor.position,actor.position.move_toward(game.hero.position,dt*2.35))
 	if game.near(actor.position,16) or actor.weight>0:

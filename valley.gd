@@ -21,9 +21,9 @@ var blockers: Array[Vector3] = []
 var buildings: Array[AABB] = []
 var sightline := preload("res://sightline.gd").new()
 var rng := RandomNumberGenerator.new()
-const MIST := Color("45505a")
-const FILL := Color("a4b3ce")
-const HAZE := .019
+const MIST := Color("373743")
+const FILL := Color("95a4be")
+const HAZE := .026
 var atmosphere := Environment.new()
 var fires := []
 var garlands := []
@@ -141,6 +141,9 @@ func clear_view(focus: Vector3, desired: Vector3) -> Vector3:
 	return result
 
 func walkable(previous: Vector3, target: Vector3) -> Vector3:
+	var vault := preload("res://descent.gd").CENTER
+	if previous.distance_squared_to(vault)<144.:
+		return vault+(target-vault).limit_length(8.)
 	if previous.z< -70:
 		return CRYPT+(target-CRYPT).clamp(Vector3(-7,0,-7),Vector3(7,0,7))
 	if previous.x>13:
@@ -171,7 +174,7 @@ func _ready():
 	atmosphere.background_color = MIST
 	atmosphere.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	atmosphere.ambient_light_color = FILL
-	atmosphere.ambient_light_energy = 0.30
+	atmosphere.ambient_light_energy = 0.26
 	atmosphere.fog_enabled = true
 	atmosphere.fog_light_color = atmosphere.background_color
 	atmosphere.fog_density = HAZE
@@ -179,7 +182,7 @@ func _ready():
 	var moon := DirectionalLight3D.new()
 	moon.rotation_degrees = Vector3(-32,142,0)
 	moon.light_color = Color("c1d0e7")
-	moon.light_energy = 0.69
+	moon.light_energy = 0.61
 	moon.shadow_enabled = true
 	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	moon.directional_shadow_max_distance = 24

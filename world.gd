@@ -10,6 +10,8 @@ var satchel := preload("res://satchel.gd").new()
 const Party = preload("res://party.gd")
 var party: Party
 var impact := preload("res://impact.gd").new()
+var descent := preload("res://descent.gd").new()
+var riposte := 0.
 var resonance := 0.
 var combo := 0
 var chain_left := 0.
@@ -106,6 +108,9 @@ func _ready():
 		solved = clampi(data.get_value("ferry","solved",0),0,3)
 		path.restore(data,stage)
 		satchel.restore(data)
+		var cleared = data.get_value("descent","completed",0)
+		if cleared is int:
+			descent.completed = clampi(cleared,0,2)
 		satchel.apply(self)
 		land.ridge.restore(data)
 		forms.restore(data,path.curse)
@@ -138,10 +143,11 @@ func save():
 	satchel.store(data)
 	for key in ["stage","health","discovered","spirit"]:
 		data.set_value("hero",key,get(key))
-	data.set_value("hero","position",hero.position)
+	data.set_value("hero","position",descent.origin if descent.level else hero.position)
+	data.set_value("descent","completed",descent.completed)
 	for key in ["phase","fate","solved"]:
 		data.set_value("ferry",key,get(key))
-	data.set_value("battle","remaining",remaining)
+	data.set_value("battle","remaining",descent.survivors if descent.level else remaining)
 	data.set_value("battle","feather",feather)
 	data.set_value("battle","lantern",lantern)
 	brina.store(data)
@@ -236,6 +242,9 @@ func near(p: Vector3, radius:=4.0):
 	return hero.position.distance_to(p)<=radius
 
 func interact(alt:=false):
+	if descent.level:
+		descent.interact(self,alt)
+		return
 	chime()
 	var merchant: int = satchel.nearby(self)
 	if not alt and merchant>=0:
@@ -391,13 +400,17 @@ func attack(special: bool):
 				hero.look_at(target.position)
 		else:
 			combo = 0
+	var counter := not special and target!=null and riposte>0.
+	if counter:
+		power += 14
+		riposte = 0.
 	var charged := special and resonance>0
 	if charged:
 		power += 12
 		resonance = 0.
 	var wave = impact.cast(land,hero,path.job,special,radius,charged,path.hybrid)
 	# Capture offensive modifiers at launch. A menu change cannot rewrite a cast.
-	wave.payload = {"power":power,"vampire":forms.vampire(),"curse":path.curse,
+	wave.payload = {"counter":counter,"power":power,"vampire":forms.vampire(),"curse":path.curse,
 		"job":path.job,"pair":Relics.active(path),"root":path.worn[0]==1 or path.hybrid and path.job==3,
 		"secret":path.secret,"hybrid":path.hybrid,"charged":charged,"finisher":not special and combo==3}
 	for z in foes:
@@ -411,6 +424,9 @@ func resolve_contact(wave,z,distance: float):
 	var f = foes[z]
 	var special: bool = wave.echo
 	var payload = wave.payload
+	if payload.get("counter",false):
+		f.stagger()
+		say("Risposta • +14 danni • Nemico stordito")
 	f.actor.recoil = .3
 	impact.sparks(land,f.actor.position,Color(impact.COLORS[payload.job] if special else "ffbc67"))
 	if special and payload.vampire:
@@ -446,7 +462,10 @@ func resolve_contact(wave,z,distance: float):
 		impact.defeat(f.actor)
 		foes.erase(z)
 		remaining.erase(z)
-		if z==Collector.KEY:
+		if descent.level:
+			if foes.is_empty():
+				descent.victory(self)
+		elif z==Collector.KEY:
 			lantern = true
 			path.renown += 4
 			say("Lanterna dei Nomi • Eco a segno ricarica Schiva di 0,5 s • Fama +4")
@@ -458,7 +477,7 @@ func resolve_contact(wave,z,distance: float):
 		else:
 			path.renown += 1
 		heal(15+(5 if path.origin==0 else 0)+(12 if path.job==5 else 0)+path.ranks[2]*5+(25 if special and payload.hybrid and payload.job==4 else 0))
-		if foes.is_empty() and stage==1:
+		if not descent.level and foes.is_empty() and stage==1:
 			stage = 2
 			path.owned[0] = true
 			say("Sigillo di bronzo • Tre colpi caricano Eco • B Diario")
@@ -505,7 +524,8 @@ func evade():
 				heal(8)
 			if land.ridge.choice==1:
 				heal(5)
-			say("Schivata perfetta • Eco pronta" if echo<=0 else "Schivata perfetta • Eco −2 s")
+			riposte = 2.5
+			say("Schivata perfetta • J per stordire • Eco "+("pronta" if echo<=0 else "−2 s"))
 			break
 	guard = maxf(guard,0.65 if fate==1 and phase==4 else rush)
 	if path.worn[1]==3:
@@ -532,6 +552,11 @@ func enemies(dt):
 			cancel_motion()
 			forms.reset()
 			health = 100
+			riposte = 0.
+			if descent.level:
+				descent.leave(self)
+				say("Sconfitto • Riprova dal Diario")
+				return
 			spirit = z==-30
 			hero.position = Valley.ABBEY if spirit else Valley.START
 			refresh()
@@ -539,6 +564,8 @@ func enemies(dt):
 			return
 
 func objective():
+	if descent.level:
+		return descent.guide(self)
 	return quest.describe(self)
 
 func say(message):
@@ -667,6 +694,19 @@ func menu(profile):
 	var character_button = button("Personaggio • Equipaggiamento • Zaino • Mercanti",CharacterSheet.open.bind(self))
 	character_button.name = "Character"
 	list.add_child(character_button)
+	if descent.level:
+		list.add_child(button("Torna in valle • Abbandona la sala",descent.leave.bind(self)))
+		list.add_child(CharacterSheet.text(descent.NAMES[descent.level-1]+" • "+objective()+"\n"+quest.detail))
+		return
+	if not profile and not spirit and not archive.inside(self):
+		var ready := satchel.safe(self) and chorus.remaining<=0
+		for i in mini(2,descent.completed+1):
+			var entry = button("Discesa %d • "%(i+1)+descent.NAMES[i]+("  ✓" if descent.completed>i else ""),descent.enter.bind(self,i+1))
+			entry.name = "Descent%d"%(i+1)
+			entry.disabled = not ready
+			list.add_child(entry)
+		if not ready:
+			list.add_child(CharacterSheet.text("Per scendere, lascia lo scontro e termina il Coro.",18))
 	if profile:
 		list.add_child(button("Entra in una compagnia privata",invite_menu))
 		var editable = stage==0
@@ -881,6 +921,11 @@ func view():
 	var pitch := 0.089+maxf(0,distance-5)*0.082
 	var offset := land.sightline.orbit(self,pitch,distance)
 	camera.position = land.clear_view(focus,focus+offset)
+	if descent.level:
+		var back := Vector3.BACK.rotated(Vector3.UP,yaw)
+		camera.position = focus+back*7.7+Vector3.UP*(6.4 if zoom>=10. else 3.8)
+		focus -= back*2.35
+		descent.frame(camera.position)
 	if archive.inside(self):
 		camera.position = archive.frame_view(camera.position,focus)
 	if cloister.inside(self):
@@ -892,6 +937,12 @@ func view():
 	land.ridge.frame_view(camera.position,focus)
 	land.sightline.update(camera.global_position,hero.global_position)
 	speaker.follow(self)
+	if descent.level:
+		buttons[KEY_F].text = "F   Torna"
+		buttons[KEY_E].text = "E   Varco"
+		buttons[KEY_E].visible = foes.is_empty()
+	elif not party:
+		buttons[KEY_E].visible = true
 	if satchel.nearby(self)>=0:
 		buttons[KEY_E].text = "E Commercia"
 	land.scenery.follow(land,camera.position.z)
@@ -930,6 +981,10 @@ func view():
 			status.text += "   •   Sigillo %.1f s"%resonance
 		buttons[KEY_J].text = "J   Colpo" if chain_left<=0 or combo==0 else "J   %d / 3"%combo
 
+		if riposte>0:
+			buttons[KEY_J].text = "J Risposta"
+			status.text += "   •   Risposta %.1f s"%riposte
+
 func _physics_process(dt):
 	if hero.position.z>=12:
 		land.ridge.tick(dt)
@@ -945,9 +1000,11 @@ func _physics_process(dt):
 	if panel:
 		return
 	var roll_step := Motion.roll_speed(roll,dt)
-	for key in ["echo","strike","dash","guard","rush","jump","roll","resonance","message_time","chain_left"]:
+	for key in ["echo","strike","dash","guard","rush","jump","roll","riposte","resonance","message_time","chain_left"]:
 		set(key,maxf(0,get(key)-dt))
 	elapsed += dt
+	if descent.level:
+		descent.tick(elapsed)
 	land.sightline.advance(dt)
 	chorus.advance(dt)
 	if dir.length()>0.05 and roll_step<=0.:
@@ -988,6 +1045,15 @@ func _physics_process(dt):
 	view()
 
 func waypoint() -> Vector3:
+	if descent.level:
+		var nearest := descent.GATE
+		var distance := INF
+		for f in foes.values():
+			var d := hero.position.distance_to(f.actor.position)
+			if d<distance:
+				distance = d
+				nearest = f.actor.position
+		return nearest
 	if spirit:
 		return cloister.target(self)
 	if salt.complete and hero.position.z>118 and not land.ridge.tracked and chorus.remaining<=0:
@@ -1020,6 +1086,8 @@ func waypoint() -> Vector3:
 	return Valley.MIRA
 
 func next_point() -> Vector3:
+	if descent.level:
+		return waypoint()
 	if archive.inside(self):
 		return archive.target()
 	if seeking and Relics.available(self,seeking):
