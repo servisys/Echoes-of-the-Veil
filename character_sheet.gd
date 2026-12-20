@@ -81,7 +81,7 @@ static func portrait(g,parent):
 		if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 			actor.rotation.y -= event.relative.x*TAU/container.size.x
 			container.accept_event())
-	preload("res://kit_visual.gd").dress(actor,g.satchel.weapon,g.satchel.boots)
+	preload("res://kit_visual.gd").dress(actor,g.satchel.weapon,g.satchel.boots,g.satchel.charm)
 	var environment := WorldEnvironment.new()
 	var settings := Environment.new()
 	settings.background_mode = Environment.BG_COLOR
@@ -116,6 +116,13 @@ static func portrait(g,parent):
 
 static func cycle(g,slot: int):
 	var bag = g.satchel
+	if slot==4:
+		if g.descent.completed:
+			bag.equip_charm(g,(bag.charm+1)%(g.descent.completed+1))
+			open(g)
+		else:
+			g.menu(false)
+		return
 	if slot==0:
 		for offset in [1,2]:
 			var next: int = (bag.weapon+offset)%3
@@ -163,28 +170,32 @@ static func character(g,body):
 	var slots := GridContainer.new()
 	slots.columns = 2
 	details.add_child(slots)
-	var names := [WEAPONS[g.satchel.weapon],seal,cloak,"Stivali da viandante" if g.satchel.boots else "Stivali consumati"]
-	for i in 4:
-		var b = g.button(["MANO","SIGILLO","SPALLE","PIEDI"][i]+"\n"+names[i],cycle.bind(g,i))
+	var names := [WEAPONS[g.satchel.weapon],seal,cloak,"Stivali da viandante" if g.satchel.boots else "Stivali consumati",Bag.CHARMS[g.satchel.charm]]
+	for i in 5:
+		var b = g.button(LABELS[i]+"\n"+names[i],cycle.bind(g,i))
 		b.name = "GearSlot%d"%i
 		b.custom_minimum_size = Vector2(240,68)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slots.add_child(b)
-	details.add_child(text("Tocca uno slot per cambiare oggetto o scoprire dove trovarlo.",17))
+	slots.add_child(text(Bag.EFFECTS[g.satchel.charm] if g.satchel.charm else "Amuleti nella Discesa",17,"b1cbc3"))
 	details.add_child(text(Gear.NAMES[Gear.active(g.path)]+"\n"+Gear.EFFECTS[Gear.active(g.path)],19,"c6b789"))
 	details.add_child(g.button("Sigilli, mantelli e legami",Gear.open.bind(g)))
 	body.add_child(g.button("Patto e talenti • torna al Diario",g.menu.bind(false)))
 
-# Indices 0..3 are satchel items, 4..7 are campaign relics.
-const SLOTS = [0,0,0,3,1,1,2,2]
+# 0..3 satchel, 4..7 campaign relics, 8..9 Descent rewards.
+const LABELS = ["MANO","SIGILLO","SPALLE","PIEDI","COLLO"]
+const SLOTS = [0,0,0,3,1,1,2,2,4,4]
 
 static func equipped(g) -> Array:
-	return [g.satchel.weapon,4+g.path.worn[0] if g.path.worn[0]>=0 else -1,4+g.path.worn[1] if g.path.worn[1]>=0 else -1,3 if g.satchel.boots else -1]
+	return [g.satchel.weapon,4+g.path.worn[0] if g.path.worn[0]>=0 else -1,4+g.path.worn[1] if g.path.worn[1]>=0 else -1,3 if g.satchel.boots else -1,7+g.satchel.charm if g.satchel.charm else -1]
 
 static func accepts(g,item,slot: int) -> bool:
 	if g.party or not item is int or item<0 or item>=SLOTS.size():
 		return false
-	if not (g.satchel.owned[item] if item<4 else g.path.owned[item-4]):
+	if item>=8:
+		if item-7>g.descent.completed:
+			return false
+	elif not (g.satchel.owned[item] if item<4 else g.path.owned[item-4]):
 		return false
 	var current: int = equipped(g)[SLOTS[item]]
 	if slot==-1:
@@ -194,7 +205,9 @@ static func accepts(g,item,slot: int) -> bool:
 static func drop(g,item,slot: int):
 	if not accepts(g,item,slot):
 		return
-	if item<4:
+	if item>=8:
+		g.satchel.equip_charm(g,0 if slot==-1 else item-7)
+	elif item<4:
 		g.satchel.wear(g,0 if slot==-1 and item!=3 else item)
 	else:
 		g.path.wear(item-4)
@@ -228,6 +241,25 @@ static func drag_source(g,b,item: int,receiver: int):
 		b.grab_focus()
 	b.set_drag_forwarding(drag,check,apply)
 
+static func card(g,grid,b,id: int,selected: bool):
+	var icon = preload("res://pack_icon.gd").new(id)
+	b.add_child(icon)
+	b.custom_minimum_size = Vector2(262,73)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.clip_text = true
+	b.add_theme_font_size_override("font_size",15)
+	for state in ["normal","pressed","hover","disabled"]:
+		var panel = g.style("213532" if selected else "151a24")
+		panel.content_margin_left = 64
+		panel.set_content_margin(SIDE_TOP,3)
+		panel.set_content_margin(SIDE_BOTTOM,3)
+		panel.border_color = Color("7fd0b1" if selected else ("9a7046" if id in [8,9] else "444756"))
+		if state in ["pressed","hover"]:
+			panel.bg_color = Color("44312a")
+			panel.border_color = Color("e4bf87")
+		b.add_theme_stylebox_override(state,panel)
+	grid.add_child(b)
+
 static func inventory(g,body):
 	var help := text("Trascina un oggetto sullo slot. Per toglierlo trascinalo su Riponi.",18)
 	help.name = "PackHelp"
@@ -235,14 +267,16 @@ static func inventory(g,body):
 	var row := HBoxContainer.new()
 	body.add_child(row)
 	var worn := equipped(g)
-	for i in 4:
+	for i in 5:
 		var id: int = worn[i]
 		var title := "Vuoto"
-		if id>=0:
+		if id>=8:
+			title = Bag.CHARMS[id-7]
+		elif id>=0:
 			title = (WEAPONS[id] if id<3 else Bag.STOCK[3][0]) if id<4 else g.Path.ITEMS[id-4][0]
-		var b = g.button(["MANO","SIGILLO","SPALLE","PIEDI"][i]+"\n"+title,cycle.bind(g,i))
+		var b = g.button(LABELS[i]+"\n"+title,cycle.bind(g,i))
 		b.name = "DropSlot%d"%i
-		b.add_theme_font_size_override("font_size",15)
+		b.add_theme_font_size_override("font_size",13)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.add_theme_stylebox_override("normal",g.style("342529"))
 		row.add_child(b)
@@ -253,8 +287,8 @@ static func inventory(g,body):
 	stash.focus_mode = Control.FOCUS_ALL
 	row.add_child(stash)
 	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation",10)
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation",7)
 	grid.add_theme_constant_override("v_separation",5)
 	body.add_child(grid)
 	var tonic = g.button("Tonico di achillea ×%d\n+35 vita • Usa"%g.satchel.tonics,func():
@@ -263,30 +297,31 @@ static func inventory(g,body):
 	tonic.name = "DrinkTonic"
 	tonic.focus_mode = Control.FOCUS_ALL
 	tonic.disabled = g.satchel.tonics==0 or g.health>=100 or not g.satchel.safe(g)
-	tonic.custom_minimum_size = Vector2(394,62)
-	grid.add_child(tonic)
-	for i in 4:
-		if not g.satchel.owned[i]:
+	card(g,grid,tonic,10,false)
+	for i in SLOTS.size():
+		if i<4 and not g.satchel.owned[i]:
 			continue
-		var selected: bool = g.satchel.boots if i==3 else g.satchel.weapon==i
-		var title: String = WEAPONS[i] if i<3 else Bag.STOCK[i][0]
-		var desc: String = "Nessun bonus" if i==0 else Bag.STOCK[i][1]
-		var b = g.button(title+"\n"+desc+(" • In uso" if selected else " • Indossa"),func():
-			g.satchel.wear(g,i)
-			open(g,1))
-		b.name = "PackItem%d"%i
+		if i>=4 and i<8 and not g.path.owned[i-4]:
+			continue
+		if i>=8 and i-7>g.descent.completed:
+			continue
+		var selected: bool = i in worn
+		var title: String
+		var desc: String
+		if i<4:
+			title = WEAPONS[i] if i<3 else Bag.STOCK[i][0]
+			desc = ["Nessun bonus","Colpo +4","Eco +6","Schiva −0,15 s"][i]
+		elif i<8:
+			title = g.Path.ITEMS[i-4][0]
+			desc = ["Colpo +12","Eco blocca per 1 s","Danni subiti −4","Schiva ricarica Eco"][i-4]
+		else:
+			title = Bag.CHARMS[i-7]
+			desc = Bag.EFFECTS[i-7]
+		var b = g.button(title+"\n"+desc+"\n"+("◆ In uso" if selected else "Indossa"),func():
+			drop(g,i,-1 if selected else SLOTS[i]))
+		b.name = "PackItem%d"%i if i<4 else ("PackRelic%d"%(i-4) if i<8 else "PackCharm%d"%(i-7))
 		drag_source(g,b,i,-1)
-		b.custom_minimum_size = Vector2(394,62)
-		grid.add_child(b)
-	for i in 4:
-		if g.path.owned[i]:
-			var b = g.button(g.Path.ITEMS[i][0]+"\n"+("Indossato" if i in g.path.worn else "Nello zaino"),Gear.open.bind(g))
-			b.name = "PackRelic%d"%i
-			drag_source(g,b,i+4,-1)
-			b.custom_minimum_size = Vector2(394,62)
-			grid.add_child(b)
-	for item in grid.get_children():
-		item.add_theme_font_size_override("font_size",17)
+		card(g,grid,b,i,selected)
 	if not g.satchel.safe(g):
 		body.add_child(text("Usa i tonici a terra, lontano dai nemici e fuori dal Velo.",19,"d7b18b"))
 

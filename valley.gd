@@ -208,6 +208,12 @@ func _ready():
 		for x in range(-2,3):
 			shape(self,Vector3(x+sin(z*0.2)+cos(z*24+x)*.44,-.009,z+.4*sin(z*31+x*13)),Vector3(.12+.13*absf(sin(z*14+x)),.035,.16),["897867","938478","786647"][(z*7+x*5+x*x)%3],"stone").rotation.y = rng.randf_range(-0.06,0.06)
 	for side in [-1,1]:
+		for z in [4,-8,-21,44,59]:
+			var post := Vector3(side*4.08,0,z)
+			shape(self,post+Vector3.UP*2.,Vector3(.108,4.,.108),"392b30",1)
+			shape(self,post+Vector3.UP*4.18,Vector3(.19,.57,.19),"977048",0)
+			shape(self,Vector3(side*3.48,3.76,z),Vector3(1.45,.085,.085),"977048")
+			shape(self,Vector3(side*3.74,3.46,z),Vector3(.065,.92,.065),"594031").rotation.z = side*.84
 		for z in [4,14]:
 			house(Vector3(side*7,0,z))
 		for z in [10,1,-12,-23,-34]:

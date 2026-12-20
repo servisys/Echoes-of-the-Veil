@@ -2,11 +2,16 @@ extends RefCounted
 
 const CENTER := Vector3(-160,0,0)
 const GATE := CENTER+Vector3(0,0,-7)
-const NAMES := ["Ossario delle Ceneri","Trono del Sangue"]
-const HEALTH := {-5:88,-16:78,-30:480}
+const NAMES := ["Ossario delle Ceneri","Trono del Sangue","Via delle urne"]
+const TRAIL := 3
+var trail := preload("res://urns.gd").new()
+const HEALTH := {-5:136,-16:115,-30:720}
 const TITLES := {-5:"Segugio di cenere",-16:"Cantora cieca",-30:"Re delle spine"}
 var level := 0
 var completed := 0
+var invoked := false
+var king
+var prison: Node3D
 var room: Node3D
 var origin: Vector3
 var yaw: float
@@ -19,7 +24,7 @@ var portcullis: Node3D
 var threshold: MeshInstance3D
 
 func enter(g,index: int):
-	if level or index<1 or index>mini(2,completed+1) or not g.satchel.safe(g) or g.chorus.remaining>0:
+	if level or index<1 or index>TRAIL or (index>1 and completed<1) or not g.satchel.safe(g) or g.chorus.remaining>0:
 		return
 	origin = g.hero.position
 	yaw = g.yaw
@@ -42,6 +47,11 @@ func reset(g):
 	g.guard = 0.
 	g.chain_left = 0.
 	if level:
+		invoked = false
+		if king:
+			king.actor.queue_free()
+			king = null
+			prison = null
 		for f in g.foes.values():
 			f.clear_ground(false)
 			f.actor.queue_free()
@@ -59,33 +69,80 @@ func start(g,index: int):
 	g.foes = {}
 	g.remaining = {}
 	build(g.land)
+	if level==TRAIL:
+		g.say("Via delle urne • Scegli un fuoco")
+		g.view()
+		g.save()
+		return
 	for key in ([-5,-16] if level==1 else [-30]):
-		var f = preload("res://guardian.gd").new(g.land,key)
-		g.foes[key] = f
-		g.remaining[key] = HEALTH[key]
-		f.underworld = true
-		f.actor.position = CENTER+Vector3(-2 if key==-5 else (2 if key==-16 else 0),0,-1 if key==-5 else -3)
-		f.wait = .8
-		preload("res://kit_visual.gd").dress(f.actor,2 if key==-16 else 1,false)
-		if key==-30:
-			for i in 9:
-				var a := i*TAU/9
-				g.land.shape(f.halo,Vector3(.34*sin(a),.44,.34*cos(a)-.28),Vector3(.14,.79,.14),"971e28",0).rotation.z = -.4*sin(a)
+		summon(g,key,Vector3(-3 if key==-5 else (3 if key==-16 else 0),0,-1 if key==-5 else -3))
 	g.say(NAMES[level-1]+" • Schiva all’ultimo per contrattaccare")
 	g.view()
 	g.save()
+
+func summon(g,key: int,at: Vector3):
+	var f = preload("res://guardian.gd").new(g.land,key)
+	g.foes[key] = f
+	g.remaining[key] = HEALTH[key]
+	f.underworld = true
+	f.actor.position = CENTER+at
+	f.wait = .32 if key==-5 else .9
+	preload("res://kit_visual.gd").dress(f.actor,2 if key==-16 else 1,false)
+	if key==-30:
+		for i in 9:
+			var a := i*TAU/9
+			g.land.shape(f.halo,Vector3(.34*sin(a),.44,.34*cos(a)-.28),Vector3(.14,.79,.14),"971e28",0).rotation.z = -.4*sin(a)
+
+# Remove the king from target selection until both shadows are defeated.
+func bind_king(g):
+	if level!=2 or invoked:
+		return
+	invoked = true
+	king = g.foes[-30]
+	king.stagger()
+	king.actor.position = CENTER
+	king.actor.pose(0.,0.,0.,0.,0.)
+	g.foes.erase(-30)
+	g.remaining.erase(-30)
+	prison = Node3D.new()
+	room.add_child(prison)
+	for i in 12:
+		var a := i*TAU/12
+		var point := Vector3(1.46*sin(a),1.85,1.46*cos(a))
+		var thorn = g.land.shape(prison,point,Vector3(.32,4.2,.32),"702033",0)
+		thorn.rotation = Vector3(.3,a,0)
+		g.land.shape(prison,point+Vector3.UP*.52,Vector3(.09,3.8,.09),"ff554d",0)
+	summon(g,-5,Vector3(-4,0,2))
+	summon(g,-16,Vector3(4,0,-2))
+	g.impact.sparks(g.land,CENTER,Color("d75048"))
+	g.chime()
+	g.say("Corona di sangue • Abbatti le due ombre per spezzarla")
+
+func break_crown(g):
+	prison.queue_free()
+	prison = null
+	g.foes[-30] = king
+	g.remaining[-30] = HEALTH[-30]/2
+	king.wait = .95
+	king.sequence = 0
+	king = null
+	g.impact.sparks(g.land,CENTER,Color("ffb456"))
+	g.say("La corona si spezza • Il Re è vulnerabile")
 
 func leave(g):
 	if not level:
 		return
 	reset(g)
 	level = 0
+	trail.blessing = 0
+	trail.flames.clear()
 	g.foes = outside
 	g.remaining = survivors
 	outside = {}
 	survivors = {}
 	g.hero.position = origin
 	g.yaw = yaw
+	g.message_time = 0.
 	g.combat_zoom = prior_zoom
 	g.facing = Vector3.FORWARD.rotated(Vector3.UP,yaw)
 	g.hero.rotation.y = yaw
@@ -100,13 +157,15 @@ func victory(g):
 		completed = level
 		g.satchel.coins = mini(9999,g.satchel.coins+12*level)
 		g.path.renown += level
-		g.say("Prima vittoria • +%d corone • +%d fama"%[12*level,level])
+		g.say("%s nello zaino • +%d corone • +%d fama"%[g.satchel.CHARMS[level],12*level,level])
 	else:
 		g.say("Sala liberata • Raggiungi il varco")
 
 func interact(g,alt):
 	if alt:
 		leave(g)
+	elif level==TRAIL:
+		trail.interact(g)
 	elif g.foes.is_empty() and g.near(GATE,2.6):
 		if level==1:
 			start(g,2)
@@ -114,12 +173,21 @@ func interact(g,alt):
 			leave(g)
 
 func guide(g):
+	if level==TRAIL:
+		return trail.guide(g)
 	var title: String = NAMES[level-1]
+	if king:
+		title = "Corona di sangue • %d ombre"%g.foes.size()
+	if trail.blessing:
+		title += " • "+trail.title(trail.blessing)
 	if g.foes.is_empty():
 		return g.quest.step(g,title,GATE,2.6,"Raggiungi il varco rosso","T Scendi al trono" if level==1 else "T Torna in valle",[KEY_E],"La sala è salva. Puoi ripartire dal Diario.")
-	return preload("res://combat_guide.gd").describe(g.quest,g,title,g.waypoint(),"Raggiungi il nemico","Schiva all’ultimo istante e colpisci entro 2,5 s per interrompere il nemico. F torna in valle.")
+	return preload("res://combat_guide.gd").describe(g.quest,g,title,g.waypoint(),"Raggiungi il nemico","Schiva all’ultimo istante e colpisci entro 2,5 s per interrompere il nemico. A metà vita il Re si protegge. Sconfiggi entrambe le ombre. F torna in valle.")
 
 func tick(time: float):
+	if king:
+		prison.rotation.y = time*.63
+		prison.scale.y = 1.+.065*sin(time*4.4)
 	for i in lamps.size():
 		lamps[i].light_energy = 5.+.6*sin(time*7.+i)+.35*sin(time*13.8+i*2.)
 
@@ -132,12 +200,14 @@ func build(land):
 	room = Node3D.new()
 	land.add_child(room)
 	room.position = CENTER
-	var floor_mesh = land.shape(room,Vector3(0,-.2,0),Vector3(24,.4,24),"393037")
 	var stone := ShaderMaterial.new()
 	stone.shader = preload("res://vault.gdshader")
 	stone.set_shader_parameter("grain",land.scenery.lit.get_shader_parameter("grain"))
 	stone.set_shader_parameter("throne",level==2)
-	floor_mesh.material_override = stone
+	if level==TRAIL:
+		trail.build(land,room,stone)
+		return
+	land.shape(room,Vector3(0,-.2,0),Vector3(24,.4,24),"393037").material_override = stone
 	var fill := OmniLight3D.new()
 	room.add_child(fill)
 	fill.position = Vector3(0,5,-2)

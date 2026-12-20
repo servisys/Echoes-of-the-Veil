@@ -38,6 +38,8 @@ func run():
 	assert(not sheet.accepts(g,1,0) and not sheet.accepts(g,99,1))
 	g.path.owned = [true,true,true,true]
 	g.satchel.owned = [true,true,true,true]
+	assert(not sheet.accepts(g,8,4))
+	g.descent.completed = 2
 	g.health = 71
 	sheet.open(g,1)
 	for size in [Vector2i(480,240),Vector2i(1152,648),Vector2i(1280,720)]:
@@ -45,19 +47,19 @@ func run():
 		for i in 5:
 			await process_frame
 		assert(root.gui_get_focus_owner()!=null)
-		for id in ["DropSlot0","DropSlot3","Stash","PackItem3","PackRelic3"]:
+		for id in ["DropSlot0","DropSlot3","Stash","PackItem3","PackRelic3","PackCharm2","DropSlot4"]:
 			var control = g.panel.find_child(id,true,false)
 			assert(g.panel.get_global_rect().encloses(control.get_global_rect()))
 	await drag(g,"PackItem1","DropSlot3")
 	assert(g.satchel.weapon==0)
-	for id in range(1,8):
+	for id in range(1,10):
 		var slot = sheet.SLOTS[id]
-		var source = "PackItem%d"%id if id<4 else "PackRelic%d"%(id-4)
+		var source = "PackItem%d"%id if id<4 else ("PackRelic%d"%(id-4) if id<8 else "PackCharm%d"%(id-7))
 		var target = "DropSlot%d"%slot
 		await drag(g,source,target)
 		assert(sheet.equipped(g)[slot]==id)
 		await drag(g,target,"Stash")
-		assert(sheet.equipped(g)==[0,-1,-1,-1])
+		assert(sheet.equipped(g)==[0,-1,-1,-1,-1])
 		assert(g.health==71 and g.path.damage(false,0)==28 and g.path.damage(true,0)==42)
 		assert(not g.hero.has_node("Leg1/Knee/BootStrap"))
 	g.close()

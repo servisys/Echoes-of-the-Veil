@@ -16,6 +16,11 @@ func run():
 		var game = start(filename)
 		assert(game.speaker.heading=="Mira" and game.speaker.verb=="Parla")
 		assert(game.land.mira.has_node("Resident"))
+		var mira = game.land.mira
+		assert(mira.get_bone_count()==5 and mira.get_node("Resident").skin.get_bind_count()==5)
+		var arm = mira.get_bone_pose_rotation(4)
+		preload("res://resident.gd").greet(mira,.5,2.)
+		assert(not arm.is_equal_approx(mira.get_bone_pose_rotation(4)))
 		game.stage = 3
 		game.phase = 2
 		game.hero.position = game.land.PORT

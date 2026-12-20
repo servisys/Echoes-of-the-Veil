@@ -14,11 +14,16 @@ var coins := 24
 var tonics := 1
 var owned := [true,false,false,false]
 var weapon := 0
+const CHARMS = ["Nessun amuleto","Dente di cenere","Cuore di spine"]
+const EFFECTS = ["","Terzo colpo • +4 vita","Risposta • +18 danni"]
+var charm := 0
 var boots := false
 var paid := 0
 var actors := []
 
-func restore(data: ConfigFile):
+func restore(data: ConfigFile,cleared:=0):
+	var saved = data.get_value("satchel","charm",0)
+	charm = saved if saved is int and saved in [1,2] and saved<=cleared else 0
 	var money = data.get_value("satchel","coins",24)
 	coins = clampi(money,0,9999) if money is int else 24
 	var count = data.get_value("satchel","tonics",1)
@@ -34,7 +39,7 @@ func restore(data: ConfigFile):
 	paid = clampi(rewards,0,4095) if rewards is int else 0
 
 func store(data: ConfigFile):
-	for key in ["coins","tonics","owned","weapon","boots","paid"]:
+	for key in ["coins","tonics","owned","weapon","boots","paid","charm"]:
 		data.set_value("satchel",key,get(key))
 
 func settle(g):
@@ -49,7 +54,16 @@ func settle(g):
 
 func apply(g):
 	g.path.weapon = weapon
-	preload("res://kit_visual.gd").dress(g.hero,weapon,boots)
+	preload("res://kit_visual.gd").dress(g.hero,weapon,boots,charm)
+
+func equip_charm(g,id: int):
+	if g.party or id<0 or id>mini(2,g.descent.completed):
+		return
+	var before := charm
+	charm = id
+	if not g.save():
+		charm = before
+	apply(g)
 
 func nearby(g) -> int:
 	if g.party or g.spirit or g.archive.inside(g):
@@ -128,7 +142,7 @@ func build(g):
 		actor.rotation.y = -PI/2 if i==0 else PI/2
 		var nameplate := Label3D.new()
 		actor.add_child(nameplate)
-		nameplate.text = NAMES[i]+"\nE • Commercia"
+		nameplate.text = NAMES[i]+"\nT • Commercia"
 		nameplate.position.y = 2.45
 		nameplate.font_size = 27
 		nameplate.pixel_size = .006

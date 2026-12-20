@@ -13,9 +13,12 @@ void fragment(){
 	float luma=dot(COLOR.rgb,vec3(.27,.59,.14));
 	float plate=smoothstep(.20,.45,luma);
 	vec3 steel=mix(COLOR.rgb,vec3(luma),.48)*vec3(.77,.76,.76);
-	ALBEDO=steel*(.94+.08*nick+.18*scuff)+edge*.025;
-	ROUGHNESS=mix(.76,.38,plate)+.14*scuff;
-	METALLIC=.46*plate;
+	float tarnish=.5+.5*sin(local.z*62.+sin(local.y*28.)*3.+cos(local.x*35.));
+	float brass=smoothstep(.04,.19,COLOR.r-COLOR.b);
+	steel=mix(steel,COLOR.rgb*vec3(.98,.89,.73),brass*.69);
+	ALBEDO=steel*(.95+.065*nick+.22*scuff-.10*tarnish)+edge*.043;
+	ROUGHNESS=mix(.79,.33,plate)+.12*tarnish-.085*scuff;
+	METALLIC=.55*plate;
 	// Armour receives the scene lighting; only actual spell effects emit light.
 	EMISSION=vec3(0.);
 }

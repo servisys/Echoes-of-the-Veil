@@ -66,6 +66,7 @@ var held_keys := {}
 var repeat_timer := 0.0
 var facing := Vector3.FORWARD
 var elapsed := 0.0
+var gesture_time := 0.
 var hud := CanvasLayer.new()
 const HudLine = preload("res://hud_line.gd")
 var status := HudLine.new()
@@ -112,10 +113,10 @@ func _ready():
 		fate = data.get_value("ferry","fate",0)
 		solved = clampi(data.get_value("ferry","solved",0),0,3)
 		path.restore(data,stage)
-		satchel.restore(data)
 		var cleared = data.get_value("descent","completed",0)
 		if cleared is int:
 			descent.completed = clampi(cleared,0,2)
+		satchel.restore(data,descent.completed)
 		satchel.apply(self)
 		land.ridge.restore(data)
 		forms.restore(data,path.curse)
@@ -347,6 +348,8 @@ func attack(special: bool):
 		return
 	var radius := echo_radius() if special else melee_radius()
 	var power: int = path.damage(special,stage)+(5 if not special and village.choice==1 else 0)
+	if descent.level==2 and descent.trail.blessing==(-1 if not special else 1):
+		power += 12 if special else 5
 	if archive.choice==2 and special:
 		power += 8
 	if path.secret and special:
@@ -407,7 +410,7 @@ func attack(special: bool):
 			combo = 0
 	var counter := not special and target!=null and riposte>0.
 	if counter:
-		power += 14
+		power += 32 if satchel.charm==2 else 14
 		riposte = 0.
 	var charged := special and resonance>0
 	if charged:
@@ -415,7 +418,7 @@ func attack(special: bool):
 		resonance = 0.
 	var wave = impact.cast(land,hero,path.job,special,radius,charged,path.hybrid)
 	# Capture offensive modifiers at launch. A menu change cannot rewrite a cast.
-	wave.payload = {"counter":counter,"power":power,"vampire":forms.vampire(),"curse":path.curse,
+	wave.payload = {"charm":satchel.charm,"counter":counter,"power":power,"vampire":forms.vampire(),"curse":path.curse,
 		"job":path.job,"pair":Relics.active(path),"root":path.worn[0]==1 or path.hybrid and path.job==3,
 		"secret":path.secret,"hybrid":path.hybrid,"charged":charged,"finisher":not special and combo==3}
 	for z in foes:
@@ -431,7 +434,10 @@ func resolve_contact(wave,z,distance: float):
 	var payload = wave.payload
 	if payload.get("counter",false):
 		f.stagger()
-		say("Risposta • +14 danni • Nemico stordito")
+		say("Risposta • +%d danni • Nemico stordito"%(32 if payload.charm==2 else 14))
+	if payload.finisher and payload.get("charm",0)==1:
+		heal(4)
+		impact.sparks(land,hero.position,Color("75d1b3"))
 	f.actor.recoil = .3
 	impact.sparks(land,f.actor.position,Color(impact.COLORS[payload.job] if special else "ffbc67"))
 	if special and payload.vampire:
@@ -459,9 +465,13 @@ func resolve_contact(wave,z,distance: float):
 		else:
 			echo = maxf(0,echo-.75)
 		impact.sparks(land,brina.fox.position,Color("ffcb78" if brina.bond==1 else "79fff1"))
+	if descent.level==2 and z==-30 and not descent.invoked:
+		damage = mini(damage,remaining[z]-descent.HEALTH[z]/2)
 	impact.number(land,f.actor,damage,payload.finisher or payload.charged)
 	remaining[z] -= damage
-	if remaining[z]<=0:
+	if z==-30 and descent.level==2 and not descent.invoked and remaining[z]<=descent.HEALTH[z]/2:
+		descent.bind_king(self)
+	elif remaining[z]<=0:
 		f.clear_ground(false)
 		f.warning.hide()
 		impact.defeat(f.actor)
@@ -469,7 +479,10 @@ func resolve_contact(wave,z,distance: float):
 		remaining.erase(z)
 		if descent.level:
 			if foes.is_empty():
-				descent.victory(self)
+				if descent.king:
+					descent.break_crown(self)
+				else:
+					descent.victory(self)
 		elif z==Collector.KEY:
 			lantern = true
 			path.renown += 4
@@ -481,7 +494,8 @@ func resolve_contact(wave,z,distance: float):
 			say("Piuma del Vespro • Schivata perfetta cura 8 • Fama +5")
 		else:
 			path.renown += 1
-		heal(15+(5 if path.origin==0 else 0)+(12 if path.job==5 else 0)+path.ranks[2]*5+(25 if special and payload.hybrid and payload.job==4 else 0))
+		var recovery := 5 if descent.level else 15
+		heal(recovery+(5 if path.origin==0 else 0)+(12 if path.job==5 else 0)+path.ranks[2]*5+(25 if special and payload.hybrid and payload.job==4 else 0))
 		if not descent.level and foes.is_empty() and stage==1:
 			stage = 2
 			path.owned[0] = true
@@ -710,6 +724,11 @@ func menu(profile):
 			entry.name = "Descent%d"%(i+1)
 			entry.disabled = not ready
 			list.add_child(entry)
+		if descent.completed:
+			var trail = button("Via delle urne • Benedizione per il Trono",descent.enter.bind(self,descent.TRAIL))
+			trail.name = "Urns"
+			trail.disabled = not ready
+			list.add_child(trail)
 		if not ready:
 			list.add_child(CharacterSheet.text("Per scendere, lascia lo scontro e termina il Coro.",18))
 	if profile:
@@ -964,7 +983,10 @@ func view():
 		offset = back*10.05+Vector3.UP*(6.4 if zoom>=10. else 3.8)
 		# Ease the arena's forward framing back over the player at steep angles.
 		var lead := 1. if is_inf(look_pitch) else 1.-smoothstep(.0,.68,absf(look_pitch-atan2(offset.y,10.05)))
-		focus -= back*2.35*lead
+		if descent.level==descent.TRAIL:
+			offset = back*5.+Vector3.UP*10.
+		else:
+			focus -= back*2.35*lead
 	if not is_inf(look_pitch):
 		var arm := offset.length()
 		var ground := hero.position.y+.55
@@ -991,7 +1013,7 @@ func view():
 	speaker.follow(self)
 	if descent.level:
 		buttons[KEY_F].text = "F   Torna"
-		buttons[KEY_E].text = "T   Varco"
+		buttons[KEY_E].text = "T   Urna" if descent.level==descent.TRAIL and not descent.trail.blessing else "T   Varco"
 		buttons[KEY_E].visible = foes.is_empty()
 	elif not party:
 		buttons[KEY_E].visible = true
@@ -1058,6 +1080,7 @@ func _physics_process(dt):
 	for key in ["echo","strike","dash","guard","rush","jump","roll","riposte","resonance","message_time","chain_left"]:
 		set(key,maxf(0,get(key)-dt))
 	elapsed += dt
+	gesture_time = fmod(gesture_time+dt,TAU*100.)
 	if descent.level:
 		descent.tick(elapsed)
 	land.sightline.advance(dt)
@@ -1076,11 +1099,15 @@ func _physics_process(dt):
 	elif cloister.inside(self):
 		cloister.tick(dt)
 		hero.position = cloister.CENTER+(previous+velocity*dt-cloister.CENTER).limit_length(16.6)
+	elif descent.level==descent.TRAIL:
+		hero.position = descent.CENTER+descent.trail.walk(previous-descent.CENTER,velocity*dt)
 	else:
 		hero.position = land.walkable(previous,previous+velocity*dt)
 	salt.tick(self,dt,previous)
 	brina.tick(self,dt)
-	for resident in [land.mira,land.ivo,village.leda]+village.people:
+	for resident in [land.mira,land.ivo,village.leda]+village.people+satchel.actors:
+		if resident.visible and near(resident.position,16):
+			preload("res://resident.gd").greet(resident,gesture_time,hero.position.distance_to(resident.position))
 		if resident.visible and near(resident.position,6) and not near(resident.position,.4):
 			var delta: Vector3 = hero.position-resident.position
 			resident.rotation.y = lerp_angle(resident.rotation.y,atan2(-delta.x,-delta.z),minf(1,dt*5))
@@ -1101,6 +1128,8 @@ func _physics_process(dt):
 
 func waypoint() -> Vector3:
 	if descent.level:
+		if descent.level==descent.TRAIL:
+			return descent.CENTER+descent.trail.target(hero.position-descent.CENTER)
 		var nearest := descent.GATE
 		var distance := INF
 		for f in foes.values():

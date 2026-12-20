@@ -49,6 +49,27 @@ func landscape(land,floors,pines):
 	for pos in land.lamps:
 		lights.append(Transform3D(Basis.IDENTITY,pos+Vector3.UP*1.8))
 	batch(land,quad,lights,0,false,0,glow)
+	var flag := ShaderMaterial.new()
+	flag.shader = preload("res://procession.gdshader")
+	flag.set_shader_parameter("grain",grain)
+	var fabric := QuadMesh.new()
+	fabric.size = Vector2(1.02,2.4)
+	fabric.subdivide_width = 16
+	fabric.subdivide_depth = 10
+	var banners := []
+	for side in [-1,1]:
+		for z in [4,-8,-21,44,59]:
+			banners.append(Transform3D(Basis.IDENTITY,Vector3(side*3.48,2.54,z)))
+	batch(land,fabric,banners,0,false,0,flag)
+	var mist := ShaderMaterial.new()
+	mist.shader = preload("res://valley_mist.gdshader")
+	mist.set_shader_parameter("grain",grain)
+	var bank := QuadMesh.new()
+	bank.size = Vector2(13.,2.65)
+	var banks := []
+	for z in range(-39,118,6):
+		banks.append(Transform3D(Basis.IDENTITY,Vector3(3.9*sin(z*1.35),.52,z)))
+	batch(land,bank,banks,0,false,0,mist)
 	var wind: ShaderMaterial = land.wind
 	wind.shader = preload("res://breeze.gdshader")
 	var grass = turf(false)

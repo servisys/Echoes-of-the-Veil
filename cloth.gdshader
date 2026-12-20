@@ -1,11 +1,15 @@
 shader_type spatial;
 render_mode cull_disabled;
 uniform int mantle = -1;
+uniform float speed = 0.;
 uniform int seal = -1;
 void vertex(){
 	float hem=smoothstep(.45,1.1,1.58-VERTEX.y);
 	float flutter=sin(TIME*2.7+VERTEX.x*6.+VERTEX.y*3.);
-	VERTEX.z+=hem*(.062+.065*flutter);
+	float trail=hem*speed;
+	VERTEX.z+=hem*(.062+.065*flutter)+trail*(.32+.08*sin(TIME*9.+VERTEX.x*13.));
+	VERTEX.y+=trail*(.13+.036*flutter);
+	NORMAL.y+=trail*.45;
 	VERTEX.x+=hem*.028*sin(TIME*2.2+VERTEX.y*2.);
 }
 void fragment(){
@@ -36,8 +40,15 @@ void fragment(){
 		float glint=.08+.035*sin(TIME*2.);
 		EMISSION=gold*thread*glint;
 	}
-	float wear=.88+.07*sin(UV.y*239.)+.05*cos(UV.x*165.);
+	// Curving twin borders and tarnished embroidery around the sun clasp.
+	float arch=abs(length(vec2(UV.x,2.1*(UV.y-.365)))-.43);
+	float filigree=abs(panel.x-.58-.053*sin(UV.y*42.));
+	float cord=1.-smoothstep(.005,.017,min(arch,filigree));
+	thread=max(thread,.64*cord*(1.-smoothstep(.61,.74,UV.y)));
+	float weave=sin(UV.y*573.)*cos(UV.x*254.);
+	float wear=.87+.05*sin(UV.y*239.)+.05*cos(UV.x*165.)+.06*weave;
 	EMISSION+=cloth*vec3(.025,.02,.015)*(1.-.6*panel.y);
 	ALBEDO=mix(cloth*wear,gold,thread*.73)*(.69+.32*smoothstep(.02,.45,panel.y))*(1.-.52*smoothstep(.68,1.,panel.y));
-	ROUGHNESS=.93;
+	ROUGHNESS=mix(.96,.5,thread);
+	METALLIC=.32*thread;
 }

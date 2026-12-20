@@ -25,6 +25,7 @@ var clock := 0.0
 var underworld := false
 var sequence := 0
 var furious := false
+var launch := Vector3.ZERO
 
 func stagger():
 	wind = 0.
@@ -98,6 +99,8 @@ func perfect_window(point: Vector3) -> bool:
 	return root<=0 and wind>0 and wind<=.24 and contains(point)
 
 func cue() -> String:
+	if underworld and key==-5:
+		return "Balzo • Esci dal cerchio"
 	if collector:
 		return collector.cue()
 	if vesper:
@@ -121,6 +124,11 @@ func prepare(target: Vector3):
 			inner = 2.45
 			radius = 6.5
 		ring_next = not ring_next
+	if underworld and key==-5:
+		launch = actor.position
+		center = target
+		duration = .91
+		radius = 2.45
 	if underworld and key==-30:
 		sequence = sequence%3+1
 		ring_next = true
@@ -184,7 +192,7 @@ func tick(game,dt: float) -> bool:
 		if dt<=0:
 			return false
 	if underworld and key==-30:
-		furious = game.remaining[key]<=240
+		furious = game.remaining[key]<=game.descent.HEALTH[key]/2
 	wait -= dt
 	clock += dt
 	if collector:
@@ -197,22 +205,34 @@ func tick(game,dt: float) -> bool:
 	if wind>0:
 		wind = maxf(0,wind-dt)
 		var progress := 1.0-wind/duration
-		actor.pose(dt,0.,0.,0.,0.)
+		var leap := 0.
+		if underworld and key==-5:
+			var p := smoothstep(.49,1.,progress)
+			actor.position = launch.lerp(center,p)
+			leap = preload("res://movement.gd").AIR*(1.-p) if p>0. else 0.
+		actor.pose(dt,0.,0.,0.,0.,leap)
 		animate_cast(progress)
 		if wind==0:
 			warning.hide()
 			clear_ground(false)
 			wait = (.56 if vesper.enraged else .91) if vesper else (1.45 if key==-16 else 1.05)
+			if underworld:
+				wait = .72 if key==-16 else .81
 			if furious:
-				wait = .58
+				wait = .46
 			if collector:
 				wait = .64 if collector.angry else 1.05
+			if underworld and key==-5:
+				actor.position = center
+				game.impact.sparks(game.land,center,Color("ff9645"))
 			return contains(game.hero.position)
 		return false
 	var previous := actor.position
 	var reach := 1.68*actor.scale.x
 	if vesper or key==-16 or (key==-30 and ring_next and wait<=0):
 		reach = 6.25
+	if underworld and key==-5 and wait<=0:
+		reach = 8.
 	if collector:
 		reach = Collector.RADIUS
 	if game.near(actor.position,reach):

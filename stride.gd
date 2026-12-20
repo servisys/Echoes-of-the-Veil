@@ -50,6 +50,7 @@ func pose(dt: float,travel: float,strike: float,echo: float,rush: float,jump:=0.
 	var wave := sin(phase)*weight*(1.+.27*pace)
 	var sway := .022*wave+.009*sin(breathing*.5)*(1.-weight)
 	var breath := .024*sin(breathing)*(1.-weight)
+	$Cloak.material_override.set_shader_parameter("speed",weight*(.5+.5*pace))
 	var lift := sin(PI*cast/.56)
 	var time := 1.-clampf(strike/.4,0,1)
 	var swing := smoothstep(.05,.36,time)*(1.-smoothstep(.48,1.,time))
@@ -74,8 +75,9 @@ func pose(dt: float,travel: float,strike: float,echo: float,rush: float,jump:=0.
 		arm.position.x = .434*side+sway
 		arm.position.y = 1.409+heave
 		arm.rotation.x = -.42*side*wave+1.6*lift+(1.46*swing-.56*wind if side==hand else -.41*swing)-.68*surge
-		arm.rotation.y = side*(.47*swing if side==hand else .0)
-		arm.position.z = (-.26*swing if side==hand else .07*swing)-.095*pace*weight
+		arm.rotation.y = side*(.47*swing if side==hand else .0)-.12*wave
+		arm.position.z = .04*side*wave
+		arm.position.z += (-.26*swing if side==hand else .07*swing)-.095*pace*weight
 		arm.rotation.z = side*(.085+breath+.83*lift+.15*weight+.32*wind)
 		arm.get_node("Elbow").rotation.x = .18+breath+.62*weight+.25*lift+.23*swing+.53*pace*weight-.12*side*wave
 

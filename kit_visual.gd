@@ -34,11 +34,27 @@ static func blade(held,iron: bool):
 		previous = ring
 	smith.finish(held,"Blade",Vector3.ZERO)
 
-static func dress(actor,weapon: int,boots: bool):
-	var signature := weapon+(4 if boots else 0)
+static func dress(actor,weapon: int,boots: bool,charm:=0):
+	var signature := weapon+(4 if boots else 0)+charm*8
 	if actor.get_meta("kit",-1)==signature:
 		return
 	actor.set_meta("kit",signature)
+	var chest = actor.get_node("Armour")
+	if chest.has_node("Amulet"):
+		chest.get_node("Amulet").free()
+	if charm:
+		var jewel := Node3D.new()
+		jewel.name = "Amulet"
+		chest.add_child(jewel)
+		for side in [-1,1]:
+			var chain = part(jewel,Vector3(.089*side,1.484,-.296),Vector3(.015,.265,.014),"bf995e",true)
+			chain.rotation.z = -side*.74
+		var setting = part(jewel,Vector3(0,1.364,-.301),Vector3(.12,.12,.038),"bd894a",true)
+		setting.rotation.z = PI/4
+		var gem = part(jewel,Vector3(0,1.364,-.329),Vector3(.078,.078,.032),"65c8cd" if charm==1 else "cf293b")
+		gem.rotation.z = PI/4
+		gem.material_override.emission_enabled = true
+		gem.material_override.emission = gem.material_override.albedo_color*.68
 	var hand = actor.get_node("Arm1/Elbow")
 	if hand.has_node("HeldWeapon"):
 		hand.get_node("HeldWeapon").free()
