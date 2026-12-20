@@ -260,3 +260,13 @@ Source 9b6857760d5ee4ff896cd61ac83cf0804a8a4b52 was published as gh-pages 83de0d
 On the first public build a stationary player and the hound remained overlapped after a hit. The hound now bounds away for 0.27 s when landing too close. It tries a diagonal first and stays within the arena and melee reach. Damage and dodge timing are unchanged. The updated scripted routes finished in 51.02 and 51.23 seconds with twelve rolls each. Six successive enter and retreat cycles released both creatures and returned to the same scene node count.
 
 Published source f604cbe6548b0561b2fb9d1999d6d1b6f26acf62 as gh-pages 5ac2ff90e21c76624481fc9d0619632eb995459d at https://servisys.github.io/Echoes-of-the-Veil/. All 35 tests and two local party clients passed. [Pages run 50652554469](https://github.com/servisys/Echoes-of-the-Veil/actions/runs/50652554469) succeeded. The public HTML and downloaded Git blob matched veil-6e059cae17158ef5.pck. On the live Web build at 480×240, Edge touch emulation passed profile, character, bag, merchants, Ossuary entry and return. A stationary character took the same 16 damage and the hound was visibly clear of the player during the next rune. The scene remains stylized. Mobile hardware performance is unverified.
+
+## 2026-12-20 — Valley houses and abbey
+
+The four houses near Mira now have weathered plaster over masonry, timber frames, shutters and individual entrances. Eight houses beyond the bridge have closed gables, braces and warm leaded windows. The bronze bell has a hollow rim and a clapper. The rose window sits above it so that both shapes are visible from the starting road. Three shared mountain meshes use a separate random seed to leave prop placement unchanged.
+
+Four visual iterations included matching native camera views at 960×540. The scenery test now checks the bell height and mountain meshes alongside sector eviction, camera bounds and walkable paths. All 35 release tests passed. Two local clients passed battle, restore and sigils.
+
+Published source f4f7bb693be0eef76258e428cdd5a6c691637577 as gh-pages be11f4156777f1eae9cf717a63908f149e22ef66 at https://servisys.github.io/Echoes-of-the-Veil/. [Pages run 50654522358](https://github.com/servisys/Echoes-of-the-Veil/actions/runs/50654522358) succeeded. The public HTML referenced veil-dc482dbc1913e40f.pck and the downloaded pack matched the deployed Git blob.
+
+Live Edge checks at 1024×600 showed Q and E turning in opposite directions and right-button dragging from sky to ground. At 480×240 with touch emulation the profile, character, bag, merchant tabs and Ossuary round trip passed. The initial touch view used 453 draw calls and 349,751 triangles. Physical phone performance remains untested.
