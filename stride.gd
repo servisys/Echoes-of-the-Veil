@@ -76,12 +76,13 @@ func pose(dt: float,travel: float,strike: float,echo: float,rush: float,jump:=0.
 		var leg := get_node("Leg"+str(side)) as Node3D
 		var arm := get_node("Arm"+str(side)) as Node3D
 		var fold := maxf(0,side*cos(phase))*weight
-		leg.position.y = .925+minf(0,heave)
+		leg.position.y = .988+minf(0,heave)
+		leg.rotation.y = -side*.092*(1.-weight)
 		leg.rotation.x = side*wave*.54+.42*fold+.32*surge
 		leg.get_node("Knee").rotation.x = -(.99+.45*pace)*fold-.67*surge
 		# Rotate the shoulder sockets with the cuirass through the stroke.
-		arm.position.x = .434*side*cos(twist)+sway-.47*sin($Armour.rotation.z)
-		arm.position.y = 1.409+heave+.434*side*sin($Armour.rotation.z)
+		arm.position.x = .397*side*cos(twist)+sway-.47*sin($Armour.rotation.z)
+		arm.position.y = 1.501+heave+.397*side*sin($Armour.rotation.z)
 		var drive := 1.42*swing-.39*wind if side==1 else -.32*swing+.31*wind
 		if overhead and side==1:
 			drive = 1.93*wind+1.51*swing-.56*follow
@@ -89,7 +90,7 @@ func pose(dt: float,travel: float,strike: float,echo: float,rush: float,jump:=0.
 		arm.rotation.y = -.12*wave+twist
 		if side==1:
 			arm.rotation.y += hand*(.58*follow-.66*wind)*(1.-chop)
-		arm.position.z = .04*side*wave-.434*side*sin(twist)-.095*pace*weight
+		arm.position.z = .04*side*wave-.397*side*sin(twist)-.095*pace*weight
 		if side==1:
 			arm.position.z -= .085*swing
 		arm.rotation.z = side*(.085+breath+.83*lift+.15*weight+.32*wind+.26*swing*(1.-chop))

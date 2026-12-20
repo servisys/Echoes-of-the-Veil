@@ -24,6 +24,33 @@ func run():
 	assert(file.load(g.file)==OK and file.get_value("hero","position")==home)
 	assert(file.get_value("battle","remaining")==g.wave())
 	var f = g.foes[-5]
+	assert(d.outside[-5].actor.has_node("Armour") and d.outside[-16].actor.has_node("Armour"))
+	assert(f.actor.limbs.size()==4 and f.actor.has_node("Contact"))
+	var here = f.actor.position
+	var goal = here+Vector3.BACK*4.
+	f.prepare(goal)
+	f.tick(g,.4)
+	assert(f.actor.position==here and f.actor.chest.position.y<.85)
+	f.tick(g,.28)
+	assert(f.actor.airborne and f.actor.chest.position.y>2.)
+	assert(f.warning.global_position.is_equal_approx(goal+Vector3.UP*.075))
+	for leg in f.actor.limbs:
+		assert(leg[5].position.y>1. and leg[2].scale.y<.56)
+	f.tick(g,.24)
+	assert(not f.actor.airborne and f.actor.position==goal and not f.warning.visible)
+	f.prepare(here)
+	f.tick(g,.68)
+	f.stagger()
+	assert(not f.actor.airborne and not f.warning.visible and f.actor.chest.position.y<1.2)
+	f.actor.position = here
+	f.root = 0.
+	var moth = g.foes[-16]
+	assert(moth.actor.wings.size()==4 and moth.actor.has_node("Contact"))
+	moth.prepare(goal)
+	moth.tick(g,.82)
+	assert(moth.center==goal and moth.actor.silk.get_shader_parameter("charge")>.9)
+	moth.stagger()
+	assert(moth.actor.silk.get_shader_parameter("charge")==0.)
 	g.hero.position = f.actor.position+Vector3.BACK
 	f.prepare(g.hero.position)
 	f.wind = .18

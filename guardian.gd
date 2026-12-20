@@ -33,17 +33,29 @@ var lane := 0.
 var launch := Vector3.ZERO
 
 func stagger():
+	if underworld and key in [-5,-16] and wind>0.:
+		actor.animate(0.,0.,0.)
 	wind = 0.
 	warning.hide()
 	clear_ground(false)
 	wait = maxf(wait,.85)
 	root = maxf(root,.45)
 
-func _init(land,z):
+func _init(land,z,dungeon:=false):
 	key = z
 	grass = land.wind
-	actor = land.figure(Vector3(0,0,z),TINT[z],"ff554d")
+	underworld = dungeon
+	if dungeon and z in [-5,-16]:
+		actor = preload("res://ash_hound.gd").new() if z==-5 else preload("res://blind_cantor.gd").new()
+		actor.build(land)
+		actor.add_child(halo)
+	else:
+		build_knight(land,z)
 	actor.rotation.y = PI
+	attach_warning()
+
+func build_knight(land,z):
+	actor = land.figure(Vector3(0,0,z),TINT[z],"ff554d")
 	actor.get_node("Armour").add_child(halo)
 	halo.position = Vector3(0,1.96,.28)
 	match key:
@@ -84,6 +96,8 @@ func _init(land,z):
 				var shoulder := Vector3(.63*side,-.36,-.28)
 				land.shape(halo,shoulder,Vector3(.64,.48,.64),"9b572f",.52)
 				land.shape(halo,shoulder-Vector3.UP*.23,Vector3(.71,.068,.71),"ffcb78",1)
+
+func attach_warning():
 	paint.shader = preload("res://omen.gdshader")
 	warning.mesh = PlaneMesh.new()
 	warning.material_override = paint
@@ -297,6 +311,10 @@ func clear_ground(active: bool):
 	grass.set_shader_parameter(ZONES[key],zone)
 
 func animate_cast(progress: float):
+	paint.set_shader_parameter("progress",progress)
+	paint.set_shader_parameter("perfect",wind>0 and wind<=.24)
+	if underworld and key in [-5,-16]:
+		return
 	var raise := smoothstep(0,.68,progress)*(1.-smoothstep(.76,1.,progress))
 	var spread := .19 if key==-5 else (.84 if key==-16 else 1.26)
 	for side in [-1,1]:
@@ -329,8 +347,6 @@ func animate_cast(progress: float):
 	if key==-16:
 		halo.scale = Vector3.ONE*(1.+.38*raise)
 		halo.rotation.z = clock*.55+progress*PI/2
-	paint.set_shader_parameter("progress",progress)
-	paint.set_shader_parameter("perfect",wind>0 and wind<=.24)
 
 # A cast locks its footprint. The visible bounds are also the damage bounds.
 func tick(game,dt: float) -> bool:
@@ -355,12 +371,13 @@ func tick(game,dt: float) -> bool:
 	if wind>0:
 		wind = maxf(0,wind-dt)
 		var progress := 1.0-wind/duration
-		var leap := 0.
 		if underworld and key==-5:
 			var p := smoothstep(.49,1.,progress)
 			actor.position = launch.lerp(center,p)
-			leap = preload("res://movement.gd").AIR*(1.-p) if p>0. else 0.
-		actor.pose(dt,0.,0.,0.,0.,leap)
+		if underworld and key in [-5,-16]:
+			actor.animate(dt,0.,progress)
+		else:
+			actor.pose(dt,0.,0.,0.,0.)
 		animate_cast(progress)
 		if wind==0:
 			warning.hide()

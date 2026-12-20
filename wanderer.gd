@@ -3,6 +3,7 @@ extends RefCounted
 # A ring profile describes the changing width, depth and slope of a piece of armour.
 const CLOTH = ["79232a","443658","67212c","285055","ab936d","452445"]
 const TRIM = ["edb859","91eaff","cc946a","e2ae53","ffbf57","bde895"]
+var fitting := false
 var surface := SurfaceTool.new()
 var iron := ShaderMaterial.new()
 var paint := StandardMaterial3D.new()
@@ -15,6 +16,11 @@ func _init():
 	paint.roughness = .88
 
 func point(p: Vector3,n: Vector3,c: Color):
+	if fitting and p.y>1.61:
+		# Keep the gorget fixed while tapering the helm and headgear.
+		var shrink := 1.-.094*smoothstep(1.61,1.79,p.y)
+		p = Vector3(p.x*shrink,1.61+.825*(p.y-1.61),p.z*shrink)
+		n = (n/Vector3(shrink,.825,shrink)).normalized()
 	surface.set_normal(n)
 	surface.set_color(c)
 	surface.add_vertex(p)
@@ -71,9 +77,9 @@ func finish(parent,id,origin):
 	node.mesh = surface.commit()
 	node.material_override = paint if id=="Resident" else iron
 	if id in ["Armour","Cloak"]:
-		node.scale.x = .84
+		node.scale = Vector3(.765,1.065,.97)
 	elif id in ["Leg-1","Leg1","Arm-1","Arm1"]:
-		node.scale = Vector3(.84,1.,.91)
+		node.scale = Vector3(.78,1.07,.87) if id.begins_with("Leg") else Vector3(.76,1.045,.84)
 	node.name = id
 	parent.add_child(node)
 	node.position = origin
@@ -130,6 +136,7 @@ static func dress_class(actor,job: int,seat_color: String=""):
 
 func torso(actor,tint,eyes,job):
 	actor.outfit = job
+	fitting = job>=0
 	var trim: String = TRIM[maxi(job,0)]
 	var plate: String = ["496984","493b75","483343","336960","a48149","3e3051"][maxi(job,0)]
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -257,6 +264,7 @@ func torso(actor,tint,eyes,job):
 			loft([[2.01,.094,.1,0,.03],[2.067,.096,.11,0,.032,"c99651"],
 				[2.103,.069,.083,0,.045,"f9d487"],[2.19,.079,.122,0,.092,tint],
 				[2.25,.057,.142,0,.167,"216259"],[2.28,.001,.001,0,.31,"173947"]],9)
+	fitting = false
 	finish(actor,"Armour",Vector3.ZERO)
 	cape(actor,tint,job)
 
@@ -267,18 +275,18 @@ func build(parent,pos,tint,eyes):
 	torso(actor,tint,eyes,-1)
 	for s in [-1,1]:
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var leg_rows := [[-0.91,0.12,0.187,0,-0.054],[-0.863,0.121,0.201,0,-0.052,"251e24"],[-0.784,0.118,0.178,0,-0.053,"4e382d"],[-0.7,0.087,0.106,0,0,"654535"],[-0.55,0.135,0.157,0,0.012,"33475b"],[-0.47,0.145,0.152,0,0,"b38147"],[-0.39,0.139,0.163,0,-0.032,"526980"],[-0.33,0.141,0.168,0,0,"263347"],[-0.08,0.171,0.185,0,0,"4b3935"],[0.05,0.13,0.151,0,0,"2a2a3c"]]
+		var leg_rows := [[-.916,.001,.001,0,-.054],[-.91,.12,.187,0,-.054,"241916"],[-.9,0.12,0.187,0,-0.054,"33242a"],[-0.863,0.121,0.201,0,-0.052,"251e24"],[-0.784,0.118,0.178,0,-0.053,"4e382d"],[-0.7,0.087,0.106,0,0,"654535"],[-0.55,0.135,0.157,0,0.012,"33475b"],[-0.47,0.145,0.152,0,0,"b38147"],[-0.39,0.139,0.163,0,-0.032,"526980"],[-0.33,0.141,0.168,0,0,"263347"],[-0.08,0.171,0.185,0,0,"4b3935"],[0.05,0.13,0.151,0,0,"2a2a3c"]]
 		# A fluted knee cop and a leather edge wrap the joint.
 		loft([[-.47,.05,.024,0,-.161],[-.424,.119,.047,0,-.159,"c19966"],
 			[-.378,.131,.058,0,-.157,"6e7981"],[-.305,.084,.023,0,-.144,"434f61"],
 			[-.282,.001,.001,0,-.147,"a98659"]],8)
-		loft(leg_rows.slice(5),10)
-		var leg = finish(actor,"Leg"+str(s),Vector3(0.155*s,0.925,0))
-		joint(leg,"Knee",leg_rows.slice(0,6),10)
+		loft(leg_rows.slice(7),10)
+		var leg = finish(actor,"Leg"+str(s),Vector3(.158*s,.988,0))
+		joint(leg,"Knee",leg_rows.slice(0,8),10)
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var arm_rows := [[-0.78,0.046,0.057,0,-0.092],[-0.72,0.121,0.145,0,-0.115,"36252a"],[-0.594,0.124,0.149,0,-0.097,"654438"],[-0.568,0.145,0.152,0,-0.078,"e2a443"],[-0.405,0.16,0.159,0,-0.012,"506780"],[-0.36,0.161,0.153,0,0,"c4955c"],[-0.25,0.128,0.143,0,0.01,"393843"],[0,0.163,0.184,-s*0.06,0,"43566d"]]
 		loft(arm_rows.slice(5),9)
-		var arm = finish(actor,"Arm"+str(s),Vector3(0.434*s,1.409,0.014))
+		var arm = finish(actor,"Arm"+str(s),Vector3(.397*s,1.501,.014))
 		joint(arm,"Elbow",arm_rows.slice(0,6),9)
 	return actor
 

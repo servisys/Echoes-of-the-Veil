@@ -94,19 +94,17 @@ func start(g,index: int):
 	g.save()
 
 func summon(g,key: int,at: Vector3):
-	var f = preload("res://guardian.gd").new(g.land,key)
+	var f = preload("res://guardian.gd").new(g.land,key,true)
 	g.foes[key] = f
 	g.remaining[key] = HEALTH[key]
-	f.underworld = true
 	f.actor.position = CENTER+at
 	f.wait = .32 if key==-5 else .9
 	if key in [crossing.WEST,crossing.EAST]:
 		f.dress_warden(g.land,CENTER)
 	elif key==-40:
 		f.dress_reaper(g.land)
-	else:
-		preload("res://kit_visual.gd").dress(f.actor,2 if key==-16 else 1,false)
-	if key==-30:
+	elif key==-30:
+		preload("res://kit_visual.gd").dress(f.actor,1,false)
 		for i in 9:
 			var a := i*TAU/9
 			g.land.shape(f.halo,Vector3(.34*sin(a),.44,.34*cos(a)-.28),Vector3(.14,.79,.14),"971e28",0).rotation.z = -.4*sin(a)
@@ -248,6 +246,7 @@ func build(land):
 	fill.light_energy = 4.
 	fill.omni_range = 12.
 	var hue: String = ["e79956","ff592a","57baff"][level-1]
+	var ossuary = preload("res://ossuary.gd").new() if level==1 else null
 	for i in 16:
 		var a := TAU*i/16
 		var bay := Node3D.new()
@@ -268,15 +267,8 @@ func build(land):
 				if i!=0:
 					land.shape(bay,Vector3(side*.73,2.4,-10.),Vector3(.13,2.2,.1),"79fff1").rotation.z = side*.37
 					land.shape(bay,Vector3(side*.73,1.3,-10.),Vector3(.13,1.18,.1),"b99854").rotation.z = -side*.74
-			elif i!=0:
-				for j in 3:
-					land.shape(bay,Vector3(side*.82,.42+j*.85,-10),Vector3(1.44,.71,1.15),"585058").material_override = stone
-				if i%2==1:
-					var skull := Vector3(side*.82,2.77,-9.8)
-					land.shape(bay,skull,Vector3(.54,.56,.47),"c9b698","sphere")
-					land.shape(bay,skull-Vector3.UP*.24,Vector3(.33,.25,.35),"a38b73")
-					for eye in [-1,1]:
-						land.shape(bay,skull+Vector3(.104*eye,0,.202),Vector3(.146,.15,.076),"231a20","stone")
+		if level==1 and i!=0:
+			ossuary.dress(land,bay,i)
 		if i==0:
 			portcullis = Node3D.new()
 			bay.add_child(portcullis)
@@ -287,7 +279,7 @@ func build(land):
 		elif level==2:
 			land.shape(bay,Vector3(0,4.1,-10),Vector3(1.34,4.3,.12),"78192a")
 			land.shape(bay,Vector3(0,4.2,-9.9),Vector3(.62,.62,.08),"bf8445").rotation.z = PI/4
-		if i%4==0 or i in [2,14]:
+		if (i%4==0 or i in [2,14]) and (level!=1 or i!=0):
 			land.shape(bay,Vector3(0,.6,-9),Vector3(.52,1.2,.52),"46363a",1)
 			land.shape(bay,Vector3(0,1.25,-9),Vector3(.52,.46,.52),"875239",1.94)
 			for j in 5:
