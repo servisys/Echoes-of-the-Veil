@@ -22,7 +22,9 @@ Apri **B Diario** per leggere il passaggio attivo e gli indizi. Usa **Orienta** 
 
 ## La Discesa
 
-In solitaria, lontano dai nemici e fuori dal Velo, apri **B Diario → Discesa 1 • Ossario delle Ceneri**. Affronta il Segugio e la Cantora. Quando la grata si alza, raggiungi la soglia rossa e premi **T** per scendere al **Trono del Sangue**. Il Re delle spine alterna un attacco mirato, un anello e un colpo ravvicinato. A metà vita si protegge con una corona di spine. Abbatti le due ombre per spezzarla e preparati ad attacchi più rapidi.
+In solitaria, lontano dai nemici e fuori dal Velo, apri **B Diario → Discesa 1 • Ossario delle Ceneri**. Il **Segugio di cenere** piega le zampe prima di balzare sul punto segnato in rosso. Esci dal cerchio o schiva all’ultimo istante per contrattaccare. La **Cantora cieca** è la falena dalle quattro ali. Quando il torace si illumina, cerca la runa a terra e allontanati dal centro.
+
+Quando la grata si alza, raggiungi la soglia rossa e premi **T** per scendere al **Trono del Sangue**. Il Re delle spine alterna un attacco mirato, un anello e un colpo ravvicinato. A metà vita si protegge con una corona di spine. Abbatti le due ombre per spezzarla e preparati ad attacchi più rapidi.
 
 Una schivata perfetta apre una finestra di **2,5 secondi** anche in valle. Rientra in portata e premi **J Risposta** per infliggere 14 danni aggiuntivi e interrompere l’attacco del nemico.
 
