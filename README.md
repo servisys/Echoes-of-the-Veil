@@ -30,7 +30,24 @@ La prima vittoria nell’Ossario assegna 12 corone e 1 fama e sblocca il secondo
 
 Dopo aver liberato l’Ossario, torna in valle e apri **B Diario → Via delle urne** per un percorso facoltativo. Premi **T** accanto a una delle due urne. **Brace** aggiunge 5 danni in mischia, **Brina** aggiunge 12 danni a Eco. Attraversa il ponte e premi **T** al varco rosso per affrontare il Re. La benedizione vale solo per questo tentativo.
 
-Le due vittorie sbloccano anche gli amuleti, compresi quelli delle sale completate in un salvataggio precedente. Il **Dente di cenere** dell’Ossario recupera 4 vita quando va a segno il terzo colpo della combo. Il **Cuore di spine** del Trono porta il bonus della Risposta dopo una schivata perfetta da 14 a 32 danni.
+Le vittorie sbloccano anche gli amuleti, compresi quelli delle sale completate in un salvataggio precedente. Il **Dente di cenere** dell’Ossario recupera 4 vita quando va a segno il terzo colpo della combo. Il **Cuore di spine** del Trono porta il bonus della Risposta dopo una schivata perfetta da 14 a 32 danni.
+
+Dopo aver sconfitto il Re, torna in valle e apri **B Diario → Discesa 3 • Meridiana nera**. La Falciatrice traccia una croce centrata su di sé, poi una X centrata sulla tua posizione al momento del lancio. Spostati nelle zone libere. Salta l’anello successivo o entra nel centro sicuro. Dopo l’anello la Falciatrice si teletrasporta. La prima vittoria assegna 36 corone, 3 fama e il **Sole sepolto**, amuleto leggendario che blocca per 1,4 secondi i nemici colpiti da Eco. Con altri effetti di blocco prevale la durata maggiore.
+
+### Cripta del sole e maestrie
+
+Nella Via delle urne, dopo aver scelto il fuoco, esamina l’urna spenta con **T**. Segui il passaggio, salta la fascia rossa e premi **T** allo scrigno. Se tocchi le spine riparti dall’inizio del passaggio. Il tesoro sblocca la maestria in modo permanente.
+
+Torna in valle con **F** e apri **P Patto**. Fuori dal combattimento scegli una delle due vie della tua classe. Puoi cambiare gratuitamente o selezionare la via attiva per disattivarla.
+
+| Classe | Via offensiva | Via di supporto |
+|---|---|---|
+| Guerriero | Spaccaterra, +24 al terzo colpo | Baluardo, Eco concede 0,8 s di guardia |
+| Mago | Supernova, +15 a Eco | Flusso, ricarica di Eco ridotta di 0,7 s |
+| Ladro | Agguato, +28 alla Risposta | Passo lieve, ricarica della schivata ridotta di 0,18 s |
+| Custode | Rovo, +6 al colpo | Corteccia, 3 danni in meno per attacco subito |
+| Chierico | Giudizio, +14 a Eco | Grazia, Eco cura 10 vita in più |
+| Negromante | Raccolto, +7 al colpo | Ossario, +12 vita per vittoria |
 
 ## Personaggio, zaino e mercanti
 
