@@ -2,11 +2,11 @@ extends RefCounted
 
 const CENTER := Vector3(-160,0,0)
 const GATE := CENTER+Vector3(0,0,-7)
-const NAMES := ["Ossario delle Ceneri","Trono del Sangue","Via delle urne"]
-const TRAIL := 3
+const NAMES := ["Ossario delle Ceneri","Trono del Sangue","Meridiana nera","Via delle urne"]
+const TRAIL := 4
 var trail := preload("res://urns.gd").new()
-const HEALTH := {-5:136,-16:115,-30:720}
-const TITLES := {-5:"Segugio di cenere",-16:"Cantora cieca",-30:"Re delle spine"}
+const HEALTH := {-5:136,-16:115,-30:720,-40:960}
+const TITLES := {-5:"Segugio di cenere",-16:"Cantora cieca",-30:"Re delle spine",-40:"Falciatrice"}
 var level := 0
 var completed := 0
 var invoked := false
@@ -24,7 +24,7 @@ var portcullis: Node3D
 var threshold: MeshInstance3D
 
 func enter(g,index: int):
-	if level or index<1 or index>TRAIL or (index>1 and completed<1) or not g.satchel.safe(g) or g.chorus.remaining>0:
+	if level or index<1 or index>TRAIL or (index==TRAIL and completed<1) or (index!=TRAIL and index>completed+1) or not g.satchel.safe(g) or g.chorus.remaining>0:
 		return
 	origin = g.hero.position
 	yaw = g.yaw
@@ -74,7 +74,7 @@ func start(g,index: int):
 		g.view()
 		g.save()
 		return
-	for key in ([-5,-16] if level==1 else [-30]):
+	for key in ([-5,-16] if level==1 else ([-30] if level==2 else [-40])):
 		summon(g,key,Vector3(-3 if key==-5 else (3 if key==-16 else 0),0,-1 if key==-5 else -3))
 	g.say(NAMES[level-1]+" • Schiva all’ultimo per contrattaccare")
 	g.view()
@@ -87,7 +87,10 @@ func summon(g,key: int,at: Vector3):
 	f.underworld = true
 	f.actor.position = CENTER+at
 	f.wait = .32 if key==-5 else .9
-	preload("res://kit_visual.gd").dress(f.actor,2 if key==-16 else 1,false)
+	if key==-40:
+		f.dress_reaper(g.land)
+	else:
+		preload("res://kit_visual.gd").dress(f.actor,2 if key==-16 else 1,false)
 	if key==-30:
 		for i in 9:
 			var a := i*TAU/9
@@ -136,6 +139,8 @@ func leave(g):
 	level = 0
 	trail.blessing = 0
 	trail.flames.clear()
+	trail.urns.clear()
+	trail.passage = false
 	g.foes = outside
 	g.remaining = survivors
 	outside = {}
@@ -176,12 +181,14 @@ func guide(g):
 	if level==TRAIL:
 		return trail.guide(g)
 	var title: String = NAMES[level-1]
+	if level==3 and not g.foes.is_empty():
+		return preload("res://combat_guide.gd").describe(g.quest,g,title,g.waypoint(),"Raggiungi la Falciatrice","Esci dalle croci, poi supera l’anello con un salto. Sotto metà vita la Falciatrice accelera. F torna in valle.")
 	if king:
 		title = "Corona di sangue • %d ombre"%g.foes.size()
 	if trail.blessing:
 		title += " • "+trail.title(trail.blessing)
 	if g.foes.is_empty():
-		return g.quest.step(g,title,GATE,2.6,"Raggiungi il varco rosso","T Scendi al trono" if level==1 else "T Torna in valle",[KEY_E],"La sala è salva. Puoi ripartire dal Diario.")
+		return g.quest.step(g,title,GATE,2.6,"Raggiungi il varco rosso","T Scendi al trono" if level==1 else "T Torna in valle",[KEY_E],"Torna in valle e apri il Diario per la Meridiana nera." if level==2 else "La sala è salva. Puoi ripartire dal Diario.")
 	return preload("res://combat_guide.gd").describe(g.quest,g,title,g.waypoint(),"Raggiungi il nemico","Schiva all’ultimo istante e colpisci entro 2,5 s per interrompere il nemico. A metà vita il Re si protegge. Sconfiggi entrambe le ombre. F torna in valle.")
 
 func tick(time: float):
@@ -204,6 +211,7 @@ func build(land):
 	stone.shader = preload("res://vault.gdshader")
 	stone.set_shader_parameter("grain",land.scenery.lit.get_shader_parameter("grain"))
 	stone.set_shader_parameter("throne",level==2)
+	stone.set_shader_parameter("dial",level==3)
 	if level==TRAIL:
 		trail.build(land,room,stone)
 		return
@@ -211,10 +219,10 @@ func build(land):
 	var fill := OmniLight3D.new()
 	room.add_child(fill)
 	fill.position = Vector3(0,5,-2)
-	fill.light_color = Color("afccef" if level==1 else "ffa387")
+	fill.light_color = Color(["afccef","ffa387","96c2ff"][level-1])
 	fill.light_energy = 4.
 	fill.omni_range = 12.
-	var hue := "ff592a" if level==2 else "e79956"
+	var hue: String = ["e79956","ff592a","57baff"][level-1]
 	for i in 16:
 		var a := TAU*i/16
 		var bay := Node3D.new()
@@ -230,6 +238,11 @@ func build(land):
 			land.shape(bay,Vector3(side*.99,5.8,-depth),Vector3(.51,3.2,.66),"51474a").rotation.z = side*.73
 			if level==2:
 				land.shape(bay,Vector3(side*1.35,2.3,-9.9),Vector3(.22,4.7,.28),"34262c",0).rotation.z = side*.24
+			elif level==3:
+				land.shape(bay,Vector3(side*.92,2.4,-10.2),Vector3(.1,4.6,.1),"987447",1)
+				if i!=0:
+					land.shape(bay,Vector3(side*.73,2.4,-10.),Vector3(.13,2.2,.1),"79fff1").rotation.z = side*.37
+					land.shape(bay,Vector3(side*.73,1.3,-10.),Vector3(.13,1.18,.1),"b99854").rotation.z = -side*.74
 			elif i!=0:
 				for j in 3:
 					land.shape(bay,Vector3(side*.82,.42+j*.85,-10),Vector3(1.44,.71,1.15),"585058").material_override = stone
@@ -253,7 +266,7 @@ func build(land):
 			land.shape(bay,Vector3(0,.6,-9),Vector3(.52,1.2,.52),"46363a",1)
 			land.shape(bay,Vector3(0,1.25,-9),Vector3(.52,.46,.52),"875239",1.94)
 			for j in 5:
-				land.shape(bay,Vector3(.13*sin(j*4.),1.67,-9+.12*cos(j*4.)),Vector3(.26,.65+.34*sin(j),.25),"ff554d" if level==2 else "ffcb78",0).rotation.z = .27*cos(j)
+				land.shape(bay,Vector3(.13*sin(j*4.),1.67,-9+.12*cos(j*4.)),Vector3(.26,.65+.34*sin(j),.25),["ffcb78","ff554d","79fff1"][level-1],0).rotation.z = .27*cos(j)
 			var fire := OmniLight3D.new()
 			bay.add_child(fire)
 			fire.position = Vector3(0,2.1,-8.6)

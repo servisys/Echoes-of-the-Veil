@@ -51,7 +51,7 @@ static func dress(actor,weapon: int,boots: bool,charm:=0):
 			chain.rotation.z = -side*.74
 		var setting = part(jewel,Vector3(0,1.364,-.301),Vector3(.12,.12,.038),"bd894a",true)
 		setting.rotation.z = PI/4
-		var gem = part(jewel,Vector3(0,1.364,-.329),Vector3(.078,.078,.032),"65c8cd" if charm==1 else "cf293b")
+		var gem = part(jewel,Vector3(0,1.364,-.329),Vector3(.078,.078,.032),["65c8cd","cf293b","ffbb34"][charm-1])
 		gem.rotation.z = PI/4
 		gem.material_override.emission_enabled = true
 		gem.material_override.emission = gem.material_override.albedo_color*.68

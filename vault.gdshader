@@ -1,6 +1,7 @@
 shader_type spatial;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform bool throne;
+uniform bool dial;
 varying vec3 p;
 varying vec3 n;
 void vertex(){
@@ -27,6 +28,12 @@ void fragment(){
 		float seal=max(1.-smoothstep(.015,.056,edge),marks);
 		vec3 ember=throne?vec3(.78,.045,.009):vec3(.83,.39,.09);
 		EMISSION=ember*seal*(.25+.75*soot);
+		if(dial){
+			float rays=step(.994,cos(a*12.))*smoothstep(1.3,1.4,r)*(1.-smoothstep(5.5,5.6,r));
+			float rim=1.-smoothstep(.028,.06,min(abs(r-1.3),abs(r-5.5)));
+			EMISSION=vec3(.07,.53,.74)*seal+vec3(.74,.42,.09)*(rays+rim)*soot;
+			ALBEDO*=vec3(.45,.59,.78);
+		}
 		if(throne) ALBEDO=mix(ALBEDO,vec3(.23,.015,.022),1.-smoothstep(1.45,1.52,abs(p.x)));
 	}
 }

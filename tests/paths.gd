@@ -34,6 +34,11 @@ func _initialize():
 					assert(restored.damage(false,3)==melee)
 					assert(restored.damage(true,3)==echo)
 					assert(restored.damage(true,4)==echo+33)
+					restored.mastery = 2
+					assert(restored.damage(false,3)==melee+[0,0,0,6,0,7][job])
+					assert(restored.damage(true,3)==echo+[0,15,0,0,14,0][job])
+					restored.mastery = 3
+					assert(restored.damage(false,3)==melee and restored.damage(true,3)==echo)
 					count += 1
 	var old := ConfigFile.new()
 	old.set_value("hero","equipped",true)

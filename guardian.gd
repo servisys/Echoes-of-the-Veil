@@ -5,7 +5,7 @@ var vesper: Vesper
 const Collector = preload("res://collector.gd")
 var collector: Collector
 const TITLES = {90:"Esattore dei Nomi",-23:"Serafide del Vespro",-5:"Guardia dei pini",-16:"Tessitrice di rune",-30:"Campanaro del Velo"}
-const TINT = {90:"682546",-23:"482463",-5:"983533",-16:"6437aa",-30:"88224a"}
+const TINT = {-40:"263f64",90:"682546",-23:"482463",-5:"983533",-16:"6437aa",-30:"88224a"}
 var actor: Node3D
 var warning := MeshInstance3D.new()
 var paint := ShaderMaterial.new()
@@ -25,6 +25,9 @@ var clock := 0.0
 var underworld := false
 var sequence := 0
 var furious := false
+const REAPER := -40
+var wings := []
+var lane := 0.
 var launch := Vector3.ZERO
 
 func stagger():
@@ -42,6 +45,8 @@ func _init(land,z):
 	actor.get_node("Armour").add_child(halo)
 	halo.position = Vector3(0,1.96,.28)
 	match key:
+		REAPER:
+			actor.scale *= 1.55
 		Collector.KEY:
 			collector = Collector.new()
 			collector.dress(land,actor)
@@ -87,10 +92,47 @@ func _init(land,z):
 	warning.basis = Basis.IDENTITY
 	warning.hide()
 
+func dress_reaper(land):
+	var rim := MeshInstance3D.new()
+	var disc := TorusMesh.new()
+	disc.inner_radius = .79
+	disc.outer_radius = .86
+	disc.rings = 36
+	disc.ring_segments = 6
+	rim.mesh = disc
+	rim.rotation.x = PI/2
+	halo.add_child(rim)
+	for i in 12:
+		var a := TAU*i/12
+		land.shape(halo,Vector3(.93*sin(a),.93*cos(a),0),Vector3(.078,.38 if i%3==0 else .19,.075),"ffcb78",0).rotation.z = -a
+	rim.material_override = land.materials["ffcb78"]
+	for side in [-1,1]:
+		var wing := Node3D.new()
+		actor.get_node("Armour").add_child(wing)
+		wing.position = Vector3(side*.25,1.44,.32)
+		wings.append(wing)
+		for j in 7:
+			var feather = land.shape(wing,Vector3(side*(.72-.052*j),.51-j*.145,.03*j),Vector3(.205,1.68-j*.09,.11),"415577" if j%2 else "283346",0)
+			feather.rotation.z = -side*(.83+j*.17)
+			land.shape(feather,Vector3(0,.27,0),Vector3(.39,.55,1.05),"79fff1",0)
+	var haft := Node3D.new()
+	actor.get_node("Arm1/Elbow").add_child(haft)
+	haft.position = Vector3(0,-.31,-.1)
+	haft.rotation = Vector3(-.57,0,-.39)
+	land.shape(haft,Vector3(0,.26,0),Vector3(.063,2.35,.063),"976539",1)
+	for i in 9:
+		var a := i*.2
+		land.shape(haft,Vector3(0,1.38-.91*(1.-cos(a)),-.91*sin(a)),Vector3(.064,.21-i*.019,.24),"b7d5e0").rotation.x = -a
+
 func contains(point: Vector3) -> bool:
 	var d := point.distance_to(center)
 	if d<inner or d>radius:
 		return false
+	if key==REAPER and lane>0.:
+		var offset := Vector2(point.x-center.x,point.z-center.z)
+		if sequence==2:
+			offset = offset.rotated(PI/4.)
+		return minf(absf(offset.x),absf(offset.y))<=lane
 	if collector:
 		return collector.hits(point-center)
 	return not vesper or vesper.pattern<3 or vesper.hits(point-center)
@@ -99,6 +141,8 @@ func perfect_window(point: Vector3) -> bool:
 	return root<=0 and wind>0 and wind<=.24 and contains(point)
 
 func cue() -> String:
+	if key==REAPER:
+		return ["","Croce • Vai in diagonale","Falci • Esci dalla X","Eclissi • Salta"][sequence]
 	if underworld and key==-5:
 		return "Balzo • Esci dal cerchio"
 	if collector:
@@ -152,6 +196,20 @@ func prepare(target: Vector3):
 	paint.set_shader_parameter("pattern",2 if inner>0 else (1 if key==-16 else 0))
 	if vesper:
 		paint.set_shader_parameter("pattern",vesper.pattern)
+	if key==REAPER:
+		sequence = sequence%3+1
+		radius = 9.
+		duration = 1. if furious else 1.32
+		lane = 0.
+		if sequence==3:
+			inner = 1.3
+			paint.set_shader_parameter("pattern",2)
+		else:
+			if sequence==2:
+				center = target
+			lane = 1.45 if furious else 1.15
+			paint.set_shader_parameter("pattern",sequence+2)
+			paint.set_shader_parameter("lane",lane/radius)
 	if collector:
 		collector.prepare(self,target)
 	wind = duration
@@ -165,6 +223,8 @@ func prepare(target: Vector3):
 	clear_ground(true)
 
 func clear_ground(active: bool):
+	if key==REAPER:
+		return
 	var zone := Vector4(center.x,center.z,radius,inner) if active and wind>0 else Vector4.ZERO
 	grass.set_shader_parameter(ZONES[key],zone)
 
@@ -176,6 +236,13 @@ func animate_cast(progress: float):
 		arm.rotation.x = raise*(2.5 if key==-5 else (1.45 if key==-16 else .94))
 		arm.rotation.z = side*(.03+spread*raise)
 		arm.get_node("Elbow").rotation.x = .13+.62*raise
+	if key==REAPER:
+		halo.rotation.z = (sequence-1+progress)*PI/2.
+		for i in wings.size():
+			wings[i].rotation.z = (1 if i else -1)*.63*raise
+		var arm = actor.get_node("Arm1")
+		arm.rotation.y = (-1.1 if sequence==2 else 1.1)*sin(progress*TAU)*raise
+		arm.rotation.x += raise*.81
 	if key==-16:
 		halo.scale = Vector3.ONE*(1.+.38*raise)
 		halo.rotation.z = clock*.55+progress*PI/2
@@ -191,7 +258,7 @@ func tick(game,dt: float) -> bool:
 		paint.set_shader_parameter("frozen",root>0)
 		if dt<=0:
 			return false
-	if underworld and key==-30:
+	if underworld and key in [-30,REAPER]:
 		furious = game.remaining[key]<=game.descent.HEALTH[key]/2
 	wait -= dt
 	clock += dt
@@ -225,11 +292,15 @@ func tick(game,dt: float) -> bool:
 			if underworld and key==-5:
 				actor.position = center
 				game.impact.sparks(game.land,center,Color("ff9645"))
+			if key==REAPER and sequence==3:
+				game.impact.sparks(game.land,actor.position,Color("79fff1"))
+				actor.position = game.descent.CENTER+Vector3(4 if actor.position.x<=game.descent.CENTER.x else -4,0,2)
+				game.impact.sparks(game.land,actor.position,Color("ffcb78"))
 			return contains(game.hero.position)
 		return false
 	var previous := actor.position
 	var reach := 1.68*actor.scale.x
-	if vesper or key==-16 or (key==-30 and ring_next and wait<=0):
+	if vesper or key in [-16,REAPER] or (key==-30 and ring_next and wait<=0):
 		reach = 6.25
 	if underworld and key==-5 and wait<=0:
 		reach = 8.

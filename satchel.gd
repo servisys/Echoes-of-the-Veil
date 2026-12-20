@@ -14,8 +14,9 @@ var coins := 24
 var tonics := 1
 var owned := [true,false,false,false]
 var weapon := 0
-const CHARMS = ["Nessun amuleto","Dente di cenere","Cuore di spine"]
-const EFFECTS = ["","Terzo colpo • +4 vita","Risposta • +18 danni"]
+const CHARMS = ["Nessun amuleto","Dente di cenere","Cuore di spine","Sole sepolto"]
+const RARITY = ["","Raro","Epico","Leggendario"]
+const EFFECTS = ["","Terzo colpo • +4 vita","Risposta • +18 danni","Eco blocca per 1,4 s"]
 var charm := 0
 var boots := false
 var paid := 0
@@ -23,7 +24,7 @@ var actors := []
 
 func restore(data: ConfigFile,cleared:=0):
 	var saved = data.get_value("satchel","charm",0)
-	charm = saved if saved is int and saved in [1,2] and saved<=cleared else 0
+	charm = saved if saved is int and saved in [1,2,3] and saved<=cleared else 0
 	var money = data.get_value("satchel","coins",24)
 	coins = clampi(money,0,9999) if money is int else 24
 	var count = data.get_value("satchel","tonics",1)
@@ -57,7 +58,7 @@ func apply(g):
 	preload("res://kit_visual.gd").dress(g.hero,weapon,boots,charm)
 
 func equip_charm(g,id: int):
-	if g.party or id<0 or id>mini(2,g.descent.completed):
+	if g.party or id<0 or id>mini(3,g.descent.completed):
 		return
 	var before := charm
 	charm = id

@@ -30,6 +30,14 @@ func run():
 	assert(hero.phase==phase and hero.position.z==-39)
 	hero.pose(dt,0,.2,0,0)
 	assert(hero.get_node("Arm1").rotation.x>1)
+	var forehand = hero.get_node("Arm1").rotation.y
+	hero.hand = -1
+	hero.pose(dt,0,.2,0,0)
+	assert(hero.get_node("Arm1").rotation.x>1 and hero.get_node("Arm1").rotation.y*forehand<0)
+	hero.hand = 1
+	hero.overhead = true
+	hero.pose(dt,0,.34,0,0)
+	assert(hero.get_node("Arm1").rotation.x>1.8)
 	hero.pose(dt,0,0,4,0)
 	assert(hero.cast>0)
 	hero.pose(dt,0,0,3.98,.13)

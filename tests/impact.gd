@@ -17,6 +17,7 @@ func run():
 	for hit in 3:
 		var hp = game.remaining[-30]
 		game.action(KEY_J)
+		assert(game.hero.overhead==(hit==2))
 		assert(game.combo==hit+1 and game.hero.hand==[1,-1,1][hit])
 		for frame in 7:
 			game._physics_process(1./60)

@@ -6,7 +6,7 @@ const GOLD := Color("e6bb75")
 const LIGHT := Color("fff0cb")
 const IRON := Color("818d99")
 const INK := Color("10141d")
-const TINT := ["a4a8a6","c0d8e1","73cbc7","bb7c51","ec9b4c","8fc0ee","b46953","52a7ac","69ded5","e05b69","cb4859"]
+const TINT := ["a4a8a6","c0d8e1","73cbc7","bb7c51","ec9b4c","8fc0ee","b46953","52a7ac","69ded5","e05b69","ffac42","cb4859"]
 
 func _init(id: int):
 	item = id
@@ -56,10 +56,10 @@ func _draw():
 			draw_line(Vector2(21,17),Vector2(17,37),dye.darkened(.5),3,true)
 			draw_line(Vector2(27,17),Vector2(32,37),dye.darkened(.5),3,true)
 			gem(Vector2(24,13),6,GOLD)
-		8,9:
+		8,9,10:
 			draw_polyline([Vector2(10,11),Vector2(24,24),Vector2(38,11)],GOLD,2,true)
 			gem(Vector2(24,29),11,dye)
-		10:
+		11:
 			draw_rect(Rect2(19,8,10,14),IRON)
 			draw_circle(Vector2(24,28),12,dye)
 			draw_arc(Vector2(24,28),12,0,TAU,24,LIGHT,1.4,true)

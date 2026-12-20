@@ -182,9 +182,9 @@ static func character(g,body):
 	details.add_child(g.button("Sigilli, mantelli e legami",Gear.open.bind(g)))
 	body.add_child(g.button("Patto e talenti • torna al Diario",g.menu.bind(false)))
 
-# 0..3 satchel, 4..7 campaign relics, 8..9 Descent rewards.
+# 0..3 satchel, 4..7 campaign relics, 8..10 Descent rewards.
 const LABELS = ["MANO","SIGILLO","SPALLE","PIEDI","COLLO"]
-const SLOTS = [0,0,0,3,1,1,2,2,4,4]
+const SLOTS = [0,0,0,3,1,1,2,2,4,4,4]
 
 static func equipped(g) -> Array:
 	return [g.satchel.weapon,4+g.path.worn[0] if g.path.worn[0]>=0 else -1,4+g.path.worn[1] if g.path.worn[1]>=0 else -1,3 if g.satchel.boots else -1,7+g.satchel.charm if g.satchel.charm else -1]
@@ -253,7 +253,7 @@ static func card(g,grid,b,id: int,selected: bool):
 		panel.content_margin_left = 64
 		panel.set_content_margin(SIDE_TOP,3)
 		panel.set_content_margin(SIDE_BOTTOM,3)
-		panel.border_color = Color("7fd0b1" if selected else ("9a7046" if id in [8,9] else "444756"))
+		panel.border_color = Color("7fd0b1" if selected else (["58b8ef","be85fa","ffac42"][id-8] if id in [8,9,10] else "444756"))
 		if state in ["pressed","hover"]:
 			panel.bg_color = Color("44312a")
 			panel.border_color = Color("e4bf87")
@@ -297,7 +297,7 @@ static func inventory(g,body):
 	tonic.name = "DrinkTonic"
 	tonic.focus_mode = Control.FOCUS_ALL
 	tonic.disabled = g.satchel.tonics==0 or g.health>=100 or not g.satchel.safe(g)
-	card(g,grid,tonic,10,false)
+	card(g,grid,tonic,11,false)
 	for i in SLOTS.size():
 		if i<4 and not g.satchel.owned[i]:
 			continue
@@ -317,7 +317,7 @@ static func inventory(g,body):
 		else:
 			title = Bag.CHARMS[i-7]
 			desc = Bag.EFFECTS[i-7]
-		var b = g.button(title+"\n"+desc+"\n"+("◆ In uso" if selected else "Indossa"),func():
+		var b = g.button(title+"\n"+desc+"\n"+(("◆ In uso" if selected else "Indossa")+(" • "+Bag.RARITY[i-7] if i>=8 else "")),func():
 			drop(g,i,-1 if selected else SLOTS[i]))
 		b.name = "PackItem%d"%i if i<4 else ("PackRelic%d"%(i-4) if i<8 else "PackCharm%d"%(i-7))
 		drag_source(g,b,i,-1)

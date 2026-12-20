@@ -17,6 +17,16 @@ const ITEMS = [
 	["Mantello di marea","Schiva riduce la ricarica di Eco.","Torna alle colonne orientali dopo il guado."]
 ]
 const TALENTS = ["Vigore   +3 al colpo","Risonanza   +5 a Eco","Sollievo   +5 vita per vittoria"]
+# 0 locked, 1 discovered, 2 offensive branch, 3 utility branch.
+const MASTERIES = [
+	["Spaccaterra • Terzo colpo +24","Baluardo • Eco concede 0,8 s di guardia"],
+	["Supernova • Eco +15","Flusso • Eco si ricarica 0,7 s prima"],
+	["Agguato • Risposta +28","Passo lieve • Schiva si ricarica 0,18 s prima"],
+	["Rovo • Colpo +6","Corteccia • Danni subiti −3"],
+	["Giudizio • Eco +14","Grazia • Eco cura 10 vita in più"],
+	["Raccolto • Colpo +7","Ossario • Ogni vittoria cura 12 vita in più"]
+]
+var mastery := 0
 var origin := 0
 var job := 0
 var weapon := 0
@@ -47,6 +57,8 @@ static func reach(discipline: int, special: bool) -> float:
 func damage(special,ending):
 	var base := base_damage(job,special,ending)
 	base += (6 if special and weapon==2 else 0)+(4 if not special and weapon==1 else 0)
+	if mastery==2:
+		base += [0,15,0,0,14,0][job] if special else [0,0,0,6,0,7][job]
 	if secret:
 		if special and job in [1,2]:
 			base -= 18

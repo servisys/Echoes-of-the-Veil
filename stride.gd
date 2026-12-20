@@ -3,7 +3,9 @@ extends Node3D
 # Only the visual children move. World coordinates remain authoritative.
 const Motion = preload("res://movement.gd")
 var rest := {}
+# hand is the sweep direction. The weapon stays in the right hand.
 var hand := 1
+var overhead := false
 var recoil := 0.
 var outfit := -1
 var phase := 0.0
@@ -55,6 +57,9 @@ func pose(dt: float,travel: float,strike: float,echo: float,rush: float,jump:=0.
 	var time := 1.-clampf(strike/.4,0,1)
 	var swing := smoothstep(.05,.36,time)*(1.-smoothstep(.48,1.,time))
 	var wind := sin(PI*minf(1.,time/.29))
+	var chop := 1. if overhead else 0.
+	var follow := smoothstep(.3,.55,time)*(1.-smoothstep(.55,1.,time))
+	var twist := hand*(.48*swing-.32*wind+.2*follow)*(1.-chop*.78)
 	recoil = maxf(0,recoil-dt)
 	var flinch := sin(PI*recoil/.3)
 	var surge := sin(PI*clampf(rush/.26,0,1))
@@ -62,8 +67,8 @@ func pose(dt: float,travel: float,strike: float,echo: float,rush: float,jump:=0.
 	for piece in [$Armour,$Cloak]:
 		piece.position.x = sway
 		piece.position.y = heave
-		piece.rotation.y = .094*wave+hand*(.48*swing-.32*wind)+breath
-		piece.rotation.x = .15*flinch-.10*swing+.06*lift-.19*pace*weight
+		piece.rotation.y = .094*wave+twist+breath
+		piece.rotation.x = .15*flinch-.10*swing+.06*lift-.19*pace*weight+chop*(.18*wind-.24*follow)
 		piece.position.z = sin(piece.rotation.x)*-.91-.09*flinch-.04*swing
 	for side in [-1,1]:
 		var leg := get_node("Leg"+str(side)) as Node3D
@@ -72,13 +77,20 @@ func pose(dt: float,travel: float,strike: float,echo: float,rush: float,jump:=0.
 		leg.position.y = .925+minf(0,heave)
 		leg.rotation.x = side*wave*.54+.42*fold+.32*surge
 		leg.get_node("Knee").rotation.x = -(.99+.45*pace)*fold-.67*surge
-		arm.position.x = .434*side+sway
+		# Rotate the shoulder sockets with the cuirass through the stroke.
+		arm.position.x = .434*side*cos(twist)+sway
 		arm.position.y = 1.409+heave
-		arm.rotation.x = -.42*side*wave+1.6*lift+(1.46*swing-.56*wind if side==hand else -.41*swing)-.68*surge
-		arm.rotation.y = side*(.47*swing if side==hand else .0)-.12*wave
-		arm.position.z = .04*side*wave
-		arm.position.z += (-.26*swing if side==hand else .07*swing)-.095*pace*weight
-		arm.rotation.z = side*(.085+breath+.83*lift+.15*weight+.32*wind)
+		var drive := 1.42*swing-.39*wind if side==1 else -.32*swing+.31*wind
+		if overhead and side==1:
+			drive = 1.93*wind+1.51*swing-.56*follow
+		arm.rotation.x = -.42*side*wave+1.6*lift+drive-.68*surge
+		arm.rotation.y = -.12*wave+twist
+		if side==1:
+			arm.rotation.y += hand*(.58*follow-.66*wind)*(1.-chop)
+		arm.position.z = .04*side*wave-.434*side*sin(twist)-.095*pace*weight
+		if side==1:
+			arm.position.z -= .085*swing
+		arm.rotation.z = side*(.085+breath+.83*lift+.15*weight+.32*wind+.26*swing*(1.-chop))
 		arm.get_node("Elbow").rotation.x = .18+breath+.62*weight+.25*lift+.23*swing+.53*pace*weight-.12*side*wave
 
 	if jump>0 or roll>0:

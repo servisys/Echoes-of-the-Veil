@@ -115,7 +115,10 @@ func _ready():
 		path.restore(data,stage)
 		var cleared = data.get_value("descent","completed",0)
 		if cleared is int:
-			descent.completed = clampi(cleared,0,2)
+			descent.completed = clampi(cleared,0,3)
+		var mastery = data.get_value("descent","mastery",0)
+		if descent.completed and mastery is int and mastery in [1,2,3]:
+			path.mastery = mastery
 		satchel.restore(data,descent.completed)
 		satchel.apply(self)
 		land.ridge.restore(data)
@@ -151,6 +154,7 @@ func save():
 		data.set_value("hero",key,get(key))
 	data.set_value("hero","position",descent.origin if descent.level else hero.position)
 	data.set_value("descent","completed",descent.completed)
+	data.set_value("descent","mastery",path.mastery)
 	for key in ["phase","fate","solved"]:
 		data.set_value("ferry",key,get(key))
 	data.set_value("battle","remaining",descent.survivors if descent.level else remaining)
@@ -379,6 +383,11 @@ func attack(special: bool):
 		if path.secret and path.job==2:
 			echo -= 1.5
 		heal((14 if path.job==4 else 0)+(25 if stage==3 else 0))
+		if path.mastery==3:
+			match path.job:
+				0: guard = maxf(guard,.8)
+				1: echo -= .7
+				4: heal(10)
 		if path.hybrid:
 			match path.job:
 				0: guard = 1.2
@@ -403,14 +412,23 @@ func attack(special: bool):
 			hero.hand = -1 if combo==2 else 1
 			if combo==3:
 				power += 8
+				if path.mastery==2 and path.job==0:
+					power += 24
 			if closest>.01 and roll<=0:
 				facing = hero.position.direction_to(target.position)
 				hero.look_at(target.position)
 		else:
 			combo = 0
+	if not special:
+		hero.overhead = combo==3
+		if not target:
+			hero.hand = 1
 	var counter := not special and target!=null and riposte>0.
+	var counter_bonus := 32 if satchel.charm==2 else 14
+	if path.mastery==2 and path.job==2:
+		counter_bonus += 28
 	if counter:
-		power += 32 if satchel.charm==2 else 14
+		power += counter_bonus
 		riposte = 0.
 	var charged := special and resonance>0
 	if charged:
@@ -418,7 +436,7 @@ func attack(special: bool):
 		resonance = 0.
 	var wave = impact.cast(land,hero,path.job,special,radius,charged,path.hybrid)
 	# Capture offensive modifiers at launch. A menu change cannot rewrite a cast.
-	wave.payload = {"charm":satchel.charm,"counter":counter,"power":power,"vampire":forms.vampire(),"curse":path.curse,
+	wave.payload = {"charm":satchel.charm,"counter":counter,"counter_bonus":counter_bonus,"power":power,"vampire":forms.vampire(),"curse":path.curse,
 		"job":path.job,"pair":Relics.active(path),"root":path.worn[0]==1 or path.hybrid and path.job==3,
 		"secret":path.secret,"hybrid":path.hybrid,"charged":charged,"finisher":not special and combo==3}
 	for z in foes:
@@ -434,12 +452,14 @@ func resolve_contact(wave,z,distance: float):
 	var payload = wave.payload
 	if payload.get("counter",false):
 		f.stagger()
-		say("Risposta • +%d danni • Nemico stordito"%(32 if payload.charm==2 else 14))
+		say("Risposta • +%d danni • Nemico stordito"%payload.counter_bonus)
 	if payload.finisher and payload.get("charm",0)==1:
 		heal(4)
 		impact.sparks(land,hero.position,Color("75d1b3"))
 	f.actor.recoil = .3
 	impact.sparks(land,f.actor.position,Color(impact.COLORS[payload.job] if special else "ffbc67"))
+	if special and payload.get("charm",0)==3:
+		sunburst(f)
 	if special and payload.vampire:
 		heal(8)
 	if special and payload.root:
@@ -495,6 +515,8 @@ func resolve_contact(wave,z,distance: float):
 		else:
 			path.renown += 1
 		var recovery := 5 if descent.level else 15
+		if path.mastery==3 and path.job==5:
+			recovery += 12
 		heal(recovery+(5 if path.origin==0 else 0)+(12 if path.job==5 else 0)+path.ranks[2]*5+(25 if special and payload.hybrid and payload.job==4 else 0))
 		if not descent.level and foes.is_empty() and stage==1:
 			stage = 2
@@ -509,6 +531,10 @@ func resolve_contact(wave,z,distance: float):
 			echo = maxf(0,echo-.5)
 		forms.hit()
 	save()
+
+func sunburst(foe):
+	foe.root = maxf(foe.root,1.4)
+	impact.sparks(land,foe.actor.position+Vector3.UP,Color("ffd074"))
 
 func cancel_motion():
 	rush = 0.
@@ -526,6 +552,8 @@ func evade():
 		dash += .25
 	if land.ridge.choice==2:
 		dash -= .25
+	if path.mastery==3 and path.job==2:
+		dash -= .18
 	if satchel.boots:
 		dash -= .15
 	var input := Motion.direction(stick,yaw)
@@ -557,8 +585,10 @@ func enemies(dt):
 			continue
 		if guard>0 or (f.inner>0 and Motion.over_ring(jump)):
 			continue
-		var damage := (30 if z==Vesper.KEY else (28 if z in [-30,Collector.KEY] else 16))+(6 if path.curse==1 else 0)-(4 if path.origin==2 else 0)-(4 if path.worn[1]==2 else 0)
+		var damage := (30 if z==Vesper.KEY else (28 if z in [-40,-30,Collector.KEY] else 16))+(6 if path.curse==1 else 0)-(4 if path.origin==2 else 0)-(4 if path.worn[1]==2 else 0)
 		damage -= 3 if archive.choice==1 else 0
+		if path.mastery==3 and path.job==3:
+			damage = maxi(1,damage-3)
 		health -= damage
 		hero.recoil = .3
 		impact.sparks(land,hero.position,Color("ff715b"))
@@ -676,6 +706,15 @@ func change(key, count):
 	save()
 	menu(true)
 
+func specialize(branch: int):
+	if not path.mastery or branch not in [2,3] or descent.level or not satchel.safe(self):
+		return
+	var before := path.mastery
+	path.mastery = 1 if before==branch else branch
+	if not save():
+		path.mastery = before
+	menu(true)
+
 func spend(i):
 	if i<0:
 		path.ranks = [0,0,0]
@@ -719,7 +758,7 @@ func menu(profile):
 		return
 	if not profile and not spirit and not archive.inside(self):
 		var ready := satchel.safe(self) and chorus.remaining<=0
-		for i in mini(2,descent.completed+1):
+		for i in mini(3,descent.completed+1):
 			var entry = button("Discesa %d • "%(i+1)+descent.NAMES[i]+("  ✓" if descent.completed>i else ""),descent.enter.bind(self,i+1))
 			entry.name = "Descent%d"%(i+1)
 			entry.disabled = not ready
@@ -733,6 +772,14 @@ func menu(profile):
 			list.add_child(CharacterSheet.text("Per scendere, lascia lo scontro e termina il Coro.",18))
 	if profile:
 		list.add_child(button("Entra in una compagnia privata",invite_menu))
+		if path.mastery:
+			list.add_child(CharacterSheet.text("Maestria del sole • "+Path.CLASSES[path.job]+" • Una via attiva alla volta",19))
+			for branch in [2,3]:
+				var chosen = path.mastery==branch
+				var choice = button(("◆ " if chosen else "◇ ")+Path.MASTERIES[path.job][branch-2],specialize.bind(branch))
+				choice.name = "Mastery%d"%branch
+				choice.disabled = not satchel.safe(self)
+				list.add_child(choice)
 		var editable = stage==0
 		var altar = stage>=3 and near(Valley.ABBEY) and not spirit
 		for row in [["origin",Path.ORIGINS,Path.ROOTS,editable],["job",Path.CLASSES,Path.GIFTS,editable],["curse",Path.CURSES,Path.PRICES,editable or altar]]:
@@ -1014,6 +1061,8 @@ func view():
 	if descent.level:
 		buttons[KEY_F].text = "F   Torna"
 		buttons[KEY_E].text = "T   Urna" if descent.level==descent.TRAIL and not descent.trail.blessing else "T   Varco"
+		if descent.level==descent.TRAIL and not path.mastery and (descent.trail.beyond(hero.position-descent.CENTER) or descent.trail.at_urn(hero.position-descent.CENTER)):
+			buttons[KEY_E].text = "T Esamina"
 		buttons[KEY_E].visible = foes.is_empty()
 	elif not party:
 		buttons[KEY_E].visible = true
@@ -1101,6 +1150,7 @@ func _physics_process(dt):
 		hero.position = cloister.CENTER+(previous+velocity*dt-cloister.CENTER).limit_length(16.6)
 	elif descent.level==descent.TRAIL:
 		hero.position = descent.CENTER+descent.trail.walk(previous-descent.CENTER,velocity*dt)
+		descent.trail.trap(self,previous)
 	else:
 		hero.position = land.walkable(previous,previous+velocity*dt)
 	salt.tick(self,dt,previous)
