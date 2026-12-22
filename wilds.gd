@@ -189,13 +189,28 @@ func turf(bloom):
 	for i in (4 if bloom else 13):
 		var out := Vector3.FORWARD.rotated(Vector3.UP,i*2.4)
 		var base := out*rng.randf_range(0,.37)
-		var side := out.cross(Vector3.UP)*rng.randf_range(.017,.037)
+		var side := out.cross(Vector3.UP)*rng.randf_range(.008,.018)
 		var tip := base+out*rng.randf_range(.08,.27)+Vector3.UP*rng.randf_range(.15,.32)
 		if bloom:
 			tip.y += .14
-		vertex(base-side,Color("263b16"))
-		vertex(base+side,Color("577322"))
-		vertex(tip,Color("608e29").lerp(Color("c3cf5b"),rng.randf()))
+		var leaf := Color("628047").lerp(Color("bbc179"),rng.randf())
+		# Bend a few blades in each tuft and keep the fine shoots to one triangle.
+		if not bloom and i%4!=0:
+			vertex(base-side,Color("26361e"))
+			vertex(base+side,Color("43532a"))
+			vertex(tip,leaf)
+			continue
+		var knee := base.lerp(tip,.54)+Vector3.UP*.043-out*.029
+		var mid := leaf.darkened(.28)
+		vertex(base-side,Color("1c281a"))
+		vertex(base+side,Color("33412a"))
+		vertex(knee+side*.62,mid)
+		vertex(base-side,Color("1c281a"))
+		vertex(knee+side*.62,mid)
+		vertex(knee-side*.62,mid.darkened(.16))
+		vertex(knee-side*.62,mid.darkened(.16))
+		vertex(knee+side*.62,mid)
+		vertex(tip,leaf)
 		if bloom:
 			for j in 5:
 				var petal := Vector3.FORWARD.rotated(Vector3.UP,j*TAU/5)*.078

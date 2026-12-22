@@ -16,8 +16,28 @@ func _init():
 	paint.albedo_texture = ImageTexture.create_from_image(image)
 
 var arm := 0
+var oval_center := Vector3.ZERO
+var oval_size := Vector3.ZERO
+var pleats := false
 
 func point(p: Vector3,n: Vector3,c: Color):
+	if oval_size.x>0.:
+		n = ((p-oval_center)/(oval_size*oval_size)).normalized()
+	if pleats:
+		var angle := atan2(p.x,p.z)
+		var depth := 1.-smoothstep(.2,.94,p.y)
+		var fold := sin(13.*angle+p.y*1.6)+.34*sin(19.*angle-p.y)
+		p += Vector3(sin(angle),0,cos(angle))*fold*.019*depth
+		n = (n-Vector3(cos(angle),0,-sin(angle))*.46*cos(13.*angle+p.y*1.6)*depth).normalized()
+		c = c.darkened(.09*depth*(1.-fold*.7))
+	# Tighten the silhouette above the collar, including hair and hats.
+	var taper := smoothstep(1.48,1.63,p.y)
+	p.x *= 1.-.13*taper
+	p.z *= 1.-.13*taper
+	p.y -= maxf(0.,p.y-1.49)*.16
+	var shade := .32*(1.-smoothstep(.02,.31,p.y))
+	shade += .15*exp(-absf(p.y-.91)*19.)+.2*exp(-absf(p.y-1.52)*28.)
+	c = c.darkened(shade)
 	# Blend the collar into the neck and the coat into the waist.
 	var spine := smoothstep(.91,1.26,p.y)
 	var head := smoothstep(1.47,1.6,p.y)
@@ -33,8 +53,11 @@ func point(p: Vector3,n: Vector3,c: Color):
 	super.point(p,n,c.lerp(Color(luma,luma,luma),.15))
 
 func bead(x,y,z,w,h,d,color):
-	loft([[y-h,.001,.001,x,z],[y-h*.48,w*.84,d*.84,x,z,color],
-		[y+h*.37,w,d,x,z,color],[y+h,.001,.001,x,z,color]],8)
+	oval_center = Vector3(x,y,z)
+	oval_size = Vector3(w,h,d)
+	loft([[y-h,.001,.001,x,z],[y-h*.68,w*.73,d*.73,x,z,color],
+		[y,w,d,x,z,color],[y+h*.68,w*.73,d*.73,x,z,color],[y+h,.001,.001,x,z,color]],8)
+	oval_size = Vector3.ZERO
 
 func dress(parent,pos,id):
 	var actor := Skeleton3D.new()
@@ -57,8 +80,10 @@ func dress(parent,pos,id):
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for side in [-1,1]:
 		var x: float = side*.146
-		loft([[.02,.124,.18,x,-.04],[.12,.13,.19,x,-.04,"33252a"],
-			[.22,.094,.1,x,0,"573526"],[.53,.125,.12,x,0,"49312b"],
+		loft([[.012,.108,.178,x,-.05],[.046,.117,.19,x,-.05,"271e1d"],
+			[.094,.115,.183,x,-.05,"412c26"],[.144,.098,.123,x,-.014,"49312b"],
+			[.19,.093,.106,x,0,"392825"],[.22,.104,.11,x,0,"573526"],
+			[.26,.096,.105,x,0,"46312b"],[.53,.117,.115,x,0,"49312b"],
 			[.56,.127,.123,x,0,trim],[.85,.15,.15,x,0,"383340"]],8)
 		arm = 3 if side<0 else 4
 		x = side*.348
@@ -73,14 +98,17 @@ func dress(parent,pos,id):
 		bead(x-side*.062,.772,-.18,.026,.057,.032,skin)
 		loft([[.84,.092,.096,x,-.10],[.89,.12,.12,x,-.1,trim],
 			[1.04,.125,.122,x,-.054,cloth],[1.16,.104,.11,x,0,cloth],
-			[1.33,.16,.164,x*.92,0,cloth],[1.43,.134,.15,x*.88,0,trim],
+			[1.33,.137,.144,x*.92,0,cloth],[1.37,.136,.142,x*.91,0,trim],
+			[1.414,.12,.128,x*.88,0,cloth],[1.45,.089,.092,x*.85,0,cloth],
 			[1.48,.01,.01,x*.81,0,cloth]],9)
 		arm = 0
+	pleats = true
 	loft([[hem,radius,.297,0,.03],[hem+.05,radius,.295,0,.03,trim],
 		[.87,.29,.208,0,0,cloth],[.94,.253,.207,0,0,"553328"],
 		[.97,.252,.204,0,0,trim],[1.14,.242,.19,0,0,cloth],
 		[1.34,.318,.222,0,0,cloth],[1.46,.304,.194,0,0,cloth],
-		[1.53,.125,.134,0,0,"e4cc99"],[1.66,.102,.107,0,0,skin]])
+		[1.53,.125,.134,0,0,"e4cc99"],[1.66,.102,.107,0,0,skin]],36)
+	pleats = false
 	bead(0,.92,-.216,.066,.071,.02,trim)
 	for i in 4:
 		bead(.022,1.004+i*.081,-.206,.013,.016,.018,trim)
@@ -99,14 +127,18 @@ func dress(parent,pos,id):
 	bead(0,1.612,-.187,.036,.007,.012,"b87360")
 	for side in [-1,1]:
 		var x: float = side*.072
-		bead(x,1.735,-.196,.031,.011,.009,"d0b59b")
-		bead(x,1.736,-.204,.010,.009,.005,"271e25")
-		bead(x,1.766,-.191,.042,.008,.013,hair)
+		bead(x,1.738,-.191,.039,.017,.011,"6b4334")
+		bead(x,1.735,-.199,.029,.010,.006,"c7ab92")
+		bead(x,1.736,-.204,.011,.009,.005,"271e25")
+		bead(x,1.766,-.197,.042,.008,.013,hair)
 		loft([[1.769,.015,.014,side*.174,-.11],
 			[1.857,.042,.046,side*.129,-.143,hair],
 			[1.961,.073,.059,side*.063,-.123,hair]],8)
 		bead(side*.19,1.693,-.008,.034,.064,.03,skin)
-		bead(side*.155,1.875,-.091,.074,.154,.102,hair)
+		if id in [1,5]:
+			bead(side*.155,1.806,-.091,.058,.077,.081,hair)
+		else:
+			bead(side*.155,1.875,-.091,.074,.154,.102,hair)
 	bead(0,1.928,-.028,.208,.117,.199,hair)
 	match id:
 		0,4:
@@ -117,10 +149,22 @@ func dress(parent,pos,id):
 				bead(bx,by,-.08-i*.031,.066,.099,.063,hair)
 				bead(bx+.038*(1 if i%2 else -1),by,-.122-i*.031,.041,.067,.039,hair)
 			bead(-.215,1.264,-.246,.05,.052,.04,trim)
-			loft([[1.32,.391,.253,0,.02],[1.358,.397,.26,0,.02,trim],
-				[1.487,.388,.244,0,0,"12454c"],[1.56,.174,.165,0,0,cloth]])
+			loft([[1.32,.368,.253,0,.02],[1.345,.375,.26,0,.02,trim],
+				[1.415,.365,.249,0,0,"12454c"],[1.476,.312,.227,0,0,"194047"],
+				[1.526,.221,.187,0,0,cloth],[1.56,.151,.15,0,0,cloth]])
 		1,5:
-			bead(0,1.551,-.115,.162,.169,.132,hair)
+			loft([[1.414,.023,.024,0,-.165],[1.468,.105,.069,0,-.149,hair],
+				[1.571,.151,.093,0,-.126,hair],[1.614,.148,.061,0,-.102,hair]])
+			for j in range(-4,5):
+				var x := j*.031
+				var rise := absf(x)*.79
+				var shade := Color(hair).darkened(.13+.09*sin(j*4.)).to_html(false)
+				loft([[1.409+rise,.003,.003,x*.79,-.193],
+					[1.524+rise*.55,.031,.028,x,-.207+rise*.54,shade],
+					[1.593+rise,.018,.021,x*1.13,-.182+rise,shade]],8)
+			for s in [-1,1]:
+				loft([[1.573,.007,.009,s*.106,-.188],
+					[1.622,.036,.027,s*.069,-.212,hair],[1.65,.026,.021,s*.023,-.219,hair]],8)
 			loft([[1.84,.381,.36,0,0],[1.885,.394,.364,0,0,"402820"],
 				[1.9,.232,.235,0,0,"865537"],[1.946,.223,.227,0,0,trim],
 				[2.069,.186,.188,0,0,"613922"],[2.071,.001,.001,0,0,"77462a"]])

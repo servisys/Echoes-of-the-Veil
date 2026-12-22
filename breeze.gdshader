@@ -25,6 +25,6 @@ void vertex(){
 }
 void fragment(){
 	float luma=dot(COLOR.rgb,vec3(.26,.65,.09));
-	ALBEDO=mix(COLOR.rgb,luma*vec3(.83,.685,.48),.82)*.82;
+	ALBEDO=mix(COLOR.rgb,luma*vec3(.83,.755,.54),.62)*.78;
 	ROUGHNESS=1.;
 }

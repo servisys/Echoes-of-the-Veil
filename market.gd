@@ -11,11 +11,43 @@ func piece(at: Vector3,size: Vector3,tint: String,tilt:=0.,round_mesh:=false):
 	var basis := Basis(Vector3.RIGHT,tilt)*Basis.from_scale(size)
 	var normals := basis.inverse().transposed()
 	var color := Color(tint)
+	var metal := tint in ["abb2ac","686973","62636a","b68a50","524c47"]
+	var vertical := size.y>size.x
 	for index in arrays[Mesh.ARRAY_INDEX]:
 		var p: Vector3 = basis*arrays[Mesh.ARRAY_VERTEX][index]+at
-		surface.set_normal((normals*arrays[Mesh.ARRAY_NORMAL][index]).normalized())
+		var normal: Vector3 = (normals*arrays[Mesh.ARRAY_NORMAL][index]).normalized()
+		var u := p.z if absf(normal.x)>.7 else p.x
+		var v := p.z if absf(normal.y)>.7 else p.y
+		surface.set_uv(Vector2(v,u) if vertical else Vector2(u,v))
+		surface.set_uv2(Vector2(2 if metal else (3 if round_mesh else 0),p.y))
+		surface.set_normal(normal)
 		surface.set_color(color.darkened(.055+.05*sin(17*p.x+9*p.y)))
 		surface.add_vertex(p)
+
+# Continuous fabric over the ridge and a loose, scalloped front hem.
+func canvas_point(x: float,t: float) -> Vector3:
+	var fall := maxf(0.,t-1.)
+	var span := minf(t,1.)
+	var fold := sin(21.*x+span*.7)+.4*sin(37.*x-span)
+	var y := 2.91-.63*span-.11*(1.-x*x/1.85)-.085*sin(PI*span)
+	y += .018*fold-fall*(.19+.026*cos(11.55*x))
+	return Vector3(x,y,-1.+2.*span+fall*(.028*fold+.04))
+
+func awning(dye: String,pale: String):
+	for col in 68:
+		var cloth := Color(pale if floori(col/4.) in [1,3,13,15] else dye)
+		for row in 10:
+			for corner in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.ZERO,Vector2.ONE,Vector2.DOWN]:
+				var x: float = (col+corner.x-34)*.04
+				var t: float = (row+corner.y)/8. if row<8 else [1.,1.86,2.][row-8+int(corner.y)]
+				var p := canvas_point(x,t)
+				var across := canvas_point(x+.005,t)-canvas_point(x-.005,t)
+				var along := canvas_point(x,t+.005)-canvas_point(x,t-.005)
+				surface.set_normal(along.cross(across).normalized())
+				surface.set_color(Color("ae8952") if row==9 else cloth)
+				surface.set_uv(Vector2(x,p.z-p.y))
+				surface.set_uv2(Vector2(1,p.y))
+				surface.add_vertex(p)
 
 func build(land,site: Vector3,id: int):
 	round_part.radial_segments = 10
@@ -26,22 +58,18 @@ func build(land,site: Vector3,id: int):
 	var pale := "b77b51" if id==0 else "77978a"
 	for s in [-1,1]:
 		for z in [-.45,.42]:
-			piece(Vector3(s*1.17,1.19,z),Vector3(.1,2.38,.1),"503c31")
+			piece(Vector3(s*1.17,1.15,z),Vector3(.1,2.30,.1),"503c31")
 			piece(Vector3(s*1.17,.23,z),Vector3(.143,.46,.143),"524c47")
-		piece(Vector3(s*1.17,2.16,-.02),Vector3(.11,.12,1.7),"664e36")
+		piece(Vector3(s*1.17,2.12,-.02),Vector3(.11,.12,1.7),"664e36")
+		piece(Vector3(s*1.17,2.43,0),Vector3(.074,.085,1.98),"523e2f",.305)
+		piece(Vector3(s*1.17,2.42,-.45),Vector3(.09,.32,.09),"503c31")
 		piece(Vector3(s*1.17,1.93,.36),Vector3(.08,.75,.08),"806447",-.79)
 	for i in 6:
 		piece(Vector3(0,.14+i*.13,.43),Vector3(2.31,.123,.064),"614335" if i%2 else "70513a")
 		piece(Vector3(0,.88,-.41+i*.17),Vector3(2.55,.085,.163),"916f4c")
 	for y in [.11,.75,2.25]:
 		piece(Vector3(0,y,.49),Vector3(2.55,.095,.105),"423332")
-	for j in 17:
-		var x := (j-8)*.16
-		var cloth := pale if j in [1,3,13,15] else dye
-		var sag := .11*(1.-x*x/1.7)
-		piece(Vector3(x,2.55-sag,0),Vector3(.161,.064,2.06),cloth,.32)
-		piece(Vector3(x,2.15-sag,.97),Vector3(.162,.17+.04*cos(j*1.57),.048),cloth,.09)
-		piece(Vector3(x,2.075-sag+.02*-cos(j*1.57),.98),Vector3(.162,.024,.05),"cfaa68")
+	awning(dye,pale)
 	for j in 3:
 		piece(Vector3(0,1.04+j*.36,-.43),Vector3(2.3,.058,.24),"70513a")
 	if id==0:
@@ -60,18 +88,21 @@ func build(land,site: Vector3,id: int):
 			var x := -.9+(j%8)*.255
 			var y := 1.08+floorf(j/8.)*.36
 			var color: String = ["647e6e","ab6933","7b4540","627687"][j%4]
-			piece(Vector3(x,y+.09,-.37),Vector3(.14,.18,.14),color,0.,true)
-			piece(Vector3(x,y+.205,-.37),Vector3(.069,.07,.069),"caa779",0.,true)
+			var h := .146+.034*cos(j*2.7)
+			piece(Vector3(x,y+h*.5,-.37),Vector3(.14,h,.14),color,0.,true)
+			piece(Vector3(x,y+h+.012,-.37),Vector3(.109,.026,.109),color,0.,true)
+			piece(Vector3(x,y+h+.049,-.37),Vector3(.061,.053,.061),color,0.,true)
+			piece(Vector3(x,y+h+.085,-.37),Vector3(.052,.026,.052),"caa779",0.,true)
+			piece(Vector3(x,y+h*.56,-.37),Vector3(.142,.044,.142),"b99b6d",0.,true)
 		for j in 5:
 			var x := (j-2)*.39
 			piece(Vector3(x,1.03,.22),Vector3(.34,.21,.34),"9b734d",0.,true)
 			piece(Vector3(x,1.14,.22),Vector3(.30,.055,.30),["c8b487","7a8653","a54b37","b98d45","787093"][j],0.,true)
 	var node := MeshInstance3D.new()
 	node.mesh = surface.commit()
-	var material := StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo = true
-	material.vertex_color_is_srgb = true
-	material.roughness = .86
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://stall.gdshader")
+	material.set_shader_parameter("grain",land.scenery.lit.get_shader_parameter("grain"))
 	node.material_override = material
 	node.position = site+Vector3(-1.35 if id==0 else 1.35,0,0)
 	node.rotation.y = PI/2 if id==0 else -PI/2
@@ -82,7 +113,7 @@ func build(land,site: Vector3,id: int):
 	node.add_child(lamp)
 	lamp.position = Vector3(.86,1.76,.91)
 	lamp.light_color = Color("ffc084")
-	lamp.light_energy = 1.25
+	lamp.light_energy = .83
 	lamp.omni_range = 2.9
 	lamp.distance_fade_enabled = true
 	lamp.distance_fade_begin = 9.

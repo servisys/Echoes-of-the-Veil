@@ -28,6 +28,10 @@ func run():
 	assert(game.hero.get_node("Armour").material_override.shader==preload("res://tempered.gdshader"))
 	assert(game.land.scenery.glow.shader==preload("res://leaded_glass.gdshader"))
 	assert(game.land.scenery.lit.get_shader_parameter("grain") is ImageTexture)
+	for stall in game.satchel.stalls:
+		assert(stall.mesh.get_surface_count()==1)
+		assert(stall.material_override.shader==preload("res://stall.gdshader"))
+		assert(stall.material_override.get_shader_parameter("grain")==game.land.scenery.lit.get_shader_parameter("grain"))
 	assert(game.vitals.last_health==100 and game.vitals.mouse_filter==Control.MOUSE_FILTER_IGNORE)
 	game.health = 23
 	game.echo = 4
