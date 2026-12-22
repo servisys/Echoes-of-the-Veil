@@ -302,3 +302,11 @@ Published cd1bbc7 as gh-pages 017673d984904875f9d3e23a2a742c0b2c10952b. [Pages r
 Automatic valley framing now raises the camera around obstructing guardians. Manual pitch and the Ossuary retain their own framing. Needles thin between the camera and hero, while distant grass strips use a lighter mesh with separate entry and exit thresholds. Solid tree trunks and very close enemies can still obscure the player.
 
 All 35 checks passed, including automatic lift and recovery, manual pitch and near/far grass transitions. Both party clients passed battle, restore and sigils. The public 480x240 Edge touch run passed startup, menus and the Ossuary round trip. Startup drew 371,199 triangles per frame compared with 392,927 previously (5.5% fewer), with 453 draw calls. This does not measure phone frame rates.
+
+## Merchant commissions, guardian variations and the crossing
+
+Published db4c478 as gh-pages 505e50a498047ad9f709e28d5f96ef7ee63e7869. [Pages run 51197384898](https://github.com/servisys/Echoes-of-the-Veil/actions/runs/51197384898) succeeded. The public HTML loads veil-f7af122d1f4e7401.pck.
+
+Two optional solo jobs use the opening battle record to recognize trophies in old and new saves. Rugo takes the cracked horn and Ada takes rune dust. Each pays 16 crowns and 1 renown once. The Pine Guard uses a frontal sweep and the Rune Weaver a hollow ring on every third cast in the valley. The bridge water uses moving grain and approximate highlights from the four fixed lanterns.
+
+All 35 checks passed, including attack geometry and reset, old-save hand-ins, reload and duplicate prevention. Both local party clients passed battle, restore and sigils. The public 480x240 Edge touch run passed startup, character, bag, merchant navigation and the Ossuary round trip. Native captures cover both commissions, a full backpack at the counter and the bridge. Physical phone performance remains untested.
