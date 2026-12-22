@@ -270,3 +270,11 @@ Four visual iterations included matching native camera views at 960×540. The sc
 Published source f4f7bb693be0eef76258e428cdd5a6c691637577 as gh-pages be11f4156777f1eae9cf717a63908f149e22ef66 at https://servisys.github.io/Echoes-of-the-Veil/. [Pages run 50654522358](https://github.com/servisys/Echoes-of-the-Veil/actions/runs/50654522358) succeeded. The public HTML referenced veil-dc482dbc1913e40f.pck and the downloaded pack matched the deployed Git blob.
 
 Live Edge checks at 1024×600 showed Q and E turning in opposite directions and right-button dragging from sky to ground. At 480×240 with touch emulation the profile, character, bag, merchant tabs and Ossuary round trip passed. The initial touch view used 453 draw calls and 349,751 triangles. Physical phone performance remains untested.
+
+## 2026-12-22 — Market by the bridge
+
+The solo merchant tab shows prices and distances. Segui temporarily points the gold diamond at either trader. Opening the selected shop or cancelling restores the previous objective, including treasure and observatory tracking. The detour is session-only and yields to combat, timed events and separate realms. No save schema change. Rugo has a red awning, blades, hammer and anvil. Ada has a green awning, stoppered bottles and bowls of herbs. Both stalls have lanterns and hide when the camera line crosses them.
+
+Published 500268d as gh-pages 7d44f48f7d0bf75c51018c2c524ab2b2389468bd. [Pages run 51126079626](https://github.com/servisys/Echoes-of-the-Veil/actions/runs/51126079626) succeeded and the public HTML referenced veil-3ef39a053abec4fb.pck. All 35 release checks passed. The satchel regression approaches the shops from spawn and across the bridge, checks the interaction and verifies restoration of earlier targets. Two local clients passed battle, restore and sigils. Native captures cover the road, each stall and the merchant tab.
+
+The live 480×240 Edge touch run passed WebGL startup, profile, character, bag, merchant tabs and the Ossuary round trip. Physical phone performance remains untested.
