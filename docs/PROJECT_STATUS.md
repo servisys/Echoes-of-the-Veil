@@ -294,3 +294,11 @@ Published 8d97995 as gh-pages 00794ff24671c70cc2659f022284c65425bc43ad. [Pages r
 The stalls use draped canvas, directional timber grain, metal and glazed wares on one mesh surface per stall. The shader shares the valley grain texture. Resident silhouettes, facial features, beards, boots and pleats were revised. Bent grass is mixed with single-triangle blades. Native Godot captures cover both merchants and the village.
 
 All 35 release checks and the two-client battle, restore and sigil tests passed. Live 480×240 Edge touch checks passed startup, menus and the Ossuary round trip. Startup drew 392,927 triangles per frame versus 349,751 previously with the same 452–453 draw calls. Physical phone performance remains untested.
+
+## Valley sightlines and grass detail
+
+Published cd1bbc7 as gh-pages 017673d984904875f9d3e23a2a742c0b2c10952b. [Pages run 51195651342](https://github.com/servisys/Echoes-of-the-Veil/actions/runs/51195651342) succeeded. The public HTML loads veil-be2ce1e8661d4e09.pck.
+
+Automatic valley framing now raises the camera around obstructing guardians. Manual pitch and the Ossuary retain their own framing. Needles thin between the camera and hero, while distant grass strips use a lighter mesh with separate entry and exit thresholds. Solid tree trunks and very close enemies can still obscure the player.
+
+All 35 checks passed, including automatic lift and recovery, manual pitch and near/far grass transitions. Both party clients passed battle, restore and sigils. The public 480x240 Edge touch run passed startup, menus and the Ossuary round trip. Startup drew 371,199 triangles per frame compared with 392,927 previously (5.5% fewer), with 453 draw calls. This does not measure phone frame rates.
