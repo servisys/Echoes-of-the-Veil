@@ -7,6 +7,8 @@ const PRELOAD := FAR+9
 const EVICT := PRELOAD+8
 var groups := {}
 var meadows := {}
+var near_grass: ArrayMesh
+var far_grass: ArrayMesh
 var active := {}
 var lit := ShaderMaterial.new()
 var glow := ShaderMaterial.new()
@@ -83,7 +85,16 @@ func follow(land,z: float):
 	# Wind bends each tuft into the ground beyond 21 m. Allow half
 	# a 12 m strip and the 1 m update interval before skipping its draw.
 	for batch in meadows:
-		batch.visible = absf(z-meadows[batch])<28
+		var gap := absf(z-meadows[batch])
+		batch.visible = gap<28
+		if not batch.visible:
+			continue
+		# Two thresholds prevent flicker when orbiting on a strip boundary.
+		var multi: MultiMesh = batch.multimesh
+		if gap>15 and multi.mesh==near_grass:
+			multi.mesh = far_grass
+		elif gap<13 and multi.mesh==far_grass:
+			multi.mesh = near_grass
 	for index in groups:
 		var distance := absf(z-(index+0.5)*WIDTH)-WIDTH/2.0
 		if distance<=PRELOAD and not active.has(index):

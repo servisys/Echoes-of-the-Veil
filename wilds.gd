@@ -70,7 +70,7 @@ func landscape(land,floors,pines):
 		if not forest.has(index):
 			forest[index] = []
 		forest[index].append(transform(pos,rng.randf_range(0.83,1.38)))
-	var needles := ShaderMaterial.new()
+	var needles: ShaderMaterial = land.canopy
 	needles.shader = preload("res://needles.gdshader")
 	var branches = pine()
 	var distant = pine(true)
@@ -108,7 +108,12 @@ func landscape(land,floors,pines):
 	batch(land,bank,banks,0,false,0,mist)
 	var wind: ShaderMaterial = land.wind
 	wind.shader = preload("res://breeze.gdshader")
+	var before_grass := rng.state
 	var grass = turf(false)
+	# Replay the tuft seed without moving any flowers or changing the world layout.
+	land.scenery.near_grass = grass
+	rng.state = before_grass
+	land.scenery.far_grass = turf(false,true)
 	var flowers = turf(true)
 	for start in range(-48,120,12):
 		var blades := []
@@ -184,7 +189,7 @@ func vertex(p,c):
 	st.set_normal(Vector3.UP)
 	st.add_vertex(p)
 
-func turf(bloom):
+func turf(bloom,simple:=false):
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in (4 if bloom else 13):
 		var out := Vector3.FORWARD.rotated(Vector3.UP,i*2.4)
@@ -194,8 +199,10 @@ func turf(bloom):
 		if bloom:
 			tip.y += .14
 		var leaf := Color("628047").lerp(Color("bbc179"),rng.randf())
+		if simple and i%2:
+			continue
 		# Bend a few blades in each tuft and keep the fine shoots to one triangle.
-		if not bloom and i%4!=0:
+		if simple or (not bloom and i%4!=0):
 			vertex(base-side,Color("26361e"))
 			vertex(base+side,Color("43532a"))
 			vertex(tip,leaf)

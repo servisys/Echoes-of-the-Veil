@@ -2,6 +2,7 @@ extends RefCounted
 
 var residents := []
 var approach := 0.
+var combat_lift := 0.
 
 func register(actor: Node3D):
 	var mesh: MeshInstance3D = actor.get_node("Resident")
@@ -46,8 +47,21 @@ func update(eye: Vector3,feet: Vector3):
 			mesh.material_override = faded
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-func advance(dt: float):
+func advance(dt: float,g):
 	approach = move_toward(approach,0.,dt*2.7)
+	var target := 0.
+	if is_inf(g.look_pitch) and not g.descent.level and not g.foes.is_empty():
+		# Measure the unadjusted boom so the correction never cancels itself.
+		var length := maxf(g.zoom,g.combat_zoom)
+		var pitch := .089+maxf(0.,length-5.)*.082
+		var feet: Vector3 = g.hero.global_position
+		var eye := feet+Vector3.UP*lerpf(1.67,1.,clampf((length-5.)/6.,0.,1.))
+		eye += Vector3(0,sin(pitch),cos(pitch)).rotated(Vector3.UP,g.yaw)*length
+		for foe in g.foes.values():
+			var actor: Node3D = foe.actor
+			if actor.is_visible_in_tree() and not actor.is_queued_for_deletion():
+				target = maxf(target,obstruction(eye,feet,actor.global_position))
+	combat_lift = move_toward(combat_lift,target,dt*(4.5 if target>combat_lift else 2.4))
 
 func orbit(g,base: float,distance: float) -> Vector3:
 	# Leave yaw and zoom untouched. Ease back after pickup or cancellation.
@@ -55,5 +69,7 @@ func orbit(g,base: float,distance: float) -> Vector3:
 		var delta: Vector3 = g.land.chests[g.seeking-1].position-g.hero.position
 		approach = maxf(approach,1.-smoothstep(2.4,8.,delta.length()))
 	var pitch := lerpf(base,maxf(base,.68),approach)
+	if is_inf(g.look_pitch):
+		pitch = lerpf(pitch,maxf(pitch,.89),combat_lift)
 	var shoulder := -.51*approach*(1.-smoothstep(6.,11.,distance))
 	return Vector3(0,sin(pitch),cos(pitch)).rotated(Vector3.UP,g.yaw+shoulder)*distance

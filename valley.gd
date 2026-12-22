@@ -15,6 +15,7 @@ var south_limit := 118
 var pines := []
 var peaks: Array[MeshInstance3D] = []
 var wind := ShaderMaterial.new()
+var canopy := ShaderMaterial.new()
 var materials := {}
 var primitives := {}
 var scenery := preload("res://scenery.gd").new()

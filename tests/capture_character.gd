@@ -45,5 +45,15 @@ func run():
 	g.satchel.boots = false
 	g.CharacterSheet.open(g,2,0)
 	await capture("merchant_start")
+	g.close()
+	g.hero.position = Vector3(0,0,-7)
+	g.yaw = 0.
+	g.remaining = {-5:g.wave()[-5]}
+	g.spawn()
+	g.view()
+	await capture("guard_before")
+	g.land.sightline.advance(.25,g)
+	g.view()
+	await capture("guard_after")
 	g.free()
 	quit()

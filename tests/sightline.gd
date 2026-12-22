@@ -54,6 +54,34 @@ func run():
 	assert(Sight.obstruction(Vector3(0,2,5),Vector3.ZERO,Vector3(0,0,-1))==0.)
 	assert(Sight.obstruction(Vector3(0,2,5),Vector3.ZERO,Vector3(0,0,6))==0.)
 	assert(Sight.obstruction(Vector3(0,8,5),Vector3.ZERO,Vector3(0,0,4))==0.)
+	g.hero.position = Vector3(0,0,-7)
+	g.yaw = 0.
+	g.zoom = 5.
+	g.combat_zoom = 0.
+	g.remaining = {-5:g.wave()[-5]}
+	g.spawn()
+	var guard = g.foes[-5].actor
+	var sight = g.land.sightline
+	g.view()
+	var low := float(g.camera.position.y)
+	assert(g.land.canopy.get_shader_parameter("player_chest").is_equal_approx(g.hero.position+Vector3.UP*1.12))
+	sight.advance(.1,g)
+	assert(sight.combat_lift>0. and sight.combat_lift<1.)
+	sight.advance(.2,g)
+	g.view()
+	assert(g.camera.position.y>low+2 and g.yaw==0. and g.zoom==5.)
+	g.look_pitch = .21
+	g.view()
+	assert(is_equal_approx(-g.camera.rotation.x,.21))
+	sight.advance(.5,g)
+	assert(sight.combat_lift==0.)
+	g.look_pitch = INF
+	sight.advance(.3,g)
+	assert(sight.combat_lift>.99)
+	guard.position.x = 3.
+	sight.advance(.5,g)
+	g.view()
+	assert(sight.combat_lift==0. and is_equal_approx(low,g.camera.position.y))
 	DirAccess.remove_absolute(g.file)
 	await create_timer(1.2).timeout
 	g.free()

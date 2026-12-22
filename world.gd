@@ -1069,6 +1069,7 @@ func view():
 		camera.rotation.x = -look_pitch
 	land.ridge.frame_view(camera.position,focus)
 	land.sightline.update(camera.global_position,hero.global_position)
+	land.canopy.set_shader_parameter("player_chest",hero.global_position+Vector3.UP*(1.12+Motion.height(jump)))
 	satchel.frame(self,focus)
 	speaker.follow(self)
 	if descent.level:
@@ -1145,7 +1146,7 @@ func _physics_process(dt):
 	gesture_time = fmod(gesture_time+dt,TAU*100.)
 	if descent.level:
 		descent.tick(elapsed)
-	land.sightline.advance(dt)
+	land.sightline.advance(dt,self)
 	chorus.advance(dt)
 	if dir.length()>0.05 and roll_step<=0.:
 		facing = dir.normalized()

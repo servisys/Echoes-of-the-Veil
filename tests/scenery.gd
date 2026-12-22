@@ -10,6 +10,9 @@ func run():
 	assert(scenery.total>1000 and scenery.active.is_empty())
 	assert(land.primitives[1].rings==0)
 	assert(not scenery.meadows.is_empty())
+	assert(scenery.far_grass.surface_get_array_len(0)<scenery.near_grass.surface_get_array_len(0)/2)
+	var close_seen := false
+	var far_seen := false
 	assert(land.get_node("AbbeyBell").get_aabb().position.y>3.9)
 	assert(not land.peaks.is_empty())
 	for peak in land.peaks:
@@ -31,6 +34,13 @@ func run():
 		for batch in scenery.meadows:
 			var gap = absf(z-scenery.meadows[batch])
 			assert(batch.visible if gap<=27 else not batch.visible)
+			var mesh = batch.multimesh.mesh
+			if mesh==scenery.near_grass:
+				assert(gap<=15 or not batch.visible)
+				close_seen = true
+			elif mesh==scenery.far_grass:
+				assert(gap>=13)
+				far_seen = true
 		for index in scenery.groups:
 			var distance: float = absf(z-(index+0.5)*scenery.WIDTH)-scenery.WIDTH/2.0
 			if distance<=scenery.FAR:
@@ -38,6 +48,7 @@ func run():
 				seen[index] = true
 			if distance>scenery.EVICT+1:
 				assert(not scenery.active.has(index))
+	assert(close_seen and far_seen)
 	assert(not gate.get_ref() and seen.size()==scenery.groups.size())
 	for z in [10,-90,111,37,-35,16]:
 		scenery.follow(land,z)
