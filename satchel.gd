@@ -23,6 +23,45 @@ var paid := 0
 var actors := []
 var stalls := []
 var destination := -1
+const JOBS = [
+	["Corno incrinato","Guardia dei pini","Rugo","Il manico del martello"],
+	["Polvere runica","Tessitrice di rune","Ada","La cura di Ada"]
+]
+const KEEPERS = [-5,-16]
+const PURSE = 16
+var delivered := 0
+
+# The opening battle is already persisted, including survivors during a descent.
+# Derive trophies from it so old saves can hand them in too.
+func has_trophy(g,id: int) -> bool:
+	if g.party or id not in [0,1] or (delivered & (1<<id)):
+		return false
+	var survivors: Dictionary = g.descent.survivors if g.descent.level else g.remaining
+	return g.stage>=2 or (g.stage==1 and not survivors.is_empty() and not survivors.has(KEEPERS[id]))
+
+func commission(g,id: int) -> String:
+	var job: Array = JOBS[id]
+	if delivered & (1<<id):
+		return "%s • Completato"%job[3]
+	if has_trophy(g,id):
+		return "%s • Porta a %s • +%d corone e +1 fama"%[job[0],job[2],PURSE]
+	return "%s • %s dalla %s"%[job[3],job[0],job[1]]
+
+func deliver(g,id: int) -> bool:
+	if not has_trophy(g,id) or nearby(g)!=id or not safe(g) or coins+PURSE>9999:
+		return false
+	var balance := coins
+	var rewards := paid
+	delivered |= 1<<id
+	coins += PURSE
+	g.path.renown += 1
+	if not g.save():
+		delivered &= ~(1<<id)
+		coins = balance
+		paid = rewards
+		g.path.renown -= 1
+		return false
+	return true
 
 func can_guide(g) -> bool:
 	if g.party or g.descent.level or g.spirit or g.archive.inside(g) or g.chorus.remaining>0:
@@ -56,6 +95,8 @@ func waypoint(g) -> Vector3:
 	return site
 
 func restore(data: ConfigFile,cleared:=0):
+	var jobs = data.get_value("satchel","delivered",0)
+	delivered = jobs if jobs is int and jobs in [0,1,2,3] else 0
 	var saved = data.get_value("satchel","charm",0)
 	charm = saved if saved is int and saved in [1,2,3] and saved<=cleared else 0
 	var money = data.get_value("satchel","coins",24)
@@ -73,7 +114,7 @@ func restore(data: ConfigFile,cleared:=0):
 	paid = clampi(rewards,0,4095) if rewards is int else 0
 
 func store(data: ConfigFile):
-	for key in ["coins","tonics","owned","weapon","boots","paid","charm"]:
+	for key in ["coins","tonics","owned","weapon","boots","paid","charm","delivered"]:
 		data.set_value("satchel",key,get(key))
 
 func settle(g):

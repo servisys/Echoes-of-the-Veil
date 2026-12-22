@@ -526,6 +526,9 @@ func resolve_contact(wave,z,distance: float):
 			stage = 2
 			path.owned[0] = true
 			say("Sigillo di bronzo • Tre colpi caricano Eco • B Diario")
+		if not descent.level and stage in [1,2] and z in satchel.KEEPERS and not party:
+			var job: Array = satchel.JOBS[satchel.KEEPERS.find(z)]
+			say(("Sigillo di bronzo • " if stage==2 else "")+job[0]+" • Porta a "+job[2])
 	if not wave.charged:
 		if special and lantern:
 			dash = maxf(0,dash-.5)

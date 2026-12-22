@@ -155,6 +155,32 @@ func run():
 	old.set_value("satchel","coins","invalid")
 	legacy.restore(old)
 	assert(legacy.weapon==0 and legacy.coins==24)
+	# Pre-commission saves already past the guardians qualify for both jobs.
+	old.set_value("hero","stage",2)
+	assert(old.save(file)==OK)
+	g = start(file)
+	bag = g.satchel
+	assert(bag.has_trophy(g,0) and bag.has_trophy(g,1))
+	assert(not bag.deliver(g,0))
+	g.hero.position = bag.SITES[0]
+	assert(not bag.deliver(g,1))
+	g.CharacterSheet.open(g,2,0)
+	var balance: int = bag.coins
+	var fame: int = g.path.renown
+	g.panel.find_child("DeliverTrophy",true,false).pressed.emit()
+	assert(bag.coins==balance+16 and g.path.renown==fame+1)
+	assert(not bag.deliver(g,0) and not bag.has_trophy(g,0))
+	g.free()
+	g = start(file)
+	bag = g.satchel
+	assert(bag.delivered==1 and not bag.has_trophy(g,0) and bag.has_trophy(g,1))
+	g.hero.position = bag.SITES[1]
+	g.jump = .2
+	assert(not bag.deliver(g,1))
+	g.cancel_motion()
+	assert(bag.deliver(g,1) and bag.coins==balance+32 and g.path.renown==fame+2)
+	assert(not bag.deliver(g,1))
+	g.free()
 	DirAccess.remove_absolute(file)
 	await create_timer(.8).timeout
 	print("PASS satchel")

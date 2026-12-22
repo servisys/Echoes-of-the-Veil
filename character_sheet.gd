@@ -329,6 +329,9 @@ static func inventory(g,body):
 		b.name = "PackItem%d"%i if i<4 else ("PackRelic%d"%(i-4) if i<8 else "PackCharm%d"%(i-7))
 		drag_source(g,b,i,-1)
 		card(g,grid,b,i,selected)
+	for i in 2:
+		if g.satchel.has_trophy(g,i):
+			body.add_child(text("Incarico • "+g.satchel.commission(g,i),19,"e3c18d"))
 	if not g.satchel.safe(g):
 		body.add_child(text("Usa i tonici a terra, lontano dai nemici e fuori dal Velo.",19,"d7b18b"))
 
@@ -346,6 +349,7 @@ static func shop(g,body,merchant: int):
 			b.custom_minimum_size.y = 96
 			b.disabled = current!=i and not g.satchel.can_guide(g)
 			body.add_child(b)
+			body.add_child(text(g.satchel.commission(g,i),18,"bcd5cc"))
 		return
 	if g.satchel.destination==merchant:
 		g.satchel.destination = -1
@@ -423,6 +427,18 @@ static func shop(g,body,merchant: int):
 	if not g.satchel.safe(g):
 		hint.text = "Per commerciare torna a terra e allontanati dai nemici."
 	body.add_child(hint)
+	if g.satchel.has_trophy(g,merchant):
+		var title := "Consegna %s • +%d corone e +1 fama"%[Bag.JOBS[merchant][0],Bag.PURSE]
+		var full: bool = g.satchel.coins+Bag.PURSE>9999
+		var turn_in = g.button("Spendi prima alcune corone" if full else title,func():
+			if g.satchel.deliver(g,merchant):
+				open(g,2,merchant)
+				g.panel.find_child("TradeHint",true,false).text = ["Rugo • Con questo corno rifarò il manico del martello.","Ada • Ora posso preparare la cura per il borgo."][merchant]+"  +16 corone e +1 fama")
+		turn_in.name = "DeliverTrophy"
+		turn_in.disabled = full or not g.satchel.safe(g)
+		body.add_child(turn_in)
+	else:
+		body.add_child(text(g.satchel.commission(g,merchant),18,"e3c18d"))
 
 static func trade_drag(g,source,target,merchant: int,id: int):
 	var start = func(_at):

@@ -86,6 +86,20 @@ func run():
 	game.attack(false)
 	game.impact.advance(game,.72)
 	assert(not game.foes.has(-5) and game.land.wind.get_shader_parameter("pine_zone")==Vector4.ZERO)
+	assert(game.satchel.has_trophy(game,0) and not game.satchel.has_trophy(game,1))
+	for i in 2:
+		caster.prepare(caster.actor.position+Vector3.RIGHT*3.)
+	assert(caster.valley_variant and caster.paint.get_shader_parameter("pattern")==2)
+	assert(not caster.contains(caster.actor.position) and caster.contains(caster.actor.position+Vector3.RIGHT*3.))
+	caster.prepare(game.hero.position)
+	assert(not caster.valley_variant and caster.inner==0. and caster.center==game.hero.position)
+	var pine = preload("res://guardian.gd").new(game.land,-5)
+	for i in 3:
+		pine.prepare(pine.actor.position+Vector3.RIGHT)
+	assert(pine.valley_variant and pine.paint.get_shader_parameter("pattern")==5)
+	assert(pine.contains(pine.center+Vector3.RIGHT*3.) and not pine.contains(pine.center+Vector3.LEFT))
+	pine.prepare(pine.center+Vector3.RIGHT)
+	assert(not pine.valley_variant and pine.contains(pine.center+Vector3.LEFT))
 	DirAccess.remove_absolute(game.file)
 	game.free()
 	await create_timer(1.2).timeout

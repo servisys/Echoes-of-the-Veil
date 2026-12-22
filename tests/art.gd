@@ -28,6 +28,9 @@ func run():
 	assert(game.hero.get_node("Armour").material_override.shader==preload("res://tempered.gdshader"))
 	assert(game.land.scenery.glow.shader==preload("res://leaded_glass.gdshader"))
 	assert(game.land.scenery.lit.get_shader_parameter("grain") is ImageTexture)
+	var water = game.land.get_node("CrossingWater").material_override
+	assert(water.shader==preload("res://river.gdshader"))
+	assert(water.get_shader_parameter("grain")==game.land.scenery.lit.get_shader_parameter("grain"))
 	for stall in game.satchel.stalls:
 		assert(stall.mesh.get_surface_count()==1)
 		assert(stall.material_override.shader==preload("res://stall.gdshader"))

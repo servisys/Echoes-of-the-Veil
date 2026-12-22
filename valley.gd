@@ -227,16 +227,8 @@ func _ready():
 	var south := shape(self,Vector3(0,-0.61,118),Vector3(130,1.2,160),"384347")
 	var river := shape(self,Vector3(0,-0.66,31.5),Vector3(130,0.12,15),"265766")
 	var water := ShaderMaterial.new()
-	water.shader = Shader.new()
-	water.shader.code = """shader_type spatial;
-	render_mode unshaded;
-	varying vec3 p;
-	void vertex(){p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
-	void fragment(){
-		float wave=sin(p.x*3.+TIME*2.+sin(5.*p.z))+sin(p.z*15.+TIME+p.x);
-		float edge=smoothstep(5.9,6.6,abs(p.z-31.5)+wave*.24);
-		ALBEDO=mix(vec3(.042,.083,.095),vec3(.38,.47,.45),edge+.18*smoothstep(1.5,2.,wave));
-	}"""
+	water.shader = preload("res://river.gdshader")
+	river.name = "CrossingWater"
 	river.material_override = water
 	for i in 28:
 		shape(self,Vector3(0,-0.08,24.75+i*0.5),Vector3(4.8,0.18,0.48),"664638" if i%2 else "795641")
@@ -294,6 +286,7 @@ func _ready():
 	scenery.collect(self)
 	ridge.mount(self)
 	preload("res://wilds.gd").new().landscape(self,[north,south,ridge.floor_mesh(self)],pines)
+	water.set_shader_parameter("grain",scenery.lit.get_shader_parameter("grain"))
 	mira = resident(MIRA,0)
 	mira.rotation.y = PI
 	ivo = resident(PORT,1)

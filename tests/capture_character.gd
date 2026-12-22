@@ -45,7 +45,19 @@ func run():
 	g.satchel.boots = false
 	g.CharacterSheet.open(g,2,0)
 	await capture("merchant_start")
+	g.stage = 2
+	g.satchel.owned = [true,true,true,true]
+	g.CharacterSheet.open(g,2,0)
+	await capture("turn_in")
+	g.CharacterSheet.open(g,2)
+	await capture("commissions")
+	g.stage = 0
 	g.close()
+	g.hud.hide()
+	g.camera.position = Vector3(5,2.1,25)
+	g.camera.look_at(Vector3(1,.1,33))
+	await capture("river")
+	g.hud.show()
 	g.hero.position = Vector3(0,0,-7)
 	g.yaw = 0.
 	g.remaining = {-5:g.wave()[-5]}

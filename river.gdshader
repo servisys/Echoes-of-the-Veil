@@ -1,0 +1,38 @@
+shader_type spatial;
+render_mode unshaded;
+uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
+varying vec3 world;
+
+void vertex(){
+	world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+}
+
+void fragment(){
+	vec2 p=world.xz;
+	vec2 flow=p-vec2(TIME*.42,0.);
+	float current=texture(grain,flow*vec2(.07,.22)).r;
+	float chop=texture(grain,flow*vec2(.39,.81)+vec2(current*.21,TIME*.033)).r;
+	float foam=texture(grain,p*vec2(.69,1.27)-vec2(TIME*.17,chop*.14)).r;
+	vec2 slope=vec2(chop-.5,foam-.5)*.51+vec2(.04,.12)*sin(current*22.+chop*5.);
+	vec3 n=normalize(vec3(slope.x,1.,slope.y));
+	vec3 eye=normalize(CAMERA_POSITION_WORLD-world);
+	vec3 reflected=reflect(-eye,n);
+	float grazing=pow(1.-clamp(dot(eye,n),0.,1.),3.);
+	vec3 sky=mix(vec3(.105,.115,.155),vec3(.29,.215,.222),smoothstep(.05,.46,reflected.y));
+	vec3 water=mix(vec3(.024,.068,.078),vec3(.071,.173,.181),current);
+	vec3 color=mix(water,sky,.12+.81*grazing);
+	float edge=abs(p.y-31.5)+.46*(current-.5)+.31*(chop-.5);
+	float shore=smoothstep(5.47,6.53,edge);
+	color=mix(color,vec3(.34,.43,.4),shore*smoothstep(.33,.74,foam+.19*chop));
+	color*=mix(.48,1.,smoothstep(2.1,3.35,abs(p.x)+chop*.24));
+	// Match the four fixed lanterns without rendering a second camera.
+	float glow=0.;
+	for(int i=0;i<4;i++){
+		vec3 lamp=vec3(i<2 ? -2.35 : 2.35,1.8,i%2==0 ? 25. : 38.);
+		vec3 d=lamp-world;
+		float alignment=max(0.,dot(normalize(d),reflected));
+		float streak=pow(alignment,95.);
+		glow+=(streak+.16*pow(alignment,20.))/(1.+.042*dot(d,d));
+	}
+	ALBEDO=color+vec3(1.,.51,.19)*glow*.92;
+}

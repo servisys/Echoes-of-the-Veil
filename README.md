@@ -60,6 +60,10 @@ Torna in valle con **F** e apri **P Patto**. Fuori dal combattimento scegli una 
 
 ## Personaggio, zaino e mercanti
 
+**Incarichi del borgo**. In solitaria, parla con Mira e sconfiggi i guardiani a nord. La Guardia dei pini lascia il **Corno incrinato** per Rugo. La Tessitrice lascia la **Polvere runica** per Ada. I materiali compaiono nello Zaino e non si possono vendere. Segui ciascun mercante dalla scheda **Mercanti**, apri la bottega con **T** e scegli **Consegna**. Ogni incarico vale 16 corone e 1 fama, una sola volta. Se hai già superato gli scontri, puoi consegnare subito.
+
+Al terzo attacco la Guardia dei pini esegue una spazzata frontale. Passale alle spalle. La Tessitrice alterna due rune mirate a un anello con il centro sicuro. Puoi entrare nel cerchio interno o saltare all’impatto.
+
 Per vendere, apri la bottega con **T Commercia** e trascina un oggetto da **Il tuo zaino** su **Trascina qui per vendere**. Puoi anche toccare l’oggetto e poi **Vendi**. Rugo e Ada pagano 4 corone per un tonico, 12 per la lama di ferro o il bastone e 9 per gli stivali. Ogni vendita trasferisce un solo pezzo. Riponi prima gli oggetti indossati. Rilascia fuori dal riquadro per annullare.
 
 Da **Personaggio → Mercanti** puoi confrontare prezzi e distanze. Tocca **Segui** e usa **Orienta** ai cambi di direzione. La tenda rossa indica il fabbro, quella verde la speziale. Premi **T Commercia** al banco. Quando apri la bottega o annulli il percorso dalla scheda, il rombo torna alla meta precedente. Il percorso è temporaneo e si interrompe anche in prossimità dei nemici.

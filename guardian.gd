@@ -24,6 +24,7 @@ var halo := Node3D.new()
 var clock := 0.0
 var underworld := false
 var sequence := 0
+var valley_variant := false
 var furious := false
 const Passage = preload("res://transept.gd")
 var cut := Vector2.ZERO
@@ -185,7 +186,7 @@ func contains(point: Vector3) -> bool:
 	var d := point.distance_to(center)
 	if d<inner or d>radius:
 		return false
-	if key==Passage.WEST:
+	if key==Passage.WEST or (key==-5 and valley_variant):
 		var v := Vector2(point.x-center.x,point.z-center.z)
 		return v.length()<.001 or cut.dot(v.normalized())>=.38
 	if key==REAPER and lane>0.:
@@ -201,6 +202,8 @@ func perfect_window(point: Vector3) -> bool:
 	return root<=0 and wind>0 and wind<=.24 and contains(point)
 
 func cue() -> String:
+	if valley_variant:
+		return "Spazzata • Passa alle spalle" if key==-5 else "Cerchio runico • Entra al centro"
 	if key==Passage.WEST:
 		return "Fendente • Aggira il boia"
 	if key==Passage.EAST:
@@ -223,10 +226,18 @@ func prepare(target: Vector3):
 	center = actor.position
 	duration = .78
 	radius = 2*actor.scale.x
+	if not underworld and key in [-5,-16]:
+		sequence = sequence%3+1
+		valley_variant = sequence==3
 	if key==-16:
 		center = target
 		duration = 1.15
 		radius = 2.25
+		if valley_variant:
+			center = actor.position
+			inner = 2.1
+			radius = 6.4
+			duration = 1.42
 	elif key==-30:
 		if ring_next:
 			duration = 1.35
@@ -261,8 +272,8 @@ func prepare(target: Vector3):
 	paint.set_shader_parameter("pattern",2 if inner>0 else (1 if key==-16 else 0))
 	if vesper:
 		paint.set_shader_parameter("pattern",vesper.pattern)
-	if key==Passage.WEST:
-		radius = 8.5
+	if key==Passage.WEST or (key==-5 and valley_variant):
+		radius = 3.8 if valley_variant else 8.5
 		duration = 1.18
 		cut = Vector2(target.x-center.x,target.z-center.z).normalized()
 		if cut==Vector2.ZERO:
@@ -325,7 +336,7 @@ func animate_cast(progress: float):
 		arm.rotation.x = raise*(2.5 if key==-5 else (1.45 if key==-16 else .94))
 		arm.rotation.z = side*(.03+spread*raise)
 		arm.get_node("Elbow").rotation.x = .13+.62*raise
-	if key==Passage.WEST:
+	if key==Passage.WEST or (key==-5 and valley_variant):
 		var chop := smoothstep(.67,.97,progress)
 		var arm = actor.get_node("Arm1")
 		arm.rotation.x = .18+.94*raise+.48*chop
