@@ -14,6 +14,43 @@ func run():
 	var file = "user://satchel-%d.cfg"%Time.get_ticks_usec()
 	var g = start(file)
 	var bag = g.satchel
+	g.seeking = 2
+	for i in 2:
+		g.hero.position = g.land.START if i==0 else g.land.PORT
+		g.CharacterSheet.open(g,2)
+		g.panel.find_child("Trader%d"%i,true,false).pressed.emit()
+		assert(not g.panel and bag.destination==i)
+		for step in 480:
+			if bag.nearby(g)==i:
+				break
+			g.action(KEY_N)
+			var p = g.hero.position
+			g.hero.position = g.land.walkable(p,p+g.facing*.09)
+		assert(bag.nearby(g)==i)
+		g.view()
+		assert(g.quest.ready_here and g.quest.keys==[KEY_E])
+		g.action(KEY_E)
+		assert(g.panel and bag.destination==-1 and g.seeking==2)
+		g.close()
+		assert(g.next_point()==g.land.CHESTS[1])
+	g.hero.position = g.land.START
+	g.seeking = 0
+	g.land.ridge.tracked = true
+	g.hero.position = g.land.PORT
+	bag.track(g,1)
+	assert(g.next_point()==Vector3(0,0,39))
+	bag.track(g,1)
+	assert(g.land.ridge.tracked and g.next_point().x==14)
+	g.land.ridge.tracked = false
+	g.hero.position = g.land.START
+	bag.track(g,0)
+	bag.track(g,0)
+	assert(bag.destination==-1 and g.next_point()==g.land.MIRA)
+	g.spirit = true
+	g.refresh()
+	assert(not bag.stalls[0].visible and not bag.stalls[1].visible)
+	g.spirit = false
+	g.refresh()
 	for site in bag.SITES:
 		assert(g.land.walkable(Vector3(0,0,site.z),site).distance_to(site)<.1)
 	assert(bag.coins==24 and bag.tonics==1 and bag.weapon==0)

@@ -258,6 +258,8 @@ func interact(alt:=false):
 	chime()
 	var merchant: int = satchel.nearby(self)
 	if not alt and merchant>=0:
+		if satchel.destination==merchant:
+			satchel.destination = -1
 		CharacterSheet.open(self,2,merchant)
 		return
 	if brina.interact(self,alt) or archive.interact(self,alt):
@@ -615,6 +617,11 @@ func enemies(dt):
 			return
 
 func objective():
+	if satchel.destination>=0:
+		if satchel.can_guide(self):
+			var id := satchel.destination
+			return quest.step(self,satchel.NAMES[id],satchel.SITES[id],2.6,"Raggiungi "+satchel.NAMES[id].get_slice(" • ",0),"T Commercia • "+satchel.NAMES[id],[KEY_E],"Segui il rombo fino al banco. Per annullare, tocca di nuovo il mercante nella scheda Mercanti.")
+		satchel.destination = -1
 	if descent.level:
 		return descent.guide(self)
 	return quest.describe(self)
@@ -1059,6 +1066,7 @@ func view():
 		camera.rotation.x = -look_pitch
 	land.ridge.frame_view(camera.position,focus)
 	land.sightline.update(camera.global_position,hero.global_position)
+	satchel.frame(self,focus)
 	speaker.follow(self)
 	if descent.level:
 		buttons[KEY_F].text = "F   Torna"
@@ -1226,6 +1234,8 @@ func waypoint() -> Vector3:
 	return Valley.MIRA
 
 func next_point() -> Vector3:
+	if satchel.destination>=0 and satchel.can_guide(self):
+		return satchel.waypoint(self)
 	if descent.level:
 		return waypoint()
 	if archive.inside(self):
@@ -1241,7 +1251,7 @@ func next_point() -> Vector3:
 			return target
 	return route_over_land(target)
 
-func route_over_land(target: Vector3) -> Vector3:
+func route_over_land(target: Vector3,allow_ridge:=true) -> Vector3:
 	var here := hero.position
 	if here.x>13:
 		if not party and not spirit:
@@ -1249,7 +1259,7 @@ func route_over_land(target: Vector3) -> Vector3:
 		if target!=land.ridge.ORRERY:
 			return land.ridge.RETURN
 	var climbing: bool = target==land.ridge.ORRERY if party else land.ridge.tracked and not spirit and not Relics.available(self,seeking)
-	if climbing and here.x<=13:
+	if allow_ridge and climbing and here.x<=13:
 		if here.z>=38 and here.z<=60:
 			return Vector3(14,land.Ridge.elevation(14),47)
 		target = Vector3(0,0,47)

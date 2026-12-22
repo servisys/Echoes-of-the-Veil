@@ -60,6 +60,8 @@ Torna in valle con **F** e apri **P Patto**. Fuori dal combattimento scegli una 
 
 ## Personaggio, zaino e mercanti
 
+Da **Personaggio → Mercanti** puoi confrontare prezzi e distanze. Tocca **Segui** e usa **Orienta** ai cambi di direzione. La tenda rossa indica il fabbro, quella verde la speziale. Premi **T Commercia** al banco. Quando apri la bottega o annulli il percorso dalla scheda, il rombo torna alla meta precedente. Il percorso è temporaneo e si interrompe anche in prossimità dei nemici.
+
 In solitaria apri **B Diario → Personaggio • Equipaggiamento • Zaino • Mercanti** (disponibile anche da Patto). La scheda mostra il modello 3D ruotabile, i valori effettivi e gli oggetti indossati. Sigilli e mantelli conservano i quattro legami esistenti. Nello **Zaino** trascina un oggetto su **Mano**, **Sigillo**, **Spalle**, **Piedi** o **Collo**. Lo slot compatibile si illumina. Trascina un oggetto equipaggiato su **Riponi** per rimuoverlo. Se riponi l’arma torni alla lama da viaggio. Puoi anche toccare gli oggetti per gestirli.
 
 **Rugo**, a sud di Mira, vende una lama di ferro (24 corone, Colpo +4), un bastone di frassino (24, Eco +6) e stivali da viandante (18, recupero Schiva −0,15 s). **Ada**, prima del ponte sulla destra, vende tonici di achillea (8 corone, +35 vita) e li ricompra per 4 corone. Avvicinati al banco e premi **T Commercia**. Le armi seguono il movimento della mano; gli stivali aggiungono una fascia visibile.

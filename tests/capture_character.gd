@@ -19,7 +19,19 @@ func run():
 	await capture("character")
 	g.CharacterSheet.open(g,1)
 	await capture("satchel")
+	g.CharacterSheet.open(g,2)
+	await capture("shops")
 	g.close()
+	g.hero.position = Vector3(0,0,15.5)
+	g.yaw = PI
+	g.view()
+	await capture("market")
+	for i in 2:
+		g.camera.position = g.satchel.SITES[i]+Vector3(3.2 if i==0 else -3.2,1.58,-1.7)
+		g.camera.look_at(g.satchel.stalls[i].position+Vector3.UP*1.35)
+		g.hud.hide()
+		await capture("stall%d"%i)
+	g.hud.show()
 	g.hero.position = g.satchel.SITES[0]
 	g.view()
 	g.action(KEY_E)

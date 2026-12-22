@@ -21,6 +21,39 @@ var charm := 0
 var boots := false
 var paid := 0
 var actors := []
+var stalls := []
+var destination := -1
+
+func can_guide(g) -> bool:
+	if g.party or g.descent.level or g.spirit or g.archive.inside(g) or g.chorus.remaining>0:
+		return false
+	if g.hero.position.x>13 or g.hero.position.z>118:
+		return false
+	for foe in g.foes.values():
+		if g.near(foe.actor.position,12.):
+			return false
+	return true
+
+func track(g,id: int):
+	if id not in [0,1] or not can_guide(g):
+		return
+	destination = -1 if destination==id else id
+	g.close()
+	g.reset_touch()
+	g.action(KEY_N)
+	g.view()
+
+func waypoint(g) -> Vector3:
+	# Approach on the road to avoid the house corners and the bridge rails.
+	var p: Vector3 = g.hero.position
+	var site: Vector3 = SITES[destination]
+	if p.z>25:
+		return g.route_over_land(site,false)
+	if p.z<16.5 and absf(p.x)>2.6:
+		return Vector3(0,0,p.z)
+	if p.z<9. or (p.z<16.5 and absf(p.x)>1.5):
+		return Vector3(0,0,17)
+	return site
 
 func restore(data: ConfigFile,cleared:=0):
 	var saved = data.get_value("satchel","charm",0)
@@ -150,15 +183,16 @@ func build(g):
 		nameplate.modulate = Color("d0c3a3")
 		nameplate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		nameplate.no_depth_test = false
-		var stall := Node3D.new()
-		g.land.add_child(stall)
-		stall.position = SITES[i]+Vector3(-1.3 if i==0 else 1.3,0,0)
-		for side in [-1,1]:
-			g.land.shape(stall,Vector3(side*.48,.4,0),Vector3(.09,.8,.58),"463b32")
-		g.land.shape(stall,Vector3(0,.82,0),Vector3(1.2,.1,.76),"675744")
-		for j in 3:
-			g.land.shape(stall,Vector3(-.35+j*.34,.99,0),Vector3(.12,.25,.12),"625a47" if i==0 else "667267",1)
+		nameplate.visibility_range_end = 16
+		stalls.append(preload("res://market.gd").new().build(g.land,SITES[i],i))
 
 func refresh(g):
-	for actor in actors:
-		actor.visible = not g.spirit and not g.archive.inside(g)
+	for i in actors.size():
+		actors[i].visible = not g.spirit and not g.archive.inside(g) and not g.descent.level
+		stalls[i].visible = actors[i].visible
+
+func frame(g,focus: Vector3):
+	for i in stalls.size():
+		var stall: MeshInstance3D = stalls[i]
+		var bounds := stall.transform*stall.get_aabb()
+		stall.visible = actors[i].visible and bounds.intersects_segment(g.camera.position,focus)==null

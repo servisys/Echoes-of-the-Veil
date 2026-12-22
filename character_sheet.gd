@@ -333,13 +333,19 @@ static func shop(g,body,merchant: int):
 	var current: int = g.satchel.nearby(g)
 	if merchant not in [0,1] or current!=merchant:
 		body.add_child(text("MERCANTI DELLA VALLE",27,"dfccaa"))
-		body.add_child(text("Rugo lavora lungo la strada a sud di Mira. Ada prepara i tonici prima del ponte. Avvicinati al banco e premi T per commerciare.",22))
+		body.add_child(text("Scegli una bottega e segui il rombo dorato. Al banco premi T per commerciare." if g.satchel.can_guide(g) else "Torna in valle, lontano dai nemici e fuori dalle prove a tempo, per seguire un mercante.",20))
 		for i in 2:
 			var distance: float = g.hero.position.distance_to(Bag.SITES[i])
-			var b = g.button(Bag.NAMES[i]+" • %.0f m"%distance,open.bind(g,2,i))
-			b.disabled = current!=i
+			var action := "Apri bottega" if current==i else ("Annulla percorso" if g.satchel.destination==i else "Segui")
+			var stock := "Lama o bastone  24   •   Stivali  18" if i==0 else "Tonico  8   •   Rivendita  4"
+			var b = g.button(Bag.NAMES[i]+"    •    %.0f m    •    "%distance+action+"\n"+stock+" corone",open.bind(g,2,i) if current==i else g.satchel.track.bind(g,i))
+			b.name = "Trader%d"%i
+			b.custom_minimum_size.y = 96
+			b.disabled = current!=i and not g.satchel.can_guide(g)
 			body.add_child(b)
 		return
+	if g.satchel.destination==merchant:
+		g.satchel.destination = -1
 	body.add_child(text(Bag.NAMES[merchant].to_upper(),27,"dfccaa"))
 	body.add_child(text("Corone guadagnate esplorando",18,"a6b0b2"))
 	for i in Bag.OFFERS[merchant]:
