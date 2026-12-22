@@ -278,3 +278,11 @@ The solo merchant tab shows prices and distances. Segui temporarily points the g
 Published 500268d as gh-pages 7d44f48f7d0bf75c51018c2c524ab2b2389468bd. [Pages run 51126079626](https://github.com/servisys/Echoes-of-the-Veil/actions/runs/51126079626) succeeded and the public HTML referenced veil-3ef39a053abec4fb.pck. All 35 release checks passed. The satchel regression approaches the shops from spawn and across the bridge, checks the interaction and verifies restoration of earlier targets. Two local clients passed battle, restore and sigils. Native captures cover the road, each stall and the merchant tab.
 
 The live 480×240 Edge touch run passed WebGL startup, profile, character, bag, merchant tabs and the Ossuary round trip. Physical phone performance remains untested.
+
+## Merchant sales and action buttons
+
+Published e06164e as gh-pages 49918b5d227652a076ac512a10f6274c1422c17d. [Pages run 51139268925](https://github.com/servisys/Echoes-of-the-Veil/actions/runs/51139268925) succeeded. The public HTML and Edge client loaded veil-4c85be79c23675d1.pck.
+
+Action labels fit their assigned buttons, including T Commercia beside L Schiva. Both stalls accept one tonic, iron blade, ash staff or pair of boots per drop at half price. Equipped gear must be removed first. Tapping the item and then the sale button is also supported.
+
+All 35 release checks passed, including canceled drops, sales to both merchants and save restoration. Two local clients passed battle, restore and sigils. Live Edge at 480×240 passed character, bag, merchant navigation and the Ossuary round trip. A simulated touch drag on the live site sold a tonic at Rugo, changing 24 crowns to 28 and one tonic to zero. Physical phone performance remains untested.
