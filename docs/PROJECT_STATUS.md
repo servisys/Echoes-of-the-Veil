@@ -286,3 +286,11 @@ Published e06164e as gh-pages 49918b5d227652a076ac512a10f6274c1422c17d. [Pages r
 Action labels fit their assigned buttons, including T Commercia beside L Schiva. Both stalls accept one tonic, iron blade, ash staff or pair of boots per drop at half price. Equipped gear must be removed first. Tapping the item and then the sale button is also supported.
 
 All 35 release checks passed, including canceled drops, sales to both merchants and save restoration. Two local clients passed battle, restore and sigils. Live Edge at 480×240 passed character, bag, merchant navigation and the Ossuary round trip. A simulated touch drag on the live site sold a tonic at Rugo, changing 24 crowns to 28 and one tonic to zero. Physical phone performance remains untested.
+
+## Valley materials and residents
+
+Published 8d97995 as gh-pages 00794ff24671c70cc2659f022284c65425bc43ad. [Pages run 51142066995](https://github.com/servisys/Echoes-of-the-Veil/actions/runs/51142066995) succeeded. The public HTML loads veil-64132cbe37a6f9f2.pck.
+
+The stalls use draped canvas, directional timber grain, metal and glazed wares on one mesh surface per stall. The shader shares the valley grain texture. Resident silhouettes, facial features, beards, boots and pleats were revised. Bent grass is mixed with single-triangle blades. Native Godot captures cover both merchants and the village.
+
+All 35 release checks and the two-client battle, restore and sigil tests passed. Live 480×240 Edge touch checks passed startup, menus and the Ossuary round trip. Startup drew 392,927 triangles per frame versus 349,751 previously with the same 452–453 draw calls. Physical phone performance remains untested.
