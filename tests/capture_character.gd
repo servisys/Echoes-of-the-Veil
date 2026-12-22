@@ -33,8 +33,17 @@ func run():
 		await capture("stall%d"%i)
 	g.hud.show()
 	g.hero.position = g.satchel.SITES[0]
+	g.hero.position.x += 1.65
+	g.satchel.owned = [true,true,true,true]
+	g.satchel.boots = true
+	g.satchel.tonics = 3
 	g.view()
+	await capture("trade_hud")
 	g.action(KEY_E)
 	await capture("merchant")
+	g.satchel.owned = [true,false,false,false]
+	g.satchel.boots = false
+	g.CharacterSheet.open(g,2,0)
+	await capture("merchant_start")
 	g.free()
 	quit()

@@ -81,7 +81,41 @@ func run():
 	g.close()
 	await process_frame
 	assert(root.gui_get_focus_owner()==null)
+	g.hero.position = g.satchel.SITES[0]
+	g.view()
+	await process_frame
+	await process_frame
+	var trade = g.buttons[KEY_E]
+	assert("Commercia" in trade.text and trade.size.x==114)
+	assert(not trade.get_global_rect().intersects(g.buttons[KEY_L].get_global_rect()))
+	assert(trade.get_theme_font("font").get_string_size(trade.text,0,-1,trade.get_theme_font_size("font_size")).x<=100)
+	g.action(KEY_E)
+	var money: int = g.satchel.coins
+	await drag(g,"TradeItem1","TradeItem2")
+	assert(g.satchel.owned[1] and g.satchel.coins==money)
+	await drag(g,"TradeItem1","SellTarget")
+	assert(not g.satchel.owned[1] and g.satchel.coins==money+12)
+	assert(not g.satchel.sell(g,0,1))
+	assert(not g.satchel.sell(g,0,4))
+	assert(not g.satchel.sell(g,1,2))
+	g.satchel.wear(g,2)
+	assert(not g.satchel.sell(g,0,2))
+	g.hero.position = g.satchel.SITES[1]
+	sheet.open(g,2,1)
+	assert(g.panel.find_child("TradeItem2",true,false).disabled)
+	await drag(g,"TradeItem3","SellTarget")
+	assert(not g.satchel.owned[3] and g.satchel.coins==money+21)
+	g.panel.find_child("TradeItem0",true,false).pressed.emit()
+	assert(g.satchel.tonics==1)
+	g.panel.find_child("SellTarget",true,false).pressed.emit()
+	assert(g.satchel.tonics==0 and g.satchel.coins==money+25)
+	var data := ConfigFile.new()
+	assert(data.load(g.file)==OK)
+	var restored = preload("res://satchel.gd").new()
+	restored.restore(data)
+	assert(restored.owned==[true,false,true,false] and restored.tonics==0 and restored.coins==money+25)
 	DirAccess.remove_absolute(g.file)
 	g.free()
+	await create_timer(.8).timeout
 	print("PASS test_ui_layout")
 	quit()

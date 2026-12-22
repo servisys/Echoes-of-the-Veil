@@ -38,6 +38,9 @@ static func open(g,tab:=0,merchant:=-1):
 	exit_button.name = "CloseSheet"
 	nav.add_child(exit_button)
 	var scroll := ScrollContainer.new()
+	if tab==2 and merchant>=0:
+		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	main.add_child(scroll)
 	var body := VBoxContainer.new()
@@ -346,24 +349,98 @@ static func shop(g,body,merchant: int):
 		return
 	if g.satchel.destination==merchant:
 		g.satchel.destination = -1
-	body.add_child(text(Bag.NAMES[merchant].to_upper(),27,"dfccaa"))
-	body.add_child(text("Corone guadagnate esplorando",18,"a6b0b2"))
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation",16)
+	body.add_child(columns)
+	var shop_side := VBoxContainer.new()
+	var bag_side := VBoxContainer.new()
+	for side in [shop_side,bag_side]:
+		side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		side.add_theme_constant_override("separation",7)
+		columns.add_child(side)
+	shop_side.add_child(text(Bag.NAMES[merchant].to_upper(),20,"dfccaa"))
+	bag_side.add_child(text("IL TUO ZAINO",20,"dfccaa"))
+	var target = g.button("Trascina qui per vendere",func(): pass)
+	target.name = "SellTarget"
+	target.custom_minimum_size.y = 74
+	target.add_theme_stylebox_override("normal",g.style("203932"))
+	target.add_theme_stylebox_override("hover",g.style("30554a"))
+	target.add_theme_color_override("font_color",Color("a9e3ca"))
+	target.focus_mode = Control.FOCUS_ALL
+	shop_side.add_child(target)
+	var commit = func(id):
+		if g.panel and g.panel.is_ancestor_of(target) and g.satchel.sell(g,merchant,id):
+			open(g,2,merchant)
+			var receipt = g.panel.find_child("TradeHint",true,false)
+			if receipt:
+				receipt.text = "Venduto • %s    +%d corone"%[Bag.STOCK[id][0],int(Bag.STOCK[id][2]/2)]
+	target.pressed.connect(func(): commit.call(target.get_meta("selected",-1)))
+	var valid = func(_at,data):
+		return data is Dictionary and data.get("vendor")==merchant and g.satchel.offer(g,merchant,data.get("stock"))>0
+	var receive = func(at,data):
+		if valid.call(at,data):
+			commit.call(data.stock)
+	target.set_drag_forwarding(Callable(),valid,receive)
 	for i in Bag.OFFERS[merchant]:
 		var item = Bag.STOCK[i]
 		var sold: bool = g.satchel.tonics>=9 if i==0 else g.satchel.owned[i]
-		var b = g.button(item[0]+" • %d corone\n"%item[2]+item[1]+(" • Già nello zaino" if sold else " • Acquista"),func():
+		var title := "Nello zaino" if sold else "Acquista • %d corone"%item[2]
+		if i==0 and sold:
+			title = "Scorta piena"
+		var effect: String = "+35 vita fuori dal combattimento" if i==0 else item[1]
+		var b = g.button(item[0]+"\n"+effect+"\n"+title,func():
 			g.satchel.buy(g,merchant,i)
 			open(g,2,merchant))
 		b.name = "Buy%d"%i
-		b.custom_minimum_size.y = 78
 		b.disabled = sold or g.satchel.coins<item[2] or not g.satchel.safe(g)
-		body.add_child(b)
-	if merchant==1:
-		var sell = g.button("Vendi un tonico • +4 corone",func():
-			g.satchel.sell_tonic(g)
-			open(g,2,merchant))
-		sell.name = "SellTonic"
-		sell.disabled = g.satchel.tonics<=0 or not g.satchel.safe(g) or g.satchel.coins>9995
-		body.add_child(sell)
+		card(g,shop_side,b,11 if i==0 else i,false)
+	for id in Bag.STOCK.size():
+		if (g.satchel.tonics==0 if id==0 else not g.satchel.owned[id]):
+			continue
+		var price: int = g.satchel.offer(g,merchant,id)
+		var label: String = Bag.STOCK[id][0]
+		if id==0:
+			label += " ×%d"%g.satchel.tonics
+		var reason := "Non vendibile"
+		if id>0 and id in equipped(g):
+			reason = "In uso • Riponi prima nello zaino"
+		elif g.satchel.safe(g) and price==0:
+			reason = "Borsa delle corone piena"
+		var quote := "Vendi 1 • +%d corone"%price if price else reason
+		var source = g.button(label+"\n"+quote,func():
+			target.set_meta("selected",id)
+			target.text = "Vendi 1 • +%d corone\n"%price+Bag.STOCK[id][0])
+		source.name = "TradeItem%d"%id
+		source.focus_mode = Control.FOCUS_ALL
+		source.disabled = price==0
+		card(g,bag_side,source,11 if id==0 else id,false)
+		if price>0:
+			trade_drag(g,source,target,merchant,id)
+	if bag_side.get_child_count()==1:
+		bag_side.add_child(text("Nessun oggetto da vendere.",18))
+	var hint = text("Trascina sul banco oppure tocca un oggetto e poi Vendi. Il prezzo vale per un pezzo.",17,"bcd5cc")
+	hint.name = "TradeHint"
 	if not g.satchel.safe(g):
-		body.add_child(text("Torna al banco dopo aver lasciato il combattimento.",20,"d7b18b"))
+		hint.text = "Per commerciare torna a terra e allontanati dai nemici."
+	body.add_child(hint)
+
+static func trade_drag(g,source,target,merchant: int,id: int):
+	var start = func(_at):
+		var price: int = g.satchel.offer(g,merchant,id)
+		if price<=0:
+			return null
+		var preview := PanelContainer.new()
+		preview.add_theme_stylebox_override("panel",g.style("203932"))
+		var caption := Label.new()
+		caption.text = "%s   +%d corone"%[Bag.STOCK[id][0],price]
+		preview.add_child(caption)
+		target.set_meta("selected",-1)
+		target.text = "Rilascia per vendere • +%d corone"%price
+		target.add_theme_stylebox_override("normal",g.style("30554a"))
+		preview.tree_exiting.connect(func():
+			if is_instance_valid(target):
+				target.text = "Trascina qui per vendere"
+				target.add_theme_stylebox_override("normal",g.style("203932")))
+		source.set_drag_preview(preview)
+		return {"vendor":merchant,"stock":id}
+	source.set_drag_forwarding(start,Callable(),Callable())

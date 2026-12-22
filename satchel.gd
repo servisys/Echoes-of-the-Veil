@@ -145,14 +145,38 @@ func wear(g,item: int):
 	apply(g)
 	g.save()
 
-func sell_tonic(g) -> bool:
-	if nearby(g)!=1 or not safe(g) or tonics<=0 or coins>9995:
+func offer(g,merchant: int,item) -> int:
+	# Only trade stock can leave the bag. Stock 0 is one tonic, never the default blade.
+	if not item is int or item<0 or item>=STOCK.size():
+		return 0
+	if merchant not in [0,1] or nearby(g)!=merchant or not safe(g):
+		return 0
+	if item==0:
+		if tonics<=0:
+			return 0
+	elif not owned[item] or weapon==item or (item==3 and boots):
+		return 0
+	var price := int(STOCK[item][2]/2)
+	return price if coins+price<=9999 else 0
+
+func sell(g,merchant: int,item) -> bool:
+	var price := offer(g,merchant,item)
+	if price==0:
 		return false
-	tonics -= 1
-	coins += 4
+	var balance := coins
+	var rewards := paid
+	if item==0:
+		tonics -= 1
+	else:
+		owned[item] = false
+	coins += price
 	if not g.save():
-		tonics += 1
-		coins -= 4
+		if item==0:
+			tonics += 1
+		else:
+			owned[item] = true
+		coins = balance
+		paid = rewards
 		return false
 	return true
 

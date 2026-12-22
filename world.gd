@@ -691,6 +691,9 @@ func layout():
 	var colors := {KEY_J:"f38558",KEY_K:"50ebde",KEY_L:"9cbcff"}
 	for spec in [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"C  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1]]:
 		var b = button(spec[1],action.bind(spec[0]))
+		# Context labels must never expand a touch hitbox into the next column.
+		b.clip_text = true
+		b.set_script(preload("res://action_caption.gd"))
 		buttons[spec[0]] = b
 		if colors.has(spec[0]):
 			var trim := Trim.new()

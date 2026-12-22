@@ -127,9 +127,9 @@ func run():
 	bag.coins = 100
 	bag.tonics = 9
 	assert(not bag.buy(g,1,0))
-	assert(bag.sell_tonic(g) and bag.coins==104 and bag.tonics==8)
+	assert(bag.sell(g,1,0) and bag.coins==104 and bag.tonics==8)
 	bag.tonics = 0
-	assert(not bag.sell_tonic(g))
+	assert(not bag.sell(g,1,0))
 	bag.tonics = 1
 	g.save()
 	g.free()
