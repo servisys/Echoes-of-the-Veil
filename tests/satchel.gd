@@ -14,6 +14,17 @@ func run():
 	var file = "user://satchel-%d.cfg"%Time.get_ticks_usec()
 	var g = start(file)
 	var bag = g.satchel
+	g.path.renown = 5
+	g.battle_bar.refresh()
+	assert("Livello 3" in g.battle_bar.notice)
+	g.battle_bar.press(Vector2(160,77))
+	for tier in 2:
+		g.panel.find_child("Node1%d"%tier,true,false).pressed.emit()
+	assert(g.echo_radius()==6.5 and g.path.damage(true,0)==48)
+	g.panel.find_child("Refund",true,false).pressed.emit()
+	assert(g.echo_radius()==5.5 and g.path.available()==2)
+	g.close()
+	g.path.renown = 0
 	g.seeking = 2
 	for i in 2:
 		g.hero.position = g.land.START if i==0 else g.land.PORT

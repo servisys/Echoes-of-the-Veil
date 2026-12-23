@@ -71,6 +71,11 @@ func run():
 			5: assert(game.health==70 and game.echo==1.)
 		bar.activate(4)
 		assert(game.health<=82)
+	game.path.branches = [0,0,3]
+	bar.cooldown = 0.
+	bar.activate(4)
+	assert(bar.cooldown==9.)
+	game.path.branches = [0,0,0]
 	game.path.job = 0
 	game.health = 100
 	game.riposte = 0.

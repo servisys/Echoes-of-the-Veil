@@ -10,7 +10,8 @@ Seleziona un nemico entro 28 metri con **Tab**, **Maiusc + Tab** in senso invers
 | 2 | Eco ad area |
 | 3 | Parata a tempo |
 | 4 | Schivata |
-| 5 | Tecnica di classe con 12 secondi di recupero |
+| 5 | Tecnica di classe con 12 secondi di recupero, 9 con Prontezza |
+| Barra PE sotto le azioni | Apri i talenti di livello anche con un tocco |
 | 6 o Tab | Cambia bersaglio |
 
 Il Guerriero usa **Fermezza** per resistere ai danni, il Mago blocca un nemico con **Gelo**, il Ladro prepara la Risposta con **Agguato**. Il Custode immobilizza i nemici vicini con **Radici**, il Chierico recupera vita con **Grazia** e il Negromante recupera vita ed Eco con **Sifone**. Passa il mouse sulle icone per leggere gli effetti. Su touch tocca le caselle della barra.
@@ -36,7 +37,8 @@ Apri **B Diario** per leggere il passaggio attivo e gli indizi. Usa **Orienta** 
 - **Corri** o **C** alterna la corsa e il passo. Puoi anche tenere premuto **Maiusc** per correre.
 - **Salta** o **Spazio** supera le onde ad anello del Campanaro e della Serafide e le onde della cripta se sei abbastanza in alto al momento dell’impatto. **Schiva** interrompe il salto e avvia la capriola.
 - Schiva il sole della Guardia dei pini, esci dai quadrati della Tessitrice e raggiungi il centro vuoto quando il Campanaro evoca l’anello. Il blu indica un attacco temporaneamente bloccato.
-- B apre diario, inventario e talenti. I attiva o rimuove il sigillo di bronzo.
+- B apre diario, inventario e allenamento. I attiva o rimuove il sigillo di bronzo.
+- In solitaria ogni punto Fama vale 50 PE anche nei vecchi salvataggi. Ai livelli da 2 a 7 guadagni un punto da investire in Lama, Velo o Guardia. Apri Personaggio → Talenti oppure premi la barra PE. Puoi riassegnare i sei punti gratis in valle, lontano dai nemici. L’allenamento del Diario conserva i suoi punti separati.
 - In solitaria, ottenuto il Sigillo di bronzo, il terzo Colpo consecutivo a segno carica Eco per 5 secondi, anche senza equipaggiarlo. Premi K o tocca Eco +12 per aggiungere 12 danni a ogni bersaglio dell’onda. Patto mostra i danni base e il raggio. Ogni classe ha una forma e una nota diversa. Le classi ibride aggiungono una seconda scia viola e il potenziamento la illumina d’oro.
 - Alla campana decidi il destino delle anime. Torna da Mira per la missione del guado. Oltre il Velo cerca la guida per ottenere una classe ibrida.
 - Apri Diario e scegli «Segui le luci dell’Osservatorio». Usa Orienta e cammina verso est dopo il ponte. Usa Eco vicino alle due lenti, poi scegli all’astrolabio. Guidare i vivi cura 5 punti vita a ogni schivata perfetta. Guidare i morti riduce di 0,25 secondi la ricarica di Schiva. La scelta è permanente. In compagnia la cima è un punto di raduno.

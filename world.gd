@@ -359,7 +359,7 @@ func heal(amount):
 	health = mini(100,health+amount)
 
 func echo_radius() -> float:
-	return Path.reach(path.job,true)+(1 if path.origin==1 else 0)-(3 if path.secret and path.job==3 else 0)
+	return Path.reach(path.job,true)+(1 if path.origin==1 else 0)-(3 if path.secret and path.job==3 else 0)+(1 if path.branches[1]>=2 else 0)
 
 func melee_radius() -> float:
 	return Path.reach(path.job,false)+(1 if forms.beast() else 0)
@@ -388,7 +388,7 @@ func parry():
 	if party or spirit or archive.inside(self) or jump>0 or roll>0 or parry_wait>0:
 		return
 	var foe = parry_target()
-	parry_wait = 1.4
+	parry_wait = 1.1 if path.branches[2]>=2 else 1.4
 	hero.brace = .32
 	queued_hit = false
 	if impact.interrupt():
@@ -402,7 +402,7 @@ func parry():
 	foe.root = maxf(foe.root,.72)
 	foe.actor.recoil = .3
 	riposte = 1.8
-	parry_wait = .64
+	parry_wait = .34 if path.branches[2]>=2 else .64
 	if foe.actor.position.distance_squared_to(hero.position)>.001:
 		facing = hero.position.direction_to(foe.actor.position)
 		hero.look_at(foe.actor.position)
@@ -446,6 +446,8 @@ func attack(special: bool):
 		if village.choice==2:
 			heal(10)
 		echo = (6.0 if path.curse==2 else 4.0)-(1 if fate==2 and phase==4 else 0)
+		if path.branches[1]==3:
+			echo -= .5
 		if path.secret and path.job==2:
 			echo -= 1.5
 		heal((14 if path.job==4 else 0)+(25 if stage==3 else 0))
@@ -487,6 +489,8 @@ func attack(special: bool):
 			hero.hand = -1 if combo==2 else 1
 			if combo==3:
 				power += 8
+				if path.branches[0]>=2:
+					power += 12
 				if path.mastery==2 and path.job==0:
 					power += 24
 			if closest>.01 and roll<=0:
@@ -500,6 +504,8 @@ func attack(special: bool):
 			hero.hand = 1
 	var counter := not special and target!=null and riposte>0.
 	var counter_bonus := 32 if satchel.charm==2 else 14
+	if path.branches[0]==3:
+		counter_bonus += 20
 	if path.mastery==2 and path.job==2:
 		counter_bonus += 28
 	if counter:
@@ -599,6 +605,8 @@ func resolve_contact(wave,z,distance: float):
 		var recovery := 5 if descent.level else 15
 		if path.mastery==3 and path.job==5:
 			recovery += 12
+		if path.branches[2]:
+			recovery += 6
 		heal(recovery+(5 if path.origin==0 else 0)+(12 if path.job==5 else 0)+path.ranks[2]*5+(25 if special and payload.hybrid and payload.job==4 else 0))
 		if not descent.level and foes.is_empty() and stage==1:
 			stage = 2
@@ -943,7 +951,7 @@ func menu(profile):
 				view())
 			orient.name = "QuestOrient"
 			list.add_child(orient)
-		info.text = "ALTRE ATTIVITÀ E PROGRESSI\nTalenti disponibili   %d   •   Un punto ogni 3 fama"%path.points()
+		info.text = "ALTRE ATTIVITÀ E PROGRESSI\nPunti allenamento   %d   •   Un punto ogni 3 fama"%path.points()
 		if stage>=3:
 			info.text += "\nCHIOSTRO   •   " + (Path.SECRETS[path.job] if path.verses==4 else "F alla campana, poi cerca la Guida e il sigillo lunare. Voci %d/3"%path.verses)
 		info.text += "\n"+land.ridge.journal()
@@ -1130,7 +1138,7 @@ func _input(event):
 			return
 		if battle_bar.visible and battle_bar.get_global_rect().has_point(event.position):
 			var local: Vector2 = event.position-battle_bar.global_position
-			battle_bar.activate(int(local.x/battle_bar.WIDTH))
+			battle_bar.press(local)
 			get_viewport().set_input_as_handled()
 			return
 		# Route simultaneous actions while another finger owns movement or the camera.

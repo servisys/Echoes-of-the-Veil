@@ -54,11 +54,63 @@ static func open(g,tab:=0,merchant:=-1):
 		0: character(g,body)
 		1: inventory(g,body)
 		2: shop(g,body,merchant)
+		3: talents(g,body)
+
+static func invest(g,branch: int,tier: int):
+	if g.descent.level or not g.satchel.safe(g):
+		return
+	var old: Array = g.path.branches.duplicate()
+	if branch==-1:
+		g.path.branches = [0,0,0]
+	elif not g.path.learn(branch,tier):
+		return
+	if not g.save():
+		g.path.branches = old
+	open(g,3)
+
+static func talents(g,body):
+	var p = g.path
+	var safe: bool = not g.descent.level and g.satchel.safe(g)
+	body.add_child(text("%s     •     Punti disponibili %d"%[p.progress(),p.available()],23,"ffdc94"))
+	body.add_child(text("Ogni Fama vale 50 PE. A ogni livello scegli una tecnica dall’alto verso il basso." if safe else "Per cambiare i talenti, torna in valle e allontanati dai nemici.",18))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation",10)
+	body.add_child(row)
+	for i in 3:
+		var column := VBoxContainer.new()
+		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(column)
+		var color: String = ["edaf71","81d6ed","92d8a1"][i]
+		var heading := text("%s   %d/3"%[p.BRANCHES[i],p.branches[i]],21,color)
+		heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		column.add_child(heading)
+		for tier in 3:
+			var known: bool = p.branches[i]>tier
+			var b = g.button(("◆ " if known else "")+p.NODES[i][tier],invest.bind(g,i,tier))
+			b.name = "Node%d%d"%[i,tier]
+			b.custom_minimum_size.y = 63
+			b.add_theme_font_size_override("font_size",17)
+			b.disabled = not safe or not p.available() or p.branches[i]!=tier
+			var locked = g.style("1c222c")
+			locked.border_color = Color("39414b")
+			b.add_theme_stylebox_override("disabled",locked)
+			b.add_theme_color_override("font_disabled_color",Color("acb3bc"))
+			if known:
+				b.add_theme_stylebox_override("disabled",g.style(["402b20","163341","173629"][i]))
+				b.add_theme_color_override("font_disabled_color",Color(color))
+			column.add_child(b)
+	var refund = g.button("Riassegna tutti i punti gratis",invest.bind(g,-1,0))
+	refund.name = "Refund"
+	refund.disabled = not safe or p.available()==p.level()-1
+	body.add_child(refund)
 
 static func portrait(g,parent):
 	var column := VBoxContainer.new()
 	column.custom_minimum_size.x = 260
 	parent.add_child(column)
+	var talents_button = g.button("Talenti   •   %d punti"%g.path.available(),open.bind(g,3))
+	talents_button.name = "Talents"
+	column.add_child(talents_button)
 	var container := SubViewportContainer.new()
 	container.name = "Portrait"
 	container.custom_minimum_size = Vector2(260,322)
@@ -167,7 +219,7 @@ static func character(g,body):
 	var details := VBoxContainer.new()
 	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(details)
-	details.add_child(text(g.path.title().to_upper(),29,"e2d3b4"))
+	details.add_child(text(g.path.title().to_upper()+"   •   Liv. %d"%g.path.level(),25,"e2d3b4"))
 	details.add_child(text(g.Path.ORIGINS[g.path.origin]+" • "+g.Path.CURSES[g.path.curse]))
 	var stats = text("Vita %d / 100\nColpo %d   •   Eco %d\nRaggio Eco %.1f m"%[g.health,g.path.damage(false,g.stage)+(5 if g.village.choice==1 else 0),g.path.damage(true,g.stage)+(8 if g.archive.choice==2 else 0),g.echo_radius()],23)
 	stats.name = "CharacterStats"
@@ -187,7 +239,7 @@ static func character(g,body):
 	slots.add_child(text(Bag.EFFECTS[g.satchel.charm] if g.satchel.charm else "Amuleti nella Discesa",17,"b1cbc3"))
 	details.add_child(text(Gear.NAMES[Gear.active(g.path)]+"\n"+Gear.EFFECTS[Gear.active(g.path)],19,"c6b789"))
 	details.add_child(g.button("Sigilli, mantelli e legami",Gear.open.bind(g)))
-	body.add_child(g.button("Patto e talenti • torna al Diario",g.menu.bind(false)))
+	body.add_child(g.button("Allenamento • torna al Diario",g.menu.bind(false)))
 
 # 0..3 satchel, 4..7 campaign relics, 8..10 Descent rewards.
 const LABELS = ["MANO","SIGILLO","SPALLE","PIEDI","COLLO"]
@@ -248,6 +300,9 @@ static func drag_source(g,b,item: int,receiver: int):
 		b.grab_focus()
 	b.set_drag_forwarding(drag,check,apply)
 
+const QUALITY := [0,1,1,1,2,2,2,2,2,3,4,0]
+const QUALITY_COLOR := ["bbb6aa","79d497","58b8ef","be85fa","ffac42"]
+
 static func card(g,grid,b,id: int,selected: bool):
 	var icon = preload("res://pack_icon.gd").new(id)
 	b.add_child(icon)
@@ -260,7 +315,7 @@ static func card(g,grid,b,id: int,selected: bool):
 		panel.content_margin_left = 64
 		panel.set_content_margin(SIDE_TOP,3)
 		panel.set_content_margin(SIDE_BOTTOM,3)
-		panel.border_color = Color("7fd0b1" if selected else (["58b8ef","be85fa","ffac42"][id-8] if id in [8,9,10] else "444756"))
+		panel.border_color = Color(QUALITY_COLOR[QUALITY[id]])
 		if state in ["pressed","hover"]:
 			panel.bg_color = Color("44312a")
 			panel.border_color = Color("e4bf87")
@@ -324,7 +379,8 @@ static func inventory(g,body):
 		else:
 			title = Bag.CHARMS[i-7]
 			desc = Bag.EFFECTS[i-7]
-		var b = g.button(title+"\n"+desc+"\n"+(("◆ In uso" if selected else "Indossa")+(" • "+Bag.RARITY[i-7] if i>=8 else "")),func():
+		var quality: String = ["Comune","Non comune"][QUALITY[i]] if QUALITY[i]<2 else Bag.RARITY[QUALITY[i]-1]
+		var b = g.button(title+"\n"+desc+"\n"+("◆ In uso" if selected else "Indossa")+" • "+quality,func():
 			drop(g,i,-1 if selected else SLOTS[i]))
 		b.name = "PackItem%d"%i if i<4 else ("PackRelic%d"%(i-4) if i<8 else "PackCharm%d"%(i-7))
 		drag_source(g,b,i,-1)

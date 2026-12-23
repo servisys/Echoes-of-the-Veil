@@ -39,6 +39,37 @@ var owned := [false,false,false,false]
 var worn := [-1,-1]
 var ranks := [0,0,0]
 
+# Permanent fame is the XP ledger, including rewards in pre-level saves.
+const THRESHOLDS := [0,100,250,500,850,1300,1900]
+const BRANCHES := ["Lama","Velo","Guardia"]
+const NODES := [
+	["Affondo\nColpo +3","Fendente\nTerzo colpo +12","Duello\nRisposta +20"],
+	["Impulso\nEco +6","Onde\nRaggio Eco +1 m","Riflusso\nEco torna 0,5 s prima"],
+	["Respiro\nVittoria +6 vita","Sentinella\nParata torna 0,3 s prima","Prontezza\nTecnica torna 3 s prima"]
+]
+var branches := [0,0,0]
+
+func xp() -> int:
+	return mini(renown,38)*50
+
+func level() -> int:
+	return THRESHOLDS.bsearch(xp(),false)
+
+func available() -> int:
+	return level()-1-branches[0]-branches[1]-branches[2]
+
+func progress() -> String:
+	var lv := level()
+	if lv==THRESHOLDS.size():
+		return "Liv. %d  •  MAX"%lv
+	return "Liv. %d  •  %d / %d PE"%[lv,xp()-THRESHOLDS[lv-1],THRESHOLDS[lv]-THRESHOLDS[lv-1]]
+
+func learn(branch: int,tier: int) -> bool:
+	if branch not in range(3) or tier not in range(3) or branches[branch]!=tier or available()<=0:
+		return false
+	branches[branch] += 1
+	return true
+
 func title():
 	if secret:
 		return SECRETS[job]
@@ -56,6 +87,7 @@ static func reach(discipline: int, special: bool) -> float:
 
 func damage(special,ending):
 	var base := base_damage(job,special,ending)
+	base += (6 if branches[1] else 0) if special else (3 if branches[0] else 0)
 	base += (6 if special and weapon==2 else 0)+(4 if not special and weapon==1 else 0)
 	if mastery==2:
 		base += [0,15,0,0,14,0][job] if special else [0,0,0,6,0,7][job]
@@ -85,7 +117,7 @@ func wear(item: int):
 func store(data: ConfigFile):
 	for key in ["origin","job","curse","renown","hybrid","verses","secret"]:
 		data.set_value("path",key,get(key))
-	for key in ["owned","worn","ranks"]:
+	for key in ["owned","worn","ranks","branches"]:
 		data.set_value("progress",key,get(key))
 	data.set_value("hero","equipped",worn[0]==0)
 
@@ -94,6 +126,12 @@ func restore(data: ConfigFile,stage: int):
 	job = clampi(data.get_value("path","job",0),0,5)
 	curse = clampi(data.get_value("path","curse",0),0,2)
 	renown = maxi(0,data.get_value("path","renown",0))
+	branches = [0,0,0]
+	var learned = data.get_value("progress","branches",[])
+	if learned is Array and learned.size()==3:
+		for i in 3:
+			if learned[i] is int:
+				branches[i] = clampi(learned[i],0,mini(3,available()))
 	hybrid = renown>=3 and data.get_value("path","hybrid",false)
 	var memory = data.get_value("path","verses",0)
 	verses = memory if memory is int and memory in range(5) and stage>0 else 0

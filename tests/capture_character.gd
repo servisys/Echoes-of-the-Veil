@@ -17,6 +17,8 @@ func run():
 	await capture("village")
 	g.CharacterSheet.open(g)
 	await capture("character")
+	g.CharacterSheet.open(g,3)
+	await capture("talents")
 	g.CharacterSheet.open(g,1)
 	await capture("satchel")
 	g.CharacterSheet.open(g,2)

@@ -18,12 +18,15 @@ var auto := false
 var cooldown := 0.
 var ring := MeshInstance3D.new()
 var hovered := -1
+var last_xp := -1
+var notice := ""
+var notice_time := 0.
 var g
 
 func setup(game):
 	g = game
 	name = "BattleBar"
-	g.place(self,-180,-88,360,68,.5,1.)
+	g.place(self,-180,-88,360,88,.5,1.)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var mesh := TorusMesh.new()
 	mesh.inner_radius = .79
@@ -145,12 +148,13 @@ func technique():
 			g.say("Vita già al massimo")
 			return
 		g.heal(32)
-	cooldown = 12.
+	cooldown = 9. if g.path.branches[2]==3 else 12.
 	g.impact.sparks(g.land,g.hero.position,Color("9fe5b4"))
 	g.impact.play(g.land,2+job)
 	g.say(ART[job]+" • "+EFFECT[job])
 
 func tick(dt: float):
+	notice_time = maxf(0.,notice_time-dt)
 	cooldown = maxf(0.,cooldown-dt)
 	var f = current()
 	if f and auto and g.strike<=.00001 and g.roll<=0 and g.hero.brace<=.12 and g.near(f.actor.position,g.melee_radius()):
@@ -158,6 +162,13 @@ func tick(dt: float):
 		g.attack(false)
 
 func refresh():
+	var xp: int = g.path.xp()
+	if last_xp>=0 and xp>last_xp:
+		notice = "+%d PE"%(xp-last_xp)
+		if g.path.level()>g.Path.THRESHOLDS.bsearch(last_xp,false):
+			notice += "   •   Livello %d   •   Nuovi talenti!"%g.path.level()
+		notice_time = 3.
+	last_xp = xp
 	visible = not g.party and not g.spirit and not g.archive.inside(g) and not g.panel
 	var f = current()
 	ring.visible = f!=null and visible
@@ -168,14 +179,22 @@ func refresh():
 	if visible:
 		queue_redraw()
 
+func press(at: Vector2):
+	if at.y>=69:
+		g.CharacterSheet.open(g,3)
+	else:
+		activate(int(at.x/WIDTH))
+
 func _gui_input(event):
 	if event is InputEventMouseMotion:
 		hovered = clampi(int(event.position.x/WIDTH),0,5)
 	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and event.device!=InputEvent.DEVICE_ID_EMULATION:
-		activate(int(event.position.x/WIDTH))
+		press(event.position)
 		accept_event()
 
 func _get_tooltip(at: Vector2) -> String:
+	if at.y>=69:
+		return "Apri i talenti • "+g.path.progress()
 	var i := clampi(int(at.x/WIDTH),0,5)
 	return ["1 • Attacco automatico sul bersaglio","2 • Eco ad area","3 • Para al lampo dorato","4 • Schiva nella direzione di marcia","5 • "+ART[g.path.job]+"  "+EFFECT[g.path.job],"Tab • Cambia bersaglio. Esc lo rimuove."][i]
 
@@ -207,6 +226,17 @@ func icon(i: int,c: Color):
 
 func _draw():
 	var font := ThemeDB.fallback_font
+	var lv: int = g.path.level()
+	var thresholds: Array = g.Path.THRESHOLDS
+	var fill := 1.
+	if lv<thresholds.size():
+		fill = float(last_xp-thresholds[lv-1])/(thresholds[lv]-thresholds[lv-1])
+	draw_rect(Rect2(1,69,358,18),Color("0c0e18f5"))
+	draw_rect(Rect2(1,69,358*fill,18),Color("583d91"))
+	var label: String = g.path.progress()
+	if g.path.available():
+		label += "    •    Talenti +%d"%g.path.available()
+	draw_string(font,Vector2(0,83),notice if notice_time>0 else label,HORIZONTAL_ALIGNMENT_CENTER,360,14,Color("ffe5a0" if notice_time>0 else "fff5e3"))
 	var timers := [g.strike,g.echo,g.parry_wait,g.dash,cooldown,0.]
 	for i in 6:
 		var x := i*WIDTH
