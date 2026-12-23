@@ -172,10 +172,18 @@ func run():
 	g = start(file)
 	bag = g.satchel
 	assert(bag.has_trophy(g,0) and bag.has_trophy(g,1))
+	assert(bag.fragments==5 and not bag.wear_ring(g,3))
+	assert(bag.wear_ring(g,0) and g.path.damage(false,2)==30)
+	g.action(KEY_O)
+	assert(g.panel.find_child("Ring3",true,false).disabled)
+	g.panel.find_child("Ring1",true,false).pressed.emit()
+	assert(g.path.damage(true,2)==47 and g.path.damage(false,2)==28)
+	g.close()
 	assert(g.satchel.actors[0].get_node("QuestSign").text=="?")
 	assert(not bag.deliver(g,0))
 	g.hero.position = bag.SITES[0]
 	assert(not bag.deliver(g,1))
+	assert(not bag.forge(g))
 	g.CharacterSheet.open(g,2,0)
 	var balance: int = bag.coins
 	var fame: int = g.path.renown
@@ -188,12 +196,25 @@ func run():
 	g = start(file)
 	bag = g.satchel
 	assert(bag.delivered==1 and not bag.has_trophy(g,0) and bag.has_trophy(g,1))
+	assert(bag.ring==1 and g.path.ring==1 and bag.fragments==5)
 	g.hero.position = bag.SITES[1]
 	g.jump = .2
 	assert(not bag.deliver(g,1))
 	g.cancel_motion()
 	assert(bag.deliver(g,1) and bag.coins==balance+32 and g.path.renown==fame+2)
 	assert(not bag.deliver(g,1))
+	g.action(KEY_O)
+	g.panel.find_child("Forge",true,false).pressed.emit()
+	assert(bag.forged and bag.fragments==2 and not bag.forge(g))
+	g.panel.find_child("Ring5",true,false).pressed.emit()
+	assert(g.path.damage(false,2)==31 and g.path.damage(true,2)==48)
+	g.free()
+	g = start(file)
+	bag = g.satchel
+	assert(bag.forged and bag.fragments==2 and g.path.ring==5)
+	g.descent.level = 1
+	bag.collect(g,-30)
+	assert(bag.fragments==2)
 	g.free()
 	DirAccess.remove_absolute(file)
 	await create_timer(.8).timeout

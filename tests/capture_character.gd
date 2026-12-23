@@ -48,6 +48,9 @@ func run():
 	g.CharacterSheet.open(g,2,0)
 	await capture("merchant_start")
 	g.stage = 2
+	g.satchel.fragments = 5
+	g.CharacterSheet.open(g,4)
+	await capture("loot")
 	g.satchel.owned = [true,true,true,true]
 	g.CharacterSheet.open(g,2,0)
 	await capture("turn_in")
@@ -75,6 +78,13 @@ func run():
 	g.land.sightline.advance(.25,g)
 	g.land.sightline.advance(.6,g)
 	var pine = g.foes[-5]
+	g.hero.threatened = true
+	pine.actor.threatened = true
+	for frame in 24:
+		g.hero.pose(1./60,0.,0.,0.,0.)
+		pine.actor.pose(1./60,0.,0.,0.,0.)
+	g.view()
+	await capture("stance")
 	pine.prepare(g.hero.position)
 	pine.wind = .18
 	g.battle_bar.activate(0)

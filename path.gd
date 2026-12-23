@@ -30,6 +30,7 @@ var mastery := 0
 var origin := 0
 var job := 0
 var weapon := 0
+var ring := -1
 var curse := 0
 var renown := 0
 var hybrid := false
@@ -87,6 +88,10 @@ static func reach(discipline: int, special: bool) -> float:
 
 func damage(special,ending):
 	var base := base_damage(job,special,ending)
+	if special:
+		base += 5 if ring==1 else (10 if ring==4 else (6 if ring==5 else 0))
+	else:
+		base += 2 if ring==0 else (3 if ring==5 else 0)
 	base += (6 if branches[1] else 0) if special else (3 if branches[0] else 0)
 	base += (6 if special and weapon==2 else 0)+(4 if not special and weapon==1 else 0)
 	if mastery==2:

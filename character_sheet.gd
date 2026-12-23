@@ -49,12 +49,60 @@ static func open(g,tab:=0,merchant:=-1):
 	scroll.add_child(body)
 	var balance = text("%d corone   •   Fama %d   •   Tonici %d/9"%[g.satchel.coins,g.path.renown,g.satchel.tonics],22,"d5b986")
 	balance.name = "Purse"
-	body.add_child(balance)
+	var purse := HBoxContainer.new()
+	body.add_child(purse)
+	balance.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	purse.add_child(balance)
+	var loot_button = g.button("O  Bottino  •  %d argento"%g.satchel.fragments,open.bind(g,4))
+	loot_button.name = "LootTab"
+	loot_button.custom_minimum_size.y = 32
+	loot_button.add_theme_font_size_override("font_size",16)
+	loot_button.disabled = tab==4
+	purse.add_child(loot_button)
 	match tab:
 		0: character(g,body)
 		1: inventory(g,body)
 		2: shop(g,body,merchant)
 		3: talents(g,body)
+		4: loot(g,body)
+
+static func loot(g,body):
+	var bag = g.satchel
+	var safe: bool = bag.safe(g)
+	body.add_child(text("ANELLI   •   "+("Scegline uno da indossare" if safe else "Allontanati dai nemici per cambiare anello"),19,"e3c18d"))
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation",7)
+	body.add_child(grid)
+	for id in Bag.RINGS.size():
+		var item: Array = Bag.RINGS[id]
+		var owned: bool = bag.unlocked(g,id)
+		var worn: bool = bag.ring==id
+		var action: String = ("◆ In uso • Riponi" if worn else "Indossa") if owned else item[2]
+		var b = g.button(item[0]+"\n"+item[1]+"\n"+action,func():
+			bag.wear_ring(g,-1 if worn else id)
+			open(g,4))
+		b.name = "Ring%d"%id
+		b.disabled = not safe or not owned
+		card(g,grid,b,12+id,worn)
+		b.add_theme_color_override("font_color",Color(QUALITY_COLOR[item[3]]))
+		b.add_theme_color_override("font_disabled_color",Color("adbac3"))
+	body.add_child(text("PATTO DELLE BOTTEGHE   •   "+("Completato" if bag.forged else "Consegna i trofei e forgia l’anello"),20,"e3c18d"))
+	for i in 2:
+		var nearby: bool = bag.nearby(g)==i
+		var job = g.button(Bag.JOBS[i][2]+"   •   "+bag.commission(g,i),open.bind(g,2,i) if nearby else bag.track.bind(g,i))
+		job.custom_minimum_size.y = 40
+		job.add_theme_font_size_override("font_size",17)
+		job.disabled = bool(bag.delivered & (1<<i)) or (not nearby and not bag.can_guide(g))
+		body.add_child(job)
+	if not bag.forged:
+		var forge = g.button("Forgia da Rugo o Ada   •   %d/3 frammenti d’argento"%mini(bag.fragments,3),func():
+			if bag.forge(g):
+				open(g,4))
+		forge.name = "Forge"
+		forge.disabled = not safe or bag.nearby(g)<0 or bag.delivered!=3 or bag.fragments<3
+		body.add_child(forge)
+		body.add_child(text("Argento dai custodi della valle. Dopo la scelta all’abbazia puoi sfidarli di nuovo.",16))
 
 static func invest(g,branch: int,tier: int):
 	if g.descent.level or not g.satchel.safe(g):
@@ -236,7 +284,11 @@ static func character(g,body):
 		b.custom_minimum_size = Vector2(240,68)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slots.add_child(b)
-	slots.add_child(text(Bag.EFFECTS[g.satchel.charm] if g.satchel.charm else "Amuleti nella Discesa",17,"b1cbc3"))
+	var ring = g.button("ANELLO\n"+(Bag.RINGS[g.satchel.ring][0] if g.satchel.ring>=0 else "Apri bottino"),open.bind(g,4))
+	ring.name = "RingSlot"
+	slots.add_child(ring)
+	if g.satchel.charm:
+		details.add_child(text(Bag.EFFECTS[g.satchel.charm],17,"b1cbc3"))
 	details.add_child(text(Gear.NAMES[Gear.active(g.path)]+"\n"+Gear.EFFECTS[Gear.active(g.path)],19,"c6b789"))
 	details.add_child(g.button("Sigilli, mantelli e legami",Gear.open.bind(g)))
 	body.add_child(g.button("Allenamento • torna al Diario",g.menu.bind(false)))
@@ -315,7 +367,7 @@ static func card(g,grid,b,id: int,selected: bool):
 		panel.content_margin_left = 64
 		panel.set_content_margin(SIDE_TOP,3)
 		panel.set_content_margin(SIDE_BOTTOM,3)
-		panel.border_color = Color(QUALITY_COLOR[QUALITY[id]])
+		panel.border_color = Color(QUALITY_COLOR[Bag.RINGS[id-12][3] if id>=12 else QUALITY[id]])
 		if state in ["pressed","hover"]:
 			panel.bg_color = Color("44312a")
 			panel.border_color = Color("e4bf87")
@@ -429,11 +481,12 @@ static func shop(g,body,merchant: int):
 	target.focus_mode = Control.FOCUS_ALL
 	shop_side.add_child(target)
 	var commit = func(id):
+		var amount: int = g.satchel.offer(g,merchant,id)
 		if g.panel and g.panel.is_ancestor_of(target) and g.satchel.sell(g,merchant,id):
 			open(g,2,merchant)
 			var receipt = g.panel.find_child("TradeHint",true,false)
 			if receipt:
-				receipt.text = "Venduto • %s    +%d corone"%[Bag.STOCK[id][0],int(Bag.STOCK[id][2]/2)]
+				receipt.text = "Venduto • %s    +%d corone"%[g.satchel.sale_name(id),amount]
 	target.pressed.connect(func(): commit.call(target.get_meta("selected",-1)))
 	var valid = func(_at,data):
 		return data is Dictionary and data.get("vendor")==merchant and g.satchel.offer(g,merchant,data.get("stock"))>0
@@ -454,6 +507,17 @@ static func shop(g,body,merchant: int):
 		b.name = "Buy%d"%i
 		b.disabled = sold or g.satchel.coins<item[2] or not g.satchel.safe(g)
 		card(g,shop_side,b,11 if i==0 else i,false)
+	if g.satchel.fragments:
+		var quote: int = g.satchel.offer(g,merchant,Bag.SHARD)
+		var silver = g.button("Argento ×%d   •   Vendi 1 per 3 corone"%g.satchel.fragments,func():
+			target.set_meta("selected",Bag.SHARD)
+			target.text = "Vendi 1 frammento • +3 corone")
+		silver.name = "TradeSilver"
+		silver.custom_minimum_size.y = 40
+		silver.add_theme_font_size_override("font_size",16)
+		silver.disabled = quote==0
+		bag_side.add_child(silver)
+		trade_drag(g,silver,target,merchant,Bag.SHARD)
 	for id in Bag.STOCK.size():
 		if (g.satchel.tonics==0 if id==0 else not g.satchel.owned[id]):
 			continue
@@ -474,6 +538,9 @@ static func shop(g,body,merchant: int):
 		source.focus_mode = Control.FOCUS_ALL
 		source.disabled = price==0
 		card(g,bag_side,source,11 if id==0 else id,false)
+		if g.satchel.fragments:
+			source.custom_minimum_size.y = 61
+			source.get_child(0).position.y = 6
 		if price>0:
 			trade_drag(g,source,target,merchant,id)
 	if bag_side.get_child_count()==1:
@@ -504,7 +571,7 @@ static func trade_drag(g,source,target,merchant: int,id: int):
 		var preview := PanelContainer.new()
 		preview.add_theme_stylebox_override("panel",g.style("203932"))
 		var caption := Label.new()
-		caption.text = "%s   +%d corone"%[Bag.STOCK[id][0],price]
+		caption.text = "%s   +%d corone"%[g.satchel.sale_name(id),price]
 		preview.add_child(caption)
 		target.set_meta("selected",-1)
 		target.text = "Rilascia per vendere • +%d corone"%price

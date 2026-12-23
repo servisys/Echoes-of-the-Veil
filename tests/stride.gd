@@ -76,6 +76,21 @@ func run():
 	for i in 80:
 		hero.pose(dt,0.,0.,0.,0.)
 	assert(absf(hero.bank)<.001 and is_zero_approx(foot.rotation.x))
+	hero.threatened = true
+	var planted_origin: Vector3 = hero.position
+	for frame in 36:
+		hero.pose(dt,0.,0.,0.,0.)
+	assert(hero.stance==1. and knee.rotation.x<-.5 and elbow.rotation.x>.95)
+	var guard_boot: Vector3 = foot.global_position
+	for frame in 24:
+		hero.pose(dt,0.,.4-frame*dt,0.,0.)
+		assert(foot.global_position.distance_to(guard_boot)<.012)
+		assert(absf(foot.global_basis.z.y)<.01)
+	assert(hero.position==planted_origin)
+	hero.threatened = false
+	for frame in 36:
+		hero.pose(dt,0.,0.,0.,0.)
+	assert(hero.stance==0. and is_zero_approx(knee.rotation.x))
 	game.free()
 	print("PASS stride")
 	quit()

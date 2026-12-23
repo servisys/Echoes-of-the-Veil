@@ -20,6 +20,23 @@ var sample_age := 0.0
 var balance := 0.
 var last_yaw := 0.
 var bank := 0.
+var threatened := false
+var stance := 0.
+
+# Plant the lead foot ahead of the rear foot and solve both knees as the
+# pelvis loads the swing. Only the visual rig moves relative to the hitbox.
+func guard_leg(leg: Node3D,side: int,blend: float,sink: float,shift: float):
+	var knee := leg.get_node("Knee") as Node3D
+	var ankle := knee.get_node("Ankle") as Node3D
+	var forward := -side*.146-shift
+	var down := .784-sink/1.07
+	var flex := acos(clampf((forward*forward+down*down-.47*.47-.314*.314)/(2.*.47*.314),-1.,1.))
+	var hip := atan2(forward,down)+atan2(.314*sin(flex),.47+.314*cos(flex))
+	leg.position.y -= sink*blend
+	leg.position.z = -shift*blend
+	leg.rotation.x += hip*blend
+	knee.rotation.x -= flex*blend
+	ankle.rotation.x += (flex-hip)*blend
 
 # Solve the thigh and shin in the sagittal plane, in unscaled mesh units.
 # During stance the ankle moves backward by exactly the distance travelled.
@@ -101,14 +118,23 @@ func pose(dt: float,travel: float,strike: float,echo: float,rush: float,jump:=0.
 	var flight := pow(absf(sin(phase)),6.)
 	var drop := lerpf(-.111,.007+.037*pace,flight)
 	var heave := .011*sin(breathing)*idle+drop*weight-.09*surge-.08*wind-.065*lift
+	stance = move_toward(stance,1. if threatened else 0.,dt*(4. if threatened else 2.4))
+	var ready := smoothstep(0.,1.,stance)*(1.-weight)*(1.-surge) if jump<=0. and roll<=0. else 0.
+	var sink := .062+.012*sin(breathing*1.6)+.041*block+.032*follow
+	var shift := .075*swing-.041*wind-.049*flinch
+	var poise := ready*(1.-maxf(lift,maxf(swing,wind)))
+	heave -= sink*ready
+	twist += (.19+.038*sin(breathing*1.4))*poise
 	for piece in [$Armour,$Cloak]:
 		piece.position.x = sway
 		piece.position.y = heave
 		piece.rotation.y = .135*sin(phase-.22)*weight+twist+breath+.7*balance
 		piece.rotation.z = -.078*flinch+.044*wave+.065*hand*swing+bank*weight-.55*balance
 		piece.rotation.x = .15*flinch-.10*swing+.06*lift-(.073+.135*pace)*weight+chop*(.18*wind-.24*follow)+breath*.35
+		piece.rotation.x -= .09*ready
 		piece.position.x += .94*sin(piece.rotation.z)
 		piece.position.z = sin(piece.rotation.x)*-.91-.09*flinch-.04*swing
+		piece.position.z -= shift*ready
 	for side in [-1,1]:
 		var leg := get_node("Leg"+str(side)) as Node3D
 		var arm := get_node("Arm"+str(side)) as Node3D
@@ -117,6 +143,9 @@ func pose(dt: float,travel: float,strike: float,echo: float,rush: float,jump:=0.
 		leg.rotation.z = -sway*.52
 		leg.rotation.y = -side*.092*(1.-weight)
 		step_leg(leg,side,pace,drop,surge)
+		leg.position.z = 0.
+		if ready>0.:
+			guard_leg(leg,side,ready,sink,shift)
 		# Rotate the shoulder sockets with the cuirass through the stroke.
 		arm.position.x = .397*side*cos(twist)+sway-.47*sin($Armour.rotation.z)
 		arm.position.y = 1.501+heave+.397*side*sin($Armour.rotation.z)
@@ -133,6 +162,11 @@ func pose(dt: float,travel: float,strike: float,echo: float,rush: float,jump:=0.
 			arm.position.z -= .085*swing
 		arm.rotation.z = side*(.085+breath+.83*lift+.15*weight+.32*wind+.26*swing*(1.-chop))
 		arm.get_node("Elbow").rotation.x = .24+.052*side*idle+breath+.6*weight+.25*lift+.23*swing+.44*pace*weight-.23*side*sin(phase-.43)*weight
+		arm.position.z -= shift*ready
+		arm.rotation.x += (.39 if side==1 else .27)*poise
+		arm.rotation.y += side*.28*poise
+		arm.rotation.z += side*.16*poise
+		arm.get_node("Elbow").rotation.x += (.87 if side==1 else .62)*poise
 		if block>0.:
 			arm.rotation.x = lerpf(arm.rotation.x,.75,block)
 			arm.rotation.y = side*.59*block

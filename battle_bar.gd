@@ -21,11 +21,22 @@ var hovered := -1
 var last_xp := -1
 var notice := ""
 var notice_time := 0.
+var loot_time := 0.
+var loot_button: Button
+
+func loot(title: String,count: int,quality: int):
+	loot_button.text = title+"   •   O\n"+("+%d argento"%count if count else "Argento al limite")
+	loot_button.add_theme_color_override("font_color",Color(g.CharacterSheet.QUALITY_COLOR[quality]))
+	loot_time = 5.
 var g
 
 func setup(game):
 	g = game
 	name = "BattleBar"
+	loot_button = g.button("",func(): g.CharacterSheet.open(g,4))
+	loot_button.name = "LootNotice"
+	loot_button.hide()
+	g.place(loot_button,14,259,268,67,0,0)
 	g.place(self,-180,-88,360,88,.5,1.)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var mesh := TorusMesh.new()
@@ -154,6 +165,7 @@ func technique():
 	g.say(ART[job]+" • "+EFFECT[job])
 
 func tick(dt: float):
+	loot_time = maxf(0.,loot_time-dt)
 	notice_time = maxf(0.,notice_time-dt)
 	cooldown = maxf(0.,cooldown-dt)
 	var f = current()
@@ -170,6 +182,7 @@ func refresh():
 		notice_time = 3.
 	last_xp = xp
 	visible = not g.party and not g.spirit and not g.archive.inside(g) and not g.panel
+	loot_button.visible = visible and loot_time>0
 	var f = current()
 	ring.visible = f!=null and visible
 	if ring.visible:

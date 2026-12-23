@@ -137,7 +137,6 @@ func _ready():
 		if descent.completed and mastery is int and mastery in [1,2,3]:
 			path.mastery = mastery
 		satchel.restore(data,descent.completed)
-		satchel.apply(self)
 		land.ridge.restore(data)
 		forms.restore(data,path.curse)
 		if phase==4:
@@ -154,6 +153,13 @@ func _ready():
 		spirit = data.get_value("hero","spirit",false)
 		archive.restore(self,data)
 		feather = archive.choice!=0 and data.get_value("battle","feather",false)==true
+		if not satchel.unlocked(self,satchel.ring):
+			satchel.ring = -1
+		satchel.apply(self)
+		if not data.has_section_key("satchel","fragments"):
+			for i in satchel.HUNTS.size():
+				if satchel.unlocked(self,i):
+					satchel.fragments += 1 if i<2 else 3
 		if feather:
 			brina.restore(data)
 		cloister.restore(self)
@@ -504,6 +510,8 @@ func attack(special: bool):
 			hero.hand = 1
 	var counter := not special and target!=null and riposte>0.
 	var counter_bonus := 32 if satchel.charm==2 else 14
+	if path.ring==3:
+		counter_bonus += 18
 	if path.branches[0]==3:
 		counter_bonus += 20
 	if path.mastery==2 and path.job==2:
@@ -518,7 +526,7 @@ func attack(special: bool):
 		resonance = 0.
 	var wave = impact.cast(land,hero,path.job,special,radius,charged,path.hybrid)
 	# Capture offensive modifiers at launch. A menu change cannot rewrite a cast.
-	wave.payload = {"charm":satchel.charm,"counter":counter,"counter_bonus":counter_bonus,"power":power,"vampire":forms.vampire(),"curse":path.curse,
+	wave.payload = {"ring":path.ring,"charm":satchel.charm,"counter":counter,"counter_bonus":counter_bonus,"power":power,"vampire":forms.vampire(),"curse":path.curse,
 		"job":path.job,"pair":Relics.active(path),"root":path.worn[0]==1 or path.hybrid and path.job==3,
 		"secret":path.secret,"hybrid":path.hybrid,"charged":charged,"finisher":not special and combo==3}
 	for z in foes:
@@ -542,6 +550,8 @@ func resolve_contact(wave,z,distance: float):
 	if payload.finisher and payload.get("charm",0)==1:
 		heal(4)
 		impact.sparks(land,hero.position,Color("75d1b3"))
+	if payload.finisher and payload.get("ring",-1)==2:
+		heal(5)
 	f.actor.recoil = .3
 	impact.sparks(land,f.actor.position,Color(impact.COLORS[payload.job] if special else "ffbc67"))
 	if special and payload.get("charm",0)==3:
@@ -612,6 +622,7 @@ func resolve_contact(wave,z,distance: float):
 			stage = 2
 			path.owned[0] = true
 			say("Sigillo di bronzo • Tre colpi caricano Eco • B Diario")
+		satchel.collect(self,z)
 		if not descent.level and stage in [1,2] and z in satchel.KEEPERS and not party:
 			var job: Array = satchel.JOBS[satchel.KEEPERS.find(z)]
 			say(("Sigillo di bronzo • " if stage==2 else "")+job[0]+" • Porta a "+job[2])
@@ -1033,11 +1044,12 @@ func action(key):
 		party.action(key)
 		return
 	if panel:
-		if key in [KEY_P,KEY_B,KEY_ESCAPE]:
+		if key in [KEY_P,KEY_B,KEY_ESCAPE,KEY_O]:
 			close()
 		return
 	match key:
 		KEY_P,KEY_B: menu(key==KEY_P)
+		KEY_O: CharacterSheet.open(self,4)
 		KEY_R:
 			if not spirit and path.curse and (forms.left>0 or forms.charge==3):
 				forms.toggle()
@@ -1374,6 +1386,7 @@ func _physics_process(dt):
 			look = angle_difference(resident.rotation.y,heading)
 		preload("res://resident.gd").greet(resident,gesture_time,gap,look)
 	var previous_phase: float = hero.phase
+	hero.threatened = encounter.visible and not spirit
 	hero.pose(dt,previous.distance_to(hero.position),strike,echo,rush,jump,roll,pace)
 	if cloister.inside(self) and jump<=0:
 		cloister.footfall(hero,previous_phase,rush>0)

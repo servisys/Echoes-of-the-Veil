@@ -13,6 +13,13 @@ Seleziona un nemico entro 28 metri con **Tab**, **Maiusc + Tab** in senso invers
 | 5 | Tecnica di classe con 12 secondi di recupero, 9 con Prontezza |
 | Barra PE sotto le azioni | Apri i talenti di livello anche con un tocco |
 | 6 o Tab | Cambia bersaglio |
+| O | Apri Bottino per anelli, argento e incarichi di bottega |
+
+### Il Patto delle botteghe
+
+I tre custodi della valle, l’Esattore e il Serafide lasciano ciascuno un anello vincolato. Tocca l’avviso di bottino o apri **O** e scegli un anello quando sei al sicuro. Gli anelli sbloccati e la prima raccolta di argento vengono riconosciuti anche nelle vecchie partite.
+
+Consegna il corno a Rugo e la polvere runica ad Ada. Dal pannello **Bottino** al banco di uno dei due puoi forgiare il sesto anello spendendo tre frammenti d’argento. I frammenti si vendono trascinandoli sul banco per tre corone ciascuno. Se ti manca argento, dopo la scelta all’abbazia torna lì e premi **T** per sfidare di nuovo i custodi.
 
 Il Guerriero usa **Fermezza** per resistere ai danni, il Mago blocca un nemico con **Gelo**, il Ladro prepara la Risposta con **Agguato**. Il Custode immobilizza i nemici vicini con **Radici**, il Chierico recupera vita con **Grazia** e il Negromante recupera vita ed Eco con **Sifone**. Passa il mouse sulle icone per leggere gli effetti. Su touch tocca le caselle della barra.
 

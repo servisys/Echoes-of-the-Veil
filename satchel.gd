@@ -31,6 +31,67 @@ const KEEPERS = [-5,-16]
 const PURSE = 16
 var delivered := 0
 
+# These are bound drops. Ownership follows permanent campaign kills, including old saves.
+const HUNTS := [-5,-16,-30,90,-23]
+const RINGS := [
+	["Pino d’ambra","Colpo +2","Guardia dei pini",1],
+	["Runa d’inverno","Eco +5","Tessitrice di rune",1],
+	["Bronzo vivo","Terzo colpo cura 5","Campanaro del Velo",2],
+	["Debito di sangue","Risposta +18","Esattore dei Nomi",3],
+	["Stella del vespro","Eco +10","Serafide del Vespro",3],
+	["Patto delle botteghe","Colpo +3 ed Eco +6","Rugo e Ada",2]
+]
+const SHARD := 12
+var ring := -1
+var fragments := 0
+var forged := false
+
+func unlocked(g,id: int) -> bool:
+	if g.party:
+		return false
+	match id:
+		0,1,2:
+			var alive: Dictionary = g.descent.survivors if g.descent.level else g.remaining
+			return g.stage>=2 or (g.stage==1 and not alive.is_empty() and not alive.has(HUNTS[id]))
+		3: return g.lantern
+		4: return g.feather
+		5: return forged
+	return false
+
+func collect(g,key: int):
+	if g.party or g.descent.level or key not in HUNTS:
+		return
+	var index := HUNTS.find(key)
+	var count := mini(99-fragments,1 if index<2 else 3)
+	fragments += count
+	var title: String = RINGS[index][0] if g.stage<=2 or index>=3 else "Bottino"
+	g.battle_bar.loot(title,count,RINGS[index][3])
+
+func wear_ring(g,id: int) -> bool:
+	if not safe(g) or (id!=-1 and not unlocked(g,id)):
+		return false
+	var previous := ring
+	ring = id
+	if not g.save():
+		ring = previous
+		return false
+	g.path.ring = ring
+	return true
+
+func forge(g) -> bool:
+	if forged or delivered!=3 or fragments<3 or nearby(g)<0 or not safe(g):
+		return false
+	fragments -= 3
+	forged = true
+	if not g.save():
+		forged = false
+		fragments += 3
+		return false
+	return true
+
+func sale_name(id: int) -> String:
+	return "Frammento d’argento" if id==SHARD else STOCK[id][0]
+
 # The opening battle is already persisted, including survivors during a descent.
 # Derive trophies from it so old saves can hand them in too.
 func has_trophy(g,id: int) -> bool:
@@ -97,6 +158,11 @@ func waypoint(g) -> Vector3:
 func restore(data: ConfigFile,cleared:=0):
 	var jobs = data.get_value("satchel","delivered",0)
 	delivered = jobs if jobs is int and jobs in [0,1,2,3] else 0
+	var worn = data.get_value("satchel","ring",-1)
+	ring = worn if worn is int and worn in range(RINGS.size()) else -1
+	var ore = data.get_value("satchel","fragments",0)
+	fragments = clampi(ore,0,99) if ore is int else 0
+	forged = delivered==3 and data.get_value("satchel","forged",false)==true
 	var saved = data.get_value("satchel","charm",0)
 	charm = saved if saved is int and saved in [1,2,3] and saved<=cleared else 0
 	var money = data.get_value("satchel","coins",24)
@@ -114,7 +180,7 @@ func restore(data: ConfigFile,cleared:=0):
 	paid = clampi(rewards,0,4095) if rewards is int else 0
 
 func store(data: ConfigFile):
-	for key in ["coins","tonics","owned","weapon","boots","paid","charm","delivered"]:
+	for key in ["coins","tonics","owned","weapon","boots","paid","charm","delivered","ring","fragments","forged"]:
 		data.set_value("satchel",key,get(key))
 
 func settle(g):
@@ -129,6 +195,7 @@ func settle(g):
 
 func apply(g):
 	g.path.weapon = weapon
+	g.path.ring = ring if unlocked(g,ring) else -1
 	preload("res://kit_visual.gd").dress(g.hero,weapon,boots,charm)
 
 func equip_charm(g,id: int):
@@ -187,11 +254,12 @@ func wear(g,item: int):
 	g.save()
 
 func offer(g,merchant: int,item) -> int:
-	# Only trade stock can leave the bag. Stock 0 is one tonic, never the default blade.
-	if not item is int or item<0 or item>=STOCK.size():
+	if not item is int or item<0 or (item>=STOCK.size() and item!=SHARD):
 		return 0
 	if merchant not in [0,1] or nearby(g)!=merchant or not safe(g):
 		return 0
+	if item==SHARD:
+		return 3 if fragments>0 and coins<=9996 else 0
 	if item==0:
 		if tonics<=0:
 			return 0
@@ -206,13 +274,17 @@ func sell(g,merchant: int,item) -> bool:
 		return false
 	var balance := coins
 	var rewards := paid
-	if item==0:
+	if item==SHARD:
+		fragments -= 1
+	elif item==0:
 		tonics -= 1
 	else:
 		owned[item] = false
 	coins += price
 	if not g.save():
-		if item==0:
+		if item==SHARD:
+			fragments += 1
+		elif item==0:
 			tonics += 1
 		else:
 			owned[item] = true

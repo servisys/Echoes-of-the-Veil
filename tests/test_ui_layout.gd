@@ -109,11 +109,15 @@ func run():
 	assert(g.satchel.tonics==1)
 	g.panel.find_child("SellTarget",true,false).pressed.emit()
 	assert(g.satchel.tonics==0 and g.satchel.coins==money+25)
+	g.satchel.fragments = 3
+	sheet.open(g,2,1)
+	await drag(g,"TradeSilver","SellTarget")
+	assert(g.satchel.fragments==2 and g.satchel.coins==money+28)
 	var data := ConfigFile.new()
 	assert(data.load(g.file)==OK)
 	var restored = preload("res://satchel.gd").new()
 	restored.restore(data)
-	assert(restored.owned==[true,false,true,false] and restored.tonics==0 and restored.coins==money+25)
+	assert(restored.owned==[true,false,true,false] and restored.tonics==0 and restored.coins==money+28 and restored.fragments==2)
 	DirAccess.remove_absolute(g.file)
 	g.free()
 	await create_timer(.8).timeout

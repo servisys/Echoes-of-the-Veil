@@ -25,10 +25,14 @@ func gem(at: Vector2,r: float,c: Color):
 	draw_line(a,e,LIGHT,1.6,true)
 
 func _draw():
-	var dye := Color(TINT[item])
+	var dye := Color(TINT[item] if item<12 else ["87dbaa","83e6dc","f4af66","db7692","b9a2ff","87bbff"][item-12])
 	draw_circle(Vector2(24,24),23,INK)
 	draw_arc(Vector2(24,24),22,.2,TAU-.2,40,dye.darkened(.42),1.25,true)
 	match item:
+		12,13,14,15,16,17:
+			draw_arc(Vector2(24,28),12,0,TAU,32,GOLD,4,true)
+			draw_arc(Vector2(24,28),10,.4,2.4,16,LIGHT,1.4,true)
+			gem(Vector2(24,15),8,dye)
 		0,1:
 			draw_set_transform(Vector2(24,24),.72)
 			draw_line(Vector2(0,6),Vector2(0,18),Color("95664c"),5,true)

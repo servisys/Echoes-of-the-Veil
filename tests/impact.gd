@@ -120,6 +120,7 @@ func run():
 	game.action(KEY_J)
 	game.impact.advance(game,.14)
 	assert(game.combo==1 and not game.foes.has(-30))
+	assert(game.satchel.fragments==3 and game.battle_bar.loot_time>0)
 	game.hero.position = game.land.START
 	game.strike = 0
 	game.action(KEY_J)

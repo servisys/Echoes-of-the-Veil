@@ -381,6 +381,8 @@ func recover_space(game):
 
 # A cast locks its footprint. The visible bounds are also the damage bounds.
 func tick(game,dt: float) -> bool:
+	if not (underworld and key in [-5,-16]):
+		actor.threatened = wind>0. or game.near(actor.position,9.)
 	break_wait = maxf(0.,break_wait-dt)
 	if root>0:
 		var paused := minf(root,dt)
