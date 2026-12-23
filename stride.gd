@@ -16,6 +16,33 @@ var previous_echo := 0.0
 var sampled := false
 var speed := 0.0
 var sample_age := 0.0
+var balance := 0.
+var last_yaw := 0.
+var bank := 0.
+
+# Solve the thigh and shin in the sagittal plane, in unscaled mesh units.
+# During stance the ankle moves backward by exactly the distance travelled.
+func step_leg(leg: Node3D,side: int,pace: float,drop: float,surge: float):
+	var knee := leg.get_node("Knee") as Node3D
+	var ankle := knee.get_node("Ankle") as Node3D
+	var angle := wrapf(phase-(PI if side==1 else 0.),-PI,PI)
+	var rate := lerpf(2.65,2.14,pace)*1.07
+	var contact := lerpf(.92,.79,pace)
+	var forward := -angle/rate
+	var height := 0.
+	var toe := 0.
+	if absf(angle)>contact:
+		var t := fposmod(angle-contact,TAU)/(TAU-2.*contact)
+		var arc := sin(PI*t)
+		forward = lerpf(-contact/rate,contact/rate,smoothstep(.04,.94,t))-.077*sin(TAU*t)
+		height = arc*(.24+.13*pace+.068*sin(TAU*t))
+		toe = arc*(-.52-.31*pace+.72*smoothstep(.28,.8,t))
+	var down := .784+drop/1.07-height
+	var bend := acos(clampf((forward*forward+down*down-.47*.47-.314*.314)/(2.*.47*.314),-1.,1.))
+	var thigh := atan2(forward,down)+atan2(.314*sin(bend),.47+.314*cos(bend))
+	leg.rotation.x = thigh*weight+.32*surge
+	knee.rotation.x = -bend*weight-.67*surge
+	ankle.rotation.x = (toe-thigh+bend)*weight
 
 func _process(dt: float):
 	# Only the isolated portrait runs independently of the simulation.
@@ -45,13 +72,18 @@ func pose(dt: float,travel: float,strike: float,echo: float,rush: float,jump:=0.
 		cast = .56
 	previous_echo = echo
 	cast = maxf(0,cast-dt)
-	breathing = fmod(breathing+dt*2.35,TAU)
+	breathing = fmod(breathing+dt*1.93,TAU*100.)
+	var turn := angle_difference(last_yaw,rotation.y)
+	last_yaw = rotation.y
+	bank = lerpf(bank,clampf(turn/maxf(dt,.001),-5.,5.)*.028,1.-exp(-dt*9.))
 	var moving := clampf(travel/maxf(.001,dt*4.),0,1)
 	weight = move_toward(weight,moving,dt*9)
 	phase = fmod(phase+minf(travel,dt*9.6)*lerpf(2.65,2.14,pace),TAU)
 	var wave := sin(phase)*weight*(1.+.27*pace)
-	var sway := .022*wave+.009*sin(breathing*.5)*(1.-weight)
-	var breath := .024*sin(breathing)*(1.-weight)
+	var idle := (1.-weight)*(1.-smoothstep(.0,.08,strike))
+	balance = sin(breathing*.47)*.032*idle
+	var sway := -.036*cos(phase)*weight+balance
+	var breath := (.033*sin(breathing)+.011*sin(breathing*2.))*idle
 	$Cloak.material_override.set_shader_parameter("speed",weight*(.5+.5*pace))
 	var lift := sin(PI*cast/.56)
 	var time := 1.-clampf(strike/.4,0,1)
@@ -63,38 +95,41 @@ func pose(dt: float,travel: float,strike: float,echo: float,rush: float,jump:=0.
 	recoil = maxf(0,recoil-dt)
 	var flinch := sin(PI*recoil/.3)
 	var surge := sin(PI*clampf(rush/.26,0,1))
-	var heave := .013*sin(breathing)*(1.-weight)-.064*wave*wave-.09*surge-.08*wind-.065*lift
+	var flight := pow(absf(sin(phase)),6.)
+	var drop := lerpf(-.111,.007+.037*pace,flight)
+	var heave := .011*sin(breathing)*idle+drop*weight-.09*surge-.08*wind-.065*lift
 	for piece in [$Armour,$Cloak]:
 		piece.position.x = sway
 		piece.position.y = heave
-		piece.rotation.y = .094*wave+twist+breath
-		piece.rotation.z = -.078*flinch+.039*wave+.065*hand*swing
-		piece.rotation.x = .15*flinch-.10*swing+.06*lift-.19*pace*weight+chop*(.18*wind-.24*follow)
+		piece.rotation.y = .135*sin(phase-.22)*weight+twist+breath+.7*balance
+		piece.rotation.z = -.078*flinch+.044*wave+.065*hand*swing+bank*weight-.55*balance
+		piece.rotation.x = .15*flinch-.10*swing+.06*lift-(.073+.135*pace)*weight+chop*(.18*wind-.24*follow)+breath*.35
 		piece.position.x += .94*sin(piece.rotation.z)
 		piece.position.z = sin(piece.rotation.x)*-.91-.09*flinch-.04*swing
 	for side in [-1,1]:
 		var leg := get_node("Leg"+str(side)) as Node3D
 		var arm := get_node("Arm"+str(side)) as Node3D
-		var fold := maxf(0,side*cos(phase))*weight
-		leg.position.y = .988+minf(0,heave)
+		leg.position.y = .988+drop*weight
+		leg.position.x = .158*side+sway*.52
+		leg.rotation.z = -sway*.52
 		leg.rotation.y = -side*.092*(1.-weight)
-		leg.rotation.x = side*wave*.54+.42*fold+.32*surge
-		leg.get_node("Knee").rotation.x = -(.99+.45*pace)*fold-.67*surge
+		step_leg(leg,side,pace,drop,surge)
 		# Rotate the shoulder sockets with the cuirass through the stroke.
 		arm.position.x = .397*side*cos(twist)+sway-.47*sin($Armour.rotation.z)
 		arm.position.y = 1.501+heave+.397*side*sin($Armour.rotation.z)
 		var drive := 1.42*swing-.39*wind if side==1 else -.32*swing+.31*wind
 		if overhead and side==1:
 			drive = 1.93*wind+1.51*swing-.56*follow
-		arm.rotation.x = -.42*side*wave+1.6*lift+drive-.68*surge
+		var pump := sin(phase-.19)*weight*(.53+.18*pace)
+		arm.rotation.x = -side*pump+1.6*lift+drive-.68*surge-.12*weight+idle*(.045*sin(breathing-.44*side)-.06)
 		arm.rotation.y = -.12*wave+twist
 		if side==1:
 			arm.rotation.y += hand*(.58*follow-.66*wind)*(1.-chop)
-		arm.position.z = .04*side*wave-.397*side*sin(twist)-.095*pace*weight
+		arm.position.z = -.397*side*sin($Armour.rotation.y)-(.043+.071*pace)*weight
 		if side==1:
 			arm.position.z -= .085*swing
 		arm.rotation.z = side*(.085+breath+.83*lift+.15*weight+.32*wind+.26*swing*(1.-chop))
-		arm.get_node("Elbow").rotation.x = .18+breath+.62*weight+.25*lift+.23*swing+.53*pace*weight-.12*side*wave
+		arm.get_node("Elbow").rotation.x = .24+.052*side*idle+breath+.6*weight+.25*lift+.23*swing+.44*pace*weight-.23*side*sin(phase-.43)*weight
 
 	if jump>0 or roll>0:
 		acrobatic_pose(jump,roll)
@@ -123,6 +158,9 @@ func acrobatic_pose(jump: float,roll: float):
 			var lead := 1. if id=="Leg1" else .28
 			local.basis = Basis(Vector3.RIGHT,lerpf(piece.rotation.x,1.66,curl)+lead*air)*Basis.from_scale(piece.scale)
 			var knee = piece.get_node("Knee")
+			var ankle = knee.get_node("Ankle")
+			rest[ankle] = ankle.transform
+			ankle.rotation.x = lerpf(ankle.rotation.x,-.17,maxf(air,curl))
 			rest[knee] = knee.transform
 			knee.rotation.x = lerpf(knee.rotation.x,-2.16,curl)-air*(1.15-.45*lead)
 		elif id.begins_with("Arm") and id!="Armour":

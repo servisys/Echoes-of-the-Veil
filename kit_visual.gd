@@ -86,5 +86,5 @@ static func dress(actor,weapon: int,boots: bool,charm:=0):
 		if knee.has_node("BootStrap"):
 			knee.get_node("BootStrap").free()
 		if boots:
-			var strap = part(knee,Vector3(0,-.29,-.01),Vector3(.25,.055,.27),"9c8968")
+			var strap = part(knee,Vector3(0,-.29,-.01),Vector3(.182,.055,.22),"9c8968")
 			strap.name = "BootStrap"

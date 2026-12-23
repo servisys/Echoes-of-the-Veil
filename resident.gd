@@ -16,6 +16,7 @@ func _init():
 	paint.albedo_texture = ImageTexture.create_from_image(image)
 
 var arm := 0
+var eyes := false
 var oval_center := Vector3.ZERO
 var oval_size := Vector3.ZERO
 var pleats := false
@@ -41,10 +42,15 @@ func point(p: Vector3,n: Vector3,c: Color):
 	# Blend the collar into the neck and the coat into the waist.
 	var spine := smoothstep(.91,1.26,p.y)
 	var head := smoothstep(1.47,1.6,p.y)
-	if arm:
+	if eyes:
+		surface.set_bones(PackedInt32Array([9,0,0,0]))
+		surface.set_weights(PackedFloat32Array([1.,0.,0.,0.]))
+	elif arm:
 		var sleeve := 1.-smoothstep(1.29,1.47,p.y)
-		surface.set_bones(PackedInt32Array([arm,1,0,0]))
-		surface.set_weights(PackedFloat32Array([sleeve,1.-sleeve,0,0]))
+		var forearm := 1.-smoothstep(1.06,1.23,p.y)
+		var palm := 1.-smoothstep(.795,.89,p.y)
+		surface.set_bones(PackedInt32Array([arm,1,arm+2,arm+4]))
+		surface.set_weights(PackedFloat32Array([sleeve-forearm,1.-sleeve,forearm-palm,palm]))
 	else:
 		surface.set_bones(PackedInt32Array([0,1,2,0]))
 		surface.set_weights(PackedFloat32Array([1.-spine,spine-head,head,0]))
@@ -61,14 +67,17 @@ func bead(x,y,z,w,h,d,color):
 
 func dress(parent,pos,id):
 	var actor := Skeleton3D.new()
-	for bone in ["Root","Spine","Head","Left","Right"]:
+	for bone in ["Root","Spine","Head","Left","Right","LeftElbow","RightElbow","LeftHand","RightHand","Eyes"]:
 		actor.add_bone(bone)
-	for i in range(1,5):
-		actor.set_bone_parent(i,0 if i==1 else 1)
-		var pivot: Vector3 = [Vector3.ZERO,Vector3.UP*.94,Vector3.UP*.59,Vector3(-.32,.44,0),Vector3(.32,.44,0)][i]
+	var pivots := [Vector3.ZERO,Vector3.UP*.94,Vector3.UP*.59,Vector3(-.28,.44,0),Vector3(.28,.44,0),
+		Vector3(-.012,-.24,0),Vector3(.012,-.24,0),Vector3(0,-.29,-.084),Vector3(0,-.29,-.084),Vector3(0,.166,-.16)]
+	for i in range(1,pivots.size()):
+		actor.set_bone_parent(i,[-1,0,1,1,1,3,4,5,6,2][i])
+		var pivot: Vector3 = pivots[i]
 		actor.set_bone_rest(i,Transform3D(Basis.IDENTITY,pivot))
 	actor.reset_bone_poses()
 	actor.set_meta("phase",float(id)*1.75+pos.z*.21)
+	actor.set_meta("role",id)
 	parent.add_child(actor)
 	actor.position = pos
 	var cloth: String = COATS[id]
@@ -127,9 +136,11 @@ func dress(parent,pos,id):
 	bead(0,1.612,-.187,.036,.007,.012,"b87360")
 	for side in [-1,1]:
 		var x: float = side*.072
+		eyes = true
 		bead(x,1.738,-.191,.039,.017,.011,"6b4334")
 		bead(x,1.735,-.199,.029,.010,.006,"c7ab92")
 		bead(x,1.736,-.204,.011,.009,.005,"271e25")
+		eyes = false
 		bead(x,1.766,-.197,.042,.008,.013,hair)
 		loft([[1.769,.015,.014,side*.174,-.11],
 			[1.857,.042,.046,side*.129,-.143,hair],
@@ -186,12 +197,43 @@ func dress(parent,pos,id):
 	body.skin = actor.create_skin_from_rest_transforms()
 	return actor
 
-static func greet(actor: Skeleton3D,time: float,distance: float):
-	var t: float = time+actor.get_meta("phase")
+static func greet(actor: Skeleton3D,time: float,distance: float,look:=0.):
+	var role: int = actor.get_meta("role")
+	var t: float = time*(.94+.031*role)+actor.get_meta("phase")
 	var near := 1.-smoothstep(2.4,5.5,distance)
-	var nod := pow(maxf(0.,cos(t*1.16)),8.)*near
-	var breath := sin(t*2.15)
-	actor.set_bone_pose_rotation(1,Quaternion.from_euler(Vector3(.026*breath,.043*sin(t*.92),0.)))
-	actor.set_bone_pose_rotation(2,Quaternion.from_euler(Vector3(-.11*nod,.13*sin(t*.77)*(1.-near),.03*breath)))
-	actor.set_bone_pose_rotation(3,Quaternion(Vector3.RIGHT,.1-.05*breath))
-	actor.set_bone_pose_rotation(4,Quaternion.from_euler(Vector3(.1+.54*nod+.04*breath,0.,.04+.16*nod)))
+	# Trigger once on approach. A wider exit radius avoids repeated greetings.
+	if distance>5.2 and actor.has_meta("welcome"):
+		actor.remove_meta("welcome")
+	elif distance<4.2 and not actor.has_meta("welcome"):
+		actor.set_meta("welcome",time)
+	var elapsed := fposmod(time-float(actor.get_meta("welcome",time)),TAU*100.)
+	var cycle := 1.96+elapsed*(.96+.037*role)
+	var gesture := smoothstep(1.96,2.52,cycle)*(1.-smoothstep(3.35,4.24,cycle))*near
+	var nod := sin(PI*clampf((cycle-2.1)/.78,0.,1.))*near
+	nod += .41*near*pow(maxf(0.,cos(t*.87)),14.)
+	var breath := sin(t*1.78)+.17*sin(t*3.56)
+	var shift := sin(t*.87)+.28*sin(t*1.62)
+	var glance := sin(t*.93)*(.23-.18*near)+clampf(look,-.61,.61)*near
+	var blink := 1.-smoothstep(.014,.102,absf(fposmod(t+.25*sin(t*1.4),3.83)-2.94))
+	actor.set_bone_pose_scale(9,Vector3(1.,1.-.94*blink,1.))
+	actor.set_bone_pose_position(1,Vector3(.029*shift,.94+.009*breath,-.016*gesture))
+	actor.set_bone_pose_rotation(1,Quaternion.from_euler(Vector3(.032*breath-.079*nod,.068*shift+.1*gesture,-.036*shift)))
+	actor.set_bone_pose_rotation(2,Quaternion.from_euler(Vector3(-.175*nod+.036*sin(t*1.45),glance-.06*shift,.05*sin(t*.77)-.063*gesture)))
+	# Mira waves, the merchants present their wares, the others gesture in conversation.
+	var wave := gesture if role==0 else 0.
+	var offer := gesture if role in [4,5] else 0.
+	for i in 2:
+		var side := 2.*i-1.
+		var lead := i==int(role%2==0)
+		var motion := gesture if lead else gesture*.19
+		var drift := sin(t*1.46+side)*.052
+		var reach := .34*motion+(.38*wave if lead else 0.)
+		var spread := .08+.025*breath+.34*motion
+		actor.set_bone_pose_rotation(3+i,Quaternion.from_euler(Vector3(-.085+drift+reach,-side*.14*motion,side*spread)))
+		var bend := .24+.065*sin(t*1.52+side-.42)+.72*motion
+		if lead:
+			bend += 1.16*wave-.22*offer
+		actor.set_bone_pose_rotation(5+i,Quaternion.from_euler(Vector3(bend,side*(.14+.24*motion),side*.054*shift)))
+		var flick := .42*wave*sin(10.*elapsed) if lead else 0.
+		var wrist := .06*breath-.36*motion+(.63*wave if lead else 0.)
+		actor.set_bone_pose_rotation(7+i,Quaternion.from_euler(Vector3(wrist,side*(.13+offer*.52),flick+.08*drift)))

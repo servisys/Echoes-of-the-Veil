@@ -4,6 +4,7 @@ extends RefCounted
 const CLOTH = ["79232a","443658","67212c","285055","ab936d","452445"]
 const TRIM = ["edb859","91eaff","cc946a","e2ae53","ffbf57","bde895"]
 var fitting := false
+var shaping_leg := false
 var surface := SurfaceTool.new()
 var iron := ShaderMaterial.new()
 var paint := StandardMaterial3D.new()
@@ -16,6 +17,12 @@ func _init():
 	paint.roughness = .88
 
 func point(p: Vector3,n: Vector3,c: Color):
+	# Bake the boot proportions into the mesh. Joints need uniform scale
+	# so knee flexion does not shear the shin or lift the planted foot.
+	if shaping_leg:
+		var taper := Vector3(.78/1.07,1.,.87/1.07)
+		p *= taper
+		n = (n/taper).normalized()
 	if fitting and p.y>1.61:
 		# Keep the gorget fixed while tapering the helm and headgear.
 		var shrink := 1.-.094*smoothstep(1.61,1.79,p.y)
@@ -79,7 +86,7 @@ func finish(parent,id,origin):
 	if id in ["Armour","Cloak"]:
 		node.scale = Vector3(.765,1.065,.97)
 	elif id in ["Leg-1","Leg1","Arm-1","Arm1"]:
-		node.scale = Vector3(.78,1.07,.87) if id.begins_with("Leg") else Vector3(.76,1.045,.84)
+		node.scale = Vector3.ONE*1.07 if id.begins_with("Leg") else Vector3(.76,1.045,.84)
 	node.name = id
 	parent.add_child(node)
 	node.position = origin
@@ -274,6 +281,7 @@ func build(parent,pos,tint,eyes):
 	actor.position = pos
 	torso(actor,tint,eyes,-1)
 	for s in [-1,1]:
+		shaping_leg = true
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var leg_rows := [[-.916,.001,.001,0,-.054],[-.91,.12,.187,0,-.054,"241916"],[-.9,0.12,0.187,0,-0.054,"33242a"],[-0.863,0.121,0.201,0,-0.052,"251e24"],[-0.784,0.118,0.178,0,-0.053,"4e382d"],[-0.7,0.087,0.106,0,0,"654535"],[-0.55,0.135,0.157,0,0.012,"33475b"],[-0.47,0.145,0.152,0,0,"b38147"],[-0.39,0.139,0.163,0,-0.032,"526980"],[-0.33,0.141,0.168,0,0,"263347"],[-0.08,0.171,0.185,0,0,"4b3935"],[0.05,0.13,0.151,0,0,"2a2a3c"]]
 		# A fluted knee cop and a leather edge wrap the joint.
@@ -282,7 +290,16 @@ func build(parent,pos,tint,eyes):
 			[-.282,.001,.001,0,-.147,"a98659"]],8)
 		loft(leg_rows.slice(7),10)
 		var leg = finish(actor,"Leg"+str(s),Vector3(.158*s,.988,0))
-		joint(leg,"Knee",leg_rows.slice(0,8),10)
+		var foot := leg_rows.slice(0,5).duplicate(true)
+		joint(leg,"Knee",leg_rows.slice(4,8),10)
+		for row in foot:
+			row[0] += .784
+		foot.append([.058,.083,.101,0,-.015,"513427"])
+		foot.append([.086,.001,.001,0,0,"49312b"])
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		loft(foot,10)
+		finish(leg.get_node("Knee"),"Ankle",Vector3.DOWN*.314)
+		shaping_leg = false
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var arm_rows := [[-0.78,0.046,0.057,0,-0.092],[-0.72,0.121,0.145,0,-0.115,"36252a"],[-0.594,0.124,0.149,0,-0.097,"654438"],[-0.568,0.145,0.152,0,-0.078,"e2a443"],[-0.405,0.16,0.159,0,-0.012,"506780"],[-0.36,0.161,0.153,0,0,"c4955c"],[-0.25,0.128,0.143,0,0.01,"393843"],[0,0.163,0.184,-s*0.06,0,"43566d"]]
 		loft(arm_rows.slice(5),9)
@@ -310,6 +327,6 @@ func joint(parent,id,rows,count):
 			loft([[-.196,.012,.01,s*.091,-.19],[-.11,.03,.021,s*.108,-.14,"867c69"],
 				[-.018,.021,.015,s*.118,-.103,"b09b77"]],8)
 	else:
-		loft([[-.422,.11,.095,0,-.16],[-.379,.117,.11,0,-.16,"51555a"],
-			[-.352,.109,.106,0,-.151,"ab8b5a"],[-.312,.078,.073,0,-.103,"3f4750"]])
+		loft([[-.326,.111,.134,0,-.053],[-.293,.116,.14,0,-.047,"51555a"],
+			[-.274,.105,.126,0,-.036,"ab8b5a"],[-.24,.088,.109,0,-.012,"3f4750"]])
 	finish(parent,id,Vector3.UP*pivot)

@@ -1175,11 +1175,16 @@ func _physics_process(dt):
 	salt.tick(self,dt,previous)
 	brina.tick(self,dt)
 	for resident in [land.mira,land.ivo,village.leda]+village.people+satchel.actors:
-		if resident.visible and near(resident.position,16):
-			preload("res://resident.gd").greet(resident,gesture_time,hero.position.distance_to(resident.position))
-		if resident.visible and near(resident.position,6) and not near(resident.position,.4):
-			var delta: Vector3 = hero.position-resident.position
-			resident.rotation.y = lerp_angle(resident.rotation.y,atan2(-delta.x,-delta.z),minf(1,dt*5))
+		if not resident.visible or not near(resident.position,16):
+			continue
+		var delta: Vector3 = hero.position-resident.position
+		var gap := delta.length()
+		var look := 0.
+		if gap<6. and gap>.4:
+			var heading := atan2(-delta.x,-delta.z)
+			resident.rotation.y = lerp_angle(resident.rotation.y,heading,1.-exp(-dt*3.2))
+			look = angle_difference(resident.rotation.y,heading)
+		preload("res://resident.gd").greet(resident,gesture_time,gap,look)
 	var previous_phase: float = hero.phase
 	hero.pose(dt,previous.distance_to(hero.position),strike,echo,rush,jump,roll,pace)
 	if cloister.inside(self) and jump<=0:

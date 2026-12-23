@@ -50,6 +50,32 @@ func run():
 	assert(hero.speed==0)
 	hero.sample(game.land.CRYPT)
 	assert(hero.speed==0)
+	# The loaded boot stays level and advances by the ground displacement.
+	hero.rotation.y = 0.
+	hero.bank = 0.
+	hero.last_yaw = 0.
+	hero.weight = 1.
+	var foot = knee.get_node("Ankle")
+	for pace in [0.,1.]:
+		hero.phase = PI-.55
+		var rate := lerpf(2.65,2.14,pace)
+		var distance := .1/rate
+		var planted := INF
+		for i in 10:
+			hero.position.z -= distance
+			hero.pose(distance/5.4,distance,0.,0.,0.,0.,0.,pace)
+			var boot: Vector3 = foot.global_position
+			if i:
+				assert(absf(boot.z-planted)<.004)
+			planted = boot.z
+			assert(absf(boot.y-hero.position.y-.149)<.008)
+			assert(absf(foot.global_basis.z.y)<.01)
+	hero.rotation.y = .3
+	hero.pose(dt,.09,0.,0.,0.)
+	assert(hero.bank>0.)
+	for i in 80:
+		hero.pose(dt,0.,0.,0.,0.)
+	assert(absf(hero.bank)<.001 and is_zero_approx(foot.rotation.x))
 	game.free()
 	print("PASS stride")
 	quit()
