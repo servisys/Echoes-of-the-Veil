@@ -354,3 +354,11 @@ Published 57602c1 as gh-pages 484d2b26fbbb09703dd5caabfedbf20b60428a16. [Pages r
 Existing fame yields 50 XP each up to level 7. Click the XP strip or use Personaggio → Talenti for nine passive nodes across Lama, Velo and Guardia. Six points are available at cap and can be refunded free in the valley outside combat. Diary training is separate. Equipment cards now identify quality with text and border color. Party rules are unchanged.
 
 All 35 release checks passed including migration, branch limits, refunds, technique cooldown and 180 character combinations. Both local clients passed battle, restore and sigils. Live Edge at 720x405 defeated the first guard and displayed +50 PE. Clicking the strip opened the tree with 50/100 PE and zero points. Live 480x240 touch checks passed startup, tabs and the Ossuary round trip. Startup drew 372,346 triangles and 519 calls. Physical phone performance and long-term build balance remain untested.
+
+## Guardian loot, crafting and combat stance
+
+Published 8996411 as gh-pages d8c589241b61952c47fa6e6f0f2fcd992c4aa535. [Pages run 51435846389](https://github.com/servisys/Echoes-of-the-Veil/actions/runs/51435846389) succeeded. Public HTML and Edge loaded veil-2093ba8800cc3ed9.pck.
+
+In solo play, press O or tap a drop notice to choose a bound ring. The five valley enemies grant rings and silver, including retroactive rewards for older saves. Complete both merchant jobs and spend three silver at either stall for the sixth ring. Silver also sells by drag or tap. The hero and humanoid opponents blend into a planted guard stance. Hit positions and party rewards are unchanged.
+
+All 35 release checks passed including attack foot placement, saved equipment, crafting, migration and silver drag sales. Two local clients passed battle, restore and sigils. Live Edge at 720x405 collected Pino d’ambra and one silver from the Pine Guard, opened the notice and equipped the ring. The sheet showed Colpo 30 and Eco 42. The 480x240 touch simulation passed startup, tabs and the Ossuary round trip. Physical phones and long-term economy balance remain untested.
