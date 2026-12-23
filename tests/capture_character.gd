@@ -67,5 +67,18 @@ func run():
 	g.land.sightline.advance(.25,g)
 	g.view()
 	await capture("guard_after")
+	g.hero.position = Vector3(0,0,-3.5)
+	g.combat_zoom = 9.2
+	g.stage = 1
+	g.land.sightline.advance(.6,g)
+	var pine = g.foes[-5]
+	pine.prepare(g.hero.position)
+	pine.wind = .18
+	g.view()
+	await capture("parry")
+	g.action(KEY_V)
+	g.hero.pose(.08,0.,0.,0.,0.)
+	g.view()
+	await capture("riposte")
 	g.free()
 	quit()

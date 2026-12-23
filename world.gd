@@ -15,6 +15,12 @@ var riposte := 0.
 var resonance := 0.
 var combo := 0
 var chain_left := 0.
+var queued_hit := false
+var mouse_attack := false
+var key_attack := false
+var parry_wait := 0.
+var counter_target := 0
+const BUFFER := .16
 const Collector = preload("res://collector.gd")
 var lantern := false
 const Vesper = preload("res://vesper.gd")
@@ -243,6 +249,7 @@ func refresh():
 	cloister.refresh(self)
 	archive.refresh(self)
 	if spirit or archive.inside(self):
+		clear_attacks()
 		impact.clear()
 		resonance = 0
 		combo = 0
@@ -359,7 +366,52 @@ func melee_radius() -> float:
 func echo_available() -> bool:
 	return echo<=0 and not forms.beast() and not (path.secret and path.job==5 and health<=6)
 
+func clear_attacks():
+	queued_hit = false
+	mouse_attack = false
+	key_attack = false
+
+func parry_target():
+	if party or spirit or archive.inside(self) or jump>0 or roll>0 or parry_wait>0:
+		return null
+	var chosen = null
+	for foe in foes.values():
+		if foe.inner>0 or not near(foe.actor.position,melee_radius()) or not foe.perfect_window(hero.position):
+			continue
+		if chosen==null or foe.wind<chosen.wind:
+			chosen = foe
+	return chosen
+
+func parry():
+	if party or spirit or archive.inside(self) or jump>0 or roll>0 or parry_wait>0:
+		return
+	var foe = parry_target()
+	parry_wait = 1.4
+	hero.brace = .32
+	queued_hit = false
+	if impact.interrupt():
+		combo = 0
+	if not foe:
+		say("Parata mancata • Attendi il lampo dorato in mischia")
+		return
+	strike = 0.
+	counter_target = foe.actor.get_instance_id()
+	foe.stagger()
+	foe.root = maxf(foe.root,.72)
+	foe.actor.recoil = .3
+	riposte = 1.8
+	parry_wait = .64
+	if foe.actor.position.distance_squared_to(hero.position)>.001:
+		facing = hero.position.direction_to(foe.actor.position)
+		hero.look_at(foe.actor.position)
+	impact.sparks(land,hero.position+facing*.7,Color("ffe09c"))
+	impact.play(land,1,1.42)
+	say("Parata perfetta • J per contrattaccare")
+
 func attack(special: bool):
+	if not special and not spirit and not archive.inside(self) and strike>0 and strike<=BUFFER:
+		queued_hit = true
+		return
 	if archive.inside(self) or spirit or (special and forms.beast()) or (echo if special else strike)>0:
 		return
 	var radius := echo_radius() if special else melee_radius()
@@ -410,10 +462,16 @@ func attack(special: bool):
 						power += 30
 	else:
 		strike = 0.4
+		queued_hit = false
+		hero.brace = 0.
 	var target: Node3D
 	var closest: float = radius
 	for foe in foes.values():
 		var distance := hero.position.distance_to(foe.actor.position)
+		if not special and riposte>0 and foe.actor.get_instance_id()==counter_target and distance<=radius:
+			target = foe.actor
+			closest = distance
+			break
 		if distance<=closest:
 			target = foe.actor
 			closest = distance
@@ -442,6 +500,7 @@ func attack(special: bool):
 	if counter:
 		power += counter_bonus
 		riposte = 0.
+		counter_target = 0
 	var charged := special and resonance>0
 	if charged:
 		power += 12
@@ -462,6 +521,10 @@ func resolve_contact(wave,z,distance: float):
 	var f = foes[z]
 	var special: bool = wave.echo
 	var payload = wave.payload
+	if payload.finisher and not payload.counter and f.wind>0 and f.inner==0 and f.break_wait<=0 and not f.underworld:
+		f.stagger()
+		f.break_wait = 4.
+		say("Guardia spezzata • Attacco interrotto")
 	if payload.get("counter",false):
 		f.stagger()
 		say("Risposta • +%d danni • Nemico stordito"%payload.counter_bonus)
@@ -499,7 +562,7 @@ func resolve_contact(wave,z,distance: float):
 		impact.sparks(land,brina.fox.position,Color("ffcb78" if brina.bond==1 else "79fff1"))
 	if descent.level==2 and z==-30 and not descent.invoked:
 		damage = mini(damage,remaining[z]-descent.HEALTH[z]/2)
-	impact.number(land,f.actor,damage,payload.finisher or payload.charged)
+	impact.number(land,f.actor,damage,payload.finisher or payload.charged or payload.counter)
 	remaining[z] -= damage
 	if z==-30 and descent.level==2 and not descent.invoked and remaining[z]<=descent.HEALTH[z]/2:
 		descent.bind_king(self)
@@ -543,7 +606,7 @@ func resolve_contact(wave,z,distance: float):
 		if special and lantern:
 			dash = maxf(0,dash-.5)
 		wave.charged = true
-		impact.play(land,1)
+		impact.play(land,1,.72 if payload.finisher or payload.counter else 1.)
 		if not special and payload.secret and payload.job==4:
 			echo = maxf(0,echo-.5)
 		forms.hit()
@@ -554,6 +617,9 @@ func sunburst(foe):
 	impact.sparks(land,foe.actor.position+Vector3.UP,Color("ffd074"))
 
 func cancel_motion():
+	clear_attacks()
+	counter_target = 0
+	hero.brace = 0.
 	rush = 0.
 	jump = 0.
 	roll = 0.
@@ -561,6 +627,8 @@ func cancel_motion():
 func evade():
 	if dash>0:
 		return
+	queued_hit = false
+	hero.brace = 0.
 	if impact.interrupt():
 		combo = 0
 		strike = 0
@@ -589,6 +657,7 @@ func evade():
 			if land.ridge.choice==1:
 				heal(5)
 			riposte = 2.5
+			counter_target = foe.actor.get_instance_id()
 			say("Schivata perfetta • J per stordire • Eco "+("pronta" if echo<=0 else "−2 s"))
 			break
 	guard = maxf(guard,0.65 if fate==1 and phase==4 else rush)
@@ -701,7 +770,16 @@ func layout():
 		label.add_theme_constant_override("outline_size",6)
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		place(label,-HudLine.WIDTH/2,4+i*38,HudLine.WIDTH,34,0.5,0)
-	var colors := {KEY_J:"f38558",KEY_K:"50ebde",KEY_L:"9cbcff"}
+	var colors := {KEY_J:"f38558",KEY_K:"50ebde",KEY_L:"9cbcff",KEY_V:"ffd780"}
+	var block = button("V  Para",action.bind(KEY_V))
+	block.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
+	block.clip_text = true
+	block.set_script(preload("res://action_caption.gd"))
+	buttons[KEY_V] = block
+	var timing := Trim.new()
+	timing.attach(block,Color(colors[KEY_V]))
+	cooldowns[KEY_V] = timing
+	place(block,-380,-250,114,68,1,1)
 	for spec in [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"C  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1]]:
 		var b = button(spec[1],action.bind(spec[0]))
 		# Context labels must never expand a touch hitbox into the next column.
@@ -909,6 +987,10 @@ func menu(profile):
 		list.add_child(button("Riassegna punti",spend.bind(-1)))
 
 func action(key):
+	if key==KEY_V:
+		if not panel and encounter.visible:
+			parry()
+		return
 	if key==KEY_UP and not panel:
 		var travel := Motion.direction(stick,travel_yaw)
 		var back := hero.rotation.y
@@ -967,6 +1049,7 @@ func stop_look():
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func reset_touch():
+	clear_attacks()
 	stop_look()
 	finger = -1
 	turning = -1
@@ -981,6 +1064,10 @@ func _notification(what):
 			save()
 
 func _input(event):
+	if event is InputEventKey and event.keycode==KEY_J and not event.pressed:
+		key_attack = false
+	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and (not event.pressed or event.canceled):
+		mouse_attack = false
 	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT:
 		if not event.pressed or event.canceled:
 			stop_look()
@@ -1022,7 +1109,8 @@ func _input(event):
 			return
 		# Godot emulates a mouse for one touch. Route simultaneous actions
 		# directly while another finger owns movement or the camera.
-		if finger!=-1 or turning!=-1:
+		var direct: bool = not party and (buttons[KEY_J].get_global_rect().has_point(event.position) or buttons[KEY_V].get_global_rect().has_point(event.position))
+		if finger!=-1 or turning!=-1 or direct:
 			for key in buttons:
 				var button_node: Button = buttons[key]
 				if button_node.is_visible_in_tree() and button_node.get_global_rect().has_point(event.position):
@@ -1041,6 +1129,14 @@ func _input(event):
 			yaw -= event.relative.x*0.006
 
 func _unhandled_input(event):
+	if not party and not panel and not spirit and not archive.inside(self):
+		if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed and not event.canceled and event.device!=InputEvent.DEVICE_ID_EMULATION:
+			mouse_attack = true
+			action(KEY_J)
+			get_viewport().set_input_as_handled()
+			return
+		if event is InputEventKey and event.keycode==KEY_J and event.pressed and not event.echo:
+			key_attack = true
 	if event.is_action_pressed(&"interact"):
 		# Preserve the existing touch button and party protocol action ID.
 		action(KEY_E)
@@ -1123,6 +1219,8 @@ func view():
 		if not quest.ready_here and point!=quest.destination and point.z in [24.,39.]:
 			text = "Attraversa il ponte • "+quest.chapter
 		task.text = text if quest.ready_here else route()+"   •   "+text
+		if encounter.can_parry:
+			task.text = "V • Para ora e rispondi con J"
 	if not party:
 		chorus.display(land,salt.complete and not spirit)
 		if chorus.blessing>0:
@@ -1132,6 +1230,13 @@ func view():
 	cooldowns[KEY_K].cooldown(echo)
 	cooldowns[KEY_L].cooldown(dash)
 	cooldowns[KEY_J].cooldown(strike)
+	cooldowns[KEY_V].cooldown(parry_wait)
+	buttons[KEY_V].visible = not party and encounter.visible
+	buttons[KEY_V].disabled = parry_wait>0 or jump>0 or roll>0
+	var prompt := "V  Ora!" if encounter.can_parry else "V  Para"
+	if buttons[KEY_V].text!=prompt:
+		buttons[KEY_V].text = prompt
+		buttons[KEY_V].add_theme_color_override("font_color",Color("fff794" if encounter.can_parry else "ffdfaa"))
 	buttons[KEY_C].text = "C  Passo" if running else "C  Corri"
 	buttons[KEY_SPACE].disabled = jump>0 or roll>0
 	buttons[KEY_L].disabled = dash>0
@@ -1141,7 +1246,7 @@ func view():
 	buttons[KEY_R].visible = not party and path.curse>0 and not spirit
 	buttons[KEY_R].disabled = forms.left<=0 and forms.charge<3
 	buttons[KEY_R].text = forms.caption()
-	buttons[KEY_J].disabled = strike>0
+	buttons[KEY_J].disabled = strike>(0. if party else BUFFER)
 	if not party:
 		buttons[KEY_K].text = "K Eco +12" if resonance>0 else "K   Eco"
 		if resonance>0:
@@ -1156,7 +1261,7 @@ func _physics_process(dt):
 	if hero.position.z>=12:
 		land.ridge.tick(dt)
 	repeat_timer = maxf(0,repeat_timer-dt)
-	if not panel and repeat_timer<=0 and strike<=0 and held_keys.values().has(KEY_J):
+	if party and not panel and repeat_timer<=0 and strike<=0 and held_keys.values().has(KEY_J):
 		action(KEY_J)
 		repeat_timer = 0.41
 	if not panel:
@@ -1175,6 +1280,7 @@ func _physics_process(dt):
 	for key in ["echo","strike","dash","guard","rush","jump","roll","riposte","resonance","message_time","chain_left"]:
 		set(key,maxf(0,get(key)-dt))
 	elapsed += dt
+	parry_wait = maxf(0.,parry_wait-dt)
 	gesture_time = fmod(gesture_time+dt,TAU*100.)
 	if descent.level:
 		descent.tick(elapsed)
@@ -1220,6 +1326,10 @@ func _physics_process(dt):
 		cloister.footfall(hero,previous_phase,rush>0)
 	if not spirit:
 		impact.advance(self,dt)
+		# Start the next swing after resolving the previous frame's contacts.
+		if strike<=.00001 and roll<=0. and (queued_hit or mouse_attack or key_attack or held_keys.values().has(KEY_J)):
+			strike = 0.
+			attack(false)
 		forms.tick(dt,velocity,self)
 		enemies(dt)
 		village.tick(self,dt)

@@ -1,5 +1,11 @@
 # Echoes of the Veil
 
+## Combattimento in solitaria
+
+Tieni premuto **J**, il **mouse sinistro** nella scena o **Colpo** sul touch per concatenare i fendenti. Puoi anche premere una volta per colpo. Il gioco accetta il comando successivo negli ultimi 160 ms di recupero. Le tre tacche sotto la vita del nemico mostrano la combo. Il terzo colpo dall’alto può interrompere un attacco in preparazione nella valle, al massimo una volta ogni quattro secondi per bersaglio.
+
+Quando la barra diventa dorata, premi **V** o tocca **Para** negli ultimi 240 ms prima dell’impatto. La parata funziona a terra, in mischia e fuori dalla capriola. Interrompe il nemico e apre una **Risposta** potenziata con **J** per 1,8 secondi. Una parata mancata richiede 1,4 secondi di recupero. Contro gli anelli usa **Spazio** per saltare oppure **L** per schivare.
+
 **Visuale libera**. Tieni premuto il tasto destro e muovi il mouse per guardarti attorno. Camminata, corsa e schivata mantengono la direzione anche dopo il rilascio. Premi **↑** per riportare la camera dietro al personaggio e ripristinare l’inclinazione automatica senza cambiare lo zoom. Per avanzare usa **W**. **N** continua a orientarti verso la meta.
 
 [Gioca dal browser](https://servisys.github.io/Echoes-of-the-Veil/) • Anteprima pubblica in solitaria. Su telefono usa la modalità orizzontale. Il primo caricamento scarica il motore e i dati del gioco. I salvataggi rimangono nel browser sul dispositivo.

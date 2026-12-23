@@ -60,6 +60,16 @@ func run():
 	touch(1,game.buttons[KEY_B].get_global_rect().get_center(),true)
 	assert(game.panel and game.finger==-1 and not game.pad.held)
 	game.close()
+	game.cancel_motion()
+	game.strike = 0.
+	game.view()
+	touch(0,hit,true)
+	assert(game.strike>0. and game.held_keys.has(0))
+	for i in 29:
+		game._physics_process(1./60)
+	assert(game.strike>.25)
+	touch(0,hit,false)
+	assert(game.held_keys.is_empty())
 	game.hero.position = Vector3(-8,0,79)
 	game.stage = 3
 	game.phase = 4

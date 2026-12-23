@@ -38,8 +38,9 @@ func sound(kind: int) -> AudioStreamWAV:
 	sounds[kind] = stream
 	return stream
 
-func play(parent,kind):
+func play(parent,kind,pitch:=1.):
 	var player := AudioStreamPlayer.new()
+	player.pitch_scale = pitch
 	player.stream = sound(kind)
 	parent.add_child(player)
 	player.finished.connect(player.queue_free)
@@ -78,6 +79,7 @@ func cast(land,actor,job: int,echo: bool,radius: float,charged:=false,hybrid:=fa
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://resonance.gdshader")
 	mat.set_shader_parameter("echo",echo)
+	mat.set_shader_parameter("overhead",not echo and actor.overhead)
 	mat.set_shader_parameter("tint",Color(COLORS[maxi(0,job)] if echo else "ffce8d"))
 	fx.material_override = mat
 	land.add_child(fx)

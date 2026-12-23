@@ -70,6 +70,88 @@ func run():
 	assert(game.impact.waves.is_empty() and game.remaining[-5]==13)
 	await create_timer(1.2).timeout
 	assert(not is_instance_valid(boss))
+	game.spirit = false
+	game.refresh()
+	game.cancel_motion()
+	game.strike = 0.
+	game.remaining[-5] = 55
+	var pine = game.foes[-5]
+	pine.actor.position = game.hero.position+Vector3.FORWARD*1.35
+	pine.root = 0.
+	pine.prepare(game.hero.position)
+	game.view()
+	game.action(KEY_V)
+	assert(game.parry_wait>1. and pine.wind>0. and game.riposte==0.)
+	game.parry_wait = 0.
+	pine.wind = .18
+	game.view()
+	assert(game.encounter.can_parry and "Ora" in game.buttons[KEY_V].text)
+	game.action(KEY_V)
+	assert(pine.wind==0 and not pine.warning.visible and game.riposte>0)
+	assert(game.hero.brace>0 and pine.root>=.7)
+	game.action(KEY_J)
+	game.impact.advance(game,.14)
+	assert(game.remaining[-5]==13 and game.riposte==0.)
+	game.strike = .12
+	game.action(KEY_J)
+	assert(game.queued_hit)
+	game._physics_process(.13)
+	assert(not game.queued_hit and game.strike>.3 and game.combo==2)
+	game.strike = .1
+	game.action(KEY_J)
+	game.action(KEY_B)
+	assert(not game.queued_hit)
+	game.close()
+	game.impact.clear()
+	game.strike = 0.
+	game.combo = 2
+	game.chain_left = .4
+	game.remaining[-5] = 55
+	pine.root = 0.
+	pine.prepare(game.hero.position)
+	game.action(KEY_J)
+	assert(game.impact.waves[-1].fx.material_override.get_shader_parameter("overhead"))
+	game.impact.advance(game,.14)
+	assert(pine.wind==0. and pine.break_wait>0. and game.remaining[-5]==19)
+	var caster = game.foes[-16]
+	caster.actor.position = game.hero.position+Vector3.RIGHT*2.35
+	caster.sequence = 2
+	caster.prepare(game.hero.position)
+	caster.wind = .16
+	game.parry_wait = 0.
+	game.view()
+	assert(caster.inner>0. and caster.contains(game.hero.position))
+	assert(not game.encounter.can_parry and game.parry_target()==null)
+	game.action(KEY_V)
+	assert(caster.wind>0. and game.riposte==0.)
+	caster.stagger()
+	game.impact.clear()
+	game.strike = 0.
+	game.hero.position = game.land.START
+	await process_frame
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = Vector2(510,310)
+	click.pressed = true
+	root.push_input(click,true)
+	assert(game.mouse_attack and game.strike>0)
+	for i in 28:
+		game._physics_process(1./60)
+	assert(game.strike>.25)
+	click.pressed = false
+	root.push_input(click,true)
+	assert(not game.mouse_attack)
+	var key := InputEventKey.new()
+	key.keycode = KEY_J
+	key.pressed = true
+	root.push_input(key,true)
+	for i in 30:
+		game._physics_process(1./60)
+	assert(game.key_attack and game.strike>0.)
+	key.pressed = false
+	root.push_input(key,true)
+	assert(not game.key_attack)
+	await create_timer(.8).timeout
 	DirAccess.remove_absolute(game.file)
 	game.free()
 	await create_timer(.25).timeout

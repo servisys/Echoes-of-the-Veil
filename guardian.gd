@@ -10,6 +10,7 @@ var actor: Node3D
 var warning := MeshInstance3D.new()
 var paint := ShaderMaterial.new()
 var wait := 0.0
+var break_wait := 0.
 var root := 0.0
 var wind := 0.0
 var duration := 0.0
@@ -380,6 +381,7 @@ func recover_space(game):
 
 # A cast locks its footprint. The visible bounds are also the damage bounds.
 func tick(game,dt: float) -> bool:
+	break_wait = maxf(0.,break_wait-dt)
 	if root>0:
 		var paused := minf(root,dt)
 		root -= paused

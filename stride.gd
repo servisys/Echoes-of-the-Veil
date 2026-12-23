@@ -7,6 +7,7 @@ var rest := {}
 var hand := 1
 var overhead := false
 var recoil := 0.
+var brace := 0.
 var outfit := -1
 var phase := 0.0
 var weight := 0.0
@@ -93,6 +94,8 @@ func pose(dt: float,travel: float,strike: float,echo: float,rush: float,jump:=0.
 	var follow := smoothstep(.3,.55,time)*(1.-smoothstep(.55,1.,time))
 	var twist := hand*(.48*swing-.32*wind+.2*follow)*(1.-chop*.78)
 	recoil = maxf(0,recoil-dt)
+	brace = maxf(0.,brace-dt)
+	var block := smoothstep(.0,.21,brace)
 	var flinch := sin(PI*recoil/.3)
 	var surge := sin(PI*clampf(rush/.26,0,1))
 	var flight := pow(absf(sin(phase)),6.)
@@ -130,6 +133,12 @@ func pose(dt: float,travel: float,strike: float,echo: float,rush: float,jump:=0.
 			arm.position.z -= .085*swing
 		arm.rotation.z = side*(.085+breath+.83*lift+.15*weight+.32*wind+.26*swing*(1.-chop))
 		arm.get_node("Elbow").rotation.x = .24+.052*side*idle+breath+.6*weight+.25*lift+.23*swing+.44*pace*weight-.23*side*sin(phase-.43)*weight
+		if block>0.:
+			arm.rotation.x = lerpf(arm.rotation.x,.75,block)
+			arm.rotation.y = side*.59*block
+			arm.rotation.z = side*.14*block
+			var elbow := arm.get_node("Elbow") as Node3D
+			elbow.rotation.x = lerpf(elbow.rotation.x,1.49,block)
 
 	if jump>0 or roll>0:
 		acrobatic_pose(jump,roll)
