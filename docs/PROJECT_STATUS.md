@@ -338,3 +338,11 @@ All 35 release checks passed including parries, missed timing, ring exclusion, h
 Published 3f178c3 (gameplay babd0ff) as gh-pages 2d3aea9098a0bad49cca17b1040ed62d3fb43129. [Pages run 51426233216](https://github.com/servisys/Echoes-of-the-Veil/actions/runs/51426233216) succeeded. The public HTML loads veil-fe7851ea810a7ca6.pck.
 
 Grounded valley movement now stops against approaching guardians while allowing lateral movement, retreat and rolls. The automatic camera pitches higher at close range. The traversal check now waits for arrival within 0.3 m of the abbey with a 900-tick limit so the hero can finish the fights along the way. All 35 release checks and both local clients passed. Live Edge at 640x360 approached the Pine Guard, parried with V and held left mouse for 42 and 28 damage, earning the cracked horn at 100 HP. The 480x240 touch run passed startup, menus and the Ossuary round trip.
+
+## Solo targets, action bar and quest signs
+
+Published 9de3405 as gh-pages 499db4644b254795397ff37408960bff930d55cf. [Pages run 51431600576](https://github.com/servisys/Echoes-of-the-Veil/actions/runs/51431600576) succeeded. The public HTML loads veil-321329d68ad665d9.pck.
+
+Tab cycles targets within 28 m. Shift+Tab reverses and Escape clears selection. Clicking a foe selects it. The solo action bar supports an auto-attack toggle, Echo, parry, dodge and six class-specific techniques on a shared 12 s cooldown. Incoming attack hints remain independent from selection. Mira, Ivo and merchants show state-dependent quest signs. Co-op rules are unchanged.
+
+All 35 release checks passed including target switching, skill effects, range loss, simultaneous threats and touch. Two local clients passed battle, restore and sigils. Public Edge at 720x405 selected the guard at 15 m, enabled auto with 1 and used Fermezza with 5. Two automatic 28 damage hits defeated the guard and cleared the target. Live 480x240 touch checks passed startup, menus and the Ossuary round trip. Startup drew 372,316 triangles and 517 calls, up from about 459 calls. Physical phone performance remains untested.
