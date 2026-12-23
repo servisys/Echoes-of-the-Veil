@@ -88,6 +88,68 @@ func free_look(g):
 	g.look_pitch = INF
 	g.view()
 
+func orbit_in_motion(g):
+	var home: Vector3 = g.hero.position
+	var zoom: float = g.zoom
+	for fps in [30,120]:
+		g.hero.position = home
+		g.yaw = 0.
+		g.hero.rotation.y = 0.
+		g.running = fps==120
+		key(KEY_W,true)
+		g._physics_process(1./fps)
+		right_button(true)
+		mouse(Vector2(350,55))
+		for i in fps/4:
+			g._physics_process(1./fps)
+		assert(g.yaw<-2. and g.facing.is_equal_approx(Vector3.FORWARD))
+		assert(g.hero.position.z<home.z-1. and is_equal_approx(g.hero.position.x,home.x))
+		right_button(false)
+		g._physics_process(1./fps)
+		assert(g.yaw<-2. and g.facing.is_equal_approx(Vector3.FORWARD))
+		var before: Vector3 = g.hero.position
+		key(KEY_UP,true)
+		key(KEY_UP,false)
+		g._physics_process(1./fps)
+		assert(is_zero_approx(g.yaw) and is_inf(g.look_pitch) and g.zoom==zoom)
+		assert(g.hero.position.z<before.z and is_equal_approx(g.hero.position.x,home.x))
+		assert(g.camera.position.z>g.hero.position.z)
+		key(KEY_W,false)
+		g._physics_process(1./fps)
+	g.running = false
+	g.hero.position = home
+	g.hero.rotation.y = .8
+	right_button(true)
+	mouse(Vector2(-190,10))
+	key(KEY_UP,true)
+	g._physics_process(.02)
+	assert(is_equal_approx(g.yaw,.8) and g.hero.position==home and g.mouse_look)
+	key(KEY_UP,false)
+	right_button(false)
+	g.yaw = 0.
+	key(KEY_W,true)
+	key(KEY_D,true)
+	for i in 6:
+		g._physics_process(.02)
+	var heading: Vector3 = g.facing
+	right_button(true)
+	mouse(Vector2(160,0))
+	key(KEY_UP,true)
+	key(KEY_UP,false)
+	right_button(false)
+	g._physics_process(.02)
+	assert(g.facing.is_equal_approx(heading))
+	assert(Vector3.FORWARD.rotated(Vector3.UP,g.yaw).is_equal_approx(heading))
+	key(KEY_D,false)
+	key(KEY_W,false)
+	g._physics_process(.02)
+	assert(is_zero_approx(g.orbit_offset))
+	g.hero.position = home
+	g.yaw = 0.
+	g.hero.rotation.y = 0.
+	g.facing = Vector3.FORWARD
+	g.view()
+
 func run():
 	var g = preload("res://world.tscn").instantiate()
 	g.file = "user://camera-%d.cfg"%Time.get_ticks_usec()
@@ -95,6 +157,7 @@ func run():
 	g.set_physics_process(false)
 	await process_frame
 	free_look(g)
+	orbit_in_motion(g)
 	var home: Vector3 = g.hero.position
 	var initial: Vector3 = g.camera.position
 	for binding in [&"camera_left",&"camera_right",&"interact"]:
@@ -133,6 +196,14 @@ func run():
 	key(KEY_T,true)
 	key(KEY_T,false)
 	assert(g.stage==1)
+	g.yaw = 0.
+	right_button(true)
+	mouse(Vector2(270,0))
+	key(KEY_W,true)
+	g.evade()
+	assert(g.roll>0 and g.facing.is_equal_approx(Vector3.FORWARD))
+	key(KEY_W,false)
+	right_button(false)
 	DirAccess.remove_absolute(g.file)
 	g.free()
 	await create_timer(.8).timeout

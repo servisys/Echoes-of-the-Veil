@@ -1,5 +1,7 @@
 # Echoes of the Veil
 
+**Visuale libera**. Tieni premuto il tasto destro e muovi il mouse per guardarti attorno. Camminata, corsa e schivata mantengono la direzione anche dopo il rilascio. Premi **↑** per riportare la camera dietro al personaggio e ripristinare l’inclinazione automatica senza cambiare lo zoom. Per avanzare usa **W**. **N** continua a orientarti verso la meta.
+
 [Gioca dal browser](https://servisys.github.io/Echoes-of-the-Veil/) • Anteprima pubblica in solitaria. Su telefono usa la modalità orizzontale. Il primo caricamento scarica il motore e i dati del gioco. I salvataggi rimangono nel browser sul dispositivo.
 
 Versione di sviluppo in italiano. Apri project.godot in Godot 4.7.2 e premi F5. Per il pacchetto Web estrai l’archivio, avvia `python3 -m http.server 8000 --bind 127.0.0.1` nella cartella estratta e apri http://127.0.0.1:8000. Usa sempre lo stesso browser e indirizzo per conservare i progressi.

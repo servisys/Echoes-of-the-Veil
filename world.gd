@@ -52,7 +52,17 @@ var jump := 0.
 var roll := 0.
 var rush := 0.0
 const CAMERA_TURN_RATE := TAU / 3.0
-var yaw := 0.0
+var travel_yaw := 0.
+var orbit_offset := 0.
+var align_on_stop := false
+# Explicit camera changes (travel, touch and Orienta) start a new heading.
+var yaw: float:
+	get:
+		return travel_yaw+orbit_offset
+	set(value):
+		travel_yaw = value
+		orbit_offset = 0.
+		align_on_stop = false
 const LOOK_SENSITIVITY := .006
 var mouse_look := false
 # Positive pitch places the camera above its target. INF uses automatic framing.
@@ -563,7 +573,7 @@ func evade():
 		dash -= .18
 	if satchel.boots:
 		dash -= .15
-	var input := Motion.direction(stick,yaw)
+	var input := Motion.direction(stick,travel_yaw)
 	if input.length()>.05:
 		facing = input.normalized()
 	hero.look_at(hero.position+facing)
@@ -899,6 +909,21 @@ func menu(profile):
 		list.add_child(button("Riassegna punti",spend.bind(-1)))
 
 func action(key):
+	if key==KEY_UP and not panel:
+		var travel := Motion.direction(stick,travel_yaw)
+		var back := hero.rotation.y
+		if party and party.players.has(party.slot):
+			var face: Vector3 = party.players[party.slot].face
+			back = atan2(-face.x,-face.z)
+		if travel.length()>.05 and roll<=0:
+			# Preserve a held strafe or diagonal until the movement keys are released.
+			back = atan2(-travel.x,-travel.z)
+			orbit_offset = angle_difference(travel_yaw,back)
+			align_on_stop = true
+		else:
+			yaw = back
+		look_pitch = INF
+		return
 	if key==KEY_N and not panel:
 		look_pitch = INF
 		var target := next_point()
@@ -970,7 +995,9 @@ func _input(event):
 			stop_look()
 			return
 		var delta: Vector2 = event.screen_relative
-		yaw -= delta.x*LOOK_SENSITIVITY
+		orbit_offset = wrapf(orbit_offset-delta.x*LOOK_SENSITIVITY,-PI,PI)
+		if delta.x!=0.:
+			align_on_stop = false
 		if delta.y!=0:
 			if is_inf(look_pitch):
 				look_pitch = -camera.rotation.x
@@ -1134,8 +1161,10 @@ func _physics_process(dt):
 		repeat_timer = 0.41
 	if not panel:
 		# Positive yaw turns Godot's forward vector toward the left.
-		yaw += Input.get_axis(&"camera_right",&"camera_left")*CAMERA_TURN_RATE*dt
-	var dir := Motion.direction(stick,yaw)
+		travel_yaw += Input.get_axis(&"camera_right",&"camera_left")*CAMERA_TURN_RATE*dt
+	var dir := Motion.direction(stick,travel_yaw)
+	if align_on_stop and dir.length()<=.05:
+		yaw = travel_yaw+orbit_offset
 	if party:
 		impact.advance(self,dt)
 		party.tick(dt,Vector3.ZERO if panel else dir)
