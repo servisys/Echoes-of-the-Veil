@@ -310,3 +310,11 @@ Published db4c478 as gh-pages 505e50a498047ad9f709e28d5f96ef7ee63e7869. [Pages r
 Two optional solo jobs use the opening battle record to recognize trophies in old and new saves. Rugo takes the cracked horn and Ada takes rune dust. Each pays 16 crowns and 1 renown once. The Pine Guard uses a frontal sweep and the Rune Weaver a hollow ring on every third cast in the valley. The bridge water uses moving grain and approximate highlights from the four fixed lanterns.
 
 All 35 checks passed, including attack geometry and reset, old-save hand-ins, reload and duplicate prevention. Both local party clients passed battle, restore and sigils. The public 480x240 Edge touch run passed startup, character, bag, merchant navigation and the Ossuary round trip. Native captures cover both commissions, a full backpack at the counter and the bridge. Physical phone performance remains untested.
+
+## Articulated strides and resident gestures
+
+Published 8a2421b as gh-pages baa18f94d545bc57e5f7ec0f68f27387187e131b. [Pages run 51295523159](https://github.com/servisys/Echoes-of-the-Veil/actions/runs/51295523159) succeeded. The public HTML loads veil-4d6b167064a43736.pck.
+
+The shared armoured rig now solves stance and swing with an articulated boot, uniform joint scale, torso banking and staggered arm motion. Residents use ten bones with eye blinks, elbow and wrist articulation, gaze and proximity-triggered greetings. Native comparison clips were captured at 24 pose samples per second using tests/capture_motion.gd.
+
+All 35 checks passed, including planted boot displacement and level, turn recovery, resident rig and greetings. Two local clients passed battle, restore and sigils. Public Edge touch checks at 480x240 passed startup, menus and the Ossuary round trip. Startup drew 371,487 triangles with 458–459 calls. Physical phone performance remains untested.
