@@ -3,6 +3,37 @@ extends Label
 var current: Node3D
 var verb := "Agisci"
 var heading := ""
+var signs := {}
+
+func mark(actor: Node3D,symbol: String,height: float):
+	if not signs.has(actor):
+		var sign := Label3D.new()
+		sign.name = "QuestSign"
+		sign.position.y = height
+		sign.font_size = 82
+		sign.outline_size = 15
+		sign.pixel_size = .006
+		sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sign.visibility_range_end = 24.
+		actor.add_child(sign)
+		signs[actor] = sign
+	var sign: Label3D = signs[actor]
+	sign.visible = not symbol.is_empty() and actor.get_node("Resident").material_override.albedo_color.a>.5
+	if sign.text!=symbol:
+		sign.text = symbol
+		sign.modulate = Color("ffce54" if symbol=="!" else "86ffca")
+
+func update_signs(game):
+	var valley: bool = not game.spirit and not game.descent.level and not game.archive.inside(game)
+	var offer: bool = game.stage==0 or (game.stage>=3 and game.phase==0) or (game.feather and not game.brina.step)
+	var mira := "?" if game.phase==3 else ("!" if offer else "")
+	mark(game.land.mira,mira if valley else "",2.99)
+	mark(game.land.ivo,"?" if valley and game.phase==2 else "",2.99)
+	for i in game.satchel.actors.size():
+		var symbol := "?" if game.satchel.has_trophy(game,i) else "!"
+		if not valley or game.satchel.delivered & (1<<i):
+			symbol = ""
+		mark(game.satchel.actors[i],symbol,3.04)
 
 func _ready():
 	horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -50,6 +81,7 @@ func follow(game):
 	hide()
 	if game.party:
 		return
+	update_signs(game)
 	identify(game)
 	game.buttons[KEY_E].text = "T   "+verb
 	var other := "Scelta"

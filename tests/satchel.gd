@@ -161,6 +161,7 @@ func run():
 	g = start(file)
 	bag = g.satchel
 	assert(bag.has_trophy(g,0) and bag.has_trophy(g,1))
+	assert(g.satchel.actors[0].get_node("QuestSign").text=="?")
 	assert(not bag.deliver(g,0))
 	g.hero.position = bag.SITES[0]
 	assert(not bag.deliver(g,1))
@@ -170,6 +171,8 @@ func run():
 	g.panel.find_child("DeliverTrophy",true,false).pressed.emit()
 	assert(bag.coins==balance+16 and g.path.renown==fame+1)
 	assert(not bag.deliver(g,0) and not bag.has_trophy(g,0))
+	g.view()
+	assert(not g.satchel.actors[0].get_node("QuestSign").visible)
 	g.free()
 	g = start(file)
 	bag = g.satchel

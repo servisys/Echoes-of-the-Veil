@@ -2,6 +2,21 @@
 
 ## Combattimento in solitaria
 
+Seleziona un nemico entro 28 metri con **Tab**, **Maiusc + Tab** in senso inverso o un clic sul modello. In mischia il clic attacca anche. **Esc** rimuove il bersaglio. La barra mostra il nemico selezionato e continua a segnalare gli attacchi in arrivo dagli altri avversari. L’anello ai piedi diventa rosso quando attivi l’attacco automatico.
+
+| Tasto | Azione |
+| --- | --- |
+| 1 | Attiva o ferma gli attacchi automatici sul bersaglio. Avvicinati per colpire. |
+| 2 | Eco ad area |
+| 3 | Parata a tempo |
+| 4 | Schivata |
+| 5 | Tecnica di classe con 12 secondi di recupero |
+| 6 o Tab | Cambia bersaglio |
+
+Il Guerriero usa **Fermezza** per resistere ai danni, il Mago blocca un nemico con **Gelo**, il Ladro prepara la Risposta con **Agguato**. Il Custode immobilizza i nemici vicini con **Radici**, il Chierico recupera vita con **Grazia** e il Negromante recupera vita ed Eco con **Sifone**. Passa il mouse sulle icone per leggere gli effetti. Su touch tocca le caselle della barra.
+
+Al borgo, **!** indica un incarico disponibile e **?** una consegna o un incontro da completare.
+
 Tieni premuto **J**, il **mouse sinistro** nella scena o **Colpo** sul touch per concatenare i fendenti. Puoi anche premere una volta per colpo. Il gioco accetta il comando successivo negli ultimi 160 ms di recupero. Le tre tacche sotto la vita del nemico mostrano la combo. Il terzo colpo dall’alto può interrompere un attacco in preparazione nella valle, al massimo una volta ogni quattro secondi per bersaglio.
 
 Quando la barra diventa dorata, premi **V** o tocca **Para** negli ultimi 240 ms prima dell’impatto. La parata funziona a terra, in mischia e fuori dalla capriola. Interrompe il nemico e apre una **Risposta** potenziata con **J** per 1,8 secondi. Una parata mancata richiede 1,4 secondi di recupero. Contro gli anelli usa **Spazio** per saltare oppure **L** per schivare.

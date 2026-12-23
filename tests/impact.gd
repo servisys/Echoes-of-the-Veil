@@ -9,6 +9,74 @@ func run():
 	root.add_child(game)
 	game.set_physics_process(false)
 	game.interact()
+	var bar = game.battle_bar
+	game.view()
+	var aim: Vector2 = game.camera.unproject_position(game.foes[-5].actor.position+Vector3.UP)
+	assert(bar.pick(aim) and bar.current()==game.foes[-5])
+	bar.clear()
+	var select_key := InputEventKey.new()
+	select_key.keycode = KEY_TAB
+	select_key.pressed = true
+	root.push_input(select_key,true)
+	assert(bar.current()==game.foes[-5])
+	root.push_input(select_key,true)
+	assert(bar.current()==game.foes[-16])
+	select_key.shift_pressed = true
+	root.push_input(select_key,true)
+	assert(bar.current()==game.foes[-5])
+	select_key.shift_pressed = false
+	select_key.keycode = KEY_ESCAPE
+	root.push_input(select_key,true)
+	assert(not bar.current() and not bar.auto)
+	game.hero.position = Vector3(0,0,-3)
+	game.foes[-16].actor.position = Vector3(1,0,-3)
+	bar.cycle()
+	bar.cycle()
+	assert(bar.current()==game.foes[-5])
+	select_key.keycode = KEY_1
+	root.push_input(select_key,true)
+	bar.tick(.016)
+	assert(bar.auto and game.impact.waves[-1].targets.keys()==[-5])
+	var other = game.foes[-16]
+	other.prepare(game.hero.position)
+	game.view()
+	assert("Tessitrice" in game.encounter.title and "Guardia" in game.encounter.selected_title)
+	other.wind = 0.
+	other.warning.hide()
+	other.clear_ground(false)
+	game.impact.clear()
+	game.strike = 0.
+	game.combo = 0
+	game.foes[-16].actor.position = Vector3(0,0,-16)
+	game.hero.position = Vector3(0,0,24)
+	bar.tick(.016)
+	assert(not bar.auto and not bar.current() and game.strike==0.)
+	game.hero.position = Vector3(0,0,-3)
+	bar.cycle()
+	for job in 6:
+		game.path.job = job
+		game.guard = 0.
+		game.echo = 3.
+		game.health = 50
+		game.foes[-5].root = 0.
+		bar.cooldown = 0.
+		bar.activate(4)
+		assert(bar.cooldown==12.)
+		match job:
+			0: assert(game.guard>1.)
+			1: assert(game.foes[-5].root==2. and game.echo==1.)
+			2: assert(game.riposte==3.)
+			3: assert(game.foes[-5].root>1.)
+			4: assert(game.health==82)
+			5: assert(game.health==70 and game.echo==1.)
+		bar.activate(4)
+		assert(game.health<=82)
+	game.path.job = 0
+	game.health = 100
+	game.riposte = 0.
+	game.echo = 0.
+	game.impact.sounds.clear()
+	bar.clear()
 	game.hero.position = Vector3(2,0,-30)
 	var boss = game.foes[-30].actor
 	game.foes[-5].actor.position = Vector3(2,0,-32.6)

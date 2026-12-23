@@ -23,6 +23,13 @@ func run():
 	root.add_child(game)
 	game.set_physics_process(false)
 	await process_frame
+	var bar = game.battle_bar
+	var skill: Vector2 = bar.global_position+Vector2(270,32)
+	touch(0,skill,true)
+	assert(bar.cooldown==12. and game.guard>1. and game.finger==-1)
+	touch(0,skill,false)
+	assert(not bar.get_global_rect().intersects(game.buttons[KEY_SPACE].get_global_rect()))
+	game.guard = 0.
 	var start := Vector2(157,410)
 	touch(0,start,true)
 	assert(game.pad.held and game.finger==0)

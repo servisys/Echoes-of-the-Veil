@@ -10,14 +10,26 @@ var can_parry := false
 var trailing := 0.
 var last_actor := 0
 var chain := 0
+var selected_title := ""
+var selected_health := 0.
 
 func update_target(game):
 	visible = false
 	danger = false
 	can_parry = false
+	selected_title = ""
 	if game.spirit or game.party:
 		return
 	var f = Combat.focus(game)
+	var chosen = game.battle_bar.current()
+	if chosen:
+		var id: int = chosen.key
+		var maximum: int = game.descent.HEALTH[id] if chosen.underworld else game.Collector.HEALTH if chosen.collector else (game.Vesper.HEALTH if chosen.vesper else game.wave()[id])
+		var label: String = game.descent.TITLES[id] if chosen.underworld else chosen.TITLES[id]
+		selected_title = ("AUTO" if game.battle_bar.auto else "FISSO")+"   %s   %.1f m"%[label,game.hero.position.distance_to(chosen.actor.position)]
+		selected_health = clampf(float(game.remaining[id])/maximum,0.,1.)
+		if not f or f.wind<=0:
+			f = chosen
 	if f:
 		var z = f.key
 		visible = true
@@ -59,6 +71,11 @@ func _process(dt):
 
 func _draw():
 	var gold := Color("efca89")
+	if selected_title:
+		draw_rect(Rect2(0,108,414,49),Color("101321ed"))
+		draw_rect(Rect2(0,108,414,49),gold,false,1)
+		draw_string(ThemeDB.fallback_font,Vector2(0,135),selected_title,HORIZONTAL_ALIGNMENT_CENTER,414,19,gold)
+		draw_rect(Rect2(12,143,390*selected_health,6),Color("fa9b61"))
 	var ink := Color("101321ed")
 	var accent := Color("ff8867") if danger else Color("7ceccc")
 	if can_parry:

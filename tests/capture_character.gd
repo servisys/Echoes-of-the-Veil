@@ -75,6 +75,7 @@ func run():
 	var pine = g.foes[-5]
 	pine.prepare(g.hero.position)
 	pine.wind = .18
+	g.battle_bar.activate(0)
 	g.view()
 	await capture("parry")
 	g.action(KEY_V)

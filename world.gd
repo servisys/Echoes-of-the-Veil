@@ -45,6 +45,7 @@ var solved := 0
 var fate := 0
 var foes := {}
 var encounter := preload("res://encounter_bar.gd").new()
+var battle_bar := preload("res://battle_bar.gd").new()
 var combat_zoom := 0.0
 var remaining := {}
 var strike := 0.0
@@ -367,6 +368,7 @@ func echo_available() -> bool:
 	return echo<=0 and not forms.beast() and not (path.secret and path.job==5 and health<=6)
 
 func clear_attacks():
+	battle_bar.auto = false
 	queued_hit = false
 	mouse_attack = false
 	key_attack = false
@@ -466,12 +468,15 @@ func attack(special: bool):
 		hero.brace = 0.
 	var target: Node3D
 	var closest: float = radius
+	var chosen = battle_bar.current()
 	for foe in foes.values():
 		var distance := hero.position.distance_to(foe.actor.position)
 		if not special and riposte>0 and foe.actor.get_instance_id()==counter_target and distance<=radius:
 			target = foe.actor
 			closest = distance
 			break
+		if chosen and foe!=chosen:
+			continue
 		if distance<=closest:
 			target = foe.actor
 			closest = distance
@@ -795,6 +800,7 @@ func layout():
 		place(b,spec[2],spec[3],114,68 if spec[5] else 54,spec[4],spec[5])
 
 	hud.add_child(quest)
+	battle_bar.setup(self)
 
 func close():
 	if panel:
@@ -1064,6 +1070,21 @@ func _notification(what):
 			save()
 
 func _input(event):
+	if not party and not panel and not spirit and not archive.inside(self) and event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode==KEY_TAB:
+			battle_bar.cycle(event.shift_pressed)
+			get_viewport().set_input_as_handled()
+			return
+		if event.keycode==KEY_ESCAPE and battle_bar.selected:
+			battle_bar.clear()
+			clear_attacks()
+			stop_look()
+			get_viewport().set_input_as_handled()
+			return
+		if event.keycode>=KEY_1 and event.keycode<=KEY_6:
+			battle_bar.activate(event.keycode-KEY_1)
+			get_viewport().set_input_as_handled()
+			return
 	if event is InputEventKey and event.keycode==KEY_J and not event.pressed:
 		key_attack = false
 	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and (not event.pressed or event.canceled):
@@ -1107,8 +1128,12 @@ func _input(event):
 			return
 		if panel:
 			return
-		# Godot emulates a mouse for one touch. Route simultaneous actions
-		# directly while another finger owns movement or the camera.
+		if battle_bar.visible and battle_bar.get_global_rect().has_point(event.position):
+			var local: Vector2 = event.position-battle_bar.global_position
+			battle_bar.activate(int(local.x/battle_bar.WIDTH))
+			get_viewport().set_input_as_handled()
+			return
+		# Route simultaneous actions while another finger owns movement or the camera.
 		var direct: bool = not party and (buttons[KEY_J].get_global_rect().has_point(event.position) or buttons[KEY_V].get_global_rect().has_point(event.position))
 		if finger!=-1 or turning!=-1 or direct:
 			for key in buttons:
@@ -1131,6 +1156,9 @@ func _input(event):
 func _unhandled_input(event):
 	if not party and not panel and not spirit and not archive.inside(self):
 		if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed and not event.canceled and event.device!=InputEvent.DEVICE_ID_EMULATION:
+			if not mouse_look and battle_bar.pick(event.position) and not near(battle_bar.current().actor.position,melee_radius()):
+				get_viewport().set_input_as_handled()
+				return
 			mouse_attack = true
 			action(KEY_J)
 			get_viewport().set_input_as_handled()
@@ -1158,6 +1186,7 @@ func _unhandled_input(event):
 			zoom = clampf(zoom+(-1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1),4,16)
 
 func view():
+	battle_bar.refresh()
 	encounter.update_target(self)
 	var distance := maxf(zoom,combat_zoom)
 	var focus := hero.position+Vector3.UP*(lerpf(1.67,1.0,clampf((distance-5)/6,0,1))+.29*Motion.height(jump))
@@ -1342,6 +1371,7 @@ func _physics_process(dt):
 		cloister.footfall(hero,previous_phase,rush>0)
 	if not spirit:
 		impact.advance(self,dt)
+		battle_bar.tick(dt)
 		# Start the next swing after resolving the previous frame's contacts.
 		if strike<=.00001 and roll<=0. and (queued_hit or mouse_attack or key_attack or held_keys.values().has(KEY_J)):
 			strike = 0.
@@ -1349,7 +1379,8 @@ func _physics_process(dt):
 		forms.tick(dt,velocity,self)
 		enemies(dt)
 		village.tick(self,dt)
-	combat_zoom = move_toward(maxf(zoom,combat_zoom),9.2 if encounter.visible and zoom<9.2 else zoom,dt*7)
+	var fighting: bool = encounter.visible and preload("res://combat_guide.gd").focus(self)!=null
+	combat_zoom = move_toward(maxf(zoom,combat_zoom),9.2 if fighting and zoom<9.2 else zoom,dt*7)
 	if elapsed>=5:
 		save()
 		elapsed = 0
