@@ -332,3 +332,9 @@ Published f4dda9a as gh-pages c4f684162a3e0b6f21cd60206d8ebaf72ada4778. [Pages r
 Hold J, the left mouse button in the scene or the touch attack button to chain strikes. One follow-up can be queued in the final 160 ms of recovery. V can parry a non-ring hit from melee range in the last 240 ms while grounded, granting a 1.8 s counter window. A miss costs 1.4 s of parry recovery. Valley finishers can interrupt non-ring windups once per target every 4 s. The enemy panel shows timing, delayed damage and chain progress. Co-op rules are unchanged.
 
 All 35 release checks passed including parries, missed timing, ring exclusion, held inputs and menu cancellation. Two local clients passed battle, restore and sigils. On live Edge the held mouse attack defeated the Pine Guard and awarded the cracked horn. This run also exposed overlap during the approach.
+
+## Valley melee spacing
+
+Published 3f178c3 (gameplay babd0ff) as gh-pages 2d3aea9098a0bad49cca17b1040ed62d3fb43129. [Pages run 51426233216](https://github.com/servisys/Echoes-of-the-Veil/actions/runs/51426233216) succeeded. The public HTML loads veil-fe7851ea810a7ca6.pck.
+
+Grounded valley movement now stops against approaching guardians while allowing lateral movement, retreat and rolls. The automatic camera pitches higher at close range. The traversal check now waits for arrival within 0.3 m of the abbey with a 900-tick limit so the hero can finish the fights along the way. All 35 release checks and both local clients passed. Live Edge at 640x360 approached the Pine Guard, parried with V and held left mouse for 42 and 28 damage, earning the cracked horn at 100 HP. The 480x240 touch run passed startup, menus and the Ossuary round trip.
