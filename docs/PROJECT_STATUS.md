@@ -346,3 +346,11 @@ Published 9de3405 as gh-pages 499db4644b254795397ff37408960bff930d55cf. [Pages r
 Tab cycles targets within 28 m. Shift+Tab reverses and Escape clears selection. Clicking a foe selects it. The solo action bar supports an auto-attack toggle, Echo, parry, dodge and six class-specific techniques on a shared 12 s cooldown. Incoming attack hints remain independent from selection. Mira, Ivo and merchants show state-dependent quest signs. Co-op rules are unchanged.
 
 All 35 release checks passed including target switching, skill effects, range loss, simultaneous threats and touch. Two local clients passed battle, restore and sigils. Public Edge at 720x405 selected the guard at 15 m, enabled auto with 1 and used Fermezza with 5. Two automatic 28 damage hits defeated the guard and cleared the target. Live 480x240 touch checks passed startup, menus and the Ossuary round trip. Startup drew 372,316 triangles and 517 calls, up from about 459 calls. Physical phone performance remains untested.
+
+## Solo experience, talents and item quality
+
+Published 57602c1 as gh-pages 484d2b26fbbb09703dd5caabfedbf20b60428a16. [Pages run 51433683881](https://github.com/servisys/Echoes-of-the-Veil/actions/runs/51433683881) succeeded. Public HTML and Edge loaded veil-680b67b3268b7bff.pck.
+
+Existing fame yields 50 XP each up to level 7. Click the XP strip or use Personaggio → Talenti for nine passive nodes across Lama, Velo and Guardia. Six points are available at cap and can be refunded free in the valley outside combat. Diary training is separate. Equipment cards now identify quality with text and border color. Party rules are unchanged.
+
+All 35 release checks passed including migration, branch limits, refunds, technique cooldown and 180 character combinations. Both local clients passed battle, restore and sigils. Live Edge at 720x405 defeated the first guard and displayed +50 PE. Clicking the strip opened the tree with 50/100 PE and zero points. Live 480x240 touch checks passed startup, tabs and the Ossuary round trip. Startup drew 372,346 triangles and 519 calls. Physical phone performance and long-term build balance remain untested.
