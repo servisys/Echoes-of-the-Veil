@@ -318,3 +318,9 @@ Published 8a2421b as gh-pages baa18f94d545bc57e5f7ec0f68f27387187e131b. [Pages r
 The shared armoured rig now solves stance and swing with an articulated boot, uniform joint scale, torso banking and staggered arm motion. Residents use ten bones with eye blinks, elbow and wrist articulation, gaze and proximity-triggered greetings. Native comparison clips were captured at 24 pose samples per second using tests/capture_motion.gd.
 
 All 35 checks passed, including planted boot displacement and level, turn recovery, resident rig and greetings. Two local clients passed battle, restore and sigils. Public Edge touch checks at 480x240 passed startup, menus and the Ossuary round trip. Startup drew 371,487 triangles with 458–459 calls. Physical phone performance remains untested.
+
+## Right mouse orbit and Up recentering
+
+Published dfee083 as gh-pages 01843601279d1e901cb54252dabbfb4c7572266b. [Pages run 51421921102](https://github.com/servisys/Echoes-of-the-Veil/actions/runs/51421921102) succeeded. Public Edge loaded veil-c8e913432953e582.pck. With W held continuously, the right mouse drag showed the hero in profile and Up restored the rear view while the hero continued toward the abbey. Up alone keeps the hero stationary and preserves zoom.
+
+All 35 release checks passed including movement at 30 and 120 Hz, diagonal travel, held right button, release and directional dodge. Both local party clients passed battle, restore and sigils. The live 480x240 touch run passed startup, menus and the Ossuary round trip.
