@@ -10,8 +10,11 @@ func run():
 	game.set_physics_process(false)
 	game.action(KEY_E)
 	game.stick = Vector2.UP
-	for i in 500:
+	# Walking into a living guardian now stops forward travel until it falls.
+	for i in 900:
 		game._physics_process(1.0/60)
+		if game.near(game.land.ABBEY,.3):
+			break
 		if i%3==0:
 			game.action(KEY_J)
 		if i%120==0:
