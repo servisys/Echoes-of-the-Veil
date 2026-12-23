@@ -61,6 +61,9 @@ func advance(dt: float,g):
 			var actor: Node3D = foe.actor
 			if actor.is_visible_in_tree() and not actor.is_queued_for_deletion():
 				target = maxf(target,obstruction(eye,feet,actor.global_position))
+				# At sword distance show the ground between both silhouettes.
+				var close := 1.-smoothstep(1.65,3.1,feet.distance_to(actor.global_position))
+				target = maxf(target,.64*close)
 	combat_lift = move_toward(combat_lift,target,dt*(4.5 if target>combat_lift else 2.4))
 
 func orbit(g,base: float,distance: float) -> Vector3:

@@ -1257,6 +1257,19 @@ func view():
 			buttons[KEY_J].text = "J Risposta"
 			status.text += "   •   Risposta %.1f s"%riposte
 
+# Stop the inward component of a step at the guardian's reach. Keep the
+# tangential component so circling a winding-up enemy stays possible.
+func melee_step(origin: Vector3,step: Vector3) -> Vector3:
+	for foe in foes.values():
+		var offset: Vector3 = (foe.actor.position-origin).slide(Vector3.UP)
+		var gap := offset.length()
+		if gap<.001 or gap>2.+step.length():
+			continue
+		var axis := offset/gap
+		var limit := maxf(0.,gap-clampf(1.38*foe.actor.scale.x,1.25,1.8))
+		step -= axis*maxf(0.,step.dot(axis)-limit)
+	return step
+
 func _physics_process(dt):
 	if hero.position.z>=12:
 		land.ridge.tick(dt)
@@ -1306,7 +1319,10 @@ func _physics_process(dt):
 		hero.position = descent.CENTER+descent.trail.walk(previous-descent.CENTER,velocity*dt)
 		descent.trail.trap(self,previous)
 	else:
-		hero.position = land.walkable(previous,previous+velocity*dt)
+		var step: Vector3 = velocity*dt
+		if not spirit and not descent.level and roll_step<=0. and jump<=0 and not step.is_zero_approx():
+			step = melee_step(previous,step)
+		hero.position = land.walkable(previous,previous+step)
 	salt.tick(self,dt,previous)
 	brina.tick(self,dt)
 	for resident in [land.mira,land.ivo,village.leda]+village.people+satchel.actors:

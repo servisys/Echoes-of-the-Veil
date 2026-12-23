@@ -77,6 +77,10 @@ func run():
 	game.remaining[-5] = 55
 	var pine = game.foes[-5]
 	pine.actor.position = game.hero.position+Vector3.FORWARD*1.35
+	var origin_step: Vector3 = game.hero.position+Vector3.BACK
+	var slide: Vector3 = game.melee_step(origin_step,Vector3(.32,0,-2.))
+	assert(is_equal_approx(slide.x,.32) and slide.z> -1.2 and slide.z<0.)
+	assert(game.melee_step(origin_step,Vector3.BACK)==Vector3.BACK)
 	pine.root = 0.
 	pine.prepare(game.hero.position)
 	game.view()

@@ -324,3 +324,11 @@ All 35 checks passed, including planted boot displacement and level, turn recove
 Published dfee083 as gh-pages 01843601279d1e901cb54252dabbfb4c7572266b. [Pages run 51421921102](https://github.com/servisys/Echoes-of-the-Veil/actions/runs/51421921102) succeeded. Public Edge loaded veil-c8e913432953e582.pck. With W held continuously, the right mouse drag showed the hero in profile and Up restored the rear view while the hero continued toward the abbey. Up alone keeps the hero stationary and preserves zoom.
 
 All 35 release checks passed including movement at 30 and 120 Hz, diagonal travel, held right button, release and directional dodge. Both local party clients passed battle, restore and sigils. The live 480x240 touch run passed startup, menus and the Ossuary round trip.
+
+## Solo combat and parries
+
+Published f4dda9a as gh-pages c4f684162a3e0b6f21cd60206d8ebaf72ada4778. [Pages run 51424426749](https://github.com/servisys/Echoes-of-the-Veil/actions/runs/51424426749) succeeded. The public HTML loads veil-02d33a950688cef2.pck.
+
+Hold J, the left mouse button in the scene or the touch attack button to chain strikes. One follow-up can be queued in the final 160 ms of recovery. V can parry a non-ring hit from melee range in the last 240 ms while grounded, granting a 1.8 s counter window. A miss costs 1.4 s of parry recovery. Valley finishers can interrupt non-ring windups once per target every 4 s. The enemy panel shows timing, delayed damage and chain progress. Co-op rules are unchanged.
+
+All 35 release checks passed including parries, missed timing, ring exclusion, held inputs and menu cancellation. Two local clients passed battle, restore and sigils. On live Edge the held mouse attack defeated the Pine Guard and awarded the cracked horn. This run also exposed overlap during the approach.
