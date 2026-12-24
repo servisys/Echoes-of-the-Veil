@@ -39,7 +39,8 @@ var respawn := 0.0
 var contributors := {}
 var clock := 0.0
 var monster: Node3D
-var danger: Node3D
+const Omen = preload("res://omen.gd")
+var danger: MeshInstance3D
 var info := "Connessione al borgo…"
 var phase := 0
 var hold := 0.0
@@ -118,7 +119,7 @@ func begin(game, seat, invitation: PrivateSession = null):
 		monster = world.land.figure(SENTINEL,"42263e","ff554d")
 		monster.scale *= 1.65
 		monster.rotation.y = PI
-		danger = world.land.shape(world.land,SENTINEL+Vector3.UP*0.08,Vector3(8,0.02,8),"ff554d",1)
+		danger = Omen.field(world.land,SENTINEL+Vector3.UP*.08,4.,Omen.FIRE)
 		danger.hide()
 		world.hero.hide()
 		multiplayer.connected_to_server.connect(func(): reserve.rpc_id(1,slot,resume_key))
@@ -488,7 +489,7 @@ func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int
 	leader = captain
 	rally = point
 	monster.visible = boss>0
-	danger.visible = boss>0 and pulse<0.85
+	Omen.ripen(danger,boss>0 and pulse<.85,1. if pulse>=.85 else 1.-pulse/.85)
 	for seat in actors.keys():
 		if not players.has(seat):
 			actors[seat].queue_free()
@@ -562,7 +563,7 @@ func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int
 			world.note.text = "Coro %d/3   •   %d s   •   "%[chorus.step,ceili(chorus.remaining)]
 			world.note.text += "Richiamo di %d • %.1f s"%[chorus.caller,chorus.response] if chorus.response>0 else "Serve un richiamo"
 	elif q.chapter=="Sentinella" and boss and world.near(SENTINEL,8):
-		world.note.text = "Onda tra %.1f s   •   Esci dal rosso o usa Schiva"%pulse
+		world.note.text = "Onda tra %.1f s   •   Esci dalle crepe o usa Schiva"%pulse
 	elif me.pos.z<63 and chorus.blessing>0:
 		world.note.text += "   •   Coro %d s"%ceili(chorus.blessing)
 	chorus.display(world.land,true)

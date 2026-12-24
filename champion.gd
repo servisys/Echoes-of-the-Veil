@@ -48,6 +48,8 @@ const CHARMS := ["65c8cd","e2304a","ffb42e"]
 const RINGS := ["ffb03a","8fd4ff","e08a4a","e2263c","c08bff","74e08c"]
 # Enemy telegraph, 0..1 while a blow is being prepared.
 var casting := -1.
+var blaze: StandardMaterial3D
+var ardour := 0.
 var sweeping := false
 var spread := 0.
 var soles := Vector2i.ZERO
@@ -497,6 +499,8 @@ func follow(actor,dt: float,travel: float,strike: float,jump: float,roll: float,
 	previous_cast = actor.cast
 	previous_recoil = actor.recoil
 	previous_brace = actor.brace
+	if ardour>0.:
+		kindle(maxf(0.,ardour-dt*4.))
 	if cape:
 		cape.material_override.set_shader_parameter("speed",clampf(speed/8.,0.,1.))
 		var tint := Color(CLOTH[clampi(actor.outfit,0,5)])
@@ -548,8 +552,29 @@ func plant(actor: Node3D,speed: float):
 		opening = change
 	spread = gap
 
+# The weapon heats up with the blow and cools right after it.
+func kindle(heat: float):
+	if not is_instance_valid(weapon):
+		return
+	if not blaze:
+		if heat<=0.:
+			return
+		blaze = StandardMaterial3D.new()
+		blaze.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		blaze.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		blaze.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ardour = heat
+	var tint := Color("7fc4ff") if kind in CASTERS else Color("ff6a1e")
+	blaze.albedo_color = Color(tint.lerp(Color.WHITE,.45*heat*heat),.85*heat)
+	for mesh in weapon.find_children("*","MeshInstance3D",true,false):
+		if heat>0. and mesh.material_overlay==null:
+			mesh.material_overlay = blaze
+		elif heat<=0. and mesh.material_overlay==blaze:
+			mesh.material_overlay = null
+
 # Hold the wind-up until the ground marker fills, then release on the hit.
 func telegraph(_dt: float):
+	kindle(smoothstep(.1,.85,casting))
 	if kind in CASTERS:
 		# Gather below the chest, then throw the hand forward on the hit.
 		if clip!="Cast":

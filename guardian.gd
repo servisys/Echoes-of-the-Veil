@@ -7,6 +7,7 @@ var collector: Collector
 const TITLES = {90:"Esattore dei Nomi",-23:"Serafide del Vespro",-5:"Guardia dei pini",-16:"Tessitrice di rune",-30:"Campanaro del Velo"}
 const TINT = {-51:"963820",-52:"346e87",-40:"263f64",90:"682546",-23:"482463",-5:"983533",-16:"6437aa",-30:"88224a"}
 var actor: Node3D
+const Omen = preload("res://omen.gd")
 var warning := MeshInstance3D.new()
 var paint := ShaderMaterial.new()
 var wait := 0.0
@@ -154,15 +155,7 @@ func build_knight(land,z):
 				land.shape(halo,shoulder-Vector3.UP*.23,Vector3(.71,.068,.71),"ffcb78",1)
 
 func attach_warning():
-	paint.shader = preload("res://omen.gdshader")
-	warning.mesh = PlaneMesh.new()
-	warning.material_override = paint
-	warning.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	actor.add_child(warning)
-	warning.top_level = true
-	# Lock the plane to world axes even when the actor starts facing south.
-	warning.basis = Basis.IDENTITY
-	warning.hide()
+	Omen.lay(actor,warning,paint,Omen.VEIL if key in [-16,-23] else (Omen.COLD if key in [REAPER,Passage.EAST] else Omen.FIRE))
 
 func dress_warden(land,origin: Vector3):
 	var bounds := PackedVector4Array()
@@ -475,6 +468,7 @@ func tick(game,dt: float) -> bool:
 			actor.pose(dt,0.,0.,0.,0.)
 		animate_cast(progress)
 		if wind==0:
+			Omen.strike(game.land,warning)
 			warning.hide()
 			clear_ground(false)
 			wait = (.56 if vesper.enraged else .91) if vesper else (1.45 if key==-16 else 1.05)

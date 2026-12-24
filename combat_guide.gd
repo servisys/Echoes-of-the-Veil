@@ -74,7 +74,7 @@ static func describe(q,g,chapter,goal,travel,story):
 				tip = "Salta ora o segui la freccia"
 				actions.append(KEY_SPACE)
 		else:
-			tip = "Al sicuro • Resta fuori dal rosso"
+			tip = "Al sicuro • Resta fuori dalle crepe"
 	else:
 		var melee: bool = g.near(p,g.melee_radius())
 		var echo: bool = g.echo_available() and g.near(p,g.echo_radius())

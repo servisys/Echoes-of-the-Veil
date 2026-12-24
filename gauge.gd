@@ -58,7 +58,7 @@ func report():
 	var view := get_viewport()
 	var lines := PackedStringArray()
 	lines.append("%.0f FPS   •   pausa più lunga %.0f ms (ultimi 10 s: %.0f)"%[frames/span,worst*1000.,gaps.max()])
-	lines.append("Qualità %s, gradino %d%s   •   3D a %.0f righe su %d"%[q.NAMES[q.choice],q.step,", limite dello schermo" if q.capped>0 else "",view.scaling_3d_scale*get_window().size.y,get_window().size.y])
+	lines.append("Qualità %s, gradino %d%s   •   3D a %.0f righe su %d, bordi %dx"%[q.NAMES[q.choice],q.step,", limite dello schermo" if q.capped>0 else "",view.scaling_3d_scale*get_window().size.y,get_window().size.y,1<<view.msaa_3d])
 	lines.append("Gioco %.1f ms, passi %.1f per fotogramma   •   disegni %d, triangoli %dk"%[
 		(Performance.get_monitor(Performance.TIME_PROCESS)+Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS))*1000.,float(ticks)/frames,
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)/1000.])

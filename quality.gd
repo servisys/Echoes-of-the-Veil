@@ -5,8 +5,11 @@ extends Node
 # Shadows stay on: switching them off changes the effects themselves, which the
 # phone would then prepare in the middle of the game. Only the fixed low choice
 # does without them.
-# Lines of 3D picture, shadow distance in metres, shadow map, share of grass.
-const STEPS := [[860.,24.,2048,1.],[700.,18.,1024,.7],[580.,14.,1024,.5],[480.,12.,512,.35],[400.,10.,512,.2]]
+# Lines of 3D picture, shadow distance in metres, shadow map, share of grass,
+# smoothing of edges, which costs little on the chips of phones.
+const FINE := Viewport.MSAA_4X
+const SOFT := Viewport.MSAA_2X
+const STEPS := [[1000.,24.,2048,1.,FINE],[800.,18.,1024,.7,FINE],[640.,14.,1024,.5,FINE],[520.,12.,512,.35,SOFT],[420.,10.,512,.2,Viewport.MSAA_DISABLED]]
 # The owner's choice in the diary: automatic, or one fixed step.
 const NAMES := ["Automatica","Alta","Media","Bassa"]
 const FIXED := [-1,0,2,4]
@@ -17,10 +20,14 @@ const SMOOTH := 1./56.
 var g
 var step := -1
 var span := 0.
-var frames := 0
+var times := PackedFloat32Array()
 var calm := 0
-# A step that proved too heavy is not tried again.
+# A step that proved too heavy is tried again only after a long smooth spell,
+# and each failure doubles the wait.
 var ceiling := 0
+var patience := 12
+# One slow reading may be a door or a loading page. Two in a row count.
+var doubts := 0
 # Where a descent began. When not even the lightest picture is faster, the
 # picture is not what slows the game: a phone saving power shows thirty frames
 # whatever is drawn. Then the better picture returns and stays for a while.
@@ -50,10 +57,13 @@ func begin():
 func settle():
 	apply(FIXED[choice] if choice else 1)
 	ceiling = 0
+	patience = 12
+	doubts = 0
+	calm = 0
 	base = -1
 	capped = 0
 	span = 0.
-	frames = 0
+	times.clear()
 	set_process(choice==0)
 
 func cycle():
@@ -71,6 +81,7 @@ func apply(next: int):
 	var set: Array = STEPS[step]
 	var view := get_viewport()
 	view.scaling_3d_scale = clampf(set[0]/maxf(1.,float(get_window().size.y)),.3,1.)
+	view.msaa_3d = set[4]
 	RenderingServer.directional_shadow_atlas_set_size(set[2],true)
 	var moon: DirectionalLight3D = g.land.moon
 	moon.shadow_enabled = choice!=3
@@ -84,40 +95,46 @@ func _process(dt: float):
 	# Loading, a hidden page or an open menu say nothing about the game.
 	if dt>.4 or g.panel:
 		span = 0.
-		frames = 0
+		times.clear()
 		return
 	span += dt
-	frames += 1
+	times.append(dt)
 	if span<2.5:
 		return
-	judge(span/frames)
+	# The usual frame, so that a single pause does not lower the picture.
+	times.sort()
+	judge(times[int(times.size()*.6)])
 	span = 0.
-	frames = 0
+	times.clear()
 
-func judge(mean: float):
+func judge(usual: float):
 	if capped>0:
 		capped -= 1
 		return
-	if mean>SLOW:
+	if usual>SLOW:
 		calm = 0
+		doubts += 1
+		if doubts<2 and base<0:
+			return
+		doubts = 0
 		if step<STEPS.size()-1:
 			if base<0:
 				base = step
-				origin = mean
+				origin = usual
+			if step<ceiling:
+				patience = mini(patience*2,96)
 			ceiling = step+1
 			apply(step+1)
 		elif base>=0:
-			if mean>origin*.9:
+			if usual>origin*.9:
 				ceiling = 0
 				capped = 24
 				apply(base)
 			base = -1
 	else:
+		doubts = 0
 		base = -1
-		if mean<SMOOTH:
-			calm += 1
-			if calm>=6 and step>ceiling:
-				calm = 0
-				apply(step-1)
-		else:
+		calm = calm+1 if usual<SMOOTH else 0
+		if step>0 and calm>=(4 if step>ceiling else patience):
 			calm = 0
+			apply(step-1)

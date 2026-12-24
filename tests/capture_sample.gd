@@ -426,6 +426,31 @@ func run():
 					for i in [0,13,9,75][int(shot[1])]:
 						g._physics_process(1./60)
 				g.hud.visible = false
+			"o0","o1","o2","o3","o4":
+				# Blows on their way: fan, circle, ring, the moment after, cold light.
+				g.land.road.rehearse(g,"strada")
+				g.hero.position = Vector3(0,0,-66)
+				g.yaw = 0.
+				g.zoom = 6.
+				var Husk = preload("res://husk.gd")
+				for f in g.foes.values():
+					f.actor.queue_free()
+				g.foes.clear()
+				var role: int = [Husk.HUSK,Husk.DIGGER,Husk.DIGGER,Husk.DIGGER,Husk.MOURNER][int(shot[1])]
+				var id := 1990
+				var foe = Husk.new(g.land,id,role,Vector3(.6,0,-69.2),1)
+				g.foes[id] = foe
+				g.remaining[id] = foe.vital
+				foe.alert = true
+				foe.face(g.hero.position,9.)
+				foe.sequence = [0,1,2,1,0][int(shot[1])]
+				foe.prepare(g.hero.position)
+				var steps := int(foe.duration*60.*[.6,.8,.7,1.,.75][int(shot[1])])+(5 if shot=="o3" else 0)
+				for i in steps:
+					foe.tick(g,1./60)
+				g.view()
+				if shot=="o3":
+					await create_timer(.12).timeout
 			"w0","w1","w2":
 				g.land.road.rehearse(g,"strada")
 				g.path.curse = 1

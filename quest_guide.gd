@@ -82,7 +82,7 @@ func describe(g):
 	if g.foes.has(g.Vesper.KEY) or g.stage==1:
 		var target = g.waypoint()
 		var boss: bool = g.foes.has(g.Vesper.KEY)
-		return Combat.describe(self,g,"Serafide del Vespro" if boss else "Custodi • %d rimasti"%g.foes.size(),target,"Raggiungi la Serafide" if boss else "Raggiungi il custode • %d rimasti"%g.foes.size(),"Tieni premuto Colpo da vicino. Eco colpisce anche a distanza. Esci dalle strisce rosse. Per l’anello, raggiungi il centro vuoto o esci dal bordo.")
+		return Combat.describe(self,g,"Serafide del Vespro" if boss else "Custodi • %d rimasti"%g.foes.size(),target,"Raggiungi la Serafide" if boss else "Raggiungi il custode • %d rimasti"%g.foes.size(),"Tieni premuto Colpo da vicino. Eco colpisce anche a distanza. Esci dal terreno che si spacca. Per l’anello, raggiungi il centro vuoto o esci dal bordo.")
 	if g.stage==0:
 		return step(g,"Il risveglio",v.MIRA,4,"Vai da Mira al borgo","T Parla a Mira • Prima puoi scegliere la classe in Patto",[KEY_E],"Apri Patto per scegliere origine, classe e maledizione prima di parlare con Mira. Poi premi Parla per iniziare.")
 	if g.stage==2:

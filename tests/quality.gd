@@ -15,13 +15,15 @@ func run():
 	assert(q.step==1 and g.land.moon.shadow_enabled)
 	var bed: MultiMesh = g.land.meadow[0].multimesh
 	assert(bed.visible_instance_count<bed.instance_count)
-	# Slow frames lower the picture, a smooth spell raises it once more, but
-	# never back to the step that was too slow.
+	assert(root.msaa_3d==Viewport.MSAA_4X)
+	# One slow reading is forgiven, a slow spell lowers the picture.
 	q.judge(1./30)
+	q.judge(1./60)
 	q.judge(1./30)
-	assert(q.step==3 and g.land.moon.shadow_enabled)
-	q.judge(1./30)
-	assert(q.step==4)
+	assert(q.step==1)
+	for i in 3:
+		q.judge(1./30)
+	assert(q.step==4 and g.land.moon.shadow_enabled and root.msaa_3d==Viewport.MSAA_DISABLED)
 	# The lightest picture is no faster: the phone itself holds thirty frames,
 	# so the picture that was there before comes back and stays.
 	q.judge(1./30)
@@ -29,18 +31,25 @@ func run():
 	for i in 20:
 		q.judge(1./30)
 	assert(q.step==1)
-	q.capped = 0
-	for mean in [1./20,1./24,1./30,1./40]:
+	# A step that was too slow is tried again after a long smooth spell only,
+	# and later still when it fails again.
+	q.settle()
+	for mean in [1./30,1./30,1./60]:
 		q.judge(mean)
-	assert(q.step==4 and q.ceiling==4)
-	for i in 40:
+	assert(q.step==2 and q.ceiling==2)
+	for i in 10:
 		q.judge(1./60)
-	assert(q.step==4 and q.ceiling==4)
-	q.ceiling = 0
-	q.apply(2)
-	for i in 6:
-		q.judge(1./60)
+	assert(q.step==2)
+	q.judge(1./60)
 	assert(q.step==1)
+	for i in 2:
+		q.judge(1./30)
+	assert(q.step==2 and q.patience==24)
+	# With room to spare the picture climbs to the top.
+	q.settle()
+	for i in 4:
+		q.judge(1./60)
+	assert(q.step==0)
 	# The diary offers a fixed choice, which stays until changed.
 	g.menu(false)
 	var pick: Button = g.panel.find_child("Quality",true,false)
@@ -61,6 +70,7 @@ func run():
 	DirAccess.remove_absolute(q.FILE)
 	Engine.max_physics_steps_per_frame = 8
 	root.scaling_3d_scale = 1.
+	root.msaa_3d = Viewport.MSAA_DISABLED
 	g.free()
 	await create_timer(.2).timeout
 	print("PASS quality")

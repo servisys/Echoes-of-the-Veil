@@ -30,6 +30,7 @@ var post := Vector3.ZERO
 var title: String
 var vital: int
 var harm: int
+const Omen = preload("res://omen.gd")
 var warning := MeshInstance3D.new()
 var paint := ShaderMaterial.new()
 var wait := .15
@@ -119,14 +120,7 @@ func _init(land,id: int,role: int,place: Vector3,seed_value: int):
 			look.hide()
 	actor.look = look
 	actor.rotation.y = fmod(seed_value*2.4,TAU)
-	paint.shader = preload("res://omen.gdshader")
-	warning.mesh = PlaneMesh.new()
-	warning.material_override = paint
-	warning.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	actor.add_child(warning)
-	warning.top_level = true
-	warning.basis = Basis.IDENTITY
-	warning.hide()
+	Omen.lay(actor,warning,paint,Omen.COLD if kind in [MOURNER,SHADE] else Omen.FIRE)
 
 func stagger():
 	wind = 0.
@@ -341,6 +335,8 @@ func tick(g,dt: float) -> bool:
 		actor.pose(dt,0.,0.,0.,0.)
 		if wind>0.:
 			return false
+		if warning.visible:
+			Omen.strike(g.land,warning)
 		warning.hide()
 		if calling:
 			wait = .5

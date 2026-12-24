@@ -24,7 +24,8 @@ var leda: Node3D
 var markers := []
 var shelter := []
 var people := []
-var surge: Node3D
+const Omen = preload("res://omen.gd")
+var surge: MeshInstance3D
 var flame: Node3D
 
 func store(data: ConfigFile):
@@ -55,7 +56,9 @@ func build(land):
 		villager.rotation.y = -signf(SITES[i].x)*PI/2
 		people.append(villager)
 	flame = land.shape(land,WELL+Vector3.UP*1.6,Vector3(0.76,1.3,0.76),"79fff1",0)
-	surge = land.shape(land,Vector3(0,0.065,90),Vector3(27,0.01,34),"ff554d")
+	surge = Omen.field(land,Vector3(0,.075,90),17.,Omen.COLD)
+	surge.material_override.set_shader_parameter("pattern",7)
+	surge.material_override.set_shader_parameter("axis",Vector2(13.5/17.,1.))
 
 func refresh(game):
 	var active: bool = game.phase==4 and not game.spirit
@@ -155,7 +158,7 @@ func tick(game,dt):
 	for marker in markers:
 		marker.rotation.y += dt
 	tide -= dt
-	surge.visible = tide<0.85 and tide>0
+	Omen.ripen(surge,tide<.85 and tide>0,1.-tide/.85)
 	if tide>0:
 		return
 	tide = 8.0 if game.stage==3 else 6.0
