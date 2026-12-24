@@ -401,3 +401,12 @@ After the Archive choice, the gate behind the abbey bell opens on a new solo zon
 `?prova=strada` on the public address starts at that gate with a level 5 hero and its own save.
 
 All 38 release checks, both local clients, a Chromium fight on the road and the trial address on the published files passed. Startup draws 694,306 triangles and 591 calls. A scripted player who never dodges loses 92 life over nine names; a person has not judged the difficulty. Physical phones, a hardware GPU and sound by ear remain untested.
+
+## Senzavolto • 2026-12-24
+Published ecba876 as gh-pages 82579c2, Pages run 51650275875 succeeded. The public HTML loads veil-d555f7d99d24ddfd.pck.
+
+The gate at the end of the grave road opens on a hamlet. Three errands return names (echo under the bell tree, a riddle on three graves, a duel with the face thief), a ragman sells found items and tonics, and four stones allow fast travel. The faces of the residents are covered by wax masks until their name is back. After the third name Oda tells who she was. The court door stays shut. `senzavolto.gd` holds the hamlet and saves in the `senzavolto` section. The Gravedigger now returns after 15 minutes instead of about 5.
+
+`?prova=villaggio` starts at the gate with its own save.
+
+All 39 release checks, both local clients and a Chromium walk through the gate passed. Startup draws 698,308 triangles and 623 calls. Prices, the thief's difficulty and the riddle have not been judged by a person. Physical phones and a hardware GPU remain untested.
