@@ -1,4 +1,4 @@
-# The people of the grave road. python lost.py husk|grave
+# The people of the grave road. python lost.py husk|grave|herald
 import sys
 from forge import *
 import mathutils
@@ -82,6 +82,66 @@ if who=='husk':
         for k in range(4):bm.faces.new((a[k],a[(k+1)%4],b[(k+1)%4],b[k]))
     w.append(raw('bl',bm,rust,False))
     body,g=finish(body,15000);ship(who,arm,body,g,join(w,'Weapon'),[join(spade(),'Spade')],fast=FAST)
+elif who=='herald':
+    # He reads the names aloud. A brass horn has taken the place of his mouth.
+    velvet=mat('velvet',(.075,.008,.010),(.24,.030,.028),.85,0,grain=140,weave=90,bump=.6,wear=.4,spots=(.03,.004,.005))
+    brass=mat('brass',(.16,.085,.026),(.62,.40,.16),.38,1.,grain=55,wear=.8,spots=(.05,.05,.03))
+    paper=mat('paper',(.30,.245,.16),(.50,.43,.31),.95,0,grain=100,bump=.4,wear=.35,spots=(.14,.08,.04))
+    arm,body=load('clothed-casual.glb',['garment_sh','hair','brows','eyes'],wear=['garment_male']);B=arm.data.bones
+    P.append(shell(body,'hands',lambda c,d:limbs(d),.004,0,leather))
+    P.append(shell(body,'legs',lambda c,d:.10<c.z<1.02 and not limbs(d) and abs(c.x)<.3,.012,0,soot,smooth=2))
+    P.append(shell(body,'boot',lambda c,d:any(b.startswith(('foot','ball','calf')) for b in d) and c.z<.40,.020,.005,leather,smooth=2))
+    P.append(shell(body,'coat',lambda c,d:.98<c.z<1.50 and not limbs(d) and not d<={'Head','neck_01'},.024,0,soot,smooth=2))
+    P.append(robe(1.04,.07,.170,.40,soot,folds=11,depth=.035,rag=.10,arc=(.32,math.tau-.32),seed=11,n=80))
+    P.append(robe(1.06,.12,.184,.245,velvet,folds=5,depth=.016,rag=.06,arc=(-.62,.62),seed=8,n=40))
+    for s,k in((1,'l'),(-1,'r')):
+        P.append(sleeve(s,soot,.20,.64,.082,.15,.17,rag=.05))
+        P.append(rigid(loft('cuff',[(-.05,.054,.054,0,0),(-.02,.062,.062,0,0),(.03,.060,.060,0,0),(.05,.050,.050,0,0)],brass,count=18,place=T((s*(abs(B['hand_'+k].head_local.x)-.05),B['hand_'+k].head_local.y,B['hand_'+k].head_local.z))@R(90,'Y')),**{'lowerarm_'+k:1.}))
+    P.append(cowl(1.52,1.24,.092,.265,velvet,rag=.05,folds=10,drop=.05,seed=6))
+    # tall collar standing behind the head
+    o=loft('collar',[(1.46,.115,.105,0,.005),(1.56,.150,.135,0,.02),(1.68,.185,.165,0,.045),(1.71,.188,.168,0,.05)],velvet,count=40,thick=.008)
+    bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.delete(bm,geom=[f for f in bm.faces if f.calc_center_median().y<-.045],context='FACES');bm.to_mesh(o.data);P.append(rigid(o,spine_03=.7,neck_01=.3))
+    P.append(rigid(faceless(hy),Head=1.))
+    # half mask of brass, then the horn
+    q=[(0,.040,.040),(.03,.062,.090),(.08,.078,.112),(.13,.084,.121),(.165,.084,.122)]
+    o=loft('jaw',[(1.455+z,rx,ry,0,hy-.012) for z,rx,ry in q],brass,count=36,thick=.004)
+    bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.delete(bm,geom=[f for f in bm.faces if f.calc_center_median().y>hy-.02],context='FACES');bm.to_mesh(o.data);P.append(rigid(o,Head=1.))
+    horn=[(.0,.026),(.05,.024),(.10,.026),(.15,.034),(.19,.052),(.215,.080),(.226,.104),(.229,.107),(.222,.100),(.205,.066),(.16,.034),(.10,.012)]
+    P.append(rigid(loft('horn',[(z,r,r,0,0) for z,r in horn],brass,count=30,thick=0,place=T((0,hy-.105,1.555))@R(82,'X')),Head=1.))
+    G.append(rigid(loft('throat',[(.10,.013,.013,0,0),(.108,.012,.012,0,0),(.112,.001,.001,0,0)],gl,count=12,thick=0,place=T((0,hy-.105,1.555))@R(82,'X')),Head=1.))
+    # crown of nails for the king's voice
+    P.append(rigid(loft('ring',[(1.735,.088,.112,0,hy+.002),(1.750,.094,.118,0,hy+.002),(1.765,.088,.112,0,hy+.002)],brass,count=36,thick=0),Head=1.))
+    for i in range(11):
+        a=i*math.tau/11;P.append(rigid(tube([(.090*math.sin(a),hy+.114*math.cos(a),1.75),(.100*math.sin(a),hy+.126*math.cos(a),1.80+.022*(i%2)),(.104*math.sin(a),hy+.132*math.cos(a),1.845+.05*(i%2))],[.009,.007,.0012],iron,5),Head=1.))
+    # the list, unrolled from the belt to the ground, line after line
+    rows=[];bm=bmesh.new()
+    for i in range(33):
+        t=i/32;y=-.215-.05*math.sin(t*2.4)-.05*t+.016*math.sin(t*19)
+        rows.append([bm.verts.new((.115+(k/6-.5)*.17+.012*math.sin(t*7),y+.010*math.sin(k*1.1+t*9),1.02-.93*t)) for k in range(7)])
+    for a,c in zip(rows,rows[1:]):
+        for k in range(6):bm.faces.new((a[k],a[k+1],c[k+1],c[k]))
+    o=raw('list',bm,paper);mods(o,('SOLIDIFY',dict(thickness=.003,offset=0)))
+    for v in o.data.vertices:v.co.y+=0
+    P.append(rigid(o,pelvis=1.))
+    for i in range(13):
+        z=.95-.062*i;w=.05+.02*math.sin(i*2.7)
+        G.append(rigid(tube([(.115-w+.012*math.sin((1.02-z)/.93*7),-.232-.05*math.sin((1.02-z)/.93*2.4)-.05*(1.02-z)/.93-.012,z),(.115+w*.8+.012*math.sin((1.02-z)/.93*7),-.232-.05*math.sin((1.02-z)/.93*2.4)-.05*(1.02-z)/.93-.012,z)],.0028,gl,4),pelvis=1.))
+    P.append(rigid(tube([(-.0,-.205,1.03),(.24,-.205,1.03)],.022,wood,10),pelvis=1.))
+    P.append(rigid(loft('belt',[(1.0,.180,.158,0,0),(1.012,.190,.168,0,0),(1.045,.190,.168,0,0),(1.057,.180,.158,0,0)],leather,count=40,thick=0),pelvis=.7,spine_01=.3))
+    for i,(x,z) in enumerate(((-.040,1.662),(0,1.670),(.040,1.660))):G.append(rigid(glyph(.0135,gl,i*2+1,T((x,hy-.128+.35*x*x/.04,z))@R(x*500,'Z')),Head=1.))
+    # staff with a bell and the king's empty shield
+    w=[tube([(0,0,-.95+.14*i) for i in range(15)],[.017+.002*(i%2) for i in range(15)],wood,8)]
+    for z in(-.93,.62,.98):w.append(loft('f',[(z,.021,.021,0,0),(z+.02,.029,.029,0,0),(z+.05,.021,.021,0,0)],brass,count=12,thick=0))
+    w.append(tube([(0,0,1.0),(0,-.10,1.08),(0,-.24,1.10),(0,-.33,1.03),(0,-.31,.95)],[.016,.015,.013,.012,.010],brass,8))
+    w.append(loft('bell',[(.69,.092,.092,0,-.31),(.70,.096,.096,0,-.31),(.74,.074,.074,0,-.31),(.82,.056,.056,0,-.31),(.885,.044,.044,0,-.31),(.91,.012,.012,0,-.31),(.955,.010,.010,0,-.31)],brass,count=22,thick=.004))
+    w.append(tube([(0,0,1.02),(0,0,1.16),(0,0,1.34)],[.024,.030,.001],iron,4))
+    bm=bmesh.new();rows=[]
+    for i in range(15):
+        t=i/14;rows.append([bm.verts.new((.018*math.sin(t*6+k*.9),.03+(.33-.05*t*abs(math.sin(k*2.1)))*k/7,.96-.56*t*(1-.10*math.sin(k*2.6)))) for k in range(8)])
+    for a,c in zip(rows,rows[1:]):
+        for k in range(7):bm.faces.new((a[k],a[k+1],c[k+1],c[k]))
+    o=raw('flag',bm,velvet);mods(o,('SOLIDIFY',dict(thickness=.005,offset=0)));w.append(o)
+    body,g=finish(body,20000);ship(who,arm,body,g,join(w,'Weapon'),fast=FAST)
 else:
     arm,body=load('extreme-heavy.glb',['garment_sh','hair','brows','eyes'],wear=['garment_male'])
     k=HIP/arm.data.bones["pelvis"].head_local.z;arm.data.transform(S((k,k,k,1)));body.data.transform(S((k,k,k,1)));B=arm.data.bones;sh=B['upperarm_l'].head_local;el=B['lowerarm_l'].head_local;ha=B['hand_l'].head_local;hd=B['Head'].head_local;nk=B['neck_01'].head_local

@@ -16,14 +16,14 @@ var cursor := 0
 const LIFETIME := .92
 
 func inside(game) -> bool:
-	return game.spirit and game.hero.position.z< -180
+	return game.spirit and game.hero.position.z< -600
 
 func restore(game):
 	if inside(game):
 		var offset: Vector3 = game.hero.position-CENTER
 		offset.y = 0
 		game.hero.position = CENTER+offset.limit_length(16.6)
-	if game.hero.position.z< -180 and not game.archive.inside(game) and not (game.spirit and game.discovered and game.path.owned[1]):
+	if game.hero.position.z< -600 and not game.archive.inside(game) and not (game.spirit and game.discovered and game.path.owned[1]):
 		game.hero.position = game.land.ABBEY
 
 func ring(parent,pos,r,tint):

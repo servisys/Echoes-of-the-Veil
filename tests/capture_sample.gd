@@ -218,8 +218,20 @@ func run():
 				g.hud.visible = shot in ["v4","v8"]
 				if shot=="v4":
 					g.action(KEY_E)
-			"m0","m1","m2","m3","m4","m5","m6","m7":
+			"m0","m1","m2","m3","m4","m5","m6","m7","m8":
 				# Faces of Senzavolto. The even ones wear their wax.
+				if shot=="m8":
+					var h = g.land.road.add(g,1990,4,Vector3(0,0,-60))
+					h.actor.rotation.y = 0.
+					g.hud.hide()
+					g.hero.position = Vector3(3,0,-58)
+					for i in 40:
+						h.actor.pose(.016,0.,0.,0.,0.)
+					g.view()
+					g.camera.position = Vector3(-1.3,2.2,-64.)
+					g.camera.look_at(Vector3(.1,1.75,-60))
+					await shoot("%s/%s.png"%[out,shot])
+					continue
 				if shot=="m7":
 					g.land.road.clear(g)
 					var thief = g.land.road.add(g,1960,3,Vector3(0,0,-60))
@@ -252,6 +264,30 @@ func run():
 				g.camera.look_at(who.position+Vector3.UP*(eye-.03))
 				await shoot("%s/%s.png"%[out,shot])
 				continue
+			"c0","c1","c2","c3","c4","c5","c6":
+				# The court, from the stair to the tower.
+				g.land.road.rehearse(g,"corte")
+				g.land.road.court.opened = shot!="c0"
+				g.land.road.court.silenced = shot in ["c5"]
+				g.refresh()
+				g.hero.position = g.land.walkable(Vector3(0,0,-212),[Vector3(0,0,-192),Vector3(0,0,-199),Vector3(0,0,-209.5),Vector3(2.6,0,-224),Vector3(-2,0,-224.6),Vector3(0,0,-231),Vector3(0,0,-226)][int(shot[1])])
+				g.yaw = [0.,0.,0.,.45,-.5,0.,PI][int(shot[1])]
+				g.hero.rotation.y = g.yaw
+				g.look_pitch = INF
+				g.zoom = 5.6
+				for i in {"c3":32,"c4":150}.get(shot,26):
+					if shot in ["c3","c4"] and g.foes.has(1990):
+						for key in [1980,1981,1982]:
+							if g.foes.has(key):
+								g.land.road.remove(g,key)
+								g.land.road.rests[key] = 99.
+						if shot=="c4" and i==27:
+							g.foes[1990].wind = 0.
+							g.foes[1990].sequence = 3
+							g.foes[1990].prepare(g.hero.position)
+					g.health = 100
+					g._physics_process(1./60)
+				g.hud.visible = shot in ["c3","c4"]
 			"trade":
 				g.hero.position = g.satchel.SITES[0]+Vector3(1.8 if g.satchel.SITES[0].x<0 else -1.8,0,1.)
 				g.hero.threatened = false

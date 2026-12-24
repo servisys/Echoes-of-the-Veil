@@ -11,6 +11,7 @@ const CHESTS = [Vector3(9,0,-28),Vector3(-8,0,22),Vector3(11,0,55)]
 const CRYPT = Vector3(0,0,-1200)
 const PAIRS = [[Vector3(-4,0,3),Vector3(4,0,3)],[Vector3(-4,0,-4),Vector3(4,0,-4)],[Vector3(0,0,-5),Vector3(0,0,4)]]
 const Ridge = preload("res://observatory.gd")
+const Court = preload("res://corte.gd")
 var ridge := Ridge.new()
 var south_limit := 118
 var north_limit := -39.
@@ -211,6 +212,7 @@ func walkable(previous: Vector3, target: Vector3) -> Vector3:
 			target.z = -155.2
 		else:
 			target.x = clampf(target.x,-1.05,1.05)
+	target = Court.hold(previous,target)
 	if target.z>25 and target.z<38 and absf(target.x)>2:
 		if previous.z<=25:
 			target.z = 25
@@ -222,7 +224,7 @@ func walkable(previous: Vector3, target: Vector3) -> Vector3:
 		var center := Vector3(obstacle.x,0,obstacle.z)
 		if target.distance_to(center)<obstacle.y:
 			target = center+center.direction_to(target)*obstacle.y
-	target.y = Ridge.elevation(target.x)
+	target.y = Ridge.elevation(target.x)+Court.rise(target.z)
 	return target
 
 func _ready():

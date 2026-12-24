@@ -35,14 +35,17 @@ var portal: Node3D
 var embers: CPUParticles3D
 var ash := ShaderMaterial.new()
 var town := preload("res://senzavolto.gd").new()
+var court := preload("res://corte.gd").new()
 
 func _init():
 	town.link = weakref(self)
+	court.link = weakref(self)
 
 func store(data):
 	for key in ["names","keeper","knocked","tally"]:
 		data.set_value("road",key,get(key))
 	town.store(data)
+	court.store(data)
 
 func restore(data):
 	var n = data.get_value("road","names",0)
@@ -54,13 +57,14 @@ func restore(data):
 	if keeper:
 		rests[BOSS] = LULL
 	town.restore(data)
+	court.restore(data)
 
 # The public page starts a chapter when its address ends with ?prova=strada
-# or ?prova=villaggio.
+# or ?prova=villaggio or ?prova=corte.
 static func trial() -> String:
 	if OS.has_feature("web"):
 		var query := str(JavaScriptBridge.eval("window.location.search",true))
-		for chapter in ["strada","villaggio"]:
+		for chapter in ["strada","villaggio","corte"]:
 			if query.contains("prova="+chapter):
 				return chapter
 	return ""
@@ -85,32 +89,44 @@ func rehearse(g,chapter:="strada"):
 		g.loot.owned[id] = 1
 		g.loot.worn[g.loot.FINDS[id][1]] = id
 	g.hero.position = Vector3(0,0,-31)
-	if chapter=="villaggio":
+	if chapter in ["villaggio","corte"]:
 		names = NEED
 		keeper = true
 		rests[BOSS] = LULL
 		g.satchel.coins = 90
 		g.hero.position = Vector3(0,0,-143)
+	if chapter=="corte":
+		knocked = true
+		town.met = true
+		town.thanked = true
+		town.stones = true
+		town.tasks = [3,3,3]
+		town.bells = 3
+		town.read = 7
+		g.satchel.tonics = 5
+		g.path.renown += 12
+		g.hero.position = Vector3(0,0,-190)
 	g.say("Capitolo di prova • Il tuo salvataggio non cambia")
 
 func open(g) -> bool:
 	return g.archive.choice!=0 and not g.party and not g.spirit
 
 func here(g) -> bool:
-	return open(g) and not g.descent.level and g.hero.position.z<-41. and g.hero.position.z>-205.
+	return open(g) and not g.descent.level and g.hero.position.z<-41. and g.hero.position.z>-245.
 
 # Whether the story points here.
 func guiding(g) -> bool:
 	# A companion already on its way comes first.
-	return open(g) and not town.thanked and (not town.met or g.hero.position.z<-47.) and (not g.feather or g.brina.bond!=0 or g.hero.position.z<-47.)
+	return open(g) and not court.seen and (not town.met or g.hero.position.z<-47.) and (not g.feather or g.brina.bond!=0 or g.hero.position.z<-47.)
 
 func refresh(g):
 	var way := open(g)
-	g.land.north_limit = (town.LIMIT if knocked else WALLS.z+1.2) if way else -39.
+	g.land.north_limit = ((court.LIMIT if court.opened else town.LIMIT) if knocked else WALLS.z+1.2) if way else -39.
 	if portal:
 		for i in 2:
 			portal.get_child(i).rotation.y = (1.72 if i==0 else -1.72) if way else 0.
 	town.refresh(g)
+	court.refresh(g)
 	if not way:
 		clear(g)
 
@@ -152,6 +168,7 @@ func tick(g,dt: float):
 					remove(g,key)
 		return
 	town.tick(g,dt)
+	court.tick(g)
 	for c in CAMPS.size():
 		var gap: float = g.hero.position.distance_to(CAMPS[c][0])
 		var base := FIRST+c*10
@@ -194,6 +211,8 @@ func fell(g,key: int,foe):
 		g.path.renown += 6 if first else 2
 		g.say("Becchino • Tobia. Mi chiamavo Tobia.   Fama +%d"%(6 if first else 2))
 		spoils(g,at,2 if first else 1,1.,22)
+		return
+	if court.fell(g,key,at):
 		return
 	if key==town.THIEF:
 		town.unmask(g,at)
@@ -331,6 +350,7 @@ func build(land):
 	stones(land,rng)
 	ramparts(land)
 	town.build(land)
+	court.build(land)
 	land.shape(land,Vector3(0,-.61,-215),Vector3(130,1.2,280),"2c2a2c").name = "AshGround"
 
 func stones(land,rng: RandomNumberGenerator):
@@ -452,6 +472,7 @@ func plant(land,wilds,grass: ArrayMesh,grain: Texture2D):
 				continue
 			tufts.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*size),at))
 		wilds.batch(land,grass,tufts,28,false,0,straw,start+6)
+	court.hang(land,wilds,grain)
 	gates(land)
 	keep(land,grain)
 	cinders(land)
@@ -599,7 +620,8 @@ func keep(land,grain: Texture2D):
 		mat.set_shader_parameter("lit",part==lights)
 		node.material_override = mat
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.position = Vector3(0,-6,-262)
+		node.position = Vector3(0,-6,-300)
+		node.scale = Vector3.ONE*1.16
 		land.add_child(node)
 
 func cinders(land):

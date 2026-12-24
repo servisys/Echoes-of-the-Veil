@@ -51,7 +51,9 @@ func update_target(game):
 			progress = 1-f.wind/f.duration
 			danger = f.contains(game.hero.position)
 			hint = "%s   %.1f s"%[f.cue() if danger else "Al sicuro",ceilf(f.wind*10)/10]
-			if f.root>0:
+			if f.get("calling"):
+				hint = f.cue()
+			elif f.root>0:
 				hint = "Bloccato %.1f s   •   %s"%[ceilf(f.root*10)/10,"Spostati" if danger else "Al sicuro"]
 			elif can_parry:
 				hint = "Ora • V Para" + ("   /   L Schiva" if game.dash<=0 else "")

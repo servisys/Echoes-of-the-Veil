@@ -3,15 +3,23 @@ extends RefCounted
 # Common enemies of the grave road. They answer to the same questions as a
 # guardian, so target, parry, dodge and danger marker need no special case.
 const Look = preload("res://champion.gd")
-enum {HUSK,MOURNER,DIGGER,THIEF}
-const TITLES := ["Svuotato","Prefica senza voce","Becchino","Ladro di volti"]
-const LIFE := [130,95,1250,720]
-const HARM := [13,15,24,18]
-const SPEED := [2.9,2.2,2.6,4.1]
+enum {HUSK,MOURNER,DIGGER,THIEF,HERALD}
+const TITLES := ["Svuotato","Prefica senza voce","Becchino","Ladro di volti","Araldo del Re"]
+const LIFE := [130,95,1250,720,3400]
+const HARM := [13,15,24,18,25]
+const SPEED := [2.9,2.2,2.6,4.1,3.1]
 # Distance at which the figure starts to prepare a blow.
-const REACH := [1.95,8.,2.9,2.6]
+const REACH := [1.95,8.,2.9,2.6,3.3]
+# The roll call: length, wound for whoever answers, life he takes back and
+# seconds he stays open when nobody does.
+const CALL := 2.7
+const ANSWER := 32
+const DRINK := 90
+const HUSH := 2.2
 const NOTICE := 9.5
 const LEASH := 19.
+# The Herald keeps to his court.
+const COURT := 34.
 var key: int
 var kind: int
 var actor: Node3D
@@ -35,6 +43,12 @@ var sequence := 0
 var alert := false
 var called := false
 var idle := 0.
+# Roll call of the Herald.
+var calling := false
+var answered := false
+var resume := false
+var voice := Vector2.ZERO
+var roll := 0
 # Guardians use these to select their own rules.
 var underworld := false
 var collector = null
@@ -67,6 +81,10 @@ func _init(land,id: int,role: int,place: Vector3,seed_value: int):
 			look = Look.attach(actor,"husk",Color(.62,.5,.5))
 			look.scale = Vector3.ONE*1.12
 			preload("res://senzavolto.gd").wax(look,false).material_override.albedo_color = Color("d59a78")
+		HERALD:
+			look = Look.attach(actor,"herald")
+			look.scale = Vector3.ONE*1.1
+			actor.scale *= 1.42
 	actor.look = look
 	actor.rotation.y = fmod(seed_value*2.4,TAU)
 	paint.shader = preload("res://omen.gdshader")
@@ -80,6 +98,7 @@ func _init(land,id: int,role: int,place: Vector3,seed_value: int):
 
 func stagger():
 	wind = 0.
+	calling = false
 	actor.look.casting = -1.
 	warning.hide()
 	wait = maxf(wait,.85)
@@ -90,6 +109,8 @@ func clear_ground(_active: bool):
 	pass
 
 func contains(point: Vector3) -> bool:
+	if calling:
+		return answered
 	var v := Vector2(point.x-center.x,point.z-center.z)
 	if v.length()<inner or v.length()>radius:
 		return false
@@ -99,6 +120,8 @@ func perfect_window(point: Vector3) -> bool:
 	return root<=0. and wind>0. and wind<=.24 and contains(point)
 
 func cue() -> String:
+	if calling:
+		return "Appello • Non colpire, non usare Eco"
 	if inner>0.:
 		return "Terra smossa • Entra al centro o salta"
 	if fan:
@@ -108,6 +131,7 @@ func cue() -> String:
 func prepare(target: Vector3):
 	center = actor.position
 	inner = 0.
+	calling = false
 	fan = kind==HUSK
 	radius = 2.55
 	duration = .74
@@ -143,6 +167,24 @@ func prepare(target: Vector3):
 				inner = 1.7
 				radius = 5.2
 				duration = 1.1
+		HERALD:
+			sequence = sequence%4+1
+			fan = sequence==1
+			radius = 4.7
+			duration = .95
+			if sequence==2:
+				center = target
+				radius = 2.5
+				duration = .85
+			elif sequence==3:
+				inner = 2.5
+				radius = 7.4
+				duration = 1.4
+			elif sequence==4:
+				calling = true
+				answered = false
+				radius = 11.
+				duration = CALL
 	cut = Vector2(target.x-actor.position.x,target.z-actor.position.z).normalized()
 	if cut==Vector2.ZERO:
 		cut = Vector2.RIGHT
@@ -156,7 +198,34 @@ func prepare(target: Vector3):
 	paint.set_shader_parameter("frozen",false)
 	warning.position = center+Vector3.UP*.075
 	warning.scale = Vector3(radius,1.,radius)
-	warning.show()
+	warning.visible = not calling
+
+# A blow or an Echo during the call counts as an answer.
+func attend(g):
+	var now := Vector2(g.strike,g.echo)
+	if wind==duration:
+		voice = now
+		roll += 1
+		resume = g.battle_bar.auto
+		g.battle_bar.auto = false
+		g.say("Araldo • «%s?»   Non rispondere."%["Marta","Corrado","Vieri","Tobia"][(roll-1)%4])
+		preload("res://foley.gd").at(g.land,actor.global_position,"bell",2.,.62)
+	elif wind<duration*.8 and (now.x>voice.x+.02 or now.y>voice.y+.02):
+		answered = true
+		wind = minf(wind,.05)
+	voice = now
+
+func dismiss(g):
+	calling = false
+	if resume and not g.battle_bar.auto and g.battle_bar.current():
+		g.battle_bar.auto = true
+	if answered:
+		g.remaining[key] = mini(vital,g.remaining[key]+DRINK)
+		g.say("Araldo • «Presente.» Hai risposto, e lui riprende vita.")
+	else:
+		root = HUSH
+		g.say("Silenzio • La voce gli si spezza. Colpisci ora.")
+		g.impact.sparks(g.land,actor.position+Vector3.UP*1.4,Color("d2e6ff"))
 
 func face(point: Vector3,dt: float):
 	var way := point-actor.position
@@ -180,6 +249,8 @@ func tick(g,dt: float) -> bool:
 			return false
 	wait -= dt
 	if wind>0.:
+		if calling:
+			attend(g)
 		wind = maxf(0.,wind-dt)
 		var progress := 1.-wind/duration
 		actor.look.sweeping = fan
@@ -190,15 +261,22 @@ func tick(g,dt: float) -> bool:
 		if wind>0.:
 			return false
 		warning.hide()
+		if calling:
+			wait = .5
+			dismiss(g)
+			return answered
 		wait = (1.2 if kind!=DIGGER else (.55 if called else .95))+.5*absf(sin(idle+actor.position.x))
 		if kind==THIEF:
 			wait = .18 if sequence<3 else 1.9
-		if kind==DIGGER and not fan:
+		if kind==HERALD:
+			wait = .8 if g.remaining[key]>vital/2 else .45
+		if kind in [DIGGER,HERALD] and not fan:
 			g.impact.sparks(g.land,center,Color("cfe4ff"))
 		return contains(g.hero.position)
+	var leash := LEASH if kind!=HERALD else COURT
 	if not alert:
-		alert = gap<NOTICE and actor.position.distance_to(post)<LEASH
-	elif actor.position.distance_to(post)>LEASH or gap>NOTICE*2.:
+		alert = gap<NOTICE and actor.position.distance_to(post)<leash
+	elif actor.position.distance_to(post)>leash or gap>maxf(NOTICE*2.,leash-6.):
 		# Too far from the grave: walk back and forget the wounds.
 		alert = false
 		g.remaining[key] = vital

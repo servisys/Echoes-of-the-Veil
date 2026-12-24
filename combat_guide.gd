@@ -63,7 +63,9 @@ static func describe(q,g,chapter,goal,travel,story):
 	var actions := []
 	var tip := "Avvicinati per colpire"
 	if f.wind>0:
-		if f.contains(here):
+		if f.get("calling"):
+			tip = f.cue()
+		elif f.contains(here):
 			tip = f.cue()
 			if g.dash<=0:
 				actions = [KEY_L]

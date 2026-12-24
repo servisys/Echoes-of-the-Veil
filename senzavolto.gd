@@ -98,7 +98,7 @@ func tick(g,_dt: float):
 	if g.hero.position.z>-41.:
 		return
 	for key in g.foes.keys():
-		if key>=THIEF and not g.foes[key].alert and g.hero.position.distance_to(g.foes[key].post)>road.FORGET:
+		if key>=THIEF and key<road.court.GUARD and not g.foes[key].alert and g.hero.position.distance_to(g.foes[key].post)>road.FORGET:
 			road.remove(g,key)
 	if tasks[2]==ASKED and not g.foes.has(THIEF) and g.hero.position.distance_to(LAIR)<road.NEAR and road.rests.get(THIEF,0.)<=0.:
 		road.add(g,THIEF,Husk.THIEF,LAIR)
@@ -192,11 +192,15 @@ func place(g,i: int) -> Vector3:
 	return g.foes[THIEF].actor.position if g.foes.has(THIEF) else LAIR
 
 func target(g) -> Vector3:
+	if thanked:
+		return road.court.target(g)
 	if not met or given()==3:
 		return ODA
 	return place(g,next_task(g))
 
 func describe(g,q):
+	if thanked:
+		return road.court.describe(g,q)
 	if not met:
 		return q.step(g,"Senzavolto",ODA,2.6,"Cerca Oda accanto alla colonna","T Parla con Oda",[KEY_E],"La porta è aperta. Oda ti aspetta in piazza. Vicino all’ingresso, la pietra dei passi permette di viaggiare in fretta.")
 	if given()==3:
@@ -226,7 +230,9 @@ func journal() -> String:
 		if tasks[i]!=UNKNOWN:
 			lines.append("%s   •   %s"%[TITLES[i],["","Da trovare","Nome trovato, da restituire","Restituito a "+NAMES[i]][tasks[i]]])
 	if thanked:
-		lines.append("Oda era la scrivana del re. L’Araldo sbarra la corte: la salita continua nel prossimo capitolo.")
+		lines.append("Oda era la scrivana del re. Ha compilato lei il registro dei nomi.")
+	if thanked:
+		lines.append(road.court.journal())
 	return "\n".join(lines)
 
 # ---------------------------------------------------------------- actions
@@ -247,8 +253,10 @@ func identify(g,s) -> bool:
 		s.select(actors[3],"Oda","Parla")
 	elif g.near(RAGMAN,2.6):
 		s.select(actors[4],"Il rigattiere","Compra")
-	elif g.near(STAIR,3.4):
-		s.verb = "Osserva"
+	elif g.near(STAIR,3.4) and not road.court.opened:
+		s.verb = "Bussa"
+	elif road.court.identify(g,s):
+		return true
 	else:
 		for i in 3:
 			if g.near(PEOPLE[i],2.3):
@@ -294,10 +302,10 @@ func interact(g,alt: bool) -> bool:
 		if g.near(PEOPLE[i],2.3):
 			visit(g,i)
 			return true
-	if g.near(STAIR,3.4):
-		road.sheet(g,"IL PORTONE DELLA CORTE","Dall’altra parte una voce legge dei nomi, uno dopo l’altro, senza mai riprendere fiato.\n\n«È l’Araldo» dice Oda alle tue spalle. «Finché legge, nessuno sale. Troveremo il modo di farlo tacere.»",[["Torna in piazza",g.close]])
+	if g.near(STAIR,3.4) and not road.court.opened:
+		road.court.knock(g)
 		return true
-	return false
+	return road.court.interact(g)
 
 func commit(g):
 	g.refresh()
@@ -313,6 +321,9 @@ func speak(g):
 	elif given()<3:
 		road.sheet(g,"ODA",["«La colonna è liscia come un osso. Un tempo c’erano incisi tutti.»","«Un nome è tornato. Hai visto come si voltano tutti, quando lo dici ad alta voce?»","«Due nomi. Il re se ne sarà accorto. Affrettati.»"][given()]+"\n\n«Parla con chi porta la maschera. Ognuno ricorda una cosa sola, ma è quella giusta.»",leave)
 	else:
+		if road.court.silenced:
+			road.sheet(g,"ODA","«Senti? Non legge più nessuno. In piazza stanno provando a parlare tutti insieme, e sbagliano, e ridono.»\n\n«Ora resta lui. Prima di salire ascolta chi devi ascoltare: a Valbruma, e qui.»",leave)
+			return
 		if not thanked:
 			thanked = true
 			g.path.renown += 5
@@ -452,7 +463,7 @@ static func steer(here: Vector3,goal: Vector3) -> Vector3:
 		return Vector3(0,0,DOOR.z-side*4.)
 	if (here.z>COLUMN.z)!=(goal.z>COLUMN.z) and here.z<DOOR.z and absf(here.x)<2.5 and absf(here.z-COLUMN.z)<7.:
 		return Vector3(-3.2 if goal.x<0. else 3.2,0,COLUMN.z+(2. if here.z>COLUMN.z else -2.))
-	return goal
+	return preload("res://corte.gd").steer(here,goal)
 
 # ---------------------------------------------------------------- scenery
 
@@ -568,10 +579,6 @@ func climb(land):
 		land.shape(land,Vector3(side*8.4,5.,-204.08),Vector3(.62,2.9,.05),"ffcb78")
 		land.shape(land,Vector3(side*8.4,5.,-204.04),Vector3(.09,3.,.05),"232032")
 	land.shape(land,Vector3(0,8.6,-206),Vector3(4.6,5.2,2.8),"515164")
-	for i in 9:
-		land.shape(land,Vector3(-1.84+i*.46,4.,-205.1),Vector3(.44,5.1,.3),"392b30" if i%2 else "422f30")
-	for y in [2.4,4.,5.6]:
-		land.shape(land,Vector3(0,y,-204.92),Vector3(4.2,.24,.12),"35262e")
 
 func graves(land):
 	for i in 3:

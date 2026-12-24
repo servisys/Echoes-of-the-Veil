@@ -106,8 +106,16 @@ func run():
 	assert(play(g,func(): return g.near(town.ODA,2.6),60.))
 	var worth: int = g.loot.count()
 	talk(g)
-	assert(town.thanked and g.loot.count()>=worth and not road.guiding(g) and not town.masks[3].visible)
+	assert(town.thanked and g.loot.count()>=worth and road.target(g)==town.STAIR and not town.masks[3].visible)
 	# The ragman takes the right price and refills his stall.
+	# A pause near the stair keeps its place.
+	g.hero.position = Vector3(1,0,-192)
+	g.save()
+	g.free()
+	g = start(file)
+	road = g.land.road
+	town = road.town
+	assert(is_equal_approx(g.hero.position.z,-192.))
 	g.hero.position = town.RAGMAN+Vector3(1.6,0,0)
 	g.satchel.coins = 200
 	g.view()
