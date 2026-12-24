@@ -370,3 +370,11 @@ Published e690305 as gh-pages e66313f. Pages run 51627247473 succeeded. The publ
 The hero, Mira and the Pine Guard are skinned characters with authored clips. The village uses layered baked materials. Life and Echo globes, a target frame and a quest tracker replace the desktop button cluster. Combat and footsteps use recorded sounds. The right mouse button steers, the left one looks around, A and D turn, Q and E sidestep. Asset sources and licences are in assets/ASSETS.md. The other guardians, merchants and trees are still procedural.
 
 All 35 release checks and both local clients passed. Startup drew 493,262 triangles and 534 calls. Physical phones and a hardware GPU remain untested.
+
+## Visible equipment
+
+Published 3105411 as gh-pages 82c2df6. Pages run 51628213408 succeeded. The public HTML loads veil-f4ac6cf50691acb7.pck.
+
+The solo hero shows every worn item: weapon model, boots, gauntlets with the ring stone, pauldrons for seals, collar and cape for mantles, amulet for charms. The portrait uses the same rules. Co-op players keep the full armour.
+
+All 36 release checks, including the new outfit test, and both local clients passed. Physical phones remain untested.
