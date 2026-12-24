@@ -1,22 +1,44 @@
 shader_type sky;
 uniform bool beyond;
+// 0 the eclipse, then the three endings: open Veil, clear night, dawn.
+uniform int age;
 uniform sampler2D grain : repeat_enable, filter_linear;
 void sky(){
 	float h=max(.01,EYEDIR.y);
 	vec2 uv=EYEDIR.xz*.043/(h+.08);
 	float n=texture(grain,uv).r*.68+texture(grain,uv*2.4).r*.22+texture(grain,uv*6.).r*.10;
+	// Clouds stretch into streaks at the horizon, so calm them there.
+	n=mix(.46,n,smoothstep(.015,.13,EYEDIR.y));
 	vec3 blue=mix(vec3(.39,.193,.165),vec3(.033,.039,.079),smoothstep(.0,.48,h));
 	vec3 cloud=mix(vec3(.18,.17,.205),vec3(.037,.038,.057),smoothstep(.42,.64,n));
 	COLOR=mix(blue,cloud,smoothstep(.43,.51,n)*smoothstep(.01,.12,h));
 	// A broken bank of cloud catches the last copper light in the west.
 	float light=pow(max(0.,dot(EYEDIR,normalize(vec3(-.44,.14,-1.)))),12.);
 	COLOR+=vec3(.69,.17,.061)*light*smoothstep(.34,.55,1.-n);
-	COLOR*=.75+.39*texture(grain,uv*4.).r;
+	COLOR*=.75+.39*mix(.5,texture(grain,uv*4.).r,smoothstep(.015,.13,EYEDIR.y));
 	// An eclipsed ember behind torn layers of cloud.
 	float disc=length(EYEDIR-normalize(vec3(-.44,.14,-1.)));
 	float crown=exp(-abs(disc-.066)*215.)+.32*exp(-disc*10.);
 	COLOR=mix(COLOR,vec3(.026,.019,.03),1.-smoothstep(.058,.066,disc));
 	COLOR+=vec3(1.,.28,.074)*crown*smoothstep(.29,.62,1.-n);
+	if(age==1){
+		float silk=.32+.13*sin(5.*EYEDIR.x+3.*EYEDIR.z+n*4.);
+		float veil=exp(-abs(h-silk)*8.)*smoothstep(.3,.6,n);
+		COLOR=COLOR*vec3(.55,.8,.95)+vec3(.05,.52,.46)*veil+vec3(.03,.07,.08);
+	}else if(age==2){
+		vec3 night=mix(vec3(.10,.135,.235),vec3(.012,.018,.052),smoothstep(0.,.55,h));
+		vec2 cell=EYEDIR.xz/(h+.25)*46.;
+		vec2 at=floor(cell);
+		float pick=fract(sin(dot(at,vec2(127.1,311.7)))*43758.5);
+		vec2 away=fract(cell)-.5-.3*vec2(fract(pick*57.),fract(pick*91.))+.15;
+		float star=step(.93,pick)*exp(-dot(away,away)*90.)*(.4+fract(pick*331.));
+		COLOR=night+vec3(.8,.88,1.)*star*smoothstep(.04,.2,h)+cloud*.5*smoothstep(.55,.7,n)*(1.-h);
+	}else if(age==3){
+		vec3 dawn=mix(vec3(.86,.47,.24),vec3(.17,.22,.36),smoothstep(0.,.5,h));
+		float sun=pow(max(0.,dot(EYEDIR,normalize(vec3(-.44,.14,-1.)))),18.);
+		COLOR=mix(dawn,mix(vec3(.44,.29,.27),vec3(.94,.6,.34),light+.25*(1.-h)),smoothstep(.45,.62,n)*.8*smoothstep(.01,.12,h));
+		COLOR+=vec3(1.,.62,.26)*sun*.75;
+	}
 	if(beyond){
 		vec3 night=mix(vec3(.095,.12,.25),vec3(.014,.019,.082),smoothstep(.0,.54,h));
 		float silk=sin(7.*EYEDIR.x+4.*EYEDIR.z+n*4.)*.14+.3;

@@ -30,6 +30,10 @@ var rng := RandomNumberGenerator.new()
 const MIST := Color("373743")
 const FILL := Color("95a4be")
 const HAZE := .026
+# The endings give the valley another air.
+var mist := MIST
+var fill := FILL
+var moon: DirectionalLight3D
 var atmosphere := Environment.new()
 var fires := []
 var garlands := []
@@ -189,6 +193,8 @@ func walkable(previous: Vector3, target: Vector3) -> Vector3:
 	var vault := preload("res://descent.gd").CENTER
 	if previous.distance_squared_to(vault)<144.:
 		return vault+(target-vault).limit_length(8.)
+	if road.tower.within(previous):
+		return road.tower.hold(target)
 	if previous.z< -300:
 		return CRYPT+(target-CRYPT).clamp(Vector3(-7,0,-7),Vector3(7,0,7))
 	if previous.x>13:
@@ -240,7 +246,7 @@ func _ready():
 	atmosphere.fog_light_color = atmosphere.background_color
 	atmosphere.fog_density = HAZE
 	add_child(sky)
-	var moon := DirectionalLight3D.new()
+	moon = DirectionalLight3D.new()
 	moon.rotation_degrees = Vector3(-32,142,0)
 	moon.light_color = Color("c1d0e7")
 	moon.light_energy = 0.61

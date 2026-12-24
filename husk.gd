@@ -3,13 +3,16 @@ extends RefCounted
 # Common enemies of the grave road. They answer to the same questions as a
 # guardian, so target, parry, dodge and danger marker need no special case.
 const Look = preload("res://champion.gd")
-enum {HUSK,MOURNER,DIGGER,THIEF,HERALD}
-const TITLES := ["Svuotato","Prefica senza voce","Becchino","Ladro di volti","Araldo del Re"]
-const LIFE := [130,95,1250,720,3400]
-const HARM := [13,15,24,18,25]
-const SPEED := [2.9,2.2,2.6,4.1,3.1]
+enum {HUSK,MOURNER,DIGGER,THIEF,HERALD,KING,SHADE,VOICE}
+const TITLES := ["Svuotato","Prefica senza voce","Becchino","Ladro di volti","Araldo del Re","Il Re Senza Nome","Ombra","La voce del re"]
+# The guardians the king calls back, in the order of their keys.
+const SHADES := [["Ombra della Guardia dei pini","pine"],["Ombra della Tessitrice","rune"],["Ombra del Campanaro","bell"]]
+# The king kneels with a quarter of his life left.
+const LIFE := [130,95,1250,720,3400,5000,620,3000]
+const HARM := [13,15,24,18,25,27,17,26]
+const SPEED := [2.9,2.2,2.6,4.1,3.1,3.3,2.7,0.]
 # Distance at which the figure starts to prepare a blow.
-const REACH := [1.95,8.,2.9,2.6,3.3]
+const REACH := [1.95,8.,2.9,2.6,3.3,3.4,2.4,30.]
 # The roll call: length, wound for whoever answers, life he takes back and
 # seconds he stays open when nobody does.
 const CALL := 2.7
@@ -18,7 +21,7 @@ const DRINK := 90
 const HUSH := 2.2
 const NOTICE := 9.5
 const LEASH := 19.
-# The Herald keeps to his court.
+# The Herald and the king keep to their halls.
 const COURT := 34.
 var key: int
 var kind: int
@@ -42,6 +45,9 @@ var fan := false
 var sequence := 0
 var alert := false
 var called := false
+# Stretches every warning. Above one it gives more time.
+var slack := 1.
+var shade := 0
 var idle := 0.
 # Roll call of the Herald.
 var calling := false
@@ -85,6 +91,32 @@ func _init(land,id: int,role: int,place: Vector3,seed_value: int):
 			look = Look.attach(actor,"herald")
 			look.scale = Vector3.ONE*1.1
 			actor.scale *= 1.42
+		KING:
+			look = Look.attach(actor,"king")
+			var heart := OmniLight3D.new()
+			actor.add_child(heart)
+			heart.position = Vector3(0,1.5,-1.1)
+			heart.light_color = Color("ff8a4a")
+			heart.light_energy = 1.5
+			heart.omni_range = 3.4
+			look.scale = Vector3.ONE*1.1
+			actor.scale *= 1.5
+		SHADE:
+			shade = clampi(id-2001,0,2)
+			title = SHADES[shade][0]
+			look = Look.attach(actor,SHADES[shade][1],Color.WHITE,"86b8ff")
+			var veil := StandardMaterial3D.new()
+			veil.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			veil.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			veil.albedo_color = Color(.2,.42,.95,.45)
+			for mesh: MeshInstance3D in look.find_children("*","MeshInstance3D",true,false):
+				mesh.material_overlay = veil
+			look.scale = Vector3.ONE*1.08
+			actor.scale *= 1.12
+		VOICE:
+			# The bell itself is scenery. This body only takes the blows.
+			look = Look.attach(actor,"husk")
+			look.hide()
 	actor.look = look
 	actor.rotation.y = fmod(seed_value*2.4,TAU)
 	paint.shader = preload("res://omen.gdshader")
@@ -121,7 +153,9 @@ func perfect_window(point: Vector3) -> bool:
 
 func cue() -> String:
 	if calling:
-		return "Appello • Non colpire, non usare Eco"
+		return ("La voce chiede il tuo nome" if kind==VOICE else "Appello")+" • Non colpire, non usare Eco"
+	if kind==VOICE:
+		return "Rintocco • Avvicinati alla campana" if inner>0. else "Rintocco • Esci dal cerchio"
 	if inner>0.:
 		return "Terra smossa • Entra al centro o salta"
 	if fan:
@@ -185,11 +219,55 @@ func prepare(target: Vector3):
 				answered = false
 				radius = 11.
 				duration = CALL
+		KING:
+			# Two cuts in a row, a blow on the ground, then the ring.
+			sequence = sequence%4+1
+			fan = sequence<=2
+			radius = 4.9
+			duration = 1. if sequence==1 else .62
+			if sequence==3:
+				center = target
+				radius = 2.7
+				duration = .88
+			elif sequence==4:
+				inner = 2.7
+				radius = 8.
+				duration = 1.4
+		SHADE:
+			fan = shade==0
+			radius = 3.
+			duration = .85
+			if shade==1:
+				center = target
+				radius = 1.9
+				duration = 1.25
+			elif shade==2:
+				inner = 1.6
+				radius = 4.6
+				duration = 1.3
+		VOICE:
+			sequence = sequence%5+1
+			radius = 5.
+			duration = 1.45
+			if sequence in [2,4]:
+				inner = 4.1
+				radius = 11.6
+				duration = 1.75
+			elif sequence==3:
+				center = target
+				radius = 2.5
+				duration = .95
+			elif sequence==5:
+				calling = true
+				answered = false
+				radius = 11.6
+				duration = 2.4
+	duration *= slack
 	cut = Vector2(target.x-actor.position.x,target.z-actor.position.z).normalized()
 	if cut==Vector2.ZERO:
 		cut = Vector2.RIGHT
 	wind = duration
-	paint.set_shader_parameter("pattern",5 if fan else (2 if inner>0. else (1 if kind==MOURNER else 0)))
+	paint.set_shader_parameter("pattern",5 if fan else (2 if inner>0. else (1 if kind==MOURNER or kind==SHADE else 0)))
 	paint.set_shader_parameter("axis",cut)
 	paint.set_shader_parameter("threshold",.38)
 	paint.set_shader_parameter("hollow",inner/radius)
@@ -208,7 +286,10 @@ func attend(g):
 		roll += 1
 		resume = g.battle_bar.auto
 		g.battle_bar.auto = false
-		g.say("Araldo • «%s?»   Non rispondere."%["Marta","Corrado","Vieri","Tobia"][(roll-1)%4])
+		if kind==VOICE:
+			g.say("La voce • «Come ti chiami?»   Non rispondere.")
+		else:
+			g.say("Araldo • «%s?»   Non rispondere."%["Marta","Corrado","Vieri","Tobia"][(roll-1)%4])
 		preload("res://foley.gd").at(g.land,actor.global_position,"bell",2.,.62)
 	elif wind<duration*.8 and (now.x>voice.x+.02 or now.y>voice.y+.02):
 		answered = true
@@ -221,7 +302,7 @@ func dismiss(g):
 		g.battle_bar.auto = true
 	if answered:
 		g.remaining[key] = mini(vital,g.remaining[key]+DRINK)
-		g.say("Araldo • «Presente.» Hai risposto, e lui riprende vita.")
+		g.say("La voce • «Bel nome. Adesso è mio.»" if kind==VOICE else "Araldo • «Presente.» Hai risposto, e lui riprende vita.")
 	else:
 		root = HUSH
 		g.say("Silenzio • La voce gli si spezza. Colpisci ora.")
@@ -270,10 +351,15 @@ func tick(g,dt: float) -> bool:
 			wait = .18 if sequence<3 else 1.9
 		if kind==HERALD:
 			wait = .8 if g.remaining[key]>vital/2 else .45
-		if kind in [DIGGER,HERALD] and not fan:
+		if kind==KING:
+			wait = .1 if sequence==1 else (.75 if g.remaining[key]>vital*.6 else .4)
+		if kind==VOICE:
+			wait = .7 if g.remaining[key]>vital/2 else .35
+			preload("res://foley.gd").at(g.land,actor.global_position,"bell",-1.,.5)
+		if kind in [DIGGER,HERALD,KING,VOICE] and not fan:
 			g.impact.sparks(g.land,center,Color("cfe4ff"))
 		return contains(g.hero.position)
-	var leash := LEASH if kind!=HERALD else COURT
+	var leash := LEASH if kind<HERALD else COURT
 	if not alert:
 		alert = gap<NOTICE and actor.position.distance_to(post)<leash
 	elif actor.position.distance_to(post)>leash or gap>maxf(NOTICE*2.,leash-6.):
@@ -283,12 +369,15 @@ func tick(g,dt: float) -> bool:
 	var before := actor.position
 	var goal := actor.position
 	var speed: float = SPEED[kind]
-	if alert:
+	if kind==VOICE:
+		if wait<=0.:
+			prepare(g.hero.position)
+	elif alert:
 		face(g.hero.position,dt)
-		if gap<=REACH[kind]:
+		if gap<=(REACH[kind] if kind!=SHADE or shade!=1 else 8.):
 			if wait<=0.:
 				prepare(g.hero.position)
-			elif kind==MOURNER and gap<4.:
+			elif (kind==MOURNER or kind==SHADE and shade==1) and gap<4.:
 				goal = actor.position+g.hero.position.direction_to(actor.position)*3.
 		else:
 			goal = g.hero.position

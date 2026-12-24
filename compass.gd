@@ -32,7 +32,7 @@ func _draw():
 		return
 	center = game.hero.position
 	angle = game.yaw
-	var crypt := center.z< -300
+	var crypt: bool = center.z< -300 and not game.land.road.tower.within(center)
 	draw_circle(MID,65,Color("11151de8"),true,-1,true)
 	draw_circle(MID,58,Color("39304b" if crypt else ("82482e" if center.z>=119 else ("3b3331" if center.z<-47 else "394728"))),true,-1,true)
 	if game.archive.inside(game):
@@ -48,7 +48,8 @@ func _draw():
 			if z>25 and z<38:
 				for x in range(-18,19,2):
 					dot(Vector3(x,0,z),Color("266082"),4)
-			dot(Vector3(.62*sin(z*.27),0,z),Color("997a4a"),4)
+			if z>-300:
+				dot(Vector3(.62*sin(z*.27),0,z),Color("997a4a"),4)
 		if center.z>22 and center.z<78:
 			for x in range(2,55,2):
 				dot(game.land.Ridge.ground(x,50+.58*sin(x*.43)),Color("aa8658"),4)

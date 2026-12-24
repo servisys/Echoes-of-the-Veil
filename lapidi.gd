@@ -36,16 +36,19 @@ var embers: CPUParticles3D
 var ash := ShaderMaterial.new()
 var town := preload("res://senzavolto.gd").new()
 var court := preload("res://corte.gd").new()
+var tower := preload("res://torre.gd").new()
 
 func _init():
 	town.link = weakref(self)
 	court.link = weakref(self)
+	tower.link = weakref(self)
 
 func store(data):
 	for key in ["names","keeper","knocked","tally"]:
 		data.set_value("road",key,get(key))
 	town.store(data)
 	court.store(data)
+	tower.store(data)
 
 func restore(data):
 	var n = data.get_value("road","names",0)
@@ -58,13 +61,14 @@ func restore(data):
 		rests[BOSS] = LULL
 	town.restore(data)
 	court.restore(data)
+	tower.restore(data)
 
 # The public page starts a chapter when its address ends with ?prova=strada
-# or ?prova=villaggio or ?prova=corte.
+# or ?prova=villaggio, ?prova=corte or ?prova=finale.
 static func trial() -> String:
 	if OS.has_feature("web"):
 		var query := str(JavaScriptBridge.eval("window.location.search",true))
-		for chapter in ["strada","villaggio","corte"]:
+		for chapter in ["strada","villaggio","corte","finale"]:
 			if query.contains("prova="+chapter):
 				return chapter
 	return ""
@@ -89,13 +93,13 @@ func rehearse(g,chapter:="strada"):
 		g.loot.owned[id] = 1
 		g.loot.worn[g.loot.FINDS[id][1]] = id
 	g.hero.position = Vector3(0,0,-31)
-	if chapter in ["villaggio","corte"]:
+	if chapter in ["villaggio","corte","finale"]:
 		names = NEED
 		keeper = true
 		rests[BOSS] = LULL
 		g.satchel.coins = 90
 		g.hero.position = Vector3(0,0,-143)
-	if chapter=="corte":
+	if chapter in ["corte","finale"]:
 		knocked = true
 		town.met = true
 		town.thanked = true
@@ -106,18 +110,25 @@ func rehearse(g,chapter:="strada"):
 		g.satchel.tonics = 5
 		g.path.renown += 12
 		g.hero.position = Vector3(0,0,-190)
+	if chapter=="finale":
+		g.village.heard = 7
+		court.opened = true
+		court.silenced = true
+		g.path.renown += 10
+		g.satchel.tonics = 7
+		g.hero.position = Vector3(0,1.7,-228)
 	g.say("Capitolo di prova • Il tuo salvataggio non cambia")
 
 func open(g) -> bool:
 	return g.archive.choice!=0 and not g.party and not g.spirit
 
 func here(g) -> bool:
-	return open(g) and not g.descent.level and g.hero.position.z<-41. and g.hero.position.z>-245.
+	return open(g) and not g.descent.level and ((g.hero.position.z<-41. and g.hero.position.z>-245.) or tower.within(g.hero.position))
 
 # Whether the story points here.
 func guiding(g) -> bool:
 	# A companion already on its way comes first.
-	return open(g) and not court.seen and (not town.met or g.hero.position.z<-47.) and (not g.feather or g.brina.bond!=0 or g.hero.position.z<-47.)
+	return open(g) and not tower.ending and (not town.met or g.hero.position.z<-47.) and (not g.feather or g.brina.bond!=0 or g.hero.position.z<-47.)
 
 func refresh(g):
 	var way := open(g)
@@ -127,10 +138,12 @@ func refresh(g):
 			portal.get_child(i).rotation.y = (1.72 if i==0 else -1.72) if way else 0.
 	town.refresh(g)
 	court.refresh(g)
+	tower.refresh(g)
 	if not way:
 		clear(g)
 
 func clear(g):
+	tower.clear(g)
 	for key in g.foes.keys():
 		if key>=FIRST:
 			remove(g,key)
@@ -151,11 +164,13 @@ func add(g,key: int,kind: int,place: Vector3):
 	return foe
 
 func tick(g,dt: float):
+	if tower.tick(g,dt):
+		return
 	var gone: bool = g.hero.position.z>-41. or not here(g)
 	var dusk := smoothstep(-40.,-62.,g.hero.position.z) if not gone else 0.
 	if dusk>0. or embers.emitting:
-		g.land.atmosphere.fog_light_color = g.land.MIST.lerp(Color("30272b"),dusk)
-		g.land.atmosphere.ambient_light_color = g.land.FILL.lerp(Color("b9a39a"),dusk)
+		g.land.atmosphere.fog_light_color = g.land.mist.lerp(Color("30272b"),dusk)
+		g.land.atmosphere.ambient_light_color = g.land.fill.lerp(Color("b9a39a"),dusk)
 	embers.emitting = dusk>.05
 	embers.position = g.hero.position+Vector3(0,2.6,0)
 	clock += dt
@@ -203,8 +218,10 @@ func tick(g,dt: float):
 
 # Called once for each fallen enemy of the road.
 func fell(g,key: int,foe):
-	rests[key] = REST if key!=BOSS else LULL
 	var at: Vector3 = foe.actor.position
+	if tower.fell(g,key,at):
+		return
+	rests[key] = REST if key!=BOSS else LULL
 	if key==BOSS:
 		var first := not keeper
 		keeper = true
@@ -273,6 +290,8 @@ func target(g) -> Vector3:
 
 # Keep the road inside the gate posts.
 static func steer(here_at: Vector3,goal: Vector3) -> Vector3:
+	if here_at.z< -300.:
+		return goal
 	if (here_at.z>-44.6)!=(goal.z>-44.6) and (absf(here_at.x)>1.5 or absf(goal.x)>3.) and absf(here_at.z+44.6)<12.:
 		return Vector3(0,0,-47.5 if here_at.z>-44.6 and absf(here_at.x)<1.4 else (-41.5 if here_at.z>-44.6 else (-47.6 if absf(here_at.x)>1.4 else -41.)))
 	return preload("res://senzavolto.gd").steer(here_at,goal)
@@ -311,7 +330,7 @@ func sheet(g,title: String,story: String,rows: Array):
 	g.panel.name = "Tale"
 	g.panel.add_theme_stylebox_override("panel",g.style("101522fa"))
 	var tall := 250.+62.*rows.size() if story.length()>120 else 110.+62.*rows.size()
-	tall = minf(tall+story.length()*.16,480.)
+	tall = minf(tall+story.length()*.16,480. if rows.size()<4 else 540.)
 	g.place(g.panel,-362,-tall/2.,724,tall,.5,.5)
 	var list := VBoxContainer.new()
 	g.panel.add_child(list)
@@ -351,6 +370,7 @@ func build(land):
 	ramparts(land)
 	town.build(land)
 	court.build(land)
+	tower.build(land)
 	land.shape(land,Vector3(0,-.61,-215),Vector3(130,1.2,280),"2c2a2c").name = "AshGround"
 
 func stones(land,rng: RandomNumberGenerator):
@@ -475,6 +495,7 @@ func plant(land,wilds,grass: ArrayMesh,grain: Texture2D):
 	court.hang(land,wilds,grain)
 	gates(land)
 	keep(land,grain)
+	tower.plant(land,wilds,grain)
 	cinders(land)
 
 func crowded(at: Vector3) -> bool:

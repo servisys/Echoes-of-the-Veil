@@ -52,8 +52,12 @@ func run():
 	assert(play(g,func(): return g.hero.position.z<-210.,30.))
 	assert(is_equal_approx(g.hero.position.y,Court.HIGH) and g.foes.has(Court.HERALD))
 	for i in 3:
-		assert(g.foes.has(Court.GUARD+i) and is_equal_approx(g.foes[Court.GUARD+i].actor.position.y,Court.HIGH))
-		road.remove(g,Court.GUARD+i)
+		# A lucky blow can fell one of them on the way in.
+		if g.foes.has(Court.GUARD+i):
+			assert(is_equal_approx(g.foes[Court.GUARD+i].actor.position.y,Court.HIGH))
+			road.remove(g,Court.GUARD+i)
+		else:
+			assert(road.rests[Court.GUARD+i]>0.)
 		road.rests[Court.GUARD+i] = 99.
 	var boss = g.foes[Court.HERALD]
 	boss.alert = true
@@ -89,7 +93,7 @@ func run():
 	assert(not g.foes.has(Court.HERALD) and not g.foes.has(Court.HELPER))
 	assert(play(g,func(): return g.quest.ready_here,40.))
 	g.action(KEY_E)
-	assert(court.seen and not road.guiding(g))
+	assert(court.seen and road.guiding(g))
 	g.close()
 	# Back to the square through the gate, then a clean reload.
 	g.save()

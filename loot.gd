@@ -71,7 +71,7 @@ func describe(id: int) -> String:
 func bonus(g,key: String) -> int:
 	if g.party:
 		return 0
-	var total := 0
+	var total: int = g.land.road.tower.bonus(key)
 	for id in worn:
 		if id>=0:
 			total += amounts(id).get(key,0)

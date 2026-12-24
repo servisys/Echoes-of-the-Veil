@@ -119,26 +119,29 @@ func target(g) -> Vector3:
 		return road.town.STAIR
 	if not silenced:
 		return g.foes[HERALD].actor.position if g.foes.has(HERALD) else POST
-	return TOWER
+	return road.tower.target(g)
 
 func describe(g,q):
 	if not opened:
 		return q.step(g,"La voce dietro il portone",road.town.STAIR,3.4,"Sali al portone in fondo alla piazza","T Fai tacere l’Araldo",[KEY_E],"L’Araldo legge i nomi da prendere. Marta, Corrado e Vieri ti aspettano davanti al portone.")
 	if not silenced:
 		return preload("res://combat_guide.gd").describe(q,g,"L’Araldo",target(g),"Attraversa la corte e affronta l’Araldo","Quando l’Araldo comincia l’appello, non colpire e non usare Eco finché non ha finito. Se resti in silenzio la voce gli si spezza e rimane scoperto. Se rispondi, ti ferisce e recupera vita.")
-	return q.step(g,"La torre della prima campana",TOWER,3.2,"Raggiungi la porta della torre","T Esamina la porta",[KEY_E],"L’Araldo tace. In fondo alla corte c’è la porta della torre.")
+	return road.tower.describe(g,q)
 
 func identify(g,s) -> bool:
+	if road.tower.identify(g,s):
+		return true
 	if silenced and road.here(g) and g.near(TOWER,3.2):
-		s.verb = "Esamina"
+		s.verb = "Sali" if seen else "Esamina"
 		return true
 	return false
 
 func interact(g) -> bool:
+	if road.tower.interact(g):
+		return true
 	if not silenced or not g.near(TOWER,3.2):
 		return false
-	seen = true
-	road.sheet(g,"LA TORRE DELLA PRIMA CAMPANA","Sulla porta c’è un registro di ferro, con migliaia di righe raschiate. L’ultima è ancora leggibile a metà.\n\nOda ti ha seguito fin qui. Passa un dito sulla riga e si ferma.\n\n«L’ho scritta io, questa. Lui mi ha chiesto di cancellarla, e io ho obbedito. Lassù non troverai un mostro. Troverai uno che non sa più a chi chiedere scusa.»\n\nIn alto, molto in alto, la campana batte un colpo solo.",[["Torna alla corte",g.close]])
+	road.tower.door(g)
 	return true
 
 func knock(g):
@@ -153,7 +156,7 @@ func knock(g):
 
 func journal() -> String:
 	if seen:
-		return "CORTE DELLA CITTADELLA   •   L’Araldo tace. La torre della prima campana si aprirà nel prossimo capitolo."
+		return "CORTE DELLA CITTADELLA   •   L’Araldo tace.\n"+road.tower.journal()
 	return "CORTE DELLA CITTADELLA   •   "+("Araldo sconfitto" if silenced else "L’Araldo chiama. Non rispondere.")
 
 static func steer(at: Vector3,goal: Vector3) -> Vector3:

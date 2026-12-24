@@ -4,7 +4,7 @@ extends Node3D
 # running underneath: it owns the timers, the hitboxes and the attachment nodes.
 const Foley = preload("res://foley.gd")
 # Guardians share the hero's skeleton and clips. Colour of what glows in them.
-const FOES := {"pine":"ff6a1c","rune":"35e4ff","bell":"ff6a18","name":"ff9a2c","dusk":"62b4ff","husk":"d2e6ff","grave":"d2e6ff","herald":"ffb45e"}
+const FOES := {"pine":"ff6a1c","rune":"35e4ff","bell":"ff6a18","name":"ff9a2c","dusk":"62b4ff","husk":"d2e6ff","grave":"d2e6ff","herald":"ffb45e","king":"ff8a3a"}
 const FOLK := ["mira","smith","ferry"]
 const CASTERS := ["rune","name","dusk"]
 const PIECES = ["Resident","Armour","Cloak","Leg-1","Leg1","Arm-1","Arm1"]
@@ -172,7 +172,7 @@ func build():
 		hold(weapon)
 		for mesh in weapon.find_children("*","MeshInstance3D",true,false):
 			mesh.material_override = surface("sword" if kind=="hero" else "axe")
-	if kind in ["rune","bell","name","dusk","husk","grave","herald"]:
+	if kind in ["rune","bell","name","dusk","husk","grave","herald","king"]:
 		grip = BoneAttachment3D.new()
 		skeleton.add_child(grip)
 		grip.bone_name = "hand_r"

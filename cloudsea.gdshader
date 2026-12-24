@@ -1,0 +1,22 @@
+shader_type spatial;
+render_mode unshaded, fog_disabled, shadows_disabled;
+// The clouds below the tower. They meet the sky at the horizon.
+uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
+varying vec3 at;
+void vertex(){
+	// The far edge rises to eye level and closes the horizon.
+	VERTEX.y+=15.*smoothstep(110.,300.,length(VERTEX.xz));
+	at=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+}
+void fragment(){
+	vec2 uv=at.xz*.0085;
+	float slow=TIME*.0021;
+	float n=texture(grain,uv+vec2(slow,0.)).r*.6+texture(grain,uv*2.7-vec2(0.,slow*2.)).r*.28+texture(grain,uv*7.1).r*.12;
+	float body=smoothstep(.3,.72,n);
+	vec3 way=normalize(at-CAMERA_POSITION_WORLD);
+	float ember=pow(max(0.,dot(normalize(vec3(way.x,0.,way.z)),normalize(vec3(-.44,0.,-1.)))),7.);
+	vec3 tone=mix(vec3(.022,.021,.036),vec3(.115,.092,.115),body);
+	tone+=vec3(.46,.105,.035)*ember*body*(.35+.65*smoothstep(.45,.8,n));
+	float far=smoothstep(55.,190.,distance(at.xz,CAMERA_POSITION_WORLD.xz));
+	ALBEDO=mix(tone,vec3(.30,.15,.135)*.86+vec3(.35,.085,.03)*ember,far*.85);
+}

@@ -1,4 +1,4 @@
-# The people of the grave road. python lost.py husk|grave|herald
+# The people of the grave road. python lost.py husk|grave|herald|king
 import sys
 from forge import *
 import mathutils
@@ -142,6 +142,63 @@ elif who=='herald':
         for k in range(7):bm.faces.new((a[k],a[k+1],c[k+1],c[k]))
     o=raw('flag',bm,velvet);mods(o,('SOLIDIFY',dict(thickness=.005,offset=0)));w.append(o)
     body,g=finish(body,20000);ship(who,arm,body,g,join(w,'Weapon'),fast=FAST)
+elif who=='king':
+    # The Nameless King: a suit of black plate with nobody inside.
+    plate=mat('plate',(.020,.021,.026),(.30,.31,.35),.42,1.,grain=55,wear=.85,spots=(.05,.025,.018))
+    gold=mat('gold',(.20,.12,.04),(.70,.50,.21),.36,1.,grain=45,wear=.85,spots=(.07,.05,.03))
+    void=mat('void',(.002,.002,.003),(.004,.004,.005),1.,0,wear=0)
+    mantle=mat('mantle',(.040,.006,.012),(.15,.022,.035),.9,0,grain=140,weave=85,bump=.7,wear=.4,spots=(.015,.003,.005))
+    fur=mat('fur',(.05,.045,.045),(.20,.185,.18),1.,0,grain=170,bump=1.,wear=.3)
+    arm,body=load('clothed-casual.glb',['garment_sh','hair','brows','eyes'],wear=['garment_male']);B=arm.data.bones
+    P.append(shell(body,'mail',lambda c,d:c.z<1.47 and not limbs(d) and not d<={'Head','neck_01'},.010,0,iron,smooth=1))
+    P.append(shell(body,'hands',lambda c,d:limbs(d),.009,0,plate))
+    P.append(shell(body,'cuirass',lambda c,d:1.04<c.z<1.47 and not limbs(d) and abs(c.x)<.205 and not d<={'Head','neck_01'},lambda p:.034+.030*max(0,1-abs(p.x)/.05)*(p.y<0)*max(0,1-abs(p.z-1.26)/.2),.004,plate,smooth=3))
+    P.append(shell(body,'greave',lambda c,d:any(b.startswith('calf') for b in d) and .07<c.z<.50,.028,.004,plate,smooth=3))
+    P.append(shell(body,'cuisse',lambda c,d:any(b.startswith('thigh') for b in d) and .53<c.z<.86 and not limbs(d),.026,.004,plate,smooth=3))
+    P.append(shell(body,'sabaton',lambda c,d:any(b.startswith(('foot','ball')) for b in d) and c.z<.13,.022,.004,plate,smooth=1))
+    P.append(shell(body,'vambrace',lambda c,d:any(b.startswith('lowerarm') for b in d) and not limbs(d) and abs(c.x)>.47,.024,.004,plate,smooth=3))
+    for q in range(4):
+        z=1.055-.062*q;r=.188+.017*q;P.append(rigid(loft('fauld%d'%q,[(z+.012,r-.006,r*.88-.006,0,0),(z-.005,r+.006,r*.88+.006,0,0),(z-.058,r+.022,r*.88+.022,0,0)],plate,count=44,thick=.006),pelvis=.85,spine_01=.15))
+    P.append(rigid(loft('belt',[(1.035,.200,.178,0,0),(1.05,.212,.190,0,0),(1.085,.212,.190,0,0),(1.10,.200,.178,0,0)],gold,count=44,thick=0),pelvis=.5,spine_01=.5))
+    P.append(robe(1.0,.22,.205,.30,mantle,folds=5,depth=.018,rag=.16,arc=(-.52,.52),seed=8,n=40));P.append(robe(1.0,.10,.200,.40,mantle,folds=9,depth=.035,rag=.18,arc=(1.35,math.tau-1.35),seed=4,n=80))
+    for s,k in((1,'l'),(-1,'r')):
+        sh=B['upperarm_'+k].head_local
+        for q in range(4):
+            r=.128-.012*q;P.append(rigid(loft('pauldron%d'%q,[(-.012,r*.55,r*.62,0,0),(.012,r*.92,r*1.02,0,0),(.05,r*1.02,r*1.12,0,0),(.085,r*.99,r*1.08,0,0)],plate if q%2==0 else gold if q==1 else plate,count=26,arc=(-1.9,1.9),thick=.007,place=T((sh.x+s*(-.035+.052*q),sh.y,sh.z+.026-.020*q))@R(90*s,'Y')@R(90 if s>0 else -90,'Z')),**({'upperarm_'+k:.55,'spine_03':.45} if q<2 else {'upperarm_'+k:1.})))
+        for q in range(3):P.append(rigid(tube([(sh.x+s*(-.01+.045*q),sh.y,sh.z+.12-.02*q),(sh.x+s*(.012+.06*q),sh.y,sh.z+.20-.025*q),(sh.x+s*(.05+.08*q),sh.y+.01,sh.z+.29-.05*q)],[.020,.013,.001],iron,6),**{'upperarm_'+k:.5,'spine_03':.5}))
+        el=B['lowerarm_'+k].head_local;P.append(rigid(loft('elbow',[(-.045,.030,.030,0,0),(-.02,.058,.058,0,0),(.02,.060,.060,0,0),(.045,.036,.036,0,0)],gold,count=18,thick=0,place=T(tuple(el))@R(90,'Y')),**{'lowerarm_'+k:.5,'upperarm_'+k:.5}))
+        kn=B['calf_'+k].head_local;P.append(rigid(loft('knee',[(-.055,.030,.026,0,0),(-.02,.062,.050,0,0),(.03,.062,.050,0,0),(.065,.020,.018,0,0)],gold,count=18,thick=0,place=T((kn.x,kn.y-.048,kn.z))),**{'calf_'+k:.5,'thigh_'+k:.5}))
+    P.append(cowl(1.51,1.36,.10,.235,fur,rag=.05,folds=17,drop=.03,seed=2,thick=.03))
+    P.append(rigid(loft('gorget',[(1.42,.150,.135,0,-.01),(1.47,.120,.118,0,-.014),(1.53,.108,.112,0,-.02),(1.545,.114,.118,0,-.02)],plate,count=34,thick=.008),spine_03=.5,neck_01=.5))
+    # the helm: a dark opening where a face should be
+    drape(P,[liner(void)],Head=1.)
+    drape(P,[loft('helm',H((1.47,.112,.128,hy),(1.53,.106,.126,hy),(1.60,.106,.130,hy),(1.68,.107,.133,hy),(1.73,.103,.131,hy)),plate,count=34,arc=(.60,math.tau-.60),thick=.008),
+        loft('skull',H((1.722,.105,.133,hy),(1.755,.098,.126,hy),(1.79,.078,.104,hy+.004),(1.82,.045,.062,hy+.008),(1.835,.002,.002,hy+.01)),plate,count=36,thick=.006),
+        loft('brow',H((1.712,.112,.141,hy),(1.725,.117,.146,hy),(1.752,.115,.144,hy),(1.765,.108,.137,hy)),gold,count=40,thick=0)],Head=1.)
+    for s in(1,-1):drape(P,[tube([(s*.066,hy-.118,1.725),(s*.064,hy-.128,1.66),(s*.056,hy-.132,1.58),(s*.040,hy-.130,1.50)],[.011,.012,.011,.005],gold,6)],Head=1.)
+    drape(P,[tube([(0,hy-.142,1.735),(0,hy-.146,1.67),(0,hy-.141,1.60)],[.013,.011,.003],gold,6)],Head=1.)
+    for i in range(13):
+        a=(i-6)*math.tau/13;h=.30-.10*abs(i-6)/6+.05*(i%2) if i not in(3,9) else .07;x,y=.110*math.sin(a),hy-.139*math.cos(a);l=.05+.02*(i%3)
+        drape(P,[tube([(x,y,1.745),(x*(1+l),y*(1+l*.6),1.745+h*.4),(x*(1+l*2.4),y+(-.01 if i%2 else .014),1.745+h*.75),(x*(1+l*2.0),y,1.745+h)],[.013,.011,.008,.0008] if h>.1 else [.013,.012,.011,.010],gold if i%2 else plate,6)],Head=1.)
+    # names escape through the torn breastplate
+    for i in range(9):
+        a=i*2.4;r=.016+.0085*i;x,z=r*math.cos(a)*.85,1.30+r*math.sin(a)*1.25;y=-.172-.022*max(0,1-abs(x)/.06)
+        G.append(rigid(glyph(.0135+.002*(i%2),gl,i,T((x,y-.012,z))@R(x*250,'Z')),spine_03=1.))
+    for p in([(-.02,-.205,1.42),(.006,-.212,1.38),(-.012,-.214,1.345)],[(.0,-.210,1.22),(.016,-.204,1.18),(-.004,-.200,1.135)],[(.05,-.198,1.31),(.085,-.182,1.325),(.125,-.160,1.31)],[(-.05,-.198,1.29),(-.09,-.180,1.275),(-.13,-.155,1.29)]):G.append(rigid(tube(p,[.0045,.005,.001],gl,5),spine_03=.8,spine_01=.2))
+    for s in(1,-1):G.append(rigid(loft('eye',[(-.006,.001,.001,0,0),(0,.0085,.005,0,0),(.006,.001,.001,0,0)],gl,count=8,thick=0,place=T((s*.030,hy-.080,1.655))@R(90,'X')),Head=1.))
+    # greatsword, its guard cast from a bell
+    w=[tube([(0,0,-.24+.04*i) for i in range(9)],[.017+.002*(i%2) for i in range(9)],leather,8),loft('pommel',[(-.33,.004,.004,0,0),(-.31,.030,.030,0,0),(-.27,.034,.034,0,0),(-.24,.016,.016,0,0)],gold,count=14,thick=0),
+       loft('guard',[(.08,.018,.018,0,0),(.11,.030,.045,0,0),(.15,.042,.075,0,0),(.20,.052,.120,0,0),(.215,.058,.132,0,0),(.205,.045,.115,0,0)],gold,count=22,thick=0)]
+    bm=bmesh.new();rows=[]
+    for i in range(24):
+        t=i/23;z=.18+1.32*t;q=(.070-.018*t+.006*math.sin(i*1.9)) if t<.86 else (.054*(1-(t-.86)/.14)+.001);d=.015*(1-t*.6);n=.010*(i in(9,16))
+        rows.append([bm.verts.new((0,-q+n*3,z)),bm.verts.new((d,-q*.42,z)),bm.verts.new((d*.55,0,z)),bm.verts.new((d,q*.42,z)),bm.verts.new((0,q-n,z)),bm.verts.new((-d,q*.42,z)),bm.verts.new((-d*.55,0,z)),bm.verts.new((-d,-q*.42,z))])
+    for a,c in zip(rows,rows[1:]):
+        for k in range(8):bm.faces.new((a[k],a[(k+1)%8],c[(k+1)%8],c[k]))
+    w.append(raw('bl',bm,plate,False));wg=[]
+    for i in range(6):
+        for sx in(1,-1):wg.append(glyph(.024,gl,i+1,T((sx*.012,0,.34+.145*i))@R(90,'Z')))
+    body,g=finish(body,24000);ship(who,arm,body,g,join(w,'Weapon'),glowing=[join(wg,'WeaponGlow')],fast=FAST)
 else:
     arm,body=load('extreme-heavy.glb',['garment_sh','hair','brows','eyes'],wear=['garment_male'])
     k=HIP/arm.data.bones["pelvis"].head_local.z;arm.data.transform(S((k,k,k,1)));body.data.transform(S((k,k,k,1)));B=arm.data.bones;sh=B['upperarm_l'].head_local;el=B['lowerarm_l'].head_local;ha=B['hand_l'].head_local;hd=B['Head'].head_local;nk=B['neck_01'].head_local

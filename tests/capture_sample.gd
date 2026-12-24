@@ -288,6 +288,85 @@ func run():
 					g.health = 100
 					g._physics_process(1./60)
 				g.hud.visible = shot in ["c3","c4"]
+			"k0","k1","k2","k3","k4","k5","k6":
+				# The tower: arrival, the king, the shades, the voice, the choice.
+				g.land.road.rehearse(g,"finale")
+				var tower = g.land.road.tower
+				g.land.road.court.seen = true
+				tower.greeted = true
+				tower.depth = {"k3":1,"k4":2,"k5":2,"k6":2}.get(shot,0)
+				tower.fallen = shot=="k5"
+				g.refresh()
+				tower.climb(g)
+				g.hero.position = tower.CENTER+[Vector3(0,0,9),Vector3(0,0,-3.4),Vector3(-1.5,0,-3.),Vector3(0,0,4.4),Vector3(.6,0,2.4),Vector3(0,0,2.6),Vector3(0,0,3.2)][int(shot[1])]
+				g.yaw = [0.,.35,-.5,.2,.3,0.,PI*.8][int(shot[1])]
+				g.hero.rotation.y = g.yaw
+				g.look_pitch = INF
+				g.zoom = 5.6
+				for i in {"k0":20,"k1":12,"k2":70,"k3":190,"k4":190,"k5":120,"k6":150}[shot]:
+					g.health = 100
+					g._physics_process(1./60)
+				if shot=="k5":
+					g.action(KEY_E)
+				g.hud.visible = shot in ["k2","k3","k4","k5"]
+			"k7":
+				# The king and the shades up close.
+				g.land.road.rehearse(g,"finale")
+				g.land.road.court.seen = true
+				g.land.road.tower.greeted = true
+				g.refresh()
+				g.land.road.tower.climb(g)
+				g._physics_process(.016)
+				g.hud.hide()
+				var line := []
+				for i in 4:
+					var who = g.land.road.tower.raise(g,2000+i,5 if i==0 else 6,g.land.road.tower.CENTER+Vector3([0.,-2.4,2.3,4.2][i],0,-5.5 if i==0 else -6.))
+					who.actor.rotation.y = PI
+					line.append(who)
+				for i in 40:
+					for who in line:
+						who.actor.pose(.016,0.,0.,0.,0.)
+				g.view()
+				g.camera.position = g.land.road.tower.CENTER+Vector3(1.4,1.7,-1.1)
+				g.camera.look_at(g.land.road.tower.CENTER+Vector3(.6,1.75,-5.5))
+				await shoot("%s/%s.png"%[out,shot])
+				continue
+			"n1","n2","n3","n4":
+				# Pages of the ending.
+				g.land.road.rehearse(g,"finale")
+				g.land.road.court.seen = true
+				var end = g.land.road.tower
+				end.fallen = true
+				end.depth = 2
+				g.village.heard = 1 if shot=="n1" else 7
+				g.refresh()
+				end.climb(g)
+				if shot=="n1":
+					end.choose(g)
+				elif shot=="n2":
+					end.confirm(g,1)
+				elif shot=="n3":
+					end.seal(g,1)
+				else:
+					g.stage = 4
+					end.seal(g,3)
+					end.homecoming(g)
+			"e1","e2","e3","e4","e5","e6":
+				# The valley after each ending.
+				g.land.road.rehearse(g,"finale")
+				g.land.road.court.seen = true
+				g.land.road.tower.fallen = true
+				g.land.road.tower.ending = (int(shot[1])-1)%3+1
+				g.hero.position = Vector3(0,0,3) if int(shot[1])<4 else Vector3(0,0,-56)
+				g.refresh()
+				g.yaw = 0.
+				g.hero.rotation.y = 0.
+				g.look_pitch = INF
+				g.zoom = 5.6
+				for i in 40:
+					g.health = 100
+					g._physics_process(1./60)
+				g.hud.visible = false
 			"trade":
 				g.hero.position = g.satchel.SITES[0]+Vector3(1.8 if g.satchel.SITES[0].x<0 else -1.8,0,1.)
 				g.hero.threatened = false

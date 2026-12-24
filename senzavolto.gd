@@ -87,6 +87,9 @@ func refresh(g):
 		letters[i].visible = known
 		plates[i].text = NAMES[i] if known else BLANK[i]
 	masks[3].visible = not thanked
+	for i in range(5,masks.size()):
+		# Everybody has a face again, unless the Veil still stands.
+		masks[i].visible = road.tower.ending not in [1,3]
 	for i in ways.size():
 		ways[i].visible = stones and way
 	ways[3].visible = way and road.knocked
@@ -321,6 +324,9 @@ func speak(g):
 	elif given()<3:
 		road.sheet(g,"ODA",["«La colonna è liscia come un osso. Un tempo c’erano incisi tutti.»","«Un nome è tornato. Hai visto come si voltano tutti, quando lo dici ad alta voce?»","«Due nomi. Il re se ne sarà accorto. Affrettati.»"][given()]+"\n\n«Parla con chi porta la maschera. Ognuno ricorda una cosa sola, ma è quella giusta.»",leave)
 	else:
+		if road.tower.ending:
+			road.sheet(g,"ODA",road.tower.word("oda"),leave)
+			return
 		if road.court.silenced:
 			road.sheet(g,"ODA","«Senti? Non legge più nessuno. In piazza stanno provando a parlare tutti insieme, e sbagliano, e ridono.»\n\n«Ora resta lui. Prima di salire ascolta chi devi ascoltare: a Valbruma, e qui.»",leave)
 			return
@@ -363,6 +369,9 @@ func visit(g,i: int):
 				"La cera si crepa e cade. L’uomo si guarda le mani.\n\n«Corrado. Cinque figli, cinque tacche. Era mia moglie a contare.»\n\nPrende lo scalpello e incide il proprio nome sulla colonna, prima ancora di ringraziarti.",
 				"La cera si crepa e cade. La sentinella si tocca il naso, la fronte, la barba.\n\n«Vieri. Guardia alla porta di Senzavolto. Era tanto che volevo dirlo.»\n\n«Lassù c’è uno che i nomi li annuncia. L’Araldo. Quando sentirai la sua voce, non rispondere.»"][i],leave)
 		GIVEN:
+			if road.tower.ending and i==2:
+				road.sheet(g,"VIERI",road.tower.word("town"),leave)
+				return
 			road.sheet(g,NAMES[i].to_upper(),["«Ho ripreso ad appendere campanelle. Una è per te.»","«Sulla colonna c’è ancora posto. Lo tengo liscio per gli altri.»","«Chi va là? Ah, ti conosco. Che bella cosa da poter dire.»"][i],leave)
 	commit(g)
 

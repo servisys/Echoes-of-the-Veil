@@ -199,7 +199,7 @@ func save():
 	loot.store(data)
 	for key in ["stage","health","discovered","spirit"]:
 		data.set_value("hero",key,get(key))
-	data.set_value("hero","position",descent.origin if descent.level else hero.position)
+	data.set_value("hero","position",land.road.tower.shelter(descent.origin if descent.level else hero.position))
 	data.set_value("descent","completed",descent.completed)
 	data.set_value("descent","mastery",path.mastery)
 	for key in ["phase","fate","solved"]:
@@ -371,7 +371,7 @@ func interact(alt:=false):
 			say("Mira • Il guado è salvo. Fama +4")
 		else:
 			health = 100
-			say("Mira • Riposa un istante.")
+			say(land.road.tower.word("mira") if land.road.tower.ending else "Mira • Riposa un istante.")
 	elif near(Valley.ABBEY) or (alt and archive.entrance(self)):
 		if stage==2:
 			stage = 4 if alt else 3
@@ -780,8 +780,10 @@ func enemies(dt):
 				hero.position = land.road.GATE+Vector3.FORWARD*1.5
 				if land.road.town.stones:
 					hero.position = land.road.town.WAYS[3][1]+Vector3(2.2,0,-1.2)
+				if z>=land.road.tower.KING:
+					hero.position = land.road.tower.BELOW
 				land.road.clear(self)
-				say("Sconfitto • Riparti da Senzavolto" if land.road.town.stones else "Sconfitto • Riparti dal cancello")
+				say("Sconfitto • Risali la torre: riprendi da dove eri" if z>=land.road.tower.KING else ("Sconfitto • Riparti da Senzavolto" if land.road.town.stones else "Sconfitto • Riparti dal cancello"))
 			refresh()
 			save()
 			return
