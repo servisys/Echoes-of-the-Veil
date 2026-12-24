@@ -35,5 +35,14 @@ void fragment(){
 		warmth+=.11*sin(floor(uv.x*3.4+uv.y*2.)*4.+floor(uv.x*3.4-uv.y*2.));
 		glass=mix(vec3(.20,.112,.08),vec3(1.,.61,.26)*warmth,lattice);
 	}
+	else if(abs(pane-.52)<.004 && glass.r>glass.b){
+		// Street lanterns: a flame behind sooty horn panes.
+		float seed=dot(floor(world.xz),vec2(2.14,4.7));
+		float height=local.y*.5+.5;
+		float flame=exp(-3.2*pow(length(vec2(local.x*.9,(height-.38)*1.5)),2.)*2.);
+		flame*=.9+.07*sin(TIME*7.+seed)+.05*sin(TIME*12.3+seed*3.);
+		float soot=.75+.25*sin(world.x*31.+world.y*17.)*sin(world.z*29.-world.y*11.);
+		glass=mix(vec3(.42,.13,.03),vec3(1.,.55,.16),smoothstep(.05,.6,flame))*soot+vec3(1.,.72,.36)*pow(flame,3.)*.75;
+	}
 	ALBEDO=glass;
 }

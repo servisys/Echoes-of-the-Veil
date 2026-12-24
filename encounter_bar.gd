@@ -1,5 +1,7 @@
 extends Control
 
+const TITLE = preload("res://assets/fonts/cinzel-latin-700-normal.woff2")
+const BOLD = preload("res://assets/fonts/alegreya-latin-700-normal.woff2")
 const Combat = preload("res://combat_guide.gd")
 var title := ""
 var hint := ""
@@ -70,26 +72,37 @@ func _process(dt):
 		queue_redraw()
 
 func _draw():
-	var gold := Color("efca89")
-	if selected_title:
-		draw_rect(Rect2(0,108,414,49),Color("101321ed"))
-		draw_rect(Rect2(0,108,414,49),gold,false,1)
-		draw_string(ThemeDB.fallback_font,Vector2(0,135),selected_title,HORIZONTAL_ALIGNMENT_CENTER,414,19,gold)
-		draw_rect(Rect2(12,143,390*selected_health,6),Color("fa9b61"))
-	var ink := Color("101321ed")
-	var accent := Color("ff8867") if danger else Color("7ceccc")
+	var gold := Color("e3bd7c")
+	var shade := Color(.02,.02,.03,.72)
+	var clear := Color(shade,0.)
+	var accent := Color("ff7b57") if danger else Color("b9d8cf")
 	if can_parry:
 		accent = Color("ffe587")
-		ink = Color("473312f5")
-	var box := Rect2(0,0,414,57 if hint.is_empty() else 102)
-	draw_rect(box,ink)
-	draw_rect(box,gold,false,1)
-	draw_string(ThemeDB.fallback_font,Vector2(0,29),title,HORIZONTAL_ALIGNMENT_CENTER,414,24,gold)
-	draw_rect(Rect2(12,38,390,8),Color("4a2632"))
-	draw_rect(Rect2(12,38,390*trailing,8),Color("ffce79"))
-	draw_rect(Rect2(12,38,390*hp,8),Color("de5250"))
+	var tall := 50. if hint.is_empty() else 86.
+	for side in [0.,1.]:
+		draw_polygon([Vector2(207,0),Vector2(414*side,0),Vector2(414*side,tall),Vector2(207,tall)],[shade,clear,clear,shade])
+	letters(TITLE,Vector2(0,20),title,19,gold)
+	# Iron frame, delayed damage and the life bar itself.
+	draw_rect(Rect2(20,27,374,18),Color("050406"))
+	draw_rect(Rect2(20,27,374,18),Color("7a6040"),false,1.)
+	draw_rect(Rect2(23,30,368,12),Color("1f0d0f"))
+	draw_rect(Rect2(23,30,368*trailing,12),Color("e9b45e"))
+	var life := 368*hp
+	draw_polygon([Vector2(23,30),Vector2(23+life,30),Vector2(23+life,42),Vector2(23,42)],[Color("d0352c"),Color("d0352c"),Color("6a100f"),Color("6a100f")])
+	for side in [20.,394.]:
+		draw_colored_polygon([Vector2(side-8,36),Vector2(side,26),Vector2(side+8,36),Vector2(side,46)],Color("7a6040"))
+		draw_colored_polygon([Vector2(side-4,36),Vector2(side,31),Vector2(side+4,36),Vector2(side,41)],Color("1a1214"))
 	for i in 3:
-		draw_rect(Rect2(12+131*i,51,128,4),gold if i<chain else Color("504643"))
+		var at := Vector2(187+20*i,52)
+		draw_colored_polygon([at-Vector2(5,0),at-Vector2(0,5),at+Vector2(5,0),at+Vector2(0,5)],Color("ffcf74") if i<chain else Color("3a3029"))
 	if not hint.is_empty():
-		draw_string(ThemeDB.fallback_font,Vector2(0,84),hint,HORIZONTAL_ALIGNMENT_CENTER,414,23,accent)
-		draw_rect(Rect2(1,95,412*progress,6),accent)
+		letters(BOLD,Vector2(0,75),hint,20,accent)
+		if progress>0.:
+			draw_rect(Rect2(107,82,200,5),Color("050406"))
+			draw_rect(Rect2(107,82,200*progress,5),accent)
+	if selected_title:
+		letters(BOLD,Vector2(0,104),selected_title,16,Color("cbb48c"))
+
+func letters(font: Font,at: Vector2,text: String,pixels: int,color: Color):
+	draw_string_outline(font,at,text,HORIZONTAL_ALIGNMENT_CENTER,414,pixels,6,Color(0,0,0,.75))
+	draw_string(font,at,text,HORIZONTAL_ALIGNMENT_CENTER,414,pixels,color)

@@ -57,6 +57,36 @@ func run():
 						settle(1)
 				else:
 					settle(40)
+			"trade":
+				g.hero.position = g.satchel.SITES[0]+Vector3(1.8 if g.satchel.SITES[0].x<0 else -1.8,0,1.)
+				g.hero.threatened = false
+				g.yaw = .9 if g.satchel.SITES[0].x<0 else -.9
+				settle(40)
+			"sheet":
+				g.CharacterSheet.open(g)
+				await process_frame
+				await process_frame
+			"face","foe","swing","fall":
+				var actor = g.land.mira if shot=="face" else g.foes[-5].actor
+				var look = actor.get_meta("look") if shot=="face" else actor.look
+				g.hud.hide()
+				g.hero.position = Vector3(3,0,12)
+				look.casting = .97 if shot=="swing" else -1.
+				for i in 40:
+					if shot=="face":
+						look.converse(actor,.016,3.)
+					else:
+						actor.pose(.016,0.,0.,0.,0.)
+				g.view()
+				var front: Vector3 = -actor.global_basis.z.normalized()
+				if shot=="fall":
+					look.fall(g.land)
+					look.player.advance(1.1)
+				g.camera.position = actor.global_position+front.rotated(Vector3.UP,.5)*(1.5 if shot=="face" else 4.)+Vector3.UP*(1.75 if shot=="face" else 1.8)
+				g.camera.look_at(actor.global_position+Vector3.UP*(1.6 if shot=="face" else 1.1))
+				await shoot("%s/%s.png"%[out,shot])
+				continue
 		g.view()
 		await shoot("%s/%s.png"%[out,shot])
+	print("primitives ",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)," draws ",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	quit()

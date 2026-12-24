@@ -50,7 +50,5 @@ func _draw():
 		return
 	var mid := size.x*.5
 	var y := size.y-7.
-	draw_line(Vector2(12,6),Vector2(size.x-12,6),Color("98734e"),1)
-	gem(Vector2(mid,6),4)
-	draw_line(Vector2(12,y),Vector2(size.x-12,y),Color("553f34"),3)
-	draw_line(Vector2(12,y),Vector2(12+(size.x-24)*fraction,y),tint,2)
+	draw_line(Vector2(26,y),Vector2(size.x-26,y),Color("553f34"),3)
+	draw_line(Vector2(26,y),Vector2(26+(size.x-52)*fraction,y),tint,2)

@@ -2,6 +2,7 @@ extends Node3D
 
 # Skinned character shown in place of the procedural figure. The figure keeps
 # running underneath: it owns the timers, the hitboxes and the attachment nodes.
+const Foley = preload("res://foley.gd")
 const PIECES = ["Resident","Armour","Cloak","Leg-1","Leg1","Arm-1","Arm1"]
 const LOOPS = ["Idle","Walk","Jog","Sprint","Guard","Wait","Talk"]
 const CLOTH = ["ffffff","7f86e8","b06a86","6fae8c","e8d2a0","8a7ab0"]
@@ -27,6 +28,9 @@ var kit := -2
 # Enemy telegraph, 0..1 while a blow is being prepared.
 var casting := -1.
 var sweeping := false
+var spread := 0.
+var soles := Vector2i.ZERO
+var opening := 0.
 
 static func texture(name: String) -> Texture2D:
 	return load("res://assets/characters/%s.webp"%name)
@@ -45,7 +49,12 @@ static func surface(name: String) -> StandardMaterial3D:
 	m.metallic_texture = orm
 	m.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
 	m.rim_enabled = true
-	m.rim = .35
+	# A faint self light keeps faces and steel readable against the night.
+	m.emission_enabled = true
+	m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	m.emission_texture = m.albedo_texture
+	m.emission = Color(.2,.21,.25) if name!="pine" else Color(.42,.44,.52)
+	m.rim = .5
 	m.rim_tint = .4
 	materials[name] = m
 	return m
@@ -105,6 +114,7 @@ func build():
 		hold(weapon)
 		for mesh in weapon.find_children("*","MeshInstance3D",true,false):
 			mesh.material_override = surface("sword" if kind=="hero" else "axe")
+	soles = Vector2i(skeleton.find_bone("foot_l"),skeleton.find_bone("foot_r"))
 	play("Wait" if kind=="mira" else "Idle",0.)
 	player.advance(0.)
 
@@ -198,6 +208,8 @@ func follow(actor,dt: float,travel: float,strike: float,jump: float,roll: float,
 	action = maxf(0.,action-dt)
 	position.y = actor.Motion.height(jump) if jump>0. else 0.
 	if roll>0.:
+		if clip!="Roll" and actor.is_inside_tree():
+			Foley.play(actor.get_parent(),"cloth",-3.,.72)
 		play("Roll",.05)
 		rate = 18./FPS/actor.Motion.ROLL
 		action = .08
@@ -256,6 +268,25 @@ func follow(actor,dt: float,travel: float,strike: float,jump: float,roll: float,
 		cape.material_override.set_shader_parameter("tint",tint)
 		cape.material_override.set_shader_parameter("dyed",0. if tint==Color.WHITE else 1.)
 	player.advance(dt*rate)
+	if speed>.4 and jump<=0. and roll<=0. and not Foley.silent:
+		plant(actor,speed)
+
+# A foot lands where the stride stops opening.
+func plant(actor: Node3D,speed: float):
+	var feet: Vector3 = skeleton.get_bone_global_pose(soles.x).origin-skeleton.get_bone_global_pose(soles.y).origin
+	var gap := feet.z
+	var change := gap-spread
+	if change*opening<0. and absf(gap)>.2:
+		var volume := -17. if speed<2.6 else -12.
+		if kind=="hero":
+			Foley.play(actor.get_parent(),Foley.ground(actor.position),volume,.82)
+			if randf()<.35:
+				Foley.play(actor.get_parent(),"cloth",volume-9.,.8)
+		elif actor.is_inside_tree():
+			Foley.at(actor.get_parent(),actor.global_position,Foley.ground(actor.position),volume+4.,.6)
+	if absf(change)>.0005:
+		opening = change
+	spread = gap
 
 # Hold the wind-up until the ground marker fills, then release on the hit.
 func telegraph(_dt: float):

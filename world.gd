@@ -102,6 +102,8 @@ func _ready():
 	camera.fov = 49
 	camera.far = 105
 	add_child(hud)
+	skin.complete_fonts()
+	Foley.ambience(self)
 	layout()
 	var seat := Party.mode()
 	var invitation: Party.PrivateSession
@@ -415,6 +417,7 @@ func parry():
 		hero.look_at(foe.actor.position)
 	impact.sparks(land,hero.position+facing*.7,Color("ffe09c"))
 	impact.play(land,1,1.42)
+	Foley.play(land,"parry",-3.,1.1)
 	say("Parata perfetta • J per contrattaccare")
 
 func attack(special: bool):
@@ -751,9 +754,9 @@ func place(control, x,y,w,h,ax,ay):
 func style(color):
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color(color)
-	box.border_color = Color("bc955f")
+	box.border_color = Color("7a6040")
 	box.set_border_width_all(1)
-	box.set_corner_radius_all(7)
+	box.set_corner_radius_all(3)
 	box.set_content_margin_all(7)
 	return box
 
@@ -763,23 +766,28 @@ func button(title, callback):
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_size_override("font_size",19)
 	b.add_theme_color_override("font_color",Color("ffdfaa"))
-	b.add_theme_stylebox_override("normal",style("101724ea"))
-	b.add_theme_stylebox_override("hover",style("35313a"))
-	b.add_theme_stylebox_override("pressed",style("754636"))
+	b.add_theme_stylebox_override("normal",style("0f0d10ea"))
+	b.add_theme_stylebox_override("hover",style("2f221d"))
+	b.add_theme_stylebox_override("pressed",style("6b2a1c"))
 	b.custom_minimum_size.y = 54
 	b.pressed.connect(callback)
 	return b
 
+const Foley = preload("res://foley.gd")
 const Trim = preload("res://hud_trim.gd")
+var skin := preload("res://hud_skin.gd").new()
 var vitals := Trim.new()
 var cooldowns := {}
+
+# Key, caption, offset and anchor of every action button.
+const SEATS = [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"C  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1]]
 
 func layout():
 	var compass := preload("res://compass.gd").new()
 	compass.game = self
 	place(compass,-150,5,140,140,1,0)
 	encounter.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	place(encounter,14,147,414,102,0,0)
+	place(encounter,-207,8,414,102,.5,0)
 	place(speaker,0,0,150,38,0,0)
 	hud.add_child(pad)
 	pad.release()
@@ -794,7 +802,7 @@ func layout():
 		label.add_theme_color_override("font_color",Color(["ffda94","ffffff","87f2dc"][i]))
 		label.add_theme_constant_override("outline_size",6)
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		place(label,-HudLine.WIDTH/2,4+i*38,HudLine.WIDTH,34,0.5,0)
+		place(label,-HudLine.WIDTH/2,4+i*38+(72 if i==2 else 0),HudLine.WIDTH,34,0.5,0)
 	var colors := {KEY_J:"f38558",KEY_K:"50ebde",KEY_L:"9cbcff",KEY_V:"ffd780"}
 	var block = button("V  Para",action.bind(KEY_V))
 	block.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
@@ -805,7 +813,7 @@ func layout():
 	timing.attach(block,Color(colors[KEY_V]))
 	cooldowns[KEY_V] = timing
 	place(block,-380,-250,114,68,1,1)
-	for spec in [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"C  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1]]:
+	for spec in SEATS:
 		var b = button(spec[1],action.bind(spec[0]))
 		# Context labels must never expand a touch hitbox into the next column.
 		b.clip_text = true
@@ -821,6 +829,7 @@ func layout():
 
 	hud.add_child(quest)
 	battle_bar.setup(self)
+	skin.setup(self)
 
 func close():
 	if panel:
@@ -870,7 +879,7 @@ func menu(profile):
 	close()
 	reset_touch()
 	panel = PanelContainer.new()
-	panel.add_theme_stylebox_override("panel",style("101522fa"))
+	panel.add_theme_stylebox_override("panel",style("0d0b0efa"))
 	place(panel,-415,-287,830,574,0.5,0.5)
 	var scroll := ScrollContainer.new()
 	panel.add_child(scroll)
@@ -1137,6 +1146,7 @@ func _input(event):
 		stop_look()
 		return
 	if event is InputEventScreenTouch:
+		skin.fingers()
 		var id: int = event.index
 		if not event.pressed or event.canceled:
 			if id==finger:
@@ -1306,6 +1316,7 @@ func view():
 		if riposte>0:
 			buttons[KEY_J].text = "J Risposta"
 			status.text += "   •   Risposta %.1f s"%riposte
+	skin.refresh(get_process_delta_time())
 
 # Stop the inward component of a step at the guardian's reach. Keep the
 # tangential component so circling a winding-up enemy stays possible.

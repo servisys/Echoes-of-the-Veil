@@ -14,6 +14,9 @@ var show_marker := false
 var bearing := Vector2.ZERO
 var highlights := []
 var clock := 0.
+# Desktop hides the action cluster, so only visible controls are framed.
+var plain := false
+var game
 
 func _ready():
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -118,7 +121,15 @@ func describe(g):
 		return g.brina.guide(g,self)
 	return step(g,"Esplorazione libera",here,0,"","Archivio concluso • B Diario per le attività",[KEY_B],"Restano le attività facoltative. Al pozzo premi F per il Coro. Alla campana usa F per il Chiostro o T per riaffrontare i custodi.")
 
-func follow(game,point: Vector3):
+func framed(box: Rect2) -> bool:
+	for b: Button in game.buttons.values():
+		if b.modulate.a>0. and b.is_visible_in_tree() and box.has_point(b.get_global_rect().get_center()):
+			return true
+	return false
+
+func follow(world,point: Vector3):
+	game = world
+	plain = game.skin.arranged==0
 	escape = Vector2.ZERO
 	if not game.party and game.encounter.danger and not game.panel:
 		var local_exit := Combat.exit_vector(game).rotated(Vector3.UP,-game.yaw)
@@ -138,7 +149,7 @@ func follow(game,point: Vector3):
 		var spot := point+Vector3.UP*1.25
 		if game.camera.is_position_in_frustum(spot):
 			diamond = game.camera.unproject_position(spot)
-			diamond.y = maxf(144,diamond.y-38)
+			diamond.y = maxf(150,diamond.y-38)
 			show_marker = diamond.x>155 and diamond.x<size.x-155 and diamond.y<size.y-42
 		if not show_marker:
 			var local: Vector3 = (point-game.hero.position).rotated(Vector3.UP,-game.yaw)
@@ -155,6 +166,8 @@ func _draw():
 	var gold := Color("ffda78")
 	var ink := Color("241429")
 	for box in highlights:
+		if plain and not framed(box):
+			continue
 		draw_rect(box,ink,false,6)
 		draw_rect(box,gold,false,3)
 	if escape!=Vector2.ZERO:

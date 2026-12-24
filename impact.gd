@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Foley = preload("res://foley.gd")
 const COLORS = ["64e6ff","ae88ff","ff7096","63ffac","ffe37f","91ffce"]
 var sigils := preload("res://echo_sigil.gd").new()
 var sounds := {}
@@ -39,8 +40,17 @@ func sound(kind: int) -> AudioStreamWAV:
 	return stream
 
 func play(parent,kind,pitch:=1.):
+	# Recorded layers give weight to blows and glass to the Echo.
+	if kind==0:
+		Foley.play(parent,"swing",-5.,.78)
+	elif kind==1:
+		Foley.play(parent,"blow_metal",-7.,.8*pitch)
+		Foley.play(parent,"blow_body",-2.,.86*pitch)
+	else:
+		Foley.play(parent,"echo",-13.,.62)
 	var player := AudioStreamPlayer.new()
 	player.pitch_scale = pitch
+	player.volume_db = -5.
 	player.stream = sound(kind)
 	parent.add_child(player)
 	player.finished.connect(player.queue_free)
@@ -191,6 +201,8 @@ func sparks(land,point: Vector3,tint: Color):
 func defeat(actor):
 	# Remove the combat telegraph immediately, then let the apparition sink away.
 	actor.get_node("Contact").hide()
+	if actor.is_inside_tree():
+		Foley.at(actor.get_parent(),actor.global_position,"fall",2.,.8)
 	if actor.get("look"):
 		actor.look.fall(actor.get_parent())
 		actor.look = null

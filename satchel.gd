@@ -313,10 +313,12 @@ func build(g):
 		actor.rotation.y = -PI/2 if i==0 else PI/2
 		var nameplate := Label3D.new()
 		actor.add_child(nameplate)
-		nameplate.text = NAMES[i]+"\nT • Commercia"
+		nameplate.text = NAMES[i]
 		nameplate.position.y = 2.45
-		nameplate.font_size = 27
-		nameplate.pixel_size = .006
+		nameplate.font_size = 36
+		nameplate.outline_size = 9
+		nameplate.pixel_size = .0009
+		nameplate.fixed_size = true
 		nameplate.modulate = Color("d0c3a3")
 		nameplate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		nameplate.no_depth_test = false

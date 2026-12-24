@@ -1,5 +1,6 @@
 extends Control
 
+const BOLD = preload("res://assets/fonts/alegreya-latin-700-normal.woff2")
 const RANGE := 28.
 const ART := ["Fermezza","Gelo","Agguato","Radici","Grazia","Sifone"]
 const EFFECT := [
@@ -238,32 +239,45 @@ func icon(i: int,c: Color):
 			draw_circle(Vector2.ZERO,3,c)
 
 func _draw():
-	var font := ThemeDB.fallback_font
+	var font := BOLD
 	var lv: int = g.path.level()
 	var thresholds: Array = g.Path.THRESHOLDS
 	var fill := 1.
 	if lv<thresholds.size():
 		fill = float(last_xp-thresholds[lv-1])/(thresholds[lv]-thresholds[lv-1])
-	draw_rect(Rect2(1,69,358,18),Color("0c0e18f5"))
-	draw_rect(Rect2(1,69,358*fill,18),Color("583d91"))
+	draw_rect(Rect2(-6,-5,372,79),Color("08070ad9"))
+	draw_rect(Rect2(-6,-5,372,79),Color("6e5637"),false,1.)
+	draw_rect(Rect2(0,67,360,4),Color("1a1420"))
+	draw_rect(Rect2(0,67,360*fill,4),Color("a06be0"))
+	for i in range(1,10):
+		draw_line(Vector2(36*i,67),Vector2(36*i,71),Color("08070a"),1.)
 	var label: String = g.path.progress()
 	if g.path.available():
 		label += "    •    Talenti +%d"%g.path.available()
-	draw_string(font,Vector2(0,83),notice if notice_time>0 else label,HORIZONTAL_ALIGNMENT_CENTER,360,14,Color("ffe5a0" if notice_time>0 else "fff5e3"))
+	draw_string_outline(font,Vector2(0,85),notice if notice_time>0 else label,HORIZONTAL_ALIGNMENT_CENTER,360,14,4,Color(0,0,0,.8))
+	draw_string(font,Vector2(0,85),notice if notice_time>0 else label,HORIZONTAL_ALIGNMENT_CENTER,360,14,Color("ffe5a0" if notice_time>0 else "b9ab95"))
 	var timers := [g.strike,g.echo,g.parry_wait,g.dash,cooldown,0.]
 	for i in 6:
 		var x := i*WIDTH
 		var glow: bool = (i==0 and auto) or (i==2 and g.encounter.can_parry)
 		var c := Color(COLORS[i])
-		var box := Rect2(x+1,1,58,66)
-		draw_rect(box,Color("10131bf5").lerp(c,.33 if glow else (.22 if hovered==i else .09)))
-		draw_rect(box,c if glow or hovered==i else Color("ad8b59"),false,2. if glow else 1.)
-		draw_circle(Vector2(x+32,26),19,Color(c,.11))
-		draw_set_transform(Vector2(x+32,26))
+		var box := Rect2(x+2,0,56,64)
+		var top := Color("17141a").lerp(c,.46 if glow else (.34 if hovered==i else .2))
+		var low := Color("070608").lerp(c,.12 if glow else .04)
+		draw_polygon([box.position,box.position+Vector2(box.size.x,0),box.end,box.position+Vector2(0,box.size.y)],[top,top,low,low])
+		draw_line(box.position+Vector2(2,2),box.position+Vector2(box.size.x-2,2),Color(1,1,1,.13),1.)
+		draw_set_transform(Vector2(x+30,28),0.,Vector2.ONE*1.12)
+		draw_set_transform(Vector2(x+31,30),0.,Vector2.ONE*1.12)
+		icon(i,Color(0,0,0,.6))
+		draw_set_transform(Vector2(x+30,28),0.,Vector2.ONE*1.12)
 		icon(i,c)
 		draw_set_transform(Vector2.ZERO)
 		if timers[i]>.05:
-			draw_rect(Rect2(x+2,2,56,43),Color("090c17bf"))
-			draw_string(font,Vector2(x,35),"%.1f"%timers[i],HORIZONTAL_ALIGNMENT_CENTER,60,17)
-		draw_string(font,Vector2(x+4,15),str(i+1) if i<5 else "Tab",HORIZONTAL_ALIGNMENT_LEFT,28,13,Color("fff1cb"))
-		draw_string(font,Vector2(x,60),ART[g.path.job] if i==4 else LABELS[i],HORIZONTAL_ALIGNMENT_CENTER,60,12,Color("fff1cb"))
+			draw_rect(Rect2(x+3,1,54,62),Color("060508c4"))
+			draw_string(font,Vector2(x,38),"%.1f"%timers[i],HORIZONTAL_ALIGNMENT_CENTER,60,22)
+		draw_rect(box,Color("ffe39a") if glow else (Color("e0b977") if hovered==i else Color("5a4730")),false,2. if glow else 1.)
+		var key := str(i+1) if i<5 else "Tab"
+		draw_string_outline(font,Vector2(x+6,14),key,HORIZONTAL_ALIGNMENT_LEFT,28,14,4,Color(0,0,0,.8))
+		draw_string(font,Vector2(x+6,14),key,HORIZONTAL_ALIGNMENT_LEFT,28,14,Color("fff1cb"))
+		draw_string_outline(font,Vector2(x,60),ART[g.path.job] if i==4 else LABELS[i],HORIZONTAL_ALIGNMENT_CENTER,60,13,4,Color(0,0,0,.8))
+		draw_string(font,Vector2(x,60),ART[g.path.job] if i==4 else LABELS[i],HORIZONTAL_ALIGNMENT_CENTER,60,13,Color("e8dcc4"))

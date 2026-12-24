@@ -1,0 +1,11 @@
+# Art sources
+
+Blender 5.3 (`bpy` module) scripts that build the characters, weapons and materials. Godot ignores this folder.
+They expect the working copy in `/tmp/art`, a clone of dramatis3d in `/tmp/src/tonioloewald_dramatis3d`
+and the npm package `rigcheck` unpacked in `/tmp/chk/npm/rc`.
+
+1. `hero.py`, `herobake.py`, `pine.py`, `mira.py` model, dress and bake each character.
+2. `export.py <name> <objects> <clips>` writes the glb, `pack.sh <name>` the webp maps, `mira_images.py` hair, brows and eyes.
+3. `tiles.py` writes the layered surface textures, `ambience.py` the ambient loop.
+
+`tests/capture_sample.gd` takes the review screenshots.

@@ -59,7 +59,7 @@ func _init(land,z,dungeon:=false):
 		build_knight(land,z)
 		if key==-5:
 			actor.look = preload("res://champion.gd").attach(actor,"pine")
-			actor.look.scale = Vector3.ONE*1.2
+			actor.look.scale = Vector3.ONE*1.36
 	actor.rotation.y = PI
 	attach_warning()
 
