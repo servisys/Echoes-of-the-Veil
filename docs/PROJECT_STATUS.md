@@ -430,3 +430,17 @@ Published 6ef8ab5 as gh-pages 78be822, Pages run 51660448303. The public HTML lo
 `?prova=finale` starts at the tower with its own save.
 
 All 41 release checks, both local clients and a Chromium fight passed. In simulation a player who dodges needs about 73 seconds and loses no life, one who only walks away late loses about 270. Physical phones were first tried by the owner on this date: the touch interface is uncomfortable.
+
+## Touch controls, equipment page and lighter phone build • 2026-12-24
+Published 31d76d3 as gh-pages 1b89ea3 (Pages run 51664707878): round touch controls in `touch_deck.gd`, visual equipment and bag in `wardrobe.gd`, a new fox and wolf in `beasts.gd`. Published 1d51cf7 as gh-pages c53e66b (run 51667550029): a phone pack with compressed pictures, picture quality that adapts (`quality.gd`), effects prepared behind a curtain (`overture.gd`). The owner still saw stutters on an iPhone 16 Pro Max.
+
+## Interface painted once, readout, breakable things • 2026-12-24
+Published 2fc9eb8 as gh-pages 076b8f3, Pages run 51673407145.
+
+The interface was drawn again every frame with hundreds of small strokes, each with buffers of its own. `plate.gd` and `ornaments.gd` now paint them once into a picture. With the phone pack in Chromium, graphics calls per frame fall from about 23,000 to 7,000, interface draws from 326 to 40, new buffers from about 195 to under 20. The depth prepass is off on phones. Shadows stay on when quality adapts, because switching them off made the browser prepare new effects during play.
+
+A phone in low power mode shows 30 frames whatever is drawn. `quality.gd` now recognises that and restores the better picture. Diario → Diagnosi, or `?diagnosi` in the address, shows a readout (`gauge.gd`) with frame rate, long pauses and the time the game itself worked.
+
+`breakage.gd` adds crates, barrels, jars and fences that break under blows, Echo and rolls, with coins or a drop of life, and return after four minutes.
+
+All 43 release checks and both local clients passed. One earlier release attempt stopped on a browser message about a malformed text character; it has not come back and its cause is unknown. Fluency on a real phone after this change is not yet measured.
