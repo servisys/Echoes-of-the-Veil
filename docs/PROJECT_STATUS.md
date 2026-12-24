@@ -378,3 +378,10 @@ Published 3105411 as gh-pages 82c2df6. Pages run 51628213408 succeeded. The publ
 The solo hero shows every worn item: weapon model, boots, gauntlets with the ring stone, pauldrons for seals, collar and cape for mantles, amulet for charms. The portrait uses the same rules. Co-op players keep the full armour.
 
 All 36 release checks, including the new outfit test, and both local clients passed. Physical phones remain untested.
+
+## Weighty hits and field loot • 2026-12-24
+Published 1a2af7a as gh-pages 7cff6a1. Pages run 51631923714 succeeded.
+
+Hits kick the camera, pause both fighters briefly, push and flash the target and throw directed sparks. `heft.gd` changes no timer, reach or damage. Solo enemies leave coins and items on the ground with a light of their quality. `loot.gd` holds fifteen items (six weapons, four helms, five armours) with critical, defence and life bonuses, and saves them in the `loot` section. Old saves start with none. Co-op is unchanged.
+
+All 37 release checks, both local clients and a Chromium play-through to the first drop passed. Drop odds and bonuses have not been balanced by a player. Physical phones and sound by ear remain untested.
