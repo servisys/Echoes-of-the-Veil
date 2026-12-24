@@ -636,6 +636,8 @@ func resolve_contact(wave,z,distance: float):
 	impact.number(land,f.actor,damage,strong,critical)
 	remaining[z] -= damage
 	heft.contact(self,f.actor,strong,special,Color(impact.COLORS[payload.job] if special else "ffbc67"),remaining[z]<=0)
+	if special:
+		impact.sigils.burst(land,f.actor.position,payload.job,Color(impact.COLORS[payload.job]),sqrt(f.actor.scale.y),payload.charged)
 	if z==-30 and descent.level==2 and not descent.invoked and remaining[z]<=descent.HEALTH[z]/2:
 		descent.bind_king(self)
 	elif remaining[z]<=0:

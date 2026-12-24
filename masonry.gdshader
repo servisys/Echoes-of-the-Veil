@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://echo_light.gdshaderinc"
 #include "res://surfaces.gdshaderinc"
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 varying vec3 world;
@@ -89,4 +90,5 @@ void fragment(){
 		ALBEDO=paint*mix(.35,1.,smoothstep(.0,1.8,world.y+.58*stain));
 		ROUGHNESS=.55+.35*stain;
 	}
+	EMISSION+=ALBEDO*echo_light(world);
 }

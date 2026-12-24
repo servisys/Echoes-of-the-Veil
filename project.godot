@@ -30,3 +30,14 @@ limits/opengl/max_lights_per_object.web_ios=4
 limits/opengl/max_lights_per_object.web_android=4
 driver/depth_prepass/enable.web_ios=false
 driver/depth_prepass/enable.web_android=false
+
+[shader_globals]
+
+echo_at={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+echo_glow={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}

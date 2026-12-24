@@ -91,6 +91,7 @@ func plan():
 		g.impact.number(g.land,g.hero,12,false)
 		for echo in [false,true]:
 			g.impact.cast(g.land,g.hero,maxi(0,g.path.job),echo,3.)
+		g.impact.sigils.burst(g.land,at,maxi(0,g.path.job),Color("ffce8d"),1.,false)
 		g.battle_bar.ring.show())
 	acts.append(func():
 		for i in 2:

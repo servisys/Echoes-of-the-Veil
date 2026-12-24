@@ -148,7 +148,7 @@ func contact(g,actor: Node3D,strong: bool,echo: bool,tint: Color,slain: bool):
 		freeze(g.hero,pause)
 	freeze(actor,pause)
 	shove(actor,away,.42 if strong else .2)
-	flash(actor,Color(1.,.8,.55,.42) if strong else Color(1.,.76,.55,.24))
+	flash(actor,Color(tint,.6) if echo else (Color(1.,.8,.55,.42) if strong else Color(1.,.76,.55,.24)),.3 if echo else .16)
 	spray(g.land,chest,away,tint,strong)
 	star(g.land,chest-away*.25,tint,2.5 if strong else 1.6)
 	if slain:

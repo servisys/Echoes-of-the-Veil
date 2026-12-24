@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://echo_light.gdshaderinc"
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 varying vec3 rock;
 void vertex(){
@@ -13,4 +14,5 @@ void fragment(){
 	vec3 stone=mix(vec3(.051,.042,.063),vec3(.28,.296,.36),fold*veins+.25*strata);
 	ALBEDO=stone*mix(.36,1.,smoothstep(1.,12.,rock.y+fold*4.));
 	ROUGHNESS=.94;
+	EMISSION+=ALBEDO*echo_light(rock);
 }

@@ -441,6 +441,29 @@ func run():
 					g.skin.touch = true
 					g.skin.arrange()
 					g.CharacterSheet.open(g,7)
+			"onda0","onda1","onda2","onda3","onda4","onda5","onda6","onda7":
+				# The Echo at four moments, then other classes.
+				var turn := int(shot[4])
+				g.land.road.rehearse(g,"strada")
+				g.impact.clear()
+				g.path.job = [0,0,0,0,1,2,4,5][turn]
+				preload("res://wanderer.gd").dress_class(g.hero,g.path.job)
+				g.hero.position = Vector3(0,0,-60)
+				g.yaw = 0.
+				g.zoom = 5.6
+				g.refresh()
+				for i in 30:
+					g.health = 100
+					g._physics_process(1./60)
+				for key in g.foes:
+					if key==g.foes.keys()[0]:
+						g.foes[key].actor.position = g.hero.position+Vector3(1.6,0,-2.6)
+				g.echo = 0.
+				g.attack(true)
+				for i in [8,16,26,38,24,24,24,24][turn]:
+					g.health = 100
+					g._physics_process(1./60)
+				g.hud.visible = false
 			"y0","y1","y2","y3":
 				g.land.road.rehearse(g,"strada")
 				g.hud.visible = false

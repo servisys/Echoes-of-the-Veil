@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, world_vertex_coords;
+#include "res://echo_light.gdshaderinc"
 uniform sampler2D bough : filter_linear_mipmap;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform vec3 player_chest;
@@ -43,4 +44,5 @@ void fragment(){
 		ROUGHNESS=.96;
 	}
 	ALPHA_SCISSOR_THRESHOLD=.5;
+	EMISSION+=ALBEDO*echo_light(branch_position);
 }

@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://echo_light.gdshaderinc"
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform bool throne;
 uniform bool dial;
@@ -36,4 +37,5 @@ void fragment(){
 		}
 		if(throne) ALBEDO=mix(ALBEDO,vec3(.23,.015,.022),1.-smoothstep(1.45,1.52,abs(p.x)));
 	}
+	EMISSION+=ALBEDO*echo_light(p+vec3(-160.,0.,0.));
 }

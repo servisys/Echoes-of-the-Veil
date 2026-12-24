@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, world_vertex_coords;
+#include "res://echo_light.gdshaderinc"
 // Burnt trunks. Fire still lives in the deepest cracks near the roots.
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform vec3 player_chest;
@@ -28,4 +29,5 @@ void fragment(){
 	ALPHA=step(cover,dither);
 	ALPHA_SCISSOR_THRESHOLD=.5;
 	ROUGHNESS=.95;
+	EMISSION+=ALBEDO*echo_light(at);
 }

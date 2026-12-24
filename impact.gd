@@ -6,6 +6,9 @@ var sigils := preload("res://echo_sigil.gd").new()
 var sounds := {}
 var ribbons := {}
 var waves := []
+const CRACKS = preload("res://assets/materials/cracks.png")
+var field: ArrayMesh
+var lit := false
 const CONTACT := .13
 const EXPANSION := .48
 const LIFT := .09
@@ -62,9 +65,10 @@ func ribbon(echo: bool,side: int) -> ArrayMesh:
 		return ribbons[key]
 	var mesh := SurfaceTool.new()
 	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 64:
+	var steps := 96 if echo else 64
+	for i in steps:
 		for corner in [Vector2.ZERO,Vector2.RIGHT,Vector2.DOWN,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN]:
-			var t: float = (i+corner.x)/64.
+			var t: float = (i+corner.x)/steps
 			var angle := t*TAU if echo else (1.22-2.44*t)*side
 			var width: float = corner.y-.5
 			var p := Vector3(sin(angle),0,-cos(angle))
@@ -76,11 +80,58 @@ func ribbon(echo: bool,side: int) -> ArrayMesh:
 			mesh.set_uv(Vector2(t,corner.y))
 			mesh.add_vertex(p)
 	ribbons[key] = mesh.commit()
+	if echo:
+		# The shader raises the curtain, so its box is set by hand.
+		ribbons[key].custom_aabb = AABB(Vector3(-1,-.1,-1),Vector3(2,2.,2))
 	return ribbons[key]
 
 func extent(age: float,radius: float) -> float:
 	var t := clampf((age-LIFT)/EXPANSION,0.,1.)
 	return lerpf(.3,radius,t*(2.-t))
+
+# The ground of an Echo: one square with 56 motes, drawn in a single call.
+func plain() -> ArrayMesh:
+	if field:
+		return field
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 57:
+		for corner in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1)]:
+			tool.set_color(Color(fmod(i*.6180339,1.),fmod(i*.7548776+.3,1.),fmod(i*.5698402+.1,1.),0. if i==0 else 1.))
+			tool.set_uv(corner*.5+Vector2(.5,.5))
+			tool.add_vertex(Vector3(corner.x,0,corner.y))
+		for k in [0,1,2,0,2,3]:
+			tool.add_index(i*4+k)
+	field = tool.commit()
+	field.custom_aabb = AABB(Vector3(-1.2,-.1,-1.2),Vector3(2.4,2.4,2.4))
+	return field
+
+func ground(land,at: Vector3,radius: float,tint: Color,second: Color) -> MeshInstance3D:
+	var floor_ := MeshInstance3D.new()
+	floor_.mesh = plain()
+	floor_.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://echo_field.gdshader")
+	mat.set_shader_parameter("cracks",CRACKS)
+	mat.set_shader_parameter("tint",tint)
+	mat.set_shader_parameter("second",second)
+	mat.set_shader_parameter("reach",radius)
+	floor_.material_override = mat
+	land.add_child(floor_)
+	floor_.position = at+Vector3.UP*.045
+	floor_.scale = Vector3(radius,1,radius)
+	return floor_
+
+# Stones, trunks and paving take the colour of the front that passes them.
+func shine(wave,strength: float):
+	RenderingServer.global_shader_parameter_set("echo_at",Vector4(wave.origin.x,wave.origin.y,wave.origin.z,extent(wave.age,wave.radius)))
+	RenderingServer.global_shader_parameter_set("echo_glow",Vector4(wave.hue.r,wave.hue.g,wave.hue.b,strength))
+	lit = strength>0.
+
+func dim():
+	if lit:
+		lit = false
+		RenderingServer.global_shader_parameter_set("echo_glow",Vector4.ZERO)
 
 func cast(land,actor,job: int,echo: bool,radius: float,charged:=false,hybrid:=false):
 	var fx := MeshInstance3D.new()
@@ -88,18 +139,21 @@ func cast(land,actor,job: int,echo: bool,radius: float,charged:=false,hybrid:=fa
 	fx.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://resonance.gdshader")
+	mat.set_shader_parameter("cracks",CRACKS)
 	mat.set_shader_parameter("echo",echo)
 	mat.set_shader_parameter("overhead",not echo and actor.overhead)
 	mat.set_shader_parameter("tint",Color(COLORS[maxi(0,job)] if echo else "ffce8d"))
 	fx.material_override = mat
 	land.add_child(fx)
-	fx.position = actor.position+Vector3.UP*1.15
+	fx.position = actor.position+Vector3.UP*(.03 if echo else 1.15)
 	fx.rotation.y = actor.rotation.y
 	fx.scale = Vector3(.3,1,.3) if echo else Vector3(radius*.6,1,radius*.6)
 	var wave := {"fx":fx,"age":0.,"origin":actor.position,"radius":radius,"echo":echo,
 		"targets":{},"charged":false,"payload":{}}
 	waves.append(wave)
 	if echo:
+		wave.hue = Color(COLORS[job])
+		wave.ground = ground(land,actor.position,radius,wave.hue,Color("ff9a2e") if charged else (Color("9a55ff") if hybrid else wave.hue.lerp(Color.WHITE,.35)))
 		wave.sigil = sigils.attach(fx,job,Color(COLORS[job]),charged)
 		wave.spin = -1.35 if hybrid else .76
 		mat.set_shader_parameter("hybrid",hybrid)
@@ -117,8 +171,11 @@ func interrupt() -> bool:
 	return false
 
 func clear():
+	dim()
 	for wave in waves:
 		wave.fx.queue_free()
+		if wave.echo:
+			wave.ground.queue_free()
 	waves.clear()
 
 func advance(game,dt: float):
@@ -135,7 +192,8 @@ func advance(game,dt: float):
 			wave.sigil.material_override.set_shader_parameter("age",minf(1.,age/duration))
 			wave.sigil.rotation.y = age*wave.spin
 			r = extent(age,wave.radius)
-			fx.position.y = wave.origin.y+lerpf(1.15,.32,clampf((age-LIFT)/.42,0.,1.))
+			wave.ground.material_override.set_shader_parameter("clock",age)
+			shine(wave,1.9*smoothstep(0.,LIFT,age)*(1.-smoothstep(.4,duration,age)))
 		else:
 			r = wave.radius*lerpf(.6,1.,minf(age/CONTACT,1.))
 		fx.scale = Vector3(r,1,r)
@@ -156,8 +214,20 @@ func advance(game,dt: float):
 					if not wave.echo:
 						game.combo = 0
 		if age>=duration:
+			if wave.echo:
+				dim()
+				cool(wave.ground,duration)
 			fx.queue_free()
 			waves.remove_at(i)
+
+# The veins go on glowing for a moment after the front is gone.
+func cool(floor_: MeshInstance3D,from: float):
+	if not floor_.is_inside_tree():
+		floor_.queue_free()
+		return
+	var tween := floor_.create_tween()
+	tween.tween_method(func(t: float): floor_.material_override.set_shader_parameter("clock",t),from,1.5,1.5-from)
+	tween.tween_callback(floor_.queue_free)
 
 func number(land,actor,damage: int,strong: bool,critical:=false):
 	var label := Label3D.new()

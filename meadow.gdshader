@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://echo_light.gdshaderinc"
 #include "res://surfaces.gdshaderinc"
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 varying vec3 p;
@@ -42,4 +43,5 @@ void fragment(){
 	SPECULAR=.4+.3*wet;
 	vec2 tilt=(relief.xy*2.-1.)*(1.-.75*wet)*(1.-sand);
 	NORMAL=normalize((VIEW_MATRIX*vec4(relieve(vec3(0.,1.,0.),vec3(1.,0.,0.),vec3(0.,0.,1.),tilt,.95),0.)).xyz);
+	EMISSION+=ALBEDO*echo_light(p);
 }
