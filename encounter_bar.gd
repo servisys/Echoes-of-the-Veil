@@ -10,6 +10,7 @@ var progress := 0.0
 var danger := false
 var can_parry := false
 var trailing := 0.
+var drawn := []
 var last_actor := 0
 var chain := 0
 var selected_title := ""
@@ -69,7 +70,10 @@ func update_target(game):
 			hint = "J • Colpo finale" if chain==2 else ("In mischia • Tieni J" if game.skin.arranged!=0 or game.battle_bar.auto else "In mischia • Clic destro o J")
 		else:
 			hint = "Avvicinati • %.1f m"%game.hero.position.distance_to(f.actor.position)
-	if visible:
+	# Countdown and life bar move in small steps, not at every tick.
+	var now := [visible,title,hint,hp,ceili(progress*40.),danger,can_parry,chain,selected_title,selected_health,ceili(trailing*120.)]
+	if visible and now!=drawn:
+		drawn = now
 		queue_redraw()
 
 func full(game,f) -> int:
@@ -85,7 +89,6 @@ func known(game,f) -> String:
 func _process(dt):
 	if visible and trailing>hp:
 		trailing = move_toward(trailing,hp,dt*.63)
-		queue_redraw()
 
 func _draw():
 	var gold := Color("e3bd7c")

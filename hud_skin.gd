@@ -12,6 +12,7 @@ const TINTS := ["1fa6bd","6a4be0","c23a5c","2fa866","d6a233","49b894"]
 const CLUSTER := [KEY_J,KEY_K,KEY_L,KEY_V,KEY_SPACE,KEY_C]
 var g
 var touch := false
+var drawn := []
 var arranged := -1
 var life := globe(Color(.62,.03,.035))
 var veil := globe(Color("1fa6bd"))
@@ -57,6 +58,8 @@ func setup(game):
 	touch = DisplayServer.is_touchscreen_available()
 
 func seat(control: Control,x: float,y: float,w: float,h: float,ax: float,ay: float):
+	if control.offset_left==x and control.offset_top==y and control.offset_right==x+w and control.offset_bottom==y+h and control.anchor_left==ax and control.anchor_top==ay:
+		return
 	control.anchor_left = ax
 	control.anchor_right = ax
 	control.anchor_top = ay
@@ -167,7 +170,10 @@ func refresh(dt: float):
 	veil.material.set_shader_parameter("tint",Color(TINTS[maxi(0,g.path.job)]))
 	if arranged==0:
 		context()
-	queue_redraw()
+	var now := [arranged,size,g.health,g.path.xp(),ceili(g.echo*10.),g.echo_available(),g.battle_bar.notice_time>0,g.battle_bar.notice,g.quest.chapter,g.task.text,g.quest.ready_here,g.status.text,g.deck.margin,life.position]
+	if now!=drawn:
+		drawn = now
+		queue_redraw()
 
 # Offer the two context keys only where they do something.
 func context():

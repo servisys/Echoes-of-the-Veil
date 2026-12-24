@@ -11,12 +11,13 @@ var cooldown := 0.0
 
 func _ready():
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	material = game.ornaments.veneer()
 
 func _process(dt):
 	cooldown -= dt
 	if cooldown<=0:
 		queue_redraw()
-		cooldown = .08
+		cooldown = .066
 
 func project(p: Vector3) -> Vector2:
 	var delta := (p-center).rotated(Vector3.UP,-angle)
@@ -25,7 +26,7 @@ func project(p: Vector3) -> Vector2:
 func dot(pos,color,r):
 	var offset := project(pos)
 	if offset.length()<56-r:
-		draw_circle(MID+offset,r,color,true,-1,true)
+		game.ornaments.dot(self,MID+offset,r,color)
 
 func _draw():
 	if not game or not game.is_node_ready():
@@ -33,8 +34,9 @@ func _draw():
 	center = game.hero.position
 	angle = game.yaw
 	var crypt: bool = center.z< -300 and not game.land.road.tower.within(center)
-	draw_circle(MID,65,Color("11151de8"),true,-1,true)
-	draw_circle(MID,58,Color("39304b" if crypt else ("82482e" if center.z>=119 else ("3b3331" if center.z<-47 else "394728"))),true,-1,true)
+	var sheet = game.ornaments
+	sheet.put(self,sheet.DIAL,MID)
+	sheet.put(self,sheet.GROUND,MID,0.,Color("39304b" if crypt else ("82482e" if center.z>=119 else ("3b3331" if center.z<-47 else "394728"))))
 	if game.archive.inside(game):
 		for site in game.archive.SITES:
 			dot(site,Color("79fff1"),3.5)
@@ -72,13 +74,8 @@ func _draw():
 	if game.party:
 		for actor in game.party.actors.values():
 			dot(actor.position,Color("42e4de"),3)
-	draw_arc(MID,64,0,TAU,80,GOLD,1.3,true)
-	draw_arc(MID,59,0,TAU,80,Color("997248"),2,true)
-	for i in 16:
-		var dir := Vector2.UP.rotated(i*TAU/16+angle)
-		draw_line(MID+dir*56,MID+dir*62,GOLD,2 if i%4==0 else 1,true)
-	draw_string(ThemeDB.fallback_font,MID+Vector2.UP.rotated(angle)*60+Vector2(-6,6),"N",HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color.WHITE)
+	sheet.put(self,sheet.TICKS,MID,angle)
+	sheet.put(self,sheet.NORTH,MID+Vector2.UP.rotated(angle)*60)
 	var aim := MID+project(game.next_point()).limit_length(51)
-	for r in [7,5]:
-		draw_colored_polygon(PackedVector2Array([aim+Vector2.UP*r,aim+Vector2.RIGHT*r,aim+Vector2.DOWN*r,aim+Vector2.LEFT*r]),GOLD if r==5 else Color("503112"))
-	draw_colored_polygon(PackedVector2Array([MID+Vector2(0,-7),MID+Vector2(5,6),MID,MID+Vector2(-5,6)]),Color.WHITE)
+	sheet.put(self,sheet.AIM,aim)
+	sheet.put(self,sheet.ARROW,MID)

@@ -14,6 +14,7 @@ var show_marker := false
 var bearing := Vector2.ZERO
 var highlights := []
 var clock := 0.
+var last := []
 # Desktop hides the action cluster, so only visible controls are framed.
 var plain := false
 var game
@@ -159,16 +160,28 @@ func follow(world,point: Vector3):
 			var local: Vector3 = (point-game.hero.position).rotated(Vector3.UP,-game.yaw)
 			bearing = Vector2(local.x,local.z).normalized()
 			highlights.append(game.buttons[KEY_N].get_global_rect().grow(3))
-	queue_redraw()
+	refresh()
+
+# Nothing to point at: nothing to draw again.
+func refresh():
+	var frames := [] if game.skin.arranged==1 else highlights
+	var now := [show_marker,escape!=Vector2.ZERO,bearing!=Vector2.ZERO,frames,plain]
+	if show_marker or escape!=Vector2.ZERO or bearing!=Vector2.ZERO or now!=last:
+		last = now.duplicate(true)
+		queue_redraw()
 
 func _process(dt):
 	if visible:
 		clock += dt
-		queue_redraw()
+		if show_marker or escape!=Vector2.ZERO or bearing!=Vector2.ZERO:
+			queue_redraw()
 
 func _draw():
+	if not game:
+		return
 	var gold := Color("ffda78")
 	var ink := Color("241429")
+	var sheet = game.ornaments
 	for box in highlights:
 		if game.skin.arranged==1:
 			break
@@ -177,26 +190,11 @@ func _draw():
 		draw_rect(box,ink,false,6)
 		draw_rect(box,gold,false,3)
 	if escape!=Vector2.ZERO:
-		var tip := size*Vector2(.5,.53)+escape*(94.+6.*sin(clock*9.))
-		var wing := escape.orthogonal()*19.
-		var tail := tip-escape*18.
-		var arrow := PackedVector2Array([tail-wing,tip,tail+wing])
-		draw_polyline(arrow,ink,14,true)
-		draw_polyline(arrow,Color("79ffdb"),8,true)
+		sheet.put(self,sheet.FLEE,size*Vector2(.5,.53)+escape*(94.+6.*sin(clock*9.)),escape.angle())
 	elif bearing!=Vector2.ZERO:
 		# Off-screen targets keep a camera-relative bearing outside the avatar.
-		var center := size*Vector2(.5,.53)
-		var origin := center+bearing*Vector2(size.x*.25,size.y*.29)
-		var side := bearing.orthogonal()
+		var origin := size*Vector2(.5,.53)+bearing*Vector2(size.x*.25,size.y*.29)
 		for i in 2:
-			var tip := origin+bearing*(5*sin(clock*3)-i*15)
-			var arrow := PackedVector2Array([tip+side*13-bearing*11,tip,tip-side*13-bearing*11])
-			draw_polyline(arrow,ink,10,true)
-			draw_polyline(arrow,gold if i==0 else Color("da9846"),5,true)
+			sheet.put(self,sheet.TRAIL if i else sheet.LEAD,origin+bearing*(5*sin(clock*3)-i*15),bearing.angle())
 	if show_marker:
-		var p := diamond+Vector2.DOWN*4*sin(clock*3)
-		var points := PackedVector2Array([p+Vector2.UP*17,p+Vector2.RIGHT*13,p+Vector2.DOWN*17,p+Vector2.LEFT*13,p+Vector2.UP*17])
-		draw_colored_polygon(points.slice(0,4),ink)
-		draw_polyline(points,ink,8,true)
-		draw_polyline(points,gold,4,true)
-		draw_circle(p,4,gold)
+		sheet.put(self,sheet.MARK,diamond+Vector2.DOWN*4*sin(clock*3))

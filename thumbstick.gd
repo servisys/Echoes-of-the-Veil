@@ -7,6 +7,11 @@ var held := false
 # Pushed past the rim: run.
 var pushed := false
 var inset := 0.
+var sheet: Node:
+	set(value):
+		sheet = value
+		material = value.veneer()
+		queue_redraw()
 
 func _ready():
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -33,15 +38,8 @@ func release():
 	queue_redraw()
 
 func _draw():
-	var center := size/2
-	var gold := Color("fbdba7")
-	gold.a = 0.9 if held else 0.58
-	draw_circle(center,RADIUS,Color("10172476"),true,-1,true)
-	draw_arc(center,RADIUS,0,TAU,64,Color("ff9a4c") if pushed else gold,4. if pushed else 2.,true)
-	for i in 4:
-		var dir := Vector2.UP.rotated(i*PI/2)
-		var side := dir.orthogonal()*7
-		var point := center+dir*(RADIUS-10)
-		draw_polyline(PackedVector2Array([point-dir*7-side,point,point-dir*7+side]),gold,3,true)
-	draw_circle(center+axis*RADIUS*0.68,27,Color("492d38de"),true,-1,true)
-	draw_arc(center+axis*RADIUS*0.68,27,0,TAU,36,gold,3,true)
+	if not sheet:
+		return
+	var tint := Color(1,1,1,1. if held else .72)
+	sheet.put(self,sheet.PUSHED if pushed else sheet.BASE,size/2,0.,tint)
+	sheet.put(self,sheet.KNOB,size/2+axis*RADIUS*.68,0.,tint)

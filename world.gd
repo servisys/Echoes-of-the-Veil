@@ -852,7 +852,9 @@ const Foley = preload("res://foley.gd")
 const Trim = preload("res://hud_trim.gd")
 var skin := preload("res://hud_skin.gd").new()
 var compass: Control
+var ornaments := preload("res://ornaments.gd").new()
 var quality := preload("res://quality.gd").new()
+var gauge := preload("res://gauge.gd").new()
 var deck := preload("res://touch_deck.gd").new()
 var vitals := Trim.new()
 var cooldowns := {}
@@ -861,6 +863,9 @@ var cooldowns := {}
 const SEATS = [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"C  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1],[KEY_5,"Tecnica",-380,-250,1,1],[KEY_O,"Zaino",14,136,0,0]]
 
 func layout():
+	ornaments.lay(self)
+	pad.sheet = ornaments
+	quest.material = ornaments.veneer()
 	compass = preload("res://compass.gd").new()
 	compass.game = self
 	place(compass,-150,5,140,140,1,0)
@@ -910,6 +915,7 @@ func layout():
 	skin.setup(self)
 	deck.setup(self)
 	quality.setup(self)
+	gauge.setup(self)
 
 func close():
 	if panel:
@@ -1092,6 +1098,10 @@ func menu(profile):
 		picture.name = "Quality"
 		picture.pressed.connect(func(): picture.text = "Grafica   •   "+quality.NAMES[quality.choice])
 		list.add_child(picture)
+		var readout = button("Diagnosi   •   "+("Accesa" if gauge.visible else "Spenta"),func(): gauge.turn(not gauge.visible))
+		readout.name = "Gauge"
+		readout.pressed.connect(func(): readout.text = "Diagnosi   •   "+("Accesa" if gauge.visible else "Spenta"))
+		list.add_child(readout)
 		info.text = words(info.text)
 		list.add_child(info)
 		if archive.inside(self):

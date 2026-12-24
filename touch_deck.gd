@@ -29,6 +29,14 @@ var disc := GradientTexture2D.new()
 var clock := 0.
 var last := []
 var due := 0.
+var resting := true
+var laid := {}
+var laid_at := {}
+# Menu strip and thumb cluster, in interface units.
+const SHEET := Vector2(520,464)
+var sheet := preload("res://plate.gd").new()
+var face := Control.new()
+var on: CanvasItem = self
 
 func setup(game):
 	g = game
@@ -45,6 +53,14 @@ func setup(game):
 	disc.width = 128
 	disc.height = 128
 	g.hud.add_child(self)
+	sheet.setup(self,SHEET)
+	sheet.brush(paint)
+	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	face.show_behind_parent = true
+	face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	face.material = sheet.veneer()
+	face.draw.connect(show_face)
+	add_child(face)
 	hide()
 
 # Notch and rounded corners, in interface units.
@@ -112,6 +128,9 @@ func follow(dt: float):
 	measure()
 	for key in g.buttons:
 		var b: Button = g.buttons[key]
+		if b.modulate.a==0. and laid.get(key)==[size,margin] and b.position==laid_at[key]:
+			continue
+		laid[key] = [size,margin]
 		b.modulate.a = 0.
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if RING.has(key) or MENU.has(key) or PILLS.has(key):
@@ -120,25 +139,31 @@ func follow(dt: float):
 			b.set_anchors_preset(Control.PRESET_TOP_LEFT)
 			b.position = box.position
 			b.size = box.size
+		laid_at[key] = b.position
 	# Redraw on a change, and fifteen times a second while something moves.
 	var moving: bool = not g.quest.keys.is_empty() or g.encounter.can_parry or g.echo>0. or g.dash>0. or g.parry_wait>0. or g.battle_bar.cooldown>0.
 	due -= dt
-	var now := [size,g.held_keys.values(),g.battle_bar.auto,g.riposte>0,g.resonance>0,g.forms.charge,ceili(g.forms.left),g.path.job,g.path.available(),g.quest.keys.duplicate(),moving]
+	var now := [size,g.held_keys.values(),g.battle_bar.auto,g.riposte>0,g.resonance>0,g.forms.charge,ceili(g.forms.left),g.path.job,g.path.available(),g.quest.keys.duplicate(),g.encounter.can_parry,margin]
 	for key in RING.keys()+MENU.keys()+PILLS.keys():
 		var b: Button = g.buttons[key]
-		now.append([b.visible,b.disabled,b.text])
-	if now!=last or (moving and due<=0.):
+		now.append([offered(key),b.disabled,b.text if PILLS.has(key) else ""])
+	if now!=last:
 		last = now
+		sheet.refresh()
+		face.queue_redraw()
+		due = 0.
+	if (moving or not resting) and due<=0.:
 		due = .066
+		resting = not moving
 		queue_redraw()
 
 func round_plate(at_: Vector2,r: float,tint: Color,lit: float,held: bool):
 	if held:
 		r *= .94
-	draw_circle(at_+Vector2(0,3),r+2.,Color(0,0,0,.42),true,-1,true)
+	on.draw_circle(at_+Vector2(0,3),r+2.,Color(0,0,0,.42),true,-1,true)
 	var base := Color("241f26").lerp(tint,.24+.3*lit)
 	base.a = .86
-	draw_set_transform(at_,0.,Vector2.ONE)
+	on.draw_set_transform(at_,0.,Vector2.ONE)
 	# A disc of the gradient, clipped to a circle.
 	var points := PackedVector2Array()
 	var uvs := PackedVector2Array()
@@ -146,11 +171,11 @@ func round_plate(at_: Vector2,r: float,tint: Color,lit: float,held: bool):
 		var d := Vector2.UP.rotated(TAU*i/40.)
 		points.append(d*r)
 		uvs.append(d*.5+Vector2(.5,.5))
-	draw_colored_polygon(points,base,uvs,disc)
-	draw_arc(Vector2.ZERO,r,0,TAU,48,Color("120d0b"),4.,true)
-	draw_arc(Vector2.ZERO,r-1.,0,TAU,48,Color("8a6a3f").lerp(Color("ffe3a0"),lit),2.2,true)
-	draw_arc(Vector2.ZERO,r-3.6,PI*1.15,PI*1.85,20,Color(1,1,1,.22),1.6,true)
-	draw_set_transform(Vector2.ZERO)
+	on.draw_colored_polygon(points,base,uvs,disc)
+	on.draw_arc(Vector2.ZERO,r,0,TAU,48,Color("120d0b"),4.,true)
+	on.draw_arc(Vector2.ZERO,r-1.,0,TAU,48,Color("8a6a3f").lerp(Color("ffe3a0"),lit),2.2,true)
+	on.draw_arc(Vector2.ZERO,r-3.6,PI*1.15,PI*1.85,20,Color(1,1,1,.22),1.6,true)
+	on.draw_set_transform(Vector2.ZERO)
 
 func sweep(at_: Vector2,r: float,left: float,full: float):
 	if left<=.05:
@@ -166,102 +191,94 @@ func sweep(at_: Vector2,r: float,left: float,full: float):
 		draw_colored_polygon(points,Color("060508b8"))
 	letters(at_+Vector2(0,9),"%.1f"%left,26,BONE)
 
-func letters(at_: Vector2,text: String,pixels: int,color: Color):
-	draw_string_outline(BOLD,at_-Vector2(100,0),text,HORIZONTAL_ALIGNMENT_CENTER,200,pixels,6,Color(0,0,0,.85))
-	draw_string(BOLD,at_-Vector2(100,0),text,HORIZONTAL_ALIGNMENT_CENTER,200,pixels,color)
+func letters(at_: Vector2,text: String,pixels: int,color: Color,on: CanvasItem=self):
+	on.draw_string_outline(BOLD,at_-Vector2(100,0),text,HORIZONTAL_ALIGNMENT_CENTER,200,pixels,6,Color(0,0,0,.85))
+	on.draw_string(BOLD,at_-Vector2(100,0),text,HORIZONTAL_ALIGNMENT_CENTER,200,pixels,color)
 
 func symbol(key: int,c: Color):
 	var bar = g.battle_bar
 	match key:
-		KEY_J: bar.icon(0,c,self)
-		KEY_K: bar.icon(1,c,self)
-		KEY_V: bar.icon(2,c,self)
-		KEY_L: bar.icon(3,c,self)
-		KEY_5: bar.icon(4,c,self)
+		KEY_J: bar.icon(0,c,on)
+		KEY_K: bar.icon(1,c,on)
+		KEY_V: bar.icon(2,c,on)
+		KEY_L: bar.icon(3,c,on)
+		KEY_5: bar.icon(4,c,on)
 		KEY_SPACE:
-			draw_polyline(PackedVector2Array([Vector2(-10,-3),Vector2(0,-13),Vector2(10,-3)]),c,3.6,true)
-			draw_line(Vector2(0,-12),Vector2(0,5),c,3.6,true)
-			draw_arc(Vector2(0,4),11,.35,PI-.35,14,c,2.4,true)
+			on.draw_polyline(PackedVector2Array([Vector2(-10,-3),Vector2(0,-13),Vector2(10,-3)]),c,3.6,true)
+			on.draw_line(Vector2(0,-12),Vector2(0,5),c,3.6,true)
+			on.draw_arc(Vector2(0,4),11,.35,PI-.35,14,c,2.4,true)
 		KEY_R:
 			if g.path.curse==1:
 				# A bat for the vampire.
 				for s in [-1,1]:
-					draw_colored_polygon(PackedVector2Array([Vector2(0,-4),Vector2(s*7,-9),Vector2(s*16,-6),Vector2(s*13,6),Vector2(s*8,2),Vector2(s*4,8),Vector2(0,5)]),c)
+					on.draw_colored_polygon(PackedVector2Array([Vector2(0,-4),Vector2(s*7,-9),Vector2(s*16,-6),Vector2(s*13,6),Vector2(s*8,2),Vector2(s*4,8),Vector2(0,5)]),c)
 			else:
 				# A paw for the wolf.
-				draw_circle(Vector2(0,5),6.5,c,true,-1,true)
+				on.draw_circle(Vector2(0,5),6.5,c,true,-1,true)
 				for p in [Vector2(-9,-2),Vector2(-3.4,-8),Vector2(3.4,-8),Vector2(9,-2)]:
-					draw_circle(p,3.1,c,true,-1,true)
+					on.draw_circle(p,3.1,c,true,-1,true)
 		KEY_O:
-			draw_colored_polygon(PackedVector2Array([Vector2(-11,-4),Vector2(11,-4),Vector2(13,12),Vector2(-13,12)]),c)
-			draw_arc(Vector2(0,-5),6.5,PI,TAU,16,c,2.6,true)
-			draw_line(Vector2(-12,2),Vector2(12,2),Color("2a2018"),2.)
-			draw_circle(Vector2(0,4),2.6,Color("2a2018"),true,-1,true)
+			on.draw_colored_polygon(PackedVector2Array([Vector2(-11,-4),Vector2(11,-4),Vector2(13,12),Vector2(-13,12)]),c)
+			on.draw_arc(Vector2(0,-5),6.5,PI,TAU,16,c,2.6,true)
+			on.draw_line(Vector2(-12,2),Vector2(12,2),Color("2a2018"),2.)
+			on.draw_circle(Vector2(0,4),2.6,Color("2a2018"),true,-1,true)
 		KEY_B:
 			for s in [-1,1]:
-				draw_colored_polygon(PackedVector2Array([Vector2(s*1.2,-8),Vector2(s*13,-11),Vector2(s*13,8),Vector2(s*1.2,11)]),c)
+				on.draw_colored_polygon(PackedVector2Array([Vector2(s*1.2,-8),Vector2(s*13,-11),Vector2(s*13,8),Vector2(s*1.2,11)]),c)
 				for i in 3:
-					draw_line(Vector2(s*4,-4+i*4.6),Vector2(s*10.5,-5.4+i*4.4),Color("2a2018"),1.4)
+					on.draw_line(Vector2(s*4,-4+i*4.6),Vector2(s*10.5,-5.4+i*4.4),Color("2a2018"),1.4)
 		KEY_P:
-			draw_arc(Vector2.ZERO,11,0,TAU,28,c,2.6,true)
+			on.draw_arc(Vector2.ZERO,11,0,TAU,28,c,2.6,true)
 			for i in 4:
 				var d := Vector2.UP.rotated(i*PI/2.)
-				draw_colored_polygon(PackedVector2Array([d*9,d.orthogonal()*2.8,-d.orthogonal()*2.8]),c)
+				on.draw_colored_polygon(PackedVector2Array([d*9,d.orthogonal()*2.8,-d.orthogonal()*2.8]),c)
 
-func _draw():
-	if not g:
-		return
+# Everything that stands still, painted once on the plate.
+func paint(canvas: CanvasItem):
+	on = canvas
 	var held: Array = g.held_keys.values()
-	var pulse := .5+.5*sin(clock*7.)
-	var wait := {KEY_K:[g.echo,g.skin.peak],KEY_L:[g.dash,1.3],KEY_V:[g.parry_wait,1.],KEY_5:[g.battle_bar.cooldown,12.]}
 	for key in RING:
 		if not offered(key):
 			continue
 		var spot: Array = RING[key]
 		var c := Color(spot[2])
-		var where := center(key)
+		var where := spot_of(key)
 		var lit := 0.
 		if (key==KEY_J and (g.battle_bar.auto or g.riposte>0)) or (key==KEY_K and g.resonance>0) or (key==KEY_R and (g.forms.charge==3 or g.forms.left>0)):
 			lit = .55
 		if key==KEY_V and g.encounter.can_parry:
-			lit = .7+.3*pulse
+			lit = .9
 		if key in held:
 			lit = maxf(lit,.45)
 		var idle: bool = g.buttons[key].disabled and key!=KEY_J
 		round_plate(where,spot[1],c,lit,key in held)
 		var grow: float = spot[1]/30.
 		for shade in [true,false]:
-			draw_set_transform(where+Vector2(0,-spot[1]*.1+(2. if shade else 0.)),0.,Vector2.ONE*grow)
+			on.draw_set_transform(where+Vector2(0,-spot[1]*.1+(2. if shade else 0.)),0.,Vector2.ONE*grow)
 			symbol(key,Color(0,0,0,.5) if shade else (c.lerp(Color("6d655c"),.65) if idle else c.lightened(.12)))
-		draw_set_transform(Vector2.ZERO)
-		if wait.has(key):
-			sweep(where,spot[1],wait[key][0],wait[key][1])
+		on.draw_set_transform(Vector2.ZERO)
 		var caption: String = g.battle_bar.ART[g.path.job] if key==KEY_5 else spot[3]
 		if key==KEY_J:
 			caption = "Risposta" if g.riposte>0 else ("Auto" if g.battle_bar.auto else "Colpo")
 		elif key==KEY_R:
 			caption = "%.0f s"%g.forms.left if g.forms.left>0 else ("Muta" if g.forms.charge==3 else "%d/3"%g.forms.charge)
-		letters(where+Vector2(0,spot[1]-6.),caption,17 if spot[1]>40. else 15,Color(BONE,.92))
-		if key in g.quest.keys:
-			draw_arc(where,spot[1]+5.+2.*pulse,0,TAU,48,Color("ffda78"),3.5,true)
+		letters(where+Vector2(0,spot[1]-6.),caption,17 if spot[1]>40. else 15,Color(BONE,.92),on)
 	for key in MENU:
 		if not offered(key):
 			continue
-		var where := center(key)
+		var where := spot_of(key)
 		round_plate(where,MENU[key][1],Color("6a5030"),.5 if key in held else 0.,key in held)
-		draw_set_transform(where,0.,Vector2.ONE*1.12)
+		on.draw_set_transform(where,0.,Vector2.ONE*1.12)
 		symbol(key,GOLD)
-		draw_set_transform(Vector2.ZERO)
-		if key in g.quest.keys:
-			draw_arc(where,MENU[key][1]+5.+2.*pulse,0,TAU,40,Color("ffda78"),3.5,true)
+		on.draw_set_transform(Vector2.ZERO)
 		if key==KEY_O and g.path.available():
-			draw_circle(where+Vector2(22,-20),11,Color("8e2f22"),true,-1,true)
-			draw_arc(where+Vector2(22,-20),11,0,TAU,24,GOLD,1.6,true)
-			letters(where+Vector2(22,-14),str(g.path.available()),16,BONE)
+			on.draw_circle(where+Vector2(22,-20),11,Color("8e2f22"),true,-1,true)
+			on.draw_arc(where+Vector2(22,-20),11,0,TAU,24,GOLD,1.6,true)
+			letters(where+Vector2(22,-14),str(g.path.available()),16,BONE,on)
 	for key in PILLS:
 		if not offered(key):
 			continue
-		var box := area(key)
+		var box := Rect2(spot_of(key)-PILL*.5,PILL)
 		var here: bool = key in g.quest.keys
 		var frame := StyleBoxFlat.new()
 		frame.bg_color = Color("6b3a22f2") if key in held else Color("2a1a14ea" if key==KEY_E else "16181fea")
@@ -270,12 +287,34 @@ func _draw():
 		frame.set_corner_radius_all(31)
 		frame.shadow_color = Color(0,0,0,.4)
 		frame.shadow_size = 6
-		draw_style_box(frame,box)
+		on.draw_style_box(frame,box)
 		var text := plain(g.buttons[key].text)
 		var pixels := 25
 		while pixels>15 and BOLD.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x>PILL.x-34.:
 			pixels -= 1
-		letters(box.get_center()+Vector2(0,pixels*.33),text,pixels,Color("ffe6b4"))
+		letters(box.get_center()+Vector2(0,pixels*.33),text,pixels,Color("ffe6b4"),on)
+
+# Where a control lies on the plate: the menu sits above the thumb cluster.
+func spot_of(key: int) -> Vector2:
+	return center(key)-(Vector2(size.x-margin.y,0)-Vector2(SHEET.x,0) if MENU.has(key) else Vector2(size.x-margin.y,size.y)-SHEET)
+
+func show_face():
+	var bottom := SHEET.y-84.
+	sheet.show(face,Rect2(0,0,SHEET.x,84),Rect2(size.x-margin.y-SHEET.x,0,SHEET.x,84))
+	sheet.show(face,Rect2(0,84,SHEET.x,bottom),Rect2(size.x-margin.y-SHEET.x,size.y-bottom,SHEET.x,bottom))
+
+# What moves: recharge, and the ring around the control the quest asks for.
+func _draw():
+	if not g:
+		return
+	var pulse := .5+.5*sin(clock*7.)
+	var wait := {KEY_K:[g.echo,g.skin.peak],KEY_L:[g.dash,1.3],KEY_V:[g.parry_wait,1.],KEY_5:[g.battle_bar.cooldown,12.]}
+	for key in wait:
+		if offered(key):
+			sweep(center(key),RING[key][1],wait[key][0],wait[key][1])
+	for key in g.quest.keys:
+		if (RING.has(key) or MENU.has(key)) and offered(key):
+			draw_arc(center(key),reach(key)+5.+2.*pulse,0,TAU,40,Color("ffda78"),3.5,true)
 
 # Phones have no keys: drop their letters from every sentence.
 const SPOKEN := [["Tieni J","Tieni premuto Colpo"],["con J","con Colpo"],["J per","Colpo per"],["premi T e poi F","tocca prima un pulsante e poi l’altro"],
