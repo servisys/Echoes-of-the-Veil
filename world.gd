@@ -136,9 +136,9 @@ func _ready():
 	salt.build(land)
 	satchel.build(self)
 	# A separate save lets the owner try a chapter without finishing the story.
-	var trial: bool = land.road.trial()
+	var trial: String = land.road.trial()
 	if trial:
-		file = "user://prova-strada.cfg"
+		file = "user://prova-%s.cfg"%trial
 	var data := ConfigFile.new()
 	if data.load(file)==OK:
 		stage = clampi(data.get_value("hero","stage",0),0,4)
@@ -188,7 +188,7 @@ func _ready():
 		if search is int and search in [1,2,3] and not path.owned[search]:
 			seeking = search
 	elif trial:
-		land.road.rehearse(self)
+		land.road.rehearse(self,trial)
 	refresh()
 	view()
 
@@ -477,6 +477,7 @@ func attack(special: bool):
 		if forms.vampire():
 			power += 24
 		brina.listen(self)
+		land.road.town.listen(self)
 		village.listen(self)
 		salt.listen(self)
 		land.ridge.listen(self)
@@ -777,8 +778,10 @@ func enemies(dt):
 			if z>=land.road.FIRST:
 				# The road starts again from its gate, with the freed names.
 				hero.position = land.road.GATE+Vector3.FORWARD*1.5
+				if land.road.town.stones:
+					hero.position = land.road.town.WAYS[3][1]+Vector3(2.2,0,-1.2)
 				land.road.clear(self)
-				say("Sconfitto • Riparti dal cancello")
+				say("Sconfitto • Riparti da Senzavolto" if land.road.town.stones else "Sconfitto • Riparti dal cancello")
 			refresh()
 			save()
 			return
@@ -1530,7 +1533,7 @@ func _physics_process(dt):
 	salt.tick(self,dt,previous)
 	land.road.tick(self,dt)
 	brina.tick(self,dt)
-	for resident in [land.mira,land.ivo,village.leda]+village.people+satchel.actors:
+	for resident in [land.mira,land.ivo,village.leda]+village.people+satchel.actors+land.road.town.people():
 		if not resident.visible or not near(resident.position,16):
 			continue
 		var delta: Vector3 = hero.position-resident.position

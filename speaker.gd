@@ -29,6 +29,10 @@ func update_signs(game):
 	var mira := "?" if game.phase==3 else ("!" if offer else "")
 	mark(game.land.mira,mira if valley else "",2.99)
 	mark(game.land.ivo,"?" if valley and game.phase==2 else "",2.99)
+	var town = game.land.road.town
+	for i in 3:
+		mark(town.actors[i],"" if not valley or not town.met or town.tasks[i] in [1,3] else ("?" if town.tasks[i]==2 else "!"),2.95)
+	mark(town.actors[3],"!" if valley and (not town.met or (town.given()==3 and not town.thanked)) else "",2.95)
 	for i in game.satchel.actors.size():
 		var symbol := "?" if game.satchel.has_trophy(game,i) else "!"
 		if not valley or game.satchel.delivered & (1<<i):
@@ -55,6 +59,8 @@ func identify(game):
 			verb = "Apri" if not game.path.owned[1] else ("Entra" if game.discovered else "Agisci")
 		elif game.near(game.land.GUIDE):
 			select(game.land.guide,"Guida","Parla")
+		return
+	if game.land.road.town.identify(game,self):
 		return
 	for i in 3:
 		if game.land.chests[i].visible and game.near(game.land.CHESTS[i],2.5):

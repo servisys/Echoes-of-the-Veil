@@ -203,6 +203,14 @@ func walkable(previous: Vector3, target: Vector3) -> Vector3:
 			target.z = -46.5
 		else:
 			target.x = clampf(target.x,-1.75,1.75)
+	# The gate in the walls of Senzavolto.
+	if target.z< -150.9 and target.z> -155.2 and absf(target.x)>1.05:
+		if previous.z>= -150.9:
+			target.z = -150.9
+		elif previous.z<= -155.2:
+			target.z = -155.2
+		else:
+			target.x = clampf(target.x,-1.05,1.05)
 	if target.z>25 and target.z<38 and absf(target.x)>2:
 		if previous.z<=25:
 			target.z = 25
@@ -305,6 +313,7 @@ func _ready():
 	preload("res://wilds.gd").new().landscape(self,[north,south,ashes,ridge.floor_mesh(self)],pines)
 	water.set_shader_parameter("grain",scenery.lit.get_shader_parameter("grain"))
 	mira = resident(MIRA,0)
+	road.town.settle(self)
 	mira.rotation.y = PI
 	ivo = resident(PORT,1)
 	guide = figure(GUIDE,"36747a","79fff1")

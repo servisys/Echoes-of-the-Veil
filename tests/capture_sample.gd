@@ -196,6 +196,62 @@ func run():
 					g.health = 100
 				settle(40)
 				g.hud.visible = shot in ["r2","r5"]
+			"v0","v1","v2","v3","v4","v5","v6","v7","v8","v9":
+				# Senzavolto, its people and the stair to the court.
+				var town = g.land.road.town
+				g.archive.choice = 1
+				g.land.road.names = 9
+				g.land.road.keeper = true
+				g.land.road.knocked = true
+				g.land.road.rests[1900] = 99.
+				town.met = true
+				if shot in ["v5","v6","v9"]:
+					town.tasks = [3,3,3]
+				g.refresh()
+				g.hero.position = [Vector3(0,0,-146.5),Vector3(0,0,-157.5),Vector3(.9,0,-166),Vector3(0,0,-189),Vector3(2.4,0,-168.8),Vector3(-2.6,0,-171),Vector3(2.5,0,-178.6),Vector3(-1.4,0,-164.4),Vector3(-2.4,0,-158.6),Vector3(-3.4,0,-177.9)][int(shot[1])]
+				g.yaw = [0.,0.,0.,0.,-.25,-.35,-.7,1.1,1.5,.75][int(shot[1])]
+				g.hero.rotation.y = g.yaw
+				g.look_pitch = INF
+				g.zoom = 5.6 if shot in ["v0","v1","v2","v3","v5"] else 3.6
+				for i in 60:
+					g._physics_process(1./60)
+				g.hud.visible = shot in ["v4","v8"]
+				if shot=="v4":
+					g.action(KEY_E)
+			"m0","m1","m2","m3","m4","m5","m6","m7":
+				# Faces of Senzavolto. The even ones wear their wax.
+				if shot=="m7":
+					g.land.road.clear(g)
+					var thief = g.land.road.add(g,1960,3,Vector3(0,0,-60))
+					g.hero.position = Vector3(1.2,0,-56.8)
+					g.yaw = .35
+					g.zoom = 3.4
+					thief.alert = true
+					for i in 34:
+						thief.tick(g,.016)
+					settle(30)
+					g.view()
+					await shoot("%s/%s.png"%[out,shot])
+					continue
+				var town = g.land.road.town
+				g.archive.choice = 1
+				g.land.road.knocked = true
+				town.met = true
+				town.tasks = [3,3,3] if shot in ["m1","m3","m5"] else [0,0,0]
+				town.thanked = shot=="m5"
+				g.refresh()
+				g.hud.hide()
+				var who = town.actors[int(shot[1])/2 if shot!="m5" else 3] if shot!="m6" else town.actors[4]
+				g.hero.position = who.position+Vector3(0,0,9)
+				g.view()
+				for i in 30:
+					who.get_meta("look").converse(who,.03,3.)
+				var way: Vector3 = -who.global_basis.z
+				var eye := 1.55 if shot in ["m0","m1","m5"] else 1.75
+				g.camera.position = who.position+way.rotated(Vector3.UP,.35)*1.25+Vector3.UP*eye
+				g.camera.look_at(who.position+Vector3.UP*(eye-.03))
+				await shoot("%s/%s.png"%[out,shot])
+				continue
 			"trade":
 				g.hero.position = g.satchel.SITES[0]+Vector3(1.8 if g.satchel.SITES[0].x<0 else -1.8,0,1.)
 				g.hero.threatened = false

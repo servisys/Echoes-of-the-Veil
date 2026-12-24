@@ -3,13 +3,13 @@ extends RefCounted
 # Common enemies of the grave road. They answer to the same questions as a
 # guardian, so target, parry, dodge and danger marker need no special case.
 const Look = preload("res://champion.gd")
-enum {HUSK,MOURNER,DIGGER}
-const TITLES := ["Svuotato","Prefica senza voce","Becchino"]
-const LIFE := [130,95,1250]
-const HARM := [13,15,24]
-const SPEED := [2.9,2.2,2.6]
+enum {HUSK,MOURNER,DIGGER,THIEF}
+const TITLES := ["Svuotato","Prefica senza voce","Becchino","Ladro di volti"]
+const LIFE := [130,95,1250,720]
+const HARM := [13,15,24,18]
+const SPEED := [2.9,2.2,2.6,4.1]
 # Distance at which the figure starts to prepare a blow.
-const REACH := [1.95,8.,2.9]
+const REACH := [1.95,8.,2.9,2.6]
 const NOTICE := 9.5
 const LEASH := 19.
 var key: int
@@ -63,6 +63,10 @@ func _init(land,id: int,role: int,place: Vector3,seed_value: int):
 			look = Look.attach(actor,"grave")
 			look.scale = Vector3.ONE*1.06
 			actor.scale *= 1.32
+		THIEF:
+			look = Look.attach(actor,"husk",Color(.62,.5,.5))
+			look.scale = Vector3.ONE*1.12
+			preload("res://senzavolto.gd").wax(look,false).material_override.albedo_color = Color("d59a78")
 	actor.look = look
 	actor.rotation.y = fmod(seed_value*2.4,TAU)
 	paint.shader = preload("res://omen.gdshader")
@@ -125,6 +129,20 @@ func prepare(target: Vector3):
 				inner = 2.2
 				radius = 6.6
 				duration = 1.4
+		THIEF:
+			# Three blows in a row, then a long breath.
+			sequence = sequence%3+1
+			fan = sequence==1
+			radius = 3.3
+			duration = .66
+			if sequence==2:
+				center = target
+				radius = 2.
+				duration = .62
+			elif sequence==3:
+				inner = 1.7
+				radius = 5.2
+				duration = 1.1
 	cut = Vector2(target.x-actor.position.x,target.z-actor.position.z).normalized()
 	if cut==Vector2.ZERO:
 		cut = Vector2.RIGHT
@@ -173,6 +191,8 @@ func tick(g,dt: float) -> bool:
 			return false
 		warning.hide()
 		wait = (1.2 if kind!=DIGGER else (.55 if called else .95))+.5*absf(sin(idle+actor.position.x))
+		if kind==THIEF:
+			wait = .18 if sequence<3 else 1.9
 		if kind==DIGGER and not fan:
 			g.impact.sparks(g.land,center,Color("cfe4ff"))
 		return contains(g.hero.position)

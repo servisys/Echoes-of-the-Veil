@@ -109,7 +109,7 @@ func run():
 	g.action(KEY_E)
 	assert(road.knocked and g.panel and g.panel.name=="Tale")
 	g.close()
-	assert(not road.guiding(g))
+	assert(road.guiding(g) and g.land.north_limit<-190.)
 	g.save()
 	g.free()
 	g = start(file)

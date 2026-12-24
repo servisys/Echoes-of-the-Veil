@@ -32,7 +32,7 @@ void fragment(){
 	float pale=smoothstep(.40,.62,moss*.6+patch*.4);
 	vec3 soot=mix(vec3(.030,.026,.026),vec3(.17,.155,.15),pale)*(.6+.8*grit);
 	ALBEDO=mix(ALBEDO,mix(soot,ALBEDO*vec3(.62,.58,.60),paved),burnt);
-	float vein=smoothstep(.035,.0,abs(speck-.5))*smoothstep(.56,.68,texture(grain,uv*.071+vec2(.2,.7)).r)*(1.-pale)*(1.-trail);
+	float vein=smoothstep(.035,.0,abs(speck-.5))*smoothstep(.56,.68,texture(grain,uv*.071+vec2(.2,.7)).r)*(1.-pale)*(1.-trail)*smoothstep(-172.,-154.,p.z);
 	EMISSION=vec3(1.,.24,.04)*vein*burnt*(.7+.3*sin(TIME*1.1+p.x*1.7+p.z));
 	// Water pools between the stones and along the wheel ruts.
 	float rut=1.-smoothstep(.0,.34,abs(abs(p.x-.62*sin(p.z*.27))-.82));

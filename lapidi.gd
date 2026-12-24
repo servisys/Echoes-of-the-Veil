@@ -23,6 +23,8 @@ const DEN := Vector3(0,0,-138)
 const NEAR := 34.
 const FORGET := 48.
 const REST := 70.
+# The digger leaves the way free for a good while.
+const LULL := 900.
 var names := 0
 var keeper := false
 var knocked := false
@@ -32,10 +34,15 @@ var clock := 0.
 var portal: Node3D
 var embers: CPUParticles3D
 var ash := ShaderMaterial.new()
+var town := preload("res://senzavolto.gd").new()
+
+func _init():
+	town.link = weakref(self)
 
 func store(data):
 	for key in ["names","keeper","knocked","tally"]:
 		data.set_value("road",key,get(key))
+	town.store(data)
 
 func restore(data):
 	var n = data.get_value("road","names",0)
@@ -44,12 +51,21 @@ func restore(data):
 	knocked = keeper and data.get_value("road","knocked",false)==true
 	var t = data.get_value("road","tally",0)
 	tally = clampi(t,0,99) if t is int else 0
+	if keeper:
+		rests[BOSS] = LULL
+	town.restore(data)
 
-# The public page starts here when its address ends with ?prova=strada.
-static func trial() -> bool:
-	return OS.has_feature("web") and str(JavaScriptBridge.eval("window.location.search",true)).contains("prova=strada")
+# The public page starts a chapter when its address ends with ?prova=strada
+# or ?prova=villaggio.
+static func trial() -> String:
+	if OS.has_feature("web"):
+		var query := str(JavaScriptBridge.eval("window.location.search",true))
+		for chapter in ["strada","villaggio"]:
+			if query.contains("prova="+chapter):
+				return chapter
+	return ""
 
-func rehearse(g):
+func rehearse(g,chapter:="strada"):
 	g.stage = 3
 	g.phase = 4
 	g.fate = 1
@@ -69,25 +85,32 @@ func rehearse(g):
 		g.loot.owned[id] = 1
 		g.loot.worn[g.loot.FINDS[id][1]] = id
 	g.hero.position = Vector3(0,0,-31)
-	g.say("Prova della strada • Il tuo salvataggio non cambia")
+	if chapter=="villaggio":
+		names = NEED
+		keeper = true
+		rests[BOSS] = LULL
+		g.satchel.coins = 90
+		g.hero.position = Vector3(0,0,-143)
+	g.say("Capitolo di prova • Il tuo salvataggio non cambia")
 
 func open(g) -> bool:
 	return g.archive.choice!=0 and not g.party and not g.spirit
 
 func here(g) -> bool:
-	return open(g) and not g.descent.level and g.hero.position.z<-41. and g.hero.position.z>-160.
+	return open(g) and not g.descent.level and g.hero.position.z<-41. and g.hero.position.z>-205.
 
 # Whether the story points here.
 func guiding(g) -> bool:
 	# A companion already on its way comes first.
-	return open(g) and not knocked and (not g.feather or g.brina.bond!=0 or g.hero.position.z<-47.)
+	return open(g) and not town.thanked and (not town.met or g.hero.position.z<-47.) and (not g.feather or g.brina.bond!=0 or g.hero.position.z<-47.)
 
 func refresh(g):
 	var way := open(g)
-	g.land.north_limit = WALLS.z+1.2 if way else -39.
+	g.land.north_limit = (town.LIMIT if knocked else WALLS.z+1.2) if way else -39.
 	if portal:
 		for i in 2:
 			portal.get_child(i).rotation.y = (1.72 if i==0 else -1.72) if way else 0.
+	town.refresh(g)
 	if not way:
 		clear(g)
 
@@ -95,7 +118,10 @@ func clear(g):
 	for key in g.foes.keys():
 		if key>=FIRST:
 			remove(g,key)
+	var lull: float = rests.get(BOSS,0.)
 	rests.clear()
+	if lull>0.:
+		rests[BOSS] = lull
 
 func remove(g,key: int):
 	g.foes[key].actor.queue_free()
@@ -125,6 +151,7 @@ func tick(g,dt: float):
 				if key>=FIRST:
 					remove(g,key)
 		return
+	town.tick(g,dt)
 	for c in CAMPS.size():
 		var gap: float = g.hero.position.distance_to(CAMPS[c][0])
 		var base := FIRST+c*10
@@ -159,7 +186,7 @@ func tick(g,dt: float):
 
 # Called once for each fallen enemy of the road.
 func fell(g,key: int,foe):
-	rests[key] = REST if key!=BOSS else REST*4.
+	rests[key] = REST if key!=BOSS else LULL
 	var at: Vector3 = foe.actor.position
 	if key==BOSS:
 		var first := not keeper
@@ -167,6 +194,9 @@ func fell(g,key: int,foe):
 		g.path.renown += 6 if first else 2
 		g.say("Becchino • Tobia. Mi chiamavo Tobia.   Fama +%d"%(6 if first else 2))
 		spoils(g,at,2 if first else 1,1.,22)
+		return
+	if key==town.THIEF:
+		town.unmask(g,at)
 		return
 	tally += 1
 	if tally>=4:
@@ -214,6 +244,8 @@ func nearest(g) -> Vector3:
 func target(g) -> Vector3:
 	if g.hero.position.z>-47.:
 		return GATE+Vector3.FORWARD*2.
+	if knocked:
+		return town.target(g)
 	if names<NEED:
 		return nearest(g)
 	if not keeper:
@@ -224,12 +256,14 @@ func target(g) -> Vector3:
 static func steer(here_at: Vector3,goal: Vector3) -> Vector3:
 	if (here_at.z>-44.6)!=(goal.z>-44.6) and (absf(here_at.x)>1.5 or absf(goal.x)>3.) and absf(here_at.z+44.6)<12.:
 		return Vector3(0,0,-47.5 if here_at.z>-44.6 and absf(here_at.x)<1.4 else (-41.5 if here_at.z>-44.6 else (-47.6 if absf(here_at.x)>1.4 else -41.)))
-	return goal
+	return preload("res://senzavolto.gd").steer(here_at,goal)
 
 func describe(g,q):
 	var chapter := "La strada delle lapidi"
 	if g.hero.position.z>-47.:
 		return q.step(g,"Il Re Senza Nome",target(g),0.,"Passa il cancello dietro la campana","",[],"La scelta nell’Archivio ha aperto il cancello a nord dell’abbazia. La strada sale verso la cittadella.")
+	if knocked:
+		return town.describe(g,q)
 	var combat = preload("res://combat_guide.gd")
 	if names<NEED:
 		return combat.describe(q,g,"%s • %d/%d"%[chapter,names,NEED],target(g),"Cerca gli Svuotati tra le lapidi","Gli Svuotati hanno perso il proprio nome. Abbattili per liberarne nove. Esci dal ventaglio rosso o passa alle loro spalle. Allontanandoti tornano alla loro tomba e guariscono.")
@@ -238,39 +272,43 @@ func describe(g,q):
 	return q.step(g,"Le mura di Senzavolto",DOOR,3.2,"Raggiungi la porta in fondo alla strada","T Bussa alla porta",[KEY_E],"Il Becchino è caduto e la strada è libera. Qualcuno ascolta dietro la porta.")
 
 func interact(g,alt: bool) -> bool:
-	if alt or not here(g) or not g.near(DOOR,3.6):
+	if town.interact(g,alt):
+		return true
+	if alt or knocked or not here(g) or not g.near(DOOR,3.6):
 		return false
 	if not keeper:
 		g.say("La porta è sbarrata. Il Becchino sorveglia la strada.")
 		return true
-	var first := not knocked
 	knocked = true
-	if first:
-		g.path.renown += 3
-	tale(g)
+	g.path.renown += 3
+	sheet(g,"SENZAVOLTO","Uno spioncino si apre. Due occhi ti studiano a lungo.\n\n«Tobia ha scavato una fossa per ogni nome che il re si è preso. Le ha lasciate tutte senza scritta, perché non sapeva più che cosa scriverci.»\n\n«Tu un nome ce l’hai. Qui dentro è una cosa pericolosa. Entra, prima che qualcuno lo senta. Chiedi di Oda.»",[["Varca la porta",g.close]])
 	return true
 
-func tale(g):
+# A page of story with its answers. Rows hold a caption and what it does.
+func sheet(g,title: String,story: String,rows: Array):
 	g.close()
 	g.reset_touch()
 	g.panel = PanelContainer.new()
 	g.panel.name = "Tale"
 	g.panel.add_theme_stylebox_override("panel",g.style("101522fa"))
-	g.place(g.panel,-362,-215,724,430,.5,.5)
+	var tall := 250.+62.*rows.size() if story.length()>120 else 110.+62.*rows.size()
+	tall = minf(tall+story.length()*.16,480.)
+	g.place(g.panel,-362,-tall/2.,724,tall,.5,.5)
 	var list := VBoxContainer.new()
 	g.panel.add_child(list)
 	var text := Label.new()
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	text.add_theme_font_size_override("font_size",21)
+	text.add_theme_font_size_override("font_size",20)
 	text.add_theme_color_override("font_color",Color("ffdc96"))
-	text.text = "SENZAVOLTO\n\nUno spioncino si apre. Due occhi ti studiano a lungo.\n\n«Tobia ha scavato una fossa per ogni nome che il re si è preso. Le ha lasciate tutte senza scritta, perché non sapeva più che cosa scriverci.»\n\n«Tu un nome ce l’hai. Qui dentro è una cosa pericolosa. Dammi il tempo di avvertire gli altri, poi ti apro. Chiedi di Oda.»"
+	text.text = title+"\n\n"+story
 	list.add_child(text)
-	list.add_child(g.button("Allontanati dalla porta",g.close))
+	for row in rows:
+		list.add_child(g.button(row[0],row[1]))
 
 func journal() -> String:
 	if knocked:
-		return "STRADA DELLE LAPIDI   •   Nove nomi liberati. Oda aprirà la porta di Senzavolto nel prossimo capitolo."
+		return "STRADA DELLE LAPIDI   •   Nove nomi liberati\n"+town.journal()
 	return "STRADA DELLE LAPIDI   •   Nomi liberati %d/%d"%[names,NEED]+("   •   Becchino sconfitto" if keeper else "")
 
 # ---------------------------------------------------------------- scenery
@@ -292,6 +330,7 @@ func build(land):
 			land.peaks.append(peak)
 	stones(land,rng)
 	ramparts(land)
+	town.build(land)
 	land.shape(land,Vector3(0,-.61,-215),Vector3(130,1.2,280),"2c2a2c").name = "AshGround"
 
 func stones(land,rng: RandomNumberGenerator):
@@ -307,7 +346,7 @@ func stones(land,rng: RandomNumberGenerator):
 				var tone: String = tones[rng.randi()%4]
 				var lean := Vector3(rng.randf_range(-.16,.16),rng.randf_range(-.3,.3),rng.randf_range(-.14,.14))
 				var style := rng.randi()%7
-				if skip or at.distance_to(TREE)<3.2:
+				if skip or at.distance_to(TREE)<3.2 or marked(at):
 					continue
 				var turn := Basis.from_euler(lean)
 				var put := func(offset: Vector3,size: Vector3,kind,extra:=Basis.IDENTITY):
@@ -331,7 +370,12 @@ func stones(land,rng: RandomNumberGenerator):
 					heap.rotation.y = lean.y
 		z -= 2.7
 
-# The walls of Senzavolto close the road for now.
+func marked(at: Vector3) -> bool:
+	for grave in town.GRAVES:
+		if at.distance_to(grave)<1.9:
+			return true
+	return false
+
 func ramparts(land):
 	for side in [-1,1]:
 		for i in 5:
@@ -346,11 +390,6 @@ func ramparts(land):
 		land.shape(land,Vector3(side*2.5,10.5,-152.6),Vector3(2.5,2.8,2.5),"393748",0)
 		land.lamp(Vector3(side*2.4,0,-149.9))
 	land.shape(land,Vector3(0,6.1,-152.8),Vector3(3.4,3.2,2.2),"515164")
-	for i in 7:
-		land.shape(land,Vector3(-1.38+i*.46,2.25,-151.9),Vector3(.44,4.5,.22),"392b30" if i%2 else "422f30")
-	for y in [.7,2.3,3.9]:
-		land.shape(land,Vector3(0,y,-151.76),Vector3(3.2,.2,.12),"35262e")
-	land.shape(land,Vector3(0,1.72,-151.7),Vector3(.42,.2,.06),"ffcb78")
 	# A faceless king over the door.
 	land.shape(land,Vector3(0,5.7,-151.5),Vector3(1.05,1.4,.5),"74707e","sphere")
 	for i in 5:
@@ -463,26 +502,31 @@ func bell_mesh() -> ArrayMesh:
 	return st.commit()
 
 func gates(land):
-	portal = Node3D.new()
-	land.add_child(portal)
-	portal.position = Vector3(0,0,-43.85)
+	portal = leaf_pair(land,Vector3(0,0,-43.85),2.42,4.55)
+
+# Two hinged leaves of nailed planks.
+static func leaf_pair(land,at: Vector3,half: float,tall: float) -> Node3D:
+	var root := Node3D.new()
+	land.add_child(root)
+	root.position = at
+	var step := half*.14
 	for side in [-1,1]:
 		var leaf := Node3D.new()
-		portal.add_child(leaf)
-		leaf.position.x = side*2.42
+		root.add_child(leaf)
+		leaf.position.x = side*half
 		var parts := [SurfaceTool.new(),SurfaceTool.new()]
-		var block := func(i: int,at: Vector3,size: Vector3):
+		var block := func(i: int,where: Vector3,size: Vector3):
 			var box := BoxMesh.new()
 			box.size = size
-			parts[i].append_from(box,0,Transform3D(Basis.IDENTITY,at))
+			parts[i].append_from(box,0,Transform3D(Basis.IDENTITY,where))
 		for i in 7:
-			block.call(0,Vector3(-side*(.18+.34*i),2.27,0),Vector3(.32,4.55,.16))
-		for height in [.49,1.58,3.8]:
+			block.call(0,Vector3(-side*step*(.53+i),tall*.5,0),Vector3(step*.94,tall,.16))
+		for height in [.11,.35,.835]:
 			for face in [-1,1]:
-				block.call(1,Vector3(-side*1.1,height,face*.12),Vector3(2.15,.12,.1))
+				block.call(1,Vector3(-side*step*3.24,tall*height,face*.12),Vector3(half*.89,.12,.1))
 		for i in 2:
 			var wood := StandardMaterial3D.new()
-			wood.albedo_color = Color("3b2a2b") if i==0 else Color("7d5f3c")
+			wood.albedo_color = Color("7d5f3c")
 			wood.metallic = .7*i
 			wood.roughness = .85-.35*i
 			if i==0:
@@ -495,6 +539,7 @@ func gates(land):
 			mesh.material_override = wood
 			mesh.visibility_range_end = 60.
 			leaf.add_child(mesh)
+	return root
 
 # The citadel, visible from the whole valley. One mesh without fog.
 func keep(land,grain: Texture2D):
