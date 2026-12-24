@@ -20,7 +20,14 @@ pack = f'veil-{digest[:16]}.pck'
 assert '"index.pck":' in html and '"executable":"index"' in html
 html = html.replace('"index.pck":', f'"{pack}":').replace(
     '"executable":"index"', f'"executable":"index","mainPack":"{pack}"')
+# Let the picture reach under the notch. The interface keeps its own margins.
+view = 'width=device-width, user-scalable=no, initial-scale=1.0'
+assert view in html
+html = html.replace(view,view+', viewport-fit=cover')
 html = html.replace('lang="en"','lang="it"').replace('</head>', '''<meta name="robots" content="noindex,nofollow">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#101522">
 <style>
 #status { background:#101522 }

@@ -2,6 +2,8 @@ extends Control
 
 # A single 48-unit drawing space keeps silhouettes legible at touch scale.
 var item := 0
+# On a tile the picture stands alone, without its disc.
+var bare := false
 const GOLD := Color("e6bb75")
 const LIGHT := Color("fff0cb")
 const IRON := Color("818d99")
@@ -27,13 +29,15 @@ func gem(at: Vector2,r: float,c: Color):
 func _draw():
 	if item>=100:
 		var find: Array = preload("res://loot.gd").FINDS[item-100]
-		draw_circle(Vector2(24,24),23,INK)
-		draw_arc(Vector2(24,24),22,.2,TAU-.2,40,Color(preload("res://loot.gd").COLORS[find[2]]).darkened(.35),1.25,true)
+		if not bare:
+			draw_circle(Vector2(24,24),23,INK)
+			draw_arc(Vector2(24,24),22,.2,TAU-.2,40,Color(preload("res://loot.gd").COLORS[find[2]]).darkened(.35),1.25,true)
 		draw_texture_rect(preload("res://loot.gd").icon(item-100),Rect2(-2,-2,52,52),false)
 		return
 	var dye := Color(TINT[item] if item<12 else ["87dbaa","83e6dc","f4af66","db7692","b9a2ff","87bbff"][item-12])
-	draw_circle(Vector2(24,24),23,INK)
-	draw_arc(Vector2(24,24),22,.2,TAU-.2,40,dye.darkened(.42),1.25,true)
+	if not bare:
+		draw_circle(Vector2(24,24),23,INK)
+		draw_arc(Vector2(24,24),22,.2,TAU-.2,40,dye.darkened(.42),1.25,true)
 	match item:
 		12,13,14,15,16,17:
 			draw_arc(Vector2(24,28),12,0,TAU,32,GOLD,4,true)

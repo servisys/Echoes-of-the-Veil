@@ -1,9 +1,12 @@
 extends Control
 
-const RADIUS := 77.0
+const RADIUS := 84.0
 const DEAD_ZONE := 0.13
 var axis := Vector2.ZERO
 var held := false
+# Pushed past the rim: run.
+var pushed := false
+var inset := 0.
 
 func _ready():
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -16,6 +19,7 @@ func engage(at: Vector2):
 	move(at)
 
 func move(at: Vector2):
+	pushed = at.distance_to(position+size/2)>RADIUS*1.08
 	var offset := ((at-position-size/2)/RADIUS).limit_length()
 	axis = offset.normalized()*maxf(0,(offset.length()-DEAD_ZONE)/(1-DEAD_ZONE))
 	queue_redraw()
@@ -23,7 +27,8 @@ func move(at: Vector2):
 func release():
 	held = false
 	axis = Vector2.ZERO
-	position = Vector2(49,get_viewport_rect().size.y-209)
+	pushed = false
+	position = Vector2(44+inset,get_viewport_rect().size.y-216)
 	visible = DisplayServer.is_touchscreen_available()
 	queue_redraw()
 
@@ -32,7 +37,7 @@ func _draw():
 	var gold := Color("fbdba7")
 	gold.a = 0.9 if held else 0.58
 	draw_circle(center,RADIUS,Color("10172476"),true,-1,true)
-	draw_arc(center,RADIUS,0,TAU,64,gold,2,true)
+	draw_arc(center,RADIUS,0,TAU,64,Color("ff9a4c") if pushed else gold,4. if pushed else 2.,true)
 	for i in 4:
 		var dir := Vector2.UP.rotated(i*PI/2)
 		var side := dir.orthogonal()*7

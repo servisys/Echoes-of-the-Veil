@@ -100,7 +100,7 @@ static func open(g,sets:=false):
 			var hint = ["","Nel Velo a est dell’abbazia","A ovest, prima del ponte","A est del guado"][i] if reachable else HINTS[i]
 			var action := "Indossa" if g.path.owned[i] else "Da trovare"
 			if worn:
-				action = "◆   Indossato   •   Rimuovi"
+				action = "Indossato   •   Rimuovi"
 			elif tracked or reachable:
 				action = "Interrompi ricerca" if tracked else "Segui il rombo"
 			b = card(g,g.Path.ITEMS[i][0],TRAITS[i] if g.path.owned[i] else hint,action,TINTS[i],callback,worn or tracked,not (g.path.owned[i] or reachable or tracked))

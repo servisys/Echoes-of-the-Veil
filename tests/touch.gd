@@ -24,11 +24,28 @@ func run():
 	game.set_physics_process(false)
 	await process_frame
 	var bar = game.battle_bar
-	var skill: Vector2 = bar.global_position+Vector2(270,32)
+	var deck = game.deck
+	assert(bar.visible and not deck.visible)
+	# The first finger replaces the desktop bar with the thumb controls.
+	touch(0,Vector2(600,300),true)
+	touch(0,Vector2(600,300),false)
+	assert(deck.visible and not bar.visible)
+	var skill: Vector2 = deck.center(KEY_5)
+	assert(deck.at(skill)==KEY_5)
 	touch(0,skill,true)
 	assert(bar.cooldown==12. and game.guard>1. and game.finger==-1)
 	touch(0,skill,false)
-	assert(not bar.get_global_rect().intersects(game.buttons[KEY_SPACE].get_global_rect()))
+	# Round controls never overlap and stay on the glass.
+	for a in deck.RING:
+		assert(Rect2(Vector2.ZERO,deck.size).encloses(deck.area(a)))
+		for b in deck.RING:
+			assert(a==b or deck.center(a).distance_to(deck.center(b))>deck.reach(a)+deck.reach(b))
+		for b in deck.PILLS:
+			assert(not deck.area(b).intersects(deck.area(a)))
+	assert(deck.plain("T Parla a Mira")=="Parla a Mira")
+	assert(deck.plain("In mischia • Tieni J")=="In mischia • Tieni premuto Colpo")
+	assert("premi" not in deck.plain("Alla campana premi F. Sotto l’arco premi T e poi F."))
+	assert(deck.plain("J • Colpo finale")=="Colpo finale")
 	game.guard = 0.
 	var start := Vector2(157,410)
 	touch(0,start,true)
@@ -37,7 +54,7 @@ func run():
 	assert(game.stick==Vector2.ZERO)
 	drag(0,start+Vector2.UP*130,Vector2.UP*125)
 	assert(game.stick.is_equal_approx(Vector2.UP))
-	for key in [KEY_C,KEY_SPACE]:
+	for key in [KEY_SPACE]:
 		var point = game.buttons[key].get_global_rect().get_center()
 		touch(1,point,true)
 		touch(1,point,false)
@@ -54,7 +71,14 @@ func run():
 	touch(2,turn,true)
 	drag(2,turn+Vector2.RIGHT*95,Vector2.RIGHT*95)
 	assert(game.yaw< -0.5 and game.stick==Vector2.UP)
+	# A second finger on the view changes the distance.
+	var far: float = game.zoom
+	touch(3,turn+Vector2.UP*100,true)
+	drag(3,turn+Vector2.UP*190,Vector2.UP*90)
+	assert(game.zoom<far and game.pinch==3)
+	touch(3,turn,false)
 	touch(2,turn,false)
+	assert(game.pinch==-1 and game.turning==-1)
 	var dodge = game.buttons[KEY_L].get_global_rect().get_center()
 	touch(1,dodge,true)
 	touch(1,dodge,false)
@@ -65,6 +89,8 @@ func run():
 	assert(Vector3.FORWARD.rotated(Vector3.UP,game.yaw).is_equal_approx(game.hero.position.direction_to(game.land.MIRA)))
 	touch(0,start,true)
 	touch(1,game.buttons[KEY_B].get_global_rect().get_center(),true)
+	assert(not game.panel)
+	touch(1,game.buttons[KEY_B].get_global_rect().get_center(),false)
 	assert(game.panel and game.finger==-1 and not game.pad.held)
 	game.close()
 	game.cancel_motion()

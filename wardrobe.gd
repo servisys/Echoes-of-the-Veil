@@ -1,0 +1,398 @@
+extends RefCounted
+
+# Equipment and bag on one page: the hero stands in the middle of eight slots,
+# the bag is a grid of pictures, and the card below compares before you wear.
+const Bag = preload("res://satchel.gd")
+const Gear = preload("res://relics.gd")
+const Field = preload("res://loot.gd")
+const Tile = preload("res://item_tile.gd")
+const NAMES := {"colpo":"Colpo","eco":"Eco","critico":"Critico","difesa":"Difesa","sangue":"Vita a ogni colpo","cura":"Vita a ogni vittoria"}
+const TITLES := ["ARMA","SIGILLO","SPALLE","PIEDI","COLLO","ANELLO","ELMO","ARMATURA"]
+# Left column, then right column.
+const DOLL := [[6,2,7,0],[4,1,5,3]]
+const PLAIN := ["","Nessun sigillo","Nessun mantello","Calzari consumati","Nessun amuleto","Nessun anello","Celata da viaggio","Corazza da viaggio"]
+const CELLS := 28
+const COLUMNS := 7
+# What the card shows: an item, or a slot when it is empty.
+static var chosen := -1
+static var place := -1
+
+static func slot_of(id: int) -> int:
+	if id>=100:
+		return [0,6,7][Field.FINDS[id-100][1]]
+	return 5 if id>=12 else (-1 if id==11 else [0,0,0,3,1,1,2,2,4,4,4][id])
+
+static func owns(g,id: int) -> bool:
+	if id>=100:
+		return id-100<Field.FINDS.size() and g.loot.owned[id-100]>0
+	if id>=18 or id<0:
+		return false
+	if id>=12:
+		return g.satchel.unlocked(g,id-12)
+	if id==11:
+		return g.satchel.tonics>0
+	if id>=8:
+		return id-7<=g.descent.completed
+	return g.path.owned[id-4] if id>=4 else g.satchel.owned[id]
+
+static func equipped(g) -> Array:
+	var worn: Array = g.loot.worn
+	return [
+		100+worn[0] if worn[0]>=0 else g.satchel.weapon,
+		4+g.path.worn[0] if g.path.worn[0]>=0 else -1,
+		4+g.path.worn[1] if g.path.worn[1]>=0 else -1,
+		3 if g.satchel.boots else -1,
+		7+g.satchel.charm if g.satchel.charm else -1,
+		12+g.satchel.ring if g.satchel.ring>=0 else -1,
+		100+worn[1] if worn[1]>=0 else -1,
+		100+worn[2] if worn[2]>=0 else -1]
+
+static func every() -> Array:
+	var ids := range(18)
+	ids.append_array(range(100,100+Field.FINDS.size()))
+	return ids
+
+static func title(g,id: int) -> String:
+	if id>=100:
+		return Field.FINDS[id-100][0]
+	if id>=12:
+		return Bag.RINGS[id-12][0]
+	if id==11:
+		return "Tonico di achillea"
+	if id>=8:
+		return Bag.CHARMS[id-7]
+	if id>=4:
+		return g.Path.ITEMS[id-4][0]
+	return ["Lama da viaggio","Lama di ferro","Bastone di frassino",Bag.STOCK[3][0]][id]
+
+static func numbers(g,id: int) -> Dictionary:
+	if id>=100:
+		return g.loot.amounts(id-100)
+	return {1:{"colpo":4},2:{"eco":6},4:{"colpo":12},6:{"difesa":4},12:{"colpo":2},13:{"eco":5},16:{"eco":10},17:{"colpo":3,"eco":6}}.get(id,{})
+
+static func gift(id: int) -> String:
+	match id:
+		3: return "Schiva torna pronta 0,15 s prima"
+		5: return "Eco blocca i nemici per 1 s"
+		7: return "Schiva accorcia di 1 s l’attesa di Eco"
+		11: return "Ridà 35 vita, lontano dai nemici"
+		14,15: return Bag.RINGS[id-12][1]
+	return Bag.EFFECTS[id-7] if id in [8,9,10] else ""
+
+static func better(g,id: int,worn: Array) -> bool:
+	var slot := slot_of(id)
+	if slot<0 or id in worn:
+		return false
+	if worn[slot]>=0 and gift(worn[slot])!="":
+		return false
+	return total(g,id)>(total(g,worn[slot]) if worn[slot]>=0 else 0)
+
+static func total(g,id: int) -> int:
+	return numbers(g,id).values().reduce(func(a,b): return a+b,0)
+
+static func accepts(g,item,slot: int) -> bool:
+	if g.party or not item is int or item==11 or not owns(g,item):
+		return false
+	if item>=12 and not g.satchel.safe(g):
+		return false
+	var current: int = equipped(g)[slot_of(item)]
+	if slot==-1:
+		return item!=0 and current==item
+	return slot==slot_of(item) and current!=item
+
+static func drop(g,item,slot: int):
+	if not accepts(g,item,slot):
+		return
+	chosen = item
+	place = -1
+	if item>=100:
+		g.loot.wear(g,item-100)
+	elif item>=12:
+		g.satchel.wear_ring(g,-1 if slot==-1 else item-12)
+	elif item>=8:
+		g.satchel.equip_charm(g,0 if slot==-1 else item-7)
+	elif item<4:
+		g.satchel.wear(g,0 if slot==-1 and item!=3 else item)
+	else:
+		g.path.wear(item-4)
+		Gear.dress(g)
+		g.save()
+	g.Foley.play(g.land,"cloth" if slot==-1 else ("draw" if slot==0 else "latch"),-6.,1.)
+	g.CharacterSheet.open(g)
+
+static func node_name(id: int) -> String:
+	if id>=100:
+		return "Find%d"%(id-100)
+	if id>=12:
+		return "Ring%d"%(id-12)
+	return "DrinkTonic" if id==11 else ("PackCharm%d"%(id-7) if id>=8 else ("PackRelic%d"%(id-4) if id>=4 else "PackItem%d"%id))
+
+static func tile(g,id: int,slot: int,side: float) -> Button:
+	var t = Tile.new()
+	t.id = id
+	t.slot = slot
+	t.side = side
+	t.custom_minimum_size = Vector2(side,side)
+	t.focus_mode = Control.FOCUS_ALL
+	if id>=0:
+		t.tint = Color(g.CharacterSheet.QUALITY_COLOR[g.CharacterSheet.rank(id)])
+		t.tooltip_text = title(g,id)
+		if id==11:
+			t.count = "×%d"%g.satchel.tonics
+		elif id>=100 and g.loot.owned[id-100]>1:
+			t.count = "+%d"%(g.loot.owned[id-100]-1)
+	t.pressed.connect(func(): select(g,id,slot))
+	# Twice in a row wears, stores or drinks without going to the card.
+	t.gui_input.connect(func(event):
+		if event is InputEventMouseButton and event.double_click and event.button_index==MOUSE_BUTTON_LEFT:
+			use.call_deferred(g,id))
+	var lift = func(_at):
+		if id<0 or (slot>=0 and id==0) or id==11 or not accepts(g,id,-1 if slot>=0 else slot_of(id)):
+			return null
+		var ghost = Tile.new()
+		ghost.id = id
+		ghost.side = side
+		ghost.tint = t.tint
+		ghost.size = Vector2(side,side)
+		ghost.position = -Vector2(side,side)*.5
+		var holder := Control.new()
+		holder.add_child(ghost)
+		mark(g,-1,slot_of(id) if slot<0 else -1)
+		holder.tree_exiting.connect(func():
+			if is_instance_valid(t) and t.is_inside_tree():
+				mark(g,chosen,place))
+		t.set_drag_preview(holder)
+		return id
+	t.set_drag_forwarding(lift,func(_p,value): return accepts(g,value,slot),func(_p,value): drop(g,value,slot))
+	return t
+
+static func use(g,id: int):
+	if not g.panel or id<0:
+		return
+	if id==11:
+		g.satchel.drink(g)
+		g.CharacterSheet.open(g)
+		return
+	drop(g,id,-1 if id in equipped(g) else slot_of(id))
+
+static func select(g,id: int,slot: int):
+	chosen = id
+	place = slot
+	mark(g,id,slot)
+	card(g)
+
+# Gold frame on the choice. A slot dims whatever cannot go there.
+static func mark(g,id: int,slot: int):
+	if not g.panel:
+		return
+	for t in g.panel.find_children("*","Button",true,false):
+		if t.get_script()!=Tile or t.disabled:
+			continue
+		t.lit = (id>=0 and t.id==id) or (slot>=0 and t.slot==slot)
+		t.faint = slot>=0 and t.slot<0 and slot_of(t.id)!=slot
+		t.queue_redraw()
+
+static func build(g,body):
+	var worn := equipped(g)
+	if chosen>=0 and not owns(g,chosen):
+		chosen = -1
+	if chosen<0 and place>=0:
+		chosen = worn[place]
+	if chosen>=0:
+		place = worn.find(chosen)
+	var row := HBoxContainer.new()
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("separation",18)
+	body.add_child(row)
+	var hero := VBoxContainer.new()
+	hero.add_theme_constant_override("separation",4)
+	row.add_child(hero)
+	var heading = g.CharacterSheet.text(g.path.title()+"  •  Livello %d"%g.path.level(),21,"e7d3a8")
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hero.add_child(heading)
+	var doll := HBoxContainer.new()
+	doll.add_theme_constant_override("separation",8)
+	hero.add_child(doll)
+	for side in 2:
+		var column := VBoxContainer.new()
+		column.add_theme_constant_override("separation",2)
+		doll.add_child(column)
+		if side==0:
+			g.CharacterSheet.portrait(g,doll,Vector2(270,408))
+		for slot in DOLL[side]:
+			var t := tile(g,worn[slot],slot,80.)
+			t.name = "DropSlot%d"%slot
+			column.add_child(t)
+			var label = g.CharacterSheet.text(TITLES[slot],13,"a8967a")
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			label.custom_minimum_size.x = 90
+			column.add_child(label)
+			t.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var stats = g.CharacterSheet.text("Vita %d/100   •   Colpo %d   •   Eco %d   •   Raggio %.1f m\nDifesa %d   •   Critico %d%%   •   Fama %d"%[g.health,g.path.damage(false,g.stage)+(5 if g.village.choice==1 else 0)+g.loot.bonus(g,"colpo"),g.path.damage(true,g.stage)+(8 if g.archive.choice==2 else 0)+g.loot.bonus(g,"eco"),g.echo_radius(),g.loot.bonus(g,"difesa")+(4 if 6 in worn else 0),g.loot.bonus(g,"critico"),g.path.renown],17,"e6dcc8")
+	stats.name = "CharacterStats"
+	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hero.add_child(stats)
+	var bond: int = Gear.active(g.path)
+	var bonds = g.button("Legame: %s"%Gear.NAMES[bond] if bond else "Sigilli, mantelli e legami",Gear.open.bind(g))
+	bonds.name = "Bonds"
+	bonds.custom_minimum_size.y = 40
+	bonds.add_theme_font_size_override("font_size",16)
+	hero.add_child(bonds)
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override("separation",8)
+	row.add_child(right)
+	var stash := PanelContainer.new()
+	stash.name = "Stash"
+	var well = g.style("0c0a0dd8")
+	well.border_color = Color("3d3126")
+	stash.add_theme_stylebox_override("panel",well)
+	right.add_child(stash)
+	var store = func(_p,value): drop(g,value,-1)
+	stash.set_drag_forwarding(Callable(),func(_p,value): return accepts(g,value,-1),store)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(COLUMNS*84-6,4*84-6)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.mouse_filter = Control.MOUSE_FILTER_PASS
+	stash.add_child(scroll)
+	var grid := GridContainer.new()
+	grid.name = "Finds"
+	grid.columns = COLUMNS
+	grid.mouse_filter = Control.MOUSE_FILTER_PASS
+	grid.add_theme_constant_override("h_separation",6)
+	grid.add_theme_constant_override("v_separation",6)
+	scroll.add_child(grid)
+	# Worn things live on the hero, everything else is here, slot by slot.
+	var inside := every().filter(func(id): return owns(g,id) and id not in worn)
+	inside.sort_custom(func(a,b): return [slot_of(a),-g.CharacterSheet.rank(a),a]<[slot_of(b),-g.CharacterSheet.rank(b),b])
+	if inside.size()<=CELLS:
+		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	for id in inside:
+		var t := tile(g,id,-1,78.)
+		t.name = node_name(id)
+		t.up = better(g,id,worn)
+		grid.add_child(t)
+	for i in range(inside.size(),CELLS):
+		var gap = Tile.new()
+		gap.disabled = true
+		gap.focus_mode = Control.FOCUS_NONE
+		gap.custom_minimum_size = Vector2(78,78)
+		gap.side = 78.
+		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		grid.add_child(gap)
+	var frame := PanelContainer.new()
+	frame.name = "Card"
+	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var parchment = g.style("17131af2")
+	parchment.set_content_margin_all(10)
+	frame.add_theme_stylebox_override("panel",parchment)
+	right.add_child(frame)
+	card(g)
+	mark(g,chosen,place)
+	g.panel.find_child("DropSlot0",true,false).grab_focus()
+
+static func card(g):
+	var frame: PanelContainer = g.panel.find_child("Card",true,false)
+	for old in frame.get_children():
+		frame.remove_child(old)
+		old.queue_free()
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation",12)
+	frame.add_child(row)
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_theme_constant_override("separation",1)
+	var worn := equipped(g)
+	var id := chosen
+	if id<0:
+		row.add_child(words)
+		if place<0:
+			words.add_child(g.CharacterSheet.text("Tocca un oggetto per vederlo da vicino",20,"e7d3a8"))
+			words.add_child(g.CharacterSheet.text("Trascinalo sull’eroe o toccalo due volte per indossarlo. La freccia verde segna ciò che è più forte di quello che porti.",16,"b8ad9b"))
+			return
+		words.add_child(g.CharacterSheet.text("%s   •   %s"%[TITLES[place],PLAIN[place]],20,"e7d3a8"))
+		var here := every().any(func(i): return owns(g,i) and slot_of(i)==place)
+		words.add_child(g.CharacterSheet.text("Scegli dallo zaino uno degli oggetti in evidenza." if here else where(g,place),16,"b8ad9b"))
+		return
+	var tint: Color = Color(g.CharacterSheet.QUALITY_COLOR[g.CharacterSheet.rank(id)])
+	var picture = Tile.new()
+	picture.id = id
+	picture.side = 96.
+	picture.tint = tint
+	picture.disabled = true
+	picture.custom_minimum_size = Vector2(96,96)
+	picture.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(picture)
+	row.add_child(words)
+	var slot := slot_of(id)
+	var on: bool = id in worn
+	words.add_child(g.CharacterSheet.text(title(g,id),22,tint.lightened(.15).to_html(false)))
+	var grade: String = Field.GRADES[g.CharacterSheet.rank(id)]
+	words.add_child(g.CharacterSheet.text("%s  •  %s%s"%[grade,TITLES[slot].capitalize() if slot>=0 else "Pozione","  •  Indossato" if on else ""],15,"a8967a"))
+	var mine := numbers(g,id)
+	var rival: int = worn[slot] if slot>=0 and not on else -1
+	var theirs := numbers(g,rival) if rival>=0 else {}
+	var facts := HFlowContainer.new()
+	facts.add_theme_constant_override("h_separation",16)
+	facts.add_theme_constant_override("v_separation",0)
+	words.add_child(facts)
+	for key in NAMES:
+		if not mine.has(key) and not theirs.has(key):
+			continue
+		var value: int = mine.get(key,0)
+		var change: int = value-theirs.get(key,0)
+		var unit := "%" if key=="critico" else ""
+		var fact := HBoxContainer.new()
+		fact.add_theme_constant_override("separation",5)
+		facts.add_child(fact)
+		fact.add_child(line("%s +%d%s"%[NAMES[key],value,unit] if value else NAMES[key]+" 0","f0e6d2",18))
+		if not on and slot>=0 and change:
+			var tone := "7fe08a" if change>0 else "ff7a62"
+			var sign := Control.new()
+			sign.custom_minimum_size = Vector2(12,12)
+			sign.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			sign.draw.connect(func():
+				var tip := 1. if change>0 else 11.
+				sign.draw_colored_polygon([Vector2(6,tip),Vector2(12,12-tip),Vector2(0,12-tip)],Color(tone)))
+			fact.add_child(sign)
+			fact.add_child(line(str(absi(change)),tone,18))
+	if gift(id):
+		words.add_child(g.CharacterSheet.text(gift(id),17,"9fdcd0"))
+	elif mine.is_empty() and theirs.is_empty():
+		words.add_child(g.CharacterSheet.text("Nessun bonus",17,"b8ad9b"))
+	if rival>=0:
+		words.add_child(g.CharacterSheet.text("Al posto di: "+title(g,rival)+(" (perdi: %s)"%gift(rival).to_lower() if gift(rival) else ""),15,"b8ad9b"))
+	var act = g.button("Riponi" if on else ("Bevi" if id==11 else "Indossa"),use.bind(g,id))
+	act.name = "Act"
+	act.custom_minimum_size = Vector2(132,60)
+	act.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	act.add_theme_stylebox_override("normal",g.style("5a2a1c" if not on else "23262e"))
+	row.add_child(act)
+	var safe: bool = g.satchel.safe(g)
+	if id==11:
+		act.disabled = g.health>=100 or not safe
+	else:
+		act.disabled = not accepts(g,id,-1 if on else slot)
+	if id==0 and on:
+		act.hide()
+	elif act.disabled and not safe:
+		words.add_child(g.CharacterSheet.text("Prima allontanati dai nemici.",15,"ff9a7a"))
+
+static func line(value: String,color: String,pixels: int) -> Label:
+	var l := Label.new()
+	l.text = value
+	l.add_theme_font_size_override("font_size",pixels)
+	l.add_theme_color_override("font_color",Color(color))
+	return l
+
+static func where(g,slot: int) -> String:
+	match slot:
+		1,2:
+			for i in ([0,1] if slot==1 else [2,3]):
+				if not g.path.owned[i]:
+					return "%s: %s"%[g.Path.ITEMS[i][0],g.Path.ITEMS[i][2]]
+		3: return "Rugo, il fabbro, vende stivali da viandante."
+		4: return "Gli amuleti si vincono nella Discesa, uno per ogni maestro."
+		5: return "Gli anelli si vincono dai custodi: %s."%", ".join(Bag.RINGS.slice(0,3).map(func(r): return r[2]))
+	return "I nemici abbattuti lasciano armi, elmi e armature. Passa sul fascio di luce per raccoglierli."

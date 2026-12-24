@@ -9,5 +9,6 @@ and the npm package `rigcheck` unpacked in `/tmp/chk/npm/rc`.
    They need `hero.py` rerun as `hero_tag.blend` next to the baked `hero_onepiece.blend`.
 2. `export.py <name> <objects> <clips>` writes the glb, `pack.sh <name>` the webp maps, `mira_images.py` hair, brows and eyes.
 3. `tiles.py` writes the layered surface textures, `ambience.py` the ambient loop.
+4. `beast.py` sculpts the fox and the wolf from blended round shapes and writes `beasts.glb` (needs `scikit-image`).
 
 `tests/capture_sample.gd` takes the review screenshots.

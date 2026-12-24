@@ -187,10 +187,11 @@ func refresh():
 			notice += "   •   Livello %d   •   Nuovi talenti!"%g.path.level()
 		notice_time = 3.
 	last_xp = xp
-	visible = not g.party and not g.spirit and not g.archive.inside(g) and not g.panel
-	loot_button.visible = visible and loot_time>0
+	var open: bool = not g.party and not g.spirit and not g.archive.inside(g) and not g.panel
+	visible = open and not g.skin.touch
+	loot_button.visible = open and loot_time>0
 	var f = current()
-	ring.visible = f!=null and visible
+	ring.visible = f!=null and open
 	if ring.visible:
 		ring.position = f.actor.position+Vector3.UP*.1
 		ring.scale = Vector3.ONE*clampf(f.actor.scale.x,.85,1.6)
@@ -217,31 +218,32 @@ func _get_tooltip(at: Vector2) -> String:
 	var i := clampi(int(at.x/WIDTH),0,5)
 	return ["1 o clic destro • Attacco automatico sul bersaglio","2 • Eco ad area","3 • Para al lampo dorato","4 • Schiva nella direzione di marcia","5 • "+ART[g.path.job]+"  "+EFFECT[g.path.job],"Tab • Cambia bersaglio. Esc lo rimuove."][i]
 
-func icon(i: int,c: Color):
+# Also drawn by the touch controls, on their own canvas.
+func icon(i: int,c: Color,on: CanvasItem=self):
 	match i:
 		0:
-			draw_colored_polygon(PackedVector2Array([Vector2(-7,4),Vector2(7,-12),Vector2(15,-15),Vector2(12,-7),Vector2(-4,8)]),c)
-			draw_line(Vector2(-12,0),Vector2(0,12),c,3,true)
-			draw_line(Vector2(-5,5),Vector2(-13,13),c,4,true)
+			on.draw_colored_polygon(PackedVector2Array([Vector2(-7,4),Vector2(7,-12),Vector2(15,-15),Vector2(12,-7),Vector2(-4,8)]),c)
+			on.draw_line(Vector2(-12,0),Vector2(0,12),c,3,true)
+			on.draw_line(Vector2(-5,5),Vector2(-13,13),c,4,true)
 		1:
 			for j in 3:
-				draw_arc(Vector2.ZERO,5+j*5,j*.8,5.1+j*.8,28,c,2.4,true)
+				on.draw_arc(Vector2.ZERO,5+j*5,j*.8,5.1+j*.8,28,c,2.4,true)
 		2:
-			draw_colored_polygon(PackedVector2Array([Vector2(-13,-10),Vector2(0,-14),Vector2(13,-10),Vector2(11,5),Vector2(0,15),Vector2(-11,5)]),c)
-			draw_line(Vector2(0,-10),Vector2(0,10),Color("59442b"),3)
+			on.draw_colored_polygon(PackedVector2Array([Vector2(-13,-10),Vector2(0,-14),Vector2(13,-10),Vector2(11,5),Vector2(0,15),Vector2(-11,5)]),c)
+			on.draw_line(Vector2(0,-10),Vector2(0,10),Color("59442b"),3)
 		3:
 			for x in [-10,1]:
-				draw_polyline(PackedVector2Array([Vector2(x,-11),Vector2(x+10,0),Vector2(x,11)]),c,4,true)
+				on.draw_polyline(PackedVector2Array([Vector2(x,-11),Vector2(x+10,0),Vector2(x,11)]),c,4,true)
 		4:
 			for j in 6:
-				draw_line(Vector2.ZERO,Vector2.UP.rotated(j*PI/3.)*15,c,3,true)
-			draw_circle(Vector2.ZERO,6,Color("e1ffe8"))
+				on.draw_line(Vector2.ZERO,Vector2.UP.rotated(j*PI/3.)*15,c,3,true)
+			on.draw_circle(Vector2.ZERO,6,Color("e1ffe8"))
 		5:
-			draw_arc(Vector2.ZERO,11,0,TAU,32,c,2,true)
+			on.draw_arc(Vector2.ZERO,11,0,TAU,32,c,2,true)
 			for j in 4:
 				var d := Vector2.UP.rotated(j*PI/2.)
-				draw_line(d*7,d*16,c,2,true)
-			draw_circle(Vector2.ZERO,3,c)
+				on.draw_line(d*7,d*16,c,2,true)
+			on.draw_circle(Vector2.ZERO,3,c)
 
 func _draw():
 	var font := BOLD

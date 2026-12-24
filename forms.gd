@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Beasts = preload("res://beasts.gd")
 const DURATION := 10.0
 const GIFTS := [
 	"",
@@ -26,33 +27,19 @@ func build(land,hero):
 	hero.add_child(wolf)
 	body = Node3D.new()
 	wolf.add_child(body)
-	land.shape(body,Vector3(0,0.87,0),Vector3(0.7,0.7,1.62),"493f4a","sphere")
-	land.shape(body,Vector3(0,1.02,-0.47),Vector3(0.87,0.92,0.94),"332f3e","sphere")
-	land.shape(body,Vector3(0,1.25,-0.86),Vector3(0.64,0.63,0.78),"675760","sphere")
-	land.shape(body,Vector3(0,1.15,-1.23),Vector3(0.35,0.28,0.46),"9e8876")
-	land.shape(body,Vector3(0,1.25,-1.47),Vector3(0.22,0.15,0.09),"221f29")
-	for i in 6:
-		land.shape(body,Vector3(0,1.43-i*0.05,-0.55+i*0.16),Vector3(0.34,0.42,0.19),"48394a",0).rotation.x = 0.78
+	Beasts.part(body,"WolfBody")
 	tail = Node3D.new()
 	body.add_child(tail)
-	tail.position = Vector3(0,0.96,0.6)
-	land.shape(tail,Vector3(0,-0.16,0.46),Vector3(0.35,0.4,1.07),"524354","sphere").rotation.x = 0.35
-	land.shape(tail,Vector3(0,-0.34,0.89),Vector3(0.23,0.23,0.36),"b8a592","sphere").rotation.x = 0.35
+	tail.position = Vector3(0,.98,.62)
+	Beasts.part(tail,"WolfTail")
 	for side in [-1,1]:
-		land.shape(body,Vector3(side*0.22,1.59,-0.8),Vector3(0.26,0.45,0.29),"37323f",0).rotation.z = -side*0.28
-		land.shape(body,Vector3(side*0.16,1.35,-1.16),Vector3(0.1,0.05,0.07),"ffcb78","sphere")
+		Beasts.eye(body,Vector3(side*.088,1.345,-1.125),.023,Color("ffb845"))
 		for end in [-1,1]:
 			var joint := Node3D.new()
 			wolf.add_child(joint)
-			joint.position = Vector3(side*0.245,0.85,end*0.5)
+			joint.position = Vector3(side*.2,.85,end*.47)
 			legs.append(joint)
-			land.shape(joint,Vector3(0,-0.14,0),Vector3(0.3,0.68,0.4),"514756","sphere")
-			land.shape(joint,Vector3(0,-0.57,0),Vector3(0.15,0.52,0.15),"302b39",1)
-			land.shape(joint,Vector3(0,-0.77,-0.05),Vector3(0.21,0.14,0.3),"26232a")
-		marks[2].append(land.shape(hero,Vector3(side*0.21,1.99,0.02),Vector3(0.18,0.33,0.24),"544456",0))
-		var collar = land.shape(hero,Vector3(side*0.32,1.51,0.15),Vector3(0.18,0.46,0.44),"54162f",1.9)
-		collar.rotation.z = -side*0.36
-		marks[1].append(collar)
+			Beasts.part(joint,"WolfHind" if end==1 else "WolfFore")
 		wings.append(wing(land,hero,side))
 	refresh()
 
@@ -90,7 +77,28 @@ func beast():
 func vampire():
 	return curse==1 and left>0
 
+# The curse shows on the clothes: a high velvet collar or a fur ruff.
+func mark():
+	var look = human[0].get_parent().get("look") if human else null
+	if not curse or marks[curse] or not look or not look.skeleton:
+		return
+	var seat: Node3D = look.strap("spine_03")
+	look.extras.erase(seat.get_parent())
+	if curse==1:
+		var cloth := MeshInstance3D.new()
+		cloth.mesh = Beasts.collar(false)
+		var velvet := StandardMaterial3D.new()
+		velvet.vertex_color_use_as_albedo = true
+		velvet.vertex_color_is_srgb = true
+		velvet.roughness = .7
+		cloth.material_override = velvet
+		seat.add_child(cloth)
+	else:
+		Beasts.fleece(seat,Beasts.collar(true),Beasts.coat(false))
+	marks[curse].append(seat)
+
 func refresh():
+	mark()
 	for node in human:
 		node.visible = not beast()
 	for i in [1,2]:

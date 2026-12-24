@@ -24,4 +24,4 @@ static func can_choose(p: Dictionary,id: int) -> bool:
 static func title(p: Dictionary,id: int) -> String:
 	var active: bool = p.get("sigil",NONE)==id
 	var detail = GIFTS[id] if unlocked(p,id) else TASKS[id]
-	return ("◆   " if active else "")+NAMES[id]+"   •   "+detail
+	return ("•   " if active else "")+NAMES[id]+"   •   "+detail

@@ -15,6 +15,9 @@ var chain := 0
 var selected_title := ""
 var selected_health := 0.
 
+const Deck = preload("res://touch_deck.gd")
+var thumbs := false
+
 func update_target(game):
 	visible = false
 	danger = false
@@ -47,6 +50,7 @@ func update_target(game):
 		can_parry = game.parry_target()==f
 		progress = 0
 		hint = ""
+		thumbs = game.skin.arranged==1
 		if f.wind>0:
 			progress = 1-f.wind/f.duration
 			danger = f.contains(game.hero.position)
@@ -108,7 +112,7 @@ func _draw():
 		var at := Vector2(187+20*i,52)
 		draw_colored_polygon([at-Vector2(5,0),at-Vector2(0,5),at+Vector2(5,0),at+Vector2(0,5)],Color("ffcf74") if i<chain else Color("3a3029"))
 	if not hint.is_empty():
-		letters(BOLD,Vector2(0,75),hint,20,accent)
+		letters(BOLD,Vector2(0,75),Deck.plain(hint) if thumbs else hint,20,accent)
 		if progress>0.:
 			draw_rect(Rect2(107,82,200,5),Color("050406"))
 			draw_rect(Rect2(107,82,200*progress,5),accent)

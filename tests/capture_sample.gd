@@ -367,6 +367,69 @@ func run():
 					g.health = 100
 					g._physics_process(1./60)
 				g.hud.visible = false
+			"b0","b1","b2","b3","b4":
+				# Collar, ruff, wolf and fox at close range.
+				g.land.road.rehearse(g,"strada")
+				g.hud.visible = false
+				g.forms.choose(1 if shot=="b0" else 2)
+				if shot=="b2":
+					g.forms.charge = 3
+					g.forms.toggle()
+				if shot in ["b3","b4"]:
+					g.feather = true
+					g.brina.step = 4
+					g.brina.bond = 1
+					g.brina.refresh(g)
+				g.hero.position = Vector3(1.4,0,8.5)
+				g.yaw = [2.5,2.5,2.3,2.1,-.4][int(shot[1])]
+				g.zoom = 3.4 if shot!="b2" else 5.
+				if shot=="b2":
+					g.hero.position = Vector3(0,0,9)
+				for i in 30:
+					g._physics_process(1./60)
+				if shot in ["b3","b4"]:
+					g.hero.visible = false
+					g.brina.fox.position = g.hero.position
+					g.brina.fox.rotation.y = 0.
+			"q0","q1","q2","q3","q4":
+				g.land.road.rehearse(g,"strada")
+				g.skin.fingers()
+				g.hero.position = Vector3(0,0,4)
+				if shot!="q3":
+					for i in [0,2,4,5,7,8,10,12,13,14]:
+						g.loot.owned[i] = 1+i%3
+					g.loot.worn = [2,7,-1]
+					g.satchel.owned = [true,true,true,true]
+					g.path.owned = [true,true,true,false]
+					g.path.worn = [0,2]
+					g.descent.completed = 2
+					g.satchel.boots = true
+				g.refresh()
+				g.CharacterSheet.open(g,[0,0,0,0,2][int(shot[1])])
+				if shot=="q0":
+					g.CharacterSheet.Wardrobe.select(g,105,-1)
+				if shot=="q1":
+					g.CharacterSheet.Wardrobe.select(g,-1,7)
+			"t0","t1","t2","t3":
+				# Phone: 19.5 by 9, a finger already on the glass.
+				g.land.road.rehearse(g,"strada" if shot!="t2" else "corte")
+				g.path.curse = 1
+				g.refresh()
+				g.hero.position = [Vector3(0,0,4),Vector3(0,0,8.5),Vector3(0,1.7,-224),Vector3(0,0,-31)][int(shot[1])]
+				g.yaw = 0. if shot!="t1" else -.5
+				g.look_pitch = INF
+				g.zoom = 5.6
+				g.skin.fingers()
+				if shot=="t2":
+					g.land.road.court.opened = true
+					g.refresh()
+				for i in 70 if shot=="t2" else 20:
+					g.health = 82
+					g._physics_process(1./60)
+				g.hud.visible = true
+				if shot=="t0":
+					g.pad.engage(Vector2(150,500))
+					g.pad.move(Vector2(190,420))
 			"trade":
 				g.hero.position = g.satchel.SITES[0]+Vector3(1.8 if g.satchel.SITES[0].x<0 else -1.8,0,1.)
 				g.hero.threatened = false

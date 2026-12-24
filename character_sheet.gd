@@ -3,7 +3,7 @@ extends RefCounted
 const Bag = preload("res://satchel.gd")
 const Gear = preload("res://relics.gd")
 const Field = preload("res://loot.gd")
-const WEAPONS = ["Lama da viaggio", "Lama di ferro", "Bastone di frassino"]
+const Wardrobe = preload("res://wardrobe.gd")
 
 static func text(value: String,size:=20,color:="d2c9b8") -> Label:
 	var l := Label.new()
@@ -13,31 +13,52 @@ static func text(value: String,size:=20,color:="d2c9b8") -> Label:
 	l.add_theme_color_override("font_color",Color(color))
 	return l
 
+# Page 0 is the hero with the bag; 1 and 4 are its older addresses.
 static func open(g,tab:=0,merchant:=-1):
 	if g.party:
 		return
+	if tab in [1,4]:
+		tab = 0
+	if not g.panel:
+		Wardrobe.chosen = -1
+		Wardrobe.place = -1
 	g.satchel.settle(g)
 	g.satchel.apply(g)
 	g.close()
 	g.reset_touch()
 	g.panel = PanelContainer.new()
 	g.panel.name = "CharacterSheet"
-	g.panel.add_theme_stylebox_override("panel",g.style("15191ffc"))
-	g.place(g.panel,-415,-287,830,574,.5,.5)
+	g.panel.add_theme_stylebox_override("panel",g.style("14110ffb"))
+	g.place(g.panel,-552,-312,1104,624,.5,.5)
 	var main := VBoxContainer.new()
 	main.add_theme_constant_override("separation",10)
 	g.panel.add_child(main)
 	var nav := HBoxContainer.new()
 	main.add_child(nav)
-	for i in 3:
-		var b = g.button(["Personaggio", "Zaino", "Mercanti"][i],open.bind(g,i,-1))
-		b.name = "SheetTab%d"%i
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.disabled = i==tab and merchant<0
+	nav.add_theme_constant_override("separation",8)
+	for page in [[0,"Equipaggiamento","SheetTab0"],[3,"Talenti"+("  (%d)"%g.path.available() if g.path.available() else ""),"Talents"],[2,"Mercanti","SheetTab2"]]:
+		var b = g.button(page[1],open.bind(g,page[0],-1))
+		b.name = page[2]
+		b.custom_minimum_size = Vector2(178,48)
+		b.disabled = page[0]==tab and merchant<0
+		var here = g.style("43301f")
+		here.border_color = Color("e3bd7c")
+		b.add_theme_stylebox_override("disabled",here)
+		b.add_theme_color_override("font_disabled_color",Color("fff0cf"))
 		nav.add_child(b)
+	var purse := text("%d corone   •   %d argento"%[g.satchel.coins,g.satchel.fragments],19,"d5b986")
+	purse.name = "Purse"
+	purse.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	purse.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	purse.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nav.add_child(purse)
 	var exit_button = g.button("Chiudi ×",g.close)
 	exit_button.name = "CloseSheet"
+	exit_button.custom_minimum_size = Vector2(130,48)
 	nav.add_child(exit_button)
+	if tab==0:
+		Wardrobe.build(g,main)
+		return
 	var scroll := ScrollContainer.new()
 	if tab==2 and merchant>=0:
 		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -48,47 +69,14 @@ static func open(g,tab:=0,merchant:=-1):
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation",9)
 	scroll.add_child(body)
-	var balance = text("%d corone   •   Fama %d   •   Tonici %d/9"%[g.satchel.coins,g.path.renown,g.satchel.tonics],22,"d5b986")
-	balance.name = "Purse"
-	var purse := HBoxContainer.new()
-	body.add_child(purse)
-	balance.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	purse.add_child(balance)
-	var loot_button = g.button("O  Bottino  •  %d argento"%g.satchel.fragments,open.bind(g,4))
-	loot_button.name = "LootTab"
-	loot_button.custom_minimum_size.y = 32
-	loot_button.add_theme_font_size_override("font_size",16)
-	loot_button.disabled = tab==4
-	purse.add_child(loot_button)
 	match tab:
-		0: character(g,body)
-		1: inventory(g,body)
 		2: shop(g,body,merchant)
 		3: talents(g,body)
-		4: loot(g,body)
 
-static func loot(g,body):
+# Both traders' errands and the ring they forge together.
+static func pact(g,body):
 	var bag = g.satchel
 	var safe: bool = bag.safe(g)
-	finds(g,body,safe)
-	body.add_child(text("ANELLI   •   "+("Scegline uno da indossare" if safe else "Allontanati dai nemici per cambiare anello"),19,"e3c18d"))
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation",7)
-	body.add_child(grid)
-	for id in Bag.RINGS.size():
-		var item: Array = Bag.RINGS[id]
-		var owned: bool = bag.unlocked(g,id)
-		var worn: bool = bag.ring==id
-		var action: String = ("◆ In uso • Riponi" if worn else "Indossa") if owned else item[2]
-		var b = g.button(item[0]+"\n"+item[1]+"\n"+action,func():
-			bag.wear_ring(g,-1 if worn else id)
-			open(g,4))
-		b.name = "Ring%d"%id
-		b.disabled = not safe or not owned
-		card(g,grid,b,12+id,worn)
-		b.add_theme_color_override("font_color",Color(QUALITY_COLOR[item[3]]))
-		b.add_theme_color_override("font_disabled_color",Color("adbac3"))
 	body.add_child(text("PATTO DELLE BOTTEGHE   •   "+("Completato" if bag.forged else "Consegna i trofei e forgia l’anello"),20,"e3c18d"))
 	for i in 2:
 		var nearby: bool = bag.nearby(g)==i
@@ -100,7 +88,7 @@ static func loot(g,body):
 	if not bag.forged:
 		var forge = g.button("Forgia da Rugo o Ada   •   %d/3 frammenti d’argento"%mini(bag.fragments,3),func():
 			if bag.forge(g):
-				open(g,4))
+				open(g,2))
 		forge.name = "Forge"
 		forge.disabled = not safe or bag.nearby(g)<0 or bag.delivered!=3 or bag.fragments<3
 		body.add_child(forge)
@@ -136,7 +124,7 @@ static func talents(g,body):
 		column.add_child(heading)
 		for tier in 3:
 			var known: bool = p.branches[i]>tier
-			var b = g.button(("◆ " if known else "")+p.NODES[i][tier],invest.bind(g,i,tier))
+			var b = g.button(("• " if known else "")+p.NODES[i][tier],invest.bind(g,i,tier))
 			b.name = "Node%d%d"%[i,tier]
 			b.custom_minimum_size.y = 63
 			b.add_theme_font_size_override("font_size",17)
@@ -154,21 +142,31 @@ static func talents(g,body):
 	refund.disabled = not safe or p.available()==p.level()-1
 	body.add_child(refund)
 
-static func portrait(g,parent):
-	var column := VBoxContainer.new()
-	column.custom_minimum_size.x = 260
-	parent.add_child(column)
-	var talents_button = g.button("Talenti   •   %d punti"%g.path.available(),open.bind(g,3))
-	talents_button.name = "Talents"
-	column.add_child(talents_button)
+static func portrait(g,parent,frame: Vector2):
 	var container := SubViewportContainer.new()
 	container.name = "Portrait"
-	container.custom_minimum_size = Vector2(260,322)
+	container.custom_minimum_size = frame
 	container.stretch = true
-	column.add_child(container)
+	parent.add_child(container)
 	var viewport := SubViewport.new()
-	viewport.size = Vector2i(260,322)
+	viewport.size = Vector2i(frame)
 	viewport.own_world_3d = true
+	viewport.transparent_bg = true
+	# A pool of warm light in a dark niche, behind the figure.
+	var niche := TextureRect.new()
+	var fade := Gradient.new()
+	fade.set_color(0,Color("4a3a33"))
+	fade.set_color(1,Color("0d0a0d"))
+	var halo := GradientTexture2D.new()
+	halo.gradient = fade
+	halo.fill = GradientTexture2D.FILL_RADIAL
+	halo.fill_from = Vector2(.5,.42)
+	halo.fill_to = Vector2(1.02,.95)
+	niche.texture = halo
+	niche.show_behind_parent = true
+	niche.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	niche.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	container.add_child(niche)
 	container.add_child(viewport)
 	var scene := Node3D.new()
 	viewport.add_child(scene)
@@ -191,8 +189,7 @@ static func portrait(g,parent):
 	preload("res://kit_visual.gd").dress(actor,g.satchel.weapon,g.satchel.boots,g.satchel.charm)
 	var environment := WorldEnvironment.new()
 	var settings := Environment.new()
-	settings.background_mode = Environment.BG_COLOR
-	settings.background_color = Color("20252b")
+	settings.background_mode = Environment.BG_CLEAR_COLOR
 	settings.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	settings.ambient_light_color = Color("a5afba")
 	settings.ambient_light_energy = .65
@@ -215,154 +212,15 @@ static func portrait(g,parent):
 	var armour := actor.get_node("Armour") as MeshInstance3D
 	var height := maxf(2.26,armour.get_aabb().end.y*armour.scale.y)
 	var focus := Vector3.UP*height*.5
-	camera.position = focus+Vector3(0,.18,-height*1.94)
+	camera.position = focus+Vector3(0,.18,-height*1.78)
 	camera.look_at(focus)
 	camera.fov = 35
-	var spin := HBoxContainer.new()
-	column.add_child(spin)
-	for direction in [-1,1]:
-		var b = g.button("↶ Ruota" if direction==-1 else "Ruota ↷",func(): actor.rotation.y+=direction*PI/4)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		spin.add_child(b)
-
-static func cycle(g,slot: int):
-	var bag = g.satchel
-	if slot==4:
-		if g.descent.completed:
-			bag.equip_charm(g,(bag.charm+1)%(g.descent.completed+1))
-			open(g)
-		else:
-			g.menu(false)
-		return
-	if slot==0 and (g.loot.worn[0]>=0 or g.loot.owned.slice(0,6).max()>0):
-		open(g,4)
-		return
-	if slot==0:
-		for offset in [1,2]:
-			var next: int = (bag.weapon+offset)%3
-			if bag.owned[next]:
-				bag.wear(g,next)
-				open(g)
-				return
-	elif slot==3:
-		if bag.owned[3]:
-			bag.wear(g,3)
-			open(g)
-			return
-	else:
-		var choices := [-1]
-		for i in range((slot-1)*2,slot*2):
-			if g.path.owned[i]:
-				choices.append(i)
-		if choices.size()==1:
-			Gear.open(g)
-			return
-		var current: int = g.path.worn[slot-1]
-		var next: int = choices[(choices.find(current)+1)%choices.size()]
-		g.path.wear(current if next==-1 else next)
-		Gear.dress(g)
-		g.save()
-		open(g)
-		return
-	open(g,2)
-
-static func character(g,body):
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation",20)
-	body.add_child(row)
-	portrait(g,row)
-	var details := VBoxContainer.new()
-	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(details)
-	details.add_child(text(g.path.title().to_upper()+"   •   Liv. %d"%g.path.level(),25,"e2d3b4"))
-	details.add_child(text(g.Path.ORIGINS[g.path.origin]+" • "+g.Path.CURSES[g.path.curse]))
-	var stats = text("Vita %d / 100\nColpo %d   •   Eco %d\nRaggio Eco %.1f m"%[g.health,g.path.damage(false,g.stage)+(5 if g.village.choice==1 else 0)+g.loot.bonus(g,"colpo"),g.path.damage(true,g.stage)+(8 if g.archive.choice==2 else 0)+g.loot.bonus(g,"eco"),g.echo_radius()],23)
-	stats.name = "CharacterStats"
-	details.add_child(stats)
-	var seal: String = g.Path.ITEMS[g.path.worn[0]][0] if g.path.worn[0]>=0 else "Nessun sigillo"
-	var cloak: String = g.Path.ITEMS[g.path.worn[1]][0] if g.path.worn[1]>=0 else "Mantello da viaggio"
-	var slots := GridContainer.new()
-	slots.columns = 2
-	details.add_child(slots)
-	var names := [WEAPONS[g.satchel.weapon] if g.loot.worn[0]<0 else Field.FINDS[g.loot.worn[0]][0],seal,cloak,"Stivali da viandante" if g.satchel.boots else "Stivali consumati",Bag.CHARMS[g.satchel.charm]]
-	for i in 5:
-		var b = g.button(LABELS[i]+"\n"+names[i],cycle.bind(g,i))
-		b.name = "GearSlot%d"%i
-		b.custom_minimum_size = Vector2(240,68)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		slots.add_child(b)
-	var ring = g.button("ANELLO\n"+(Bag.RINGS[g.satchel.ring][0] if g.satchel.ring>=0 else "Apri bottino"),open.bind(g,4))
-	ring.name = "RingSlot"
-	slots.add_child(ring)
-	for slot in [1,2]:
-		var id: int = g.loot.worn[slot]
-		var piece = g.button(Field.SLOTS[slot]+"\n"+(Field.FINDS[id][0] if id>=0 else ["","Celata da viaggio","Corazza da viaggio"][slot]),open.bind(g,4))
-		piece.name = "FieldSlot%d"%slot
-		slots.add_child(piece)
-	if g.satchel.charm:
-		details.add_child(text(Bag.EFFECTS[g.satchel.charm],17,"b1cbc3"))
-	details.add_child(text(Gear.NAMES[Gear.active(g.path)]+"\n"+Gear.EFFECTS[Gear.active(g.path)],19,"c6b789"))
-	details.add_child(g.button("Sigilli, mantelli e legami",Gear.open.bind(g)))
-	body.add_child(g.button("Allenamento • torna al Diario",g.menu.bind(false)))
-
-# 0..3 satchel, 4..7 campaign relics, 8..10 Descent rewards.
-const LABELS = ["MANO","SIGILLO","SPALLE","PIEDI","COLLO"]
-const SLOTS = [0,0,0,3,1,1,2,2,4,4,4]
 
 static func equipped(g) -> Array:
-	return [g.satchel.weapon if g.loot.worn[0]<0 else -1,4+g.path.worn[0] if g.path.worn[0]>=0 else -1,4+g.path.worn[1] if g.path.worn[1]>=0 else -1,3 if g.satchel.boots else -1,7+g.satchel.charm if g.satchel.charm else -1]
+	return Wardrobe.equipped(g)
 
 static func accepts(g,item,slot: int) -> bool:
-	if g.party or not item is int or item<0 or item>=SLOTS.size():
-		return false
-	if item>=8:
-		if item-7>g.descent.completed:
-			return false
-	elif not (g.satchel.owned[item] if item<4 else g.path.owned[item-4]):
-		return false
-	var current: int = equipped(g)[SLOTS[item]]
-	if slot==-1:
-		return item!=0 and current==item
-	return slot==SLOTS[item] and current!=item
-
-static func drop(g,item,slot: int):
-	if not accepts(g,item,slot):
-		return
-	if item>=8:
-		g.satchel.equip_charm(g,0 if slot==-1 else item-7)
-	elif item<4:
-		g.satchel.wear(g,0 if slot==-1 and item!=3 else item)
-	else:
-		g.path.wear(item-4)
-		Gear.dress(g)
-		g.save()
-	open(g,1)
-
-static func drag_source(g,b,item: int,receiver: int):
-	var drag = func(_at):
-		if item<0 or (receiver>=0 and item==0):
-			return null
-		var preview := PanelContainer.new()
-		preview.add_theme_stylebox_override("panel",g.style("422f23f5"))
-		var caption := Label.new()
-		caption.text = b.text.get_slice("\n",1 if receiver>=0 else 0)
-		preview.add_child(caption)
-		var destination := "Stash" if receiver>=0 else "DropSlot%d"%SLOTS[item]
-		var target = g.panel.find_child(destination,true,false)
-		if accepts(g,item,-1 if receiver>=0 else SLOTS[item]):
-			var original = target.get_theme_stylebox("normal")
-			target.add_theme_stylebox_override("normal",g.style("21534a"))
-			preview.tree_exiting.connect(func():
-				if is_instance_valid(target):
-					target.add_theme_stylebox_override("normal",original))
-		b.set_drag_preview(preview)
-		return item
-	var check = func(_at,value): return receiver>=0 and accepts(g,value,receiver)
-	var apply = func(_at,value): drop(g,value,receiver)
-	b.focus_mode = Control.FOCUS_ALL
-	if receiver==0:
-		b.grab_focus()
-	b.set_drag_forwarding(drag,check,apply)
+	return Wardrobe.accepts(g,item,slot)
 
 const QUALITY := [0,1,1,1,2,2,2,2,2,3,4,0]
 const QUALITY_COLOR := ["bbb6aa","79d497","58b8ef","be85fa","ffac42"]
@@ -371,37 +229,6 @@ static func rank(id: int) -> int:
 	if id>=100:
 		return Field.FINDS[id-100][2]
 	return Bag.RINGS[id-12][3] if id>=12 else QUALITY[id]
-
-# What the enemies left on the field. The first bonus grows with each copy.
-static func finds(g,body,safe: bool):
-	var field = g.loot
-	body.add_child(text("TROVATI SUL CAMPO   •   %d di %d"%[field.count(),Field.FINDS.size()],19,"e3c18d"))
-	if not field.count():
-		body.add_child(text("I nemici abbattuti lasciano armi, elmi e armature. Passa sul fascio di luce per raccoglierli.",17))
-		return
-	var grid := GridContainer.new()
-	grid.name = "Finds"
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation",7)
-	grid.add_theme_constant_override("v_separation",5)
-	body.add_child(grid)
-	for slot in 3:
-		for id in Field.FINDS.size():
-			var find: Array = Field.FINDS[id]
-			if find[1]!=slot or not field.owned[id]:
-				continue
-			var worn: bool = field.worn[slot]==id
-			var level: String = "" if field.owned[id]==1 else " +%d"%(field.owned[id]-1)
-			var b = g.button(find[0]+"\n"+field.describe(id)+"\n"+("◆ Riponi" if worn else "Indossa")+" • "+Field.GRADES[find[2]]+level,func():
-				field.wear(g,id)
-				open(g,4))
-			b.name = "Find%d"%id
-			b.disabled = not safe
-			card(g,grid,b,100+id,worn)
-			b.add_theme_font_size_override("font_size",14)
-			b.add_theme_color_override("font_color",Color(Field.COLORS[find[2]]))
-			b.add_theme_color_override("font_disabled_color",Color("adbac3"))
-	body.add_child(text("Difesa: danni in meno per ogni ferita. Vita: quanta ne recuperi a ogni colpo a segno. Una copia uguale migliora l’oggetto.",16))
 
 static func card(g,grid,b,id: int,selected: bool):
 	var icon = preload("res://pack_icon.gd").new(id)
@@ -422,80 +249,11 @@ static func card(g,grid,b,id: int,selected: bool):
 		b.add_theme_stylebox_override(state,panel)
 	grid.add_child(b)
 
-static func inventory(g,body):
-	var help := text("Trascina un oggetto sullo slot. Per toglierlo trascinalo su Riponi.",18)
-	help.name = "PackHelp"
-	body.add_child(help)
-	var row := HBoxContainer.new()
-	body.add_child(row)
-	var worn := equipped(g)
-	for i in 5:
-		var id: int = worn[i]
-		var title := "Vuoto"
-		if id>=8:
-			title = Bag.CHARMS[id-7]
-		elif id>=0:
-			title = (WEAPONS[id] if id<3 else Bag.STOCK[3][0]) if id<4 else g.Path.ITEMS[id-4][0]
-		var b = g.button(LABELS[i]+"\n"+title,cycle.bind(g,i))
-		b.name = "DropSlot%d"%i
-		b.add_theme_font_size_override("font_size",13)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.add_theme_stylebox_override("normal",g.style("342529"))
-		row.add_child(b)
-		drag_source(g,b,id,i)
-	var stash = g.button("↓ Riponi",func(): g.panel.find_child("PackHelp",true,false).text = "Trascina qui un oggetto dalla fila degli slot per riporlo nello zaino.")
-	stash.name = "Stash"
-	stash.set_drag_forwarding(Callable(),func(_p,id): return accepts(g,id,-1),func(_p,id): drop(g,id,-1))
-	stash.focus_mode = Control.FOCUS_ALL
-	row.add_child(stash)
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation",7)
-	grid.add_theme_constant_override("v_separation",5)
-	body.add_child(grid)
-	var tonic = g.button("Tonico di achillea ×%d\n+35 vita • Usa"%g.satchel.tonics,func():
-		g.satchel.drink(g)
-		open(g,1))
-	tonic.name = "DrinkTonic"
-	tonic.focus_mode = Control.FOCUS_ALL
-	tonic.disabled = g.satchel.tonics==0 or g.health>=100 or not g.satchel.safe(g)
-	card(g,grid,tonic,11,false)
-	for i in SLOTS.size():
-		if i<4 and not g.satchel.owned[i]:
-			continue
-		if i>=4 and i<8 and not g.path.owned[i-4]:
-			continue
-		if i>=8 and i-7>g.descent.completed:
-			continue
-		var selected: bool = i in worn
-		var title: String
-		var desc: String
-		if i<4:
-			title = WEAPONS[i] if i<3 else Bag.STOCK[i][0]
-			desc = ["Nessun bonus","Colpo +4","Eco +6","Schiva −0,15 s"][i]
-		elif i<8:
-			title = g.Path.ITEMS[i-4][0]
-			desc = ["Colpo +12","Eco blocca per 1 s","Danni subiti −4","Schiva ricarica Eco"][i-4]
-		else:
-			title = Bag.CHARMS[i-7]
-			desc = Bag.EFFECTS[i-7]
-		var quality: String = ["Comune","Non comune"][QUALITY[i]] if QUALITY[i]<2 else Bag.RARITY[QUALITY[i]-1]
-		var b = g.button(title+"\n"+desc+"\n"+("◆ In uso" if selected else "Indossa")+" • "+quality,func():
-			drop(g,i,-1 if selected else SLOTS[i]))
-		b.name = "PackItem%d"%i if i<4 else ("PackRelic%d"%(i-4) if i<8 else "PackCharm%d"%(i-7))
-		drag_source(g,b,i,-1)
-		card(g,grid,b,i,selected)
-	for i in 2:
-		if g.satchel.has_trophy(g,i):
-			body.add_child(text("Incarico • "+g.satchel.commission(g,i),19,"e3c18d"))
-	if not g.satchel.safe(g):
-		body.add_child(text("Usa i tonici a terra, lontano dai nemici e fuori dal Velo.",19,"d7b18b"))
-
 static func shop(g,body,merchant: int):
 	var current: int = g.satchel.nearby(g)
 	if merchant not in [0,1] or current!=merchant:
 		body.add_child(text("MERCANTI DELLA VALLE",27,"dfccaa"))
-		body.add_child(text("Scegli una bottega e segui il rombo dorato. Al banco premi T per commerciare." if g.satchel.can_guide(g) else "Torna in valle, lontano dai nemici e fuori dalle prove a tempo, per seguire un mercante.",20))
+		body.add_child(text("Scegli una bottega e segui il rombo dorato. Al banco "+("tocca Commercia." if g.skin.arranged==1 else "premi T per commerciare.") if g.satchel.can_guide(g) else "Torna in valle, lontano dai nemici e fuori dalle prove a tempo, per seguire un mercante.",20))
 		for i in 2:
 			var distance: float = g.hero.position.distance_to(Bag.SITES[i])
 			var action := "Apri bottega" if current==i else ("Annulla percorso" if g.satchel.destination==i else "Segui")
@@ -505,7 +263,7 @@ static func shop(g,body,merchant: int):
 			b.custom_minimum_size.y = 96
 			b.disabled = current!=i and not g.satchel.can_guide(g)
 			body.add_child(b)
-			body.add_child(text(g.satchel.commission(g,i),18,"bcd5cc"))
+		pact(g,body)
 		return
 	if g.satchel.destination==merchant:
 		g.satchel.destination = -1

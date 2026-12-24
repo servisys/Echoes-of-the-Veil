@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Beasts = preload("res://beasts.gd")
 const TRACKS = [Vector3(-1.6,0,-5),Vector3(1.7,0,-16),Vector3(-1.8,0,-27)]
 const LINES = ["Mira • La volpe correva verso l’abbazia. Segui le sue orme.",
 	"Una voce • Brina vegliava sui custodi, anche dopo la morte.",
@@ -66,32 +67,19 @@ func build(land):
 	land.add_child(fox)
 	body = Node3D.new()
 	fox.add_child(body)
-	var fur := "e7f6ff"
-	var shadow := "538299"
-	var black := "272544"
-	land.shape(body,Vector3(0,.52,0),Vector3(.44,.46,1.04),shadow,"sphere")
-	land.shape(body,Vector3(0,.65,-.29),Vector3(.5,.57,.53),fur,"sphere")
-	land.shape(body,Vector3(0,.91,-.48),Vector3(.52,.46,.54),fur,"sphere")
-	land.shape(body,Vector3(0,.84,-.74),Vector3(.27,.2,.29),fur,"stone")
-	land.shape(body,Vector3(0,.87,-.89),Vector3(.1,.076,.075),black,"stone")
+	Beasts.part(body,"FoxBody")
 	for side in [-1,1]:
-		land.shape(body,Vector3(.18*side,1.17,-.46),Vector3(.22,.38,.2),shadow,0).rotation.z = -.26*side
-		land.shape(body,Vector3(.18*side,1.17,-.52),Vector3(.14,.28,.13),"79fff1",0).rotation.z = -.26*side
-		land.shape(body,Vector3(.137*side,.96,-.69),Vector3(.1,.068,.07),black,"sphere")
-		land.shape(body,Vector3(.137*side,.96,-.72),Vector3(.046,.05,.04),"79fff1","sphere")
+		Beasts.eye(body,Vector3(.058*side,.89,-.583),.019,Color("79fff1"))
 		for end in [-1,1]:
 			var leg := Node3D.new()
 			fox.add_child(leg)
 			paws.append(leg)
-			leg.position = Vector3(.138*side,.47,.3*end)
-			land.shape(leg,Vector3(0,-.11,0),Vector3(.165,.37,.22),fur,"sphere")
-			land.shape(leg,Vector3(0,-.32,0),Vector3(.095,.28,.12),black,1)
-			land.shape(leg,Vector3(0,-.42,-.038),Vector3(.145,.105,.2),"79fff1","stone")
+			leg.position = Vector3(.088*side,.47,.27*end)
+			Beasts.part(leg,"FoxHind" if end==1 else "FoxFore")
 	tail = Node3D.new()
 	body.add_child(tail)
-	tail.position = Vector3(0,.48,.37)
-	land.shape(tail,Vector3(0,.16,.44),Vector3(.38,.4,1.08),fur,"sphere").rotation.x = -.35
-	land.shape(tail,Vector3(0,.36,.91),Vector3(.31,.43,.32),"79fff1",0).rotation.x = 1.08
+	tail.position = Vector3(0,.53,.37)
+	Beasts.part(tail,"FoxTail")
 	trace = Node3D.new()
 	land.add_child(trace)
 	for i in 4:

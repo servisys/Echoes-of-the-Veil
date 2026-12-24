@@ -95,11 +95,15 @@ func arrange():
 		return
 	for key in g.buttons:
 		dress(g.buttons[key],30 if key in CLUSTER+[KEY_E,KEY_F,KEY_R] else 4,19)
-	seat(life,-296 if mode==0 else -286,-120,112,112,.5,1.)
-	seat(veil,184,-120,112,112,.5,1.)
 	veil.visible = mode==0
+	g.deck.visible = mode==1
 	if mode==1:
 		return
+	seat(life,-296,-120,112,112,.5,1.)
+	seat(veil,184,-120,112,112,.5,1.)
+	for key in [KEY_5,KEY_O]:
+		g.buttons[key].modulate.a = 0.
+		g.buttons[key].mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for key in CLUSTER:
 		g.buttons[key].modulate.a = 0.
 		g.buttons[key].mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -117,21 +121,27 @@ func arrange():
 	for key in [KEY_E,KEY_F]:
 		g.buttons[key].custom_minimum_size.y = 0.
 
-# A finger on the glass brings the full cluster back.
+# A finger on the glass brings the thumb controls.
 func fingers():
 	if touch or g.party:
 		return
 	touch = true
-	arranged = 1
-	veil.hide()
-	for key in g.buttons:
-		var b: Button = g.buttons[key]
-		b.modulate.a = 1.
-		b.mouse_filter = Control.MOUSE_FILTER_STOP
-		dress(b,30 if key in CLUSTER+[KEY_E,KEY_F,KEY_R] else 4,19)
-	for spec in g.SEATS:
-		seat(g.buttons[spec[0]],spec[2],spec[3],114,68 if spec[5] else 54,spec[4],spec[5])
-	seat(life,-286,-120,112,112,.5,1.)
+	arrange()
+	thumbs(0.)
+	g.battle_bar.refresh()
+
+# Life above on the left, where neither thumb covers it.
+func thumbs(dt: float):
+	g.deck.follow(dt)
+	var side: Vector2 = g.deck.margin
+	seat(life,14+side.x,8,108,108,0.,0.)
+	seat(g.battle_bar.loot_button,14+side.x,172,268,67,0.,0.)
+	g.compass.offset_left = -150-side.y
+	g.compass.offset_right = -10-side.y
+	if g.pad.inset!=side.x:
+		g.pad.inset = side.x
+		if not g.pad.held:
+			g.pad.release()
 
 func refresh(dt: float):
 	arrange()
@@ -139,8 +149,11 @@ func refresh(dt: float):
 		return
 	wound = maxf(0.,wound-dt*2.6)
 	visible = not g.panel
+	g.deck.visible = visible and arranged==1
 	if not visible:
 		return
+	if arranged==1:
+		thumbs(dt)
 	var fill: float = g.health*.01
 	shown_life = move_toward(shown_life,fill,dt*1.6)
 	life.material.set_shader_parameter("level",shown_life)
@@ -179,21 +192,45 @@ func _draw():
 	if arranged==0:
 		orb = veil.position+Vector2(56,62)
 		letters(BOLD,orb-Vector2(50,0),"Eco" if g.echo_available() else ("%.1f"%g.echo if g.echo>0. else "—"),HORIZONTAL_ALIGNMENT_CENTER,100,22,BONE)
+	else:
+		growth(orb)
 	tracker()
 	boons()
 
+# Level and experience around the life globe.
+func growth(orb: Vector2):
+	var bar = g.battle_bar
+	var lv: int = g.path.level()
+	var steps: Array = g.Path.THRESHOLDS
+	var fill := 1.
+	if lv<steps.size():
+		fill = float(g.path.xp()-steps[lv-1])/(steps[lv]-steps[lv-1])
+	var middle := orb-Vector2(2,8)
+	draw_arc(middle,55,PI*.5,PI*2.5,64,Color("120d14"),6.,true)
+	draw_arc(middle,55,PI*.5,PI*.5+TAU*fill,64,Color("a06be0"),3.4,true)
+	var badge := middle+Vector2(38,40)
+	draw_circle(badge,17,Color("1a1210"),true,-1,true)
+	draw_arc(badge,17,0,TAU,28,GOLD,2.,true)
+	letters(BOLD,badge+Vector2(-20,7),str(lv),HORIZONTAL_ALIGNMENT_CENTER,40,20,BONE)
+	if bar.notice_time>0:
+		letters(BOLD,Vector2(size.x*.5-220,size.y-26),bar.notice,HORIZONTAL_ALIGNMENT_CENTER,440,20,Color("ffe5a0"))
+
 func tracker():
 	var q = g.quest
-	var parts: PackedStringArray = g.task.text.split("   •   ")
+	var words: String = g.task.text
+	if arranged==1:
+		words = g.deck.plain(words)
+	var parts: PackedStringArray = words.split("   •   ")
 	var way := ""
 	if not q.ready_here and parts.size()>1:
 		way = parts[0]
 		parts.remove_at(0)
 	var body := " • ".join(parts)
-	var w := 262.
+	var left: float = 138.+g.deck.margin.x
+	var w := 262. if arranged==0 else clampf(size.x*.5-226.-left,210.,340.)
 	var right := arranged==0
-	var x := size.x-w-14. if right else 16.
-	var y := 208. if right else 160.
+	var x := size.x-w-14. if right else left
+	var y := 208. if right else 34.
 	var side := HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT
 	var tall := BOLD.get_multiline_string_size(body,side,w-14.,18).y
 	var shade := Color(.02,.02,.03,.62)
@@ -216,4 +253,4 @@ func boons():
 	list.remove_at(0)
 	if list.is_empty():
 		return
-	letters(BOLD,Vector2(size.x*.5-200,size.y-98),"   ".join(list),HORIZONTAL_ALIGNMENT_CENTER,400,18,Color("9fe8ff"))
+	letters(BOLD,Vector2(size.x*.5-200,size.y-98 if arranged==0 else size.y-52),"   ".join(list),HORIZONTAL_ALIGNMENT_CENTER,400,18,Color("9fe8ff"))

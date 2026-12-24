@@ -170,6 +170,8 @@ func _draw():
 	var gold := Color("ffda78")
 	var ink := Color("241429")
 	for box in highlights:
+		if game.skin.arranged==1:
+			break
 		if plain and not framed(box):
 			continue
 		draw_rect(box,ink,false,6)

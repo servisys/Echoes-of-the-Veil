@@ -10,6 +10,11 @@ func start(file):
 	g.set_physics_process(false)
 	return g
 
+# Tap an item or a slot, then the button on its card.
+func act(g,id: String):
+	g.panel.find_child(id,true,false).pressed.emit()
+	g.panel.find_child("Act",true,false).pressed.emit()
+
 func run():
 	var file = "user://satchel-%d.cfg"%Time.get_ticks_usec()
 	var g = start(file)
@@ -117,21 +122,21 @@ func run():
 	assert(not is_equal_approx(angle,preview.rotation.y) and yaw==g.hero.rotation.y)
 	assert(preview.is_processing() and not g.hero.is_processing())
 	assert("Eco 48" in g.panel.find_child("CharacterStats",true,false).text)
-	g.panel.find_child("GearSlot0",true,false).pressed.emit()
+	act(g,"DropSlot0")
 	assert(bag.weapon==0 and g.path.weapon==0)
-	g.panel.find_child("GearSlot3",true,false).pressed.emit()
+	act(g,"DropSlot3")
 	assert(not bag.boots and not g.hero.has_node("Leg1/Knee/BootStrap"))
-	g.panel.find_child("GearSlot3",true,false).pressed.emit()
+	act(g,"PackItem3")
 	g.path.owned[0] = true
 	g.path.owned[2] = true
-	for slot in [1,2]:
-		g.panel.find_child("GearSlot%d"%slot,true,false).pressed.emit()
+	g.CharacterSheet.open(g)
+	for item in [0,2]:
+		act(g,"PackRelic%d"%item)
 	assert(g.path.worn==[0,2])
 	for slot in [1,2]:
-		g.panel.find_child("GearSlot%d"%slot,true,false).pressed.emit()
+		act(g,"DropSlot%d"%slot)
 	assert(g.path.worn==[-1,-1])
-	g.panel.find_child("SheetTab1",true,false).pressed.emit()
-	g.panel.find_child("PackItem1",true,false).pressed.emit()
+	act(g,"PackItem1")
 	assert(g.path.weapon==1 and g.satchel.weapon==1)
 	assert(g.hero.get_node("Arm1/Elbow/HeldWeapon").get_child_count()==4)
 	g.hero.position = bag.SITES[1]
@@ -175,8 +180,8 @@ func run():
 	assert(bag.fragments==5 and not bag.wear_ring(g,3))
 	assert(bag.wear_ring(g,0) and g.path.damage(false,2)==30)
 	g.action(KEY_O)
-	assert(g.panel.find_child("Ring3",true,false).disabled)
-	g.panel.find_child("Ring1",true,false).pressed.emit()
+	assert(g.panel.find_child("Ring3",true,false)==null)
+	act(g,"Ring1")
 	assert(g.path.damage(true,2)==47 and g.path.damage(false,2)==28)
 	g.close()
 	assert(g.satchel.actors[0].get_node("QuestSign").text=="?")
@@ -203,10 +208,11 @@ func run():
 	g.cancel_motion()
 	assert(bag.deliver(g,1) and bag.coins==balance+32 and g.path.renown==fame+2)
 	assert(not bag.deliver(g,1))
-	g.action(KEY_O)
+	g.CharacterSheet.open(g,2)
 	g.panel.find_child("Forge",true,false).pressed.emit()
 	assert(bag.forged and bag.fragments==2 and not bag.forge(g))
-	g.panel.find_child("Ring5",true,false).pressed.emit()
+	g.CharacterSheet.open(g)
+	act(g,"Ring5")
 	assert(g.path.damage(false,2)==31 and g.path.damage(true,2)==48)
 	g.free()
 	g = start(file)

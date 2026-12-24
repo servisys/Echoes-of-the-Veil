@@ -91,6 +91,10 @@ var finger := -1
 var pad := preload("res://thumbstick.gd").new()
 var turning := -1
 var held_keys := {}
+# A second finger on the view changes the distance.
+var pinch := -1
+var spots := {}
+var touched := 0.
 var repeat_timer := 0.0
 var facing := Vector3.FORWARD
 var elapsed := 0.0
@@ -798,8 +802,12 @@ func objective():
 		return descent.guide(self)
 	return quest.describe(self)
 
+# Sentences name keys. On a phone they name the controls on the glass.
+func words(message: String) -> String:
+	return deck.plain(message) if skin.arranged==1 else message
+
 func say(message):
-	note.text = message
+	note.text = words(message)
 	message_time = 3.2
 
 func place(control, x,y,w,h,ax,ay):
@@ -838,14 +846,16 @@ func button(title, callback):
 const Foley = preload("res://foley.gd")
 const Trim = preload("res://hud_trim.gd")
 var skin := preload("res://hud_skin.gd").new()
+var compass: Control
+var deck := preload("res://touch_deck.gd").new()
 var vitals := Trim.new()
 var cooldowns := {}
 
 # Key, caption, offset and anchor of every action button.
-const SEATS = [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"C  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1]]
+const SEATS = [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"C  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1],[KEY_5,"Tecnica",-380,-250,1,1],[KEY_O,"Zaino",14,136,0,0]]
 
 func layout():
-	var compass := preload("res://compass.gd").new()
+	compass = preload("res://compass.gd").new()
 	compass.game = self
 	place(compass,-150,5,140,140,1,0)
 	encounter.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -892,6 +902,7 @@ func layout():
 	hud.add_child(quest)
 	battle_bar.setup(self)
 	skin.setup(self)
+	deck.setup(self)
 
 func close():
 	if panel:
@@ -949,17 +960,17 @@ func menu(profile):
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
 	list.add_child(button("PATTO     •     "+path.title()+"                         Chiudi   ×" if profile else "DIARIO     •     Fama %d                         Chiudi   ×"%path.renown,close))
-	var character_button = button("Personaggio • Equipaggiamento • Zaino • Mercanti",CharacterSheet.open.bind(self))
+	var character_button = button("Equipaggiamento • Zaino • Talenti • Mercanti",CharacterSheet.open.bind(self))
 	character_button.name = "Character"
 	list.add_child(character_button)
 	if descent.level:
 		list.add_child(button("Torna in valle • Abbandona la sala",descent.leave.bind(self)))
-		list.add_child(CharacterSheet.text(descent.NAMES[descent.level-1]+" • "+objective()+"\n"+quest.detail))
+		list.add_child(CharacterSheet.text(descent.NAMES[descent.level-1]+" • "+words(objective())+"\n"+words(quest.detail)))
 		return
 	if not profile and not spirit and not archive.inside(self):
 		var ready := satchel.safe(self) and chorus.remaining<=0
 		for i in mini(3,descent.completed+1):
-			var entry = button("Discesa %d • "%(i+1)+descent.NAMES[i]+("  ✓" if descent.completed>i else ""),descent.enter.bind(self,i+1))
+			var entry = button("Discesa %d • "%(i+1)+descent.NAMES[i]+("  •  Superata" if descent.completed>i else ""),descent.enter.bind(self,i+1))
 			entry.name = "Descent%d"%(i+1)
 			entry.disabled = not ready
 			list.add_child(entry)
@@ -976,7 +987,7 @@ func menu(profile):
 			list.add_child(CharacterSheet.text("Maestria del sole • "+Path.CLASSES[path.job]+" • Una via attiva alla volta",19))
 			for branch in [2,3]:
 				var chosen = path.mastery==branch
-				var choice = button(("◆ " if chosen else "◇ ")+Path.MASTERIES[path.job][branch-2],specialize.bind(branch))
+				var choice = button(("• " if chosen else "")+Path.MASTERIES[path.job][branch-2],specialize.bind(branch))
 				choice.name = "Mastery%d"%branch
 				choice.disabled = not satchel.safe(self)
 				list.add_child(choice)
@@ -1013,8 +1024,11 @@ func menu(profile):
 		list.add_child(power)
 		var hint := Label.new()
 		hint.text = "Scegli origine e classe prima di parlare a Mira.\nPer il cammino ibrido incontra la guida oltre il Velo e torna alla campana.\n\nW/S avanti e indietro, A/D girano, Q/E passo laterale. T interagisce.\nMouse destro premuto: guidi il personaggio. Sinistro premuto: ti guardi attorno. Insieme: corri avanti.\nClic sinistro seleziona un nemico, clic destro lo attacca o parla con chi hai vicino.\nSu telefono trascina a sinistra per muoverti e a destra per la visuale.\nC alterna corsa e passo. Spazio salta. L esegue una capriola. N orienta la visuale verso la meta."
+		if skin.arranged==1:
+			hint.text = "Scegli origine e classe prima di parlare a Mira.\nPer il cammino ibrido incontra la guida oltre il Velo e torna alla campana.\n\nPollice sinistro: cammini. Oltre il bordo del cerchio corri.\nPollice destro: trascini per guardarti attorno. Due dita avvicinano o allontanano.\nUn tocco su un nemico lo sceglie. Un tocco sulla bussola orienta la visuale verso la meta.\nI pulsanti per parlare, aprire e viaggiare compaiono solo quando servono."
 		if path.curse:
 			hint.text = forms.GIFTS[path.curse]+"\n\n"+hint.text
+		hint.text = words(hint.text)
 		list.add_child(hint)
 	else:
 		var info := Label.new()
@@ -1024,10 +1038,10 @@ func menu(profile):
 		help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		help.add_theme_font_size_override("font_size",21)
 		help.add_theme_color_override("font_color",Color("ffdc96"))
-		help.text = quest.chapter+"   •   "+step_text+"\n"+quest.detail
+		help.text = quest.chapter+"   •   "+words(step_text)+"\n"+words(quest.detail)
 		list.add_child(help)
 		if not quest.ready_here:
-			help.text += "\nPremi Orienta, poi spingi la levetta in alto o usa W. All’arrivo premi il tasto con il bordo dorato."
+			help.text += "\nTocca Orienta, poi spingi la levetta in alto. All’arrivo tocca il pulsante con il bordo dorato." if skin.arranged==1 else "\nPremi Orienta, poi spingi la levetta in alto o usa W. All’arrivo premi il tasto con il bordo dorato."
 			var orient = button("Orienta verso il rombo dorato e chiudi il Diario",func():
 				close()
 				action(KEY_N)
@@ -1067,6 +1081,7 @@ func menu(profile):
 		var gear = button("Equipaggiamento   •   "+Relics.NAMES[Relics.active(path)],Relics.open.bind(self))
 		gear.name = "Equipment"
 		list.add_child(gear)
+		info.text = words(info.text)
 		list.add_child(info)
 		if archive.inside(self):
 			var exit_room = button("Esci dall’Archivio e conserva le voci",func():
@@ -1109,7 +1124,7 @@ func action(key):
 		return
 	match key:
 		KEY_P,KEY_B: menu(key==KEY_P)
-		KEY_O: CharacterSheet.open(self,4)
+		KEY_O: CharacterSheet.open(self)
 		KEY_R:
 			if not spirit and path.curse and (forms.left>0 or forms.charge==3):
 				forms.toggle()
@@ -1127,6 +1142,7 @@ func action(key):
 			path.wear(0)
 			Relics.dress(self)
 			save()
+		KEY_5: battle_bar.activate(4)
 		KEY_Z: zoom = 12 if zoom<10 else 5
 
 func stop_look():
@@ -1194,6 +1210,7 @@ func reset_touch():
 	autorun = false
 	finger = -1
 	turning = -1
+	pinch = -1
 	held_keys.clear()
 	stick = Vector2.ZERO
 	pad.release()
@@ -1274,10 +1291,27 @@ func _input(event):
 				pad.release()
 			if id==turning:
 				turning = -1
+				# A tap that never became a drag chooses an enemy or a person.
+				if skin.arranged==1 and touched<14. and not event.canceled and pinch==-1:
+					use_at(event.position)
+			if id==pinch:
+				pinch = -1
+			var pressed: int = held_keys.get(id,0)
 			held_keys.erase(id)
+			if pressed in deck.LATE and not panel and not event.canceled and skin.arranged==1 and deck.at(event.position)==pressed:
+				get_viewport().set_input_as_handled()
+				action(pressed)
 			return
 		if panel:
 			return
+		if skin.arranged==1:
+			var key: int = deck.at(event.position)
+			if key:
+				get_viewport().set_input_as_handled()
+				held_keys[id] = key
+				if key not in deck.LATE and not buttons[key].disabled:
+					action(key)
+				return
 		if battle_bar.visible and battle_bar.get_global_rect().has_point(event.position):
 			var local: Vector2 = event.position-battle_bar.global_position
 			battle_bar.press(local)
@@ -1300,8 +1334,20 @@ func _input(event):
 		if event.index==finger:
 			pad.move(event.position)
 			stick = pad.axis
-		elif event.index==turning:
+			if skin.arranged==1:
+				running = pad.pushed
+		elif event.index==turning or event.index==pinch:
+			var apart: float = spots.get(turning,Vector2.ZERO).distance_to(spots.get(pinch,Vector2.ZERO))
+			spots[event.index] = event.position
+			if pinch!=-1 and turning!=-1:
+				zoom = clampf(zoom-(spots[turning].distance_to(spots[pinch])-apart)*.022,4,16)
+				return
+			touched += event.relative.length()
 			yaw -= event.relative.x*0.006
+			if skin.arranged==1 and touched>40. and (not is_inf(look_pitch) or absf(event.relative.y)>absf(event.relative.x)*1.6):
+				if is_inf(look_pitch):
+					look_pitch = -camera.rotation.x
+				look_pitch = clampf(look_pitch+event.relative.y*.004,deg_to_rad(-20),deg_to_rad(65))
 
 func _unhandled_input(event):
 	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed and not event.canceled and event.device!=InputEvent.DEVICE_ID_EMULATION and not panel:
@@ -1332,6 +1378,11 @@ func _unhandled_input(event):
 				pad.engage(event.position)
 		elif turning==-1:
 			turning = event.index
+			touched = 0.
+			spots[turning] = event.position
+		elif pinch==-1 and skin.arranged==1:
+			pinch = event.index
+			spots[pinch] = event.position
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			zoom = clampf(zoom+(-1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1),4,16)
@@ -1430,6 +1481,8 @@ func view():
 	buttons[KEY_R].visible = not party and path.curse>0 and not spirit
 	buttons[KEY_R].disabled = forms.left<=0 and forms.charge<3
 	buttons[KEY_R].text = forms.caption()
+	buttons[KEY_5].visible = not party and not spirit and not archive.inside(self)
+	buttons[KEY_O].visible = not party
 	buttons[KEY_J].disabled = strike>(0. if party else BUFFER)
 	if not party:
 		buttons[KEY_K].text = "K Eco +12" if resonance>0 else "K   Eco"
@@ -1468,6 +1521,9 @@ func _physics_process(dt):
 		if turn!=0.:
 			travel_yaw += turn*TURN_RATE*dt
 			align = true
+	if skin.arranged==1 and turning==-1 and not panel and stick.y<.35 and absf(stick.x)>.2 and not battle_bar.current():
+		# The view swings gently behind a hero steered with the thumb.
+		yaw -= stick.x*dt*.85
 	var dir := travel()
 	var on_keys := stick.length()<=.05
 	if dir.length()>.05 and on_keys and not panel:
@@ -1679,7 +1735,7 @@ func route():
 	var delta := (next_point()-hero.position).rotated(Vector3.UP,-yaw)
 	var arrows := ["Avanti","Avanti dx","Destra","Dietro dx","Dietro","Dietro sx","Sinistra","Avanti sx"]
 	if delta.length()<2:
-		return "◆"
+		return "Qui"
 	return arrows[roundi(atan2(delta.x,-delta.z)*4/PI)%8]+" %d m"%roundi(delta.length())
 
 func chime():
