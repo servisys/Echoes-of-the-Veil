@@ -447,3 +447,10 @@ All 43 release checks and both local clients passed. One earlier release attempt
 
 ## New wings • 2026-12-24
 Published 9ae7cec as gh-pages 97af087, Pages run 51674760735. `pinions.gd` builds the vampire's wings as one mesh on the spine: arm, claw, four bent fingers and veined skin that beats and folds. The velvet collar and fur ruff were back to front and are now turned the right way. All 43 release checks passed and the published files start in Chromium with the phone pack without errors.
+
+## Broken ground under enemy blows, smoother edges • 2026-12-24
+Published 020e1fe as gh-pages fd6772a, Pages run 51677482967. The owner reports that 2fc9eb8 runs much better on the iPhone 16 Pro Max.
+
+The geometric signs under enemy attacks are gone. `omen.gdshader` breaks the ground inside the struck area: cracks run outward and glow, embers rise, the mark cools after the blow. `champion.gd` heats the weapon with the wind-up. Bounds and timing of the blows are unchanged. The Valbruma wave and the co-op sentinel use the same ground.
+
+Phones now smooth edges (4x on the three better steps). `quality.gd` judges the usual frame instead of the average, needs two slow readings before lowering the picture, and climbs back after a smooth spell. All 43 release checks and both local clients passed.
