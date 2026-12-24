@@ -67,7 +67,7 @@ func landscape(land,floors,pines):
 	leaves.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var forest := {}
 	for pos in pines:
-		var index := floori(pos.z/24)
+		var index := Vector2i(floori(pos.z/14.),int(pos.x>0))
 		if not forest.has(index):
 			forest[index] = []
 		forest[index].append(transform(pos,rng.randf_range(0.83,1.38)))
@@ -78,8 +78,10 @@ func landscape(land,floors,pines):
 	var branches = pine()
 	var distant = pine(true)
 	for group in forest.values():
-		batch(land,branches,group,30,true,0,needles)
-		batch(land,distant,group,64,false,30,needles)
+		batch(land,branches,group,24,false,0,needles)
+		batch(land,distant,group,64,false,24,needles)
+		# The simpler tree is enough for a shadow.
+		batch(land,distant,group,34,true,0,needles).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	var glow := ShaderMaterial.new()
 	glow.shader = preload("res://lantern.gdshader")
 	var quad := QuadMesh.new()
@@ -170,7 +172,7 @@ func transform(pos,size):
 
 func batch(land,mesh,items,distance,shadow=false,near=0,material=null,strip=null):
 	if items.is_empty():
-		return
+		return null
 	var draw := MultiMeshInstance3D.new()
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
@@ -187,6 +189,9 @@ func batch(land,mesh,items,distance,shadow=false,near=0,material=null,strip=null
 	if not shadow:
 		draw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	land.add_child(draw)
+	if material is ShaderMaterial and material.shader==land.wind.shader:
+		land.meadow.append(draw)
+	return draw
 
 func vertex(p,c):
 	st.set_color(c)

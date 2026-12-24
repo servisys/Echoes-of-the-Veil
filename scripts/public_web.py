@@ -17,9 +17,27 @@ assert 'const GODOT_THREADS_ENABLED = false;' in html
 digest = sha256((out/'index.pck').read_bytes()).hexdigest()
 pack = f'veil-{digest[:16]}.pck'
 (out/'index.pck').rename(out/pack)
+# Phones receive the same game with pictures their graphics chip can read
+# without unpacking them, see phone_pack.sh.
+phone = build/'phone.pck'
+light = f'veil-phone-{sha256(phone.read_bytes()).hexdigest()[:16]}.pck'
+copyfile(phone,out/light)
 assert '"index.pck":' in html and '"executable":"index"' in html
 html = html.replace('"index.pck":', f'"{pack}":').replace(
     '"executable":"index"', f'"executable":"index","mainPack":"{pack}"')
+start = 'const engine = new Engine(GODOT_CONFIG);'
+assert start in html
+html = html.replace(start,f'''(() => {{
+	const gl = document.createElement('canvas').getContext('webgl2');
+	const etc = gl && gl.getExtension('WEBGL_compressed_texture_etc');
+	const pocket = /iPhone|iPad|Android/.test(navigator.userAgent) || (gl && !gl.getExtension('WEBGL_compressed_texture_s3tc'));
+	if (gl) {{ gl.getExtension('WEBGL_lose_context')?.loseContext(); }}
+	if (etc && pocket) {{
+		GODOT_CONFIG.mainPack = '{light}';
+		GODOT_CONFIG.fileSizes['{light}'] = {phone.stat().st_size};
+	}}
+}})();
+{start}''')
 # Let the picture reach under the notch. The interface keeps its own margins.
 view = 'width=device-width, user-scalable=no, initial-scale=1.0'
 assert view in html

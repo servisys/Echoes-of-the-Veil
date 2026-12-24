@@ -17,11 +17,14 @@ done
 (
     cd "$scratch/game"
     godot --headless --export-release Web
-    for test in art touch guardians journey traversal salt salt_route residents sigils profiles chorus scenery stride ridge cloister wake archive impact vesper guide party_guide guided_walk resonance paths brina relics treasure sightline collector combat_guide movement satchel descent test_ui_layout camera_keys outfit loot road senzavolto corte torre; do
+    for test in art touch guardians journey traversal salt salt_route residents sigils profiles chorus scenery stride ridge cloister wake archive impact vesper guide party_guide guided_walk resonance paths brina relics treasure sightline collector combat_guide movement satchel descent test_ui_layout camera_keys outfit loot road senzavolto corte torre quality; do
         timeout 40 godot --headless --script "res://tests/$test.gd" 2>&1 | tee "$scratch/test.log"
         grep -q "^PASS $test" "$scratch/test.log"
         if grep -Eq "^(SCRIPT )?ERROR:" "$scratch/test.log"; then exit 1; fi
     done
+    mkdir "$scratch/phone"
+    git -C "$OLDPWD" archive "$source_sha" | tar -x -C "$scratch/phone"
+    bash scripts/phone_pack.sh "$scratch/phone" "$scratch/game/build/phone.pck"
     python3 scripts/public_web.py "$scratch/site"
 )
 python3 - "$scratch" <<'PY' &

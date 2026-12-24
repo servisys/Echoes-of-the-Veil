@@ -20,6 +20,8 @@ var pines := []
 var peaks: Array[MeshInstance3D] = []
 var wind := ShaderMaterial.new()
 var canopy := ShaderMaterial.new()
+# Every bed of grass and flowers, thinned out on slow phones.
+var meadow := []
 var materials := {}
 var primitives := {}
 var scenery := preload("res://scenery.gd").new()

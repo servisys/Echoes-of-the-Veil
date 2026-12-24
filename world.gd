@@ -5,6 +5,7 @@ var land := Valley.new()
 var hero: Node3D
 var camera := Camera3D.new()
 const Relics = preload("res://relics.gd")
+const Overture = preload("res://overture.gd")
 const CharacterSheet = preload("res://character_sheet.gd")
 var satchel := preload("res://satchel.gd").new()
 var heft := preload("res://heft.gd").new()
@@ -195,6 +196,8 @@ func _ready():
 		land.road.rehearse(self,trial)
 	refresh()
 	view()
+	if Overture.wanted():
+		Overture.new().setup(self)
 
 func save():
 	satchel.settle(self)
@@ -847,6 +850,7 @@ const Foley = preload("res://foley.gd")
 const Trim = preload("res://hud_trim.gd")
 var skin := preload("res://hud_skin.gd").new()
 var compass: Control
+var quality := preload("res://quality.gd").new()
 var deck := preload("res://touch_deck.gd").new()
 var vitals := Trim.new()
 var cooldowns := {}
@@ -903,6 +907,7 @@ func layout():
 	battle_bar.setup(self)
 	skin.setup(self)
 	deck.setup(self)
+	quality.setup(self)
 
 func close():
 	if panel:
@@ -1081,6 +1086,10 @@ func menu(profile):
 		var gear = button("Equipaggiamento   •   "+Relics.NAMES[Relics.active(path)],Relics.open.bind(self))
 		gear.name = "Equipment"
 		list.add_child(gear)
+		var picture = button("Grafica   •   "+quality.NAMES[quality.choice],quality.cycle)
+		picture.name = "Quality"
+		picture.pressed.connect(func(): picture.text = "Grafica   •   "+quality.NAMES[quality.choice])
+		list.add_child(picture)
 		info.text = words(info.text)
 		list.add_child(info)
 		if archive.inside(self):
@@ -1623,7 +1632,8 @@ func _physics_process(dt):
 		village.tick(self,dt)
 	var fighting: bool = encounter.visible and preload("res://combat_guide.gd").focus(self)!=null
 	combat_zoom = move_toward(maxf(zoom,combat_zoom),9.2 if fighting and is_inf(look_pitch) and zoom<9.2 else zoom,dt*7)
-	if elapsed>=5:
+	# Leaving the page saves too, so a steady rhythm can stay slow.
+	if elapsed>=20:
 		save()
 		elapsed = 0
 	view()

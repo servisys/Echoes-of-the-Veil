@@ -27,6 +27,8 @@ var margin := Vector2.ZERO
 var measured := Vector2.ZERO
 var disc := GradientTexture2D.new()
 var clock := 0.
+var last := []
+var due := 0.
 
 func setup(game):
 	g = game
@@ -118,7 +120,17 @@ func follow(dt: float):
 			b.set_anchors_preset(Control.PRESET_TOP_LEFT)
 			b.position = box.position
 			b.size = box.size
-	queue_redraw()
+	# Redraw on a change, and fifteen times a second while something moves.
+	var moving: bool = not g.quest.keys.is_empty() or g.encounter.can_parry or g.echo>0. or g.dash>0. or g.parry_wait>0. or g.battle_bar.cooldown>0.
+	due -= dt
+	var now := [size,g.held_keys.values(),g.battle_bar.auto,g.riposte>0,g.resonance>0,g.forms.charge,ceili(g.forms.left),g.path.job,g.path.available(),g.quest.keys.duplicate(),moving]
+	for key in RING.keys()+MENU.keys()+PILLS.keys():
+		var b: Button = g.buttons[key]
+		now.append([b.visible,b.disabled,b.text])
+	if now!=last or (moving and due<=0.):
+		last = now
+		due = .066
+		queue_redraw()
 
 func round_plate(at_: Vector2,r: float,tint: Color,lit: float,held: bool):
 	if held:

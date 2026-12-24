@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Build the pack for phones from a disposable copy of the project: pictures at
+# half size, in the compressed form that phone graphics chips read directly.
+# usage: phone_pack.sh <project copy> <output.pck>
+set -euo pipefail
+cd "$1"
+[[ ! -e .git ]] || { echo 'Use a disposable copy, not the working tree' >&2; exit 2; }
+rm -rf .godot
+for file in $(find assets -name '*.webp.import' -o -name '*.png.import'); do
+    limit=512
+    # Colour of characters keeps a little more than their relief.
+    case "$file" in
+        *_color.webp.import) limit=1024 ;;
+        *hair*|*brows*|*eye*|*icons*|*bough*) limit=0 ;;
+    esac
+    sed -i -e 's/^compress\/mode=1$/compress\/mode=2/' -e "s/^process\/size_limit=0$/process\/size_limit=$limit/" "$file"
+done
+godot --headless --import
+godot --headless --export-pack WebPhone "$2"

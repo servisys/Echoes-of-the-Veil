@@ -129,6 +129,7 @@ func fingers():
 	arrange()
 	thumbs(0.)
 	g.battle_bar.refresh()
+	g.quality.begin()
 
 # Life above on the left, where neither thumb covers it.
 func thumbs(dt: float):
