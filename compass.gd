@@ -32,9 +32,9 @@ func _draw():
 		return
 	center = game.hero.position
 	angle = game.yaw
-	var crypt := center.z< -70
+	var crypt := center.z< -300
 	draw_circle(MID,65,Color("11151de8"),true,-1,true)
-	draw_circle(MID,58,Color("39304b" if crypt else ("82482e" if center.z>=119 else "394728")),true,-1,true)
+	draw_circle(MID,58,Color("39304b" if crypt else ("82482e" if center.z>=119 else ("3b3331" if center.z<-47 else "394728"))),true,-1,true)
 	if game.archive.inside(game):
 		for site in game.archive.SITES:
 			dot(site,Color("79fff1"),3.5)

@@ -29,7 +29,7 @@ func run():
 	assert(instances_at_start<scenery.total)
 	var gate = weakref(scenery.active[0])
 	var seen := {}
-	for z in range(-48,193):
+	for z in range(-170,193):
 		scenery.follow(land,z)
 		for batch in scenery.meadows:
 			var gap = absf(z-scenery.meadows[batch])

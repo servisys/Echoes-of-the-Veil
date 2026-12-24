@@ -1,8 +1,8 @@
 extends RefCounted
 
-const CENTER = Vector3(0,0,-360)
-const SITES = [Vector3(-6,0,-355),Vector3(6,0,-355),Vector3(0,0,-368)]
-const ALTAR = Vector3(0,0,-360)
+const CENTER = Vector3(0,0,-1000)
+const SITES = [Vector3(-6,0,-995),Vector3(6,0,-995),Vector3(0,0,-1008)]
+const ALTAR = CENTER
 const NAMES = ["Nera","Elio","Leda"]
 const LINES = ["Nera • La mia voce si nasconde tra i raggi del giorno.","Elio • Mi sveglio quando il cielo si riempie di stelle.","Leda • Cerco i miei figli."]
 var room: Node3D
@@ -12,7 +12,7 @@ var choice := 0
 var clock := 0.
 
 func inside(game) -> bool:
-	return game.hero.position.z< -300
+	return absf(game.hero.position.z-CENTER.z)<60.
 
 func entrance(game) -> bool:
 	return game.salt.complete and not choice and not game.spirit and game.near(game.land.ABBEY,8.)

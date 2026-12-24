@@ -1,0 +1,593 @@
+extends RefCounted
+
+# The grave road, north of the abbey. First part of "Il Re Senza Nome".
+# Scenery is laid out once; enemies exist only near the player.
+const Husk = preload("res://husk.gd")
+const GATE := Vector3(0,0,-47)
+const WALLS := Vector3(0,0,-150)
+const DOOR := Vector3(0,0,-148.6)
+const TREE := Vector3(-8.2,0,-97)
+const NEED := 9
+const FIRST := 1000
+const BOSS := 1900
+const HELPER := 1950
+# Camp centre and roles. The digger keeps the last stretch.
+const CAMPS := [
+	[Vector3(4,0,-60),[0,0]],
+	[Vector3(-5,0,-76),[0,1]],
+	[Vector3(5.5,0,-90),[0,0,0]],
+	[Vector3(-3.5,0,-108),[1,0,0]],
+	[Vector3(5,0,-122),[0,1,0]]
+]
+const DEN := Vector3(0,0,-138)
+const NEAR := 34.
+const FORGET := 48.
+const REST := 70.
+var names := 0
+var keeper := false
+var knocked := false
+var tally := 0
+var rests := {}
+var clock := 0.
+var portal: Node3D
+var embers: CPUParticles3D
+var ash := ShaderMaterial.new()
+
+func store(data):
+	for key in ["names","keeper","knocked","tally"]:
+		data.set_value("road",key,get(key))
+
+func restore(data):
+	var n = data.get_value("road","names",0)
+	names = clampi(n,0,NEED) if n is int else 0
+	keeper = names==NEED and data.get_value("road","keeper",false)==true
+	knocked = keeper and data.get_value("road","knocked",false)==true
+	var t = data.get_value("road","tally",0)
+	tally = clampi(t,0,99) if t is int else 0
+
+# The public page starts here when its address ends with ?prova=strada.
+static func trial() -> bool:
+	return OS.has_feature("web") and str(JavaScriptBridge.eval("window.location.search",true)).contains("prova=strada")
+
+func rehearse(g):
+	g.stage = 3
+	g.phase = 4
+	g.fate = 1
+	g.village.started = true
+	g.village.found = 7
+	g.village.choice = 1
+	g.salt.found = 3
+	g.salt.complete = true
+	g.archive.notes = 3
+	g.archive.choice = 1
+	g.path.owned[0] = true
+	g.path.renown = 24
+	# What an average traveller carries by now.
+	g.satchel.tonics = 3
+	g.satchel.boots = true
+	for id in [2,6,11]:
+		g.loot.owned[id] = 1
+		g.loot.worn[g.loot.FINDS[id][1]] = id
+	g.hero.position = Vector3(0,0,-31)
+	g.say("Prova della strada • Il tuo salvataggio non cambia")
+
+func open(g) -> bool:
+	return g.archive.choice!=0 and not g.party and not g.spirit
+
+func here(g) -> bool:
+	return open(g) and not g.descent.level and g.hero.position.z<-41. and g.hero.position.z>-160.
+
+# Whether the story points here.
+func guiding(g) -> bool:
+	# A companion already on its way comes first.
+	return open(g) and not knocked and (not g.feather or g.brina.bond!=0 or g.hero.position.z<-47.)
+
+func refresh(g):
+	var way := open(g)
+	g.land.north_limit = WALLS.z+1.2 if way else -39.
+	if portal:
+		for i in 2:
+			portal.get_child(i).rotation.y = (1.72 if i==0 else -1.72) if way else 0.
+	if not way:
+		clear(g)
+
+func clear(g):
+	for key in g.foes.keys():
+		if key>=FIRST:
+			remove(g,key)
+	rests.clear()
+
+func remove(g,key: int):
+	g.foes[key].actor.queue_free()
+	g.foes.erase(key)
+	g.remaining.erase(key)
+
+func add(g,key: int,kind: int,place: Vector3):
+	var foe := Husk.new(g.land,key,kind,place,key%100+int(-place.z))
+	g.foes[key] = foe
+	g.remaining[key] = foe.vital
+	return foe
+
+func tick(g,dt: float):
+	var gone: bool = g.hero.position.z>-41. or not here(g)
+	var dusk := smoothstep(-40.,-62.,g.hero.position.z) if not gone else 0.
+	if dusk>0. or embers.emitting:
+		g.land.atmosphere.fog_light_color = g.land.MIST.lerp(Color("30272b"),dusk)
+		g.land.atmosphere.ambient_light_color = g.land.FILL.lerp(Color("b9a39a"),dusk)
+	embers.emitting = dusk>.05
+	embers.position = g.hero.position+Vector3(0,2.6,0)
+	clock += dt
+	for key in rests:
+		rests[key] -= dt
+	if gone:
+		if not g.descent.level and g.hero.position.z>-30.:
+			for key in g.foes.keys():
+				if key>=FIRST:
+					remove(g,key)
+		return
+	for c in CAMPS.size():
+		var gap: float = g.hero.position.distance_to(CAMPS[c][0])
+		var base := FIRST+c*10
+		for i in CAMPS[c][1].size():
+			var key: int = base+i
+			if g.foes.has(key):
+				if gap>FORGET and not g.foes[key].alert:
+					remove(g,key)
+			elif gap<NEAR and rests.get(key,0.)<=0. and (gap>15. or not rests.has(key)):
+				rests.erase(key)
+				var turn: float = i*TAU/CAMPS[c][1].size()+c
+				add(g,key,CAMPS[c][1][i],CAMPS[c][0]+Vector3(sin(turn),0,cos(turn))*2.3)
+	var far: float = g.hero.position.distance_to(DEN)
+	if not g.foes.has(BOSS):
+		if names==NEED and far<NEAR and rests.get(BOSS,0.)<=0.:
+			add(g,BOSS,Husk.DIGGER,DEN)
+	elif far>FORGET:
+		remove(g,BOSS)
+	else:
+		var boss = g.foes[BOSS]
+		if not boss.alert:
+			boss.called = false
+		elif not boss.called and g.remaining[BOSS]<=boss.vital/2:
+			boss.called = true
+			g.say("Becchino • Alzatevi. Ce n’è un altro da coprire.")
+			for i in 2:
+				if not g.foes.has(HELPER+i):
+					var spot: Vector3 = g.land.walkable(boss.actor.position,boss.actor.position+Vector3(3.2 if i else -3.2,0,1.5))
+					var husk = add(g,HELPER+i,Husk.HUSK,spot)
+					husk.alert = true
+					g.impact.sparks(g.land,spot,Color("cfe4ff"))
+
+# Called once for each fallen enemy of the road.
+func fell(g,key: int,foe):
+	rests[key] = REST if key!=BOSS else REST*4.
+	var at: Vector3 = foe.actor.position
+	if key==BOSS:
+		var first := not keeper
+		keeper = true
+		g.path.renown += 6 if first else 2
+		g.say("Becchino • Tobia. Mi chiamavo Tobia.   Fama +%d"%(6 if first else 2))
+		spoils(g,at,2 if first else 1,1.,22)
+		return
+	tally += 1
+	if tally>=4:
+		tally = 0
+		g.path.renown += 1
+	if names<NEED:
+		names += 1
+		g.say(WHISPERS[names-1]+"   •   Nomi liberati %d/%d"%[names,NEED])
+	spoils(g,at,0,.16,1+randi()%4)
+
+const WHISPERS := ["Un sussurro • Agnese","Un sussurro • Bruno, figlio di Bruno","Un sussurro • Non ricordo","Un sussurro • Caterina del mulino",
+	"Un sussurro • Io ero il fornaio","Un sussurro • Ditelo a mia madre",
+	"Un sussurro • Ilario, come il nonno","Un sussurro • Avevo una barca","Un sussurro • Grazie"]
+
+func spoils(g,at: Vector3,rank: int,chance: float,coins: int):
+	var side: Vector3 = (at-g.hero.position).slide(Vector3.UP).normalized().rotated(Vector3.UP,PI/2.)
+	if side==Vector3.ZERO:
+		side = Vector3.RIGHT
+	if rank or randf()<.75:
+		g.loot.lay(g,{"id":-1,"coins":coins,"at":g.loot.clear(g,at,-side*1.2),"level":0},at)
+	if randf()<chance:
+		g.loot.lay(g,{"id":g.loot.choose(rank),"coins":0,"at":g.loot.clear(g,at,side*1.4),"level":0},at)
+
+func nearest(g) -> Vector3:
+	var best := INF
+	var goal := Vector3.ZERO
+	for key in g.foes:
+		var place: Vector3 = g.foes[key].actor.position
+		if key>=FIRST and g.hero.position.distance_to(place)<best:
+			best = g.hero.position.distance_to(place)
+			goal = place
+	if goal!=Vector3.ZERO and best<22.:
+		return goal
+	# Otherwise the closest camp that still has somebody to free.
+	for c in CAMPS.size():
+		var ready := false
+		for i in CAMPS[c][1].size():
+			ready = ready or rests.get(FIRST+c*10+i,0.)<=0.
+		var gap: float = g.hero.position.distance_to(CAMPS[c][0])
+		if ready and gap>6. and gap<best:
+			best = gap
+			goal = CAMPS[c][0]
+	return goal if goal!=Vector3.ZERO else CAMPS[0][0]
+
+func target(g) -> Vector3:
+	if g.hero.position.z>-47.:
+		return GATE+Vector3.FORWARD*2.
+	if names<NEED:
+		return nearest(g)
+	if not keeper:
+		return g.foes[BOSS].actor.position if g.foes.has(BOSS) else DEN
+	return DOOR
+
+# Keep the road inside the gate posts.
+static func steer(here_at: Vector3,goal: Vector3) -> Vector3:
+	if (here_at.z>-44.6)!=(goal.z>-44.6) and (absf(here_at.x)>1.5 or absf(goal.x)>3.) and absf(here_at.z+44.6)<12.:
+		return Vector3(0,0,-47.5 if here_at.z>-44.6 and absf(here_at.x)<1.4 else (-41.5 if here_at.z>-44.6 else (-47.6 if absf(here_at.x)>1.4 else -41.)))
+	return goal
+
+func describe(g,q):
+	var chapter := "La strada delle lapidi"
+	if g.hero.position.z>-47.:
+		return q.step(g,"Il Re Senza Nome",target(g),0.,"Passa il cancello dietro la campana","",[],"La scelta nell’Archivio ha aperto il cancello a nord dell’abbazia. La strada sale verso la cittadella.")
+	var combat = preload("res://combat_guide.gd")
+	if names<NEED:
+		return combat.describe(q,g,"%s • %d/%d"%[chapter,names,NEED],target(g),"Cerca gli Svuotati tra le lapidi","Gli Svuotati hanno perso il proprio nome. Abbattili per liberarne nove. Esci dal ventaglio rosso o passa alle loro spalle. Allontanandoti tornano alla loro tomba e guariscono.")
+	if not keeper:
+		return combat.describe(q,g,chapter,target(g),"Raggiungi il Becchino davanti alle mura","Il Becchino colpisce a ventaglio, poi in cerchio, poi ad anello. Per l’anello entra al centro o salta. A metà vita chiama due Svuotati.")
+	return q.step(g,"Le mura di Senzavolto",DOOR,3.2,"Raggiungi la porta in fondo alla strada","T Bussa alla porta",[KEY_E],"Il Becchino è caduto e la strada è libera. Qualcuno ascolta dietro la porta.")
+
+func interact(g,alt: bool) -> bool:
+	if alt or not here(g) or not g.near(DOOR,3.6):
+		return false
+	if not keeper:
+		g.say("La porta è sbarrata. Il Becchino sorveglia la strada.")
+		return true
+	var first := not knocked
+	knocked = true
+	if first:
+		g.path.renown += 3
+	tale(g)
+	return true
+
+func tale(g):
+	g.close()
+	g.reset_touch()
+	g.panel = PanelContainer.new()
+	g.panel.name = "Tale"
+	g.panel.add_theme_stylebox_override("panel",g.style("101522fa"))
+	g.place(g.panel,-362,-215,724,430,.5,.5)
+	var list := VBoxContainer.new()
+	g.panel.add_child(list)
+	var text := Label.new()
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	text.add_theme_font_size_override("font_size",21)
+	text.add_theme_color_override("font_color",Color("ffdc96"))
+	text.text = "SENZAVOLTO\n\nUno spioncino si apre. Due occhi ti studiano a lungo.\n\n«Tobia ha scavato una fossa per ogni nome che il re si è preso. Le ha lasciate tutte senza scritta, perché non sapeva più che cosa scriverci.»\n\n«Tu un nome ce l’hai. Qui dentro è una cosa pericolosa. Dammi il tempo di avvertire gli altri, poi ti apro. Chiedi di Oda.»"
+	list.add_child(text)
+	list.add_child(g.button("Allontanati dalla porta",g.close))
+
+func journal() -> String:
+	if knocked:
+		return "STRADA DELLE LAPIDI   •   Nove nomi liberati. Oda aprirà la porta di Senzavolto nel prossimo capitolo."
+	return "STRADA DELLE LAPIDI   •   Nomi liberati %d/%d"%[names,NEED]+("   •   Becchino sconfitto" if keeper else "")
+
+# ---------------------------------------------------------------- scenery
+
+func build(land):
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5150
+	for side in [-1,1]:
+		# The wall that joins the abbey to the hillside.
+		for i in 5:
+			var x: float = side*(7.7+i*1.5)
+			land.shape(land,Vector3(x,1.9-.08*i,-45),Vector3(1.55,3.8-.16*i+.3*sin(i*2.6),1.1),"515164")
+			land.shape(land,Vector3(x,3.95-.17*i,-45),Vector3(1.6,.24,1.3),"646072")
+		for z in [-50.5,-83,-129,-145]:
+			land.lamp(Vector3(side*3.1,0,z))
+		for i in 15:
+			var peak = land.shape(land,Vector3(side*rng.randf_range(27,31),3,-52-i*9.),Vector3(26,rng.randf_range(20,44),22),"303146","stone")
+			peak.rotation.z = side*.14
+			land.peaks.append(peak)
+	stones(land,rng)
+	ramparts(land)
+	land.shape(land,Vector3(0,-.61,-215),Vector3(130,1.2,280),"2c2a2c").name = "AshGround"
+
+func stones(land,rng: RandomNumberGenerator):
+	var tones := ["6b6878","5a5868","74707e","625c68"]
+	var z := -51.
+	while z>-134.:
+		for side in [-1,1]:
+			for column in 5:
+				var at := Vector3(side*(3.7+column*2.05)+rng.randf_range(-.4,.4),0,z+rng.randf_range(-.5,.5))
+				var skip := rng.randf()<.3+.07*column
+				var tall := rng.randf_range(.75,1.35)
+				var wide := rng.randf_range(.56,.82)
+				var tone: String = tones[rng.randi()%4]
+				var lean := Vector3(rng.randf_range(-.16,.16),rng.randf_range(-.3,.3),rng.randf_range(-.14,.14))
+				var style := rng.randi()%7
+				if skip or at.distance_to(TREE)<3.2:
+					continue
+				var turn := Basis.from_euler(lean)
+				var put := func(offset: Vector3,size: Vector3,kind,extra:=Basis.IDENTITY):
+					var part = land.shape(land,at+turn*offset,size,tone,kind)
+					part.basis = turn*extra*Basis.from_scale(size)
+				if style==6:
+					# A cross, for those who were somebody.
+					put.call(Vector3(0,tall*.62,0),Vector3(.17,tall*1.35,.15),"box")
+					put.call(Vector3(0,tall*.95,0),Vector3(.72,.16,.15),"box")
+				elif style==5:
+					# Broken slab, its upper half on the ground.
+					put.call(Vector3(0,tall*.22,0),Vector3(wide,tall*.46,.17),"box")
+					var half = land.shape(land,at+Vector3(.2,.08,.62),Vector3(wide,.15,tall*.5),tone)
+					half.rotation = Vector3(.06,lean.y*3.,.05)
+				else:
+					put.call(Vector3(0,tall*.4,0),Vector3(wide,tall*.82,.17),"box")
+					put.call(Vector3(0,tall*.8,0),Vector3(wide,.17,wide*(.95 if style%2 else .6)),1,Basis(Vector3.RIGHT,PI/2.))
+				# The heap of earth in front of it.
+				if style<5:
+					var heap = land.shape(land,at+Vector3(0,.0,.95),Vector3(.95,.34,1.9),"2f2a2c","sphere")
+					heap.rotation.y = lean.y
+		z -= 2.7
+
+# The walls of Senzavolto close the road for now.
+func ramparts(land):
+	for side in [-1,1]:
+		for i in 5:
+			var x: float = side*(3.9+i*3.4)
+			land.shape(land,Vector3(x,3.1,-153),Vector3(3.5,6.2,2.4),"515164")
+			land.shape(land,Vector3(x,6.35,-153),Vector3(3.6,.35,2.8),"454256")
+			for j in 2:
+				land.shape(land,Vector3(x-.85+j*1.7,6.95,-152.2),Vector3(.85,.95,.7),"49576c")
+			land.shape(land,Vector3(x+side*.9,1.8,-151.6),Vector3(.7,3.6,.7),"454256",.7)
+		land.shape(land,Vector3(side*2.5,4.4,-152.6),Vector3(1.9,8.8,3.2),"454256")
+		land.shape(land,Vector3(side*2.5,8.95,-152.6),Vector3(2.4,.4,3.7),"646072")
+		land.shape(land,Vector3(side*2.5,10.5,-152.6),Vector3(2.5,2.8,2.5),"393748",0)
+		land.lamp(Vector3(side*2.4,0,-149.9))
+	land.shape(land,Vector3(0,6.1,-152.8),Vector3(3.4,3.2,2.2),"515164")
+	for i in 7:
+		land.shape(land,Vector3(-1.38+i*.46,2.25,-151.9),Vector3(.44,4.5,.22),"392b30" if i%2 else "422f30")
+	for y in [.7,2.3,3.9]:
+		land.shape(land,Vector3(0,y,-151.76),Vector3(3.2,.2,.12),"35262e")
+	land.shape(land,Vector3(0,1.72,-151.7),Vector3(.42,.2,.06),"ffcb78")
+	# A faceless king over the door.
+	land.shape(land,Vector3(0,5.7,-151.5),Vector3(1.05,1.4,.5),"74707e","sphere")
+	for i in 5:
+		var spike = land.shape(land,Vector3(-.46+i*.23,6.55+.12*(2-absi(i-2)),-151.5),Vector3(.16,.6,.16),"9a7554",0)
+		spike.rotation.z = (2-i)*.12
+
+# Batches that need the shared grain texture. Called at the end of landscaping.
+func plant(land,wilds,grass: ArrayMesh,grain: Texture2D):
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 909
+	var bark := ShaderMaterial.new()
+	bark.shader = preload("res://charred.gdshader")
+	bark.set_shader_parameter("grain",grain)
+	bark.set_shader_parameter("player_chest",Vector3.ZERO)
+	ash = bark
+	var kinds := [snag(wilds,1),snag(wilds,2)]
+	var lots := {}
+	for i in 230:
+		var side := -1. if i%2 else 1.
+		var x := side*(rng.randf_range(14.,24.) if i%5 else rng.randf_range(5.6,12.6))
+		var at := Vector3(x,-.05,rng.randf_range(-149.,-45.))
+		var size := rng.randf_range(.78,1.35)
+		if at.distance_to(TREE)<5. or (absf(x)<13.5 and (at.z<-126. or crowded(at))):
+			continue
+		if absf(x)<13.5:
+			land.blockers.append(Vector3(at.x,.55*size,at.z))
+		var slot := Vector2i(floori(at.z/24.),i%2)
+		if not lots.has(slot):
+			lots[slot] = []
+		lots[slot].append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*size),at))
+	for slot in lots:
+		wilds.batch(land,kinds[slot.y],lots[slot],66,true,0,bark)
+	# The tree of small bells, one for every name nobody rings any more.
+	land.blockers.append(Vector3(TREE.x,1.5,TREE.z))
+	wilds.batch(land,snag(wilds,3),[Transform3D(Basis.from_scale(Vector3(1.75,1.35,1.75)),TREE)],90,true,0,bark)
+	var bell := bell_mesh()
+	var brass := StandardMaterial3D.new()
+	brass.albedo_color = Color("a8713a")
+	brass.metallic = .8
+	brass.roughness = .42
+	brass.emission_enabled = true
+	brass.emission = Color("3a1d08")
+	var bells := []
+	for i in 34:
+		var turn := i*2.4
+		var out := 1.1+2.7*sqrt((i+.5)/34.)
+		bells.append(Transform3D(Basis(Vector3.UP,turn).scaled(Vector3.ONE*rng.randf_range(.7,1.25)),TREE+Vector3(sin(turn)*out,rng.randf_range(2.3,4.7),cos(turn)*out)))
+	wilds.batch(land,bell,bells,60,false,0,brass)
+	# Thin, dead grass.
+	var straw: ShaderMaterial = land.wind.duplicate()
+	straw.set_shader_parameter("ash",1.)
+	for start in range(-150,-44,12):
+		var tufts := []
+		for i in 210:
+			var x := rng.randf_range(-15.,15.)
+			var at := Vector3(x,-.03,start+rng.randf()*12.)
+			var edge := absf(x-.62*sin(at.z*.27))
+			var size := rng.randf_range(.5,1.35)*minf(1.,edge*.4)
+			if edge<1.7 or sin(at.x*.9)*sin(at.z*.7)<-.25:
+				continue
+			tufts.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*size),at))
+		wilds.batch(land,grass,tufts,28,false,0,straw,start+6)
+	gates(land)
+	keep(land,grain)
+	cinders(land)
+
+func crowded(at: Vector3) -> bool:
+	for camp in CAMPS:
+		if at.distance_to(camp[0])<4.6:
+			return true
+	return false
+
+func snag(wilds,seed_value: int) -> ArrayMesh:
+	var tree := RandomNumberGenerator.new()
+	tree.seed = 60+seed_value
+	wilds.st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var top := 6.4+seed_value*.5
+	var spine := []
+	var girth := []
+	for i in 7:
+		var t := i/6.
+		spine.append(Vector3(.34*sin(t*4.+seed_value)*t,-.1+top*t,.3*cos(t*3.7+seed_value)*t-.3*t))
+		girth.append([.55,.36,.3,.25,.18,.1,.012][i])
+	wilds.limb(spine,girth,8)
+	for i in 13:
+		var h := .26+.052*i
+		var root: Vector3 = spine[floori(h*6.)].lerp(spine[mini(6,floori(h*6.)+1)],fmod(h*6.,1.))
+		var out := Vector3.FORWARD.rotated(Vector3.UP,i*2.4+tree.randf_range(-.4,.4))
+		var reach := lerpf(2.7,.8,h)*tree.randf_range(.65,1.15)
+		var knee := root+out*reach*.5+Vector3.UP*reach*tree.randf_range(.12,.35)
+		var tip := knee+out.rotated(Vector3.UP,tree.randf_range(-.7,.7))*reach*.55+Vector3.UP*reach*tree.randf_range(.1,.6)
+		var thick := lerpf(.13,.045,h)
+		wilds.limb([root,knee,tip],[thick,thick*.62,.006],4)
+		for j in 2:
+			var twig := knee.lerp(tip,.25+.4*j)
+			wilds.limb([twig,twig+out.rotated(Vector3.UP,1.1 if j else -1.)*reach*.33+Vector3.UP*reach*.2],[thick*.34,.004],3)
+	return wilds.st.commit()
+
+func bell_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings := [Vector2(.004,1.6),Vector2(.004,.17),Vector2(.05,.16),Vector2(.075,.07),Vector2(.09,-.04),Vector2(.125,-.1),Vector2(.105,-.1)]
+	for i in rings.size()-1:
+		for k in 8:
+			for corner in [Vector2i(0,0),Vector2i(0,1),Vector2i(1,0),Vector2i(1,0),Vector2i(0,1),Vector2i(1,1)]:
+				var a: float = TAU*(k+corner.x)/8.
+				var ring: Vector2 = rings[i+corner.y]
+				st.set_normal(Vector3(sin(a),.25,cos(a)).normalized())
+				st.add_vertex(Vector3(sin(a)*ring.x,ring.y,cos(a)*ring.x))
+	return st.commit()
+
+func gates(land):
+	portal = Node3D.new()
+	land.add_child(portal)
+	portal.position = Vector3(0,0,-43.85)
+	for side in [-1,1]:
+		var leaf := Node3D.new()
+		portal.add_child(leaf)
+		leaf.position.x = side*2.42
+		var parts := [SurfaceTool.new(),SurfaceTool.new()]
+		var block := func(i: int,at: Vector3,size: Vector3):
+			var box := BoxMesh.new()
+			box.size = size
+			parts[i].append_from(box,0,Transform3D(Basis.IDENTITY,at))
+		for i in 7:
+			block.call(0,Vector3(-side*(.18+.34*i),2.27,0),Vector3(.32,4.55,.16))
+		for height in [.49,1.58,3.8]:
+			for face in [-1,1]:
+				block.call(1,Vector3(-side*1.1,height,face*.12),Vector3(2.15,.12,.1))
+		for i in 2:
+			var wood := StandardMaterial3D.new()
+			wood.albedo_color = Color("3b2a2b") if i==0 else Color("7d5f3c")
+			wood.metallic = .7*i
+			wood.roughness = .85-.35*i
+			if i==0:
+				wood.albedo_texture = preload("res://assets/characters/staff_color.webp")
+				wood.uv1_triplanar = true
+				wood.uv1_scale = Vector3(.5,.5,.5)
+				wood.albedo_color = Color("b08a80")
+			var mesh := MeshInstance3D.new()
+			mesh.mesh = parts[i].commit()
+			mesh.material_override = wood
+			mesh.visibility_range_end = 60.
+			leaf.add_child(mesh)
+
+# The citadel, visible from the whole valley. One mesh without fog.
+func keep(land,grain: Texture2D):
+	var st := SurfaceTool.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var lights := SurfaceTool.new()
+	var block := func(kind,at: Vector3,size: Vector3,turn:=0.):
+		var mesh: Mesh
+		if kind is String:
+			mesh = BoxMesh.new()
+		else:
+			var c := CylinderMesh.new()
+			c.top_radius = float(kind)*.5
+			c.radial_segments = 9
+			c.rings = 0
+			c.height = 1.
+			mesh = c
+		st.append_from(mesh,0,Transform3D(Basis(Vector3.UP,turn).scaled_local(size),at))
+	var crags := []
+	for i in 4:
+		# Indexed, like the primitives it is merged with.
+		var cut := SurfaceTool.new()
+		cut.create_from(preload("res://wilds.gd").new().peak_mesh(40+i),0)
+		cut.index()
+		crags.append(cut.commit())
+	for i in 21:
+		var a: int = i-10
+		var h := 58.-absf(a)*2.6+11.*sin(i*4.1)
+		st.append_from(crags[i%4],0,Transform3D(Basis(Vector3.UP,i*1.3).scaled_local(Vector3(46,h,40)),Vector3(a*15.,h*.32-6.,10.*cos(i*2.7))))
+	# Towers climb towards the first bell.
+	for i in range(-4,5):
+		var rise := 30.+15.*exp(-i*i*.22)
+		var tall: float = [50.,27.,34.,20.,24.][absi(i)]
+		var x := i*9.4+(1.6 if i%2 else 0.)
+		block.call(.84,Vector3(x,rise+tall*.5-14.,6.),Vector3(8.,tall,8.))
+		block.call(1.06,Vector3(x,rise+tall-14.,6.),Vector3(8.6,2.2,8.6))
+		block.call(0,Vector3(x,rise+tall-7.5 if i else rise+tall-2.,6.),Vector3(8.,12. if i else 25.,8.))
+		if i<4:
+			block.call("box",Vector3(x+4.7,rise+1.,7.),Vector3(10.,20.,3.4))
+		for j in 5:
+			var pane := BoxMesh.new()
+			pane.size = Vector3(.62,1.7,.3)
+			lights.append_from(pane,0,Transform3D(Basis.IDENTITY,Vector3(x+rng.randf_range(-2.4,2.4),rise+tall*rng.randf_range(.2,.86)-12.,10.3)))
+	# The open belfry of the main tower.
+	var glow := SphereMesh.new()
+	glow.radius = 1.7
+	glow.height = 4.6
+	lights.append_from(glow,0,Transform3D(Basis.IDENTITY,Vector3(0,75.,10.2)))
+	for part in [st,lights]:
+		var node := MeshInstance3D.new()
+		node.name = "Keep" if part==st else "KeepLights"
+		node.mesh = part.commit()
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://keep.gdshader")
+		mat.set_shader_parameter("grain",grain)
+		mat.set_shader_parameter("lit",part==lights)
+		node.material_override = mat
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.position = Vector3(0,-6,-262)
+		land.add_child(node)
+
+func cinders(land):
+	embers = CPUParticles3D.new()
+	embers.name = "Cinders"
+	embers.emitting = false
+	embers.amount = 46
+	embers.lifetime = 5.
+	embers.preprocess = 3.
+	embers.local_coords = false
+	embers.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	embers.emission_box_extents = Vector3(11,2.6,11)
+	embers.direction = Vector3(.5,1,.2)
+	embers.spread = 60.
+	embers.gravity = Vector3(.25,.12,.08)
+	embers.initial_velocity_min = .1
+	embers.initial_velocity_max = .55
+	embers.scale_amount_min = .4
+	embers.scale_amount_max = 1.2
+	var fade := Gradient.new()
+	fade.set_color(0,Color(1.,.62,.25,0.))
+	fade.add_point(.2,Color(1.,.55,.2,1.))
+	fade.add_point(.7,Color(.95,.3,.1,.9))
+	fade.set_color(fade.get_point_count()-1,Color(.35,.3,.3,0.))
+	embers.color_ramp = fade
+	var speck := QuadMesh.new()
+	speck.size = Vector2(.035,.035)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.vertex_color_use_as_albedo = true
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	speck.material = mat
+	embers.mesh = speck
+	embers.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	land.add_child(embers)

@@ -26,6 +26,10 @@ static func dress(material: ShaderMaterial):
 
 func finish(tint: Color) -> float:
 	match tint.to_html(false):
+		"6b6878","5a5868","74707e","625c68":
+			return .06
+		"2f2a2c":
+			return .04
 		"9e8170","8d8279","947464","a98d70":
 			return .12
 		"393748","3f394a","34313d","282939":

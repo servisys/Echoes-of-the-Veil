@@ -71,6 +71,8 @@ func describe(g):
 		return step(g,"Le lenti di Alise",r.target(here),2.65,"Raggiungi la lente luminosa • %d/2"%int(r.found!=0),"K Usa Eco accanto alla lente",[KEY_K],"Attiva entrambe le lenti con Eco, poi prosegui verso il meccanismo in cima.")
 	if g.chorus.remaining>0:
 		return step(g,"Coro di Valbruma",g.chorus.site(),3,g.chorus.caption(),g.chorus.caption(),[KEY_K],"Usa Eco al mulino, alla scuola e al forno entro 45 secondi. Se scade il tempo, riprova al pozzo.")
+	if g.land.road.here(g) and g.hero.position.z<-47. and g.land.road.guiding(g):
+		return g.land.road.describe(g,self)
 	if salt.complete and here.z>118:
 		return step(g,"Ritorno dal Passo",salt.ALTAR,4,"Raggiungi l’arco in fondo al passo","F Viaggia al borgo di Mira",[KEY_F],"Premi Viaggia sotto l’arco per tornare al borgo. Prosegui a nord verso la campana.")
 	if g.foes.has(g.Collector.KEY):
@@ -115,6 +117,8 @@ func describe(g):
 		return step(g,"Le due voci",salt.STONES[i],3,"Vai alla pietra di "+name,"K Usa Eco alla pietra di "+name,[KEY_K],"Usa Eco prima alla pietra di Nera e poi a quella di Elio. Accompagna le due luci all’arco.")
 	if not a.choice:
 		return step(g,"Archivio delle campane",v.ABBEY,8,"Vai alla campana dell’abbazia a nord","T Entra nell’Archivio • F Oltre il Velo",[KEY_E],"Dal borgo vai a nord. Alla campana premi Entra. Il Coro al pozzo è facoltativo.")
+	if g.land.road.guiding(g):
+		return g.land.road.describe(g,self)
 	if not g.feather:
 		return step(g,"Il Vespro",here,0,"","B Diario • Invoca la Serafide del Vespro",[KEY_B],"Apri il Diario e premi Invoca. La Serafide compare a sud della campana.")
 	if not g.brina.bond:

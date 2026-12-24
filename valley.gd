@@ -7,11 +7,14 @@ const PORT = Vector3(0,0,42)
 const BEACONS = [Vector3(-10,0,45),Vector3(10,0,45),Vector3(0,0,57)]
 const GUIDE = Vector3(-7,0,-29)
 const CHESTS = [Vector3(9,0,-28),Vector3(-8,0,22),Vector3(11,0,55)]
-const CRYPT = Vector3(0,0,-90)
+# Only reached in co-op. Far beyond the grave road.
+const CRYPT = Vector3(0,0,-1200)
 const PAIRS = [[Vector3(-4,0,3),Vector3(4,0,3)],[Vector3(-4,0,-4),Vector3(4,0,-4)],[Vector3(0,0,-5),Vector3(0,0,4)]]
 const Ridge = preload("res://observatory.gd")
 var ridge := Ridge.new()
 var south_limit := 118
+var north_limit := -39.
+var road := preload("res://lapidi.gd").new()
 var pines := []
 var peaks: Array[MeshInstance3D] = []
 var wind := ShaderMaterial.new()
@@ -185,14 +188,21 @@ func walkable(previous: Vector3, target: Vector3) -> Vector3:
 	var vault := preload("res://descent.gd").CENTER
 	if previous.distance_squared_to(vault)<144.:
 		return vault+(target-vault).limit_length(8.)
-	if previous.z< -70:
+	if previous.z< -300:
 		return CRYPT+(target-CRYPT).clamp(Vector3(-7,0,-7),Vector3(7,0,7))
 	if previous.x>13:
 		target.z = clampf(target.z,40,60)
 	var on_trail := target.z>=40 and target.z<=60
 	target.x = clampf(target.x,-13,54 if on_trail else 13)
 	target.y = 0
-	target.z = clampf(target.z,-39,south_limit)
+	target.z = clampf(target.z,north_limit,south_limit)
+	if target.z< -42.7 and target.z> -46.5 and absf(target.x)>1.75:
+		if previous.z>= -42.7:
+			target.z = -42.7
+		elif previous.z<= -46.5:
+			target.z = -46.5
+		else:
+			target.x = clampf(target.x,-1.75,1.75)
 	if target.z>25 and target.z<38 and absf(target.x)>2:
 		if previous.z<=25:
 			target.z = 25
@@ -287,10 +297,12 @@ func _ready():
 	hamlet()
 	citadel()
 	west_front()
+	road.build(self)
+	var ashes: MeshInstance3D = get_node("AshGround")
 	ridge.build(self)
 	scenery.collect(self)
 	ridge.mount(self)
-	preload("res://wilds.gd").new().landscape(self,[north,south,ridge.floor_mesh(self)],pines)
+	preload("res://wilds.gd").new().landscape(self,[north,south,ashes,ridge.floor_mesh(self)],pines)
 	water.set_shader_parameter("grain",scenery.lit.get_shader_parameter("grain"))
 	mira = resident(MIRA,0)
 	mira.rotation.y = PI
@@ -429,25 +441,6 @@ func salt_cliffs():
 		shape(self,Vector3(i*6,2,191),Vector3(14,24+cos(i*5)*11,15),"a95940","stone").rotation.z = .45*sin(i*7)
 
 func citadel():
-	# The ridge screens the separate crypt beyond the northern edge.
-	for i in range(-9,10):
-		var h := 7+absf(i)*2.1+sin(i*4.8)*4
-		shape(self,Vector3(i*5,0,-59+cos(i*13)*4),Vector3(16,h*2,16),"354860","stone").rotation.z = .38*sin(i*8)
-	for i in range(-3,4):
-		var top: int = [13,17,11,14][absi(i)]
-		var base := Vector3(i*6,0,-52+absf(i)*1.5)
-		shape(self,base+Vector3.UP*top*.5,Vector3(4.6,top,4.6),"354458",.85)
-		shape(self,base+Vector3.UP*(top-.6),Vector3(5,1.3,5),"4c6071",1.08)
-		if i<3:
-			shape(self,base+Vector3(3,4.5,0),Vector3(7,9,2),"394859")
-		for j in 10:
-			var dir := Vector3.FORWARD.rotated(Vector3.UP,j*TAU/10)
-			shape(self,base+dir*2.15+Vector3.UP*(top+.39),Vector3(.77,.88,.84),"49576c").rotation.y = j*TAU/10
-			shape(self,base+dir*2.06+Vector3.UP*(top-2.7),Vector3(.26,1.42,.26),"152337")
-		if absi(i)%2:
-			shape(self,base+Vector3.UP*(top+2.55),Vector3(4.25,5.9,4.25),"1d3746",0)
-			shape(self,base+Vector3.UP*(top+5.25),Vector3(.16,2.4,.16),"d29b53")
-			shape(self,base+Vector3(-.86,top+5.87,0),Vector3(1.74,.81,.1),"9f4641").rotation.z = .13
 	for side in [-1,1]:
 		var base := Vector3(side*5,0,-36)
 		for y in [0.42,3.8,7.88,9.12]:
@@ -488,15 +481,12 @@ func abbey_bell():
 		seal.basis = Basis(Vector3.UP,angle)*Basis(Vector3.BACK,PI/4)*Basis.from_scale(seal.scale)
 
 func west_front():
-	# Keep the entire facade beyond the playable north boundary.
+	# The road leaves through this door. Its leaves are built by lapidi.gd.
 	var foot := Vector3(0,0,-45)
-	shape(self,foot+Vector3.UP*5.2,Vector3(14,10.4,2),"354458")
-	shape(self,foot+Vector3(0,2.4,1.08),Vector3(5,4.8,.22),"232032")
+	shape(self,foot+Vector3.UP*7.7,Vector3(5.2,5.4,2),"354458")
 	for side in [-1,1]:
-		for i in 7:
-			shape(self,foot+Vector3(side*(.21+.34*i),2.27,1.25),Vector3(.32,4.55,.16),"493137")
-		for height in [.49,1.58,3.8]:
-			shape(self,foot+Vector3(side*1.35,height,1.4),Vector3(2.15,.12,.1),"b88a52")
+		shape(self,foot+Vector3(side*4.75,5.2,0),Vector3(4.5,10.4,2),"354458")
+		buildings.append(AABB(foot+Vector3(-7 if side<0 else 2.5,0,-1),Vector3(4.5,10.4,2.7)))
 		shape(self,foot+Vector3(side*2.83,2.28,1.23),Vector3(.74,4.56,1),"515164")
 		for i in 8:
 			var a := (i+.5)*PI/16

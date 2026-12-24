@@ -111,7 +111,8 @@ func _ready():
 	hero.look = preload("res://champion.gd").attach(hero,"hero")
 	add_child(camera)
 	camera.fov = 49
-	camera.far = 105
+	# Far enough for the citadel. Everything else hides in the fog.
+	camera.far = 420
 	add_child(hud)
 	skin.complete_fonts()
 	Foley.ambience(self)
@@ -134,6 +135,10 @@ func _ready():
 	village.build(land)
 	salt.build(land)
 	satchel.build(self)
+	# A separate save lets the owner try a chapter without finishing the story.
+	var trial: bool = land.road.trial()
+	if trial:
+		file = "user://prova-strada.cfg"
 	var data := ConfigFile.new()
 	if data.load(file)==OK:
 		stage = clampi(data.get_value("hero","stage",0),0,4)
@@ -157,6 +162,7 @@ func _ready():
 			village.restore(data)
 			if village.choice:
 				salt.restore(data)
+		land.road.restore(data)
 		remaining = data.get_value("battle","remaining",{})
 		lantern = village.choice!=0 and data.get_value("battle","lantern",false)==true
 		if not village.choice or lantern:
@@ -181,6 +187,8 @@ func _ready():
 		var search = data.get_value("progress","seeking",0)
 		if search is int and search in [1,2,3] and not path.owned[search]:
 			seeking = search
+	elif trial:
+		land.road.rehearse(self)
 	refresh()
 	view()
 
@@ -196,7 +204,12 @@ func save():
 	data.set_value("descent","mastery",path.mastery)
 	for key in ["phase","fate","solved"]:
 		data.set_value("ferry",key,get(key))
-	data.set_value("battle","remaining",descent.survivors if descent.level else remaining)
+	# Common enemies return on their own and are never saved.
+	var standing: Dictionary = (descent.survivors if descent.level else remaining).duplicate()
+	for key in standing.keys():
+		if key>=land.road.FIRST:
+			standing.erase(key)
+	data.set_value("battle","remaining",standing)
 	data.set_value("battle","feather",feather)
 	data.set_value("battle","lantern",lantern)
 	brina.store(data)
@@ -205,6 +218,7 @@ func save():
 	forms.store(data)
 	village.store(data)
 	salt.store(data)
+	land.road.store(data)
 	archive.store(data)
 	land.ridge.store(data)
 	if data.save(file+".tmp")!=OK or DirAccess.rename_absolute(file+".tmp",file)!=OK:
@@ -271,6 +285,7 @@ func refresh():
 	land.ridge.refresh(land)
 	cloister.refresh(self)
 	archive.refresh(self)
+	land.road.refresh(self)
 	if spirit or archive.inside(self):
 		clear_attacks()
 		impact.clear()
@@ -310,6 +325,10 @@ func interact(alt:=false):
 		spirit = false
 		hero.position = Valley.ABBEY
 		cancel_motion()
+		refresh()
+		save()
+		return
+	if land.road.interact(self,alt):
 		refresh()
 		save()
 		return
@@ -360,7 +379,7 @@ func interact(alt:=false):
 		elif stage>=3:
 			if alt:
 				spirit = true
-			elif remaining.is_empty():
+			elif remaining.is_empty() and hero.position.z> -41.:
 				remaining = wave()
 				spawn()
 	elif phase==1:
@@ -615,7 +634,9 @@ func resolve_contact(wave,z,distance: float):
 		impact.defeat(f.actor)
 		foes.erase(z)
 		remaining.erase(z)
-		if descent.level==descent.CROSSING:
+		if z>=land.road.FIRST:
+			land.road.fell(self,z,f)
+		elif descent.level==descent.CROSSING:
 			descent.crossing.unlock(self,z)
 		elif descent.level:
 			if foes.is_empty():
@@ -634,7 +655,7 @@ func resolve_contact(wave,z,distance: float):
 			say("Piuma del Vespro • Schivata perfetta cura 8 • Fama +5")
 		else:
 			path.renown += 1
-		var recovery := 5 if descent.level else 15
+		var recovery := 5 if descent.level or z>=land.road.FIRST else 15
 		if path.mastery==3 and path.job==5:
 			recovery += 12
 		if path.branches[2]:
@@ -645,8 +666,9 @@ func resolve_contact(wave,z,distance: float):
 			stage = 2
 			path.owned[0] = true
 			say("Sigillo di bronzo • Tre colpi caricano Eco • B Diario")
-		satchel.collect(self,z)
-		loot.drop(self,z,f.actor.position)
+		if z<land.road.FIRST:
+			satchel.collect(self,z)
+			loot.drop(self,z,f.actor.position)
 		if not descent.level and stage in [1,2] and z in satchel.KEEPERS and not party:
 			var job: Array = satchel.JOBS[satchel.KEEPERS.find(z)]
 			say(("Sigillo di bronzo • " if stage==2 else "")+job[0]+" • Porta a "+job[2])
@@ -723,6 +745,8 @@ func enemies(dt):
 		if guard>0 or (f.inner>0 and Motion.over_ring(jump)):
 			continue
 		var damage := (30 if z==Vesper.KEY else (28 if z in [-40,-30,Collector.KEY] else 16))+(6 if path.curse==1 else 0)-(4 if path.origin==2 else 0)-(4 if path.worn[1]==2 else 0)
+		if z>=land.road.FIRST:
+			damage += f.harm-16
 		damage -= 3 if archive.choice==1 else 0
 		if path.mastery==3 and path.job==3:
 			damage = maxi(1,damage-3)
@@ -750,6 +774,11 @@ func enemies(dt):
 				return
 			spirit = z==-30
 			hero.position = Valley.ABBEY if spirit else Valley.START
+			if z>=land.road.FIRST:
+				# The road starts again from its gate, with the freed names.
+				hero.position = land.road.GATE+Vector3.FORWARD*1.5
+				land.road.clear(self)
+				say("Sconfitto • Riparti dal cancello")
 			refresh()
 			save()
 			return
@@ -1012,6 +1041,8 @@ func menu(profile):
 			info.text += "\n"+salt.journal(self)
 		if salt.complete:
 			info.text += "\nCORO   •   Usa F al pozzo, poi Eco al mulino, alla scuola e al forno."
+		if archive.choice:
+			info.text += "\n"+land.road.journal()
 		if feather:
 			info.text += "\nPIUMA DEL VESPRO   •   Ogni schivata perfetta restituisce 8 vita."
 		if brina.bond:
@@ -1343,6 +1374,7 @@ func view():
 	land.ridge.frame_view(camera.position,focus)
 	land.sightline.update(camera.global_position,hero.global_position)
 	land.canopy.set_shader_parameter("player_chest",hero.global_position+Vector3.UP*(1.12+Motion.height(jump)))
+	land.road.ash.set_shader_parameter("player_chest",hero.global_position+Vector3.UP*(1.12+Motion.height(jump)))
 	satchel.frame(self,focus)
 	speaker.follow(self)
 	if descent.level:
@@ -1496,6 +1528,7 @@ func _physics_process(dt):
 			step = melee_step(previous,step)
 		hero.position = land.walkable(previous,previous+step)
 	salt.tick(self,dt,previous)
+	land.road.tick(self,dt)
 	brina.tick(self,dt)
 	for resident in [land.mira,land.ivo,village.leda]+village.people+satchel.actors:
 		if not resident.visible or not near(resident.position,16):
@@ -1552,10 +1585,14 @@ func waypoint() -> Vector3:
 		return cloister.target(self)
 	if salt.complete and hero.position.z>118 and not land.ridge.tracked and chorus.remaining<=0:
 		return salt.ALTAR
+	if land.road.guiding(self) and hero.position.z<-47. and chorus.remaining<=0:
+		return land.road.target(self)
 	if foes.has(Collector.KEY) and not land.ridge.tracked and chorus.remaining<=0:
 		return foes[Collector.KEY].actor.position
 	if foes.has(Vesper.KEY) and not land.ridge.tracked and chorus.remaining<=0:
 		return foes[Vesper.KEY].actor.position
+	if land.road.guiding(self) and not land.ridge.tracked and chorus.remaining<=0:
+		return land.road.target(self)
 	if salt.complete and archive.choice and not land.ridge.tracked and chorus.remaining<=0:
 		return brina.target(self) if feather and not brina.bond else hero.position
 	if chorus.remaining>0:
@@ -1629,6 +1666,8 @@ func route_over_land(target: Vector3,allow_ridge:=true) -> Vector3:
 		return target
 	elif here.z>=73 and target.z>=73 and absf(here.z-target.z)>3 and absf(here.x)>3:
 		target = Vector3(0,0,here.z)
+	if target.z< -41. or here.z< -41.:
+		return land.road.steer(here,target)
 	return target
 
 func route():

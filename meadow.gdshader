@@ -27,9 +27,16 @@ void fragment(){
 	ALBEDO=mix(meadow,slate,paved)*(.72+.42*shade);
 	float sand = smoothstep(115.,127.,p.z+patch*3.);
 	ALBEDO=mix(ALBEDO,mix(vec3(.48,.16,.09),vec3(.99,.69,.34),moss*.42+speck*.22+patch*.33+.14*trail)*(.79+.32*grit),sand);
+	// Burnt earth north of the abbey: soot, pale ash and a few live embers.
+	float burnt=smoothstep(-41.,-50.,p.z+patch*4.);
+	float pale=smoothstep(.40,.62,moss*.6+patch*.4);
+	vec3 soot=mix(vec3(.030,.026,.026),vec3(.17,.155,.15),pale)*(.6+.8*grit);
+	ALBEDO=mix(ALBEDO,mix(soot,ALBEDO*vec3(.62,.58,.60),paved),burnt);
+	float vein=smoothstep(.035,.0,abs(speck-.5))*smoothstep(.56,.68,texture(grain,uv*.071+vec2(.2,.7)).r)*(1.-pale)*(1.-trail);
+	EMISSION=vec3(1.,.24,.04)*vein*burnt*(.7+.3*sin(TIME*1.1+p.x*1.7+p.z));
 	// Water pools between the stones and along the wheel ruts.
 	float rut=1.-smoothstep(.0,.34,abs(abs(p.x-.62*sin(p.z*.27))-.82));
-	float wet=trail*(1.-sand)*clamp((1.-smoothstep(.30,.52,patch+.2*high.b*worn+.06*grit))+.35*rut,0.,1.);
+	float wet=trail*(1.-sand)*(1.-.75*burnt)*clamp((1.-smoothstep(.30,.52,patch+.2*high.b*worn+.06*grit))+.35*rut,0.,1.);
 	ALBEDO*=1.-.45*wet;
 	ROUGHNESS=mix(mix(relief.b,.92,sand),.12,wet*.9);
 	SPECULAR=.4+.3*wet;

@@ -5,6 +5,7 @@ uniform vec4 vesper_zone;
 uniform vec4 pine_zone;
 uniform vec4 rune_zone;
 uniform vec4 bell_zone;
+uniform float ash;
 
 float flatten(vec2 pos,vec4 zone){
 	if(zone.z<=0.){return 0.;}
@@ -26,5 +27,6 @@ void vertex(){
 void fragment(){
 	float luma=dot(COLOR.rgb,vec3(.26,.65,.09));
 	ALBEDO=mix(COLOR.rgb,luma*vec3(.83,.755,.54),.62)*.78;
+	ALBEDO=mix(ALBEDO,vec3(.20,.165,.135)*(.35+1.5*luma),ash);
 	ROUGHNESS=1.;
 }

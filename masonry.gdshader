@@ -23,7 +23,30 @@ void fragment(){
 	float mottling=texture(grain,uv*.18).r;
 	float fleck=texture(grain,uv*1.73).r;
 	vec3 paint=COLOR.rgb*(.58+.52*mottling+.39*fleck);
-	if(kind>.08){
+	if(kind>.02 && kind<=.08){
+		// Dressed gravestones, .06, and the heaps of earth beside them, .04.
+		vec3 n=normalize(face);
+		vec3 t=abs(n.y)>.82 ? vec3(1.,0.,0.) : (abs(n.x)>abs(n.z)?vec3(0.,0.,1.):vec3(1.,0.,0.));
+		vec3 b=abs(n.y)>.82 ? vec3(0.,0.,1.) : vec3(0.,1.,0.);
+		bool slab=kind>.05;
+		vec2 at=uv*(slab ? .55 : .5)+vec2(.31,.17);
+		at.y=-at.y;
+		vec3 relief=texture(surface_relief,vec3(at,slab ? 3. : 5.)).rgb;
+		if(slab){
+			float worn=texture(grain,uv*.7).r;
+			float pit=texture(grain,uv*3.1).r;
+			paint=COLOR.rgb*(.34+.75*worn+.35*pit);
+			// Lichen above, soot climbing from the ground.
+			paint=mix(paint,vec3(.25,.25,.19),smoothstep(.56,.70,texture(grain,uv*.41+.3).r)*.55);
+			paint*=mix(.42,1.,smoothstep(.0,.85,world.y+.4*worn));
+		}else{
+			paint=texture(surface_color,vec3(at,5.)).rgb*vec3(.42,.37,.36)*(.6+.7*mottling);
+		}
+		ALBEDO=paint;
+		ROUGHNESS=.93;
+		vec3 bent=relieve(n,t,-b,relief.xy*2.-1.,slab ? .8 : 1.);
+		NORMAL=normalize((VIEW_MATRIX*vec4(bent,0.)).xyz);
+	}else if(kind>.08){
 		vec3 n=normalize(face);
 		vec3 t=abs(n.y)>.82 ? vec3(1.,0.,0.) : (abs(n.x)>abs(n.z)?vec3(0.,0.,1.):vec3(1.,0.,0.));
 		vec3 b=abs(n.y)>.82 ? vec3(0.,0.,1.) : vec3(0.,1.,0.);

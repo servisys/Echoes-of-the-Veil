@@ -56,4 +56,4 @@ static func ambience(parent: Node):
 
 # The village road is paved, the rest of the valley is earth.
 static func ground(place: Vector3) -> String:
-	return "step_stone" if absf(place.x-.62*sin(place.z*.27))<2.1 or place.z< -70. else "step_earth"
+	return "step_stone" if absf(place.x-.62*sin(place.z*.27))<2.1 or place.z< -300. else "step_earth"

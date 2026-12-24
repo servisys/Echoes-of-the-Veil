@@ -26,8 +26,8 @@ func update_target(game):
 	var chosen = game.battle_bar.current()
 	if chosen:
 		var id: int = chosen.key
-		var maximum: int = game.descent.HEALTH[id] if chosen.underworld else game.Collector.HEALTH if chosen.collector else (game.Vesper.HEALTH if chosen.vesper else game.wave()[id])
-		var label: String = game.descent.TITLES[id] if chosen.underworld else chosen.TITLES[id]
+		var maximum := full(game,chosen)
+		var label := known(game,chosen)
 		selected_title = ("AUTO" if game.battle_bar.auto else "FISSO")+"   %s   %.1f m"%[label,game.hero.position.distance_to(chosen.actor.position)]
 		selected_health = clampf(float(game.remaining[id])/maximum,0.,1.)
 		if not f or f.wind<=0:
@@ -35,8 +35,8 @@ func update_target(game):
 	if f:
 		var z = f.key
 		visible = true
-		var maximum: int = game.descent.HEALTH[z] if f.underworld else game.Collector.HEALTH if f.collector else (game.Vesper.HEALTH if f.vesper else game.wave()[z])
-		var name: String = game.descent.TITLES[z] if f.underworld else f.TITLES[z]
+		var maximum := full(game,f)
+		var name := known(game,f)
 		title = "%s   %d/%d"%[name,game.remaining[z],maximum]
 		hp = clampf(float(game.remaining[z])/maximum,0.,1.)
 		if last_actor!=f.actor.get_instance_id():
@@ -65,6 +65,16 @@ func update_target(game):
 			hint = "Avvicinati • %.1f m"%game.hero.position.distance_to(f.actor.position)
 	if visible:
 		queue_redraw()
+
+func full(game,f) -> int:
+	if f.key>=game.land.road.FIRST:
+		return f.vital
+	return game.descent.HEALTH[f.key] if f.underworld else game.Collector.HEALTH if f.collector else (game.Vesper.HEALTH if f.vesper else game.wave()[f.key])
+
+func known(game,f) -> String:
+	if f.key>=game.land.road.FIRST:
+		return f.title
+	return game.descent.TITLES[f.key] if f.underworld else f.TITLES[f.key]
 
 func _process(dt):
 	if visible and trailing>hp:

@@ -163,6 +163,7 @@ func landscape(land,floors,pines):
 			petals.append(tuft)
 	batch(land,grass,upland,36,false,0,wind)
 	batch(land,flowers,petals,36,false,0,wind)
+	land.road.plant(land,self,grass,grain)
 
 func transform(pos,size):
 	return Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*size),pos)

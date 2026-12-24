@@ -175,6 +175,27 @@ func run():
 				g.land.sightline.residents.pop_back()
 				who.free()
 				continue
+			"r0","r1","r2","r3","r4","r5","r6","r7":
+				# The grave road, from the gate to the walls.
+				g.archive.choice = 1
+				g.refresh()
+				g.hero.position = [Vector3(0,0,-28),Vector3(0,0,-52),Vector3(0,0,-57),Vector3(0,0,-89),Vector3(0,0,-101),Vector3(0,0,-133.6),Vector3(0,0,-142),Vector3(0,0,-2)][int(shot[1])]
+				if shot=="r5":
+					g.land.road.names = 6
+				if shot=="r6":
+					g.land.road.names = 6
+					g.land.road.keeper = true
+					g.land.road.rests[1900] = 99.
+				g.yaw = 0.
+				g.hero.rotation.y = 0.
+				g.look_pitch = INF
+				g.zoom = 5.6
+				for i in 50:
+					g.land.road.tick(g,.03)
+					g.enemies(.0 if shot=="r0" else .016)
+					g.health = 100
+				settle(40)
+				g.hud.visible = shot in ["r2","r5"]
 			"trade":
 				g.hero.position = g.satchel.SITES[0]+Vector3(1.8 if g.satchel.SITES[0].x<0 else -1.8,0,1.)
 				g.hero.threatened = false

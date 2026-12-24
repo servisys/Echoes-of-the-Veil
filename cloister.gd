@@ -1,7 +1,7 @@
 extends RefCounted
 
-const CENTER = Vector3(0,0,-220)
-const SHRINES = [Vector3(-10,0,-215),Vector3(0,0,-231),Vector3(10,0,-215)]
+const CENTER = Vector3(0,0,-820)
+const SHRINES = [Vector3(-10,0,-815),Vector3(0,0,-831),Vector3(10,0,-815)]
 const ORDERS = [[0,2,1],[1,0,2],[2,1,0],[0,1,2],[1,2,0],[2,0,1]]
 const NAMES = ["Cenere","Stella","Marea"]
 const WORDS = ["Cenere • Ho bruciato le lettere per salvare i nomi.","Stella • Li ho incisi nel cielo, lontano dai re.","Marea • Ora il lago li pronuncia a ogni luna."]
