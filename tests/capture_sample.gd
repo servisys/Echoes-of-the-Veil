@@ -410,6 +410,22 @@ func run():
 					g.CharacterSheet.Wardrobe.select(g,105,-1)
 				if shot=="q1":
 					g.CharacterSheet.Wardrobe.select(g,-1,7)
+			"y0","y1","y2","y3":
+				g.land.road.rehearse(g,"strada")
+				g.hud.visible = false
+				var kinds := [1,0,2,3]
+				var prop = g.land.debris.props.filter(func(p): return p.kind==kinds[int(shot[1])] and p.at.z>-40. and p.at.z<24.)
+				prop = prop[0] if prop else g.land.debris.props.filter(func(p): return p.kind==kinds[int(shot[1])])[0]
+				g.hero.position = Vector3(prop.at.x-1.1*signf(prop.at.x),0,prop.at.z+1.6)
+				g.yaw = 0.
+				g.zoom = 4.
+				for i in 20:
+					g._physics_process(1./60)
+				if shot!="y0":
+					g.land.debris.shatter(g,prop,(prop.at-g.hero.position).normalized())
+					for i in [0,13,9,75][int(shot[1])]:
+						g._physics_process(1./60)
+				g.hud.visible = false
 			"t0","t1","t2","t3":
 				# Phone: 19.5 by 9, a finger already on the glass.
 				g.land.road.rehearse(g,"strada" if shot!="t2" else "corte")

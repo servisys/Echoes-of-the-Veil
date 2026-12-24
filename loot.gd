@@ -32,6 +32,9 @@ const REWARD := {1:13,2:5,3:9}
 # Quality odds for minor foes, guardians and masters.
 const ODDS := [[50,32,14,4,0],[20,38,28,12,2],[0,10,38,36,16]]
 const REACH := 1.35
+# A drop of life, left by broken things. Never saved.
+const DROP := -2
+const SIP := 12
 const SETTLE := .85
 var owned := []
 var worn := [-1,-1,-1]
@@ -163,6 +166,23 @@ func figure(g,item: Dictionary) -> Node3D:
 	var node := Node3D.new()
 	node.name = "Loot"
 	g.land.add_child(node)
+	if item.id==DROP:
+		var bead := MeshInstance3D.new()
+		var ball := SphereMesh.new()
+		ball.radius = .13
+		ball.height = .3
+		ball.radial_segments = 12
+		ball.rings = 8
+		var blood := StandardMaterial3D.new()
+		blood.albedo_color = Color("d3121c")
+		blood.roughness = .15
+		blood.emission_enabled = true
+		blood.emission = Color("a30a12")
+		ball.material = blood
+		bead.mesh = ball
+		bead.position.y = .32
+		node.add_child(bead)
+		return node
 	if item.id<0:
 		var gold := StandardMaterial3D.new()
 		gold.albedo_color = Color("d9a640")
@@ -242,7 +262,7 @@ func tick(g,dt: float):
 		if t>=1. and not item.rung:
 			item.rung = true
 			var grade: int = FINDS[item.id][2] if item.id>=0 else 0
-			Foley.at(g.land,item.at,"coins" if item.id<0 else ("bell" if grade>=2 else "latch"),-6.,1.+.12*grade)
+			Foley.at(g.land,item.at,("cloth" if item.id==DROP else "coins") if item.id<0 else ("bell" if grade>=2 else "latch"),-6.,1.+.12*grade)
 		# Tell a newcomer once what the light is for.
 		if item.id>=0 and not count() and item.age>2.5 and item.age-dt<=2.5:
 			g.say("%s • Passa sul fascio di luce per raccoglierlo"%FINDS[item.id][0])
@@ -254,6 +274,13 @@ func take(g,index: int):
 	var item: Dictionary = ground[index]
 	ground.remove_at(index)
 	item.node.queue_free()
+	if item.id==DROP:
+		var before: int = g.health
+		g.health = mini(100,g.health+SIP)
+		Foley.play(g.land,"cloth",-6.,1.4)
+		if g.health>before:
+			g.say("Stilla di vita • +%d"%(g.health-before))
+		return
 	if item.id<0:
 		g.satchel.coins = mini(9999,g.satchel.coins+item.coins)
 		Foley.play(g.land,"coins",-5.,1.)
@@ -275,7 +302,7 @@ func clean(item) -> bool:
 func store(data: ConfigFile):
 	data.set_value("loot","owned",owned)
 	data.set_value("loot","worn",worn)
-	data.set_value("loot","ground",ground.map(func(item): return [item.id,item.coins,item.at,item.level]))
+	data.set_value("loot","ground",ground.filter(func(item): return item.id!=DROP).map(func(item): return [item.id,item.coins,item.at,item.level]))
 
 func restore(g,data: ConfigFile):
 	var bag = data.get_value("loot","owned",[])

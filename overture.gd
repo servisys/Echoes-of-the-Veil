@@ -65,7 +65,7 @@ func plan():
 			g.forms.Beasts.part(beasts,id)
 		g.forms.Beasts.eye(beasts,Vector3.UP,.02,Color.WHITE))
 	acts.append(func():
-		for id in [-1,5]:
+		for id in [-1,-2,5]:
 			var prize: Node3D = g.loot.figure(g,{"id":id})
 			prize.reparent(stage)
 			prize.position = Vector3(id*.2,0,0))

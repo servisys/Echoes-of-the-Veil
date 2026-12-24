@@ -26,6 +26,8 @@ var materials := {}
 var primitives := {}
 var scenery := preload("res://scenery.gd").new()
 var blockers: Array[Vector3] = []
+# Solo only: things that fall apart, see breakage.gd.
+var debris
 var buildings: Array[AABB] = []
 var sightline := preload("res://sightline.gd").new()
 var rng := RandomNumberGenerator.new()
@@ -232,6 +234,8 @@ func walkable(previous: Vector3, target: Vector3) -> Vector3:
 		var center := Vector3(obstacle.x,0,obstacle.z)
 		if target.distance_to(center)<obstacle.y:
 			target = center+center.direction_to(target)*obstacle.y
+	if debris:
+		target = debris.hold(target)
 	target.y = Ridge.elevation(target.x)+Court.rise(target.z)
 	return target
 

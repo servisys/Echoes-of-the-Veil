@@ -140,6 +140,8 @@ func _ready():
 	village.build(land)
 	salt.build(land)
 	satchel.build(self)
+	land.debris = preload("res://breakage.gd").new()
+	land.debris.build(self)
 	# A separate save lets the owner try a chapter without finishing the story.
 	var trial: String = land.road.trial()
 	if trial:
@@ -1622,6 +1624,7 @@ func _physics_process(dt):
 	if not spirit:
 		impact.advance(self,dt)
 		battle_bar.tick(dt)
+		land.debris.tick(self,dt)
 		loot.tick(self,dt)
 		# Start the next swing after resolving the previous frame's contacts.
 		if strike<=.00001 and roll<=0. and (queued_hit or key_attack or held_keys.values().has(KEY_J)):
