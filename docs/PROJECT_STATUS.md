@@ -444,3 +444,6 @@ A phone in low power mode shows 30 frames whatever is drawn. `quality.gd` now re
 `breakage.gd` adds crates, barrels, jars and fences that break under blows, Echo and rolls, with coins or a drop of life, and return after four minutes.
 
 All 43 release checks and both local clients passed. One earlier release attempt stopped on a browser message about a malformed text character; it has not come back and its cause is unknown. Fluency on a real phone after this change is not yet measured.
+
+## New wings • 2026-12-24
+Published 9ae7cec as gh-pages 97af087, Pages run 51674760735. `pinions.gd` builds the vampire's wings as one mesh on the spine: arm, claw, four bent fingers and veined skin that beats and folds. The velvet collar and fur ruff were back to front and are now turned the right way. All 43 release checks passed and the published files start in Chromium with the phone pack without errors.
