@@ -172,6 +172,7 @@ static func portrait(g,parent):
 	viewport.add_child(scene)
 	var actor = preload("res://wanderer.gd").new().build(scene,Vector3.ZERO,"79232a","879ba0")
 	actor.look = preload("res://champion.gd").attach(actor,"hero")
+	actor.look.outfit(g)
 	preload("res://wanderer.gd").dress_class(actor,g.path.job)
 	var fabric = actor.get_node("Cloak").material_override
 	fabric.set_shader_parameter("mantle",g.path.worn[1])

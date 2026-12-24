@@ -362,3 +362,11 @@ Published 8996411 as gh-pages d8c589241b61952c47fa6e6f0f2fcd992c4aa535. [Pages r
 In solo play, press O or tap a drop notice to choose a bound ring. The five valley enemies grant rings and silver, including retroactive rewards for older saves. Complete both merchant jobs and spend three silver at either stall for the sixth ring. Silver also sells by drag or tap. The hero and humanoid opponents blend into a planted guard stance. Hit positions and party rewards are unchanged.
 
 All 35 release checks passed including attack foot placement, saved equipment, crafting, migration and silver drag sales. Two local clients passed battle, restore and sigils. Live Edge at 720x405 collected Pino d’ambra and one silver from the Pine Guard, opened the notice and equipped the ring. The sheet showed Colpo 30 and Eco 42. The 480x240 touch simulation passed startup, tabs and the Ossuary round trip. Physical phones and long-term economy balance remain untested.
+
+## Sample stretch art, interface, sounds and classic controls
+
+Published e690305 as gh-pages e66313f. Pages run 51627247473 succeeded. The public HTML loads veil-2a94c6e45591e3be.pck.
+
+The hero, Mira and the Pine Guard are skinned characters with authored clips. The village uses layered baked materials. Life and Echo globes, a target frame and a quest tracker replace the desktop button cluster. Combat and footsteps use recorded sounds. The right mouse button steers, the left one looks around, A and D turn, Q and E sidestep. Asset sources and licences are in assets/ASSETS.md. The other guardians, merchants and trees are still procedural.
+
+All 35 release checks and both local clients passed. Startup drew 493,262 triangles and 534 calls. Physical phones and a hardware GPU remain untested.

@@ -24,7 +24,13 @@ var previous_recoil := 0.
 var previous_brace := 0.
 var action := 0.
 var refresh := 0.
-var kit := -2
+var pieces := {}
+var staff: Node3D
+var gear := []
+# Shown in co-op, where the solo equipment does not apply.
+const FULL := [1,1,0,0,2,0,-1]
+const CHARMS := ["65c8cd","e2304a","ffb42e"]
+const RINGS := ["ffb03a","8fd4ff","e08a4a","e2263c","c08bff","74e08c"]
 # Enemy telegraph, 0..1 while a blow is being prepared.
 var casting := -1.
 var sweeping := false
@@ -88,6 +94,24 @@ func build():
 		match String(mesh.name):
 			"Hero","Pine","Mira":
 				mesh.material_override = surface(kind)
+			"Boots","Arms","Shoulders","Mantle":
+				pieces[String(mesh.name)] = mesh
+				mesh.material_override = surface(kind)
+			"Shoes":
+				pieces.Shoes = mesh
+				var leather := StandardMaterial3D.new()
+				leather.albedo_color = Color("33241a")
+				leather.roughness = .82
+				mesh.material_override = leather
+			"Amulet":
+				pieces.Amulet = mesh
+				var gold := StandardMaterial3D.new()
+				gold.albedo_color = Color("c79a55")
+				gold.metallic = .9
+				gold.roughness = .38
+				mesh.material_override = gold
+			"Gem","ArmGem":
+				pieces[String(mesh.name)] = mesh
 			"Cape":
 				cape = mesh
 				var fabric := ShaderMaterial.new()
@@ -118,6 +142,13 @@ func build():
 		hold(weapon)
 		for mesh in weapon.find_children("*","MeshInstance3D",true,false):
 			mesh.material_override = surface("sword" if kind=="hero" else "axe")
+	if kind=="hero":
+		staff = load("res://assets/characters/hero_staff.glb").instantiate()
+		grip.add_child(staff)
+		hold(staff)
+		for mesh: MeshInstance3D in staff.find_children("*","MeshInstance3D",true,false):
+			mesh.material_override = jewel(Color("79d8e6")) if String(mesh.name)=="Stone" else surface("staff")
+		dress(FULL)
 	waist = skeleton.find_bone("spine_01")
 	soles = Vector2i(skeleton.find_bone("foot_l"),skeleton.find_bone("foot_r"))
 	play("Wait" if kind=="mira" else "Idle",0.)
@@ -171,29 +202,62 @@ func play(id: String,blend:=.16,from:=-1.):
 	if from>=0.:
 		player.seek(from/FPS,false)
 
-func equip(actor: Node3D):
-	var next: int = actor.get_meta("kit",0)
-	if next==kit:
-		return
-	kit = next
-	if kind!="hero":
-		return
-	for child in grip.get_children():
-		if child!=weapon:
-			child.free()
-	var staff := next%4==2
-	weapon.visible = not staff
-	if staff:
-		var held = actor.get_node("Arm1/Elbow/HeldWeapon").duplicate()
-		grip.add_child(held)
-		held.transform = Transform3D(Basis(Vector3.RIGHT,PI/2.),Vector3(-.03,.085,0.))
-		show_again(held)
+static func jewel(tint: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = tint.darkened(.6)
+	m.roughness = .12
+	m.metallic_specular = .8
+	m.emission_enabled = true
+	m.emission = tint
+	m.emission_energy_multiplier = .55
+	return m
 
-func show_again(node: Node):
-	if node is VisualInstance3D:
-		node.layers = 1
-	for child in node.get_children():
-		show_again(child)
+static func plated(tint: Color) -> StandardMaterial3D:
+	var key := "hero"+tint.to_html()
+	if not materials.has(key):
+		var m: StandardMaterial3D = surface("hero").duplicate()
+		m.albedo_color = tint
+		materials[key] = m
+	return materials[key]
+
+# What the player wears decides what is visible. Called often, so an
+# unchanged outfit costs one comparison.
+func outfit(g):
+	dress([g.satchel.weapon,int(g.satchel.boots),g.satchel.charm,g.path.worn[0],g.path.worn[1],g.path.ring,g.path.job])
+
+# weapon, boots, amulet, seal, mantle, ring, class
+func dress(next: Array):
+	if gear==next or kind!="hero":
+		return
+	gear = next.duplicate()
+	weapon.visible = gear[0]!=2
+	staff.visible = gear[0]==2
+	# The travelling blade is a short, dull version of the iron sword.
+	weapon.scale = Vector3(1.,1.,1.) if gear[0]==1 else Vector3(.9,.76,.9)
+	for mesh in weapon.find_children("*","MeshInstance3D",true,false):
+		mesh.material_override = surface("sword") if gear[0]==1 else worn_steel()
+	pieces.Boots.visible = gear[1]==1
+	pieces.Shoes.visible = gear[1]!=1
+	pieces.Amulet.visible = gear[2]>0
+	pieces.Gem.visible = gear[2]>0
+	if gear[2]>0:
+		pieces.Gem.material_override = jewel(Color(CHARMS[gear[2]-1]))
+	pieces.Shoulders.visible = gear[3]>=0
+	pieces.Shoulders.material_override = plated(Color(1.5,.98,.6) if gear[3]==0 else Color(1.05,1.3,1.75)) if gear!=FULL else surface("hero")
+	pieces.Mantle.visible = gear[4]>=0
+	pieces.Mantle.material_override = plated(Color(.75,1.5,1.75)) if gear[4]==3 else surface("hero")
+	pieces.Arms.visible = gear[5]>=0
+	pieces.ArmGem.visible = gear[5]>=0 and gear!=FULL
+	if gear[5]>=0:
+		pieces.ArmGem.material_override = jewel(Color(RINGS[gear[5]]))
+
+static func worn_steel() -> StandardMaterial3D:
+	if not materials.has("worn"):
+		var m: StandardMaterial3D = surface("sword").duplicate()
+		m.albedo_color = Color(.72,.6,.5)
+		m.metallic = .7
+		materials.worn = m
+	return materials.worn
 
 func strike_rate(elapsed: float) -> float:
 	# Reach the contact frame exactly when the wave resolves its first hit.
@@ -207,7 +271,6 @@ func follow(actor,dt: float,travel: float,strike: float,jump: float,roll: float,
 	if refresh<=0.:
 		refresh = .5
 		veil(actor)
-		equip(actor)
 	var speed := travel/maxf(dt,.001)
 	var rate := 1.
 	action = maxf(0.,action-dt)
@@ -265,13 +328,20 @@ func follow(actor,dt: float,travel: float,strike: float,jump: float,roll: float,
 	previous_brace = actor.brace
 	if cape:
 		cape.material_override.set_shader_parameter("speed",clampf(speed/8.,0.,1.))
-		var dye: ShaderMaterial = actor.get_node("Cloak").material_override
-		var mantle: int = dye.get_shader_parameter("mantle") if dye.get_shader_parameter("mantle")!=null else -1
 		var tint := Color(CLOTH[clampi(actor.outfit,0,5)])
-		if mantle==3:
-			tint = Color("5aa0d8")
+		var glow := Color.BLACK
+		if gear[4]<0:
+			# A plain travelling cloak keeps only a hint of the class colour.
+			tint = Color(.62,.52,.42).lerp(tint,.2)
+		elif gear[4]==3:
+			tint = Color("4fb4d8")
+			glow = Color(.05,.42,.5)
+		elif gear!=FULL:
+			tint = Color.WHITE
+			glow = Color(.95,.24,.05)
 		cape.material_override.set_shader_parameter("tint",tint)
 		cape.material_override.set_shader_parameter("dyed",0. if tint==Color.WHITE else 1.)
+		cape.material_override.set_shader_parameter("fringe",glow)
 	# Hips follow the feet while the chest keeps facing the heading.
 	var goal := 0.
 	if speed>.4 and course.length()>.05 and roll<=0. and jump<=0. and clip in ["Walk","Jog","Sprint"]:

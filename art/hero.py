@@ -108,9 +108,16 @@ for i in range(15):
     pr=r
 bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
 me=bpy.data.meshes.new('crest');bm.to_mesh(me);bm.free();me.materials.append(brass);P.append(rigid(link(me,'crest'),Head=1.))
+SLOT=dict(greave='Boots',knee='Boots',wing='Boots',sab='Boots',tas='Boots',vamb='Arms',elbow='Arms',cuff='Arms',gaunt='Arms',rere='Arms',paul='Shoulders',rim='Shoulders',haute='Shoulders',fur='Mantle',collar='Mantle')
+for o in P:
+    k=next((v for n,v in SLOT.items() if o.name.startswith(n)),None)
+    if k:
+        for i,m in enumerate(o.data.materials):
+            q=m.name+'#'+k
+            if q not in bpy.data.materials:c=m.copy();c.name=q
+            o.data.materials[i]=bpy.data.materials[q]
 hero=join(P,'Hero')
 n=sum(len(p.vertices)-2 for p in hero.data.polygons);print('TRIS full',n)
 mods(hero,('DECIMATE',dict(ratio=min(1,30000/n))));bpy.data.objects.remove(body)
 print('TRIS',sum(len(p.vertices)-2 for p in hero.data.polygons))
-bpy.ops.wm.save_as_mainfile(filepath='/tmp/art/hero_raw.blend')
-shot('/tmp/art/h1.png',cam=(1.4,-3.6,1.5));shot('/tmp/art/h2.png',cam=(-1.6,3.4,1.6))
+bpy.ops.wm.save_as_mainfile(filepath='/tmp/art/hero_tag.blend')

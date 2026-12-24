@@ -63,6 +63,26 @@ func run():
 				g.hero.rotation.y = .5
 				g.hero.look.course = {"strafe":Vector3.RIGHT,"back":Vector3.BACK,"diagonal":Vector3(-.7,0,-.7)}[shot]
 				settle(47,.09 if shot!="back" else .058)
+			"gear0","gear1","gear2","gear3","gear0b","gear1b","gear2b","gear3b":
+				# From the starting kit to three complete outfits, front and back.
+				var set_id := int(shot[4])
+				g.satchel.weapon = [0,1,2,1][set_id]
+				g.satchel.boots = set_id>1
+				g.satchel.charm = [0,0,1,3][set_id]
+				g.path.worn = [[-1,-1],[-1,-1],[1,3],[0,2]][set_id]
+				g.path.ring = [-1,0,1,4][set_id]
+				g.hud.hide()
+				g.hero.look.outfit(g)
+				g.hero.position = Vector3(0,0,8)
+				g.hero.rotation.y = 0.
+				g.hero.threatened = true
+				settle(40)
+				g.view()
+				var way := Vector3(.5,0,-1.) if not shot.ends_with("b") else Vector3(-.5,0,1.)
+				g.camera.position = g.hero.position+way.normalized()*3.1+Vector3.UP*1.5
+				g.camera.look_at(g.hero.position+Vector3.UP*1.05)
+				await shoot("%s/%s.png"%[out,shot])
+				continue
 			"trade":
 				g.hero.position = g.satchel.SITES[0]+Vector3(1.8 if g.satchel.SITES[0].x<0 else -1.8,0,1.)
 				g.hero.threatened = false

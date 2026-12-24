@@ -5,6 +5,8 @@ They expect the working copy in `/tmp/art`, a clone of dramatis3d in `/tmp/src/t
 and the npm package `rigcheck` unpacked in `/tmp/chk/npm/rc`.
 
 1. `hero.py`, `herobake.py`, `pine.py`, `mira.py` model, dress and bake each character.
+   `split.py` and `shoes.py` then cut the hero into equipment pieces and add staff, jewels and shoes.
+   They need `hero.py` rerun as `hero_tag.blend` next to the baked `hero_onepiece.blend`.
 2. `export.py <name> <objects> <clips>` writes the glb, `pack.sh <name>` the webp maps, `mira_images.py` hair, brows and eyes.
 3. `tiles.py` writes the layered surface textures, `ambience.py` the ambient loop.
 

@@ -1,0 +1,63 @@
+extends SceneTree
+
+# Every piece of equipment must change the visible hero and the portrait.
+func _initialize():
+	run.call_deferred()
+
+func seen(look) -> Array:
+	var list := []
+	for id in look.pieces:
+		if look.pieces[id].visible:
+			list.append(String(id))
+	list.sort()
+	return list
+
+func run():
+	var g = preload("res://world.tscn").instantiate()
+	g.file = "user://outfit-%d.cfg"%Time.get_ticks_usec()
+	root.add_child(g)
+	g.set_physics_process(false)
+	g.view()
+	var look = g.hero.look
+	assert(seen(look)==["Shoes"] and look.weapon.visible and not look.staff.visible)
+	var dull: Vector3 = look.weapon.scale
+	g.stage = 2
+	g.remaining = {}
+	g.path.owned = [true,true,true,true]
+	g.satchel.owned = [true,true,true,true]
+	g.descent.completed = 3
+	assert(g.satchel.wear_ring(g,0))
+	g.view()
+	assert(seen(look)==["ArmGem","Arms","Shoes"])
+	g.satchel.wear(g,3)
+	g.view()
+	assert(seen(look)==["ArmGem","Arms","Boots"])
+	g.equip(0)
+	g.equip(2)
+	g.view()
+	assert(seen(look)==["ArmGem","Arms","Boots","Mantle","Shoulders"])
+	var bronze: Color = look.pieces.Shoulders.material_override.albedo_color
+	g.equip(1)
+	g.satchel.equip_charm(g,3)
+	g.view()
+	assert(look.pieces.Shoulders.material_override.albedo_color!=bronze)
+	assert(look.pieces.Amulet.visible and look.pieces.Gem.visible)
+	g.satchel.wear(g,1)
+	g.view()
+	assert(look.weapon.visible and look.weapon.scale.y>dull.y)
+	g.satchel.wear(g,2)
+	g.view()
+	assert(look.staff.visible and not look.weapon.visible)
+	g.CharacterSheet.open(g)
+	await process_frame
+	var portrait = g.panel.find_child("Preview",true,false).look
+	assert(seen(portrait)==seen(look) and portrait.staff.visible)
+	g.close()
+	assert(g.satchel.wear_ring(g,-1))
+	g.view()
+	assert(not look.pieces.Arms.visible)
+	DirAccess.remove_absolute(g.file)
+	g.free()
+	await create_timer(.5).timeout
+	print("PASS outfit")
+	quit()

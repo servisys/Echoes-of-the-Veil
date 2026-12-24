@@ -1285,6 +1285,8 @@ func _unhandled_input(event):
 			zoom = clampf(zoom+(-1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1),4,16)
 
 func view():
+	if not party:
+		hero.look.outfit(self)
 	battle_bar.refresh()
 	encounter.update_target(self)
 	var distance := maxf(zoom,combat_zoom)
