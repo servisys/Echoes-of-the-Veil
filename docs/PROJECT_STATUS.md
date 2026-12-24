@@ -410,3 +410,14 @@ The gate at the end of the grave road opens on a hamlet. Three errands return na
 `?prova=villaggio` starts at the gate with its own save.
 
 All 39 release checks, both local clients and a Chromium walk through the gate passed. Startup draws 698,308 triangles and 623 calls. Prices, the thief's difficulty and the riddle have not been judged by a person. Physical phones and a hardware GPU remain untested.
+
+## The court and the Herald • 2026-12-24
+Published 30226ce as gh-pages 4c625a8, Pages run 51654492445 succeeded. The public HTML loads veil-a9ac32a6c0eb19b2.pck.
+
+After Oda's third name the door above the square opens on a raised court. The Herald alternates a fan, a circle, a ring and a roll call. Striking or using Echo during the call wounds the player and heals him; silence leaves him open for 2.2 seconds. He summons two more at two thirds and one third of his life. `corte.gd` holds the court and saves in the `corte` section. The Herald's life, damage and call are constants at the top of `husk.gd`. The tower door stays shut until the last chapter.
+
+Fixed: a save made in the northern half of Senzavolto reloaded at the abbey.
+
+`?prova=corte` starts at the stair with its own save.
+
+All 40 release checks, both local clients and a Chromium fight passed. In simulation the fight lasts 53 to 71 seconds for a careful player and costs 0 to 36 life. One who never dodges loses about 260 life, so is defeated. No person has judged it. Physical phones and a hardware GPU remain untested.
