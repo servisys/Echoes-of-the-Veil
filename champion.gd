@@ -38,6 +38,10 @@ var gear := []
 # Weapon, helm and armour found in the field, by catalogue index.
 var trophies := []
 var extras := []
+# Origin and helm state of the player's own head, -1 for borrowed bodies.
+var kin := -1
+var traits := []
+const Kin = preload("res://kin.gd")
 const Loot = preload("res://loot.gd")
 # Cuirass tint and skirt colour of each found armour.
 const PLATE := {10:["e6a672","4a3524"],11:["b08a6c","35302c"],12:["bfe2ff","1c3350"],13:["767078","2b2622"],14:["4a4044","1b1214"]}
@@ -310,6 +314,7 @@ static func plated(tint: Color) -> StandardMaterial3D:
 func outfit(g):
 	dress([g.satchel.weapon,int(g.satchel.boots),g.satchel.charm,g.path.worn[0],g.path.worn[1],g.path.ring,g.path.job])
 	bear(g.loot.worn)
+	Kin.wear(self,g.path.origin,g.loot.worn[1]>=0)
 
 static func model(id: String) -> Mesh:
 	if not finds.has("Axe"):
@@ -344,7 +349,7 @@ func bear(next: Array):
 	extras.clear()
 	weapon.visible = next[0]<0 and gear[0]!=2
 	staff.visible = next[0]<0 and gear[0]==2
-	pieces.Helm.visible = next[1]<0
+	pieces.Helm.visible = next[1]<0 and kin<0
 	pieces.Hero.material_override = surface("hero") if next[2]<0 else plated(Color(PLATE[next[2]][0]))
 	pieces.Skirt.material_override = surface("hero") if next[2]<0 else cloth(Color(PLATE[next[2]][1]))
 	for slot in 3:

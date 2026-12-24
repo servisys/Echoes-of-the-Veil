@@ -57,6 +57,32 @@ func run():
 	g.view()
 	assert(not look.pieces.Arms.visible)
 	DirAccess.remove_absolute(g.file)
+	# Every origin has a build, a head and a trait that survives a helm.
+	g.close()
+	g.land.road.rehearse(g,"origini")
+	var builds := []
+	for origin in 5:
+		g.path.origin = origin
+		for helm in [-1,6]:
+			g.loot.worn[1] = helm
+			look.outfit(g)
+			var parts := []
+			for node in look.traits:
+				for part in node.find_children("*","GeometryInstance3D",true,false):
+					assert(part.layers!=0)
+					parts.append(part)
+			assert(not look.pieces.Helm.visible)
+			assert(parts.size()>=3 if helm<0 else (parts.is_empty() if origin==0 else parts.size()>=1))
+		assert(look.scale not in builds)
+		builds.append(look.scale)
+	g.loot.worn[1] = -1
+	look.outfit(g)
+	g.forms.choose(2)
+	g.forms.charge = 3
+	g.forms.toggle()
+	assert(not look.visible)
+	g.forms.toggle()
+	assert(look.visible)
 	g.free()
 	await create_timer(.5).timeout
 	print("PASS outfit")

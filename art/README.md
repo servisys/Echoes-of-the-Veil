@@ -11,4 +11,6 @@ and the npm package `rigcheck` unpacked in `/tmp/chk/npm/rc`.
 3. `tiles.py` writes the layered surface textures, `ambience.py` the ambient loop.
 4. `beast.py` sculpts the fox and the wolf from blended round shapes and writes `beasts.glb` (needs `scikit-image`).
 
+5. `kin.py` reshapes the smith's head into the five origins and writes `kin.glb`.
+
 `tests/capture_sample.gd` takes the review screenshots.

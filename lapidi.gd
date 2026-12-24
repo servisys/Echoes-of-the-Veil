@@ -64,16 +64,20 @@ func restore(data):
 	tower.restore(data)
 
 # The public page starts a chapter when its address ends with ?prova=strada
-# or ?prova=villaggio, ?prova=corte or ?prova=finale.
+# or ?prova=villaggio, ?prova=corte, ?prova=finale. ?prova=origini is a fresh
+# start, to try the origins before talking to Mira.
 static func trial() -> String:
 	if OS.has_feature("web"):
 		var query := str(JavaScriptBridge.eval("window.location.search",true))
-		for chapter in ["strada","villaggio","corte","finale"]:
+		for chapter in ["origini","strada","villaggio","corte","finale"]:
 			if query.contains("prova="+chapter):
 				return chapter
 	return ""
 
 func rehearse(g,chapter:="strada"):
+	if chapter=="origini":
+		g.say("Scegli l’origine nel Patto • Il tuo salvataggio non cambia")
+		return
 	g.stage = 3
 	g.phase = 4
 	g.fate = 1
