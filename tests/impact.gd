@@ -207,18 +207,25 @@ func run():
 	game.strike = 0.
 	game.hero.position = game.land.START
 	await process_frame
+	# Left click selects, right click also starts the automatic attack.
+	var prey = game.foes.values()[0]
+	game.battle_bar.clear()
+	prey.actor.position = game.hero.position+Vector3(0,0,-1.5)
+	game.view()
 	var click := InputEventMouseButton.new()
-	click.button_index = MOUSE_BUTTON_LEFT
-	click.position = Vector2(510,310)
-	click.pressed = true
-	root.push_input(click,true)
-	assert(game.mouse_attack and game.strike>0)
-	for i in 28:
-		game._physics_process(1./60)
-	assert(game.strike>.25)
-	click.pressed = false
-	root.push_input(click,true)
-	assert(not game.mouse_attack)
+	click.position = game.camera.unproject_position(prey.actor.global_position+Vector3.UP*1.2)
+	for index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
+		click.button_index = index
+		for down in [true,false]:
+			click.pressed = down
+			root.push_input(click,true)
+		assert(game.battle_bar.current()==prey)
+		assert(game.battle_bar.auto==(index==MOUSE_BUTTON_RIGHT))
+	game.hero.brace = 0.
+	game._physics_process(1./60)
+	assert(game.strike>0)
+	game.battle_bar.clear()
+	game.strike = 0.
 	var key := InputEventKey.new()
 	key.keycode = KEY_J
 	key.pressed = true

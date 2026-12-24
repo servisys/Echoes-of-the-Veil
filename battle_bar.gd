@@ -210,7 +210,7 @@ func _get_tooltip(at: Vector2) -> String:
 	if at.y>=69:
 		return "Apri i talenti • "+g.path.progress()
 	var i := clampi(int(at.x/WIDTH),0,5)
-	return ["1 • Attacco automatico sul bersaglio","2 • Eco ad area","3 • Para al lampo dorato","4 • Schiva nella direzione di marcia","5 • "+ART[g.path.job]+"  "+EFFECT[g.path.job],"Tab • Cambia bersaglio. Esc lo rimuove."][i]
+	return ["1 o clic destro • Attacco automatico sul bersaglio","2 • Eco ad area","3 • Para al lampo dorato","4 • Schiva nella direzione di marcia","5 • "+ART[g.path.job]+"  "+EFFECT[g.path.job],"Tab • Cambia bersaglio. Esc lo rimuove."][i]
 
 func icon(i: int,c: Color):
 	match i:

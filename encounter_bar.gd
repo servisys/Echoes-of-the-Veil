@@ -60,7 +60,7 @@ func update_target(game):
 		elif f.root>0:
 			hint = "Stordito • J Risposta" if game.riposte>0 else "Bloccato • %.1f s"%f.root
 		elif game.near(f.actor.position,game.melee_radius()):
-			hint = "J • Colpo finale" if chain==2 else "In mischia • Tieni J"
+			hint = "J • Colpo finale" if chain==2 else ("In mischia • Tieni J" if game.skin.arranged!=0 or game.battle_bar.auto else "In mischia • Clic destro o J")
 		else:
 			hint = "Avvicinati • %.1f m"%game.hero.position.distance_to(f.actor.position)
 	if visible:

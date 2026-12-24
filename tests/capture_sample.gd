@@ -57,6 +57,12 @@ func run():
 						settle(1)
 				else:
 					settle(40)
+			"strafe","back","diagonal":
+				g.hero.position = Vector3(0,0,1)
+				g.yaw = .5
+				g.hero.rotation.y = .5
+				g.hero.look.course = {"strafe":Vector3.RIGHT,"back":Vector3.BACK,"diagonal":Vector3(-.7,0,-.7)}[shot]
+				settle(47,.09 if shot!="back" else .058)
 			"trade":
 				g.hero.position = g.satchel.SITES[0]+Vector3(1.8 if g.satchel.SITES[0].x<0 else -1.8,0,1.)
 				g.hero.threatened = false

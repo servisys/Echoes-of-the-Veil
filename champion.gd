@@ -31,6 +31,10 @@ var sweeping := false
 var spread := 0.
 var soles := Vector2i.ZERO
 var opening := 0.
+# Travel direction in the character's own frame, for sidesteps and backpedal.
+var course := Vector3.ZERO
+var lean := 0.
+var waist := -1
 
 static func texture(name: String) -> Texture2D:
 	return load("res://assets/characters/%s.webp"%name)
@@ -114,6 +118,7 @@ func build():
 		hold(weapon)
 		for mesh in weapon.find_children("*","MeshInstance3D",true,false):
 			mesh.material_override = surface("sword" if kind=="hero" else "axe")
+	waist = skeleton.find_bone("spine_01")
 	soles = Vector2i(skeleton.find_bone("foot_l"),skeleton.find_bone("foot_r"))
 	play("Wait" if kind=="mira" else "Idle",0.)
 	player.advance(0.)
@@ -267,7 +272,21 @@ func follow(actor,dt: float,travel: float,strike: float,jump: float,roll: float,
 			tint = Color("5aa0d8")
 		cape.material_override.set_shader_parameter("tint",tint)
 		cape.material_override.set_shader_parameter("dyed",0. if tint==Color.WHITE else 1.)
+	# Hips follow the feet while the chest keeps facing the heading.
+	var goal := 0.
+	if speed>.4 and course.length()>.05 and roll<=0. and jump<=0. and clip in ["Walk","Jog","Sprint"]:
+		var back := course.z>.05
+		goal = atan2(course.x,course.z) if back else atan2(-course.x,-course.z)
+		if back:
+			rate = -rate
+	lean = lerp_angle(lean,goal,1.-exp(-dt*11.))
+	rotation.y = lean
 	player.advance(dt*rate)
+	if absf(lean)>.01 and waist>=0:
+		var above := skeleton.get_bone_global_pose(skeleton.get_bone_parent(waist)).basis.orthonormalized()
+		var pose := skeleton.get_bone_global_pose(waist).basis.orthonormalized()
+		var up := (skeleton.global_basis.inverse()*Vector3.UP).normalized()
+		skeleton.set_bone_pose_rotation(waist,(above.inverse()*Basis(up,-lean*.85)*pose).get_rotation_quaternion())
 	if speed>.4 and jump<=0. and roll<=0. and not Foley.silent:
 		plant(actor,speed)
 

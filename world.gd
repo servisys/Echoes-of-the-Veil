@@ -16,7 +16,6 @@ var resonance := 0.
 var combo := 0
 var chain_left := 0.
 var queued_hit := false
-var mouse_attack := false
 var key_attack := false
 var parry_wait := 0.
 var counter_target := 0
@@ -58,10 +57,14 @@ var pace := 0.
 var jump := 0.
 var roll := 0.
 var rush := 0.0
-const CAMERA_TURN_RATE := TAU / 3.0
+const TURN_RATE := PI
+# The heading of the character. The camera sits behind it, plus the offset
+# left by looking around with the left mouse button.
 var travel_yaw := 0.
 var orbit_offset := 0.
-var align_on_stop := false
+# Whether the body still has to turn toward the heading.
+var align := false
+var autorun := false
 # Explicit camera changes (travel, touch and Orienta) start a new heading.
 var yaw: float:
 	get:
@@ -69,9 +72,15 @@ var yaw: float:
 	set(value):
 		travel_yaw = value
 		orbit_offset = 0.
-		align_on_stop = false
 const LOOK_SENSITIVITY := .006
+# Right button steers, left button looks around, both together run forward.
 var mouse_look := false
+var orbiting := false
+var pressed_at := Vector2.ZERO
+var dragged := 0.
+var swipe := Vector2.ZERO
+const DRAG := 5.
+const SPIKE := 180.
 # Positive pitch places the camera above its target. INF uses automatic framing.
 var look_pitch := INF
 var zoom := 5.55
@@ -379,7 +388,6 @@ func echo_available() -> bool:
 func clear_attacks():
 	battle_bar.auto = false
 	queued_hit = false
-	mouse_attack = false
 	key_attack = false
 
 func parry_target():
@@ -504,6 +512,7 @@ func attack(special: bool):
 				if path.mastery==2 and path.job==0:
 					power += 24
 			if closest>.01 and roll<=0:
+				align = false
 				facing = hero.position.direction_to(target.position)
 				hero.look_at(target.position)
 		else:
@@ -669,9 +678,12 @@ func evade():
 		dash -= .18
 	if satchel.boots:
 		dash -= .15
-	var input := Motion.direction(stick,travel_yaw)
+	var input := travel()
 	if input.length()>.05:
 		facing = input.normalized()
+	elif stick.length()<=.05 and align:
+		facing = Vector3.FORWARD.rotated(Vector3.UP,travel_yaw)
+	align = stick.length()<=.05
 	hero.look_at(hero.position+facing)
 	jump = 0.
 	roll = Motion.ROLL
@@ -950,7 +962,7 @@ func menu(profile):
 			power.text += "\nSigillo di bronzo   •   Dopo il terzo colpo a segno usa Eco entro 5 s per +12 danni."
 		list.add_child(power)
 		var hint := Label.new()
-		hint.text = "Scegli origine e classe prima di parlare a Mira.\nPer il cammino ibrido incontra la guida oltre il Velo e torna alla campana.\n\nWASD o trascina a sinistra per muoverti. Q/E ruotano la visuale. T interagisce.\nTieni premuto il tasto destro e muovi il mouse per guardarti attorno.\nC alterna corsa e passo. Spazio salta. L esegue una capriola. N orienta la visuale verso la meta."
+		hint.text = "Scegli origine e classe prima di parlare a Mira.\nPer il cammino ibrido incontra la guida oltre il Velo e torna alla campana.\n\nW/S avanti e indietro, A/D girano, Q/E passo laterale. T interagisce.\nMouse destro premuto: guidi il personaggio. Sinistro premuto: ti guardi attorno. Insieme: corri avanti.\nClic sinistro seleziona un nemico, clic destro lo attacca o parla con chi hai vicino.\nSu telefono trascina a sinistra per muoverti e a destra per la visuale.\nC alterna corsa e passo. Spazio salta. L esegue una capriola. N orienta la visuale verso la meta."
 		if path.curse:
 			hint.text = forms.GIFTS[path.curse]+"\n\n"+hint.text
 		list.add_child(hint)
@@ -1026,21 +1038,6 @@ func action(key):
 		if not panel and encounter.visible:
 			parry()
 		return
-	if key==KEY_UP and not panel:
-		var travel := Motion.direction(stick,travel_yaw)
-		var back := hero.rotation.y
-		if party and party.players.has(party.slot):
-			var face: Vector3 = party.players[party.slot].face
-			back = atan2(-face.x,-face.z)
-		if travel.length()>.05 and roll<=0:
-			# Preserve a held strafe or diagonal until the movement keys are released.
-			back = atan2(-travel.x,-travel.z)
-			orbit_offset = angle_difference(travel_yaw,back)
-			align_on_stop = true
-		else:
-			yaw = back
-		look_pitch = INF
-		return
 	if key==KEY_N and not panel:
 		look_pitch = INF
 		var target := next_point()
@@ -1049,6 +1046,7 @@ func action(key):
 		if delta.length()>0.05:
 			yaw = atan2(-delta.x,-delta.z)
 			facing = delta.normalized()
+			align = true
 		return
 	if party and key!=KEY_Z:
 		party.action(key)
@@ -1080,13 +1078,68 @@ func action(key):
 		KEY_Z: zoom = 12 if zoom<10 else 5
 
 func stop_look():
-	if mouse_look:
-		mouse_look = false
+	mouse_look = false
+	orbiting = false
+	if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+# The heading takes over whatever direction the camera is looking in.
+func steer():
+	travel_yaw = yaw
+	orbit_offset = 0.
+	align = true
+
+func keyed() -> Vector2:
+	return Motion.keys(mouse_look,autorun or (mouse_look and orbiting))
+
+func travel() -> Vector3:
+	if stick.length()>.05:
+		return Motion.direction(stick,travel_yaw)
+	return Motion.direction(keyed(),travel_yaw)
+
+func look_by(delta: Vector2):
+	# Browsers can report a jump across the window when the pointer locks.
+	if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED and delta.length()>SPIKE:
+		return
+	var was_click := dragged<DRAG
+	dragged += delta.length()
+	swipe += delta
+	if dragged<DRAG:
+		return
+	if was_click:
+		delta = swipe
+	# The pointer vanishes only once a click has turned into a drag.
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	orbit_offset = wrapf(orbit_offset-delta.x*LOOK_SENSITIVITY,-PI,PI)
+	if mouse_look:
+		steer()
+	if delta.y!=0:
+		if is_inf(look_pitch):
+			look_pitch = -camera.rotation.x
+		look_pitch = clampf(look_pitch+delta.y*LOOK_SENSITIVITY,deg_to_rad(-55),deg_to_rad(80))
+
+# A right click without dragging attacks an enemy or talks to a resident.
+func use_at(point: Vector2):
+	if party or panel or archive.inside(self):
+		return
+	if not spirit and battle_bar.pick(point):
+		battle_bar.auto = true
+		return
+	var actor: Node3D = speaker.current
+	var merchant: int = satchel.nearby(self)
+	if merchant>=0:
+		actor = satchel.actors[merchant]
+	if actor and actor.is_visible_in_tree():
+		var chest := camera.unproject_position(actor.global_position+Vector3.UP*1.1)
+		var foot := camera.unproject_position(actor.global_position)
+		var reach := maxf(30.,chest.distance_to(foot))
+		if absf(point.x-chest.x)<reach*.7 and absf(point.y-chest.y)<reach*1.3:
+			action(KEY_E)
 
 func reset_touch():
 	clear_attacks()
 	stop_look()
+	autorun = false
 	finger = -1
 	turning = -1
 	held_keys.clear()
@@ -1117,34 +1170,48 @@ func _input(event):
 			return
 	if event is InputEventKey and event.keycode==KEY_J and not event.pressed:
 		key_attack = false
-	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and (not event.pressed or event.canceled):
-		mouse_attack = false
-	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT:
-		if not event.pressed or event.canceled:
-			stop_look()
-		elif not panel:
-			mouse_look = true
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-		if not panel:
-			get_viewport().set_input_as_handled()
-		return
-	if mouse_look and event is InputEventMouseMotion:
-		if panel or not (event.button_mask & MOUSE_BUTTON_MASK_RIGHT):
+	var finger_mouse: bool = event is InputEventMouse and event.device==InputEvent.DEVICE_ID_EMULATION
+	if event is InputEventMouseButton and not finger_mouse:
+		if event.button_index==MOUSE_BUTTON_LEFT and orbiting and (not event.pressed or event.canceled):
+			orbiting = false
+			if not mouse_look:
+				stop_look()
+				if dragged<DRAG and not event.canceled and not party and not panel and not spirit and not archive.inside(self):
+					battle_bar.pick(pressed_at)
+			return
+		if event.button_index==MOUSE_BUTTON_RIGHT:
+			if not event.pressed or event.canceled:
+				var click: bool = mouse_look and dragged<DRAG and not event.canceled
+				mouse_look = false
+				if not orbiting:
+					stop_look()
+				if click:
+					use_at(pressed_at)
+			elif not panel:
+				mouse_look = true
+				if not orbiting:
+					pressed_at = event.position
+					dragged = 0.
+					swipe = Vector2.ZERO
+			if not panel:
+				get_viewport().set_input_as_handled()
+			return
+	if (mouse_look or orbiting) and event is InputEventMouseMotion and not finger_mouse:
+		var held: int = MOUSE_BUTTON_MASK_RIGHT if mouse_look else MOUSE_BUTTON_MASK_LEFT
+		if panel or not (event.button_mask & held):
 			stop_look()
 			return
-		var delta: Vector2 = event.screen_relative
-		orbit_offset = wrapf(orbit_offset-delta.x*LOOK_SENSITIVITY,-PI,PI)
-		if delta.x!=0.:
-			align_on_stop = false
-		if delta.y!=0:
-			if is_inf(look_pitch):
-				look_pitch = -camera.rotation.x
-			look_pitch = clampf(look_pitch+delta.y*LOOK_SENSITIVITY,deg_to_rad(-55),deg_to_rad(80))
+		look_by(event.screen_relative)
 		get_viewport().set_input_as_handled()
 		return
-	if mouse_look and event is InputEventKey and event.keycode==KEY_ESCAPE:
+	if (mouse_look or orbiting) and event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
 		stop_look()
 		return
+	if event is InputEventKey and event.pressed and not event.echo and not panel:
+		if event.keycode==KEY_NUMLOCK:
+			autorun = not autorun
+		elif event.keycode in [KEY_W,KEY_S,KEY_UP,KEY_DOWN]:
+			autorun = false
 	if event is InputEventScreenTouch:
 		skin.fingers()
 		var id: int = event.index
@@ -1185,22 +1252,23 @@ func _input(event):
 			yaw -= event.relative.x*0.006
 
 func _unhandled_input(event):
+	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed and not event.canceled and event.device!=InputEvent.DEVICE_ID_EMULATION and not panel:
+		orbiting = true
+		if not mouse_look:
+			pressed_at = event.position
+			dragged = 0.
+			swipe = Vector2.ZERO
+		get_viewport().set_input_as_handled()
+		return
 	if not party and not panel and not spirit and not archive.inside(self):
-		if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed and not event.canceled and event.device!=InputEvent.DEVICE_ID_EMULATION:
-			if not mouse_look and battle_bar.pick(event.position) and not near(battle_bar.current().actor.position,melee_radius()):
-				get_viewport().set_input_as_handled()
-				return
-			mouse_attack = true
-			action(KEY_J)
-			get_viewport().set_input_as_handled()
-			return
 		if event is InputEventKey and event.keycode==KEY_J and event.pressed and not event.echo:
 			key_attack = true
 	if event.is_action_pressed(&"interact"):
 		# Preserve the existing touch button and party protocol action ID.
 		action(KEY_E)
 	elif event is InputEventKey and event.pressed and not event.echo:
-		if event.is_action(&"camera_left") or event.is_action(&"camera_right"):
+		# KEY_E is also the internal id of the interact action, on T.
+		if event.is_action(&"camera_left") or event.is_action(&"camera_right") or event.keycode in [KEY_Q,KEY_E]:
 			return
 		action(event.keycode)
 	if panel:
@@ -1340,10 +1408,22 @@ func _physics_process(dt):
 		repeat_timer = 0.41
 	if not panel:
 		# Positive yaw turns Godot's forward vector toward the left.
-		travel_yaw += Input.get_axis(&"camera_right",&"camera_left")*CAMERA_TURN_RATE*dt
-	var dir := Motion.direction(stick,travel_yaw)
-	if align_on_stop and dir.length()<=.05:
-		yaw = travel_yaw+orbit_offset
+		var turn := 0. if mouse_look else Input.get_axis(&"camera_right",&"camera_left")
+		if turn!=0.:
+			travel_yaw += turn*TURN_RATE*dt
+			align = true
+	var dir := travel()
+	var on_keys := stick.length()<=.05
+	if dir.length()>.05 and on_keys and not panel:
+		if mouse_look:
+			if orbit_offset!=0.:
+				steer()
+				dir = travel()
+		elif not orbiting:
+			# Walking brings the camera back behind the character.
+			orbit_offset *= exp(-dt*3.4)
+			if absf(orbit_offset)<.002:
+				orbit_offset = 0.
 	if party:
 		impact.advance(self,dt)
 		party.tick(dt,Vector3.ZERO if panel else dir)
@@ -1360,13 +1440,24 @@ func _physics_process(dt):
 		descent.tick(elapsed)
 	land.sightline.advance(dt,self)
 	chorus.advance(dt)
-	if dir.length()>0.05 and roll_step<=0.:
-		facing = dir.normalized()
-		hero.rotation.y = rotate_toward(hero.rotation.y,atan2(-facing.x,-facing.z),dt*16.)
-	var sprint := running or Input.is_key_pressed(KEY_SHIFT)
+	var ahead := Vector3.FORWARD.rotated(Vector3.UP,travel_yaw)
+	var backward := on_keys and dir.dot(ahead)<-.05
+	if roll_step<=0.:
+		if not on_keys:
+			facing = dir.normalized()
+			align = false
+			hero.rotation.y = rotate_toward(hero.rotation.y,atan2(-facing.x,-facing.z),dt*16.)
+		else:
+			if dir.length()>.05:
+				align = true
+			# A blow keeps the body on its target until the swing is over.
+			if align and strike<=0.:
+				facing = ahead
+				hero.rotation.y = rotate_toward(hero.rotation.y,travel_yaw,dt*16.)
+	var sprint := (running or Input.is_key_pressed(KEY_SHIFT)) and not backward
 	pace = move_toward(pace,1. if sprint and dir.length()>.05 else 0.,dt*5.)
 	var speed := lerpf(8.1,10.6,pace) if forms.beast() else 5.4*lerpf(1.,Motion.RUN,pace)
-	var velocity := facing*roll_step if roll_step>0. else dir*speed
+	var velocity := facing*roll_step if roll_step>0. else dir*speed*(Motion.BACKPEDAL if backward else 1.)
 	var previous := hero.position
 	if archive.inside(self):
 		archive.tick(dt)
@@ -1401,6 +1492,7 @@ func _physics_process(dt):
 			resident.get_meta("look").converse(resident,dt,gap)
 	var previous_phase: float = hero.phase
 	hero.threatened = encounter.visible and not spirit
+	hero.look.course = (dir if roll_step<=0. else Vector3.ZERO).rotated(Vector3.UP,-hero.rotation.y)
 	hero.pose(dt,previous.distance_to(hero.position),strike,echo,rush,jump,roll,pace)
 	if cloister.inside(self) and jump<=0:
 		cloister.footfall(hero,previous_phase,rush>0)
@@ -1408,14 +1500,14 @@ func _physics_process(dt):
 		impact.advance(self,dt)
 		battle_bar.tick(dt)
 		# Start the next swing after resolving the previous frame's contacts.
-		if strike<=.00001 and roll<=0. and (queued_hit or mouse_attack or key_attack or held_keys.values().has(KEY_J)):
+		if strike<=.00001 and roll<=0. and (queued_hit or key_attack or held_keys.values().has(KEY_J)):
 			strike = 0.
 			attack(false)
 		forms.tick(dt,velocity,self)
 		enemies(dt)
 		village.tick(self,dt)
 	var fighting: bool = encounter.visible and preload("res://combat_guide.gd").focus(self)!=null
-	combat_zoom = move_toward(maxf(zoom,combat_zoom),9.2 if fighting and zoom<9.2 else zoom,dt*7)
+	combat_zoom = move_toward(maxf(zoom,combat_zoom),9.2 if fighting and is_inf(look_pitch) and zoom<9.2 else zoom,dt*7)
 	if elapsed>=5:
 		save()
 		elapsed = 0

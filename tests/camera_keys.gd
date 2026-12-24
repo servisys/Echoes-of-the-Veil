@@ -11,16 +11,20 @@ func key(code: Key,down: bool):
 	Input.flush_buffered_events()
 
 func right_button(down: bool):
+	button(MOUSE_BUTTON_RIGHT,down)
+
+func button(index: MouseButton,down: bool):
 	var event := InputEventMouseButton.new()
-	event.button_index = MOUSE_BUTTON_RIGHT
+	event.button_index = index
+	event.position = Vector2(500,230)
 	event.pressed = down
-	event.button_mask = MOUSE_BUTTON_MASK_RIGHT if down else 0
+	event.button_mask = (1<<(index-1)) if down else 0
 	root.push_input(event,true)
 
-func mouse(delta: Vector2,held:=true):
+func mouse(delta: Vector2,held:=true,mask:=MOUSE_BUTTON_MASK_RIGHT):
 	var event := InputEventMouseMotion.new()
 	event.screen_relative = delta
-	event.button_mask = MOUSE_BUTTON_MASK_RIGHT if held else 0
+	event.button_mask = mask if held else 0
 	root.push_input(event,true)
 
 func free_look(g):
@@ -88,66 +92,91 @@ func free_look(g):
 	g.look_pitch = INF
 	g.view()
 
-func orbit_in_motion(g):
+func ahead(g) -> Vector3:
+	return Vector3.FORWARD.rotated(Vector3.UP,g.yaw)
+
+func steps(g,count: int,fps:=60) -> Vector3:
+	var from: Vector3 = g.hero.position
+	for i in count:
+		g._physics_process(1./fps)
+	return g.hero.position-from
+
+func classic(g):
 	var home: Vector3 = g.hero.position
-	var zoom: float = g.zoom
 	for fps in [30,120]:
+		# Left button looks around. W then walks along the old heading while
+		# the camera returns behind the character.
 		g.hero.position = home
 		g.yaw = 0.
 		g.hero.rotation.y = 0.
-		g.running = fps==120
+		button(MOUSE_BUTTON_LEFT,true)
+		mouse(Vector2(200,0),true,MOUSE_BUTTON_MASK_LEFT)
+		assert(g.orbiting and g.yaw<-1. and g.travel_yaw==0.)
 		key(KEY_W,true)
-		g._physics_process(1./fps)
+		var moved := steps(g,fps/4,fps)
+		assert(moved.z<-1. and is_zero_approx(moved.x) and g.yaw<-1.)
+		button(MOUSE_BUTTON_LEFT,false)
+		steps(g,fps*3,fps)
+		assert(absf(g.yaw)<.01 and absf(g.hero.rotation.y)<.01)
+		# Right button steers: the walk bends with the view at once.
+		g.hero.position = home
 		right_button(true)
-		mouse(Vector2(350,55))
-		for i in fps/4:
-			g._physics_process(1./fps)
-		assert(g.yaw<-2. and g.facing.is_equal_approx(Vector3.FORWARD))
-		assert(g.hero.position.z<home.z-1. and is_equal_approx(g.hero.position.x,home.x))
+		mouse(Vector2(150,0))
+		assert(is_zero_approx(g.orbit_offset) and g.yaw<-.8)
+		moved = steps(g,fps/4,fps)
+		assert(moved.normalized().dot(ahead(g))>.999)
+		assert(absf(angle_difference(g.hero.rotation.y,g.yaw))<.01)
 		right_button(false)
-		g._physics_process(1./fps)
-		assert(g.yaw<-2. and g.facing.is_equal_approx(Vector3.FORWARD))
-		var before: Vector3 = g.hero.position
-		key(KEY_UP,true)
-		key(KEY_UP,false)
-		g._physics_process(1./fps)
-		assert(is_zero_approx(g.yaw) and is_inf(g.look_pitch) and g.zoom==zoom)
-		assert(g.hero.position.z<before.z and is_equal_approx(g.hero.position.x,home.x))
-		assert(g.camera.position.z>g.hero.position.z)
+		moved = steps(g,2,fps)
+		assert(moved.normalized().dot(ahead(g))>.999)
 		key(KEY_W,false)
-		g._physics_process(1./fps)
-	g.running = false
+	# Steering turns a standing character too, and makes A and D sidestep.
 	g.hero.position = home
-	g.hero.rotation.y = .8
-	right_button(true)
-	mouse(Vector2(-190,10))
-	key(KEY_UP,true)
-	g._physics_process(.02)
-	assert(is_equal_approx(g.yaw,.8) and g.hero.position==home and g.mouse_look)
-	key(KEY_UP,false)
-	right_button(false)
 	g.yaw = 0.
-	key(KEY_W,true)
-	key(KEY_D,true)
-	for i in 6:
-		g._physics_process(.02)
-	var heading: Vector3 = g.facing
 	right_button(true)
-	mouse(Vector2(160,0))
-	key(KEY_UP,true)
-	key(KEY_UP,false)
-	right_button(false)
-	g._physics_process(.02)
-	assert(g.facing.is_equal_approx(heading))
-	assert(Vector3.FORWARD.rotated(Vector3.UP,g.yaw).is_equal_approx(heading))
+	mouse(Vector2(-100,0))
+	assert(steps(g,20).is_zero_approx() and is_equal_approx(g.hero.rotation.y,.6))
+	key(KEY_D,true)
+	var side := steps(g,6)
+	assert(absf(side.normalized().dot(ahead(g)))<.001 and is_equal_approx(g.yaw,.6))
 	key(KEY_D,false)
+	# Both buttons run forward.
+	button(MOUSE_BUTTON_LEFT,true)
+	assert(steps(g,6).normalized().dot(ahead(g))>.999)
+	button(MOUSE_BUTTON_LEFT,false)
+	right_button(false)
+	assert(steps(g,6).is_zero_approx() and not g.mouse_look and not g.orbiting)
+	# Q and E sidestep, S backs away, always facing the heading.
+	g.hero.position = home
+	g.yaw = 0.
+	steps(g,30)
+	g.hero.position = home
+	key(KEY_E,true)
+	assert(steps(g,6).x>.4 and g.yaw==0. and absf(g.hero.rotation.y)<.001)
+	key(KEY_E,false)
+	key(KEY_Q,true)
+	assert(steps(g,6).x<-.4 and g.yaw==0. and absf(g.hero.rotation.y)<.001)
+	key(KEY_Q,false)
+	assert(g.stage==0)
+	g.hero.position = home
+	key(KEY_W,true)
+	var pace: float = -steps(g,6).z
 	key(KEY_W,false)
-	g._physics_process(.02)
-	assert(is_zero_approx(g.orbit_offset))
+	key(KEY_S,true)
+	var retreat := steps(g,6)
+	assert(retreat.z>.2 and retreat.z<pace*.7 and absf(g.hero.rotation.y)<.001)
+	key(KEY_S,false)
+	key(KEY_NUMLOCK,true)
+	key(KEY_NUMLOCK,false)
+	assert(g.autorun and steps(g,6).z<-.4)
+	key(KEY_W,true)
+	key(KEY_W,false)
+	assert(not g.autorun and steps(g,6).is_zero_approx())
 	g.hero.position = home
 	g.yaw = 0.
 	g.hero.rotation.y = 0.
 	g.facing = Vector3.FORWARD
+	g.look_pitch = INF
 	g.view()
 
 func run():
@@ -157,7 +186,7 @@ func run():
 	g.set_physics_process(false)
 	await process_frame
 	free_look(g)
-	orbit_in_motion(g)
+	classic(g)
 	var home: Vector3 = g.hero.position
 	var initial: Vector3 = g.camera.position
 	for binding in [&"camera_left",&"camera_right",&"interact"]:
@@ -165,16 +194,16 @@ func run():
 			for other in [&"camera_left",&"camera_right",&"interact"]:
 				if other!=binding:
 					assert(not InputMap.action_has_event(other,event))
-	key(KEY_E,true)
+	key(KEY_D,true)
 	for i in 15:
-		g._physics_process(1./30.)
+		g._physics_process(1./45.)
 	assert(is_equal_approx(g.yaw,-PI/3.) and g.camera.position.x<initial.x)
 	assert(g.stage==0 and g.hero.position==home)
-	key(KEY_Q,true)
+	key(KEY_A,true)
 	g._physics_process(.1)
 	assert(is_equal_approx(g.yaw,-PI/3.))
-	key(KEY_E,false)
-	for i in 30:
+	key(KEY_D,false)
+	for i in 20:
 		g._physics_process(1./60.)
 	assert(is_zero_approx(g.yaw))
 	key(KEY_B,true)
@@ -186,7 +215,7 @@ func run():
 	for i in 12:
 		g._physics_process(1./60.)
 	assert(g.yaw>0 and g.hero.position.x<home.x and g.hero.position.z<home.z)
-	key(KEY_Q,false)
+	key(KEY_A,false)
 	key(KEY_W,false)
 	var last: float = g.yaw
 	g._physics_process(.1)
@@ -201,7 +230,7 @@ func run():
 	mouse(Vector2(270,0))
 	key(KEY_W,true)
 	g.evade()
-	assert(g.roll>0 and g.facing.is_equal_approx(Vector3.FORWARD))
+	assert(g.roll>0 and g.facing.is_equal_approx(ahead(g)))
 	key(KEY_W,false)
 	right_button(false)
 	DirAccess.remove_absolute(g.file)
