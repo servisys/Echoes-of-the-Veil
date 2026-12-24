@@ -63,6 +63,7 @@ func plan():
 		stage.add_child(beasts)
 		for id in ["FoxBody","WolfBody"]:
 			g.forms.Beasts.part(beasts,id)
+		g.forms.Pinions.pair(beasts)
 		g.forms.Beasts.eye(beasts,Vector3.UP,.02,Color.WHITE))
 	acts.append(func():
 		for id in [-1,-2,5]:

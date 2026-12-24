@@ -426,6 +426,20 @@ func run():
 					for i in [0,13,9,75][int(shot[1])]:
 						g._physics_process(1./60)
 				g.hud.visible = false
+			"w0","w1","w2":
+				g.land.road.rehearse(g,"strada")
+				g.path.curse = 1
+				g.forms.choose(1)
+				g.refresh()
+				g.hero.position = Vector3(0,0,4)
+				g.yaw = [0.,2.6,.8][int(shot[1])]
+				g.zoom = [4.6,3.6,3.][int(shot[1])]
+				g.forms.left = 0.
+				g.forms.charge = 3
+				g.forms.toggle()
+				for i in 40:
+					g._physics_process(1./60)
+				g.hud.visible = false
 			"t0","t1","t2","t3":
 				# Phone: 19.5 by 9, a finger already on the glass.
 				g.land.road.rehearse(g,"strada" if shot!="t2" else "corte")

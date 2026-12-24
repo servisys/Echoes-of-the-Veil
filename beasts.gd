@@ -69,10 +69,10 @@ static func collar(fur: bool) -> ArrayMesh:
 				var a := lerpf(-2.55,2.55,float(i)/n)
 				var back := .5+.5*cos(a)
 				var r := lerpf(.135,.185+.02*back,t) if not fur else .15+.085*sin(t*PI)+.02*back
-				var y := 1.44+t*(.07+.25*pow(back,1.2)) if not fur else 1.5-.12*cos(t*PI)-.05*(1.-back)
+				var y := 1.44+t*(.05+.15*pow(back,1.2)) if not fur else 1.5-.12*cos(t*PI)-.05*(1.-back)
 				if not fur:
 					y += .012*sin(a*9.)*t*back
-				tool.set_color(Color("6d6470") if fur else (Color("2a1220") if face==0 else Color("a3182f")))
+				tool.set_color(Color("6d6470") if fur else (Color("5a0e1b") if face==0 else Color("170a12")))
 				tool.set_uv(Vector2.ZERO)
 				tool.add_vertex(Vector3(sin(a)*(r-.004*face)*1.12,y,cos(a)*(r-.004*face)-.01))
 		var base := face*(m+1)*(n+1)

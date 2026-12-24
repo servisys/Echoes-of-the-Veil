@@ -11,7 +11,9 @@ var curse := 0
 var charge := 0
 var left := 0.0
 var illuminated := false
-var wings := []
+const Pinions = preload("res://pinions.gd")
+var wings: MeshInstance3D
+var spread := 0.
 var wolf: Node3D
 var legs := []
 var tail: Node3D
@@ -40,36 +42,7 @@ func build(land,hero):
 			joint.position = Vector3(side*.2,.85,end*.47)
 			legs.append(joint)
 			Beasts.part(joint,"WolfHind" if end==1 else "WolfFore")
-		wings.append(wing(land,hero,side))
 	refresh()
-
-func wing(land,hero,side):
-	var hinge := Node3D.new()
-	hero.add_child(hinge)
-	hinge.position = Vector3(0.22*side,1.28,0.33)
-	var tips := [Vector3(0,0,0),Vector3(0.62,0.82,0.14),Vector3(1.48,0.48,0.37),Vector3(1.12,-0.07,0.63),Vector3(0.63,-0.43,0.59),Vector3(0.23,-0.61,0.36)]
-	for i in tips.size():
-		tips[i].x *= side
-	var mesh := ImmediateMesh.new()
-	var velvet := StandardMaterial3D.new()
-	velvet.cull_mode = BaseMaterial3D.CULL_DISABLED
-	velvet.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	velvet.vertex_color_use_as_albedo = true
-	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES,velvet)
-	for i in range(2,tips.size()):
-		var bone: Vector3 = tips[i]-tips[1]
-		var strut = land.shape(hinge,tips[1]+bone/2,Vector3(0.045,0.045,bone.length()),"ae735a")
-		strut.look_at(hinge.to_global(tips[i]))
-		var middle: Vector3 = tips[i].lerp(tips[(i+1)%tips.size()],0.5).lerp(tips[1],0.26)
-		for point in [tips[i],tips[(i+1)%tips.size()]]:
-			for vertex in [tips[1],point,middle]:
-				mesh.surface_set_color(Color("b93146") if vertex==tips[1] else Color("481331"))
-				mesh.surface_add_vertex(vertex)
-	mesh.surface_end()
-	var membrane := MeshInstance3D.new()
-	membrane.mesh = mesh
-	hinge.add_child(membrane)
-	return hinge
 
 func beast():
 	return curse==2 and left>0
@@ -92,10 +65,17 @@ func mark():
 		velvet.vertex_color_is_srgb = true
 		velvet.roughness = .7
 		cloth.material_override = velvet
+		cloth.rotation.y = PI
 		seat.add_child(cloth)
 	else:
-		Beasts.fleece(seat,Beasts.collar(true),Beasts.coat(false))
+		Beasts.fleece(seat,Beasts.collar(true),Beasts.coat(false)).rotation.y = PI
 	marks[curse].append(seat)
+	if curse==1:
+		wings = Pinions.pair(look.strap("spine_03"))
+		look.extras.pop_back()
+		# The figure faces the other way in its own space.
+		wings.rotation.y = PI
+		wings.hide()
 
 func refresh():
 	mark()
@@ -104,8 +84,8 @@ func refresh():
 	for i in [1,2]:
 		for mark in marks[i]:
 			mark.visible = curse==i and not beast()
-	for hinge in wings:
-		hinge.visible = vampire()
+	if wings:
+		wings.visible = vampire()
 	wolf.visible = beast()
 	wolf.get_parent().get_node("Contact").scale.z = 1.65 if beast() else 1.
 
@@ -129,6 +109,7 @@ func toggle():
 		reset()
 	elif curse and charge==3:
 		left = DURATION
+		spread = 0.
 		charge = 0
 		refresh()
 
@@ -153,8 +134,12 @@ func tick(dt,velocity,game):
 		for i in 4:
 			legs[i].rotation.x = (1 if i in [0,3] else -1)*sin(phase*14)*0.63*stride
 	else:
-		for i in 2:
-			wings[i].rotation.y = (1 if i==0 else -1)*(0.26+sin(phase*5)*0.38)
+		# They burst open, and close again in the last moments.
+		spread = move_toward(spread,1. if left>.35 else 0.,dt*3.2)
+		if wings:
+			var skin: ShaderMaterial = wings.material_override
+			skin.set_shader_parameter("spread",smoothstep(0.,1.,spread))
+			skin.set_shader_parameter("beat",phase*(5.5 if velocity.length()>.5 else 3.2))
 
 func caption():
 	if left>0:

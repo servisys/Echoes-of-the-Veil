@@ -35,7 +35,7 @@ func run():
 		game.health = 40
 		var hp = game.remaining[-30]
 		if curse==1:
-			assert(game.forms.wings[0].visible and not game.forms.wolf.visible)
+			assert(game.forms.wings.visible and not game.forms.wolf.visible)
 			game.action(KEY_K)
 			game.impact.advance(game,.72)
 			assert(game.health==48 and game.remaining[-30]==hp-66)
