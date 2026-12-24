@@ -32,8 +32,11 @@ func play(g,stop: Callable,limit:=120.) -> bool:
 
 func press(g,caption: String):
 	for b in g.panel.find_children("*","Button",true,false):
-		if b.text.contains(caption):
-			b.pressed.emit()
+		if b.text.contains(caption) or b.tooltip_text.contains(caption):
+			if b.has_meta("entry"):
+				assert(g.CharacterSheet.Folio.use(g,String(b.name)))
+			else:
+				b.pressed.emit()
 			return
 	assert(false,caption)
 

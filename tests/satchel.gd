@@ -24,9 +24,9 @@ func run():
 	assert("Livello 3" in g.battle_bar.notice)
 	g.battle_bar.press(Vector2(160,77))
 	for tier in 2:
-		g.panel.find_child("Node1%d"%tier,true,false).pressed.emit()
+		assert(g.CharacterSheet.Folio.use(g,"Node1%d"%tier))
 	assert(g.echo_radius()==6.5 and g.path.damage(true,0)==48)
-	g.panel.find_child("Refund",true,false).pressed.emit()
+	assert(g.CharacterSheet.Folio.use(g,"Refund"))
 	assert(g.echo_radius()==5.5 and g.path.available()==2)
 	g.close()
 	g.path.renown = 0
@@ -34,7 +34,7 @@ func run():
 	for i in 2:
 		g.hero.position = g.land.START if i==0 else g.land.PORT
 		g.CharacterSheet.open(g,2)
-		g.panel.find_child("Trader%d"%i,true,false).pressed.emit()
+		assert(g.CharacterSheet.Folio.use(g,"Trader%d"%i))
 		assert(not g.panel and bag.destination==i)
 		for step in 480:
 			if bag.nearby(g)==i:
@@ -74,7 +74,7 @@ func run():
 	g.hero.position = bag.SITES[0]
 	g.action(KEY_E)
 	assert(g.panel.find_child("Buy1",true,false)!=null)
-	g.panel.find_child("Buy1",true,false).pressed.emit()
+	assert(g.CharacterSheet.Folio.use(g,"Buy1"))
 	assert(bag.owned[1] and bag.coins==0)
 	assert(not bag.buy(g,0,1) and not bag.buy(g,0,-1))
 	assert(not bag.buy(g,1,0)) # Wrong merchant.
@@ -121,7 +121,7 @@ func run():
 	portrait.gui_input.emit(drag)
 	assert(not is_equal_approx(angle,preview.rotation.y) and yaw==g.hero.rotation.y)
 	assert(preview.is_processing() and not g.hero.is_processing())
-	assert("Eco 48" in g.panel.find_child("CharacterStats",true,false).text)
+	assert(g.panel.find_child("Eco",true,false).text=="48")
 	act(g,"DropSlot0")
 	assert(bag.weapon==0 and g.path.weapon==0)
 	act(g,"DropSlot3")
@@ -192,7 +192,7 @@ func run():
 	g.CharacterSheet.open(g,2,0)
 	var balance: int = bag.coins
 	var fame: int = g.path.renown
-	g.panel.find_child("DeliverTrophy",true,false).pressed.emit()
+	assert(g.CharacterSheet.Folio.use(g,"DeliverTrophy"))
 	assert(bag.coins==balance+16 and g.path.renown==fame+1)
 	assert(not bag.deliver(g,0) and not bag.has_trophy(g,0))
 	g.view()
@@ -209,7 +209,7 @@ func run():
 	assert(bag.deliver(g,1) and bag.coins==balance+32 and g.path.renown==fame+2)
 	assert(not bag.deliver(g,1))
 	g.CharacterSheet.open(g,2)
-	g.panel.find_child("Forge",true,false).pressed.emit()
+	assert(g.CharacterSheet.Folio.use(g,"Forge"))
 	assert(bag.forged and bag.fragments==2 and not bag.forge(g))
 	g.CharacterSheet.open(g)
 	act(g,"Ring5")

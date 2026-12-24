@@ -54,7 +54,7 @@ func run():
 			game.action(KEY_F if i==1 or (i>=2 and ending==2) else KEY_E)
 			if i==0:
 				game.action(KEY_B)
-				game.panel.find_child("LeaveArchive",true,false).pressed.emit()
+				assert(game.CharacterSheet.Folio.use(game,"LeaveArchive"))
 				assert(not game.archive.inside(game))
 				game.action(KEY_E)
 			if i==1:

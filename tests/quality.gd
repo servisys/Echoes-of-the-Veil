@@ -50,17 +50,16 @@ func run():
 	for i in 4:
 		q.judge(1./60)
 	assert(q.step==0)
-	# The diary offers a fixed choice, which stays until changed.
-	g.menu(false)
-	var pick: Button = g.panel.find_child("Quality",true,false)
+	# The options offer a fixed choice, which stays until changed.
+	g.CharacterSheet.open(g,7)
 	for wanted in [0,2,4,1]:
-		pick.pressed.emit()
+		assert(g.CharacterSheet.Folio.use(g,"Quality"))
 		assert(g.land.moon.shadow_enabled==(wanted!=4))
 		assert(q.step==wanted and q.is_processing()==(q.choice==0))
-	assert("Automatica" in pick.text)
+	assert("Automatica"==g.panel.find_child("Quality",true,false).caption)
 	# The readout is off until asked for.
 	assert(not g.gauge.visible)
-	g.panel.find_child("Gauge",true,false).pressed.emit()
+	assert(g.CharacterSheet.Folio.use(g,"Gauge"))
 	assert(g.gauge.visible)
 	g.close()
 	g.gauge.span = 1.

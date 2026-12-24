@@ -401,10 +401,8 @@ func carve(g,i: int):
 func journey(g,from: int):
 	var rows := []
 	for i in WAYS.size():
-		if i!=from:
-			rows.append([WAYS[i][0],travel.bind(g,i)])
-	rows.append(["Resta qui",g.close])
-	road.sheet(g,"PIETRA DEI PASSI","Dove vuoi andare?",rows)
+		rows.append([WAYS[i][0],["bridge","church","water-well","drama-masks"][i],["8c6a3c","5f74a8","3a7f86","8a5fa0"][i],travel.bind(g,i),i==from])
+	preload("res://folio.gd").crossroads(g,"PIETRA DEI PASSI",rows)
 
 func travel(g,to: int):
 	g.close()
@@ -430,14 +428,15 @@ func fill(g):
 
 func shop(g):
 	fill(g)
-	var rows := []
+	var goods := []
 	for slot in 3:
 		var id: int = wares[slot]
-		var own: int = g.loot.owned[id]
-		rows.append(["%s • %s • %d corone%s"%[g.loot.FINDS[id][0],g.loot.GRADES[g.loot.FINDS[id][2]],price(id)," • migliora il tuo" if own else ""],purchase.bind(g,slot)])
-	rows.append(["Tonico di achillea • %d corone • ne hai %d"%[TONIC,g.satchel.tonics],purchase.bind(g,3)])
-	rows.append(["Chiudi",g.close])
-	road.sheet(g,"IL RIGATTIERE","«Vendo quello che gli altri hanno dimenticato di possedere.»   Hai %d corone."%g.satchel.coins,rows)
+		var find: Array = g.loot.FINDS[id]
+		var facts: Dictionary = g.loot.amounts(id)
+		var line := "   ".join(facts.keys().map(func(k): return "%s +%d"%[g.CharacterSheet.Wardrobe.NAMES[k],facts[k]]))
+		goods.append([find[0]+"   •   "+g.loot.GRADES[find[2]],100+id,line,price(id),purchase.bind(g,slot),"+1" if g.loot.owned[id] else "",g.CharacterSheet.QUALITY_COLOR[find[2]]])
+	goods.append(["Tonico di achillea",11,"Ridà 35 vita, lontano dai nemici",TONIC,purchase.bind(g,3),"×%d"%g.satchel.tonics,"6f7a68"])
+	preload("res://pages.gd").ragman(g,goods)
 
 func purchase(g,slot: int):
 	var cost: int = TONIC if slot==3 else price(wares[slot])

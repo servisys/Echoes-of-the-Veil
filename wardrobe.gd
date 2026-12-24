@@ -6,6 +6,7 @@ const Bag = preload("res://satchel.gd")
 const Gear = preload("res://relics.gd")
 const Field = preload("res://loot.gd")
 const Tile = preload("res://item_tile.gd")
+const Folio = preload("res://folio.gd")
 const NAMES := {"colpo":"Colpo","eco":"Eco","critico":"Critico","difesa":"Difesa","sangue":"Vita a ogni colpo","cura":"Vita a ogni vittoria"}
 const TITLES := ["ARMA","SIGILLO","SPALLE","PIEDI","COLLO","ANELLO","ELMO","ARMATURA"]
 # Left column, then right column.
@@ -215,7 +216,7 @@ static func build(g,body):
 	hero.add_child(doll)
 	for side in 2:
 		var column := VBoxContainer.new()
-		column.add_theme_constant_override("separation",2)
+		column.add_theme_constant_override("separation",22)
 		doll.add_child(column)
 		if side==0:
 			g.CharacterSheet.portrait(g,doll,Vector2(270,408))
@@ -223,21 +224,34 @@ static func build(g,body):
 			var t := tile(g,worn[slot],slot,80.)
 			t.name = "DropSlot%d"%slot
 			column.add_child(t)
-			var label = g.CharacterSheet.text(TITLES[slot],13,"a8967a")
-			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			label.custom_minimum_size.x = 90
-			column.add_child(label)
 			t.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var stats = g.CharacterSheet.text("Vita %d/100   •   Colpo %d   •   Eco %d   •   Raggio %.1f m\nDifesa %d   •   Critico %d%%   •   Fama %d"%[g.health,g.path.damage(false,g.stage)+(5 if g.village.choice==1 else 0)+g.loot.bonus(g,"colpo"),g.path.damage(true,g.stage)+(8 if g.archive.choice==2 else 0)+g.loot.bonus(g,"eco"),g.echo_radius(),g.loot.bonus(g,"difesa")+(4 if 6 in worn else 0),g.loot.bonus(g,"critico"),g.path.renown],17,"e6dcc8")
+	var low := HBoxContainer.new()
+	low.add_theme_constant_override("separation",8)
+	hero.add_child(low)
+	var stats := HFlowContainer.new()
 	stats.name = "CharacterStats"
-	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hero.add_child(stats)
+	stats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stats.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	stats.add_theme_constant_override("h_separation",12)
+	stats.add_theme_constant_override("v_separation",0)
+	low.add_child(stats)
+	for fact in [["heart","Vita",str(g.health),"ff7a6a"],["sword","Colpo",str(g.path.damage(false,g.stage)+(5 if g.village.choice==1 else 0)+g.loot.bonus(g,"colpo")),"f0a070"],
+		["creation","Eco",str(g.path.damage(true,g.stage)+(8 if g.archive.choice==2 else 0)+g.loot.bonus(g,"eco")),"8fd0ff"],["circle-double","Raggio","%.1f m"%g.echo_radius(),"8fd0ff"],
+		["shield","Difesa",str(g.loot.bonus(g,"difesa")+(4 if 6 in worn else 0)),"9fd0a0"],["crosshairs","Critico","%d%%"%g.loot.bonus(g,"critico"),"ffd070"]]:
+		var box: Control = Folio.amount(fact[0],fact[2],fact[3],18)
+		box.tooltip_text = fact[1]
+		box.get_child(1).name = fact[1]
+		stats.add_child(box)
 	var bond: int = Gear.active(g.path)
-	var bonds = g.button("Legame: %s"%Gear.NAMES[bond] if bond else "Sigilli, mantelli e legami",Gear.open.bind(g))
+	var bonds = Folio.Emblem.new()
 	bonds.name = "Bonds"
-	bonds.custom_minimum_size.y = 40
-	bonds.add_theme_font_size_override("font_size",16)
-	hero.add_child(bonds)
+	bonds.symbol = "link-variant"
+	bonds.tint = Color(Gear.TINTS[bond-1]).darkened(.2) if bond else Color("6a5236")
+	bonds.on = bond>0
+	bonds.side = 64.
+	bonds.tooltip_text = "Sigilli, mantelli e legami"
+	bonds.pressed.connect(Gear.open.bind(g))
+	low.add_child(bonds)
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override("separation",8)
@@ -307,8 +321,8 @@ static func card(g):
 	if id<0:
 		row.add_child(words)
 		if place<0:
-			words.add_child(g.CharacterSheet.text("Tocca un oggetto per vederlo da vicino",20,"e7d3a8"))
-			words.add_child(g.CharacterSheet.text("Trascinalo sull’eroe o toccalo due volte per indossarlo. La freccia verde segna ciò che è più forte di quello che porti.",16,"b8ad9b"))
+			words.add_child(g.CharacterSheet.text("Tocca un oggetto",20,"e7d3a8"))
+			words.add_child(g.CharacterSheet.text("Due tocchi lo indossano. La freccia verde segna ciò che è più forte.",16,"b8ad9b"))
 			return
 		words.add_child(g.CharacterSheet.text("%s   •   %s"%[TITLES[place],PLAIN[place]],20,"e7d3a8"))
 		var here := every().any(func(i): return owns(g,i) and slot_of(i)==place)

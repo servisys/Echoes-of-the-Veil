@@ -28,9 +28,9 @@ func run():
 	var file = "user://treasure-%d.cfg"%Time.get_ticks_usec()
 	var g = start(file)
 	g.Relics.open(g)
-	assert(g.panel.find_child("Item1",true,false).disabled)
-	assert(g.panel.find_child("Item3",true,false).disabled)
-	g.panel.find_child("Item2",true,false).pressed.emit()
+	assert(g.panel.find_child("Item1",true,false).locked and not g.CharacterSheet.Folio.use(g,"Item1"))
+	assert(g.panel.find_child("Item3",true,false).locked and not g.CharacterSheet.Folio.use(g,"Item3"))
+	assert(g.CharacterSheet.Folio.use(g,"Item2"))
 	assert(g.seeking==2 and not g.panel)
 	g.Relics.track(g,2)
 	assert(not g.seeking and g.next_point()==g.land.MIRA)
@@ -40,7 +40,7 @@ func run():
 	g.land.ridge.tracked = true
 	for item in [3,2,1]:
 		g.Relics.open(g)
-		g.panel.find_child("Item%d"%item,true,false).pressed.emit()
+		assert(g.CharacterSheet.Folio.use(g,"Item%d"%item))
 		assert(g.seeking==item)
 		g.free()
 		g = start(file)

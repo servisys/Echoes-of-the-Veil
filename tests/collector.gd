@@ -23,7 +23,7 @@ func run():
 		g.village.found = 7
 		g.refresh()
 		g.action(KEY_B)
-		g.panel.find_child("Collector",true,false).pressed.emit()
+		assert(g.CharacterSheet.Folio.use(g,"Collector"))
 		assert(not g.panel and g.next_point()==Vector3(0,0,24))
 		g.hero.position.z = 94
 		var f = g.foes[90]

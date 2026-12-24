@@ -55,7 +55,7 @@ func run():
 		assert(not game.cloister.chamber.visible)
 		game.path.hybrid = true
 		game.action(KEY_P)
-		game.panel.find_child("Secret",true,false).pressed.emit()
+		assert(game.CharacterSheet.Folio.use(game,"Secret"))
 		assert(game.path.secret and not game.path.hybrid)
 		game.free()
 		game = start(file)

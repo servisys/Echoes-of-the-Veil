@@ -923,7 +923,10 @@ func close():
 		panel = null
 
 func change(key, count):
-	path.set(key,(path.get(key)+1)%count)
+	pick(key,(path.get(key)+1)%count)
+
+func pick(key,index):
+	path.set(key,index)
 	forms.choose(path.curse)
 	preload("res://wanderer.gd").dress_class(hero,path.job)
 	Relics.dress(self)
@@ -945,7 +948,7 @@ func spend(i):
 	else:
 		path.train(i)
 	save()
-	menu(false)
+	CharacterSheet.open(self,3)
 
 func equip(i):
 	path.wear(i)
@@ -962,164 +965,7 @@ func track_ridge():
 	view()
 
 func menu(profile):
-	close()
-	reset_touch()
-	panel = PanelContainer.new()
-	panel.add_theme_stylebox_override("panel",style("0d0b0efa"))
-	place(panel,-415,-287,830,574,0.5,0.5)
-	var scroll := ScrollContainer.new()
-	panel.add_child(scroll)
-	var list := VBoxContainer.new()
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(list)
-	list.add_child(button("PATTO     •     "+path.title()+"                         Chiudi   ×" if profile else "DIARIO     •     Fama %d                         Chiudi   ×"%path.renown,close))
-	var character_button = button("Equipaggiamento • Zaino • Talenti • Mercanti",CharacterSheet.open.bind(self))
-	character_button.name = "Character"
-	list.add_child(character_button)
-	if descent.level:
-		list.add_child(button("Torna in valle • Abbandona la sala",descent.leave.bind(self)))
-		list.add_child(CharacterSheet.text(descent.NAMES[descent.level-1]+" • "+words(objective())+"\n"+words(quest.detail)))
-		return
-	if not profile and not spirit and not archive.inside(self):
-		var ready := satchel.safe(self) and chorus.remaining<=0
-		for i in mini(3,descent.completed+1):
-			var entry = button("Discesa %d • "%(i+1)+descent.NAMES[i]+("  •  Superata" if descent.completed>i else ""),descent.enter.bind(self,i+1))
-			entry.name = "Descent%d"%(i+1)
-			entry.disabled = not ready
-			list.add_child(entry)
-		if descent.completed:
-			var trail = button("Via delle urne • Benedizione per il Trono",descent.enter.bind(self,descent.TRAIL))
-			trail.name = "Urns"
-			trail.disabled = not ready
-			list.add_child(trail)
-		if not ready:
-			list.add_child(CharacterSheet.text("Per scendere, lascia lo scontro e termina il Coro.",18))
-	if profile:
-		list.add_child(button("Entra in una compagnia privata",invite_menu))
-		if path.mastery:
-			list.add_child(CharacterSheet.text("Maestria del sole • "+Path.CLASSES[path.job]+" • Una via attiva alla volta",19))
-			for branch in [2,3]:
-				var chosen = path.mastery==branch
-				var choice = button(("• " if chosen else "")+Path.MASTERIES[path.job][branch-2],specialize.bind(branch))
-				choice.name = "Mastery%d"%branch
-				choice.disabled = not satchel.safe(self)
-				list.add_child(choice)
-		var editable = stage==0
-		var altar = stage>=3 and near(Valley.ABBEY) and not spirit
-		for row in [["origin",Path.ORIGINS,Path.ROOTS,editable],["job",Path.CLASSES,Path.GIFTS,editable],["curse",Path.CURSES,Path.PRICES,editable or altar]]:
-			var index = path.get(row[0])
-			var b = button(row[1][index]+"    •    "+row[2][index],change.bind(row[0],row[1].size()))
-			b.disabled = not row[3]
-			list.add_child(b)
-		var hybrid = button(Path.HYBRIDS[path.job]+"    •    "+Path.ARTS[path.job],func():
-			path.hybrid = not path.hybrid
-			path.secret = false
-			save()
-			menu(true))
-		hybrid.disabled = not (altar and discovered and path.renown>=3)
-		list.add_child(hybrid)
-		if path.verses==4:
-			var secret = button(("Disattiva " if path.secret else "")+Path.SECRETS[path.job]+" • "+Path.COSTS[path.job],func():
-				path.secret = not path.secret
-				path.hybrid = false
-				save()
-				menu(true))
-			secret.name = "Secret"
-			secret.disabled = not (altar and discovered and path.renown>=3)
-			list.add_child(secret)
-		var power := Label.new()
-		power.name = "EchoPower"
-		power.add_theme_color_override("font_color",Color(impact.COLORS[path.job]))
-		power.add_theme_font_size_override("font_size",20)
-		power.text = "Eco   •   %d danni base   •   Raggio %.1f m"%[path.damage(true,stage)+(8 if archive.choice==2 else 0),echo_radius()]
-		if path.owned[0]:
-			power.text += "\nSigillo di bronzo   •   Dopo il terzo colpo a segno usa Eco entro 5 s per +12 danni."
-		list.add_child(power)
-		var hint := Label.new()
-		hint.text = "Scegli origine e classe prima di parlare a Mira.\nPer il cammino ibrido incontra la guida oltre il Velo e torna alla campana.\n\nW/S avanti e indietro, A/D girano, Q/E passo laterale. T interagisce.\nMouse destro premuto: guidi il personaggio. Sinistro premuto: ti guardi attorno. Insieme: corri avanti.\nClic sinistro seleziona un nemico, clic destro lo attacca o parla con chi hai vicino.\nSu telefono trascina a sinistra per muoverti e a destra per la visuale.\nC alterna corsa e passo. Spazio salta. L esegue una capriola. N orienta la visuale verso la meta."
-		if skin.arranged==1:
-			hint.text = "Scegli origine e classe prima di parlare a Mira.\nPer il cammino ibrido incontra la guida oltre il Velo e torna alla campana.\n\nPollice sinistro: cammini. Oltre il bordo del cerchio corri.\nPollice destro: trascini per guardarti attorno. Due dita avvicinano o allontanano.\nUn tocco su un nemico lo sceglie. Un tocco sulla bussola orienta la visuale verso la meta.\nI pulsanti per parlare, aprire e viaggiare compaiono solo quando servono."
-		if path.curse:
-			hint.text = forms.GIFTS[path.curse]+"\n\n"+hint.text
-		hint.text = words(hint.text)
-		list.add_child(hint)
-	else:
-		var info := Label.new()
-		var step_text = objective()
-		var help := Label.new()
-		help.name = "CurrentQuest"
-		help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		help.add_theme_font_size_override("font_size",21)
-		help.add_theme_color_override("font_color",Color("ffdc96"))
-		help.text = quest.chapter+"   •   "+words(step_text)+"\n"+words(quest.detail)
-		list.add_child(help)
-		if not quest.ready_here:
-			help.text += "\nTocca Orienta, poi spingi la levetta in alto. All’arrivo tocca il pulsante con il bordo dorato." if skin.arranged==1 else "\nPremi Orienta, poi spingi la levetta in alto o usa W. All’arrivo premi il tasto con il bordo dorato."
-			var orient = button("Orienta verso il rombo dorato e chiudi il Diario",func():
-				close()
-				action(KEY_N)
-				view())
-			orient.name = "QuestOrient"
-			list.add_child(orient)
-		info.text = "ALTRE ATTIVITÀ E PROGRESSI\nPunti allenamento   %d   •   Un punto ogni 3 fama"%path.points()
-		if stage>=3:
-			info.text += "\nCHIOSTRO   •   " + (Path.SECRETS[path.job] if path.verses==4 else "F alla campana, poi cerca la Guida e il sigillo lunare. Voci %d/3"%path.verses)
-		info.text += "\n"+land.ridge.journal()
-		if village.started:
-			info.text += "\n"+village.journal(self)
-		if salt.complete:
-			info.text += "\n"+archive.journal()
-		if village.choice:
-			info.text += "\n"+salt.journal(self)
-		if salt.complete:
-			info.text += "\nCORO   •   Usa F al pozzo, poi Eco al mulino, alla scuola e al forno."
-		if archive.choice:
-			info.text += "\n"+land.road.journal()
-		if feather:
-			info.text += "\nPIUMA DEL VESPRO   •   Ogni schivata perfetta restituisce 8 vita."
-		if brina.bond:
-			info.text += "\nBRINA   •   "+brina.GIFTS[brina.bond]
-		if lantern:
-			info.text += "\nLANTERNA DEI NOMI   •   Eco a segno riduce di 0,5 s la ricarica di Schiva."
-		elif village.choice and not spirit and not archive.inside(self) and not foes.has(Vesper.KEY):
-			var active := foes.has(Collector.KEY)
-			var summon = button("Abbandona la sfida • L’Esattore recupererà tutta la vita" if active else "Valbruma   •   Sfida l’Esattore dei Nomi",toggle_collector)
-			summon.name = "Collector"
-			summon.disabled = not active and chorus.remaining>0
-			list.add_child(summon)
-		if archive.choice and not feather and not spirit and not foes.has(Vesper.KEY) and not foes.has(Collector.KEY):
-			var challenge = button("Invoca la Serafide del Vespro",call_vesper)
-			challenge.name = "Vesper"
-			list.add_child(challenge)
-		var gear = button("Equipaggiamento   •   "+Relics.NAMES[Relics.active(path)],Relics.open.bind(self))
-		gear.name = "Equipment"
-		list.add_child(gear)
-		var picture = button("Grafica   •   "+quality.NAMES[quality.choice],quality.cycle)
-		picture.name = "Quality"
-		picture.pressed.connect(func(): picture.text = "Grafica   •   "+quality.NAMES[quality.choice])
-		list.add_child(picture)
-		var readout = button("Diagnosi   •   "+("Accesa" if gauge.visible else "Spenta"),func(): gauge.turn(not gauge.visible))
-		readout.name = "Gauge"
-		readout.pressed.connect(func(): readout.text = "Diagnosi   •   "+("Accesa" if gauge.visible else "Spenta"))
-		list.add_child(readout)
-		info.text = words(info.text)
-		list.add_child(info)
-		if archive.inside(self):
-			var exit_room = button("Esci dall’Archivio e conserva le voci",func():
-				close()
-				archive.leave(self)
-				refresh()
-				save()
-				view())
-			exit_room.name = "LeaveArchive"
-			list.add_child(exit_room)
-		elif not land.ridge.choice and not spirit:
-			var track = button("Riprendi la storia" if land.ridge.tracked or (hero.position.x>13 and not land.ridge.leaving) else "Segui le luci dell’Osservatorio",track_ridge)
-			track.name = "TrackRidge"
-			list.add_child(track)
-		for i in 3:
-			list.add_child(button(Path.TALENTS[i]+"     %d / 3"%path.ranks[i],spend.bind(i)))
-		list.add_child(button("Riassegna punti",spend.bind(-1)))
+	CharacterSheet.open(self,5 if profile else 6)
 
 func action(key):
 	if key==KEY_V:

@@ -1,0 +1,295 @@
+extends RefCounted
+
+# The shared frame of every menu: symbols along the top, medallions on the
+# page and one card below that explains the medallion just touched.
+const Emblem = preload("res://emblem.gd")
+const TABS := [[0,"treasure-chest","Zaino","SheetTab0"],[3,"star-four-points","Talenti","Talents"],[5,"human-male","Patto","SheetTab5"],[6,"book-open-variant","Diario","SheetTab6"],[2,"sack","Mercanti","SheetTab2"],[7,"cog","Opzioni","SheetTab7"]]
+# Last medallion touched on each page.
+static var picked := {}
+
+static func words(value: String,pixels:=17,color:="d2c9b8") -> Label:
+	var l := Label.new()
+	l.text = value
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size",pixels)
+	l.add_theme_color_override("font_color",Color(color))
+	return l
+
+static func amount(symbol: String,value: String,color: String,pixels:=20) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation",4)
+	row.add_child(Emblem.glyph(symbol,pixels*1.45,Color(color)))
+	var l := Label.new()
+	l.text = value
+	l.add_theme_font_size_override("font_size",pixels)
+	l.add_theme_color_override("font_color",Color("f3e6cb"))
+	row.add_child(l)
+	return row
+
+static func shell(g,tab: int) -> VBoxContainer:
+	g.close()
+	g.reset_touch()
+	g.panel = PanelContainer.new()
+	g.panel.name = "CharacterSheet"
+	var back = g.style("120f10fb")
+	back.set_content_margin_all(12)
+	back.border_color = Color("8a6a3f")
+	back.set_border_width_all(2)
+	g.panel.add_theme_stylebox_override("panel",back)
+	g.place(g.panel,-552,-312,1104,624,.5,.5)
+	var main := VBoxContainer.new()
+	main.add_theme_constant_override("separation",8)
+	g.panel.add_child(main)
+	var nav := HBoxContainer.new()
+	nav.add_theme_constant_override("separation",10)
+	main.add_child(nav)
+	for page in TABS:
+		var b := Emblem.new()
+		b.name = page[3]
+		b.symbol = page[1]
+		b.side = 58.
+		b.tint = Color("a8752f") if page[0]==tab else Color("4d4038")
+		b.lit = page[0]==tab
+		b.tooltip_text = page[2]
+		if page[0]==3 and g.path.available():
+			b.badge = str(g.path.available())
+		b.pressed.connect(func(): g.CharacterSheet.open(g,page[0]))
+		nav.add_child(b)
+	var heading := words({0:"Zaino",3:"Talenti",5:"Patto",6:"Diario",2:"Mercanti",7:"Opzioni",8:"Legami"}[tab],27,"f0d6a0")
+	heading.add_theme_font_override("font",g.skin.TITLE)
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nav.add_child(heading)
+	var purse := HBoxContainer.new()
+	purse.name = "Purse"
+	purse.add_theme_constant_override("separation",14)
+	purse.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	nav.add_child(purse)
+	purse.add_child(amount("circle-multiple",str(g.satchel.coins),"ffc659"))
+	purse.add_child(amount("diamond-stone",str(g.satchel.fragments),"cfe0ee"))
+	purse.add_child(amount("star",str(g.path.renown),"e5a3ff"))
+	var leave := Emblem.new()
+	leave.name = "CloseSheet"
+	leave.symbol = "close-thick"
+	leave.side = 58.
+	leave.tint = Color("8a2c20")
+	leave.tooltip_text = "Chiudi"
+	leave.pressed.connect(g.close)
+	nav.add_child(leave)
+	var rule := ColorRect.new()
+	rule.color = Color("5d4629")
+	rule.custom_minimum_size.y = 1
+	main.add_child(rule)
+	return main
+
+# A medallion for an entry. Keys: id, icon or item, tint, title, line, more,
+# act, verb, off, why, on, locked, pips, badge, caption.
+static func medal(g,page: int,entry: Dictionary,side:=78.) -> Emblem:
+	var b := Emblem.new()
+	b.name = entry.id
+	b.symbol = entry.get("icon","star")
+	b.item = entry.get("item",-1)
+	b.tint = Color(entry.get("tint","7a5a34"))
+	b.side = side
+	b.on = entry.get("on",false)
+	b.locked = entry.get("locked",false)
+	b.pips = entry.get("pips",[0,0])
+	b.badge = entry.get("badge","")
+	b.caption = entry.get("caption","")
+	b.price = entry.get("price",0)
+	b.tooltip_text = entry.title
+	b.set_meta("entry",entry)
+	b.pressed.connect(func(): show(g,page,b))
+	# Twice in a row does what the card offers.
+	b.gui_input.connect(func(event):
+		if event is InputEventMouseButton and event.double_click and event.button_index==MOUSE_BUTTON_LEFT:
+			use.call_deferred(g,String(b.name)))
+	return b
+
+# Touches a medallion and then the button of its card.
+static func use(g,id: String) -> bool:
+	var b = g.panel.find_child(id,true,false) if g.panel else null
+	if not b:
+		return false
+	b.pressed.emit()
+	var act = g.panel.find_child("Act",true,false) if g.panel else null
+	if not act or act.disabled:
+		return false
+	act.pressed.emit()
+	return true
+
+static func row(g,page: int,parent: Control,entries: Array,side:=78.,gap:=12) -> HFlowContainer:
+	var flow := HFlowContainer.new()
+	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	flow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	flow.add_theme_constant_override("h_separation",gap)
+	flow.add_theme_constant_override("v_separation",8)
+	parent.add_child(flow)
+	for entry in entries:
+		flow.add_child(medal(g,page,entry,side))
+	return flow
+
+# A line of the page: a small symbol names it, medallions follow.
+static func shelf(g,page: int,parent: Control,symbol: String,entries: Array,side:=78.,gap:=12) -> HFlowContainer:
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation",14)
+	parent.add_child(line)
+	line.add_child(Emblem.glyph(symbol,34,Color("8f7446")))
+	var bar := ColorRect.new()
+	bar.color = Color("4a3a26")
+	bar.custom_minimum_size = Vector2(1,side*.7)
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(bar)
+	return row(g,page,line,entries,side,gap)
+
+static func footer(g,page: int,main: Control,first:=""):
+	var space := Control.new()
+	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	main.add_child(space)
+	var frame := PanelContainer.new()
+	frame.name = "Card"
+	frame.custom_minimum_size.y = 128
+	var parchment = g.style("1a1513f5")
+	parchment.set_content_margin_all(12)
+	parchment.border_color = Color("6a5030")
+	frame.add_theme_stylebox_override("panel",parchment)
+	main.add_child(frame)
+	var chosen: Emblem = null
+	for b in g.panel.find_children("*","Button",true,false):
+		if b is Emblem and b.has_meta("entry"):
+			if b.name==picked.get(page,""):
+				chosen = b
+				break
+			if b.name==first:
+				chosen = b
+	if not chosen:
+		for b in g.panel.find_children("*","Button",true,false):
+			if b is Emblem and b.has_meta("entry"):
+				chosen = b
+				break
+	if chosen:
+		show(g,page,chosen)
+
+static func show(g,page: int,b: Emblem):
+	picked[page] = String(b.name)
+	for other in g.panel.find_children("*","Button",true,false):
+		if other is Emblem and other.has_meta("entry"):
+			other.lit = other==b
+			other.queue_redraw()
+	var frame: PanelContainer = g.panel.find_child("Card",true,false)
+	for old in frame.get_children():
+		frame.remove_child(old)
+		old.queue_free()
+	var e: Dictionary = b.get_meta("entry")
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation",16)
+	frame.add_child(line)
+	var picture := Emblem.new()
+	picture.symbol = b.symbol
+	picture.item = b.item
+	picture.tint = b.tint
+	picture.on = false
+	picture.locked = b.locked
+	picture.side = 100.
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	picture.focus_mode = Control.FOCUS_NONE
+	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(picture)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	line.add_child(scroll)
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.alignment = BoxContainer.ALIGNMENT_CENTER
+	body.add_theme_constant_override("separation",2)
+	scroll.add_child(body)
+	body.add_child(words(e.title,23,b.tint.lerp(Color("ffe7b8"),.7).to_html(false)))
+	if e.get("line",""):
+		var effect := words(g.words(e.line),18,"e9dcc2")
+		effect.name = "Effect"
+		body.add_child(effect)
+	if e.get("more",""):
+		body.add_child(words(g.words(e.more),16,"a99c88"))
+	if e.get("off",false) and e.get("why",""):
+		body.add_child(words(g.words(e.why),16,"ff9f7c"))
+	if e.has("act"):
+		var act = g.button(e.get("verb","Scegli"),e.act)
+		act.name = "Act"
+		act.disabled = e.get("off",false)
+		act.custom_minimum_size = Vector2(150,62)
+		act.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var hot = g.style("6a2b1a")
+		hot.border_color = Color("e0b26a")
+		act.add_theme_stylebox_override("normal",hot)
+		act.add_theme_stylebox_override("disabled",g.style("1c191b"))
+		act.add_theme_color_override("font_disabled_color",Color("6f675d"))
+		line.add_child(act)
+
+# Where a waystone leads: a row of places, one touch goes there.
+# Rows: [name, symbol, tint, call, here].
+static func crossroads(g,title: String,rows: Array):
+	g.close()
+	g.reset_touch()
+	g.panel = PanelContainer.new()
+	g.panel.name = "Tale"
+	var back = g.style("120f10f5")
+	back.set_content_margin_all(18)
+	back.border_color = Color("8a6a3f")
+	g.panel.add_theme_stylebox_override("panel",back)
+	var wide := 176.*rows.size()+130.
+	g.place(g.panel,-wide*.5,-118,wide,236,.5,.5)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation",18)
+	g.panel.add_child(list)
+	var top := words(title,24,"f0d6a0")
+	top.add_theme_font_override("font",g.skin.TITLE)
+	top.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	list.add_child(top)
+	var line := HBoxContainer.new()
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.add_theme_constant_override("separation",30)
+	list.add_child(line)
+	for row in rows:
+		var b := Emblem.new()
+		b.symbol = row[1]
+		b.tint = Color(row[2])
+		b.caption = row[0]
+		b.tooltip_text = row[0]
+		b.side = 128.
+		b.lit = row[4]
+		b.on = row[4]
+		b.pressed.connect(g.close if row[4] else row[3])
+		line.add_child(b)
+	var leave := Emblem.new()
+	leave.symbol = "close-thick"
+	leave.tint = Color("8a2c20")
+	leave.side = 72.
+	leave.tooltip_text = "Resta qui"
+	leave.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	leave.pressed.connect(g.close)
+	line.add_child(leave)
+
+# The symbol of a story answer, from the words it uses.
+const SIGNS := [["spezza","hammer"],["intreccia","link-variant"],["prendi il posto","crown"],["veglia","eye"],["prest","handshake"],["campan","bell"],["incidi","feather"],["compra","sack"],["corone","circle-multiple"],["combatt","sword-cross"],["affront","sword-cross"],["avanza","run-fast"],["continua","script-text"],["sussurro","ghost"],["registro","book-open-variant"],["ascolta","music-note"],["chiedi","help-circle"],["presto","close-thick"],["resta","close-thick"],["lascia","close-thick"],["chiudi","close-thick"],["varca","door-open"],["entra","door-open"],["sali","castle"],["torna","undo-variant"],["scendi","stairs-down"]]
+
+static func symbol_of(value: String) -> String:
+	var low := value.to_lower()
+	for pair in SIGNS:
+		if pair[0] in low:
+			return pair[1]
+	return "script-text"
+
+static func answer(g,caption: String,call: Callable) -> Button:
+	var b = g.button(caption,call)
+	var cut := AtlasTexture.new()
+	cut.atlas = Emblem.SHEET
+	cut.region = Emblem.piece(symbol_of(caption)).grow(-8)
+	b.icon = cut
+	b.add_theme_constant_override("icon_max_width",38)
+	b.add_theme_constant_override("h_separation",16)
+	for state in ["normal","hover","pressed","focus"]:
+		b.add_theme_color_override("icon_%s_color"%state,Color("f0c878"))
+	return b

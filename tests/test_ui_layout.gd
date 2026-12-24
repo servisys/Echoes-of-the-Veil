@@ -102,7 +102,7 @@ func run():
 	assert(not g.satchel.sell(g,0,2))
 	g.hero.position = g.satchel.SITES[1]
 	sheet.open(g,2,1)
-	assert(g.panel.find_child("TradeItem2",true,false).disabled)
+	assert(not g.CharacterSheet.Folio.use(g,"TradeItem2"))
 	await drag(g,"TradeItem3","SellTarget")
 	assert(not g.satchel.owned[3] and g.satchel.coins==money+21)
 	g.panel.find_child("TradeItem0",true,false).pressed.emit()

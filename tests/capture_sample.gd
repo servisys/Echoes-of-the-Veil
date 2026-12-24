@@ -410,6 +410,37 @@ func run():
 					g.CharacterSheet.Wardrobe.select(g,105,-1)
 				if shot=="q1":
 					g.CharacterSheet.Wardrobe.select(g,-1,7)
+			"z0","z1","z2","z3","z4","z5","z6","z7","z8","z9":
+				# Every menu page, early and late in the story.
+				var page := int(shot[1])
+				if page in [1,2,3,4,5,6,8,9]:
+					g.land.road.rehearse(g,"corte")
+					g.path.branches = [2,1,0]
+					g.path.ranks = [1,0,2]
+					g.path.owned = [true,true,true,false]
+					g.path.worn = [0,2]
+					g.satchel.owned = [true,true,false,true]
+					g.satchel.fragments = 2
+					g.descent.completed = 2
+				if page in [4,8]:
+					g.land.road.clear(g)
+					g.hero.position = g.satchel.SITES[0]
+				if page==8:
+					g.land.road.town.stones = true
+					g.land.road.town.journey(g,1)
+				elif page==9:
+					g.land.road.town.shop(g)
+				else:
+					g.CharacterSheet.open(g,[5,5,3,6,2,2,8,7][page],0 if page==4 else -1)
+			"x0","x1":
+				g.land.road.rehearse(g,"finale")
+				if shot=="x0":
+					g.land.road.tower.fallen = true
+					g.land.road.tower.choose(g)
+				else:
+					g.skin.touch = true
+					g.skin.arrange()
+					g.CharacterSheet.open(g,7)
 			"y0","y1","y2","y3":
 				g.land.road.rehearse(g,"strada")
 				g.hud.visible = false

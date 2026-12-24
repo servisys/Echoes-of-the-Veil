@@ -1,0 +1,523 @@
+extends RefCounted
+
+# What each menu page holds. A page is a list of medallions: their symbols,
+# states and what the card says and does. folio.gd draws them.
+const Folio = preload("res://folio.gd")
+const Emblem = preload("res://emblem.gd")
+const Bag = preload("res://satchel.gd")
+const Gear = preload("res://relics.gd")
+const ORIGIN := ["human-male","leaf","pickaxe","cat","eye"]
+const JOB := ["sword-cross","wizard-hat","domino-mask","tree","cross-celtic","skull"]
+const JOB_TINT := ["b5532f","3f74c4","6f4a9c","4d8a3c","c79a3a","4f9a86"]
+const CURSE := ["heart","bat","paw"]
+const SECRET := ["shield","flare","waves","star-crescent","music-note","skull-crossbones"]
+const HYBRID := ["coffin","fencing","knife","mushroom","ghost","water"]
+const BRANCH := [["sword","axe-battle","fencing"],["circle-double","waves","timer-sand"],["heart-pulse","shield","flash"]]
+const BRANCH_TINT := ["b5532f","2f8fa8","4d8f55"]
+const TRAIN := ["hammer","creation","heart-plus"]
+
+# ------------------------------------------------------------------ pact
+
+static func pact(g,main: Control):
+	var p = g.path
+	var editable: bool = g.stage==0 and not g.descent.level
+	var altar: bool = g.stage>=3 and g.near(g.Valley.ABBEY) and not g.spirit and not g.descent.level
+	var sides := HBoxContainer.new()
+	sides.add_theme_constant_override("separation",18)
+	main.add_child(sides)
+	var figure := VBoxContainer.new()
+	figure.add_theme_constant_override("separation",4)
+	sides.add_child(figure)
+	g.CharacterSheet.portrait(g,figure,Vector2(240,300))
+	var name_ := Folio.words(p.title(),20,"f0d6a0")
+	name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	figure.add_child(name_)
+	var powers := HBoxContainer.new()
+	powers.alignment = BoxContainer.ALIGNMENT_CENTER
+	powers.add_theme_constant_override("separation",12)
+	figure.add_child(powers)
+	powers.add_child(Folio.amount("sword",str(p.damage(false,g.stage)),"f0a070",18))
+	powers.add_child(Folio.amount("creation",str(p.damage(true,g.stage)+(8 if g.archive.choice==2 else 0)),"8fd0ff",18))
+	var reach := Folio.amount("circle-double","%.1f m"%g.echo_radius(),"8fd0ff",18)
+	reach.get_child(1).name = "EchoPower"
+	powers.add_child(reach)
+	var rows := VBoxContainer.new()
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rows.add_theme_constant_override("separation",8)
+	sides.add_child(rows)
+	for spec in [["origin",p.ORIGINS,p.ROOTS,ORIGIN,editable,"human-male"],["job",p.CLASSES,p.GIFTS,JOB,editable,"sword-cross"],["curse",p.CURSES,p.PRICES,CURSE,editable or altar,"water"]]:
+		var list := []
+		for i in spec[1].size():
+			var mine: bool = p.get(spec[0])==i
+			var entry := {"id":"%s%d"%[spec[0].capitalize(),i],"icon":spec[3][i],"title":spec[1][i],"line":spec[2][i],"on":mine,"locked":not mine and not spec[4]}
+			entry.tint = JOB_TINT[i] if spec[0]=="job" else (["8a8f98","a5262e","a06a35"][i] if spec[0]=="curse" else "8c6a3c")
+			if spec[0]=="curse" and i:
+				entry.more = g.forms.GIFTS[i]
+			if not mine:
+				entry.act = g.pick.bind(spec[0],i)
+				entry.off = not spec[4]
+				entry.why = "Si cambia solo alla campana dell’abbazia, dopo la scelta." if spec[0]=="curse" else "Si sceglie prima di parlare a Mira."
+			list.append(entry)
+		Folio.shelf(g,5,rows,spec[5],list,84.,24)
+	var ready: bool = altar and g.discovered and p.renown>=3
+	var need := "Incontra la Guida oltre il Velo, raggiungi 3 fama e torna alla campana."
+	var ways := [{"id":"Hybrid","icon":HYBRID[p.job],"tint":"7a3f86","title":p.HYBRIDS[p.job],"line":p.ARTS[p.job],"on":p.hybrid,"locked":not p.hybrid and not ready,
+		"verb":"Lascia" if p.hybrid else "Scegli","off":not ready,"why":need,"act":func():
+			p.hybrid = not p.hybrid
+			p.secret = false
+			g.save()
+			g.menu(true)}]
+	var open: bool = p.verses==4
+	ways.append({"id":"Secret","icon":SECRET[p.job] if open else "help-circle","tint":"2f8f9c","title":p.SECRETS[p.job] if open else "Via segreta","line":p.COSTS[p.job] if open else "Dorme nel Chiostro sommerso, oltre il Velo.","on":p.secret,"locked":not p.secret and not (open and ready),
+		"verb":"Lascia" if p.secret else "Scegli","off":not (open and ready),"why":need if open else "","act":func():
+			p.secret = not p.secret
+			p.hybrid = false
+			g.save()
+			g.menu(true)})
+	for branch in [2,3]:
+		var art: PackedStringArray = p.MASTERIES[p.job][branch-2].split(" • ")
+		var chosen: bool = p.mastery==branch
+		ways.append({"id":"Mastery%d"%branch,"icon":"white-balance-sunny" if branch==2 else "shield","tint":"c78a2a","title":art[0] if p.mastery else "Maestria del sole","line":art[1] if p.mastery else "Si apre vincendo la Meridiana nera.","on":chosen,"locked":not p.mastery,
+			"verb":"Lascia" if chosen else "Scegli","off":not p.mastery or not g.satchel.safe(g) or g.descent.level>0,"why":"Prima allontanati dai nemici." if p.mastery else "","act":g.specialize.bind(branch)})
+	Folio.shelf(g,5,rows,"star-four-points",ways,84.,24)
+	Folio.footer(g,5,main,"Job%d"%p.job)
+
+# --------------------------------------------------------------- talents
+
+static func talents(g,main: Control):
+	var p = g.path
+	var safe: bool = not g.descent.level and g.satchel.safe(g)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation",14)
+	main.add_child(top)
+	var lv: int = p.level()
+	top.add_child(Folio.amount("crown",str(lv),"ffcf70",24))
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.custom_minimum_size.y = 14
+	var top_level: bool = lv==p.THRESHOLDS.size()
+	bar.value = 100. if top_level else 100.*(p.xp()-p.THRESHOLDS[lv-1])/(p.THRESHOLDS[lv]-p.THRESHOLDS[lv-1])
+	var groove = g.style("08070a")
+	groove.border_color = Color("6a5030")
+	groove.set_content_margin_all(0)
+	bar.add_theme_stylebox_override("background",groove)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color("b98a35")
+	fill.set_corner_radius_all(4)
+	bar.add_theme_stylebox_override("fill",fill)
+	top.add_child(bar)
+	top.add_child(Folio.amount("star-four-points",str(p.available()),"ffe9a8" if p.available() else "7d766d",24))
+	top.add_child(Folio.medal(g,3,{"id":"Refund","icon":"undo-variant","title":"Riassegna","line":"Restituisce tutti i punti, gratis.","verb":"Riassegna",
+		"act":g.CharacterSheet.invest.bind(g,-1,0),"off":not safe or (p.available()==lv-1 and p.ranks==[0,0,0]),"why":"" if safe else "Torna in valle e allontanati dai nemici."},46.))
+	var tree := HBoxContainer.new()
+	tree.alignment = BoxContainer.ALIGNMENT_CENTER
+	tree.add_theme_constant_override("separation",120)
+	main.add_child(tree)
+	for i in 3:
+		var column := VBoxContainer.new()
+		column.add_theme_constant_override("separation",0)
+		tree.add_child(column)
+		for tier in 3:
+			var known: bool = p.branches[i]>tier
+			var next: bool = p.branches[i]==tier
+			if tier:
+				link(column,Color(BRANCH_TINT[i]).lightened(.35) if known else Color("3b332c"))
+			var art: PackedStringArray = p.NODES[i][tier].split("\n")
+			var entry := {"id":"Node%d%d"%[i,tier],"icon":BRANCH[i][tier],"tint":BRANCH_TINT[i],"title":"%s   •   %s"%[art[0],p.BRANCHES[i]],"line":art[1],"on":known,"locked":not known and not next}
+			if not known:
+				entry.verb = "Impara"
+				entry.act = g.CharacterSheet.invest.bind(g,i,tier)
+				entry.off = not safe or not p.available() or not next
+				entry.why = "Prima impara il talento qui sopra." if not next else ("Torna in valle e allontanati dai nemici." if not safe else "Serve un punto: arriva con il prossimo livello.")
+			column.add_child(Folio.medal(g,3,entry,92.))
+	var bar_ := ColorRect.new()
+	bar_.color = Color("4a3a26")
+	bar_.custom_minimum_size.x = 1
+	tree.add_child(bar_)
+	var drill := VBoxContainer.new()
+	drill.add_theme_constant_override("separation",18)
+	tree.add_child(drill)
+	for i in 3:
+		var art: PackedStringArray = p.TALENTS[i].split("   ")
+		var full: bool = p.ranks[i]>=3
+		drill.add_child(Folio.medal(g,3,{"id":"Train%d"%i,"icon":TRAIN[i],"tint":"96702f","title":art[0]+"   •   Allenamento %d/3"%p.ranks[i],"line":art[1]+" per ogni grado","more":"Punti: %d   •   uno ogni 3 fama"%p.points(),"on":full,"pips":[p.ranks[i],3],
+			"verb":"Allena","act":g.spend.bind(i),"off":full or p.points()<=0 or not safe,"why":"Grado massimo." if full else ("Torna in valle e allontanati dai nemici." if not safe else "Nessun punto da spendere.")},92.))
+	var first := "Node00"
+	for i in 3:
+		if p.branches[i]<3:
+			first = "Node%d%d"%[i,p.branches[i]]
+			break
+	Folio.footer(g,3,main,first)
+
+static func link(column: Control,color: Color):
+	var line := ColorRect.new()
+	line.color = color
+	line.custom_minimum_size = Vector2(5,16)
+	line.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	column.add_child(line)
+
+# --------------------------------------------------------------- journal
+
+static func bare(value: String) -> String:
+	return value.get_slice("   •   ",1) if "   •   " in value.get_slice("\n",0) else value
+
+static func journal(g,main: Control):
+	var q = g.quest
+	var now: String = g.words(g.objective())
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation",16)
+	main.add_child(top)
+	top.add_child(Folio.medal(g,6,{"id":"Quest","icon":"script-text","tint":"a8752f","title":q.chapter if not g.descent.level else g.descent.NAMES[g.descent.level-1],"line":q.detail,"on":false},96.))
+	var step := VBoxContainer.new()
+	step.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	step.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	step.add_theme_constant_override("separation",0)
+	top.add_child(step)
+	step.add_child(Folio.words(q.chapter,17,"a8967a"))
+	var help := Folio.words(now,24,"ffdc96")
+	help.name = "CurrentQuest"
+	step.add_child(help)
+	var here: bool = g.archive.inside(g)
+	if g.descent.level:
+		top.add_child(Folio.medal(g,6,{"id":"LeaveDescent","icon":"door-open","tint":"8a3a2c","title":"Torna in valle","line":"Abbandoni questa sala. Dovrai rifarla dall’inizio.","verb":"Esci","act":g.descent.leave.bind(g)},84.))
+	elif here:
+		top.add_child(Folio.medal(g,6,{"id":"LeaveArchive","icon":"door-open","tint":"8a3a2c","title":"Esci dall’Archivio","line":"Le voci già accordate restano.","verb":"Esci","act":func():
+			g.close()
+			g.archive.leave(g)
+			g.refresh()
+			g.save()
+			g.view()},84.))
+	if not q.ready_here:
+		var orient := Emblem.new()
+		orient.name = "QuestOrient"
+		orient.symbol = "compass-rose"
+		orient.tint = Color("2f8f86")
+		orient.side = 96.
+		orient.tooltip_text = "Orienta la visuale verso la meta"
+		orient.pressed.connect(func():
+			g.close()
+			g.action(KEY_N)
+			g.view())
+		top.add_child(orient)
+	if not g.descent.level:
+		var gap := Control.new()
+		gap.custom_minimum_size.y = 6
+		main.add_child(gap)
+		Folio.shelf(g,6,main,"map-marker-path",places(g),88.,20)
+		var air := Control.new()
+		air.custom_minimum_size.y = 6
+		main.add_child(air)
+		Folio.shelf(g,6,main,"sword-cross",trials(g),88.,20)
+	Folio.footer(g,6,main,"Quest")
+
+static func places(g) -> Array:
+	var ridge = g.land.ridge
+	var road = g.land.road
+	var town = road.town
+	var court = road.court
+	var tower = road.tower
+	var v = g.village
+	var story: String = v.journal(g)
+	var list := [
+		{"id":"TrackRidge","icon":"lighthouse-on","tint":"3d6fa0","title":"Osservatorio","line":ridge.journal(),"on":ridge.choice!=0},
+		{"id":"Valbruma","icon":"water-well","tint":"3a7f86","title":"Valbruma","line":v.objective(g) if v.choice else "Il registro dei sommersi","more":story.substr(story.find("\n")+1),"on":v.choice!=0,"locked":not v.started,"pips":[count(v.heard if v.choice else v.found),3]},
+		{"id":"Passo","icon":"waves","tint":"5a8fb0","title":"Passo del sale","line":bare(g.salt.journal(g)),"on":g.salt.complete,"locked":not v.choice,"pips":[2 if g.salt.complete else count(g.salt.found),2]},
+		{"id":"Archivio","icon":"bell","tint":"b08a3a","title":"Archivio delle campane","line":bare(g.archive.journal()),"on":g.archive.choice!=0,"locked":not g.salt.complete,"pips":[3 if g.archive.choice else mini(3,g.archive.notes),3]},
+		{"id":"Strada","icon":"grave-stone","tint":"6f7f95","title":"Strada delle lapidi","line":bare(road.journal().get_slice("\n",0)),"on":road.knocked,"locked":not g.archive.choice,"badge":"" if road.knocked or not g.archive.choice else "%d/%d"%[road.names,road.NEED]},
+		{"id":"Senzavolto","icon":"drama-masks","tint":"8a5fa0","title":"Senzavolto","line":"Nomi restituiti %d/3"%town.given(),"more":town.journal().replace(court.journal(),"").substr((town.journal()+"\n").find("\n")+1).strip_edges(),"on":town.thanked,"locked":not road.knocked,"pips":[town.given(),3]},
+		{"id":"Corte","icon":"castle","tint":"8c4a3a","title":"Corte della Cittadella","line":bare(court.journal().get_slice("\n",0)),"on":court.seen,"locked":not town.thanked},
+		{"id":"Torre","icon":"crown","tint":"c79a3a","title":"La prima campana","line":bare(tower.journal()),"on":tower.ending!=0,"locked":not court.seen}]
+	for entry in list:
+		if entry.get("locked",false):
+			veil(entry)
+		elif entry.on:
+			entry.pips = [0,0]
+	if not ridge.choice and not g.spirit and not g.archive.inside(g):
+		var tracked: bool = ridge.tracked or (g.hero.position.x>13 and not ridge.leaving)
+		list[0].verb = "Lascia" if tracked else "Segui"
+		list[0].act = g.track_ridge
+	return list
+
+static func count(bits: int) -> int:
+	return (bits&1)+((bits>>1)&1)+((bits>>2)&1)
+
+# A place still unknown keeps its symbol but not its story.
+static func veil(entry: Dictionary):
+	entry.title = "Non ancora scoperto"
+	entry.line = "Segui la storia principale."
+	entry.more = ""
+	entry.badge = ""
+	entry.pips = [0,0]
+
+static func trials(g) -> Array:
+	var d = g.descent
+	var inside: bool = g.archive.inside(g)
+	var calm: bool = g.satchel.safe(g) and g.chorus.remaining<=0 and not g.spirit and not inside
+	var list := []
+	for i in 3:
+		var shut: bool = d.completed<i
+		list.append({"id":"Descent%d"%(i+1),"icon":["skull-crossbones","coffin","white-balance-sunny"][i],"tint":["8a4a2c","a02a34","b8862a"][i],"title":d.NAMES[i],"line":"Discesa %d. In fondo c’è un amuleto."%(i+1) if not shut else "Prima supera la sala precedente.","on":d.completed>i,"locked":shut,
+			"verb":"Scendi","act":d.enter.bind(g,i+1),"off":shut or not calm,"why":"" if shut else "Prima lascia lo scontro e termina il Coro."})
+	list.append({"id":"Urns","icon":"candle","tint":"a86a2c","title":"Via delle urne","line":"Una benedizione per il Trono del Sangue.","locked":d.completed<1,"verb":"Scendi","act":d.enter.bind(g,d.TRAIL),"off":d.completed<1 or not calm,"why":"Prima supera l’Ossario." if d.completed<1 else "Prima lascia lo scontro e termina il Coro."})
+	var fighting: bool = g.foes.has(g.Collector.KEY)
+	var third: bool = g.foes.has(g.Vesper.KEY)
+	var debt := {"id":"Collector","icon":"hand-coin","tint":"9c3b2f","title":"Esattore dei Nomi","line":"Sfida a Valbruma." if not g.lantern else "Lanterna dei nomi: Eco a segno riduce di 0,5 s la ricarica di Schiva.","on":g.lantern,"locked":not g.village.choice}
+	if not g.lantern and g.village.choice and not g.spirit and not inside:
+		debt.verb = "Lascia" if fighting else "Sfida"
+		debt.act = g.toggle_collector
+		debt.off = third or (not fighting and g.chorus.remaining>0)
+		debt.why = "Una sfida alla volta."
+		if fighting:
+			debt.more = "Se lasci, recupera tutta la vita."
+	list.append(debt)
+	var dusk := {"id":"Vesper","icon":"feather","tint":"8f5fb5","title":"Serafide del Vespro","line":"Scende a sud della campana." if not g.feather else "Piuma del vespro: ogni schivata perfetta restituisce 8 vita.","on":g.feather,"locked":not g.archive.choice}
+	if g.archive.choice and not g.feather and not g.spirit:
+		dusk.verb = "Invoca"
+		dusk.act = g.call_vesper
+		dusk.off = third or fighting
+		dusk.why = "Una sfida alla volta."
+	list.append(dusk)
+	list.append({"id":"Coro","icon":"music-note","tint":"3f8a7a","title":"Coro di Valbruma","line":"F al pozzo, poi Eco al mulino, alla scuola e al forno.","locked":not g.salt.complete})
+	list.append({"id":"Chiostro","icon":"star-crescent","tint":"3c6fb0","title":"Chiostro sommerso","line":g.path.SECRETS[g.path.job]+" è tua: scegli la via nel Patto." if g.path.verses==4 else "F alla campana, poi cerca la Guida e il sigillo lunare.","on":g.path.verses==4,"locked":g.stage<3,"pips":[mini(3,g.path.verses),3]})
+	var gift: PackedStringArray = g.brina.GIFTS[g.brina.bond].split(" • ")
+	list.append({"id":"Brina","icon":"paw","tint":"4f9fb8","title":"Brina","line":gift[1] if g.brina.bond else "Segui le orme turchesi nella neve.","on":g.brina.bond!=0,"locked":g.brina.step==0 and not g.brina.bond})
+	for entry in list.slice(4):
+		if entry.locked:
+			veil(entry)
+	return list
+
+# ------------------------------------------------------------- merchants
+
+static func market(g,main: Control):
+	var bag = g.satchel
+	var at: int = bag.nearby(g)
+	var guide: bool = bag.can_guide(g)
+	var line := HBoxContainer.new()
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.add_theme_constant_override("separation",70)
+	line.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	main.add_child(line)
+	for i in 2:
+		var stand := VBoxContainer.new()
+		stand.alignment = BoxContainer.ALIGNMENT_CENTER
+		stand.add_theme_constant_override("separation",14)
+		var follow := {"verb":"Entra" if at==i else ("Annulla" if bag.destination==i else "Segui"),"act":g.CharacterSheet.open.bind(g,2,i) if at==i else bag.track.bind(g,i),"off":at!=i and not guide,"why":"Torna in valle e allontanati dai nemici."}
+		var shop := {"id":"Trader%d"%i,"icon":["anvil","mortar-pestle"][i],"tint":["9a4f2c","3f8a52"][i],"title":Bag.NAMES[i],"line":["Lama e bastone 24, stivali 18 corone.","Tonico di achillea 8 corone."][i],"more":"Compra anche i tuoi oggetti.","caption":["Rugo","Ada"][i]+"  %.0f m"%g.hero.position.distance_to(Bag.SITES[i])}
+		shop.merge(follow)
+		stand.add_child(Folio.medal(g,2,shop,150.))
+		var done: bool = bag.delivered & (1<<i)
+		var errand := {"id":"Errand%d"%i,"icon":["bone","creation"][i],"tint":"8a7a5a","title":Bag.JOBS[i][3],"line":bag.commission(g,i),"on":done,"badge":"!" if bag.has_trophy(g,i) else ""}
+		if not done:
+			errand.merge(follow)
+		var small := Folio.medal(g,2,errand,84.)
+		small.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		stand.add_child(small)
+		line.add_child(stand)
+		if i==0:
+			var middle := VBoxContainer.new()
+			middle.alignment = BoxContainer.ALIGNMENT_CENTER
+			line.add_child(middle)
+			var ready: bool = bag.safe(g) and at>=0 and bag.delivered==3 and bag.fragments>=3
+			var ring := {"id":"Forge","icon":"ring","tint":"b08a3a","title":"Patto delle botteghe","line":"Anello: Colpo +3 ed Eco +6","on":bag.forged,"locked":not bag.forged and bag.delivered!=3,"pips":[3 if bag.forged else mini(3,bag.fragments),3]}
+			if not bag.forged:
+				ring.verb = "Forgia"
+				ring.off = not ready
+				ring.why = "Servono i due trofei, 3 pezzi d’argento e un banco vicino."
+				ring.act = func():
+					if bag.forge(g):
+						g.CharacterSheet.open(g,2)
+			middle.add_child(Folio.medal(g,2,ring,116.))
+	Folio.footer(g,2,main,"Trader%d"%maxi(0,at))
+
+static func shop(g,main: Control,merchant: int):
+	var bag = g.satchel
+	var page := 20+merchant
+	if bag.destination==merchant:
+		bag.destination = -1
+	var again: Callable = g.CharacterSheet.open.bind(g,2,merchant)
+	var safe: bool = bag.safe(g)
+	var goods := []
+	for i in Bag.OFFERS[merchant]:
+		var item = Bag.STOCK[i]
+		var sold: bool = bag.tonics>=9 if i==0 else bag.owned[i]
+		var entry := {"id":"Buy%d"%i,"item":11 if i==0 else i,"tint":"5c4a34","title":item[0],"line":"+35 vita, lontano dai nemici" if i==0 else item[1],"on":sold,"price":item[2]}
+		if not sold:
+			entry.verb = "Compra"
+			entry.off = bag.coins<item[2] or not safe
+			entry.why = "Prima allontanati dai nemici." if not safe else "Non hai abbastanza corone."
+			entry.act = func():
+				if bag.buy(g,merchant,i):
+					g.Foley.play(g.land,"coins",-6.,1.)
+				again.call()
+		goods.append(entry)
+	if bag.has_trophy(g,merchant):
+		var full: bool = bag.coins+Bag.PURSE>9999
+		goods.append({"id":"DeliverTrophy","icon":["bone","creation"][merchant],"tint":"a8752f","title":Bag.JOBS[merchant][0],"line":"+%d corone e +1 fama"%Bag.PURSE,"badge":"!","verb":"Consegna","off":full or not safe,"why":"Spendi prima alcune corone." if full else "Prima allontanati dai nemici.","act":func():
+			if bag.deliver(g,merchant):
+				g.Foley.play(g.land,"coins",-6.,1.)
+				again.call()
+				g.say(["Rugo • Con questo corno rifarò il manico del martello.","Ada • Ora posso preparare la cura per il borgo."][merchant])})
+	else:
+		goods.append({"id":"Errand%d"%merchant,"icon":["bone","creation"][merchant],"tint":"8a7a5a","title":Bag.JOBS[merchant][3],"line":bag.commission(g,merchant),"on":bool(bag.delivered & (1<<merchant))})
+	var room := Control.new()
+	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	main.add_child(room)
+	Folio.shelf(g,page,main,["anvil","mortar-pestle"][merchant],goods,104.,22)
+	var sell := func(id):
+		if bag.sell(g,merchant,id):
+			g.Foley.play(g.land,"coins",-6.,1.)
+			again.call()
+	var mine := []
+	for id in Bag.STOCK.size():
+		if (bag.tonics==0 if id==0 else not bag.owned[id]):
+			continue
+		var price: int = bag.offer(g,merchant,id)
+		var worn: bool = id>0 and id in g.CharacterSheet.equipped(g)
+		mine.append({"id":"TradeItem%d"%id,"stock":id,"item":11 if id==0 else id,"tint":"3f4a52","title":["Lama da viaggio",Bag.STOCK[1][0],Bag.STOCK[2][0],Bag.STOCK[3][0]][id] if id else Bag.STOCK[0][0],"line":"Vale %d corone"%price if price else "Non si può vendere",
+			"badge":"×%d"%bag.tonics if id==0 else "","price":price,"on":worn,"locked":price==0 and not worn,"verb":"Vendi","off":price==0,"why":"La stai usando: riponila nello zaino." if worn else ("" if safe else "Prima allontanati dai nemici."),"act":sell.bind(id)})
+	if bag.fragments:
+		mine.append({"id":"TradeSilver","stock":Bag.SHARD,"icon":"diamond-stone","tint":"8296a8","title":"Frammento d’argento","line":"Vale 3 corone. Ne servono 3 per l’anello delle botteghe.","badge":"×%d"%bag.fragments,"price":3,"locked":bag.offer(g,merchant,Bag.SHARD)==0,"verb":"Vendi","off":bag.offer(g,merchant,Bag.SHARD)==0,"why":"Prima allontanati dai nemici.","act":sell.bind(Bag.SHARD)})
+	var space := Control.new()
+	space.custom_minimum_size.y = 8
+	main.add_child(space)
+	var row := Folio.shelf(g,page,main,"sack",mine,104.,22)
+	# Things can also be dragged onto the open hand.
+	var target := Emblem.new()
+	target.name = "SellTarget"
+	target.symbol = "hand-coin"
+	target.tint = Color("2f7a5c")
+	target.side = 116.
+	target.tooltip_text = "Trascina qui per vendere"
+	target.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.get_parent().add_child(target)
+	target.pressed.connect(func():
+		var chosen = g.panel.find_child(Folio.picked.get(page,""),true,false)
+		if chosen and chosen.get_meta("entry").has("stock"):
+			sell.call(chosen.get_meta("entry").stock))
+	target.set_drag_forwarding(Callable(),func(_at,data): return data is Dictionary and data.get("vendor")==merchant and bag.offer(g,merchant,data.get("stock"))>0,func(_at,data): sell.call(data.stock))
+	for b in row.get_children():
+		var id: int = b.get_meta("entry").stock
+		b.set_drag_forwarding(func(_at):
+			if bag.offer(g,merchant,id)<=0:
+				return null
+			var ghost := Emblem.new()
+			ghost.symbol = b.symbol
+			ghost.item = b.item
+			ghost.tint = b.tint
+			ghost.side = 90.
+			ghost.position = Vector2(-45,-45)
+			var holder := Control.new()
+			holder.add_child(ghost)
+			target.lit = true
+			target.queue_redraw()
+			holder.tree_exiting.connect(func():
+				if is_instance_valid(target):
+					target.lit = false
+					target.queue_redraw())
+			b.set_drag_preview(holder)
+			return {"vendor":merchant,"stock":id},Callable(),Callable())
+	var first := "Buy%d"%Bag.OFFERS[merchant][0]
+	for entry in goods:
+		if entry.get("act") and (entry.id=="DeliverTrophy" or not entry.off):
+			first = entry.id
+	Folio.footer(g,page,main,first)
+
+# The ragman of Senzavolto. Wares: [name, item, line, price, act, badge, tint].
+static func ragman(g,wares: Array):
+	var main := Folio.shell(g,2)
+	var list := []
+	for i in wares.size():
+		var w: Array = wares[i]
+		list.append({"id":"Ware%d"%i,"item":w[1],"title":w[0],"line":w[2],"price":w[3],"badge":w[5],"tint":w[6],"verb":"Compra","act":w[4],"off":g.satchel.coins<w[3],"why":"Non hai abbastanza corone."})
+	var room := Control.new()
+	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	main.add_child(room)
+	var line := HBoxContainer.new()
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.add_theme_constant_override("separation",44)
+	main.add_child(line)
+	for entry in list:
+		line.add_child(Folio.medal(g,22,entry,140.))
+	Folio.footer(g,22,main,"Ware0")
+
+# ----------------------------------------------------------------- bonds
+
+static func bonds(g,main: Control):
+	var p = g.path
+	var items := []
+	for i in 4:
+		var worn: bool = i in p.worn
+		var tracked: bool = i!=0 and g.seeking==i
+		var near: bool = Gear.available(g,i)
+		var entry := {"id":"Item%d"%i,"item":4+i,"tint":Gear.TINTS[i],"title":p.ITEMS[i][0],"on":worn,"locked":not p.owned[i]}
+		if p.owned[i]:
+			entry.line = Gear.TRAITS[i]
+			entry.verb = "Riponi" if worn else "Indossa"
+			entry.act = g.equip.bind(i)
+		else:
+			entry.line = ["","Nel Velo a est dell’abbazia","A ovest, prima del ponte","A est del guado"][i] if near else Gear.HINTS[i]
+			if tracked:
+				entry.badge = "!"
+			if near or tracked:
+				entry.verb = "Lascia" if tracked else "Segui"
+				entry.act = Gear.track.bind(g,i)
+		items.append(entry)
+	var pairs := []
+	var current: int = Gear.active(p)
+	for i in range(1,5):
+		var pair: Array = Gear.PAIRS[i]
+		var ready: bool = p.owned[pair[0]] and p.owned[pair[1]]
+		var entry := {"id":"Pair%d"%(i-1),"icon":["shield","waves","snowflake","sync"][i-1],"tint":Gear.TINTS[i-1],"title":Gear.NAMES[i],"line":Gear.EFFECTS[i],"more":"%s con %s"%[p.ITEMS[pair[0]][0],p.ITEMS[pair[1]][0].to_lower()],"on":current==i,"locked":not ready}
+		if current!=i:
+			entry.verb = "Attiva"
+			entry.act = Gear.choose.bind(g,i)
+			entry.off = not ready
+			entry.why = "Ti manca uno dei due oggetti."
+		pairs.append(entry)
+	var room := Control.new()
+	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	main.add_child(room)
+	Folio.shelf(g,8,main,"necklace",items,124.,50)
+	var space := Control.new()
+	space.custom_minimum_size.y = 16
+	main.add_child(space)
+	Folio.shelf(g,8,main,"link-variant",pairs,124.,50)
+	Folio.footer(g,8,main,"Item0")
+
+# --------------------------------------------------------------- options
+
+static func options(g,main: Control):
+	var q = g.quality
+	var again: Callable = g.CharacterSheet.open.bind(g,7)
+	var tools := [
+		{"id":"Quality","icon":"image-size-select-actual","tint":"3f74a4","title":"Grafica   •   "+q.NAMES[q.choice],"line":["Si adatta da sola al tuo telefono.","Tutto acceso.","Meno dettagli, più fluida.","La più leggera."][q.choice],"caption":q.NAMES[q.choice],"verb":"Cambia","act":func():
+			q.cycle()
+			again.call()},
+		{"id":"Gauge","icon":"speedometer","tint":"5a8a4a","title":"Diagnosi","line":"Mostra a schermo quanto lavora il telefono.","caption":"Accesa" if g.gauge.visible else "Spenta","on":g.gauge.visible,"verb":"Spegni" if g.gauge.visible else "Accendi","act":func():
+			g.gauge.turn(not g.gauge.visible)
+			again.call()},
+		{"id":"Company","icon":"account-group","tint":"8a5a9c","title":"Compagnia privata","line":"Gioca con amici che ti hanno mandato un invito.","caption":"Amici","verb":"Entra","act":g.invite_menu,"off":g.descent.level>0,"why":"Prima torna in valle."}]
+	var moves := [
+		["door-open","T","Agisci","Parla, apre e raccoglie ciò che hai vicino."],["run-fast","L","Schiva","Una capriola. All’ultimo istante è una schivata perfetta."],
+		["compass-rose","N","Orienta","Gira la visuale verso la meta."],["sword","Clic","Attacca","Il sinistro sceglie un nemico, il destro lo attacca."],
+		["gesture-swipe-horizontal","A  D","Gira","Girano il personaggio. Q ed E fanno un passo di lato."],["human-male","W  S","Cammina","Avanti e indietro. C alterna corsa e passo, Spazio salta."],
+		["eye","Mouse","Guarda","Destro premuto: guidi. Sinistro premuto: ti guardi attorno. Insieme: corri."]]
+	if g.skin.arranged==1:
+		moves = [
+			["run-fast","Cammina","Pollice sinistro","Trascina per camminare. Oltre il bordo del cerchio corri."],["gesture-swipe-horizontal","Guarda","Pollice destro","Trascina per guardarti attorno."],
+			["gesture-pinch","Zoom","Due dita","Avvicinano o allontanano la visuale."],["gesture-tap","Scegli","Un tocco","Tocca un nemico per sceglierlo."],
+			["compass-rose","Orienta","La bussola","Toccala: la visuale gira verso la meta."],["door-open","Agisci","I pulsanti d’oro","Per parlare, aprire e viaggiare. Appaiono solo quando servono."]]
+	var hands := []
+	for i in moves.size():
+		hands.append({"id":"Move%d"%i,"icon":moves[i][0],"tint":"6a5236","title":moves[i][2],"line":moves[i][3],"caption":moves[i][1]})
+	var room := Control.new()
+	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	main.add_child(room)
+	Folio.shelf(g,7,main,"cog",tools,116.,44)
+	var space := Control.new()
+	space.custom_minimum_size.y = 14
+	main.add_child(space)
+	Folio.shelf(g,7,main,"gesture-tap",hands,100.,30)
+	Folio.footer(g,7,main,"Quality")

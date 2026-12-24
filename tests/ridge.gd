@@ -44,7 +44,7 @@ func run():
 		assert(ridge.choice==0)
 		game.hero.position = game.land.START
 		game.action(KEY_B)
-		game.panel.find_child("TrackRidge",true,false).pressed.emit()
+		assert(game.CharacterSheet.Folio.use(game,"TrackRidge"))
 		assert(ridge.tracked and not game.panel)
 		await travel(game,Vector3(14,ridge.elevation(14),47))
 		await travel(game,ridge.LENSES[0])

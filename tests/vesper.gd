@@ -26,7 +26,7 @@ func run():
 	game.archive.choice = 1
 	game.hero.position = game.land.ABBEY
 	game.action(KEY_B)
-	game.panel.find_child("Vesper",true,false).pressed.emit()
+	assert(game.CharacterSheet.Folio.use(game,"Vesper"))
 	assert(not game.panel and game.foes.size()==1)
 	game.call_vesper()
 	var foe = game.foes[-23]

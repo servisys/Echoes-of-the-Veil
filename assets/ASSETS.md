@@ -21,6 +21,9 @@ their baked textures, the material layers in `materials/` (`art/tiles.py`) and t
 ## Guardians, residents and trees
 `characters/{rune,bell,name,dusk,smith,ferry}.glb` use the same CC0 MakeHuman bodies and skeleton from dramatis3d (`samples/out`, 3c668b1), and `man_hair.webp` and `man_brows.webp` are its CC0 MakeHuman hair and brows. Guardian movement comes from the Quaternius clips listed above. Robes, armour, masks, crowns, weapons (`*_props.glb`), resident poses and baked textures are original work made by `art/forge.py`, `foes.py` and `folk.py`; `art/parts.py` separates faces from clothing so that coats can be dyed. The pine bough texture `materials/bough.webp` is drawn by `art/bough.py`.
 
+## Menu symbols
+`icons/emblems_icons.webp` carries 96 symbols from [Material Design Icons](https://pictogrammers.com) by Pictogrammers, taken from npm `@iconify-json/mdi` 1.2.3 under the Apache License 2.0 (`icons/LICENSE-APACHE.txt`). `art/emblems.py` recolours them and gives them relief; the medallion, the enamel and the halo on the same sheet are original work.
+
 ## Broken ground
 `materials/cracks.png` is original work made by `art/cracks.py`.
 
