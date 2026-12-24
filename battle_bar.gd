@@ -29,6 +29,11 @@ func loot(title: String,count: int,quality: int):
 	loot_button.text = title+"   •   O\n"+("+%d argento"%count if count else "Argento al limite")
 	loot_button.add_theme_color_override("font_color",Color(g.CharacterSheet.QUALITY_COLOR[quality]))
 	loot_time = 5.
+
+func found(title: String,line: String,quality: int):
+	loot_button.text = title+"   •   O\n"+line
+	loot_button.add_theme_color_override("font_color",Color(g.loot.COLORS[quality]))
+	loot_time = 6.
 var g
 
 func setup(game):

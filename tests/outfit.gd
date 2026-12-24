@@ -7,7 +7,7 @@ func _initialize():
 func seen(look) -> Array:
 	var list := []
 	for id in look.pieces:
-		if look.pieces[id].visible:
+		if id not in ["Hero","Helm","Skirt"] and look.pieces[id].visible:
 			list.append(String(id))
 	list.sort()
 	return list

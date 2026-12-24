@@ -203,6 +203,8 @@ func run():
 	d.leave(g)
 	await process_frame
 	assert(not trap.get_ref() and not d.king and g.remaining==g.wave())
+	# Count the halls' own rewards, without what their foes left on the floor.
+	g.loot.ground.clear()
 	for side in [-1,1]:
 		g.action(KEY_B)
 		g.panel.find_child("Urns",true,false).pressed.emit()
@@ -224,6 +226,8 @@ func run():
 		g.action(KEY_E)
 		assert(d.level==2 and d.trail.blessing==side)
 		g.hero.position = g.foes[-30].actor.position+Vector3.RIGHT
+		# Spoils of the earlier halls would add to the base damage.
+		g.loot.worn = [-1,-1,-1]
 		g.strike = 0.
 		g.attack(false)
 		g.impact.advance(g,.41)

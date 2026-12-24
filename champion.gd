@@ -27,6 +27,13 @@ var refresh := 0.
 var pieces := {}
 var staff: Node3D
 var gear := []
+# Weapon, helm and armour found in the field, by catalogue index.
+var trophies := []
+var extras := []
+const Loot = preload("res://loot.gd")
+# Cuirass tint and skirt colour of each found armour.
+const PLATE := {10:["e6a672","4a3524"],11:["b08a6c","35302c"],12:["bfe2ff","1c3350"],13:["767078","2b2622"],14:["4a4044","1b1214"]}
+static var finds := {}
 # Shown in co-op, where the solo equipment does not apply.
 const FULL := [1,1,0,0,2,0,-1]
 const CHARMS := ["65c8cd","e2304a","ffb42e"]
@@ -41,6 +48,9 @@ var opening := 0.
 var course := Vector3.ZERO
 var lean := 0.
 var waist := -1
+# Hit stop and push-back, in seconds and metres of the actor's own frame.
+var pause := 0.
+var shove := Vector3.ZERO
 
 static func texture(name: String) -> Texture2D:
 	return load("res://assets/characters/%s.webp"%name)
@@ -93,8 +103,9 @@ func build():
 		mesh.extra_cull_margin = 1.
 		match String(mesh.name):
 			"Hero","Pine","Mira":
+				pieces[String(mesh.name)] = mesh
 				mesh.material_override = surface(kind)
-			"Boots","Arms","Shoulders","Mantle":
+			"Boots","Arms","Shoulders","Mantle","Helm","Skirt":
 				pieces[String(mesh.name)] = mesh
 				mesh.material_override = surface(kind)
 			"Shoes":
@@ -149,6 +160,7 @@ func build():
 		for mesh: MeshInstance3D in staff.find_children("*","MeshInstance3D",true,false):
 			mesh.material_override = jewel(Color("79d8e6")) if String(mesh.name)=="Stone" else surface("staff")
 		dress(FULL)
+		bear([-1,-1,-1])
 	waist = skeleton.find_bone("spine_01")
 	soles = Vector2i(skeleton.find_bone("foot_l"),skeleton.find_bone("foot_r"))
 	play("Wait" if kind=="mira" else "Idle",0.)
@@ -224,12 +236,92 @@ static func plated(tint: Color) -> StandardMaterial3D:
 # unchanged outfit costs one comparison.
 func outfit(g):
 	dress([g.satchel.weapon,int(g.satchel.boots),g.satchel.charm,g.path.worn[0],g.path.worn[1],g.path.ring,g.path.job])
+	bear(g.loot.worn)
+
+static func model(id: String) -> Mesh:
+	if finds.is_empty():
+		var scene: Node3D = load("res://assets/characters/finds.glb").instantiate()
+		for mesh: MeshInstance3D in scene.find_children("*","MeshInstance3D",true,false):
+			finds[String(mesh.name)] = mesh.mesh
+		scene.free()
+	return finds.get(id)
+
+# Rigid pieces are modelled in the rest pose, so undo the bone's rest place.
+func strap(bone: String) -> Node3D:
+	var hook := BoneAttachment3D.new()
+	skeleton.add_child(hook)
+	hook.bone_name = bone
+	var place := Transform3D.IDENTITY
+	var node: Node = skeleton
+	while node!=get_child(0):
+		place = node.transform*place
+		node = node.get_parent()
+	var seat := Node3D.new()
+	seat.transform = (place*skeleton.get_bone_global_rest(skeleton.find_bone(bone))).affine_inverse()
+	hook.add_child(seat)
+	extras.append(hook)
+	return seat
+
+func bear(next: Array):
+	if trophies==next or kind!="hero":
+		return
+	trophies = next.duplicate()
+	for node in extras:
+		node.free()
+	extras.clear()
+	weapon.visible = next[0]<0 and gear[0]!=2
+	staff.visible = next[0]<0 and gear[0]==2
+	pieces.Helm.visible = next[1]<0
+	pieces.Hero.material_override = surface("hero") if next[2]<0 else plated(Color(PLATE[next[2]][0]))
+	pieces.Skirt.material_override = surface("hero") if next[2]<0 else cloth(Color(PLATE[next[2]][1]))
+	for slot in 3:
+		if next[slot]<0:
+			continue
+		var find: Array = Loot.FINDS[next[slot]]
+		if find[4]=="":
+			continue
+		var seat: Node3D
+		if slot==0:
+			seat = Node3D.new()
+			grip.add_child(seat)
+			hold(seat)
+			extras.append(seat)
+		else:
+			seat = strap("Head" if slot==1 else "spine_03")
+		for part in ["","Glow"]:
+			var shape := model(find[4]+part)
+			if not shape:
+				continue
+			var mesh := MeshInstance3D.new()
+			mesh.mesh = shape
+			mesh.extra_cull_margin = 1.
+			mesh.material_override = surface("finds") if part=="" else ember(Color(find[5]))
+			seat.add_child(mesh)
+
+static func ember(tint: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(tint.r*1.9,tint.g*1.9,tint.b*1.9)
+	return m
+
+static func cloth(tint: Color) -> StandardMaterial3D:
+	var key := "skirt"+tint.to_html()
+	if not materials.has(key):
+		var m: StandardMaterial3D = surface("hero").duplicate()
+		m.albedo_texture = null
+		m.emission_texture = null
+		m.emission_operator = BaseMaterial3D.EMISSION_OP_ADD
+		m.emission = tint*.12
+		m.albedo_color = tint
+		materials[key] = m
+	return materials[key]
 
 # weapon, boots, amulet, seal, mantle, ring, class
 func dress(next: Array):
 	if gear==next or kind!="hero":
 		return
 	gear = next.duplicate()
+	trophies = []
 	weapon.visible = gear[0]!=2
 	staff.visible = gear[0]==2
 	# The travelling blade is a short, dull version of the iron sword.
@@ -275,6 +367,13 @@ func follow(actor,dt: float,travel: float,strike: float,jump: float,roll: float,
 	var rate := 1.
 	action = maxf(0.,action-dt)
 	position.y = actor.Motion.height(jump) if jump>0. else 0.
+	position.x = shove.x
+	position.z = shove.z
+	if pause>0.:
+		pause -= dt
+		dt *= .06
+	else:
+		shove *= exp(-dt*9.)
 	if roll>0.:
 		if clip!="Roll" and actor.is_inside_tree():
 			Foley.play(actor.get_parent(),"cloth",-3.,.72)

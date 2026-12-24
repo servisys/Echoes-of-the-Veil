@@ -25,6 +25,12 @@ func gem(at: Vector2,r: float,c: Color):
 	draw_line(a,e,LIGHT,1.6,true)
 
 func _draw():
+	if item>=100:
+		var find: Array = preload("res://loot.gd").FINDS[item-100]
+		draw_circle(Vector2(24,24),23,INK)
+		draw_arc(Vector2(24,24),22,.2,TAU-.2,40,Color(preload("res://loot.gd").COLORS[find[2]]).darkened(.35),1.25,true)
+		draw_texture_rect(preload("res://loot.gd").icon(item-100),Rect2(-2,-2,52,52),false)
+		return
 	var dye := Color(TINT[item] if item<12 else ["87dbaa","83e6dc","f4af66","db7692","b9a2ff","87bbff"][item-12])
 	draw_circle(Vector2(24,24),23,INK)
 	draw_arc(Vector2(24,24),22,.2,TAU-.2,40,dye.darkened(.42),1.25,true)

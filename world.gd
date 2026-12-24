@@ -7,6 +7,8 @@ var camera := Camera3D.new()
 const Relics = preload("res://relics.gd")
 const CharacterSheet = preload("res://character_sheet.gd")
 var satchel := preload("res://satchel.gd").new()
+var heft := preload("res://heft.gd").new()
+var loot := preload("res://loot.gd").new()
 const Party = preload("res://party.gd")
 var party: Party
 var impact := preload("res://impact.gd").new()
@@ -165,6 +167,7 @@ func _ready():
 		spirit = data.get_value("hero","spirit",false)
 		archive.restore(self,data)
 		feather = archive.choice!=0 and data.get_value("battle","feather",false)==true
+		loot.restore(self,data)
 		if not satchel.unlocked(self,satchel.ring):
 			satchel.ring = -1
 		satchel.apply(self)
@@ -185,6 +188,7 @@ func save():
 	satchel.settle(self)
 	var data := ConfigFile.new()
 	satchel.store(data)
+	loot.store(data)
 	for key in ["stage","health","discovered","spirit"]:
 		data.set_value("hero",key,get(key))
 	data.set_value("hero","position",descent.origin if descent.level else hero.position)
@@ -435,7 +439,7 @@ func attack(special: bool):
 	if archive.inside(self) or spirit or (special and forms.beast()) or (echo if special else strike)>0:
 		return
 	var radius := echo_radius() if special else melee_radius()
-	var power: int = path.damage(special,stage)+(5 if not special and village.choice==1 else 0)
+	var power: int = path.damage(special,stage)+(5 if not special and village.choice==1 else 0)+loot.bonus(self,"eco" if special else "colpo")
 	if descent.level==2 and descent.trail.blessing==(-1 if not special else 1):
 		power += 12 if special else 5
 	if archive.choice==2 and special:
@@ -566,7 +570,6 @@ func resolve_contact(wave,z,distance: float):
 	if payload.finisher and payload.get("ring",-1)==2:
 		heal(5)
 	f.actor.recoil = .3
-	impact.sparks(land,f.actor.position,Color(impact.COLORS[payload.job] if special else "ffbc67"))
 	if special and payload.get("charm",0)==3:
 		sunburst(f)
 	if special and payload.vampire:
@@ -578,6 +581,10 @@ func resolve_contact(wave,z,distance: float):
 	if not special and payload.curse==1:
 		heal(4)
 	var damage: int = payload.power+(16 if payload.hybrid and payload.job==1 and distance<=2 else 0)
+	var critical := randf()*100.<loot.bonus(self,"critico")
+	if critical:
+		damage = int(damage*1.75)
+	heal(loot.bonus(self,"sangue"))
 	if payload.finisher and path.owned[0] and not forms.beast():
 		resonance = 5.
 		say("Sigillo di bronzo • Eco +12 per 5 s")
@@ -596,8 +603,10 @@ func resolve_contact(wave,z,distance: float):
 		impact.sparks(land,brina.fox.position,Color("ffcb78" if brina.bond==1 else "79fff1"))
 	if descent.level==2 and z==-30 and not descent.invoked:
 		damage = mini(damage,remaining[z]-descent.HEALTH[z]/2)
-	impact.number(land,f.actor,damage,payload.finisher or payload.charged or payload.counter)
+	var strong: bool = payload.finisher or payload.charged or payload.counter or critical
+	impact.number(land,f.actor,damage,strong,critical)
 	remaining[z] -= damage
+	heft.contact(self,f.actor,strong,special,Color(impact.COLORS[payload.job] if special else "ffbc67"),remaining[z]<=0)
 	if z==-30 and descent.level==2 and not descent.invoked and remaining[z]<=descent.HEALTH[z]/2:
 		descent.bind_king(self)
 	elif remaining[z]<=0:
@@ -630,12 +639,14 @@ func resolve_contact(wave,z,distance: float):
 			recovery += 12
 		if path.branches[2]:
 			recovery += 6
+		recovery += loot.bonus(self,"cura")
 		heal(recovery+(5 if path.origin==0 else 0)+(12 if path.job==5 else 0)+path.ranks[2]*5+(25 if special and payload.hybrid and payload.job==4 else 0))
 		if not descent.level and foes.is_empty() and stage==1:
 			stage = 2
 			path.owned[0] = true
 			say("Sigillo di bronzo • Tre colpi caricano Eco • B Diario")
 		satchel.collect(self,z)
+		loot.drop(self,z,f.actor.position)
 		if not descent.level and stage in [1,2] and z in satchel.KEEPERS and not party:
 			var job: Array = satchel.JOBS[satchel.KEEPERS.find(z)]
 			say(("Sigillo di bronzo • " if stage==2 else "")+job[0]+" • Porta a "+job[2])
@@ -715,9 +726,14 @@ func enemies(dt):
 		damage -= 3 if archive.choice==1 else 0
 		if path.mastery==3 and path.job==3:
 			damage = maxi(1,damage-3)
+		var shield := loot.bonus(self,"difesa")
+		if shield:
+			damage = maxi(mini(damage,4),damage-shield)
 		health -= damage
 		hero.recoil = .3
 		impact.sparks(land,hero.position,Color("ff715b"))
+		heft.wound(self,f.actor.position)
+		skin.wound = 1.
 		impact.play(land,1)
 		say("−%d vita"%damage)
 		if health<=0:
@@ -1323,6 +1339,7 @@ func view():
 	camera.look_at(focus+Vector3.UP*uphill)
 	if not is_inf(look_pitch):
 		camera.rotation.x = -look_pitch
+	heft.frame(camera)
 	land.ridge.frame_view(camera.position,focus)
 	land.sightline.update(camera.global_position,hero.global_position)
 	land.canopy.set_shader_parameter("player_chest",hero.global_position+Vector3.UP*(1.12+Motion.height(jump)))
@@ -1430,6 +1447,7 @@ func _physics_process(dt):
 		impact.advance(self,dt)
 		party.tick(dt,Vector3.ZERO if panel else dir)
 		return
+	heft.tick(dt)
 	if panel:
 		return
 	var roll_step := Motion.roll_speed(roll,dt)
@@ -1501,6 +1519,7 @@ func _physics_process(dt):
 	if not spirit:
 		impact.advance(self,dt)
 		battle_bar.tick(dt)
+		loot.tick(self,dt)
 		# Start the next swing after resolving the previous frame's contacts.
 		if strike<=.00001 and roll<=0. and (queued_hit or key_attack or held_keys.values().has(KEY_J)):
 			strike = 0.

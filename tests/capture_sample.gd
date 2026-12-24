@@ -83,6 +83,54 @@ func run():
 				g.camera.look_at(g.hero.position+Vector3.UP*1.05)
 				await shoot("%s/%s.png"%[out,shot])
 				continue
+			"set0","set1","set2","set3","set4","set0b","set1b","set2b","set3b","set4b":
+				# Weapon, helm and armour found in the field.
+				g.loot.owned.fill(1)
+				g.loot.worn = [[0,6,10],[1,7,11],[2,7,12],[3,8,13],[5,9,14]][int(shot[3])]
+				if int(shot[3])==4:
+					g.path.worn = [0,2]
+					g.satchel.boots = true
+				g.hud.hide()
+				g.hero.look.outfit(g)
+				g.hero.position = Vector3(0,0,8)
+				g.hero.rotation.y = 0.
+				g.hero.threatened = true
+				settle(40)
+				g.view()
+				var way := Vector3(.5,0,-1.) if not shot.ends_with("b") else Vector3(-.5,0,1.)
+				g.camera.position = g.hero.position+way.normalized()*3.1+Vector3.UP*1.6
+				g.camera.look_at(g.hero.position+Vector3.UP*1.15)
+				await shoot("%s/%s.png"%[out,shot])
+				continue
+			"strike","kill","ground":
+				# A live blow, the killing one, then the spoils on the grass.
+				if g.stage==0:
+					g.stage = 1
+					g.remaining = g.wave()
+					g.spawn()
+				g.zoom = 7.
+				g.hero.position = Vector3(.7,0,-2.9)
+				g.yaw = .75
+				g.travel_yaw = .75
+				if g.foes.has(-5):
+					g.foes[-5].wait = 9.
+				if shot!="ground":
+					g.strike = 0.
+					g.combo = 2
+					g.chain_left = .5
+					if shot=="kill":
+						g.remaining[-5] = 1
+					g.attack(false)
+				for i in 11 if shot!="ground" else 80:
+					g._physics_process(1./60)
+					await process_frame
+			"loot":
+				g.loot.owned = [1,2,0,1,3,1,1,1,0,1,1,0,2,0,1]
+				g.loot.worn = [4,7,12]
+				g.satchel.apply(g)
+				g.CharacterSheet.open(g,4)
+				await process_frame
+				await process_frame
 			"trade":
 				g.hero.position = g.satchel.SITES[0]+Vector3(1.8 if g.satchel.SITES[0].x<0 else -1.8,0,1.)
 				g.hero.threatened = false

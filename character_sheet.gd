@@ -2,6 +2,7 @@ extends RefCounted
 
 const Bag = preload("res://satchel.gd")
 const Gear = preload("res://relics.gd")
+const Field = preload("res://loot.gd")
 const WEAPONS = ["Lama da viaggio", "Lama di ferro", "Bastone di frassino"]
 
 static func text(value: String,size:=20,color:="d2c9b8") -> Label:
@@ -69,6 +70,7 @@ static func open(g,tab:=0,merchant:=-1):
 static func loot(g,body):
 	var bag = g.satchel
 	var safe: bool = bag.safe(g)
+	finds(g,body,safe)
 	body.add_child(text("ANELLI   •   "+("Scegline uno da indossare" if safe else "Allontanati dai nemici per cambiare anello"),19,"e3c18d"))
 	var grid := GridContainer.new()
 	grid.columns = 3
@@ -232,6 +234,9 @@ static func cycle(g,slot: int):
 		else:
 			g.menu(false)
 		return
+	if slot==0 and (g.loot.worn[0]>=0 or g.loot.owned.slice(0,6).max()>0):
+		open(g,4)
+		return
 	if slot==0:
 		for offset in [1,2]:
 			var next: int = (bag.weapon+offset)%3
@@ -271,7 +276,7 @@ static func character(g,body):
 	row.add_child(details)
 	details.add_child(text(g.path.title().to_upper()+"   •   Liv. %d"%g.path.level(),25,"e2d3b4"))
 	details.add_child(text(g.Path.ORIGINS[g.path.origin]+" • "+g.Path.CURSES[g.path.curse]))
-	var stats = text("Vita %d / 100\nColpo %d   •   Eco %d\nRaggio Eco %.1f m"%[g.health,g.path.damage(false,g.stage)+(5 if g.village.choice==1 else 0),g.path.damage(true,g.stage)+(8 if g.archive.choice==2 else 0),g.echo_radius()],23)
+	var stats = text("Vita %d / 100\nColpo %d   •   Eco %d\nRaggio Eco %.1f m"%[g.health,g.path.damage(false,g.stage)+(5 if g.village.choice==1 else 0)+g.loot.bonus(g,"colpo"),g.path.damage(true,g.stage)+(8 if g.archive.choice==2 else 0)+g.loot.bonus(g,"eco"),g.echo_radius()],23)
 	stats.name = "CharacterStats"
 	details.add_child(stats)
 	var seal: String = g.Path.ITEMS[g.path.worn[0]][0] if g.path.worn[0]>=0 else "Nessun sigillo"
@@ -279,7 +284,7 @@ static func character(g,body):
 	var slots := GridContainer.new()
 	slots.columns = 2
 	details.add_child(slots)
-	var names := [WEAPONS[g.satchel.weapon],seal,cloak,"Stivali da viandante" if g.satchel.boots else "Stivali consumati",Bag.CHARMS[g.satchel.charm]]
+	var names := [WEAPONS[g.satchel.weapon] if g.loot.worn[0]<0 else Field.FINDS[g.loot.worn[0]][0],seal,cloak,"Stivali da viandante" if g.satchel.boots else "Stivali consumati",Bag.CHARMS[g.satchel.charm]]
 	for i in 5:
 		var b = g.button(LABELS[i]+"\n"+names[i],cycle.bind(g,i))
 		b.name = "GearSlot%d"%i
@@ -289,6 +294,11 @@ static func character(g,body):
 	var ring = g.button("ANELLO\n"+(Bag.RINGS[g.satchel.ring][0] if g.satchel.ring>=0 else "Apri bottino"),open.bind(g,4))
 	ring.name = "RingSlot"
 	slots.add_child(ring)
+	for slot in [1,2]:
+		var id: int = g.loot.worn[slot]
+		var piece = g.button(Field.SLOTS[slot]+"\n"+(Field.FINDS[id][0] if id>=0 else ["","Celata da viaggio","Corazza da viaggio"][slot]),open.bind(g,4))
+		piece.name = "FieldSlot%d"%slot
+		slots.add_child(piece)
 	if g.satchel.charm:
 		details.add_child(text(Bag.EFFECTS[g.satchel.charm],17,"b1cbc3"))
 	details.add_child(text(Gear.NAMES[Gear.active(g.path)]+"\n"+Gear.EFFECTS[Gear.active(g.path)],19,"c6b789"))
@@ -300,7 +310,7 @@ const LABELS = ["MANO","SIGILLO","SPALLE","PIEDI","COLLO"]
 const SLOTS = [0,0,0,3,1,1,2,2,4,4,4]
 
 static func equipped(g) -> Array:
-	return [g.satchel.weapon,4+g.path.worn[0] if g.path.worn[0]>=0 else -1,4+g.path.worn[1] if g.path.worn[1]>=0 else -1,3 if g.satchel.boots else -1,7+g.satchel.charm if g.satchel.charm else -1]
+	return [g.satchel.weapon if g.loot.worn[0]<0 else -1,4+g.path.worn[0] if g.path.worn[0]>=0 else -1,4+g.path.worn[1] if g.path.worn[1]>=0 else -1,3 if g.satchel.boots else -1,7+g.satchel.charm if g.satchel.charm else -1]
 
 static func accepts(g,item,slot: int) -> bool:
 	if g.party or not item is int or item<0 or item>=SLOTS.size():
@@ -357,6 +367,42 @@ static func drag_source(g,b,item: int,receiver: int):
 const QUALITY := [0,1,1,1,2,2,2,2,2,3,4,0]
 const QUALITY_COLOR := ["bbb6aa","79d497","58b8ef","be85fa","ffac42"]
 
+static func rank(id: int) -> int:
+	if id>=100:
+		return Field.FINDS[id-100][2]
+	return Bag.RINGS[id-12][3] if id>=12 else QUALITY[id]
+
+# What the enemies left on the field. The first bonus grows with each copy.
+static func finds(g,body,safe: bool):
+	var field = g.loot
+	body.add_child(text("TROVATI SUL CAMPO   •   %d di %d"%[field.count(),Field.FINDS.size()],19,"e3c18d"))
+	if not field.count():
+		body.add_child(text("I nemici abbattuti lasciano armi, elmi e armature. Passa sul fascio di luce per raccoglierli.",17))
+		return
+	var grid := GridContainer.new()
+	grid.name = "Finds"
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation",7)
+	grid.add_theme_constant_override("v_separation",5)
+	body.add_child(grid)
+	for slot in 3:
+		for id in Field.FINDS.size():
+			var find: Array = Field.FINDS[id]
+			if find[1]!=slot or not field.owned[id]:
+				continue
+			var worn: bool = field.worn[slot]==id
+			var level: String = "" if field.owned[id]==1 else " +%d"%(field.owned[id]-1)
+			var b = g.button(find[0]+"\n"+field.describe(id)+"\n"+("◆ Riponi" if worn else "Indossa")+" • "+Field.GRADES[find[2]]+level,func():
+				field.wear(g,id)
+				open(g,4))
+			b.name = "Find%d"%id
+			b.disabled = not safe
+			card(g,grid,b,100+id,worn)
+			b.add_theme_font_size_override("font_size",14)
+			b.add_theme_color_override("font_color",Color(Field.COLORS[find[2]]))
+			b.add_theme_color_override("font_disabled_color",Color("adbac3"))
+	body.add_child(text("Difesa: danni in meno per ogni ferita. Vita: quanta ne recuperi a ogni colpo a segno. Una copia uguale migliora l’oggetto.",16))
+
 static func card(g,grid,b,id: int,selected: bool):
 	var icon = preload("res://pack_icon.gd").new(id)
 	b.add_child(icon)
@@ -369,7 +415,7 @@ static func card(g,grid,b,id: int,selected: bool):
 		panel.content_margin_left = 64
 		panel.set_content_margin(SIDE_TOP,3)
 		panel.set_content_margin(SIDE_BOTTOM,3)
-		panel.border_color = Color(QUALITY_COLOR[Bag.RINGS[id-12][3] if id>=12 else QUALITY[id]])
+		panel.border_color = Color(QUALITY_COLOR[rank(id)])
 		if state in ["pressed","hover"]:
 			panel.bg_color = Color("44312a")
 			panel.border_color = Color("e4bf87")

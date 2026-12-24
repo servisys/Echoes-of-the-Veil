@@ -398,6 +398,10 @@ func tick(game,dt: float) -> bool:
 		dt -= paused
 		paint.set_shader_parameter("frozen",root>0)
 		if dt<=0:
+			# A staggered body still shows the blow that stopped it.
+			if not underworld and actor.look:
+				actor.look.follow(actor,paused,0.,0.,0.,0.,0.)
+				actor.recoil = maxf(0.,actor.recoil-paused)
 			return false
 	if underworld and key in [-30,REAPER]:
 		furious = game.remaining[key]<=game.descent.HEALTH[key]/2

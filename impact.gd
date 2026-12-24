@@ -159,20 +159,24 @@ func advance(game,dt: float):
 			fx.queue_free()
 			waves.remove_at(i)
 
-func number(land,actor,damage: int,strong: bool):
+func number(land,actor,damage: int,strong: bool,critical:=false):
 	var label := Label3D.new()
-	label.text = str(damage)
+	label.text = str(damage)+("!" if critical else "")
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.font_size = 57 if strong else 46
 	label.outline_size = 12
-	label.modulate = Color("ffce68" if strong else "fff4dd")
+	label.modulate = Color("ff8a3c" if critical else ("ffce68" if strong else "fff4dd"))
 	label.pixel_size = .008
+	label.no_depth_test = true
 	label.position = actor.position+Vector3(.58,2.1*actor.scale.y,0)
 	land.add_child(label)
 	var tween := label.create_tween().set_parallel()
 	tween.tween_property(label,"position:y",label.position.y+.95,.68).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_property(label,"modulate:a",0.,.32).set_delay(.36)
 	tween.tween_property(label,"outline_modulate:a",0.,.32).set_delay(.36)
+	# Strong hits land big and settle.
+	label.scale = Vector3.ONE*(1.9 if strong else 1.35)
+	tween.tween_property(label,"scale",Vector3.ONE,.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.chain().tween_callback(label.queue_free)
 
 func sparks(land,point: Vector3,tint: Color):

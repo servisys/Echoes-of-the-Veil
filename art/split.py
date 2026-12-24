@@ -3,10 +3,15 @@
 from kit import *
 import sword
 bpy.ops.wm.open_mainfile(filepath='/tmp/art/hero_tag.blend')
-m=bpy.data.objects['Hero'].data;tags=[(m.materials[p.material_index].name.split('#')+['Hero'])[1] for p in m.polygons]
+m=bpy.data.objects['Hero'].data;dom=dominant(bpy.data.objects['Hero'])
+def tag(p):
+    n=m.materials[p.material_index].name.split('#')
+    if len(n)>1:return n[1]
+    return 'Skirt' if n[0]=='wool' else 'Helm' if all(dom[v]=='Head' for v in p.vertices) else 'Hero'
+tags=[tag(p) for p in m.polygons]
 bpy.ops.wm.open_mainfile(filepath='/tmp/art/hero_onepiece.blend')
 hero=bpy.data.objects['Hero'];arm=[o for o in bpy.data.objects if o.type=='ARMATURE'][0];assert len(tags)==len(hero.data.polygons)
-for slot in('Boots','Arms','Shoulders','Mantle','Hero'):
+for slot in('Boots','Arms','Shoulders','Mantle','Helm','Skirt','Hero'):
     o=hero.copy();o.data=hero.data.copy();o.name=slot if slot!='Hero' else 'Core';bpy.context.scene.collection.objects.link(o)
     bm=bmesh.new();bm.from_mesh(o.data);bm.faces.ensure_lookup_table()
     bmesh.ops.delete(bm,geom=[f for f in bm.faces if tags[f.index]!=slot],context='FACES');bm.to_mesh(o.data);bm.free()

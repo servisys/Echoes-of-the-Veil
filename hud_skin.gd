@@ -17,6 +17,8 @@ var life := globe(Color(.62,.03,.035))
 var veil := globe(Color("1fa6bd"))
 var peak := 0.
 var shown_life := 1.
+var wound := 0.
+var peril := ColorRect.new()
 
 # Symbols missing from the Latin subsets come from the engine font.
 static func complete_fonts():
@@ -43,6 +45,13 @@ func setup(game):
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	g.hud.add_child(self)
 	g.hud.move_child(self,1)
+	peril.name = "Peril"
+	peril.material = ShaderMaterial.new()
+	peril.material.shader = preload("res://peril.gdshader")
+	peril.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	peril.show_behind_parent = true
+	peril.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(peril)
 	add_child(life)
 	add_child(veil)
 	touch = DisplayServer.is_touchscreen_available()
@@ -128,6 +137,7 @@ func refresh(dt: float):
 	arrange()
 	if arranged==2:
 		return
+	wound = maxf(0.,wound-dt*2.6)
 	visible = not g.panel
 	if not visible:
 		return
@@ -135,6 +145,9 @@ func refresh(dt: float):
 	shown_life = move_toward(shown_life,fill,dt*1.6)
 	life.material.set_shader_parameter("level",shown_life)
 	life.material.set_shader_parameter("pulse",1. if g.health<=30 else 0.)
+	peril.visible = g.health<=35 or wound>0.
+	peril.material.set_shader_parameter("low",clampf((35.-g.health)/25.,0.,1.))
+	peril.material.set_shader_parameter("wound",wound)
 	peak = maxf(peak,g.echo) if g.echo>0. else 0.
 	veil.material.set_shader_parameter("level",1.-g.echo/peak if peak>0. else (1. if g.echo_available() else 0.))
 	veil.material.set_shader_parameter("tint",Color(TINTS[maxi(0,g.path.job)]))

@@ -1,0 +1,302 @@
+extends RefCounted
+
+# Items found in the field. They fall to the ground with a light of their
+# quality, are picked up by walking over them and never leave the solo save.
+const Foley = preload("res://foley.gd")
+const SLOTS := ["ARMA","ELMO","ARMATURA"]
+const GRADES := ["Comune","Non comune","Raro","Epico","Leggendario"]
+const COLORS := ["d6d0c4","79d497","58b8ef","be85fa","ffac42"]
+const EFFECTS := {"colpo":"Colpo +%d","eco":"Eco +%d","critico":"Critico %d%%","difesa":"Difesa %d","sangue":"Vita +%d","cura":"Vittoria +%d vita"}
+# name, slot, quality, bonuses, model, glow. The first bonus grows with temper.
+const FINDS := [
+	["Ascia del taglialegna",0,0,{"colpo":5},"Axe",""],
+	["Mazza ferrata",0,1,{"colpo":6,"critico":6},"Mace",""],
+	["Scimitarra del guado",0,2,{"colpo":7,"critico":15},"Scimitar",""],
+	["Bastone astrale",0,3,{"eco":14,"critico":8},"Astral","7f9dff"],
+	["Martello della campana",0,3,{"colpo":12,"critico":10},"Hammer","ffae3c"],
+	["Spina del Re",0,4,{"colpo":13,"critico":14,"sangue":3},"Thorn","ff2438"],
+	["Cappuccio del viandante",1,0,{"difesa":1},"Hood","a8d4e2"],
+	["Elmo cornuto",1,2,{"colpo":3,"difesa":2},"Horned","ff9a3c"],
+	["Maschera d’ossa",1,3,{"eco":7,"critico":8},"Skull","54e4ff"],
+	["Corona di spine",1,4,{"colpo":5,"eco":6,"sangue":2},"Crown","ff2430"],
+	["Giaco di cuoio",2,0,{"difesa":2},"Strap",""],
+	["Corazza brunita",2,1,{"difesa":3},"",""],
+	["Piastre del gelo",2,2,{"eco":6,"difesa":3},"Frost",""],
+	["Costato d’ossa",2,3,{"cura":8,"difesa":4},"Ribs",""],
+	["Armatura di brace",2,4,{"colpo":6,"difesa":5,"sangue":2},"Ember","ff4a18"]
+]
+const PEAK := 5
+# The first victory over a named enemy always leaves its own item.
+const FIRST := {-5:7,-16:12,-30:4,90:8,-23:3}
+const REWARD := {1:13,2:5,3:9}
+# Quality odds for minor foes, guardians and masters.
+const ODDS := [[50,32,14,4,0],[20,38,28,12,2],[0,10,38,36,16]]
+const REACH := 1.35
+const SETTLE := .85
+var owned := []
+var worn := [-1,-1,-1]
+var ground := []
+static var atlas: Texture2D
+
+func _init():
+	owned.resize(FINDS.size())
+	owned.fill(0)
+
+static func icon(id: int) -> AtlasTexture:
+	if not atlas:
+		atlas = load("res://assets/characters/finds_icons.webp")
+	var cell := AtlasTexture.new()
+	cell.atlas = atlas
+	# Weapons are slender, so frame them tighter.
+	var trim := 13 if FINDS[id][1]==0 else 0
+	cell.region = Rect2(id%5*128+trim,id/5*128+trim,128-2*trim,128-2*trim)
+	return cell
+
+func count() -> int:
+	return owned.size()-owned.count(0)
+
+func amounts(id: int) -> Dictionary:
+	var values: Dictionary = FINDS[id][3].duplicate()
+	var main: String = values.keys()[0]
+	values[main] += maxi(0,owned[id]-1)
+	return values
+
+func describe(id: int) -> String:
+	var parts := []
+	var values := amounts(id)
+	for key in values:
+		parts.append(EFFECTS[key]%values[key])
+	return " • ".join(parts)
+
+func bonus(g,key: String) -> int:
+	if g.party:
+		return 0
+	var total := 0
+	for id in worn:
+		if id>=0:
+			total += amounts(id).get(key,0)
+	return total
+
+func wear(g,id: int) -> bool:
+	if id<0 or id>=FINDS.size() or not owned[id] or not g.satchel.safe(g):
+		return false
+	var before := worn.duplicate()
+	var slot: int = FINDS[id][1]
+	worn[slot] = -1 if worn[slot]==id else id
+	if not g.save():
+		worn = before
+		return false
+	g.satchel.apply(g)
+	return true
+
+# Returns the line shown to the player.
+func gain(g,id: int) -> String:
+	if owned[id]>=PEAK:
+		g.satchel.coins = mini(9999,g.satchel.coins+15)
+		return "Già al massimo • +15 corone"
+	owned[id] += 1
+	if owned[id]>1:
+		return "Tempra %d • %s"%[owned[id],describe(id)]
+	var slot: int = FINDS[id][1]
+	if worn[slot]<0 and (slot>0 or g.satchel.weapon==0):
+		worn[slot] = id
+		g.satchel.apply(g)
+		return "Indossato • "+describe(id)
+	return describe(id)
+
+func choose(rank: int) -> int:
+	var odds: Array = ODDS[rank]
+	var roll := randi()%100
+	var grade := 0
+	while roll>=odds[grade]:
+		roll -= odds[grade]
+		grade += 1
+	var all := []
+	var fresh := []
+	for id in FINDS.size():
+		if FINDS[id][2]==grade:
+			all.append(id)
+			if not owned[id]:
+				fresh.append(id)
+	return fresh.pick_random() if not fresh.is_empty() and randf()<.75 else all.pick_random()
+
+func drop(g,key: int,at: Vector3):
+	if g.party:
+		return
+	var level: int = g.descent.level
+	var rank := 0
+	var prize := -1
+	if not level:
+		rank = 2 if key in [90,-23] else 1
+		prize = FIRST.get(key,-1)
+	elif level<=3 and g.foes.is_empty():
+		rank = 2
+		prize = REWARD[level]
+	elif key in [-51,-52]:
+		rank = 1
+	if prize<0 or owned[prize]:
+		prize = choose(rank) if rank or randf()<.5 else -1
+	var side: Vector3 = (at-g.hero.position).slide(Vector3.UP).normalized().rotated(Vector3.UP,PI/2.)
+	if side==Vector3.ZERO:
+		side = Vector3.RIGHT
+	lay(g,{"id":-1,"coins":3+randi()%6+rank*5,"at":clear(g,at,-side*1.5),"level":level},at)
+	if prize>=0:
+		lay(g,{"id":prize,"coins":0,"at":clear(g,at,side*1.7),"level":level},at)
+
+func clear(g,at: Vector3,step: Vector3) -> Vector3:
+	var origin: Vector3 = at
+	origin.y = g.hero.position.y
+	if g.descent.level:
+		return origin+step*.8
+	var point: Vector3 = g.land.walkable(origin,origin+step)
+	return point if point.distance_to(origin)>.6 else g.land.walkable(origin,origin-step)
+
+func lay(g,item: Dictionary,from: Vector3):
+	item.age = 0.
+	item.from = from+Vector3.UP*1.1
+	item.rung = false
+	item.node = figure(g,item)
+	item.node.position = item.from
+	ground.append(item)
+
+func figure(g,item: Dictionary) -> Node3D:
+	var node := Node3D.new()
+	node.name = "Loot"
+	g.land.add_child(node)
+	if item.id<0:
+		var gold := StandardMaterial3D.new()
+		gold.albedo_color = Color("d9a640")
+		gold.metallic = .85
+		gold.roughness = .3
+		gold.emission_enabled = true
+		gold.emission = Color("6b4310")
+		var coin := CylinderMesh.new()
+		coin.top_radius = .075
+		coin.bottom_radius = .075
+		coin.height = .022
+		coin.radial_segments = 12
+		coin.rings = 0
+		coin.material = gold
+		for i in 7:
+			var piece := MeshInstance3D.new()
+			piece.mesh = coin
+			piece.position = Vector3(.13*sin(i*2.4)*(i%3)*.6,.03+.02*(i%3),.13*cos(i*2.4)*(i%3)*.6)
+			piece.rotation = Vector3(sin(i*4.)*.35,i,cos(i*3.)*.35)
+			node.add_child(piece)
+		return node
+	var find: Array = FINDS[item.id]
+	var tint := Color(COLORS[find[2]])
+	var picture := Sprite3D.new()
+	picture.name = "Picture"
+	picture.texture = icon(item.id)
+	picture.pixel_size = .0068 if find[1] else .0095
+	picture.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	picture.position.y = .55
+	node.add_child(picture)
+	for i in 2:
+		var light := MeshInstance3D.new()
+		light.name = ["Beam","Pool"][i]
+		var quad := QuadMesh.new()
+		quad.size = Vector2(1.5,[3.2,4.4,6.,7.5,10.][find[2]]) if i==0 else Vector2(2.3,2.3)
+		light.mesh = quad
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://loot_beam.gdshader")
+		mat.set_shader_parameter("tint",tint)
+		mat.set_shader_parameter("pool",i==1)
+		mat.set_shader_parameter("power",[.35,.6,.8,.95,1.15][find[2]])
+		light.material_override = mat
+		light.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if i==0:
+			light.position.y = quad.size.y*.5
+		else:
+			light.rotation.x = -PI/2.
+			light.position.y = .06
+		node.add_child(light)
+	var label := Label3D.new()
+	label.name = "Title"
+	label.text = find[0]
+	label.font = preload("res://assets/fonts/alegreya-latin-700-normal.woff2")
+	label.font_size = 40
+	label.outline_size = 12
+	label.pixel_size = .0062
+	label.modulate = tint
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.position.y = 1.35
+	node.add_child(label)
+	return node
+
+func tick(g,dt: float):
+	for i in range(ground.size()-1,-1,-1):
+		var item: Dictionary = ground[i]
+		item.age += dt
+		var t := minf(1.,item.age/.55)
+		var node: Node3D = item.node
+		node.position = item.from.lerp(item.at,t)+Vector3.UP*sin(PI*t)*1.3
+		if item.id>=0:
+			node.get_node("Picture").position.y = .55+.06*sin(item.age*2.6)
+			var glow := smoothstep(.5,SETTLE,item.age)
+			for part in ["Beam","Pool"]:
+				node.get_node(part).material_override.set_shader_parameter("open",glow)
+			node.get_node("Title").visible = item.age>.55 and g.near(item.at,16.)
+		if t>=1. and not item.rung:
+			item.rung = true
+			var grade: int = FINDS[item.id][2] if item.id>=0 else 0
+			Foley.at(g.land,item.at,"coins" if item.id<0 else ("bell" if grade>=2 else "latch"),-6.,1.+.12*grade)
+		# Tell a newcomer once what the light is for.
+		if item.id>=0 and not count() and item.age>2.5 and item.age-dt<=2.5:
+			g.say("%s • Passa sul fascio di luce per raccoglierlo"%FINDS[item.id][0])
+		var elsewhere: bool = item.level!=g.descent.level
+		if elsewhere or (item.age>=SETTLE and g.near(item.at,REACH)):
+			take(g,i)
+
+func take(g,index: int):
+	var item: Dictionary = ground[index]
+	ground.remove_at(index)
+	item.node.queue_free()
+	if item.id<0:
+		g.satchel.coins = mini(9999,g.satchel.coins+item.coins)
+		Foley.play(g.land,"coins",-5.,1.)
+		if g.battle_bar.loot_time<=0.:
+			g.battle_bar.found("Corone","+%d nella borsa"%item.coins,0)
+	else:
+		var find: Array = FINDS[item.id]
+		var line := gain(g,item.id)
+		Foley.play(g.land,["draw","latch","cloth"][find[1]],-3.,.95)
+		if find[2]>=3:
+			Foley.play(g.land,"bell",-9.,1.5)
+		g.battle_bar.found(find[0],line,find[2])
+		g.say("%s • %s"%[find[0],line])
+	g.save()
+
+func clean(item) -> bool:
+	return item is Array and item.size()==4 and item[0] is int and item[0] in range(-1,FINDS.size()) and item[1] is int and item[1] in range(0,100) and item[2] is Vector3 and item[2].is_finite() and item[3] is int
+
+func store(data: ConfigFile):
+	data.set_value("loot","owned",owned)
+	data.set_value("loot","worn",worn)
+	data.set_value("loot","ground",ground.map(func(item): return [item.id,item.coins,item.at,item.level]))
+
+func restore(g,data: ConfigFile):
+	var bag = data.get_value("loot","owned",[])
+	if bag is Array:
+		for i in mini(bag.size(),FINDS.size()):
+			owned[i] = clampi(bag[i],0,PEAK) if bag[i] is int else 0
+	var slots = data.get_value("loot","worn",[])
+	if slots is Array and slots.size()==3:
+		for i in 3:
+			if slots[i] is int and slots[i] in range(FINDS.size()) and owned[slots[i]] and FINDS[slots[i]][1]==i:
+				worn[i] = slots[i]
+	var left = data.get_value("loot","ground",[])
+	if left is Array:
+		for item in left.slice(0,12):
+			if not clean(item):
+				continue
+			if item[3]!=0:
+				# An arena closes behind the player, so its spoils come along.
+				if item[0]>=0:
+					gain(g,item[0])
+				else:
+					g.satchel.coins = mini(9999,g.satchel.coins+item[1])
+			else:
+				lay(g,{"id":item[0],"coins":item[1],"at":item[2],"level":0},item[2])

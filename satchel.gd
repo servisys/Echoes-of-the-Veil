@@ -194,7 +194,7 @@ func settle(g):
 			coins = mini(9999,coins+12)
 
 func apply(g):
-	g.path.weapon = weapon
+	g.path.weapon = weapon if g.loot.worn[0]<0 else 0
 	g.path.ring = ring if unlocked(g,ring) else -1
 	preload("res://kit_visual.gd").dress(g.hero,weapon,boots,charm)
 
@@ -250,6 +250,7 @@ func wear(g,item: int):
 		boots = not boots
 	else:
 		weapon = item
+		g.loot.worn[0] = -1
 	apply(g)
 	g.save()
 
