@@ -127,16 +127,33 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","mainPack":"veil-4cfdeb0050d610cd.pck","experimentalVK":false,"fileSizes":{"veil-4cfdeb0050d610cd.pck":31135980,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","mainPack":"veil-55049104850610c3.pck","experimentalVK":false,"fileSizes":{"veil-55049104850610c3.pck":31158568,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
+window.veil = (() => {
+	const next = window.requestAnimationFrame.bind(window), log = [];
+	let last = 0, work = 0, sum = 0, top = 0, n = 0;
+	window.requestAnimationFrame = f => next(t => {
+		const start = performance.now(), gap = start-last;
+		if (last && gap>45 && gap<3000) { log.push([start,gap,work]); if (log.length>4) log.shift(); }
+		f(t);
+		work = performance.now()-start; last = start; sum += work; top = Math.max(top,work); n++;
+	});
+	return { report() {
+		const now = performance.now(), os = (navigator.userAgent.match(/OS (\d+[_\d]*)|Android \d+/)||['?'])[0];
+		const text = `Lavoro ${(sum/Math.max(1,n)).toFixed(1)} ms, massimo ${top.toFixed(0)} ms   •   versione 550491, ${os.replace(/_/g,'.')}, ${innerWidth}x${innerHeight}x${devicePixelRatio}\nScatti: `
+			+ (log.map(([t,gap,w]) => `${((now-t)/1000).toFixed(0)} s fa ${gap.toFixed(0)} ms (lavoro ${w.toFixed(0)})`).join(', ')||'nessuno');
+		sum = top = n = 0;
+		return text;
+	} };
+})();
 (() => {
 	const gl = document.createElement('canvas').getContext('webgl2');
 	const etc = gl && gl.getExtension('WEBGL_compressed_texture_etc');
 	const pocket = /iPhone|iPad|Android/.test(navigator.userAgent) || (gl && !gl.getExtension('WEBGL_compressed_texture_s3tc'));
 	if (gl) { gl.getExtension('WEBGL_lose_context')?.loseContext(); }
 	if (etc && pocket) {
-		GODOT_CONFIG.mainPack = 'veil-phone-816b56e61b98ffeb.pck';
-		GODOT_CONFIG.fileSizes['veil-phone-816b56e61b98ffeb.pck'] = 40659224;
+		GODOT_CONFIG.mainPack = 'veil-phone-ce5b194c94a8602a.pck';
+		GODOT_CONFIG.fileSizes['veil-phone-ce5b194c94a8602a.pck'] = 40681780;
 	}
 })();
 const engine = new Engine(GODOT_CONFIG);
