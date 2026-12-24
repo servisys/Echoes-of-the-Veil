@@ -385,3 +385,10 @@ Published 1a2af7a as gh-pages 7cff6a1. Pages run 51631923714 succeeded.
 Hits kick the camera, pause both fighters briefly, push and flash the target and throw directed sparks. `heft.gd` changes no timer, reach or damage. Solo enemies leave coins and items on the ground with a light of their quality. `loot.gd` holds fifteen items (six weapons, four helms, five armours) with critical, defence and life bonuses, and saves them in the `loot` section. Old saves start with none. Co-op is unchanged.
 
 All 37 release checks, both local clients and a Chromium play-through to the first drop passed. Drop odds and bonuses have not been balanced by a player. Physical phones and sound by ear remain untested.
+
+## Guardians, residents and pines • 2026-12-24
+Published 5cfbb37 as gh-pages 45f7819, Pages run 51638262787.
+
+The Rune Weaver, Bell Ringer, Collector and Serafide, and the main foes of the halls, are skinned characters with their own weapons. All residents and merchants have bodies, dyed coats and conversation clips from three shared models (`mira`, `smith`, `ferry`). Pines are built from textured boughs. Chest bands and lids now sit correctly. Rules, saves and co-op are unchanged.
+
+All 37 release checks, both local clients and the Chromium start passed. Startup draws 663,980 triangles, up from 493,262, with 552 calls. Physical phones and a hardware GPU remain untested.
