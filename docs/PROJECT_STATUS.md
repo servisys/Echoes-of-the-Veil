@@ -421,3 +421,12 @@ Fixed: a save made in the northern half of Senzavolto reloaded at the abbey.
 `?prova=corte` starts at the stair with its own save.
 
 All 40 release checks, both local clients and a Chromium fight passed. In simulation the fight lasts 53 to 71 seconds for a careful player and costs 0 to 36 life. One who never dodges loses about 260 life, so is defeated. No person has judged it. Physical phones and a hardware GPU remain untested.
+
+## The tower, the Nameless King and three endings • 2026-12-24
+Published 6ef8ab5 as gh-pages 78be822, Pages run 51660448303. The public HTML loads veil-08819fa7bc309096.pck.
+
+`torre.gd` holds the terrace at z -500, the three phases, the endings and what they change in the valley. It saves in the `torre` section. The king kneels with a quarter of his life left, three shades of the guardians rise, then the bell itself is the target. Defeat returns to the court door and keeps the phase reached. A save made on the terrace reopens at that door. Freed souls heal at each phase, a bound Veil takes a quarter of the king's life, Ivo at home heals once and the ford lights slow the bell. The third ending needs the three testimonies of Valbruma. Each ending sets sky, mist, light, dialogue and one permanent bonus.
+
+`?prova=finale` starts at the tower with its own save.
+
+All 41 release checks, both local clients and a Chromium fight passed. In simulation a player who dodges needs about 73 seconds and loses no life, one who only walks away late loses about 270. Physical phones were first tried by the owner on this date: the touch interface is uncomfortable.
