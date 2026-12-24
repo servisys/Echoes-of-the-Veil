@@ -392,3 +392,12 @@ Published 5cfbb37 as gh-pages 45f7819, Pages run 51638262787.
 The Rune Weaver, Bell Ringer, Collector and Serafide, and the main foes of the halls, are skinned characters with their own weapons. All residents and merchants have bodies, dyed coats and conversation clips from three shared models (`mira`, `smith`, `ferry`). Pines are built from textured boughs. Chest bands and lids now sit correctly. Rules, saves and co-op are unchanged.
 
 All 37 release checks, both local clients and the Chromium start passed. Startup draws 663,980 triangles, up from 493,262, with 552 calls. Physical phones and a hardware GPU remain untested.
+
+## The road of gravestones • 2026-12-24
+Published 1b638da as gh-pages 311a949, Pages run 51645597913 succeeded. The public HTML loads veil-fab47ab7491df70f.pck.
+
+After the Archive choice, the gate behind the abbey bell opens on a new solo zone: common enemies that return after a rest, nine names to free, the Gravedigger, ground loot and a locked village gate. `lapidi.gd` holds the zone and saves in the `road` section, `husk.gd` the enemies. The crypt, archive and cloister rooms moved farther north to make space. Co-op is unchanged.
+
+`?prova=strada` on the public address starts at that gate with a level 5 hero and its own save.
+
+All 38 release checks, both local clients, a Chromium fight on the road and the trial address on the published files passed. Startup draws 694,306 triangles and 591 calls. A scripted player who never dodges loses 92 life over nine names; a person has not judged the difficulty. Physical phones, a hardware GPU and sound by ear remain untested.
