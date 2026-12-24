@@ -131,6 +131,50 @@ func run():
 				g.CharacterSheet.open(g,4)
 				await process_frame
 				await process_frame
+			"f16","f30","f90","f23","k30","k40","k51","k52","w16","w30","w90","w23":
+				# Every guardian from the front, idle or winding up.
+				var id := -int(shot.substr(1)) if shot.substr(1)!="90" else 90
+				var foe = preload("res://guardian.gd").new(g.land,id,shot[0]=="k")
+				if id in [-51,-52]:
+					foe.dress_warden(g.land,Vector3.ZERO)
+				if id==-40:
+					foe.dress_reaper(g.land)
+				g.hud.hide()
+				var stage := Vector3(0,0,1)
+				foe.actor.position = stage
+				foe.actor.rotation.y = 0.
+				g.hero.position = stage+Vector3(1.7,0,.6)
+				g.hero.rotation.y = 0.
+				settle(30)
+				for i in 40:
+					foe.clock = i*.02
+					if foe.vesper:
+						foe.vesper.pose(foe.clock,.0)
+					if foe.collector:
+						foe.collector.pose(foe.clock,0.)
+					foe.actor.look.casting = .8 if shot[0]=="w" else -1.
+					foe.actor.pose(.016,0.,0.,0.,0.)
+				g.view()
+				g.camera.position = stage+Vector3(-1.3,2.1,-5.2)
+				g.camera.look_at(stage+Vector3(.4,1.55,0))
+				await shoot("%s/%s.png"%[out,shot])
+				foe.actor.free()
+				continue
+			"p1","p2","p3","p4","p5","p0":
+				# Residents by role, seen as in a conversation.
+				var who = g.land.resident(Vector3(0,0,1),int(shot[1]))
+				who.rotation.y = 0.
+				g.hud.hide()
+				g.hero.position = Vector3(3.4,0,3)
+				for i in 50:
+					who.get_meta("look").converse(who,.03,3.)
+				g.view()
+				g.camera.position = Vector3(-.5,1.75,-1.7)
+				g.camera.look_at(Vector3(.1,1.35,1))
+				await shoot("%s/%s.png"%[out,shot])
+				g.land.sightline.residents.pop_back()
+				who.free()
+				continue
 			"trade":
 				g.hero.position = g.satchel.SITES[0]+Vector3(1.8 if g.satchel.SITES[0].x<0 else -1.8,0,1.)
 				g.hero.threatened = false

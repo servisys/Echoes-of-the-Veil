@@ -3,6 +3,10 @@ extends Node3D
 # Skinned character shown in place of the procedural figure. The figure keeps
 # running underneath: it owns the timers, the hitboxes and the attachment nodes.
 const Foley = preload("res://foley.gd")
+# Guardians share the hero's skeleton and clips. Colour of what glows in them.
+const FOES := {"pine":"ff6a1c","rune":"35e4ff","bell":"ff6a18","name":"ff9a2c","dusk":"62b4ff"}
+const FOLK := ["mira","smith","ferry"]
+const CASTERS := ["rune","name","dusk"]
 const PIECES = ["Resident","Armour","Cloak","Leg-1","Leg1","Arm-1","Arm1"]
 const LOOPS = ["Idle","Walk","Jog","Sprint","Guard","Wait","Talk"]
 const CLOTH = ["ffffff","7f86e8","b06a86","6fae8c","e8d2a0","8a7ab0"]
@@ -16,6 +20,10 @@ var player: AnimationPlayer
 var skeleton: Skeleton3D
 var grip: BoneAttachment3D
 var weapon: Node3D
+# Colour cast and glow of a guardian that borrows another one's body.
+var dye := Color.WHITE
+var hair := Color("a5583a")
+var light := ""
 var cape: MeshInstance3D
 var clip := ""
 var previous_strike := 0.
@@ -73,16 +81,19 @@ static func surface(name: String) -> StandardMaterial3D:
 	m.emission_enabled = true
 	m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 	m.emission_texture = m.albedo_texture
-	m.emission = Color(.2,.21,.25) if name!="pine" else Color(.42,.44,.52)
+	m.emission = Color(.42,.44,.52) if name=="pine" else (Color(.26,.27,.32) if FOES.has(name) else Color(.2,.21,.25))
 	m.rim = .5
 	m.rim_tint = .4
 	materials[name] = m
 	return m
 
-static func attach(actor: Node3D,model: String):
+static func attach(actor: Node3D,model: String,dye:=Color.WHITE,light:="",hair:=Color("a5583a")):
 	var look = load("res://champion.gd").new()
 	look.name = "Look"
 	look.kind = model
+	look.dye = dye
+	look.hair = hair
+	look.light = light if light else FOES.get(model,"")
 	actor.add_child(look)
 	look.build()
 	look.scale = Vector3.ONE*(1.12 if model=="hero" else 1.1)
@@ -95,14 +106,22 @@ func build():
 	# Blender characters face +Z after conversion. The game walks toward -Z.
 	scene.rotation.y = PI
 	skeleton = scene.find_children("*","Skeleton3D",true,false)[0]
-	player = scene.find_children("*","AnimationPlayer",true,false)[0] if kind!="pine" else borrow(scene)
+	player = scene.find_children("*","AnimationPlayer",true,false)[0] if not FOES.has(kind) else borrow(scene)
 	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for id in player.get_animation_list():
 		player.get_animation(id).loop_mode = Animation.LOOP_LINEAR if id in LOOPS else Animation.LOOP_NONE
 	for mesh: MeshInstance3D in scene.find_children("*","MeshInstance3D",true,false):
 		mesh.extra_cull_margin = 1.
 		match String(mesh.name):
-			"Hero","Pine","Mira":
+			"Body":
+				mesh.material_override = skin()
+			"Glow":
+				mesh.material_override = ember(Color(light))
+			"Face":
+				mesh.material_override = surface(kind)
+			"Mira":
+				mesh.material_override = skin()
+			"Hero","Pine":
 				pieces[String(mesh.name)] = mesh
 				mesh.material_override = surface(kind)
 			"Boots","Arms","Shoulders","Mantle","Helm","Skirt":
@@ -136,9 +155,9 @@ func build():
 				ember.albedo_color = Color(2.4,.55,.14)
 				mesh.material_override = ember
 			"Hair":
-				mesh.material_override = strands("mira_hair",Color("a5583a"))
+				mesh.material_override = strands("mira_hair" if kind=="mira" else "man_hair",hair)
 			"Brows":
-				mesh.material_override = strands("mira_brows",Color("6b3a26"))
+				mesh.material_override = strands("mira_brows" if kind=="mira" else "man_brows",hair.darkened(.35))
 			"Eyes":
 				var iris := StandardMaterial3D.new()
 				iris.albedo_texture = texture("mira_eyes")
@@ -153,6 +172,14 @@ func build():
 		hold(weapon)
 		for mesh in weapon.find_children("*","MeshInstance3D",true,false):
 			mesh.material_override = surface("sword" if kind=="hero" else "axe")
+	if kind in ["rune","bell","name","dusk"]:
+		grip = BoneAttachment3D.new()
+		skeleton.add_child(grip)
+		grip.bone_name = "hand_r"
+		weapon = Node3D.new()
+		grip.add_child(weapon)
+		hold(weapon)
+		arm("Weapon")
 	if kind=="hero":
 		staff = load("res://assets/characters/hero_staff.glb").instantiate()
 		grip.add_child(staff)
@@ -163,8 +190,50 @@ func build():
 		bear([-1,-1,-1])
 	waist = skeleton.find_bone("spine_01")
 	soles = Vector2i(skeleton.find_bone("foot_l"),skeleton.find_bone("foot_r"))
-	play("Wait" if kind=="mira" else "Idle",0.)
+	play("Wait" if kind in FOLK else "Idle",0.)
 	player.advance(0.)
+
+func skin() -> StandardMaterial3D:
+	if dye==Color.WHITE:
+		return surface(kind)
+	var key := kind+str(dye)
+	if not materials.has(key):
+		var m: StandardMaterial3D = surface(kind).duplicate()
+		m.albedo_color = dye
+		# The self light follows the dye, or a dark cloth would glow.
+		m.emission = Color(m.emission.r*minf(1.,dye.r),m.emission.g*minf(1.,dye.g),m.emission.b*minf(1.,dye.b))
+		materials[key] = m
+	return materials[key]
+
+# Loose parts of a guardian: weapon, halo, wing, lantern.
+static func prop(model: String,id: String) -> Mesh:
+	var key := model+"/"+id
+	if not finds.has(key):
+		var scene: Node3D = load("res://assets/characters/%s_props.glb"%model).instantiate()
+		for mesh: MeshInstance3D in scene.find_children("*","MeshInstance3D",true,false):
+			finds[model+"/"+String(mesh.name)] = mesh.mesh
+		scene.free()
+	return finds.get(key)
+
+func arm(id: String,model:=kind):
+	for child in weapon.get_children():
+		child.free()
+	mount(weapon,model,id)
+
+func mount(parent: Node3D,model: String,id: String) -> Node3D:
+	for part in ["","Glow"]:
+		var shape := prop(model,id+part)
+		if not shape:
+			continue
+		var mesh := MeshInstance3D.new()
+		mesh.mesh = shape
+		mesh.set_meta("shown",true)
+		mesh.material_override = ember(Color(light)) if part else (skin() if model==kind else surface(model))
+		if id=="Wing":
+			mesh.material_override = mesh.material_override.duplicate()
+			mesh.material_override.cull_mode = BaseMaterial3D.CULL_DISABLED
+		parent.add_child(mesh)
+	return parent
 
 static func strands(name: String,tint: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -199,6 +268,8 @@ func veil(actor: Node3D):
 			hush(actor.get_node(id))
 
 func hush(node: Node):
+	if node.has_meta("shown"):
+		return
 	if node is VisualInstance3D:
 		node.layers = 0
 	for child in node.get_children():
@@ -239,7 +310,7 @@ func outfit(g):
 	bear(g.loot.worn)
 
 static func model(id: String) -> Mesh:
-	if finds.is_empty():
+	if not finds.has("Axe"):
 		var scene: Node3D = load("res://assets/characters/finds.glb").instantiate()
 		for mesh: MeshInstance3D in scene.find_children("*","MeshInstance3D",true,false):
 			finds[String(mesh.name)] = mesh.mesh
@@ -301,7 +372,8 @@ func bear(next: Array):
 static func ember(tint: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(tint.r*1.9,tint.g*1.9,tint.b*1.9)
+	# Stay inside the display range so that amber does not turn yellow.
+	m.albedo_color = tint.lightened(.12)
 	return m
 
 static func cloth(tint: Color) -> StandardMaterial3D:
@@ -478,6 +550,15 @@ func plant(actor: Node3D,speed: float):
 
 # Hold the wind-up until the ground marker fills, then release on the hit.
 func telegraph(_dt: float):
+	if kind in CASTERS:
+		# Gather below the chest, then throw the hand forward on the hit.
+		if clip!="Cast":
+			play("Cast",.18,0.)
+		var beat := 5.*smoothstep(0.,.5,casting)+.3*sin(casting*30.)*smoothstep(.4,.7,casting) if casting<.86 else lerpf(5.,9.,(casting-.86)/.14)
+		player.advance(0.)
+		player.seek(maxf(0.,beat)/FPS,true)
+		action = .55
+		return
 	var id := "Slash1" if sweeping else "Slash3"
 	if clip!=id:
 		play(id,.18,0.)

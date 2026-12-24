@@ -17,3 +17,6 @@ their baked textures, the material layers in `materials/` (`art/tiles.py`) and t
 
 ## Found equipment
 `characters/finds.glb`, `finds_*.webp` and `finds_icons.webp` (six weapons, four helms, four chest ornaments and their icons) are original work, modelled, baked and rendered by `art/finds.py` and `art/icons.py`. They use no third-party source. The hero's helm and skirt are now separate pieces cut by `art/split.py` from the same model described above.
+
+## Guardians, residents and trees
+`characters/{rune,bell,name,dusk,smith,ferry}.glb` use the same CC0 MakeHuman bodies and skeleton from dramatis3d (`samples/out`, 3c668b1), and `man_hair.webp` and `man_brows.webp` are its CC0 MakeHuman hair and brows. Guardian movement comes from the Quaternius clips listed above. Robes, armour, masks, crowns, weapons (`*_props.glb`), resident poses and baked textures are original work made by `art/forge.py`, `foes.py` and `folk.py`; `art/parts.py` separates faces from clothing so that coats can be dyed. The pine bough texture `materials/bough.webp` is drawn by `art/bough.py`.

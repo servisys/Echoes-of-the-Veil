@@ -40,7 +40,7 @@ func stagger():
 	if underworld and key in [-5,-16] and wind>0.:
 		actor.animate(0.,0.,0.)
 	wind = 0.
-	if not underworld and actor.look:
+	if actor.get("look"):
 		actor.look.casting = -1.
 	warning.hide()
 	clear_ground(false)
@@ -57,11 +57,58 @@ func _init(land,z,dungeon:=false):
 		actor.add_child(halo)
 	else:
 		build_knight(land,z)
-		if key==-5:
-			actor.look = preload("res://champion.gd").attach(actor,"pine")
-			actor.look.scale = Vector3.ONE*1.36
+		wear(land)
 	actor.rotation.y = PI
 	attach_warning()
+
+# Model, look scale, cloth cast and glow. The procedural figure stays for logic.
+const Look = preload("res://champion.gd")
+const LOOKS := {-5:["pine",1.36,Color.WHITE,""],-16:["rune",1.26,Color(.74,.7,.76),""],-30:["bell",1.12,Color.WHITE,""],90:["name",1.12,Color(.85,.8,.8),""],-23:["dusk",1.1,Color(.85,.85,.92),""],
+	-40:["rune",1.12,Color(.36,.34,.4),"ffb648"],-51:["bell",1.1,Color(.7,.5,.48),"ff2a14"],-52:["rune",1.12,Color(.6,.86,1.15),"8ae0ff"]}
+
+func wear(_land):
+	if underworld and key==-30:
+		# The King of Thorns wears what he will leave behind.
+		actor.look = Look.attach(actor,"hero")
+		actor.look.dress([1,1,0,0,2,-1,5])
+		actor.look.bear([5,9,14])
+		return
+	if not LOOKS.has(key):
+		return
+	var plan: Array = LOOKS[key]
+	var look = Look.attach(actor,plan[0],plan[2],plan[3])
+	actor.look = look
+	look.scale = Vector3.ONE*plan[1]
+	match key:
+		-16,-52:
+			look.mount(halo,"rune","Halo")
+		-51:
+			look.weapon.free()
+			look.weapon = load("res://assets/characters/pine_weapon.glb").instantiate()
+			look.grip.add_child(look.weapon)
+			look.hold(look.weapon)
+			for mesh in look.weapon.find_children("*","MeshInstance3D",true,false):
+				mesh.material_override = Look.surface("axe")
+		REAPER:
+			look.arm("Scythe","rune")
+	if vesper:
+		plume(vesper.wings)
+	if collector:
+		for lamp in collector.lanterns:
+			for child in lamp.get_children():
+				child.free()
+			look.mount(lamp,"name","Lamp")
+
+func plume(pair: Array):
+	for i in pair.size():
+		for child in pair[i].get_children():
+			child.free()
+		var hinge := Node3D.new()
+		pair[i].add_child(hinge)
+		actor.look.mount(hinge,"dusk","Wing")
+		hinge.rotation.y = PI
+		hinge.scale = Vector3(1.35 if i==0 else -1.35,1.35,1.35)
+	actor.look.veil(actor)
 
 func build_knight(land,z):
 	actor = land.figure(Vector3(0,0,z),TINT[z],"ff554d")
@@ -155,6 +202,7 @@ func dress_warden(land,origin: Vector3):
 			land.shape(shield,Vector3(.34*sin(a),-.23+.34*cos(a),-.21),Vector3(.049,.049,.049),"d9b866","stone")
 	else:
 		land.shape(shield,Vector3(0,-.52,0),Vector3(.29,.29,.29),"79fff1","stone")
+	actor.look.veil(actor)
 
 func dress_reaper(land):
 	var rim := MeshInstance3D.new()
@@ -187,6 +235,7 @@ func dress_reaper(land):
 	for i in 9:
 		var a := i*.2
 		land.shape(haft,Vector3(0,1.38-.91*(1.-cos(a)),-.91*sin(a)),Vector3(.064,.21-i*.019,.24),"b7d5e0").rotation.x = -a
+	plume(wings)
 
 func contains(point: Vector3) -> bool:
 	var d := point.distance_to(center)
@@ -331,7 +380,7 @@ func clear_ground(active: bool):
 	grass.set_shader_parameter(ZONES[key],zone)
 
 func animate_cast(progress: float):
-	if not underworld and actor.look:
+	if actor.get("look"):
 		actor.look.casting = progress if progress<1. else -1.
 		actor.look.sweeping = valley_variant
 	paint.set_shader_parameter("progress",progress)
@@ -399,7 +448,7 @@ func tick(game,dt: float) -> bool:
 		paint.set_shader_parameter("frozen",root>0)
 		if dt<=0:
 			# A staggered body still shows the blow that stopped it.
-			if not underworld and actor.look:
+			if actor.get("look"):
 				actor.look.follow(actor,paused,0.,0.,0.,0.,0.)
 				actor.recoil = maxf(0.,actor.recoil-paused)
 			return false

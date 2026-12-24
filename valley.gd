@@ -70,8 +70,11 @@ func shape(parent, pos, size, tint, kind = "box") -> MeshInstance3D:
 
 func resident(pos,id):
 	var actor = preload("res://resident.gd").new().dress(self,pos,id)
-	if id==0 and ResourceLoader.exists("res://assets/characters/mira.glb"):
-		actor.set_meta("look",preload("res://champion.gd").attach(actor,"mira"))
+	# Body, coat dye and hair of each role. The miller shares the smith's build.
+	var plan: Array = [["mira",Color.WHITE,"a5583a"],["ferry",Color.WHITE,"3a2a22"],["mira",Color(1.3,1.06,1.3),Color(1.9,1.9,2.)],
+		["ferry",Color(1.42,1.08,.86),"5a3a26"],["mira",Color(1.02,1.22,.86),"4a3428"],["smith",Color.WHITE,Color(1.3,1.25,1.2)]][id]
+	var dye: Color = plan[1] if id<5 or pos.z<60 else Color(1.12,1.1,1.05)
+	actor.set_meta("look",preload("res://champion.gd").attach(actor,plan[0],dye,"",Color(plan[2])))
 	sightline.register(actor)
 	return actor
 
@@ -305,11 +308,11 @@ func _ready():
 		chest.position = p
 		chest.rotation.y = -signf(p.x)*PI*.5
 		shape(chest,Vector3.UP*.38,Vector3(1.34,.66,.85),"492934")
-		shape(chest,Vector3.UP*.7,Vector3(.86,.86,1.34),"754433",1).rotation.z = PI*.5
+		shape(chest,Vector3.UP*.7,Vector3(.86,1.34,.86),"754433",1).rotation.z = PI*.5
 		for side in [-1,1]:
 			var x: float = side*.49
 			shape(chest,Vector3(x,.38,0),Vector3(.108,.69,.91),"b48749")
-			shape(chest,Vector3(x,.7,0),Vector3(.93,.93,.108),"d7ac62",1).rotation.z = PI*.5
+			shape(chest,Vector3(x,.7,0),Vector3(.93,.108,.93),"d7ac62",1).rotation.z = PI*.5
 		for y in [.13,.68]:
 			shape(chest,Vector3.UP*y,Vector3(1.4,.066,.93),"d7ac62")
 		shape(chest,Vector3(0,.64,.49),Vector3(.32,.32,.07),"d7ac62").rotation.z = PI*.25

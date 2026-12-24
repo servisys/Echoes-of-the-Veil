@@ -73,11 +73,13 @@ func landscape(land,floors,pines):
 		forest[index].append(transform(pos,rng.randf_range(0.83,1.38)))
 	var needles: ShaderMaterial = land.canopy
 	needles.shader = preload("res://needles.gdshader")
+	needles.set_shader_parameter("bough",preload("res://assets/materials/bough.webp"))
+	needles.set_shader_parameter("grain",grain)
 	var branches = pine()
 	var distant = pine(true)
 	for group in forest.values():
 		batch(land,branches,group,30,true,0,needles)
-		batch(land,distant,group,64,false,30)
+		batch(land,distant,group,64,false,30,needles)
 	var glow := ShaderMaterial.new()
 	glow.shader = preload("res://lantern.gdshader")
 	var quad := QuadMesh.new()
@@ -227,43 +229,60 @@ func turf(bloom,simple:=false):
 				vertex(tip+petal.rotated(Vector3.UP,1)+Vector3.UP*.025,Color("ffefbf") if i%2 else Color("7452cb"))
 	return st.commit()
 
-func needle(p: Vector3,c: Color,u: float,v: float):
+func leaf(p: Vector3,n: Vector3,c: Color,u: float,v: float):
 	st.set_uv(Vector2(u,v))
-	vertex(p,c)
+	st.set_color(c)
+	st.set_normal(n)
+	st.add_vertex(p)
+
+# Vertex alpha separates bark, 0, from the textured boughs, 1.
+func limb(points: Array,radii: Array,sides: int):
+	for i in points.size()-1:
+		for k in sides:
+			for corner in [Vector2i(0,0),Vector2i(1,0),Vector2i(0,1),Vector2i(1,0),Vector2i(1,1),Vector2i(0,1)]:
+				var a: float = TAU*(k+corner.x)/sides
+				var n := Vector3(sin(a),0,cos(a))
+				var flute := 1.+(.16*sin(a*3.+1.) if sides>4 else 0.)*(1. if i+corner.y==0 else .35)
+				leaf(points[i+corner.y]+n*radii[i+corner.y]*flute,n,Color(1,1,1,0),float(k+corner.x)/sides,float(i+corner.y))
+
+func bough(root: Vector3,out: Vector3,length: float,droop: float,width: float,tint: Color,parts: int):
+	var side := out.cross(Vector3.UP)
+	var rib := []
+	for i in parts+1:
+		var t := float(i)/parts
+		# Boughs leave the trunk almost level, sink under their weight and lift at the tip.
+		rib.append(root+out*length*t*(1.-.08*t)+Vector3.UP*length*(-droop*t*1.35+droop*.42*t*t*t))
+	for i in parts:
+		for s: float in [-1.,1.]:
+			for corner in [Vector2i(0,0),Vector2i(1,0),Vector2i(0,1),Vector2i(1,0),Vector2i(1,1),Vector2i(0,1)]:
+				var t := float(i+corner.x)/parts
+				var p: Vector3 = rib[i+corner.x]+(side*s*width-Vector3.UP*width*.42)*corner.y
+				var n: Vector3 = (out*(.35+.5*t)+side*s*corner.y*.45+Vector3.UP*.75).normalized()
+				leaf(p,n,Color(tint,1.),t,.5+.5*s*corner.y)
 
 func pine(simple:=false):
 	# A separate stream keeps grass placement independent of the canopy.
 	var tree := RandomNumberGenerator.new()
 	tree.seed = 7049
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in 8:
-		var y := 3.28+k*.71
-		var deep := Color("102b25").lerp(Color("38643b"),k*.085)
-		for j in 8:
-			var out := Vector3.FORWARD.rotated(Vector3.UP,j*TAU/8+k*2.4+tree.randf_range(-.12,.12))
-			var length := (2.41-.25*k)*tree.randf_range(.8,1.15)
-			var root := Vector3.UP*(y+tree.randf_range(.0,.44))
-			var tip := root+out*length-Vector3.UP*(.83+.105*length)
-			var ridge := root.lerp(tip,.51)-Vector3.UP*.17
-			var sun := Color("36663c").lerp(Color("94ae44"),tree.randf_range(.12,.8))
-			if simple and k%2==0:
-				continue
-			for side in [-1,1]:
-				var fan: Vector3 = out.cross(Vector3.UP)*side*length*.36
-				var inner := ridge+fan-Vector3.UP*.34-out*length*.13
-				var outer := ridge+fan*.74-Vector3.UP*.54+out*length*.31
-				if simple:
-					vertex(root,sun)
-					vertex(inner+fan*.61,deep)
-					vertex(tip,deep.lerp(sun,.45))
-					continue
-				needle(root,deep,0,0)
-				needle(inner,deep,.38,1)
-				needle(ridge,sun,.51,0)
-				needle(ridge,sun,.51,0)
-				needle(inner,deep,.38,1)
-				needle(outer,deep.lerp(sun,.42),.82,1)
-				needle(ridge,sun,.51,0)
-				needle(outer,deep.lerp(sun,.42),.82,1)
-				needle(tip,sun,1,0)
+	var trunk := [Vector3(0,-.1,0),Vector3(.02,.5,0),Vector3(.05,2.6,.03),Vector3(-.02,5.6,.04),Vector3(.03,9.3,0)]
+	limb(trunk,[.52,.36,.3,.18,.015],5 if simple else 9)
+	if not simple:
+		# Dead snags below the living crown.
+		for i in 9:
+			var out := Vector3.FORWARD.rotated(Vector3.UP,i*2.4)
+			var root := Vector3(.03,1.35+i*.24,.02)+out*.24
+			var far := root+out*tree.randf_range(.5,1.15)+Vector3.UP*tree.randf_range(-.28,.16)
+			limb([root,root.lerp(far,.5)+Vector3.UP*.07,far],[.032,.02,.003],3)
+	var rows := 8 if simple else 13
+	for k in rows:
+		var h := float(k)/(rows-1)
+		var y := lerpf(2.75,9.05,pow(h,.92))
+		var count := 5 if simple else (7 if h<.7 else 6)
+		for j in count:
+			var out := Vector3.FORWARD.rotated(Vector3.UP,j*TAU/count+k*2.4+tree.randf_range(-.2,.2))
+			var length := lerpf(2.75,.42,pow(h,.85))*tree.randf_range(.74,1.14)
+			var shade := lerpf(.62,1.12,h)*tree.randf_range(.82,1.15)
+			var tint := Color("2c4a3a").lerp(Color("5a6b45"),tree.randf()*.55)*shade
+			bough(Vector3(0,y+tree.randf_range(-.18,.18),0)+out*.08,out,length,lerpf(.44,.2,h),length*(.62 if simple else .46),tint,2 if simple else 3)
 	return st.commit()

@@ -1,22 +1,21 @@
 shader_type spatial;
 render_mode cull_disabled, world_vertex_coords;
-varying float detail;
+uniform sampler2D bough : filter_linear_mipmap;
+uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform vec3 player_chest;
 varying vec3 branch_position;
+varying float living;
 void vertex(){
 	vec2 base=MODEL_MATRIX[3].xz;
+	living=COLOR.a;
 	float gust=sin(dot(base,vec2(.73,.41))+TIME*1.6);
-	VERTEX.xz+=vec2(.065,.027)*gust*UV.x*UV.x;
+	float flutter=sin(dot(VERTEX.xz,vec2(1.9,2.3))+TIME*2.7);
+	VERTEX.xz+=vec2(.065,.027)*gust*UV.x*UV.x*living;
+	VERTEX.y+=.03*flutter*UV.x*UV.x*living;
 	branch_position=VERTEX;
-	detail=1.-smoothstep(14.,29.,distance(CAMERA_POSITION_WORLD,VERTEX));
-	COLOR.rgb*=mix(vec3(.82,.94,1.),vec3(1.13,1.05,.72),.5+.5*sin(dot(base,vec2(.48,.91))));
+	COLOR.rgb*=mix(vec3(.8,.92,1.),vec3(1.12,1.04,.8),.5+.5*sin(dot(base,vec2(.48,.91))));
 }
 void fragment(){
-	// Each row of needles branches outward from the central rib.
-	float branch=(UV.x-.29*UV.y)*8.;
-	float fork=abs(fract(branch)-.5);
-	float fringe=abs(fract(branch*4.+UV.y*1.8)-.5);
-	float tip=.97-detail*(fork*.79+fringe*.27);
 	// Only thin needles between the eye and the player. Keep the distant canopy.
 	vec3 ray=player_chest-CAMERA_POSITION_WORLD;
 	vec3 offset=branch_position-CAMERA_POSITION_WORLD;
@@ -24,9 +23,24 @@ void fragment(){
 	float radius=mix(.36,1.04,t);
 	float cover=1.-smoothstep(.48*radius,radius,length(offset-ray*t));
 	float dither=fract(52.982*fract(dot(floor(FRAGCOORD.xy),vec2(.06711,.00584))));
-	ALPHA=step(UV.y,tip)*step(cover,dither);
+	if(living>.5){
+		vec4 leaf=texture(bough,UV);
+		// Smaller mip levels lose coverage, so ask less of them.
+		float far=smoothstep(8.,45.,-VERTEX.z);
+		ALPHA=step(mix(.42,.2,far),leaf.a)*step(cover,dither);
+		// A cold rime on whatever faces the sky.
+		float rime=smoothstep(.55,.95,leaf.r)*.55;
+		ALBEDO=mix(COLOR.rgb*(.35+1.35*leaf.r),vec3(.42,.49,.54),rime);
+		NORMAL=normalize(FRONT_FACING?NORMAL:-NORMAL);
+		BACKLIGHT=COLOR.rgb*.35;
+		ROUGHNESS=.9;
+	}else{
+		float ridge=texture(grain,vec2(UV.x*3.,branch_position.y*.12)).r;
+		float fine=texture(grain,vec2(UV.x*9.,branch_position.y*.7)).r;
+		ALPHA=step(cover,dither);
+		ALBEDO=mix(vec3(.035,.026,.022),vec3(.20,.155,.125),smoothstep(.3,.72,ridge*.6+fine*.4));
+		ALBEDO=mix(ALBEDO,vec3(.085,.10,.05),smoothstep(.55,.7,texture(grain,branch_position.xz*.3+branch_position.y*.1).r)*smoothstep(2.6,.2,branch_position.y)*.7);
+		ROUGHNESS=.96;
+	}
 	ALPHA_SCISSOR_THRESHOLD=.5;
-	float ridges=1.-smoothstep(.0,.45,fork);
-	ALBEDO=mix(COLOR.rgb,vec3(COLOR.g)*vec3(.56,.65,.66),.7)*(.65+.38*ridges+.23*fringe);
-	ROUGHNESS=.93;
 }
