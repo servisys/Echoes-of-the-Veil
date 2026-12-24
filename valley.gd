@@ -70,6 +70,8 @@ func shape(parent, pos, size, tint, kind = "box") -> MeshInstance3D:
 
 func resident(pos,id):
 	var actor = preload("res://resident.gd").new().dress(self,pos,id)
+	if id==0 and ResourceLoader.exists("res://assets/characters/mira.glb"):
+		actor.set_meta("look",preload("res://champion.gd").attach(actor,"mira"))
 	sightline.register(actor)
 	return actor
 

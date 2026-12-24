@@ -40,6 +40,8 @@ func stagger():
 	if underworld and key in [-5,-16] and wind>0.:
 		actor.animate(0.,0.,0.)
 	wind = 0.
+	if not underworld and actor.look:
+		actor.look.casting = -1.
 	warning.hide()
 	clear_ground(false)
 	wait = maxf(wait,.85)
@@ -55,6 +57,9 @@ func _init(land,z,dungeon:=false):
 		actor.add_child(halo)
 	else:
 		build_knight(land,z)
+		if key==-5:
+			actor.look = preload("res://champion.gd").attach(actor,"pine")
+			actor.look.scale = Vector3.ONE*1.2
 	actor.rotation.y = PI
 	attach_warning()
 
@@ -326,6 +331,9 @@ func clear_ground(active: bool):
 	grass.set_shader_parameter(ZONES[key],zone)
 
 func animate_cast(progress: float):
+	if not underworld and actor.look:
+		actor.look.casting = progress if progress<1. else -1.
+		actor.look.sweeping = valley_variant
 	paint.set_shader_parameter("progress",progress)
 	paint.set_shader_parameter("perfect",wind>0 and wind<=.24)
 	if underworld and key in [-5,-16]:

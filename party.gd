@@ -497,6 +497,7 @@ func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int
 		var p = players[seat]
 		if not actors.has(seat):
 			actors[seat] = world.land.figure(p.pos,COLORS[seat-1],"79fff1")
+			actors[seat].look = preload("res://champion.gd").attach(actors[seat],"hero")
 			world.land.shape(actors[seat],Vector3.UP*2.35,Vector3.ONE*0.42,"79fff1","sphere").name = "Light"
 		var actor = actors[seat]
 		preload("res://wanderer.gd").dress_class(actor,p.job,COLORS[seat-1])

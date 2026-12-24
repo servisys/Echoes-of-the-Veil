@@ -1,0 +1,296 @@
+extends Node3D
+
+# Skinned character shown in place of the procedural figure. The figure keeps
+# running underneath: it owns the timers, the hitboxes and the attachment nodes.
+const PIECES = ["Resident","Armour","Cloak","Leg-1","Leg1","Arm-1","Arm1"]
+const LOOPS = ["Idle","Walk","Jog","Sprint","Guard","Wait","Talk"]
+const CLOTH = ["ffffff","7f86e8","b06a86","6fae8c","e8d2a0","8a7ab0"]
+# Frames per second of the authored clips.
+const FPS := 30.
+const STRIKE := .4
+const CONTACT := .13
+static var materials := {}
+var kind := ""
+var player: AnimationPlayer
+var skeleton: Skeleton3D
+var grip: BoneAttachment3D
+var weapon: Node3D
+var cape: MeshInstance3D
+var clip := ""
+var previous_strike := 0.
+var previous_cast := 0.
+var previous_recoil := 0.
+var previous_brace := 0.
+var action := 0.
+var refresh := 0.
+var kit := -2
+# Enemy telegraph, 0..1 while a blow is being prepared.
+var casting := -1.
+var sweeping := false
+
+static func texture(name: String) -> Texture2D:
+	return load("res://assets/characters/%s.webp"%name)
+
+static func surface(name: String) -> StandardMaterial3D:
+	if materials.has(name):
+		return materials[name]
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = texture(name+"_color")
+	m.normal_enabled = true
+	m.normal_texture = texture(name+"_normal")
+	var orm := texture(name+"_orm")
+	m.roughness_texture = orm
+	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+	m.metallic = 1.
+	m.metallic_texture = orm
+	m.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
+	m.rim_enabled = true
+	m.rim = .35
+	m.rim_tint = .4
+	materials[name] = m
+	return m
+
+static func attach(actor: Node3D,model: String):
+	var look = load("res://champion.gd").new()
+	look.name = "Look"
+	look.kind = model
+	actor.add_child(look)
+	look.build()
+	look.scale = Vector3.ONE*(1.12 if model=="hero" else 1.1)
+	look.veil(actor)
+	return look
+
+func build():
+	var scene: Node3D = load("res://assets/characters/%s.glb"%kind).instantiate()
+	add_child(scene)
+	# Blender characters face +Z after conversion. The game walks toward -Z.
+	scene.rotation.y = PI
+	skeleton = scene.find_children("*","Skeleton3D",true,false)[0]
+	player = scene.find_children("*","AnimationPlayer",true,false)[0] if kind!="pine" else borrow(scene)
+	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	for id in player.get_animation_list():
+		player.get_animation(id).loop_mode = Animation.LOOP_LINEAR if id in LOOPS else Animation.LOOP_NONE
+	for mesh: MeshInstance3D in scene.find_children("*","MeshInstance3D",true,false):
+		mesh.extra_cull_margin = 1.
+		match String(mesh.name):
+			"Hero","Pine","Mira":
+				mesh.material_override = surface(kind)
+			"Cape":
+				cape = mesh
+				var fabric := ShaderMaterial.new()
+				fabric.shader = load("res://mantle.gdshader")
+				for map in ["color","normal","orm"]:
+					fabric.set_shader_parameter(map+"_map",texture("cape_"+map))
+				mesh.material_override = fabric
+			"Embers":
+				var ember := StandardMaterial3D.new()
+				ember.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				ember.albedo_color = Color(2.4,.55,.14)
+				mesh.material_override = ember
+			"Hair":
+				mesh.material_override = strands("mira_hair",Color("a5583a"))
+			"Brows":
+				mesh.material_override = strands("mira_brows",Color("6b3a26"))
+			"Eyes":
+				var iris := StandardMaterial3D.new()
+				iris.albedo_texture = texture("mira_eyes")
+				iris.roughness = .2
+				mesh.material_override = iris
+	if kind in ["hero","pine"]:
+		grip = BoneAttachment3D.new()
+		skeleton.add_child(grip)
+		grip.bone_name = "hand_r"
+		weapon = load("res://assets/characters/%s_weapon.glb"%kind).instantiate()
+		grip.add_child(weapon)
+		hold(weapon)
+		for mesh in weapon.find_children("*","MeshInstance3D",true,false):
+			mesh.material_override = surface("sword" if kind=="hero" else "axe")
+	play("Wait" if kind=="mira" else "Idle",0.)
+	player.advance(0.)
+
+static func strands(name: String,tint: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = texture(name)
+	m.albedo_color = tint
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = .42
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = .55
+	return m
+
+# The guardian shares the hero's skeleton and clips.
+func borrow(scene: Node3D) -> AnimationPlayer:
+	var donor: Node3D = load("res://assets/characters/hero.glb").instantiate()
+	var source: AnimationPlayer = donor.find_children("*","AnimationPlayer",true,false)[0]
+	var copy := AnimationPlayer.new()
+	for id in source.get_animation_library_list():
+		copy.add_animation_library(id,source.get_animation_library(id))
+	scene.add_child(copy)
+	copy.root_node = NodePath("..")
+	donor.free()
+	return copy
+
+# Weapons are modelled along +Y with the grip at the origin.
+func hold(item: Node3D):
+	item.transform = Transform3D(Basis(Vector3.RIGHT,PI/2.),Vector3(-.03,.085,0.))
+
+# Keep the old geometry for logic and tests, but out of every camera and shadow.
+func veil(actor: Node3D):
+	for id in PIECES:
+		if actor.has_node(id):
+			hush(actor.get_node(id))
+
+func hush(node: Node):
+	if node is VisualInstance3D:
+		node.layers = 0
+	for child in node.get_children():
+		hush(child)
+
+func play(id: String,blend:=.16,from:=-1.):
+	if clip==id and from<0.:
+		return
+	clip = id
+	if from>=0.:
+		player.stop(true)
+	player.play(id,blend)
+	if from>=0.:
+		player.seek(from/FPS,false)
+
+func equip(actor: Node3D):
+	var next: int = actor.get_meta("kit",0)
+	if next==kit:
+		return
+	kit = next
+	if kind!="hero":
+		return
+	for child in grip.get_children():
+		if child!=weapon:
+			child.free()
+	var staff := next%4==2
+	weapon.visible = not staff
+	if staff:
+		var held = actor.get_node("Arm1/Elbow/HeldWeapon").duplicate()
+		grip.add_child(held)
+		held.transform = Transform3D(Basis(Vector3.RIGHT,PI/2.),Vector3(-.03,.085,0.))
+		show_again(held)
+
+func show_again(node: Node):
+	if node is VisualInstance3D:
+		node.layers = 1
+	for child in node.get_children():
+		show_again(child)
+
+func strike_rate(elapsed: float) -> float:
+	# Reach the contact frame exactly when the wave resolves its first hit.
+	return 7.5/FPS/CONTACT if elapsed<CONTACT else 8.5/FPS/(STRIKE-CONTACT)
+
+func follow(actor,dt: float,travel: float,strike: float,jump: float,roll: float,pace: float):
+	visible = actor.get_node("Leg1").visible
+	if not visible:
+		return
+	refresh -= dt
+	if refresh<=0.:
+		refresh = .5
+		veil(actor)
+		equip(actor)
+	var speed := travel/maxf(dt,.001)
+	var rate := 1.
+	action = maxf(0.,action-dt)
+	position.y = actor.Motion.height(jump) if jump>0. else 0.
+	if roll>0.:
+		play("Roll",.05)
+		rate = 18./FPS/actor.Motion.ROLL
+		action = .08
+	elif casting>=0.:
+		telegraph(dt)
+		return
+	elif strike>previous_strike+.05:
+		play("Slash3" if actor.overhead else ("Slash1" if actor.hand==1 else "Slash2"),.05,0.)
+		action = .5
+		rate = strike_rate(0.)
+	elif strike>0. and clip.begins_with("Slash"):
+		rate = strike_rate(STRIKE-strike)
+	elif actor.cast>previous_cast+.2:
+		play("Cast",.06,3.)
+		action = .55
+		rate = 1.5
+	elif actor.brace>previous_brace+.1:
+		play("Parry",.04,0.)
+		action = .4
+		rate = 1.2
+	elif actor.recoil>previous_recoil+.1:
+		play("Hit",.05,0.)
+		action = .3
+		rate = 1.15
+	elif jump>0.:
+		play("Jump",.1)
+		rate = .8
+	elif action>0. and speed<1.5:
+		pass
+	elif speed>.4:
+		action = 0.
+		if speed>6.8 or pace>.6:
+			play("Sprint",.18)
+			rate = speed/6.1
+		elif speed>2.6:
+			play("Jog",.16)
+			rate = speed/3.75
+		else:
+			play("Walk",.18)
+			rate = speed/1.3
+	elif actor.threatened:
+		play("Guard",.24)
+	else:
+		play("Idle",.3)
+	previous_strike = strike
+	previous_cast = actor.cast
+	previous_recoil = actor.recoil
+	previous_brace = actor.brace
+	if cape:
+		cape.material_override.set_shader_parameter("speed",clampf(speed/8.,0.,1.))
+		var dye: ShaderMaterial = actor.get_node("Cloak").material_override
+		var mantle: int = dye.get_shader_parameter("mantle") if dye.get_shader_parameter("mantle")!=null else -1
+		var tint := Color(CLOTH[clampi(actor.outfit,0,5)])
+		if mantle==3:
+			tint = Color("5aa0d8")
+		cape.material_override.set_shader_parameter("tint",tint)
+		cape.material_override.set_shader_parameter("dyed",0. if tint==Color.WHITE else 1.)
+	player.advance(dt*rate)
+
+# Hold the wind-up until the ground marker fills, then release on the hit.
+func telegraph(_dt: float):
+	var id := "Slash1" if sweeping else "Slash3"
+	if clip!=id:
+		play(id,.18,0.)
+	var frame := 4.*smoothstep(0.,.42,casting)+.35*sin(casting*26.)*smoothstep(.42,.7,casting) if casting<.86 else lerpf(4.,8.5,(casting-.86)/.14)
+	player.advance(0.)
+	player.seek(maxf(0.,frame)/FPS,true)
+	action = .55
+	previous_strike = 0.
+
+# Residents reuse the greeting state of the procedural figure.
+func converse(actor: Node3D,dt: float,distance: float):
+	visible = actor.get_node("Resident").material_override.albedo_color.a>.45
+	action = maxf(0.,action-dt)
+	var fresh: bool = actor.has_meta("welcome") and clip!="Greet" and not get_meta("greeted",false)
+	set_meta("greeted",actor.has_meta("welcome"))
+	if fresh:
+		play("Greet",.25,0.)
+		action = 1.5
+	elif action<=0.:
+		play("Talk" if distance<3.4 else "Wait",.45)
+	player.advance(dt)
+
+# Leave a body behind for a moment after the figure has been removed.
+func fall(land: Node3D):
+	var at := global_transform
+	get_parent().remove_child(self)
+	land.add_child(self)
+	global_transform = at
+	set_meta("fallen",true)
+	play("Death",.12,0.)
+	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+	var tween := create_tween()
+	tween.tween_interval(3.4)
+	tween.tween_property(self,"position:y",position.y-1.1,1.6).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tween.tween_callback(queue_free)

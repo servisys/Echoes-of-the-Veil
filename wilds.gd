@@ -52,6 +52,7 @@ func landscape(land,floors,pines):
 	var soil := ShaderMaterial.new()
 	soil.shader = preload("res://meadow.gdshader")
 	soil.set_shader_parameter("grain",grain)
+	land.scenery.dress(soil)
 	for floor_mesh in floors:
 		floor_mesh.material_override = soil
 	var clouds := ShaderMaterial.new()

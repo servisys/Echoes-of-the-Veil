@@ -22,6 +22,8 @@ var last_yaw := 0.
 var bank := 0.
 var threatened := false
 var stance := 0.
+# Optional skinned character drawn over this rig.
+var look: Node3D
 
 # Plant the lead foot ahead of the rear foot and solve both knees as the
 # pelvis loads the swing. Only the visual rig moves relative to the hitbox.
@@ -176,6 +178,8 @@ func pose(dt: float,travel: float,strike: float,echo: float,rush: float,jump:=0.
 
 	if jump>0 or roll>0:
 		acrobatic_pose(jump,roll)
+	if look:
+		look.follow(self,dt,travel,strike,jump,roll,pace)
 
 func acrobatic_pose(jump: float,roll: float):
 	var t := 1.-roll/Motion.ROLL

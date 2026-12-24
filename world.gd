@@ -97,6 +97,7 @@ var speaker := preload("res://speaker.gd").new()
 func _ready():
 	add_child(land)
 	hero = land.figure(Valley.START,"419855","79fff1")
+	hero.look = preload("res://champion.gd").attach(hero,"hero")
 	add_child(camera)
 	camera.fov = 49
 	camera.far = 105
@@ -1385,6 +1386,8 @@ func _physics_process(dt):
 			resident.rotation.y = lerp_angle(resident.rotation.y,heading,1.-exp(-dt*3.2))
 			look = angle_difference(resident.rotation.y,heading)
 		preload("res://resident.gd").greet(resident,gesture_time,gap,look)
+		if resident.has_meta("look"):
+			resident.get_meta("look").converse(resident,dt,gap)
 	var previous_phase: float = hero.phase
 	hero.threatened = encounter.visible and not spirit
 	hero.pose(dt,previous.distance_to(hero.position),strike,echo,rush,jump,roll,pace)

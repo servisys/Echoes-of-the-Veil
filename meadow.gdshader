@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://surfaces.gdshaderinc"
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 varying vec3 p;
 void vertex(){ p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
@@ -12,26 +13,26 @@ void fragment(){
 	if(p.x>2. && p.z>38. && p.z<62.){path=min(path,abs(p.z-50.-.58*sin(p.x*.43)));}
 	float border=path+.85*patch+.46*speck+.33*grit;
 	float trail=1.-smoothstep(1.88,2.52,border+.28*moss);
-	vec3 meadow=mix(vec3(.057,.064,.058),vec3(.37,.335,.203),smoothstep(.2,.87,moss*.55+patch*.33+speck*.22));
-	vec3 soil=mix(vec3(.097,.076,.065),vec3(.43,.354,.29),.36*moss+.34*patch+.3*speck);
-	// Broken paving with worn edges and patches of earth showing through.
-	vec2 road=uv*vec2(1.63,2.38)+vec2(speck,grit)*.33;
-	road.x+=floor(road.y)*.5;
-	vec2 d=abs(fract(road)-.5);
-	float stone=1.-smoothstep(.415,.49,max(d.x,d.y)+.075*length(d));
-	float worn=smoothstep(.27,.58,patch*.45+moss*.25+speck*.3);
-	vec3 slate=mix(vec3(.165,.142,.135),vec3(.49,.452,.422),texture(grain,floor(road)*.178).r);
-	slate+=.095*smoothstep(.25,.43,d.y);
-	soil=mix(soil,mix(soil*.59,slate,stone),worn);
+	vec3 floor_at=vec3(uv*.31,5.);
+	vec3 meadow=texture(surface_color,floor_at).rgb*(.62+.8*moss);
+	vec3 low=texture(surface_relief,floor_at).rgb;
+	vec3 road_at=vec3(uv*.40+.05*vec2(patch,moss),0.);
+	vec3 slate=texture(surface_color,road_at).rgb*(.62+.55*moss+.2*patch);
+	vec3 high=texture(surface_relief,road_at).rgb;
+	// Paving breaks up into earth where the road is worn through.
+	float worn=smoothstep(.22,.44,patch*.5+moss*.3+speck*.2);
+	float paved=trail*worn;
+	vec3 relief=mix(low,high,paved);
 	float shade=smoothstep(.29,.76,texture(grain,uv*.051+vec2(.51,.28)).r);
-	ALBEDO=mix(meadow,soil,trail)*(.61+.45*grit+.25*speck)*(.76+.36*shade);
+	ALBEDO=mix(meadow,slate,paved)*(.72+.42*shade);
 	float sand = smoothstep(115.,127.,p.z+patch*3.);
 	ALBEDO=mix(ALBEDO,mix(vec3(.48,.16,.09),vec3(.99,.69,.34),moss*.42+speck*.22+patch*.33+.14*trail)*(.79+.32*grit),sand);
-	// Water pools between broken stones, leaving the raised faces dry.
-	float wet=trail*(1.-sand)*(1.-smoothstep(.29,.48,patch+.16*worn*stone+.08*grit));
-	ALBEDO*=1.-.39*wet;
-	ROUGHNESS=mix(.92,.14,wet);
-	SPECULAR=.34+.41*wet;
-	vec3 ripple=vec3(speck-.5,0.,grit-.5);
-	NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*ripple*(.25-.18*wet));
+	// Water pools between the stones and along the wheel ruts.
+	float rut=1.-smoothstep(.0,.34,abs(abs(p.x-.62*sin(p.z*.27))-.82));
+	float wet=trail*(1.-sand)*clamp((1.-smoothstep(.30,.52,patch+.2*high.b*worn+.06*grit))+.35*rut,0.,1.);
+	ALBEDO*=1.-.45*wet;
+	ROUGHNESS=mix(mix(relief.b,.92,sand),.12,wet*.9);
+	SPECULAR=.4+.3*wet;
+	vec2 tilt=(relief.xy*2.-1.)*(1.-.75*wet)*(1.-sand);
+	NORMAL=normalize((VIEW_MATRIX*vec4(relieve(vec3(0.,1.,0.),vec3(1.,0.,0.),vec3(0.,0.,1.),tilt,.95),0.)).xyz);
 }

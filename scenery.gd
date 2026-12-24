@@ -17,7 +17,12 @@ var total := 0
 
 func _init():
 	lit.shader = preload("res://masonry.gdshader")
+	dress(lit)
 	glow.shader = preload("res://leaded_glass.gdshader")
+
+static func dress(material: ShaderMaterial):
+	material.set_shader_parameter("surface_color",preload("res://assets/materials/surfaces_color.webp"))
+	material.set_shader_parameter("surface_relief",preload("res://assets/materials/surfaces_relief.webp"))
 
 func finish(tint: Color) -> float:
 	match tint.to_html(false):

@@ -1,13 +1,21 @@
 shader_type spatial;
+#include "res://surfaces.gdshaderinc"
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 varying vec3 world;
 varying vec3 face;
 varying flat float kind;
+varying vec3 grain_at;
 
 void vertex(){
 	world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	face=normalize(MODEL_NORMAL_MATRIX*NORMAL);
 	kind=INSTANCE_CUSTOM.x;
+	// Lay the wood grain along the longest side of each beam.
+	vec3 size=vec3(length(MODEL_MATRIX[0]),length(MODEL_MATRIX[1]),length(MODEL_MATRIX[2]));
+	vec3 local=VERTEX*size;
+	vec3 origin=MODEL_MATRIX[3].xyz;
+	grain_at=size.x>max(size.y,size.z) ? vec3(local.y+local.z,local.x,0.) : (size.z>size.y ? vec3(local.x+local.y,local.z,1.) : vec3(local.x+local.z,local.y,2.));
+	grain_at.xy+=vec2(dot(origin,vec3(.37,.71,.53)),dot(origin,vec3(.61,.23,.41)));
 }
 
 void fragment(){
@@ -15,47 +23,47 @@ void fragment(){
 	float mottling=texture(grain,uv*.18).r;
 	float fleck=texture(grain,uv*1.73).r;
 	vec3 paint=COLOR.rgb*(.58+.52*mottling+.39*fleck);
-	if(kind>.75){
-		// Split slate courses follow the roof slope.
-		vec2 tile=vec2(world.z*2.15,world.y*3.48);
-		tile.x+=floor(tile.y)*.5;
-		vec2 f=fract(tile);
-		float seam=min(min(f.x,1.-f.x),f.y);
-		float grain_tile=texture(grain,floor(tile)*.14).r;
-		paint*=mix(.45,1.0,smoothstep(.0,.065,seam))*(.84+grain_tile*.78-f.y*.33);
-		paint+=vec3(.09,.12,.17)*(1.-smoothstep(.05,.17,f.y))*smoothstep(.01,.05,seam);
-	}else if(kind>.45){
-		vec2 blocks=uv*vec2(1.05,2.1)+.055*fleck;
-		blocks.x+=floor(blocks.y)*.5;
-		vec2 d=abs(fract(blocks)-.5);
-		float joint=max(d.x,d.y);
-		float mortar=smoothstep(.434,.49,joint);
-		paint*=.71+.52*texture(grain,floor(blocks)*.22).r;
-		paint+=vec3(.097)*(1.-smoothstep(.0,.064,abs(fract(blocks.y)-.9)));
-		paint=mix(paint,paint*.38,mortar);
-		paint=mix(paint,vec3(.16,.23,.09),smoothstep(.52,.84,mottling)*(1.-smoothstep(.0,2.6,world.y)));
-	}else if(kind>.15){
-		vec2 timber=uv*vec2(2.4,.15)+.025*mottling;
-		float streak=texture(grain,timber).r;
-		float ring=sin(184.*uv.x+streak*24.+fleck*1.8);
-		paint*=1.+.11*ring*(1.-smoothstep(.2,2.,fwidth(uv.x)*184.));
-		paint*=vec3(1.12,1.,.92)*(.53+.94*streak);
+	if(kind>.08){
+		vec3 n=normalize(face);
+		vec3 t=abs(n.y)>.82 ? vec3(1.,0.,0.) : (abs(n.x)>abs(n.z)?vec3(0.,0.,1.):vec3(1.,0.,0.));
+		vec3 b=abs(n.y)>.82 ? vec3(0.,0.,1.) : vec3(0.,1.,0.);
+		float layer=1.;
+		vec2 at=uv*.36;
+		float depth=1.;
+		if(kind>.75){
+			layer=4.;
+			at=abs(n.y)>.82 ? uv*.42 : uv*vec2(.42,.56);
+		}else if(kind>.45){
+			layer=1.;
+		}else if(kind>.15){
+			layer=2.;
+			at=grain_at.xy*vec2(1.5,.55);
+			depth=.8;
+		}else{
+			layer=3.;
+			at=uv*.3+vec2(.13,.4);
+		}
+		at.y=-at.y;
+		vec3 relief=texture(surface_relief,vec3(at,layer)).rgb;
+		vec2 tilt=relief.xy*2.-1.;
+		if(kind>.15 && kind<=.45){tilt=grain_at.z<.5 ? tilt.yx : tilt;}
+		paint=texture(surface_color,vec3(at,layer)).rgb;
+		vec3 tint=COLOR.rgb/max(.05,dot(COLOR.rgb,vec3(.33)));
+		paint*=mix(vec3(1.),tint,.42)*(layer==3.? .72 : (layer==2.? .85 : 1.));
+		// Broad weathering breaks up the repeat, damp climbs from the ground.
+		paint*=.66+.62*mottling;
+		float damp=1.-smoothstep(.1,1.5,world.y+mottling);
+		paint=mix(paint,paint*vec3(.5,.55,.42),damp*.7);
+		ALBEDO=paint;
+		ROUGHNESS=mix(relief.b,.52,damp*.4+(layer==4.?.25:0.));
+		SPECULAR=.45;
+		vec3 bent=relieve(n,t,-b,vec2(tilt.x,tilt.y),depth);
+		NORMAL=normalize((VIEW_MATRIX*vec4(bent,0.)).xyz);
+	}else{
+		float stain=texture(grain,uv*vec2(.82,.057)).r;
+		paint=mix(paint,vec3(dot(paint,vec3(.27,.61,.12))),.29);
+		paint*=.64+.46*stain+.16*(fleck-.5);
+		ALBEDO=paint*mix(.35,1.,smoothstep(.0,1.8,world.y+.58*stain));
+		ROUGHNESS=.55+.35*stain;
 	}
-	if(kind>.08 && kind<.15){
-		// Crumbling lime exposes irregular brickwork near the sill.
-		float wet=1.-smoothstep(.52,1.6,world.y+fleck*.21);
-		float spall=1.-smoothstep(.32,.43,mottling+.21*fleck-.26*wet);
-		vec2 bed=uv*vec2(2.45,5.6)+.047*fleck;
-		bed.x+=floor(bed.y)*.5;
-		vec2 q=abs(fract(bed)-.5);
-		vec3 brick=vec3(.27,.16,.13)*(.53+texture(grain,floor(bed)*.17).r);
-		brick*=1.-.62*smoothstep(.403,.475,max(q.x,q.y));
-		paint=mix(paint*(.78+.26*fleck),brick,spall);
-		paint*=1.-.32*wet;
-	}
-	float stain=texture(grain,uv*vec2(.82,.057)).r;
-	paint=mix(paint,vec3(dot(paint,vec3(.27,.61,.12))),.29);
-	paint*=.64+.46*stain+.16*(fleck-.5);
-	ALBEDO=paint*mix(.35,1.,smoothstep(.0,1.8,world.y+.58*stain));
-	ROUGHNESS=.55+.35*stain;
 }

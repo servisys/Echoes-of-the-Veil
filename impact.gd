@@ -191,6 +191,11 @@ func sparks(land,point: Vector3,tint: Color):
 func defeat(actor):
 	# Remove the combat telegraph immediately, then let the apparition sink away.
 	actor.get_node("Contact").hide()
+	if actor.get("look"):
+		actor.look.fall(actor.get_parent())
+		actor.look = null
+		actor.queue_free()
+		return
 	var tween = actor.create_tween().set_parallel()
 	tween.tween_property(actor,"rotation:x",-.78,.46).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.tween_property(actor,"position:y",actor.position.y-2.7*actor.scale.y,.73).set_delay(.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
