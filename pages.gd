@@ -51,6 +51,8 @@ static func pact(g,main: Control):
 			var mine: bool = p.get(spec[0])==i
 			var entry := {"id":"%s%d"%[spec[0].capitalize(),i],"icon":spec[3][i],"title":spec[1][i],"line":spec[2][i],"on":mine,"locked":not mine and not spec[4]}
 			entry.tint = JOB_TINT[i] if spec[0]=="job" else (["8a8f98","a5262e","a06a35"][i] if spec[0]=="curse" else "8c6a3c")
+			if spec[0]!="curse":
+				entry.more = g.arts.tell(spec[0]=="origin",i)
 			if spec[0]=="curse" and i:
 				entry.more = g.forms.GIFTS[i]
 			if not mine:

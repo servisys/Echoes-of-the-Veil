@@ -51,7 +51,7 @@ const BRANCHES := ["Lama","Velo","Guardia"]
 const NODES := [
 	["Affondo\nColpo +3","Fendente\nTerzo colpo +12","Duello\nRisposta +20"],
 	["Impulso\nEco +6","Onde\nRaggio Eco +1 m","Riflusso\nEco torna 0,5 s prima"],
-	["Respiro\nVittoria +6 vita","Sentinella\nParata torna 0,3 s prima","Prontezza\nTecnica torna 3 s prima"]
+	["Respiro\nVittoria +6 vita","Sentinella\nParata torna 0,3 s prima","Prontezza\nAbilità tornano 3 s prima"]
 ]
 var branches := [0,0,0]
 

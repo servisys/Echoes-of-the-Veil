@@ -13,13 +13,17 @@ const RING := {
 	KEY_L:[Vector2(-242,-74),45.,"85aeff","Schiva"],
 	KEY_K:[Vector2(-226,-186),47.,"50d2ef","Eco"],
 	KEY_V:[Vector2(-116,-246),43.,"efc45c","Para"],
-	KEY_5:[Vector2(-334,-150),38.,"90d889",""],
+	KEY_5:[Vector2(-334,-150),38.,"",""],
+	KEY_6:[Vector2(-298,-222),32.,"",""],
+	KEY_7:[Vector2(-424,-150),34.,"",""],
 	KEY_SPACE:[Vector2(-346,-56),36.,"d8cdb8","Salta"],
 	KEY_R:[Vector2(-222,-298),37.,"d25a74","Muta"],
 	KEY_H:[Vector2(-434,-60),36.,"e0503c",""]}
+# Two arts of the class and one of the origin: arts.gd names and paints them.
+const ARTS := [KEY_5,KEY_6,KEY_7]
 # Centre from the top right corner.
 const MENU := {KEY_O:[Vector2(-190,46),31.],KEY_B:[Vector2(-262,46),31.],KEY_P:[Vector2(-334,46),31.]}
-const PILLS := {KEY_E:Vector2(-300,-262),KEY_F:Vector2(-300,-336)}
+const PILLS := {KEY_E:Vector2(-300,-292),KEY_F:Vector2(-300,-366)}
 const PILL := Vector2(204,62)
 # These open a page or change the scene, so they answer when the finger lifts.
 const LATE := [KEY_O,KEY_B,KEY_P,KEY_E,KEY_F,KEY_N]
@@ -142,9 +146,9 @@ func follow(dt: float):
 			b.size = box.size
 		laid_at[key] = b.position
 	# Redraw on a change, and fifteen times a second while something moves.
-	var moving: bool = not g.quest.keys.is_empty() or g.encounter.can_parry or g.echo>0. or g.dash>0. or g.parry_wait>0. or g.battle_bar.cooldown>0. or g.satchel.wait>0.
+	var moving: bool = not g.quest.keys.is_empty() or g.encounter.can_parry or g.echo>0. or g.dash>0. or g.parry_wait>0. or g.battle_bar.cooldown>0. or g.arts.second>0. or g.arts.blood>0. or g.satchel.wait>0.
 	due -= dt
-	var now := [size,g.held_keys.values(),g.battle_bar.auto,g.riposte>0,g.resonance>0,g.forms.charge,ceili(g.forms.left),g.path.job,g.path.available(),g.quest.keys.duplicate(),g.encounter.can_parry,margin,g.satchel.tonics,g.health<100]
+	var now := [size,g.held_keys.values(),g.battle_bar.auto,g.riposte>0,g.resonance>0,g.forms.charge,ceili(g.forms.left),g.path.job,g.path.origin,g.arts.power,g.path.available(),g.quest.keys.duplicate(),g.encounter.can_parry,margin,g.satchel.tonics,g.health<100]
 	for key in RING.keys()+MENU.keys()+PILLS.keys():
 		var b: Button = g.buttons[key]
 		now.append([offered(key),b.disabled,b.text if PILLS.has(key) else ""])
@@ -203,7 +207,7 @@ func symbol(key: int,c: Color):
 		KEY_K: bar.icon(1,c,on)
 		KEY_V: bar.icon(2,c,on)
 		KEY_L: bar.icon(3,c,on)
-		KEY_5: bar.icon(4,c,on)
+		KEY_5,KEY_6,KEY_7: bar.rune(key-KEY_5,c,on)
 		KEY_H:
 			# A corked flask, half full.
 			on.draw_colored_polygon(PackedVector2Array([Vector2(-3.6,-7),Vector2(3.6,-7),Vector2(4.4,-2),Vector2(10,4),Vector2(10.6,10),Vector2(6.5,14),Vector2(-6.5,14),Vector2(-10.6,10),Vector2(-10,4),Vector2(-4.4,-2)]),Color(c,.95))
@@ -254,11 +258,14 @@ func paint(canvas: CanvasItem):
 		if not offered(key):
 			continue
 		var spot: Array = RING[key]
-		var c := Color(spot[2])
+		var art: Array = g.arts.spec(g,key-KEY_5) if key in ARTS else []
+		var c := Color(art[3] if art else spot[2])
 		var where := spot_of(key)
 		var lit := 0.
 		if (key==KEY_J and (g.battle_bar.auto or g.riposte>0)) or (key==KEY_K and g.resonance>0) or (key==KEY_R and (g.forms.charge==3 or g.forms.left>0)):
 			lit = .55
+		if key==KEY_7 and g.arts.power>=0:
+			lit = .7
 		if key==KEY_V and g.encounter.can_parry:
 			lit = .9
 		if key in held:
@@ -272,7 +279,7 @@ func paint(canvas: CanvasItem):
 			on.draw_set_transform(where+Vector2(0,-spot[1]*.1+(2. if shade else 0.)),0.,Vector2.ONE*grow)
 			symbol(key,Color(0,0,0,.5) if shade else (c.lerp(Color("6d655c"),.65) if idle else c.lightened(.12)))
 		on.draw_set_transform(Vector2.ZERO)
-		var caption: String = g.battle_bar.ART[g.path.job] if key==KEY_5 else spot[3]
+		var caption: String = art[0] if art else spot[3]
 		if key==KEY_J:
 			caption = "Risposta" if g.riposte>0 else ("Auto" if g.battle_bar.auto else "Colpo")
 		elif key==KEY_R:
@@ -324,7 +331,7 @@ func _draw():
 	if not g:
 		return
 	var pulse := .5+.5*sin(clock*7.)
-	var wait := {KEY_K:[g.echo,g.skin.peak],KEY_L:[g.dash,1.3],KEY_V:[g.parry_wait,1.],KEY_5:[g.battle_bar.cooldown,12.],KEY_H:[g.satchel.wait,g.satchel.THIRST]}
+	var wait := {KEY_K:[g.echo,g.skin.peak],KEY_L:[g.dash,1.3],KEY_V:[g.parry_wait,1.],KEY_5:[g.battle_bar.cooldown,12.],KEY_6:[g.arts.second,g.arts.full(g,1)],KEY_7:[g.arts.blood,g.arts.full(g,2)],KEY_H:[g.satchel.wait,g.satchel.THIRST]}
 	for key in wait:
 		if offered(key):
 			sweep(center(key),RING[key][1],wait[key][0],wait[key][1])

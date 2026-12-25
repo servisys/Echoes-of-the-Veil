@@ -12,6 +12,10 @@ func seen(look) -> Array:
 	list.sort()
 	return list
 
+# The weapon of the class, in a hand that found nothing better.
+func own(look) -> MeshInstance3D:
+	return look.grip.find_child("Weapon%d"%look.gear[6],true,false)
+
 func run():
 	var g = preload("res://world.tscn").instantiate()
 	g.file = "user://outfit-%d.cfg"%Time.get_ticks_usec()
@@ -19,8 +23,8 @@ func run():
 	g.set_physics_process(false)
 	g.view()
 	var look = g.hero.look
-	assert(seen(look)==["Shoes"] and look.weapon.visible and not look.staff.visible)
-	var dull: Vector3 = look.weapon.scale
+	assert(seen(look)==["Shoes"] and own(look) and not look.weapon.visible and not look.staff.visible)
+	var dull: float = own(look).get_parent().scale.y
 	g.stage = 2
 	g.remaining = {}
 	g.path.owned = [true,true,true,true]
@@ -68,10 +72,10 @@ func run():
 	assert(look.pieces.Amulet.visible and look.pieces.Gem.visible)
 	g.satchel.wear(g,1)
 	g.view()
-	assert(look.weapon.visible and look.weapon.scale.y>dull.y)
+	assert(own(look).get_parent().scale.y>dull)
 	g.satchel.wear(g,2)
 	g.view()
-	assert(look.staff.visible and not look.weapon.visible)
+	assert(look.staff.visible and not look.weapon.visible and not own(look))
 	g.CharacterSheet.open(g)
 	await process_frame
 	var portrait = g.panel.find_child("Preview",true,false).look
@@ -96,7 +100,7 @@ func run():
 					assert(part.layers!=0)
 					parts.append(part)
 			assert(not look.pieces.Helm.visible)
-			assert(parts.size()>=3 if helm<0 else (parts.is_empty() if origin==0 else parts.size()>=1))
+			assert(parts.size()>=(3 if helm<0 else 1))
 		assert(look.scale not in builds)
 		builds.append(look.scale)
 	g.loot.worn[1] = -1

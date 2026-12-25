@@ -13,6 +13,8 @@ and the npm package `rigcheck` unpacked in `/tmp/chk/npm/rc`.
 
 5. `kin.py` reshapes the smith's head into the five origins and writes `kin.glb`.
 
+6. `calling.py` models and bakes the gear of the six classes and the bedroll of the human, and writes `calling.glb`. `calling.py preview` only renders them from behind.
+
 `tests/capture_sample.gd` takes the review screenshots.
 
 ## Wounds

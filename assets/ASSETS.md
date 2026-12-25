@@ -16,6 +16,8 @@ their baked textures, the material layers in `materials/` (`art/tiles.py`) and t
 `sounds/borderlands.ogg` (`art/ambience.py`).
 
 ## Found equipment
+`characters/calling.glb` and `calling_*.webp` (gear of the six classes and the bedroll) are original work, modelled and baked by `art/calling.py`. They use no third-party source.
+
 `characters/finds.glb`, `finds_*.webp` and `finds_icons.webp` (six weapons, four helms, four chest ornaments and their icons) are original work, modelled, baked and rendered by `art/finds.py` and `art/icons.py`. They use no third-party source. The hero's helm and skirt are now separate pieces cut by `art/split.py` from the same model described above.
 
 ## Guardians, residents and trees
