@@ -1157,6 +1157,7 @@ func layout():
 	gauge.setup(self)
 
 func close():
+	CharacterSheet.Folio.Emblem.big = 1.
 	if panel:
 		panel.queue_free()
 		panel = null

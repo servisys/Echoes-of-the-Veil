@@ -6,6 +6,7 @@ extends RefCounted
 # The words come from the pages in classes/, evolutions/ and disciplines.gd.
 const Folio = preload("res://folio.gd")
 const Emblem = preload("res://emblem.gd")
+const Glass = preload("res://glass.gd")
 const Vocations = preload("res://vocations.gd")
 const Evolutions = preload("res://evolutions.gd")
 const Disciplines = preload("res://disciplines.gd")
@@ -28,7 +29,7 @@ static func pips(value: int) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation",2)
 	for i in 3:
-		row.add_child(Emblem.glyph("star",20,Color("ffcf70") if i<value else Color("4d4038")))
+		row.add_child(Emblem.glyph("star",20*Emblem.big,Color("ffcf70") if i<value else Color("4d4038")))
 	row.add_child(Folio.words(HARD[value],16,"c9bda6"))
 	row.get_child(-1).autowrap_mode = TextServer.AUTOWRAP_OFF
 	return row
@@ -37,7 +38,7 @@ static func line(parent: Control,symbol: String,tint: String,title: String,text:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation",10)
 	parent.add_child(row)
-	var sign := Emblem.glyph(symbol,30,Color(tint))
+	var sign := Emblem.glyph(symbol,30*Emblem.big,Color(tint))
 	sign.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(sign)
 	var body := VBoxContainer.new()
@@ -75,18 +76,41 @@ static func choose(g,parent: Control,view: Dictionary,again: Callable):
 			view.shelf = id
 			again.call())
 		tabs.add_child(tab)
-	var row := HBoxContainer.new()
+	# On a long phone the classes stand beside the words about them.
+	var wide := Glass.wide(g)
+	var row: Container
+	var page := parent
+	if wide:
+		page = HBoxContainer.new()
+		page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		page.add_theme_constant_override("separation",18)
+		parent.add_child(page)
+		var scroll := ScrollContainer.new()
+		scroll.name = "Shelf"
+		scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.size_flags_stretch_ratio = .68
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		page.add_child(scroll)
+		row = HFlowContainer.new()
+		row.alignment = FlowContainer.ALIGNMENT_CENTER
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
+		row.add_theme_constant_override("h_separation",10)
+		row.add_theme_constant_override("v_separation",12)
+		scroll.add_child(row)
+	else:
+		row = HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation",6 if all[view.shelf][2].size()>6 else 16)
+		parent.add_child(row)
 	row.name = "Classes"
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation",6 if all[view.shelf][2].size()>6 else 16)
-	parent.add_child(row)
 	for id in all[view.shelf][2]:
 		var p := Vocations.page(id)
 		var b := Emblem.new()
 		b.name = "Class_"+id
 		b.symbol = p.icon
 		b.tint = Color(p.tint).darkened(.25)
-		b.side = 70. if all[view.shelf][2].size()<8 else 62.
+		b.side = 100. if wide else (70. if all[view.shelf][2].size()<8 else 62.)
 		b.caption = {"tessitore":"Tessitore","branco":"Branco","forgiatore":"Forgiatore","architetto":"Architetto","cartografo":"Cartografo"}.get(id,p.name)
 		b.tooltip_text = p.name+" • "+p.line
 		b.on = id==view.vocation
@@ -96,13 +120,15 @@ static func choose(g,parent: Control,view: Dictionary,again: Callable):
 			view.side = ""
 			again.call())
 		row.add_child(b)
-	about(g,parent,view,again)
+	about(g,page,view,again)
 
 static func about(g,parent: Control,view: Dictionary,again: Callable):
 	var p := Vocations.page(view.vocation)
 	var frame := PanelContainer.new()
 	frame.name = "About"
 	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var wide := Glass.wide(g)
 	var box: StyleBoxFlat = g.style("1a1513f5")
 	box.set_content_margin_all(12)
 	box.border_color = Color(p.tint).darkened(.4)
@@ -123,6 +149,9 @@ static func about(g,parent: Control,view: Dictionary,again: Callable):
 	role.name = "Roles"
 	role.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	role.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if wide:
+		top = HBoxContainer.new()
+		whole.add_child(top)
 	top.add_child(role)
 	top.add_child(pips(p.hard))
 	# The class itself, or one of its three paths.
@@ -137,8 +166,15 @@ static func about(g,parent: Control,view: Dictionary,again: Callable):
 		b.name = "Part_"+(key if key else "class")
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size.y = 46
-		b.clip_text = true
-		b.add_theme_font_size_override("font_size",17 if b.text.length()<18 else 15)
+		if wide:
+			# Four equal buttons, a long name on two lines.
+			b.custom_minimum_size = Vector2(60,62)
+			b.autowrap_mode = TextServer.AUTOWRAP_WORD
+			b.add_theme_constant_override("line_spacing",-6)
+			b.add_theme_font_size_override("font_size",roundi((15 if Glass.room(g).size.x>1480. else 13)*Emblem.big))
+		else:
+			b.clip_text = true
+			b.add_theme_font_size_override("font_size",17 if b.text.length()<18 else 15)
 		var lit: bool = view.get("side","")==key
 		var skin: StyleBoxFlat = g.style("3a2517" if lit else "15110f")
 		skin.border_color = Color("f0c878") if lit else Color("5d4629")

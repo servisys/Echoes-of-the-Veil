@@ -8,6 +8,7 @@ const Emblem = preload("res://emblem.gd")
 const Pages = preload("res://pages.gd")
 const Path = preload("res://path.gd")
 const Calls = preload("res://calling_pages.gd")
+const Glass = preload("res://glass.gd")
 const PAGE := 9
 const GOLD := "f0d6a0"
 # The character touched last, -1 for none.
@@ -58,7 +59,7 @@ static func open(g,message:=""):
 		empty(g,side,message)
 
 # A dark page over everything. The world stands still behind it.
-static func frame(g,title: String) -> VBoxContainer:
+static func frame(g,title: String,columns:=false) -> VBoxContainer:
 	g.close()
 	g.reset_touch()
 	g.choosing = true
@@ -70,11 +71,28 @@ static func frame(g,title: String) -> VBoxContainer:
 	g.panel.add_theme_stylebox_override("panel",night)
 	g.hud.add_child(g.panel)
 	g.panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Clear of the notch and of the gesture bar.
+	var free := Glass.room(g)
+	var glass: Vector2 = g.hud.get_viewport().get_visible_rect().size
+	var edge := MarginContainer.new()
+	edge.add_theme_constant_override("margin_left",roundi(free.position.x))
+	edge.add_theme_constant_override("margin_right",roundi(glass.x-free.end.x))
+	edge.add_theme_constant_override("margin_bottom",roundi(glass.y-free.end.y))
+	g.panel.add_child(edge)
 	var middle := CenterContainer.new()
-	g.panel.add_child(middle)
+	edge.add_child(middle)
 	var main := VBoxContainer.new()
 	main.custom_minimum_size = Vector2(1060,604)
+	if columns:
+		main.custom_minimum_size = Vector2(minf(free.size.x-32.,1760.),free.size.y-16.)
+		main.add_theme_constant_override("separation",0)
+		middle.add_child(main)
+		Emblem.big = Glass.letters(g)
+		return main
 	main.add_theme_constant_override("separation",12)
+	if Glass.wide(g):
+		main.custom_minimum_size.x = 1250
+		Emblem.big = minf(Glass.letters(g),1.25)
 	middle.add_child(main)
 	var top := HBoxContainer.new()
 	top.custom_minimum_size.y = 58
@@ -240,19 +258,22 @@ static func create(g):
 	forge(g)
 
 static func forge(g):
-	var main := frame(g,"Un nuovo personaggio")
+	var wide := Glass.wide(g)
+	var big := Glass.letters(g) if wide else 1.
+	var main := frame(g,"Un nuovo personaggio",wide)
+	Glass.watch(g,forge.bind(g))
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation",26)
 	main.add_child(body)
 	var side := VBoxContainer.new()
-	side.custom_minimum_size.x = 330
+	side.custom_minimum_size.x = maxf(330.,main.custom_minimum_size.x*.235) if wide else 330.
 	side.add_theme_constant_override("separation",10)
 	body.add_child(side)
 	var hero := Heroes.Portrait.new()
 	hero.path.origin = draft.origin
 	hero.path.choose(draft.vocation)
-	g.CharacterSheet.portrait(hero,side,Vector2(330,250))
+	g.CharacterSheet.portrait(hero,side,Vector2(side.custom_minimum_size.x,150 if wide else 250))
 	side.get_child(-1).size_flags_vertical = Control.SIZE_EXPAND_FILL
 	origins(g,side)
 	var row := HBoxContainer.new()
@@ -264,7 +285,7 @@ static func forge(g):
 			forge(g)))
 	name_.name = "Name"
 	name_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_.add_theme_font_size_override("font_size",24)
+	name_.add_theme_font_size_override("font_size",roundi(24*minf(big,1.2)))
 	name_.tooltip_text = "Tocca per cambiare nome"
 	row.add_child(name_)
 	row.add_child(seal("Dice","sync","6a5236",56.,"Un altro nome",func():
@@ -281,12 +302,14 @@ static func forge(g):
 	if Heroes.seats().is_empty():
 		var from: Button = g.button("Importa da un file",import.bind(g))
 		from.name = "Import"
-		from.custom_minimum_size = Vector2(230,66)
+		from.custom_minimum_size = Vector2(230*big,66)
+		from.add_theme_font_size_override("font_size",roundi(19*big))
 		ends.add_child(from)
 	else:
 		var back: Button = g.button("Indietro",open.bind(g))
 		back.name = "Back"
-		back.custom_minimum_size = Vector2(230,66)
+		back.custom_minimum_size = Vector2(230*big,66)
+		back.add_theme_font_size_override("font_size",roundi(19*big))
 		ends.add_child(back)
 	var go: Button = g.button("Inizia l’avventura",func():
 		if Heroes.create(picked,draft.name,draft.origin,Calls.Vocations.page(draft.vocation).trunk,draft.vocation):
@@ -296,7 +319,7 @@ static func forge(g):
 	go.name = "Begin"
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	go.custom_minimum_size.y = 66
-	go.add_theme_font_size_override("font_size",24)
+	go.add_theme_font_size_override("font_size",roundi(24*minf(big,1.25)))
 	go.add_theme_stylebox_override("normal",slab(g,true,"6a2b1a"))
 	ends.add_child(go)
 

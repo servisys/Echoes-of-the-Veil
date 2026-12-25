@@ -156,6 +156,37 @@ window.veilDialog = (() => {
 navigator.storage?.persist?.().catch(() => {});
 </script>
 '''
+# The whole screen on Android: the bars of the browser and of the system go away
+# at the first touch, and come back if the player asks for them. Whoever leaves
+# it is not pulled in again; the choice in the options is kept. iPhones do not
+# offer this to a page. Used by glass.gd.
+FULL = '''<script>
+window.veilFull = (() => {
+	const root = document.documentElement, key = 'veil-full', phone = /Android/.test(navigator.userAgent);
+	const can = () => !!(document.fullscreenEnabled && root.requestFullscreen);
+	let kept = null, tried = false;
+	try { kept = localStorage.getItem(key); } catch (e) {}
+	const enter = () => root.requestFullscreen({navigationUI:'hide'}).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => { tried = false; });
+	const first = () => {
+		if (tried || document.fullscreenElement || !phone || kept==='0' || !can() || matchMedia('(display-mode: fullscreen)').matches) return;
+		tried = true;
+		enter();
+	};
+	for (const kind of ['touchend','click']) window.addEventListener(kind,first,{capture:true,passive:true});
+	return {
+		can,
+		on() { return !!document.fullscreenElement; },
+		turn() {
+			tried = true;
+			const want = !document.fullscreenElement;
+			try { localStorage.setItem(key,want ? '1' : '0'); } catch (e) {}
+			kept = want ? '1' : '0';
+			if (want) enter(); else document.exitFullscreen().catch(() => {});
+		}
+	};
+})();
+</script>
+'''
 # Asked once for each browser, above the game while it loads.
 GATE = '''<div id="veil-age" role="dialog" aria-modal="true" aria-labelledby="veil-age-title">
 <style>
@@ -263,6 +294,6 @@ html = html.replace('lang="en"','lang="it"').replace('</head>', '''<meta name="r
 }
 </style></head>''')
 assert html.count('<body>')==1
-html = html.replace('<body>','<body>'+DIALOG+GATE)
+html = html.replace('<body>','<body>'+DIALOG+FULL+GATE)
 (out/'index.html').write_text(html)
 (out/'.nojekyll').touch()

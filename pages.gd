@@ -613,6 +613,14 @@ static func options(g,main: Control):
 			again.call()},
 		{"id":"Company","icon":"account-group","tint":"8a5a9c","title":"Compagnia privata","line":"Gioca con amici che ti hanno mandato un invito.","caption":"Amici","verb":"Entra","act":g.invite_menu,"off":g.descent.level>0,"why":"Prima torna in valle."},
 		{"id":"Heroes","icon":"drama-masks","tint":"a8752f","title":"Personaggi","line":"Cambia personaggio, creane uno nuovo o porta una partita su un altro dispositivo.","caption":"Personaggi","verb":"Apri","act":g.Roster.leave.bind(g),"off":not g.rostered,"why":"Questa è una prova: apri l’indirizzo normale del gioco."}]
+	var screen = Folio.Glass.page()
+	if screen and screen.can():
+		var full: bool = screen.on()
+		tools.insert(1,{"id":"Full","icon":"image-size-select-actual","tint":"5a6a8a","title":"Schermo intero   •   "+("Acceso" if full else "Spento"),"line":"Toglie le barre del telefono e del browser: il gioco è più grande.","caption":"Schermo","on":full,"verb":"Esci" if full else "Accendi","act":func():
+			screen.turn()
+			g.get_tree().create_timer(.6).timeout.connect(func():
+				if g.panel and g.panel.find_child("Full",true,false):
+					again.call())})
 	var moves := [
 		["door-open","T","Agisci","Parla, apre e raccoglie ciò che hai vicino."],["run-fast","L","Schiva","Una capriola. All’ultimo istante è una schivata perfetta."],
 		["compass-rose","N","Orienta","Gira la visuale verso la meta."],["sword","Clic","Attacca","Il sinistro sceglie un nemico, il destro lo attacca."],

@@ -3,6 +3,9 @@ extends RefCounted
 # The shared frame of every menu: symbols along the top, medallions on the
 # page and one card below that explains the medallion just touched.
 const Emblem = preload("res://emblem.gd")
+const Glass = preload("res://glass.gd")
+# Pages that stand in two columns on a long phone: medallions and their card.
+const PAIRED := [10,11]
 const TABS := [[0,"treasure-chest","Zaino","SheetTab0"],[3,"star-four-points","Talenti","Talents"],[10,"map-marker-path","Classe","SheetTab10"],[11,"ghost","Velo","SheetTab11"],[5,"human-male","Patto","SheetTab5"],[6,"book-open-variant","Diario","SheetTab6"],[9,"compass-rose","Mappa","SheetTab9"],[2,"sack","Mercanti","SheetTab2"],[7,"cog","Opzioni","SheetTab7"]]
 # Last medallion touched on each page.
 static var picked := {}
@@ -11,7 +14,7 @@ static func words(value: String,pixels:=17,color:="d2c9b8") -> Label:
 	var l := Label.new()
 	l.text = value
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override("font_size",pixels)
+	l.add_theme_font_size_override("font_size",roundi(pixels*Emblem.big))
 	l.add_theme_color_override("font_color",Color(color))
 	return l
 
@@ -36,7 +39,21 @@ static func shell(g,tab: int) -> VBoxContainer:
 	back.border_color = Color("8a6a3f")
 	back.set_border_width_all(2)
 	g.panel.add_theme_stylebox_override("panel",back)
-	g.place(g.panel,-552,-312,1104,624,.5,.5)
+	var room := Glass.room(g)
+	var paired: bool = tab in PAIRED and Glass.wide(g)
+	if paired:
+		Emblem.big = Glass.letters(g)
+		var free := room.grow(-6)
+		g.place(g.panel,free.position.x,free.position.y,free.size.x,free.size.y,0.,0.)
+	else:
+		g.place(g.panel,-552,-312,1104,624,.5,.5)
+		# Above the gesture bar, a hair smaller if need be.
+		var fit := minf(1.,(room.size.y-8.)/624.)
+		if fit<1.:
+			g.panel.pivot_offset = Vector2(552,312)
+			g.panel.scale = Vector2.ONE*fit
+			g.panel.position += room.get_center()-g.hud.get_viewport().get_visible_rect().get_center()
+	Glass.watch(g,g.CharacterSheet.open.bind(g,tab))
 	var main := VBoxContainer.new()
 	main.add_theme_constant_override("separation",8)
 	g.panel.add_child(main)
@@ -83,7 +100,25 @@ static func shell(g,tab: int) -> VBoxContainer:
 	rule.color = Color("5d4629")
 	rule.custom_minimum_size.y = 1
 	main.add_child(rule)
-	return main
+	if not paired:
+		return main
+	var halves := HBoxContainer.new()
+	halves.name = "Halves"
+	halves.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	halves.add_theme_constant_override("separation",14)
+	main.add_child(halves)
+	var scroll := ScrollContainer.new()
+	scroll.name = "Medals"
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_stretch_ratio = 1.45
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	halves.add_child(scroll)
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left.add_theme_constant_override("separation",8)
+	scroll.add_child(left)
+	return left
 
 # A medallion for an entry. Keys: id, icon or item, tint, title, line, more,
 # act, verb, off, why, on, locked, pips, badge, caption.
@@ -153,9 +188,11 @@ static func shelf(g,page: int,parent: Control,symbol: String,entries: Array,side
 	return row(g,page,line,entries,side,gap)
 
 static func footer(g,page: int,main: Control,first:=""):
-	var space := Control.new()
-	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	main.add_child(space)
+	var halves: Control = g.panel.find_child("Halves",true,false)
+	if not halves:
+		var space := Control.new()
+		space.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		main.add_child(space)
 	var frame := PanelContainer.new()
 	frame.name = "Card"
 	frame.custom_minimum_size.y = 128
@@ -163,7 +200,11 @@ static func footer(g,page: int,main: Control,first:=""):
 	parchment.set_content_margin_all(12)
 	parchment.border_color = Color("6a5030")
 	frame.add_theme_stylebox_override("panel",parchment)
-	main.add_child(frame)
+	if halves:
+		frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		halves.add_child(frame)
+	else:
+		main.add_child(frame)
 	var chosen: Emblem = null
 	for b in g.panel.find_children("*","Button",true,false):
 		if b is Emblem and b.has_meta("entry"):
@@ -191,8 +232,10 @@ static func show(g,page: int,b: Emblem):
 		frame.remove_child(old)
 		old.queue_free()
 	var e: Dictionary = b.get_meta("entry")
-	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation",16)
+	# Beside the medallions the card is tall: its button stands below the words.
+	var tall: bool = g.panel.find_child("Halves",true,false)!=null
+	var line: BoxContainer = VBoxContainer.new() if tall else HBoxContainer.new()
+	line.add_theme_constant_override("separation",10 if tall else 16)
 	frame.add_child(line)
 	var picture := Emblem.new()
 	picture.symbol = b.symbol
@@ -207,12 +250,13 @@ static func show(g,page: int,b: Emblem):
 	line.add_child(picture)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	line.add_child(scroll)
 	var body := VBoxContainer.new()
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.alignment = BoxContainer.ALIGNMENT_CENTER
+	body.alignment = BoxContainer.ALIGNMENT_BEGIN if tall else BoxContainer.ALIGNMENT_CENTER
 	body.add_theme_constant_override("separation",2)
 	scroll.add_child(body)
 	body.add_child(words(e.title,23,b.tint.lerp(Color("ffe7b8"),.7).to_html(false)))
@@ -230,6 +274,7 @@ static func show(g,page: int,b: Emblem):
 		act.disabled = e.get("off",false)
 		act.custom_minimum_size = Vector2(150,62)
 		act.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		act.add_theme_font_size_override("font_size",roundi(19*Emblem.big))
 		var hot = g.style("6a2b1a")
 		hot.border_color = Color("e0b26a")
 		act.add_theme_stylebox_override("normal",hot)

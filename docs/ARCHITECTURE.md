@@ -107,3 +107,7 @@ Every class also swings the weapon in its hand (`arm`, key U, "Arma" on the glas
 
 A new character learns two abilities before each of the first fights (`lessons`, saved in the section "duel"); who already has a level gets one page instead. With no enemy about, the second blow is again the Echo of the story (`worldly`): free, and named Eco, because quests ask for it. `tests/slow.gd` covers the open game.
 
+
+## The glass of a phone
+
+`glass.gd` measures what is free of the notch and of the gesture bar, in interface units, and how much larger letters must be for running text to reach 13.5 CSS pixels. Android browsers often do not declare the gesture bar, so 24 pixels are kept for it unless the game has the whole screen. From 1290 units of free width on, creation stands in three columns and the pages in `Folio.PAIRED` (Classe, Velo) in two, medallions beside their card. `Emblem.big` is the size of letters for the page being built; `world.close()` puts it back. `Glass.watch` draws a page again when the window changes. Other pages of the sheet shrink by at most a few hundredths to stay above the bar. `veilFull` in `scripts/public_web.py` asks for the whole screen on Android at the first touch; Opzioni turns it off and remembers it. iPhones do not offer it to pages. `tests/glass.gd` tries three phones; `tests/capture_glass.gd` takes the pictures.

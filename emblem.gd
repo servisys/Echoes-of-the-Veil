@@ -9,6 +9,10 @@ const BOLD = preload("res://assets/fonts/alegreya-latin-700-normal.woff2")
 const CELL := 128.
 const LOW := Names.ROWS*CELL
 const GOLD := Color("ffdf9e")
+# Letters are this much larger on a small glass, see glass.gd. Read when a
+# medallion or a text is made; world.close() puts it back.
+static var big := 1.
+var letters := roundi(15*big)
 var symbol := "star"
 # An object of the bag instead of a symbol.
 var item := -1
@@ -49,8 +53,8 @@ func _init():
 func _ready():
 	var wide := side
 	if caption:
-		wide = maxf(side,minf(side+34.,BOLD.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+4.))
-	custom_minimum_size = Vector2(wide,side+(20. if caption or price else 0.)+(20. if caption and price else 0.))
+		wide = maxf(side,minf(side+(34. if letters==15 else 90.),BOLD.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,letters).x+4.))
+	custom_minimum_size = Vector2(wide,side+(letters+5. if caption or price else 0.)+(20. if caption and price else 0.))
 	if item>=0:
 		var picture = preload("res://pack_icon.gd").new(item)
 		picture.bare = true
@@ -106,10 +110,10 @@ func marks(over: Control):
 		over.draw_rect(plate,Color("a5814f"),false,1.)
 		over.draw_string(BOLD,plate.position+Vector2(6,17),badge,HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color("fff0cf"))
 	if caption:
-		over.draw_string(BOLD,Vector2(-20,side+15),caption,HORIZONTAL_ALIGNMENT_CENTER,size.x+40,15,Color("ffe2a8") if lit or on else (Color("7f776c") if locked else Color("c9b998")))
+		over.draw_string(BOLD,Vector2(-20,side+letters),caption,HORIZONTAL_ALIGNMENT_CENTER,size.x+40,letters,Color("ffe2a8") if lit or on else (Color("7f776c") if locked else Color("c9b998")))
 	if price:
 		var cost := str(price)
 		var long := BOLD.get_string_size(cost,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+22.
-		var from := Vector2(mid.x-long*.5,side+(20 if caption else 1))
+		var from := Vector2(mid.x-long*.5,side+(letters+5 if caption else 1))
 		over.draw_texture_rect_region(SHEET,Rect2(from,Vector2(20,20)),piece("circle-multiple"),Color("ffc659"))
 		over.draw_string(BOLD,from+Vector2(23,16),cost,HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color("f3e6cb"))
