@@ -10,9 +10,10 @@ Seleziona un nemico entro 28 metri con **Tab**, **Maiusc + Tab** in senso invers
 | 2 | Eco ad area |
 | 3 | Parata a tempo |
 | 4 | Schivata |
-| 5 | Tecnica di classe con 12 secondi di recupero, 9 con Prontezza |
+| 5 e 6 | Le due abilità della classe, 3 secondi più pronte con Prontezza |
+| 7 | L’abilità dell’origine |
+| Tab | Cambia bersaglio |
 | Barra PE sotto le azioni | Apri i talenti di livello anche con un tocco |
-| 6 o Tab | Cambia bersaglio |
 | O | Apri Bottino per anelli, argento e incarichi di bottega |
 
 ### Il Patto delle botteghe

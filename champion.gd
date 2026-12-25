@@ -41,7 +41,14 @@ var extras := []
 # Origin and helm state of the player's own head, -1 for borrowed bodies.
 var kin := -1
 var traits := []
+# Class gear and what it was last dressed for. Pieces of Calling.
+var calling := []
+var badges := []
+var left: BoneAttachment3D
+var tail: Node3D
+var wag := 0.
 const Kin = preload("res://kin.gd")
+const Calling = preload("res://calling.gd")
 const Loot = preload("res://loot.gd")
 # Cuirass tint and skirt colour of each found armour.
 const PLATE := {10:["e6a672","4a3524"],11:["b08a6c","35302c"],12:["bfe2ff","1c3350"],13:["767078","2b2622"],14:["4a4044","1b1214"]}
@@ -343,7 +350,12 @@ static func plated(tint: Color) -> StandardMaterial3D:
 func outfit(g):
 	dress([g.satchel.weapon,int(g.satchel.boots),g.satchel.charm,g.path.worn[0],g.path.worn[1],g.path.ring,g.path.job])
 	bear(g.loot.worn)
-	Kin.wear(self,g.path.origin,g.loot.worn[1]>=0)
+	Kin.wear(self,g.path.origin,g.loot.worn[1]>=0,g.path.job)
+	Calling.wear(self,g.path.job,g.loot.worn[1]>=0,not plain_hand(),gear[0]==0)
+
+# The class puts its own weapon in a hand that holds nothing better.
+func plain_hand() -> bool:
+	return gear[6]>=0 and gear[0]!=2 and trophies[0]<0
 
 static func model(id: String) -> Mesh:
 	if not finds.has("Axe"):
@@ -376,11 +388,13 @@ func bear(next: Array):
 	for node in extras:
 		node.free()
 	extras.clear()
-	weapon.visible = next[0]<0 and gear[0]!=2
+	weapon.visible = next[0]<0 and gear[0]!=2 and gear[6]<0
 	staff.visible = next[0]<0 and gear[0]==2
 	pieces.Helm.visible = next[1]<0 and kin<0
-	pieces.Hero.material_override = surface("hero") if next[2]<0 else plated(Color(PLATE[next[2]][0]))
-	pieces.Skirt.material_override = surface("hero") if next[2]<0 else cloth(Color(PLATE[next[2]][1]))
+	var own := surface("hero") if gear[6]<0 else plated(Color(Calling.ARMOUR[gear[6]]))
+	pieces.Hero.material_override = own if next[2]<0 else plated(Color(PLATE[next[2]][0]))
+	# The skirt keeps the colour of the class under any armour.
+	pieces.Skirt.material_override = surface("hero") if gear[6]<0 else cloth(Color(Calling.SKIRT[gear[6]]))
 	for slot in 3:
 		if next[slot]<0:
 			continue
@@ -430,12 +444,14 @@ func dress(next: Array):
 		return
 	gear = next.duplicate()
 	trophies = []
-	weapon.visible = gear[0]!=2
+	weapon.visible = gear[0]!=2 and gear[6]<0
 	staff.visible = gear[0]==2
 	# The travelling blade is a short, dull version of the iron sword.
 	weapon.scale = Vector3(1.,1.,1.) if gear[0]==1 else Vector3(.9,.76,.9)
 	for mesh in weapon.find_children("*","MeshInstance3D",true,false):
 		mesh.material_override = surface("sword") if gear[0]==1 else worn_steel()
+	if gear[6]>=0:
+		Calling.drape(self,gear[6])
 	pieces.Boots.visible = gear[1]==1
 	pieces.Shoes.visible = gear[1]!=1
 	pieces.Amulet.visible = gear[2]>0
@@ -596,18 +612,20 @@ func follow(actor,dt: float,travel: float,strike: float,jump: float,roll: float,
 		cape.material_override.set_shader_parameter("speed",clampf(speed/8.,0.,1.))
 		var tint := Color(CLOTH[clampi(actor.outfit,0,5)])
 		var glow := Color.BLACK
-		if gear[4]<0:
-			# A plain travelling cloak keeps only a hint of the class colour.
-			tint = Color(.62,.52,.42).lerp(tint,.2)
+		if gear[6]>=0:
+			tint = Color(Calling.CLOAK[gear[6]])
+		if gear==FULL or gear[4]<0:
+			pass
 		elif gear[4]==3:
-			tint = Color("4fb4d8")
 			glow = Color(.05,.42,.5)
-		elif gear!=FULL:
-			tint = Color.WHITE
+		else:
 			glow = Color(.95,.24,.05)
 		cape.material_override.set_shader_parameter("tint",tint)
 		cape.material_override.set_shader_parameter("dyed",0. if tint==Color.WHITE else 1.)
 		cape.material_override.set_shader_parameter("fringe",glow)
+	if tail:
+		wag += dt*(4.+speed)
+		tail.rotation.y = PI+sin(wag)*(.16+.02*minf(speed,8.))
 	# Hips follow the feet while the chest keeps facing the heading.
 	var goal := 0.
 	if speed>.4 and course.length()>.05 and roll<=0. and jump<=0. and clip in ["Walk","Jog","Sprint"]:

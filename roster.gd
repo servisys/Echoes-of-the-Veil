@@ -270,7 +270,7 @@ static func forge(g):
 		forge(g)))
 	var choices := VBoxContainer.new()
 	choices.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	choices.add_theme_constant_override("separation",10)
+	choices.add_theme_constant_override("separation",6)
 	body.add_child(choices)
 	for spec in [["origin","Origine",Path.ORIGINS,Path.ROOTS,Pages.ORIGIN],["job","Classe",Path.CLASSES,Path.GIFTS,Pages.JOB]]:
 		Folio.heading(choices,spec[1])
@@ -279,7 +279,7 @@ static func forge(g):
 		choices.add_child(line)
 		for i in spec[2].size():
 			var mine: bool = draft[spec[0]]==i
-			var b := seal("%s%d"%[spec[0].capitalize(),i],spec[4][i],Pages.JOB_TINT[i] if spec[0]=="job" else "8c6a3c",84.,spec[2][i],func():
+			var b := seal("%s%d"%[spec[0].capitalize(),i],spec[4][i],Pages.JOB_TINT[i] if spec[0]=="job" else "8c6a3c",74.,spec[2][i],func():
 				draft[spec[0]] = i
 				forge(g),spec[2][i].get_slice(" ",0))
 			b.on = mine
@@ -288,6 +288,17 @@ static func forge(g):
 		var gift := Folio.words("%s   •   %s"%[spec[2][draft[spec[0]]],spec[3][draft[spec[0]]]],19,"e9dcc2")
 		gift.name = "Gift"+spec[0].capitalize()
 		choices.add_child(gift)
+		# What only this hero can do, by name.
+		var arts: Array = [g.arts.ORIGIN[draft.origin]] if spec[0]=="origin" else g.arts.CLASS[draft.job]
+		var powers := HBoxContainer.new()
+		powers.name = "Arts"+spec[0].capitalize()
+		powers.add_theme_constant_override("separation",8)
+		choices.add_child(powers)
+		for plan in arts:
+			powers.add_child(Emblem.glyph(plan[2],26,Color(plan[3])))
+			var line_ := Folio.words(plan[1]+". "+plan[6],16,"c9bda6")
+			line_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			powers.add_child(line_)
 	var space := Control.new()
 	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	choices.add_child(space)
