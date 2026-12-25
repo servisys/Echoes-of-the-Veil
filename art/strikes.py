@@ -167,10 +167,11 @@ for i in range(3):
     bake(f"echo_{i}", [layer(shards[i], 0, (.8, .85, .8)[i], 0., ((0, .44), (.05, .4), (.38, .97))[i], fade=.2),
         layer(I+f"impactGlass_heavy_00{i}.mp3", -10, .7)], -13, .8)
 for i in range(2):
-    bake(f"surge_{i}", [layer(SWASH, -3, (.6, .5)[i]),
-        layer("p:ambi_swoosh.flac", -2, (1.7, 1.5)[i], 0., (.75, 1.85), fade=.4),
-        layer(G+"thunder-1.mp3", -3, 1.1, .08, (0., 1.1), low=(320, 260)[i], fade=.6),
-        layer(shards[i], -12, .62, .09, low=7000, fade=.25)], -14, .8)
+    bake(f"surge_{i}", [layer(G+"ice-2.mp3", 0, (.85, .7)[i], 0., (.45, 1.5), low=9000, fade=.5),
+        layer(shards[i], -2, (.75, .65)[i], .02, low=8000, fade=.2),
+        layer(G+"thunder-1.mp3", -3, 1.1, .03, (0., 1.1), low=(420, 340)[i], fade=.6),
+        layer(G+"whoosh-1.mp3", -13, .7, 0., (0., 1.), low=5000, fade=.6),
+        layer(SWASH, -9, .7, 0., whole)], -12, .6)
 
 # Voices. The dead of the valley.
 for i in range(4):
