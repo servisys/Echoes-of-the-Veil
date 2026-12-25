@@ -93,6 +93,18 @@ func _draw():
 		if foe!=chosen and foe.get("folk")!=null and foe.alert and foe.actor.visible:
 			plate(foe)
 	own()
+	if g.duel.mate:
+		squire(g.duel.mate)
+
+# The companion the healer watches, at the left like in a party.
+func squire(mate):
+	var at := Vector2(128.,104.) if g.skin.arranged==1 else Vector2(24.,150.)
+	var low: bool = mate.life<=66.
+	var tint := Color("5fcf7a") if not low else Color("ffb13c").lerp(RED,.5+.5*sin(clock*7.) if mate.life<35. else 0.)
+	letters(BOLD,at,mate.NAME if mate.up() else mate.NAME+" è a terra",190,big(17,22),Color("ffeede"),HORIZONTAL_ALIGNMENT_LEFT)
+	bar(Rect2(at+Vector2(0,7),Vector2(190,17)),mate.life/mate.FULL,tint)
+	draw_rect(Rect2(at+Vector2(0,7),Vector2(190,17)),Color(1,1,1,.5*mate.hurt))
+	letters(BOLD,at+Vector2(0,22),"%d"%ceili(mate.life),190,big(15,19),Color("ffeede"))
 
 func crown(f):
 	var left := (size.x-WIDE)*.5

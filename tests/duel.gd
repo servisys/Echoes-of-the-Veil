@@ -219,10 +219,29 @@ func run():
 	var held: int = d.soak(g,foe,30)
 	g.path.job = 2
 	assert(held<=23 and d.soak(g,foe,30)==30)
+	# The healer has a squire: he takes the blows, Grazia goes to who is worse.
+	d.choose(g,4)
+	g.close()
+	teach_all()
+	var mate = d.mate
+	assert(mate and mate.up())
+	foe = g.foes[d.FIRST]
+	d.rouse(g,0)
+	assert(d.prey(g)==mate.body.position)
+	mate.life = 40.
+	d.fighting = true
+	g.battle_bar.selected = foe.actor.get_instance_id()
+	g.battle_bar.cooldown = 0.
+	assert("Oreste" in d.Lore.moment(g,KEY_5))
+	press(KEY_5)
+	assert(mate.life==75. and g.battle_bar.cooldown==5.)
+	mate.wound(g,500)
+	assert(not mate.up() and d.prey(g)==g.hero.position)
 	# The whole road, read well and then badly.
 	d.choose(g,0)
 	g.close()
 	teach_all()
+	assert(d.mate==null)
 	var times := play(true)
 	assert(times.size()==4 and times[0]>9. and times[0]<25. and times[3]>45. and times[3]<130.)
 	d.choose(g,1)

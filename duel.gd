@@ -8,6 +8,7 @@ extends RefCounted
 const Foe = preload("res://duelist.gd")
 const Hud = preload("res://duel_hud.gd")
 const Lore = preload("res://duel_lore.gd")
+const Mate = preload("res://duel_mate.gd")
 const Foley = preload("res://foley.gd")
 const FIRST := 8000
 const FULL := 100.
@@ -84,6 +85,8 @@ var lasting := 0.
 # A spell being cast: key, seconds left, all of them, whether it was the moment.
 var casting := {}
 var shots := []
+# The squire of the healer.
+var mate: Mate
 var told := {}
 var hud: Hud
 
@@ -157,13 +160,13 @@ func known(g,key: int) -> bool:
 # What comes into play with the pack that waits.
 func lesson(g):
 	var fresh := []
-	for step in mini(beaten.size()+1,Lore.STEPS.size()):
-		for key in Lore.STEPS[step]:
+	for step in mini(beaten.size()+1,PACKS.size()):
+		for key in Lore.steps(g)[step]:
 			if not known(g,key):
 				fresh.append(key)
 				seen[label(g,key)] = true
 	if not fresh.is_empty():
-		hud.teach(Lore.TITLES[mini(beaten.size(),Lore.TITLES.size()-1)],fresh,"%s • %s\n%s"%[g.Path.CLASSES[g.path.job],role(g)[0],role(g)[6]] if KEY_J in fresh else "")
+		hud.teach(Lore.heading(g,mini(beaten.size(),PACKS.size()-1)),fresh,"%s • %s\n%s"%[g.Path.CLASSES[g.path.job],role(g)[0],role(g)[6]] if KEY_J in fresh else "")
 
 func learnt(g,key: int) -> bool:
 	return skill.get(label(g,key),0)>=LEARNT
@@ -214,6 +217,9 @@ func restart(g,done:=0):
 	g.impact.clear()
 	g.battle_bar.clear()
 	g.hero.position = HOME if done==0 else Vector3(0,0,PACKS[done][0].z+13.)
+	if mate:
+		mate.leave()
+	mate = Mate.new(g) if g.path.job==4 else null
 	g.yaw = 0.
 	g.facing = Vector3.FORWARD
 	g.hero.rotation.y = 0.
@@ -372,6 +378,7 @@ func craft(g,key: int,apt: String):
 			for id in g.arts.around(g,g.hero.position,6.):
 				g.foes[id].root = maxf(g.foes[id].root,HELD)
 		"Agguato": ambush = true
+		"Grazia": g.battle_bar.cooldown = 5.
 		"Fuoco": crack(g,f)
 		"Lame":
 			for wound in g.arts.wounds:
@@ -596,7 +603,7 @@ func struck(g,f,how: String,damage: int) -> int:
 				3:
 					if f.actor.position.distance_to(g.hero.position)>7.:
 						damage = int(damage*1.2)
-				4: g.heal(2)
+				4: mate.heal(g,3.)
 				5:
 					# One rot at a time: the new one takes the place of the old.
 					g.arts.wounds = g.arts.wounds.filter(func(w): return w.key!=f.key or not w.has("rot"))
@@ -612,7 +619,9 @@ func struck(g,f,how: String,damage: int) -> int:
 					if float(g.remaining[f.key])/f.vital<.33:
 						burst *= 1.6
 				3: energy = minf(FULL,energy+8.*f.cracks)
-				4: g.heal(5*f.cracks)
+				4:
+					g.heal(7*f.cracks)
+					mate.heal(g,7.*f.cracks)
 				5: g.heal(4*f.cracks)
 			damage += int(burst)
 			g.impact.sparks(g.land,f.actor.position+Vector3.UP*.4,Color("ffb04a"))
@@ -662,6 +671,26 @@ func mended(foe,amount: int):
 	if hud:
 		hud.float_text(foe.actor,"+%d"%amount,Color("8dffb0"))
 
+# Whom an enemy goes for.
+func prey(g) -> Vector3:
+	return mate.body.position if mate and mate.up() else g.hero.position
+
+func guarded() -> bool:
+	return mate!=null and mate.up()
+
+# Grazia goes to whoever is worse off. False when nobody needs it.
+func grace(g) -> bool:
+	if guarded() and mate.life<Mate.FULL and mate.life<=g.health:
+		mate.heal(g,35.)
+		g.arts.light(mate.body,Vector3.UP*2.1,Vector2(1.7,4.4),Color("ffe08a"),true,1.1)
+		return true
+	if g.health>=100:
+		g.say("Nessuno è ferito")
+		return false
+	g.heal(35)
+	g.arts.light(g.hero,Vector3.UP*2.1,Vector2(1.7,4.4),Color("ffe08a"),true,1.1)
+	return true
+
 func breath(g,from: Vector3):
 	var wisp: Node3D = g.arts.wisp(g,from+Vector3.UP*1.4,Color("9fc4ff"),.5)
 	var tween := wisp.create_tween()
@@ -684,6 +713,8 @@ func tick(g,dt: float):
 		shell = 0.
 	cast(g,dt)
 	fly(g,dt)
+	if mate:
+		mate.tick(g,dt)
 	if due>0. and not fighting:
 		due -= dt
 		if due<=0.:

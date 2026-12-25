@@ -18,7 +18,7 @@ const ROLES := [
 	["Caster",true,14.,1.,1.,8.,"Colpisci da lontano, ma il Dardo si lancia da fermo: se cammini si interrompe. Scegli quando fermarti."],
 	["Melee",false,0.,1.1,1.,9.5,"Combatti addosso al nemico, veloce e fragile. Rendi al massimo quando lui è fermo."],
 	["Ranged",true,14.,.92,1.,8.,"Colpisci da lontano anche mentre cammini. Più sei distante, più fai male."],
-	["Caster che cura",true,12.,.95,.9,8.,"Lanci luce da fermo, e i tuoi incantesimi ti curano. Duri a lungo."],
+	["Healer",true,12.,.75,.9,8.5,"Con te combatte Oreste, lo scudiero. Lui tiene i nemici su di sé, tu lo tieni in vita. Se cade, vengono da te."],
 	["Caster",true,13.,1.,1.,8.,"Maledici il nemico anche in cammino, e lasci che marcisca. Poi ti fermi a mietere."]
 ]
 # The two main blows of each class: name, symbol, colour, energy, seconds of
@@ -32,8 +32,8 @@ const MAIN := [
 	 ["Esecuzione","skull","ff6f8a",40.,0.,"Fa esplodere le crepe. Su chi ha meno di un terzo di vita vale molto di più.","Le tre crepe sono accese, oppure sono due e lui è quasi morto."]],
 	[["Spina","leaf","9be8b0",28.,0.,"Una spina scagliata da lontano, anche in cammino. Apre una crepa, e oltre 7 metri fa più male.","Ha meno di tre crepe. Meglio se resti distante."],
 	 ["Rovo","flower","ffb0c8",40.,0.,"Fa esplodere le crepe da lontano. Ogni crepa ti restituisce 8 energia.","Le tre crepe sono accese."]],
-	[["Raggio","white-balance-sunny","ffe08a",30.,1.1,"Si lancia da fermo in un secondo. Apre una crepa, fino a tre, e ti cura di 2.","Ha meno di tre crepe e la terra sotto di te è sicura."],
-	 ["Alba","candelabra","ffd45a",40.,0.,"Fa esplodere le crepe da lontano. Ogni crepa ti restituisce 5 vita.","Le tre crepe sono accese."]],
+	[["Raggio","star-four-points","ffe08a",30.,1.1,"Si lancia da fermo in un secondo. Apre una crepa, fino a tre, e ridà 3 vita a Oreste.","Ha meno di tre crepe e la terra sotto di te è sicura."],
+	 ["Alba","candelabra","ffd45a",40.,0.,"Fa esplodere le crepe da lontano. Ogni crepa ridà 7 vita a te e a Oreste.","Le tre crepe sono accese."]],
 	[["Maledizione","pentagram","cf92ff",30.,0.,"Apre una crepa, fino a tre, e il nemico marcisce per 6 secondi. Si lancia anche in cammino.","Ha meno di tre crepe. Le vedi sotto il suo nome."],
 	 ["Mietitura","coffin","8fffc0",40.,1.,"Si lancia da fermo in un secondo. Fa esplodere le crepe, e ogni crepa ti dà 4 vita.","Le tre crepe sono accese e la terra sotto di te è sicura."]]
 ]
@@ -47,7 +47,7 @@ const ARTS := {
 	"Lame":[25.,FEED,"Chi è colpito sanguina e si apre di una crepa.","Hai davanti due nemici, o uno che non sanguina."],
 	"Radici":[10.,PREPARE,"Chi è vicino resta fermo per 3 secondi.","Ha tre crepe e Rovo è pronto: prima Radici, poi Rovo."],
 	"Lupo":[30.,FEED,"Un lupo combatte con te per 14 secondi.","All’inizio di uno scontro lungo."],
-	"Grazia":[25.,SAVE,"Ti restituisce 32 vita.","La tua vita è scesa sotto i due terzi."],
+	"Grazia":[25.,SAVE,"Ridà 35 vita a chi sta peggio, tu o Oreste. Torna pronta in 5 secondi.","Uno dei due è sceso sotto i due terzi."],
 	"Giudizio":[25.,HALT,"Una colonna di luce spezza il canto e lascia il nemico fermo.","Canta e Interrompi non è pronto, o ha tre crepe e Alba è pronta."],
 	"Sifone":[20.,SAVE,"Gli togli vita: 20 per te, più 8 per ogni crepa.","Sei ferito e lui ha due o tre crepe."],
 	"Ossa":[30.,FEED,"Un morto combatte per te 14 secondi e ti cura.","All’inizio di uno scontro lungo."],
@@ -68,6 +68,13 @@ const TITLES := ["APRIRE E FAR ESPLODERE","FERMARE E SPOSTARSI","IL TUO MESTIERE
 
 static func art(g,key: int) -> Array:
 	return ARTS[g.arts.spec(g,key-KEY_5)[0]]
+
+# The healer learns to heal early, because the squire needs it.
+static func steps(g) -> Array:
+	return [[KEY_J,KEY_K],[KEY_5,KEY_V],[KEY_L,KEY_H],[KEY_6,KEY_7]] if g.path.job==4 else STEPS
+
+static func heading(g,step: int) -> String:
+	return ["","CURARE E INTERROMPERE","SPOSTARSI E RESISTERE",""][step] if g.path.job==4 and step in [1,2] else TITLES[step]
 
 static func main_(g,key: int) -> Array:
 	return MAIN[g.path.job][0 if key==KEY_J else 1]
@@ -176,6 +183,9 @@ static func moment(g,key: int) -> String:
 		"Lupo","Ossa":
 			return "chiama un compagno" if g.arts.ally.is_empty() and share>.45 else ""
 		"Grazia":
+			var mate = d.mate
+			if mate and mate.up() and mate.life<=66. and mate.life<=g.health:
+				return mate.NAME+" è ferito"
 			return "sei ferito" if g.health<=66 else ""
 		"Sifone":
 			return "sei ferito e lui è aperto" if g.health<=75 and f.cracks>=2 and gap<=10. else ""

@@ -229,11 +229,15 @@ func first(g,plan: Array) -> bool:
 				f.root = maxf(f.root,1.4)
 				bloom(g,f.actor.position,tint,1.35)
 		4:
-			if g.health>=100:
+			if g.duel.on:
+				if not g.duel.grace(g):
+					return false
+			elif g.health>=100:
 				g.say("Vita già al massimo")
 				return false
-			g.heal(32)
-			light(g.hero,Vector3.UP*2.1,Vector2(1.7,4.4),tint,true,1.1)
+			else:
+				g.heal(32)
+				light(g.hero,Vector3.UP*2.1,Vector2(1.7,4.4),tint,true,1.1)
 			g.heft.release(g.land,g.hero.position,tint,1.)
 		5:
 			var f = aim(g,plan[4])

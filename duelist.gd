@@ -163,8 +163,11 @@ func mend(g,foe,amount: int):
 
 # True on the frame a blow lands on the player.
 func tick(g,dt: float) -> bool:
-	var gap: float = actor.position.distance_to(g.hero.position)
-	actor.visible = gap<46.
+	# The squire of a healer draws them. The hero is only seen, then.
+	var aim: Vector3 = g.duel.prey(g)
+	var gap: float = actor.position.distance_to(aim)
+	var sight: float = actor.position.distance_to(g.hero.position)
+	actor.visible = sight<46.
 	actor.threatened = alert
 	light = false
 	fading = maxf(0.,fading-dt)
@@ -186,15 +189,18 @@ func tick(g,dt: float) -> bool:
 		swing = maxf(0.,swing-dt)
 		actor.pose(dt,0.,swing,0.,0.)
 		if had>LANDING and swing<=LANDING and gap<=plan[5]+1.3:
-			light = true
 			harm = plan[3]
+			if g.duel.guarded():
+				g.duel.mate.wound(g,harm)
+				return false
+			light = true
 			return true
 		return false
 	if not alert:
 		# Whoever sees the hero calls the whole pack.
-		if gap<8.5:
+		if sight<8.5:
 			g.duel.rouse(g,pack)
-	elif actor.position.distance_to(post)>leash or gap>26.:
+	elif actor.position.distance_to(post)>leash or sight>26.:
 		g.duel.forget(g,pack)
 	var before := actor.position
 	var goal := actor.position
@@ -203,15 +209,17 @@ func tick(g,dt: float) -> bool:
 		if g.duel.far(g) and gap>plan[5]+1.:
 			# Whoever fights from afar must not be able to run in circles for ever.
 			speed = maxf(speed,4.7)
-		face(g.hero.position,dt)
+		face(aim,dt)
 		wait -= dt
 		beat -= dt
 		if gap>plan[5]:
-			goal = g.hero.position
+			goal = aim
 		elif folk=="prefica" and gap<4.:
-			goal = actor.position+g.hero.position.direction_to(actor.position)*3.
+			goal = actor.position+aim.direction_to(actor.position)*3.
 		if (gap<=plan[5]+.6 or gap<=15. and g.duel.far(g) and afar()) and wait<=0. and g.duel.turn(g,self):
-			begin(choose(g),g.hero.position)
+			var next := choose(g)
+			# Every other pit opens under the hero, squire or not.
+			begin(next,g.hero.position if BOOK[next][2]==UNDER and step_%2==1 else aim)
 			return false
 		if gap<=plan[5]+.4 and beat<=0.:
 			beat = plan[4]
@@ -260,7 +268,11 @@ func windup(g,dt: float) -> bool:
 		if move[7]:
 			var whom = wounded(g) if folk=="prefica" else self
 			mend(g,whom if whom else self,move[7])
+		if move[6] and g.duel.guarded():
+			g.duel.mate.wound(g,move[6])
 		return move[6]>0
 	Omen.strike(g.land,warning)
 	warning.hide()
+	if g.duel.guarded() and super.contains(g.duel.mate.body.position):
+		g.duel.mate.wound(g,move[6])
 	return super.contains(g.hero.position)
