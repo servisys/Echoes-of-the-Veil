@@ -691,22 +691,14 @@ func cinders(land):
 	embers.gravity = Vector3(.25,.12,.08)
 	embers.initial_velocity_min = .1
 	embers.initial_velocity_max = .55
-	embers.scale_amount_min = .4
-	embers.scale_amount_max = 1.2
+	embers.scale_amount_min = .035
+	embers.scale_amount_max = .1
 	var fade := Gradient.new()
 	fade.set_color(0,Color(1.,.62,.25,0.))
 	fade.add_point(.2,Color(1.,.55,.2,1.))
 	fade.add_point(.7,Color(.95,.3,.1,.9))
 	fade.set_color(fade.get_point_count()-1,Color(.35,.3,.3,0.))
 	embers.color_ramp = fade
-	var speck := QuadMesh.new()
-	speck.size = Vector2(.035,.035)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.vertex_color_use_as_albedo = true
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	speck.material = mat
-	embers.mesh = speck
+	embers.mesh = preload("res://hearth.gd").mote()
 	embers.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	land.add_child(embers)

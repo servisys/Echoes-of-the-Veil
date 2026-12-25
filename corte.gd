@@ -240,9 +240,7 @@ func brazier(land,at: Vector3):
 		land.shape(land,at+Vector3(sin(a)*.32,.55,cos(a)*.32),Vector3(.09,1.2,.09),"392b30").rotation = Vector3(-cos(a)*.24,0,sin(a)*.24)
 	land.shape(land,at+Vector3.UP*1.16,Vector3(1.15,.36,1.15),"353038",1.5)
 	land.shape(land,at+Vector3.UP*1.34,Vector3(1.3,.1,1.3),"9a7554",1)
-	for i in 5:
-		var a := i*2.4
-		land.shape(land,at+Vector3(sin(a)*.2,1.62+.06*(i%3),cos(a)*.2),Vector3(.28,.66+.16*(i%2),.28),"ffcb78",0)
+	preload("res://hearth.gd").bed(land,land,at+Vector3.UP*1.39,.54,1.55)
 	land.lamps.append(at+Vector3.UP*-.1)
 	var light := OmniLight3D.new()
 	land.add_child(light)

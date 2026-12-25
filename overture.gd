@@ -95,6 +95,9 @@ func plan():
 		stage.add_child(puff)
 		puff.position = Vector3(.5,1.,0)
 		g.hero.look.soil(.3)
+		var Hearth = preload("res://hearth.gd")
+		Hearth.flame(stage,Vector3(.8,.6,0),Vector2.ONE)
+		Hearth.coals(stage,Vector3(.8,.6,0),.4)
 		g.Passage.light(stage,Vector3(-.5,1.,0),Vector2.ONE,Color.WHITE,false)
 		for id in ["husk_Head","Stump","Entrails"]:
 			var part := MeshInstance3D.new()

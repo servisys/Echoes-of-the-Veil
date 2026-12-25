@@ -343,7 +343,11 @@ func _ready():
 		shape(lights,ABBEY.lerp(GUIDE,i/14.0)+Vector3.UP*0.3,Vector3.ONE*0.13,"79fff1","sphere")
 	shape(guide,Vector3.UP*2.45,Vector3(0.24,0.24,0.24),"ffcb78").rotation.z = PI/4
 	for p in BEACONS:
-		fires.append(shape(self,p+Vector3.UP*1.6,Vector3(0.76,1,0.76),"79fff1",0))
+		var fire := Node3D.new()
+		add_child(fire)
+		fire.position = p+Vector3.UP*1.2
+		preload("res://hearth.gd").bed(self,fire,Vector3.ZERO,.5,1.8,"cold",self)
+		fires.append(fire)
 	for p in CHESTS:
 		var chest := Node3D.new()
 		add_child(chest)

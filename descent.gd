@@ -283,8 +283,7 @@ func build(land):
 		if (i%4==0 or i in [2,14]) and (level!=1 or i!=0):
 			land.shape(bay,Vector3(0,.6,-9),Vector3(.52,1.2,.52),"46363a",1)
 			land.shape(bay,Vector3(0,1.25,-9),Vector3(.52,.46,.52),"875239",1.94)
-			for j in 5:
-				land.shape(bay,Vector3(.13*sin(j*4.),1.67,-9+.12*cos(j*4.)),Vector3(.26,.65+.34*sin(j),.25),["ffcb78","ff554d","79fff1"][level-1],0).rotation.z = .27*cos(j)
+			preload("res://hearth.gd").bed(land,bay,Vector3(0,1.48,-9),.25,1.25,["warm","red","cold"][level-1])
 			var fire := OmniLight3D.new()
 			bay.add_child(fire)
 			fire.position = Vector3(0,2.1,-8.6)

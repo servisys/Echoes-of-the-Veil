@@ -805,7 +805,7 @@ func populate(g):
 	g.land.shape(lamp,Vector3(0,.95,0),Vector3(.62,.1,.62),"594031",1)
 	for s in [-1,1]:
 		g.land.shape(lamp,Vector3(s*1.25,.36,-.5),Vector3(.5,.95,.16),"565468").rotation.z = s*.09
-	var fire: Node3D = preload("res://passage.gd").light(lamp,Vector3(0,1.35,0),Vector2(1.,1.3),Color("ffb04a"),false)
+	var fire: Node3D = preload("res://hearth.gd").bed(g.land,lamp,Vector3(0,1.,0),.27,1.3)
 	var glow := OmniLight3D.new()
 	lamp.add_child(glow)
 	glow.position.y = 1.7

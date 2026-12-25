@@ -55,7 +55,7 @@ func build(land):
 		var villager = land.resident(SITES[i],3+i)
 		villager.rotation.y = -signf(SITES[i].x)*PI/2
 		people.append(villager)
-	flame = land.shape(land,WELL+Vector3.UP*1.6,Vector3(0.76,1.3,0.76),"79fff1",0)
+	flame = preload("res://hearth.gd").flame(land,WELL+Vector3.UP*.95,Vector2(1.3,2.),"cold")
 	surge = Omen.field(land,Vector3(0,.075,90),17.,Omen.COLD)
 	surge.material_override.set_shader_parameter("pattern",7)
 	surge.material_override.set_shader_parameter("axis",Vector2(13.5/17.,1.))

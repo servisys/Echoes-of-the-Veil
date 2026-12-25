@@ -597,7 +597,7 @@ func graves(land):
 		arch.basis = Basis(Vector3.RIGHT,PI/2.)*Basis.from_scale(Vector3(1.,.26,1.))
 		for x in [-.52,.52]:
 			land.shape(land,at+Vector3(x,.36,.3),Vector3(.13,.24,.13),"e8dcc0",1)
-			land.shape(land,at+Vector3(x,.56,.3),Vector3(.075,.17,.075),"ffcb78",0)
+			preload("res://hearth.gd").flame(land,at+Vector3(x,.47,.3),Vector2(.17,.33),"warm",true)
 		land.lamps.append(at+Vector3(0,-1.2,.35))
 		var flame := OmniLight3D.new()
 		land.add_child(flame)

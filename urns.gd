@@ -171,8 +171,7 @@ func build(land,room,stone):
 		flames[side] = fire
 		room.add_child(fire)
 		fire.position = base+Vector3.UP
-		for i in 5:
-			land.shape(fire,Vector3(.14*sin(i*3.),.26,.11*cos(i*3.)),Vector3(.29,.95-i*.12,.3),color,0).rotation.z = .34*sin(i*3.)
+		preload("res://hearth.gd").bed(land,fire,Vector3.UP*.06,.3,1.35,"warm" if side<0 else "cold")
 		light(fire,Vector3.UP,color)
 		light(room,Vector3(side*7,2,-6),color)
 		for x in [1.6,4.,7.]:

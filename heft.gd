@@ -137,7 +137,10 @@ static func release(land: Node3D,point: Vector3,tint: Color,size: float):
 	fade.add_point(Vector2(0,1))
 	fade.add_point(Vector2(1,0))
 	fx.scale_amount_curve = fade
-	fx.mesh = shard(tint,Vector3(.045,.045,.045))
+	fx.color = tint
+	fx.scale_amount_min = .06
+	fx.scale_amount_max = .13
+	fx.mesh = preload("res://hearth.gd").mote()
 	fx.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	fx.position = point+Vector3.UP*size
 	fx.finished.connect(fx.queue_free)

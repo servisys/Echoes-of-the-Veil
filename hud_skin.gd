@@ -233,8 +233,9 @@ func tracker():
 		way = parts[0]
 		parts.remove_at(0)
 	var body := " • ".join(parts)
-	var left: float = 138.+g.deck.margin.x
-	var w := 262. if arranged==0 else clampf(size.x*.5-226.-left,210.,340.)
+	# Clear of the life globe, whose ring ends at 126.
+	var left: float = 164.+g.deck.margin.x
+	var w := 262. if arranged==0 else clampf(size.x*.5-226.-left,186.,340.)
 	var right := arranged==0
 	var x := size.x-w-14. if right else left
 	var y := 208. if right else 34.
@@ -242,7 +243,8 @@ func tracker():
 	var tall := BOLD.get_multiline_string_size(body,side,w-14.,18).y
 	var shade := Color(.02,.02,.03,.62)
 	var clear := Color(shade,0.)
-	var box := Rect2(x-24,y-24,w+38,tall+(58. if way else 38.))
+	var start := x-24. if right else x-7.
+	var box := Rect2(start,y-24,x+w+14.-start,tall+(58. if way else 38.))
 	draw_polygon([box.position,box.position+Vector2(box.size.x,0),box.end,box.position+Vector2(0,box.size.y)],
 		[clear,shade,shade,clear] if right else [shade,clear,clear,shade])
 	letters(TITLE,Vector2(x,y),q.chapter,side,w,16,GOLD)
