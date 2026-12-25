@@ -965,9 +965,13 @@ func objective():
 func words(message: String) -> String:
 	return deck.plain(message) if skin.arranged==1 else message
 
+# Long sentences stay longer: about sixteen letters are read in a second.
 func say(message):
 	note.text = words(message)
-	message_time = 3.2
+	message_time = maxf(3.2,1.6+note.text.length()*.06)
+
+func hud_size() -> Vector2:
+	return get_viewport().get_visible_rect().size
 
 func place(control, x,y,w,h,ax,ay):
 	hud.add_child(control)
