@@ -78,12 +78,16 @@ var foes := {}
 var encounter := preload("res://encounter_bar.gd").new()
 var battle_bar := preload("res://battle_bar.gd").new()
 var arts := preload("res://arts.gd").new()
+# The rules of the class, its path and its evolution.
+var craft := preload("res://solo_arena.gd").new()
 # The slow fight, only in its own trial.
 var duel := preload("res://duel.gd").new()
 var atlas := preload("res://atlas.gd").new()
 var combat_zoom := 0.0
 var remaining := {}
 var strike := 0.0
+# Until the next blow may start: a class can be slower than the swing itself.
+var rest_left := 0.
 var echo := 0.0
 var dash := 0.0
 var guard := 0.0
@@ -365,6 +369,7 @@ func order():
 
 func refresh():
 	satchel.refresh(self)
+	craft.sync(self)
 	brina.refresh(self)
 	if feather:
 		Vesper.pin(hero)
@@ -506,7 +511,7 @@ func echo_radius() -> float:
 	return Path.reach(path.job,true)+(1 if path.origin==1 else 0)-(3 if path.secret and path.job==3 else 0)+(1 if path.branches[1]>=2 else 0)
 
 func melee_radius() -> float:
-	return Path.reach(path.job,false)+(1 if forms.beast() else 0)
+	return craft.melee(Path.reach(path.job,false))+(1 if forms.beast() else 0)
 
 func echo_available() -> bool:
 	return echo<=0 and not forms.beast() and not (path.secret and path.job==5 and health<=6)
@@ -561,7 +566,7 @@ func parry():
 func attack(special: bool):
 	if ride.busy(self):
 		return
-	if not special and not spirit and not archive.inside(self) and strike>0 and strike<=BUFFER:
+	if not special and not spirit and not archive.inside(self) and (strike>0 and strike<=BUFFER or strike<=0. and rest_left>0.):
 		queued_hit = true
 		return
 	if archive.inside(self) or spirit or (special and forms.beast()) or (echo if special else strike)>0:
@@ -619,6 +624,7 @@ func attack(special: bool):
 						power += 30
 	else:
 		strike = 0.4
+		rest_left = craft.tempo() if craft.tempo()>.4 else 0.
 		queued_hit = false
 		hero.brace = 0.
 	var target: Node3D
@@ -662,7 +668,10 @@ func attack(special: bool):
 	if not special:
 		reach_left = 0.
 		if target and not party and roll<=0. and jump<=0.:
-			close_in(target)
+			if craft.far():
+				craft.loose(target)
+			else:
+				close_in(target)
 	var counter := not special and target!=null and riposte>0. and duel.kind!="auto"
 	var counter_bonus := 32 if satchel.charm==2 else 14
 	if path.bears(3):
@@ -771,6 +780,8 @@ func resolve_contact(wave,z,distance: float):
 		damage = mini(damage,remaining[z]-descent.HEALTH[z]/2)
 	damage = sea.struck(self,z,special,payload,damage)
 	damage = sides.struck(self,f,damage)
+	if not payload.has("art"):
+		damage = craft.temper(z,damage,special)
 	if duel.on:
 		damage = duel.struck(self,f,payload.get("duel",""),damage)
 	var strong: bool = payload.finisher or payload.charged or payload.counter or critical
@@ -779,8 +790,11 @@ func resolve_contact(wave,z,distance: float):
 	if z>=isle.FIRST and z<sides.FIRST:
 		isle.struck(self,z,special,distance,remaining[z]<=0)
 		if not foes.has(z):
+			craft.fell(z,f.actor.position if is_instance_valid(f.actor) else hero.position)
 			save()
 			return
+	if not payload.has("art") and remaining[z]>0:
+		craft.landed(z,payload.finisher,special)
 	heft.contact(self,f.actor,strong,special,Color(impact.COLORS[payload.job] if special else "ffbc67"),remaining[z]<=0)
 	if special:
 		impact.sigils.burst(land,f.actor.position,payload.job,Color(impact.COLORS[payload.job]),sqrt(f.actor.scale.y),payload.charged)
@@ -791,6 +805,7 @@ func resolve_contact(wave,z,distance: float):
 	elif remaining[z]<=0:
 		f.clear_ground(false)
 		f.warning.hide()
+		craft.fell(z,f.actor.position)
 		impact.defeat(f.actor)
 		foes.erase(z)
 		remaining.erase(z)
@@ -850,6 +865,7 @@ func cancel_motion():
 	ride.leave(self)
 	clear_attacks()
 	arts.clear(self)
+	craft.clear()
 	counter_target = 0
 	hero.brace = 0.
 	rush = 0.
@@ -890,6 +906,7 @@ func evade():
 	jump = 0.
 	roll = Motion.ROLL
 	rush = 0.26
+	craft.dodged()
 	for foe in foes.values():
 		if not spirit and foe.perfect_window(hero.position):
 			echo = 0. if (path.secret and path.job==0) or Relics.active(path)==Relics.REFLUX else maxf(0,echo-2)
@@ -911,6 +928,11 @@ func wardens() -> int:
 	return foes.keys().filter(func(key): return key<land.road.FIRST).size()
 
 func enemies(dt):
+	craft.lock(true)
+	assail(dt)
+	craft.lock(false)
+
+func assail(dt):
 	for z in foes:
 		var f = foes[z]
 		if not f.tick(self,dt):
@@ -931,6 +953,9 @@ func enemies(dt):
 		damage = arts.ward(damage)
 		if duel.on:
 			damage = duel.soak(self,f,damage)
+		damage = craft.suffer(z,damage)
+		if damage<=0:
+			continue
 		health -= damage
 		if duel.on and f.get("light")==true:
 			duel.graze(self)
@@ -941,7 +966,7 @@ func enemies(dt):
 			skin.wound = 1.
 			impact.play(land,1)
 			say("−%d vita"%damage)
-		if health<=0 and not isle.breath(self) and not arts.spare(self):
+		if health<=0 and not isle.breath(self) and not arts.spare(self) and not craft.spare():
 			if duel.on:
 				duel.lost(self,f.title)
 				return
@@ -1208,6 +1233,7 @@ func action(key):
 			Relics.dress(self)
 			save()
 		KEY_5,KEY_6,KEY_7: battle_bar.activate(key-KEY_1)
+		KEY_8,KEY_9: battle_bar.activate(key)
 		KEY_H:
 			if not duel.on or duel.known(self,KEY_H):
 				satchel.sip(self)
@@ -1283,6 +1309,9 @@ func reset_touch():
 	held_keys.clear()
 	stick = Vector2.ZERO
 	pad.release()
+
+func _exit_tree():
+	craft.release()
 
 func _notification(what):
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
@@ -1652,7 +1681,7 @@ func _physics_process(dt):
 	if panel:
 		return
 	var roll_step := Motion.roll_speed(roll,dt)
-	for key in ["echo","strike","dash","guard","rush","jump","roll","riposte","resonance","message_time","chain_left"]:
+	for key in ["rest_left","echo","strike","dash","guard","rush","jump","roll","riposte","resonance","message_time","chain_left"]:
 		set(key,maxf(0,get(key)-dt))
 	elapsed += dt
 	parry_wait = maxf(0.,parry_wait-dt)
@@ -1679,7 +1708,7 @@ func _physics_process(dt):
 	pace = move_toward(pace,1. if sprint and dir.length()>.05 else 0.,dt*5.)
 	var speed := lerpf(8.1,10.6,pace) if forms.beast() or passage.walking else 5.4*lerpf(1.,Motion.RUN,pace)
 	var velocity := facing*roll_step if roll_step>0. else dir*speed*(Motion.BACKPEDAL if backward else 1.)
-	velocity = arts.steer(velocity,dt)
+	velocity = arts.steer(velocity*(craft.speed() if roll_step<=0. else 1.),dt)
 	var previous := hero.position
 	if ride.active():
 		ride.carry(self,dt,dir)
@@ -1738,12 +1767,13 @@ func _physics_process(dt):
 		battle_bar.tick(dt)
 		arts.land_leap(self,previous.distance_to(hero.position),dt)
 		arts.tick(self,dt)
+		craft.tick(dt)
 		land.debris.tick(self,dt)
 		loot.tick(self,dt)
 		# Start the next swing after resolving the previous frame's contacts.
 		if duel.on:
 			duel.tick(self,dt)
-		elif strike<=.00001 and roll<=0. and (queued_hit or key_attack or held_keys.values().has(KEY_J)):
+		elif strike<=.00001 and rest_left<=.00001 and roll<=0. and (queued_hit or key_attack or held_keys.values().has(KEY_J)):
 			strike = 0.
 			attack(false)
 		forms.tick(dt,velocity,self)

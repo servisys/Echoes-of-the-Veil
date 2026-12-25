@@ -114,6 +114,7 @@ func run():
 	root.add_child(plain)
 	plain.path.job = 5
 	plain.path.origin = 4
+	plain.path.choose("negromante")
 	same(plain.snapshot(),g.snapshot())
 	plain.free()
 	g.satchel.coins = 31
@@ -166,6 +167,8 @@ func run():
 	var odd := good.duplicate(true)
 	odd.data["ferry"]["fate"] = "i:999"
 	odd.data["path"]["job"] = "i:-7"
+	odd.data["calling"]["vocation"] = "s:imperatore"
+	odd.data["calling"]["rise"] = "s:cronofranto"
 	odd.data["battle"]["remaining"] = {"type":"Dictionary","args":["i:77","i:5","i:-5","i:40"]}
 	odd.data["altro"] = {"cosa":"i:1"}
 	odd.data["who"]["name"] = "s:[url]<script>"
@@ -176,7 +179,7 @@ func run():
 	await reload("Play")
 	g = current_scene
 	g.set_physics_process(false)
-	assert(g.fate==2 and g.path.job==0)
+	assert(g.fate==2 and g.path.job==0 and g.path.vocation=="guerriero" and g.path.rise=="")
 
 	# Deleting asks for the name, and the deleted one cannot come back.
 	Roster.leave(g)

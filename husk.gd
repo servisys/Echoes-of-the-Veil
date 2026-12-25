@@ -424,7 +424,8 @@ func face(point: Vector3,dt: float):
 
 # True on the frame a blow lands on the player.
 func tick(g,dt: float) -> bool:
-	var gap: float = actor.position.distance_to(g.hero.position)
+	var mark: Vector3 = g.craft.decoy(self)
+	var gap: float = actor.position.distance_to(mark)
 	actor.visible = gap<46.
 	actor.threatened = alert
 	break_wait = maxf(0.,break_wait-dt)
@@ -510,14 +511,14 @@ func tick(g,dt: float) -> bool:
 		if wait<=0.:
 			prepare(g.hero.position)
 	elif alert:
-		face(g.hero.position,dt)
+		face(mark,dt)
 		if gap<=(REACH[kind] if kind!=SHADE or shade!=1 else 8.):
 			if wait<=0.:
-				prepare(g.hero.position)
+				prepare(mark)
 			elif (kind==MOURNER or kind==SHADE and shade==1) and gap<4.:
-				goal = actor.position+g.hero.position.direction_to(actor.position)*3.
+				goal = actor.position+mark.direction_to(actor.position)*3.
 		else:
-			goal = g.hero.position
+			goal = mark
 	else:
 		# Wander slowly around the grave.
 		idle += dt

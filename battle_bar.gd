@@ -125,6 +125,7 @@ func activate(i: int):
 		3: g.action(KEY_L)
 		4,5,6: g.arts.use(g,i-4)
 		7: cycle()
+		KEY_8,KEY_9: g.arts.use(g,i-KEY_5)
 
 func tick(dt: float):
 	loot_time = maxf(0.,loot_time-dt)
@@ -132,7 +133,7 @@ func tick(dt: float):
 	cooldown = maxf(0.,cooldown-dt)
 	g.satchel.wait = maxf(0.,g.satchel.wait-dt)
 	var f = current()
-	if f and auto and not g.duel.on and g.strike<=.00001 and g.roll<=0 and g.hero.brace<=.12 and g.near(f.actor.position,g.melee_radius()):
+	if f and auto and not g.duel.on and g.strike<=.00001 and g.rest_left<=.00001 and g.roll<=0 and g.hero.brace<=.12 and g.near(f.actor.position,g.melee_radius()):
 		g.strike = 0.
 		g.attack(false)
 

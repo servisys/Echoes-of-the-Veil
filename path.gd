@@ -1,7 +1,7 @@
 extends RefCounted
 
 const ORIGINS = ["Umano","Elfo crepuscolare","Nano","Ferino","Morvano"]
-const CLASSES = ["Guerriero","Mago","Ladro","Custode","Chierico","Negromante"]
+const CLASSES = ["Guerriero","Mago","Ladro","Ranger","Chierico","Negromante"]
 const CURSES = ["Mortale","Vampiro","Licantropo"]
 const HYBRIDS = ["Cavaliere della Morte","Lama Arcana","Predatore del Velo","Druido della Putrefazione","Pastore delle Anime","Emomante"]
 const SECRETS = ["Cavaliere Runico","Teurgo","Ombra del lago","Astromante","Cantore del Velo","Signore delle Ossa"]
@@ -26,6 +26,9 @@ const MASTERIES = [
 	["Giudizio • Eco +14","Grazia • Eco cura 10 vita in più"],
 	["Raccolto • Colpo +7","Ossario • Ogni vittoria cura 12 vita in più"]
 ]
+const Vocations = preload("res://vocations.gd")
+const Evolutions = preload("res://evolutions.gd")
+const Disciplines = preload("res://disciplines.gd")
 var mastery := 0
 var origin := 0
 var job := 0
@@ -44,6 +47,85 @@ var secret := false
 var owned := [false,false,false,false]
 var worn := [-1,-1]
 var ranks := [0,0,0]
+# The class by its lasting name, see vocations.gd. "job" stays its trunk: the
+# old tables of the story are written for those six. Empty only where nobody
+# has been created, as in a test: the rules of the classes then sleep.
+var vocation := ""
+# One of the three paths of the class, the evolution at work and all those
+# earned, the clues already met.
+var spec := ""
+var rise := ""
+var risen := []
+var clues := []
+# What has been practised (craft.gd), the uses of each discipline learnt and
+# the ones being studied.
+var deeds := {}
+var lore := {}
+var study := []
+
+func page() -> Dictionary:
+	return Vocations.page(vocation if vocation else Vocations.TRUNKS[clampi(job,0,5)])
+
+func trade() -> String:
+	return page().name if vocation else CLASSES[job]
+
+func choose(id: String):
+	if not Vocations.known(id):
+		return
+	if vocation!=id:
+		spec = ""
+	vocation = id
+	job = Vocations.page(id).trunk
+	study = study.filter(func(d): return Disciplines.fits(d,page()))
+
+func follow(id: String) -> bool:
+	if vocation=="" or level()<Vocations.PATH_LEVEL or not Vocations.has_spec(vocation,id):
+		return false
+	spec = id
+	return true
+
+# Only one evolution at a time, and the older ways of the story count as one.
+func evolve(id: String) -> bool:
+	if id and not id in risen:
+		return false
+	rise = id
+	hybrid = taught and job<Evolutions.HYBRID.size() and Evolutions.HYBRID[job]==id
+	secret = id=="teurgo" and job==1 and verses==4
+	return true
+
+# The island and the cloister gave some of the evolutions before they had a
+# name of their own: whoever was taught there already knows them.
+func remember():
+	if hybrid and job<Evolutions.HYBRID.size():
+		earn(Evolutions.HYBRID[job])
+		rise = Evolutions.HYBRID[job]
+	elif secret and job==1:
+		earn("teurgo")
+		rise = "teurgo"
+	elif hybrid or secret:
+		rise = ""
+
+func earn(id: String):
+	if Evolutions.known(id) and not id in risen:
+		risen.append(id)
+
+func learnt() -> Dictionary:
+	var ranks_ := {}
+	for id in study:
+		ranks_[id] = Disciplines.rank(lore.get(id,0.))
+	return ranks_
+
+func rank_of(id: String) -> int:
+	return Disciplines.rank(lore[id]) if lore.has(id) else 0
+
+func examine(id: String) -> bool:
+	if id in study:
+		study.erase(id)
+		return true
+	if not lore.has(id) or study.size()>=Disciplines.ACTIVE or not Disciplines.fits(id,page()):
+		return false
+	study.append(id)
+	return true
 
 # Permanent fame is the XP ledger, including rewards in pre-level saves.
 const THRESHOLDS := [0,100,250,500,850,1300,1900]
@@ -77,9 +159,11 @@ func learn(branch: int,tier: int) -> bool:
 	return true
 
 func title():
+	if rise:
+		return Evolutions.page(rise).name
 	if secret:
 		return SECRETS[job]
-	return HYBRIDS[job] if hybrid else CLASSES[job]
+	return HYBRIDS[job] if hybrid else trade()
 
 static func base_damage(discipline: int, special: bool, ending: int) -> int:
 	if special:
@@ -131,9 +215,49 @@ func store(data: ConfigFile):
 	for key in ["origin","job","curse","renown","hybrid","taught","verses","secret"]:
 		data.set_value("path",key,get(key))
 	data.set_value("path","known",known)
+	for key in ["vocation","spec","rise","risen","clues","deeds","lore","study"]:
+		data.set_value("calling",key,get(key).duplicate() if get(key) is Array or get(key) is Dictionary else get(key))
 	for key in ["owned","worn","ranks","branches"]:
 		data.set_value("progress",key,get(key))
 	data.set_value("hero","equipped",worn[0]==0)
+
+# Every entry is checked against what exists: a save may come from elsewhere.
+func recall(data: ConfigFile):
+	var id = data.get_value("calling","vocation","")
+	vocation = id if Vocations.known(id) else Vocations.TRUNKS[job]
+	job = Vocations.page(vocation).trunk
+	spec = ""
+	var way = data.get_value("calling","spec","")
+	if way is String and way:
+		follow(way)
+	risen = names(data.get_value("calling","risen",[]),Evolutions.ALL)
+	clues = names(data.get_value("calling","clues",[]),Evolutions.ALL)
+	deeds = tally(data.get_value("calling","deeds",{}),[])
+	lore = tally(data.get_value("calling","lore",{}),Disciplines.ALL.keys())
+	study = []
+	for d in names(data.get_value("calling","study",[]),Disciplines.ALL):
+		examine(d)
+	rise = ""
+	remember()
+	var now = data.get_value("calling","rise","")
+	if now is String and now in risen:
+		evolve(now)
+
+static func names(list,known_: Dictionary) -> Array:
+	var good := []
+	if list is Array:
+		for id in list:
+			if id is String and known_.has(id) and not id in good:
+				good.append(id)
+	return good
+
+static func tally(list,allowed: Array) -> Dictionary:
+	var good := {}
+	if list is Dictionary:
+		for id in list:
+			if id is String and id.length()<32 and good.size()<90 and (allowed.is_empty() or id in allowed) and (list[id] is float or list[id] is int):
+				good[id] = clampf(float(list[id]),0.,99999.)
+	return good
 
 func restore(data: ConfigFile,stage: int):
 	origin = clampi(data.get_value("path","origin",0),0,4)
@@ -157,6 +281,7 @@ func restore(data: ConfigFile,stage: int):
 	var memory = data.get_value("path","verses",0)
 	verses = memory if memory is int and memory in range(5) and stage>0 else 0
 	secret = verses==4 and stage>=3 and renown>=3 and not hybrid and data.get_value("path","secret",false)==true
+	recall(data)
 	owned[0] = stage>=2
 	var bag = data.get_value("progress","owned",[])
 	if bag is Array:

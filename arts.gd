@@ -54,6 +54,10 @@ var lights := []
 var told := {}
 
 func spec(g,slot: int) -> Array:
+	if g.craft.owns(slot):
+		return g.craft.plan(slot)
+	if slot>BLOOD:
+		return []
 	return ORIGIN[g.path.origin] if slot==BLOOD else CLASS[g.path.job][slot]
 
 # What a page says of the arts of a class or of an origin.
@@ -64,9 +68,13 @@ static func tell(blood_: bool,i: int) -> String:
 	return "\n".join(parts)
 
 func wait(g,slot: int) -> float:
+	if g.craft.owns(slot):
+		return g.craft.wait(slot)
 	return [g.battle_bar.cooldown,second,blood][slot]
 
 func full(g,slot: int) -> float:
+	if g.craft.owns(slot):
+		return g.craft.full(slot)
 	var time: float = spec(g,slot)[5]
 	return time-3. if g.path.branches[2]==3 else time
 
@@ -84,12 +92,19 @@ func use(g,slot: int):
 		return
 	if g.duel.on and (g.duel.gcd>0. or g.duel.refuse(g,KEY_5+slot)):
 		return
+	if spec(g,slot).is_empty():
+		return
 	var apt: String = g.duel.Lore.moment(g,KEY_5+slot) if g.duel.on else ""
 	var plan := spec(g,slot)
-	var done: bool = [first,other,origin][slot].call(g,plan)
+	var owned: bool = g.craft.owns(slot)
+	var done: bool = g.craft.use(slot) if owned else [first,other,origin][slot].call(g,plan)
 	if not done:
 		return
-	rest(g,slot)
+	if not owned:
+		rest(g,slot)
+		g.craft.after(slot)
+	else:
+		g.impact.play(g.land,2+g.path.job)
 	if g.duel.on:
 		g.duel.craft(g,KEY_5+slot,apt)
 	if leap<=0.:
@@ -150,7 +165,7 @@ func fury(_g) -> int:
 	return 9 if power==BEAST else 0
 
 # One wound. A wound from afar must not stop the hero in their stride.
-func hit(g,key: int,amount: float,stun:=0.,far:=true):
+func hit(g,key: int,amount: float,stun:=0.,far:=true,tag:="ferro"):
 	var f = g.foes.get(key)
 	if f==null or not is_instance_valid(f.actor):
 		return
@@ -159,7 +174,7 @@ func hit(g,key: int,amount: float,stun:=0.,far:=true):
 	look.ending = ""
 	var held: float = look.pause
 	var wave := {"echo":false,"charged":true,"payload":{"ring":-1,"charm":0,"counter":false,"counter_bonus":0,"power":maxi(1,int(amount)),"vampire":false,"curse":0,
-		"job":g.path.job,"pair":-1,"root":false,"secret":false,"hybrid":false,"charged":false,"finisher":false}}
+		"job":g.path.job,"pair":-1,"root":false,"secret":false,"hybrid":false,"charged":false,"finisher":false,"art":tag}}
 	g.resolve_contact(wave,key,f.actor.position.distance_to(g.hero.position))
 	if far:
 		look.pause = held
@@ -445,6 +460,7 @@ func origin(g,plan: Array) -> bool:
 			g.echo = 0.
 			g.battle_bar.cooldown = 0.
 			second = 0.
+			g.craft.rested()
 			shine(g,tint)
 			power = -1
 			light(g.hero,Vector3.UP*1.8,Vector2(1.3,3.6),tint,true,.8)
