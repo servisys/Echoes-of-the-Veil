@@ -321,37 +321,36 @@ static func trials(g) -> Array:
 
 # ------------------------------------------------------------- merchants
 
+# Everything on sale, seen from anywhere. The walk to the counter is one touch.
 static func market(g,main: Control):
 	var bag = g.satchel
+	var town = g.land.road.town
 	var at: int = bag.nearby(g)
 	var guide: bool = bag.can_guide(g)
-	var line := HBoxContainer.new()
-	line.alignment = BoxContainer.ALIGNMENT_CENTER
-	line.add_theme_constant_override("separation",70)
-	line.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	main.add_child(line)
+	var side := 100.
+	var ground: Control = main
 	for i in 2:
-		var stand := VBoxContainer.new()
-		stand.alignment = BoxContainer.ALIGNMENT_CENTER
-		stand.add_theme_constant_override("separation",14)
-		var follow := {"verb":"Entra" if at==i else ("Annulla" if bag.destination==i else "Segui"),"act":g.CharacterSheet.open.bind(g,2,i) if at==i else bag.track.bind(g,i),"off":at!=i and not guide,"why":"Torna in valle e allontanati dai nemici."}
-		var shop := {"id":"Trader%d"%i,"icon":["anvil","mortar-pestle"][i],"tint":["9a4f2c","3f8a52"][i],"title":Bag.NAMES[i],"line":["Lama e bastone 24, stivali 18 corone.","Tonico di achillea 8 corone."][i],"more":"Compra anche i tuoi oggetti.","caption":["Rugo","Ada"][i]+"  %.0f m"%g.hero.position.distance_to(Bag.SITES[i])}
+		var there := at==i
+		var follow := {"verb":"Entra" if there else ("Annulla" if bag.destination==i else "Mostra la via"),"act":g.CharacterSheet.open.bind(g,2,i) if there else bag.track.bind(g,i),"off":not there and not guide,"why":"Torna in valle e allontanati dai nemici."}
+		var gap: float = g.hero.position.distance_to(Bag.SITES[i])
+		var shop := {"id":"Trader%d"%i,"icon":["anvil","mortar-pestle"][i],"tint":["9a4f2c","3f8a52"][i],"title":Bag.NAMES[i],"line":"Sei davanti al banco: entra per comprare e vendere." if there else "Raggiungi il banco per comprare e vendere.","more":"Compra anche i tuoi oggetti.","caption":["Rugo","Ada"][i]+"  %.0f m"%gap}
 		shop.merge(follow)
-		stand.add_child(Folio.medal(g,2,shop,150.))
+		var list := [shop]
+		for id in Bag.OFFERS[i]:
+			var item = Bag.STOCK[id]
+			var sold: bool = id>0 and bag.owned[id]
+			var ware := {"id":"See%d"%id,"item":11 if id==0 else id,"tint":"5c4a34","title":item[0],"line":"+35 vita, lontano dai nemici" if id==0 else item[1],"more":"Già tuo." if sold else "%d corone, da %s."%[item[2],["Rugo","Ada"][i]],"on":sold,"price":item[2],"caption":brief(item[0])}
+			if not sold:
+				ware.merge(follow)
+			list.append(ware)
 		var done: bool = bag.delivered & (1<<i)
-		var errand := {"id":"Errand%d"%i,"icon":["bone","creation"][i],"tint":"8a7a5a","title":Bag.JOBS[i][3],"line":bag.commission(g,i),"on":done,"badge":"!" if bag.has_trophy(g,i) else ""}
+		var errand := {"id":"Errand%d"%i,"icon":["bone","creation"][i],"tint":"8a7a5a","title":Bag.JOBS[i][3],"line":bag.commission(g,i),"on":done,"badge":"!" if bag.has_trophy(g,i) else "","caption":"Richiesta"}
 		if not done:
 			errand.merge(follow)
-		var small := Folio.medal(g,2,errand,84.)
-		small.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		stand.add_child(small)
-		line.add_child(stand)
-		if i==0:
-			var middle := VBoxContainer.new()
-			middle.alignment = BoxContainer.ALIGNMENT_CENTER
-			line.add_child(middle)
+		list.append(errand)
+		if i==1:
 			var ready: bool = bag.safe(g) and at>=0 and bag.delivered==3 and bag.fragments>=3
-			var ring := {"id":"Forge","icon":"ring","tint":"b08a3a","title":"Patto delle botteghe","line":"Anello: Colpo +3 ed Eco +6","on":bag.forged,"locked":not bag.forged and bag.delivered!=3,"pips":[3 if bag.forged else mini(3,bag.fragments),3]}
+			var ring := {"id":"Forge","icon":"ring","tint":"b08a3a","title":"Patto delle botteghe","line":"Anello: Colpo +3 ed Eco +6","on":bag.forged,"locked":not bag.forged and bag.delivered!=3,"pips":[3 if bag.forged else mini(3,bag.fragments),3],"caption":"Anello"}
 			if not bag.forged:
 				ring.verb = "Forgia"
 				ring.off = not ready
@@ -359,8 +358,36 @@ static func market(g,main: Control):
 				ring.act = func():
 					if bag.forge(g):
 						g.CharacterSheet.open(g,2)
-			middle.add_child(Folio.medal(g,2,ring,116.))
+			list.append(ring)
+		if i==1 and town.met:
+			# The ragman shares the row of Ada, so that the card stays on the screen.
+			ground = HBoxContainer.new()
+			ground.add_theme_constant_override("separation",24)
+			main.add_child(ground)
+		var part := VBoxContainer.new()
+		part.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ground.add_child(part)
+		Folio.heading(part,Bag.NAMES[i]+", sulla strada per il ponte")
+		Folio.shelf(g,2,part,["anvil","mortar-pestle"][i],list,side,22 if ground!=main else 34)
+	if town.met:
+		town.fill(g)
+		var list := []
+		for slot in 3:
+			var id: int = town.wares[slot]
+			var find: Array = g.loot.FINDS[id]
+			var facts: Dictionary = g.loot.amounts(id)
+			list.append({"id":"Rag%d"%slot,"item":100+id,"title":find[0],"line":"   ".join(facts.keys().map(func(k): return "%s +%d"%[g.CharacterSheet.Wardrobe.NAMES[k],facts[k]])),"more":"%d corone, dal rigattiere nella piazza di Senzavolto."%town.price(id),"price":town.price(id),"tint":g.CharacterSheet.QUALITY_COLOR[find[2]],"caption":brief(find[0])})
+		var part := VBoxContainer.new()
+		part.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ground.add_child(part)
+		part.size_flags_stretch_ratio = .75
+		Folio.heading(part,"Il rigattiere, a Senzavolto")
+		Folio.shelf(g,2,part,"sack",list,side,22)
 	Folio.footer(g,2,main,"Trader%d"%maxi(0,at))
+
+# The first word is enough under a picture.
+static func brief(title: String) -> String:
+	return title.get_slice(" ",0)
 
 static func shop(g,main: Control,merchant: int):
 	var bag = g.satchel
@@ -373,7 +400,7 @@ static func shop(g,main: Control,merchant: int):
 	for i in Bag.OFFERS[merchant]:
 		var item = Bag.STOCK[i]
 		var sold: bool = bag.tonics>=9 if i==0 else bag.owned[i]
-		var entry := {"id":"Buy%d"%i,"item":11 if i==0 else i,"tint":"5c4a34","title":item[0],"line":"+35 vita, lontano dai nemici" if i==0 else item[1],"on":sold,"price":item[2]}
+		var entry := {"id":"Buy%d"%i,"item":11 if i==0 else i,"tint":"5c4a34","title":item[0],"line":"+35 vita, lontano dai nemici" if i==0 else item[1],"on":sold,"price":item[2],"caption":brief(item[0])}
 		if not sold:
 			entry.verb = "Compra"
 			entry.off = bag.coins<item[2] or not safe
@@ -385,17 +412,18 @@ static func shop(g,main: Control,merchant: int):
 		goods.append(entry)
 	if bag.has_trophy(g,merchant):
 		var full: bool = bag.coins+Bag.PURSE>9999
-		goods.append({"id":"DeliverTrophy","icon":["bone","creation"][merchant],"tint":"a8752f","title":Bag.JOBS[merchant][0],"line":"+%d corone e +1 fama"%Bag.PURSE,"badge":"!","verb":"Consegna","off":full or not safe,"why":"Spendi prima alcune corone." if full else "Prima allontanati dai nemici.","act":func():
+		goods.append({"id":"DeliverTrophy","icon":["bone","creation"][merchant],"tint":"a8752f","title":Bag.JOBS[merchant][0],"line":"+%d corone e +1 fama"%Bag.PURSE,"badge":"!","caption":"Richiesta","verb":"Consegna","off":full or not safe,"why":"Spendi prima alcune corone." if full else "Prima allontanati dai nemici.","act":func():
 			if bag.deliver(g,merchant):
 				g.Foley.play(g.land,"coins",-6.,1.)
 				again.call()
 				g.say(["Rugo • Con questo corno rifarò il manico del martello.","Ada • Ora posso preparare la cura per il borgo."][merchant])})
 	else:
-		goods.append({"id":"Errand%d"%merchant,"icon":["bone","creation"][merchant],"tint":"8a7a5a","title":Bag.JOBS[merchant][3],"line":bag.commission(g,merchant),"on":bool(bag.delivered & (1<<merchant))})
+		goods.append({"id":"Errand%d"%merchant,"icon":["bone","creation"][merchant],"tint":"8a7a5a","title":Bag.JOBS[merchant][3],"line":bag.commission(g,merchant),"caption":"Richiesta","on":bool(bag.delivered & (1<<merchant))})
 	var room := Control.new()
 	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	main.add_child(room)
-	Folio.shelf(g,page,main,["anvil","mortar-pestle"][merchant],goods,104.,22)
+	Folio.heading(main,"%s vende   •   Tocca un oggetto, poi Compra"%["Rugo","Ada"][merchant])
+	Folio.shelf(g,page,main,["anvil","mortar-pestle"][merchant],goods,92.,40)
 	var sell := func(id):
 		if bag.sell(g,merchant,id):
 			g.Foley.play(g.land,"coins",-6.,1.)
@@ -407,19 +435,21 @@ static func shop(g,main: Control,merchant: int):
 		var price: int = bag.offer(g,merchant,id)
 		var worn: bool = id>0 and id in g.CharacterSheet.equipped(g)
 		mine.append({"id":"TradeItem%d"%id,"stock":id,"item":11 if id==0 else id,"tint":"3f4a52","title":["Lama da viaggio",Bag.STOCK[1][0],Bag.STOCK[2][0],Bag.STOCK[3][0]][id] if id else Bag.STOCK[0][0],"line":"Vale %d corone"%price if price else "Non si può vendere",
-			"badge":"×%d"%bag.tonics if id==0 else "","price":price,"on":worn,"locked":price==0 and not worn,"verb":"Vendi","off":price==0,"why":"La stai usando: riponila nello zaino." if worn else ("" if safe else "Prima allontanati dai nemici."),"act":sell.bind(id)})
+			"caption":["Tonico","Lama","Bastone","Stivali"][id],"badge":"×%d"%bag.tonics if id==0 else "","price":price,"on":worn,"locked":price==0 and not worn,"verb":"Vendi","off":price==0,"why":"La stai usando: riponila nello zaino." if worn else ("" if safe else "Prima allontanati dai nemici."),"act":sell.bind(id)})
 	if bag.fragments:
-		mine.append({"id":"TradeSilver","stock":Bag.SHARD,"icon":"diamond-stone","tint":"8296a8","title":"Frammento d’argento","line":"Vale 3 corone. Ne servono 3 per l’anello delle botteghe.","badge":"×%d"%bag.fragments,"price":3,"locked":bag.offer(g,merchant,Bag.SHARD)==0,"verb":"Vendi","off":bag.offer(g,merchant,Bag.SHARD)==0,"why":"Prima allontanati dai nemici.","act":sell.bind(Bag.SHARD)})
+		mine.append({"id":"TradeSilver","stock":Bag.SHARD,"icon":"diamond-stone","tint":"8296a8","title":"Frammento d’argento","caption":"Argento","line":"Vale 3 corone. Ne servono 3 per l’anello delle botteghe.","badge":"×%d"%bag.fragments,"price":3,"locked":bag.offer(g,merchant,Bag.SHARD)==0,"verb":"Vendi","off":bag.offer(g,merchant,Bag.SHARD)==0,"why":"Prima allontanati dai nemici.","act":sell.bind(Bag.SHARD)})
 	var space := Control.new()
 	space.custom_minimum_size.y = 8
 	main.add_child(space)
-	var row := Folio.shelf(g,page,main,"sack",mine,104.,22)
+	Folio.heading(main,"I tuoi oggetti   •   Tocca un oggetto, poi Vendi")
+	var row := Folio.shelf(g,page,main,"sack",mine,92.,40)
 	# Things can also be dragged onto the open hand.
 	var target := Emblem.new()
 	target.name = "SellTarget"
 	target.symbol = "hand-coin"
 	target.tint = Color("2f7a5c")
-	target.side = 116.
+	target.side = 92.
+	target.caption = "Vendi"
 	target.tooltip_text = "Trascina qui per vendere"
 	target.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.get_parent().add_child(target)
@@ -451,8 +481,9 @@ static func shop(g,main: Control,merchant: int):
 			return {"vendor":merchant,"stock":id},Callable(),Callable())
 	var first := "Buy%d"%Bag.OFFERS[merchant][0]
 	for entry in goods:
-		if entry.get("act") and (entry.id=="DeliverTrophy" or not entry.off):
+		if entry.id.begins_with("Buy") and entry.get("act") and not entry.off:
 			first = entry.id
+			break
 	Folio.footer(g,page,main,first)
 
 # The ragman of Senzavolto. Wares: [name, item, line, price, act, badge, tint].
@@ -461,7 +492,8 @@ static func ragman(g,wares: Array):
 	var list := []
 	for i in wares.size():
 		var w: Array = wares[i]
-		list.append({"id":"Ware%d"%i,"item":w[1],"title":w[0],"line":w[2],"price":w[3],"badge":w[5],"tint":w[6],"verb":"Compra","act":w[4],"off":g.satchel.coins<w[3],"why":"Non hai abbastanza corone."})
+		list.append({"id":"Ware%d"%i,"item":w[1],"title":w[0],"line":w[2],"price":w[3],"badge":w[5],"caption":brief(w[0]),"tint":w[6],"verb":"Compra","act":w[4],"off":g.satchel.coins<w[3],"why":"Non hai abbastanza corone."})
+	Folio.heading(main,"Il rigattiere vende   •   Tocca un oggetto, poi Compra")
 	var room := Control.new()
 	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	main.add_child(room)

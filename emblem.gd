@@ -49,7 +49,7 @@ func _ready():
 	var wide := side
 	if caption:
 		wide = maxf(side,minf(side+34.,BOLD.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+4.))
-	custom_minimum_size = Vector2(wide,side+(20. if caption or price else 0.))
+	custom_minimum_size = Vector2(wide,side+(20. if caption or price else 0.)+(20. if caption and price else 0.))
 	if item>=0:
 		var picture = preload("res://pack_icon.gd").new(item)
 		picture.bare = true
@@ -107,6 +107,6 @@ func marks(over: Control):
 	if price:
 		var cost := str(price)
 		var long := BOLD.get_string_size(cost,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+22.
-		var from := Vector2(mid.x-long*.5,side+1)
+		var from := Vector2(mid.x-long*.5,side+(20 if caption else 1))
 		over.draw_texture_rect_region(SHEET,Rect2(from,Vector2(20,20)),piece("circle-multiple"),Color("ffc659"))
 		over.draw_string(BOLD,from+Vector2(23,16),cost,HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color("f3e6cb"))

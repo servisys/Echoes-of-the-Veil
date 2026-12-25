@@ -130,6 +130,13 @@ static func row(g,page: int,parent: Control,entries: Array,side:=78.,gap:=12) ->
 		flow.add_child(medal(g,page,entry,side))
 	return flow
 
+# The name of a row, for pages where two rows look alike.
+static func heading(parent: Control,value: String) -> Label:
+	var l := words(value,17,"d9b26a")
+	l.add_theme_font_override("font",Emblem.BOLD)
+	parent.add_child(l)
+	return l
+
 # A line of the page: a small symbol names it, medallions follow.
 static func shelf(g,page: int,parent: Control,symbol: String,entries: Array,side:=78.,gap:=12) -> HFlowContainer:
 	var line := HBoxContainer.new()
