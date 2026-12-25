@@ -109,7 +109,7 @@ const DRAG := 5.
 const SPIKE := 180.
 # Positive pitch places the camera above its target. INF uses automatic framing.
 var look_pitch := INF
-var zoom := 5.55
+var zoom := 7.4
 var stick := Vector2.ZERO
 var finger := -1
 var pad := preload("res://thumbstick.gd").new()
@@ -140,7 +140,7 @@ func _ready():
 	hero.look = preload("res://champion.gd").attach(hero,"hero")
 	gore.setup(land)
 	add_child(camera)
-	camera.fov = 49
+	camera.fov = 52
 	# Far enough for the citadel. Everything else hides in the fog.
 	camera.far = 420
 	add_child(hud)
@@ -1115,7 +1115,7 @@ func action(key):
 			Relics.dress(self)
 			save()
 		KEY_5: battle_bar.activate(4)
-		KEY_Z: zoom = 12 if zoom<10 else 5
+		KEY_Z: zoom = 12 if zoom<10 else 7.4
 
 func stop_look():
 	mouse_look = false
@@ -1364,12 +1364,16 @@ func view():
 		hero.look.outfit(self)
 	battle_bar.refresh()
 	encounter.update_target(self)
-	var distance := maxf(3.2,maxf(zoom,combat_zoom)-3.6*smoothstep(0.,.35,gore.close))
+	# Wide while travelling. A close fight and a deciding blow draw nearer.
+	var distance := maxf(zoom,combat_zoom)
+	if is_inf(look_pitch) and distance>6. and distance<9.:
+		distance = lerpf(distance,6.,smoothstep(0.,1.,land.sightline.beside))
+	distance = lerpf(distance,minf(distance,3.2),smoothstep(0.,.35,gore.close))
 	var focus := hero.position+Vector3.UP*(lerpf(1.67,1.0,clampf((distance-5)/6,0,1))+.29*Motion.height(jump))
 	if is_inf(look_pitch) and not descent.level:
 		# Hold both bodies in the picture, not only the hero's back.
 		focus += land.sightline.lean
-	var pitch := 0.089+maxf(0,distance-5)*0.082
+	var pitch: float = land.sightline.tilt(distance)
 	var offset := land.sightline.orbit(self,pitch,distance)
 	if descent.level:
 		var back := Vector3.BACK.rotated(Vector3.UP,yaw)
