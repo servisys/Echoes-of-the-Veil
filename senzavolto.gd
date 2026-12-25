@@ -251,6 +251,9 @@ func identify(g,s) -> bool:
 		s.verb = "Leggi"
 		return true
 	if not road.knocked:
+		if g.near(road.DOOR,3.6):
+			s.verb = "Bussa"
+			return true
 		return false
 	if g.near(ODA,2.6):
 		s.select(actors[3],"Oda","Parla")
