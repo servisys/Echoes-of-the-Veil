@@ -50,7 +50,8 @@ static func ambience(parent: Node):
 	var loop: AudioStreamOggVorbis = load("res://assets/sounds/borderlands.ogg")
 	loop.loop = true
 	player.stream = loop
-	player.volume_db = -9.
+	# Under the music, which has the first place.
+	player.volume_db = -14.
 	parent.add_child(player)
 	player.play()
 

@@ -17,3 +17,6 @@ and the npm package `rigcheck` unpacked in `/tmp/chk/npm/rc`.
 
 ## Wounds
 `combat.py` poses the killing blows and falls on the hero's skeleton, `gore.py` cuts heads, arms and legs from the finished models and closes them with stumps, `gore_maps.py` draws the blood sheets and synthesises the wet sounds, the howl and the heartbeat. Run all three from `art/`.
+
+## Music
+`score.py [track]` writes the six pieces of `assets/music`. Every instrument is synthesised with numpy; `ffmpeg` packs the result. The site serves the files next to the game (`scripts/public_web.py`), the Web packs leave them out.

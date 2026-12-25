@@ -35,3 +35,6 @@ their baked textures, the material layers in `materials/` (`art/tiles.py`) and t
 
 ## Wounds and remains
 `characters/combat.glb` (two killing blows and four falls), `characters/gore.glb` (heads, arms, legs, torn upper bodies, scraps, stumps and entrails cut from the models above), `materials/gore.webp`, `materials/lens.webp` (drops on the screen) and the sounds `flesh_*`, `sever_*`, `gush_*`, `howl_*`, `heart_*` are original work made by `art/combat.py`, `art/gore.py` and `art/gore_maps.py`. The cut parts keep the sources of their models.
+
+## Music
+`music/*.mp3` are original compositions written and synthesised by `art/score.py`. No samples or third-party sources.

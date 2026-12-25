@@ -121,6 +121,7 @@ var panel: PanelContainer
 var message_time := 0.0
 var buttons := {}
 var speaker := preload("res://speaker.gd").new()
+var score := preload("res://score.gd").new()
 
 func _ready():
 	add_child(land)
@@ -134,6 +135,7 @@ func _ready():
 	add_child(hud)
 	skin.complete_fonts()
 	Foley.ambience(self)
+	score.setup(self)
 	layout()
 	var seat := Party.mode()
 	var invitation: Party.PrivateSession

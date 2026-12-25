@@ -24,6 +24,69 @@ PROBE = '''window.veil = (() => {
 	} };
 })();
 '''
+# Streams the music asked for by score.gd: two players that fade into each
+# other. The gain goes through Web Audio because iOS ignores the volume of a
+# player, and sound may start only after the first touch.
+MUSIC = '''window.veilMusic = (() => {
+	const decks = [], places = {};
+	let sound = null, want = null, front = 0;
+	function wake() {
+		if (!sound) {
+			const Sound = window.AudioContext || window.webkitAudioContext;
+			if (!Sound) return;
+			sound = new Sound();
+			for (let i=0;i<2;i++) {
+				const a = new Audio(), gain = sound.createGain();
+				a.loop = true; a.preload = 'auto'; gain.gain.value = 0;
+				sound.createMediaElementSource(a).connect(gain).connect(sound.destination);
+				decks.push({a,gain,name:'',timer:0});
+			}
+		}
+		if (sound.state!=='running') sound.resume().catch(() => {});
+		if (want) change();
+		// A phone lets a player start by itself only once a touch has started it.
+		for (const d of decks) if (!d.free) {
+			d.free = true;
+			if (!d.name) { d.a.src = 'music/valle.mp3'; d.a.muted = true; d.a.play().then(() => { if (!d.name) d.a.pause(); d.a.muted = false; }).catch(() => { d.a.muted = false; d.free = false; }); }
+		}
+	}
+	function fade(d,to,seconds) {
+		const p = d.gain.gain, now = sound.currentTime;
+		p.cancelScheduledValues(now); p.setValueAtTime(p.value,now); p.linearRampToValueAtTime(to,now+seconds);
+		clearTimeout(d.timer);
+		if (!to) d.timer = setTimeout(() => { if (d.name) places[d.name] = d.a.currentTime; d.a.pause(); },seconds*1000+80);
+	}
+	function start(d) { if (!document.hidden) d.a.play().catch(() => { d.free = false; }); }
+	function change() {
+		const [name,level,seconds] = want;
+		if (!sound || !decks.length) return;
+		if (decks[front].name!==name) {
+			fade(decks[front],0,seconds);
+			front = 1-front;
+			const d = decks[front];
+			if (d.name!==name) {
+				if (d.name) places[d.name] = d.a.currentTime;
+				d.name = name; d.a.muted = false; d.a.src = `music/${name}.mp3`;
+				// A place takes up its music where it left it, a fight starts again.
+				const at = places[name];
+				if (at && name!=='scontro' && name!=='re') d.a.addEventListener('loadedmetadata',() => { d.a.currentTime = at; },{once:true});
+			}
+		}
+		const d = decks[front];
+		if (level) start(d);
+		fade(d,level,seconds);
+	}
+	for (const kind of ['pointerup','touchend','keydown','click']) window.addEventListener(kind,() => {
+		if (!sound || sound.state!=='running' || decks.some(d => !d.free)) wake();
+	},{capture:true,passive:true});
+	document.addEventListener('visibilitychange',() => {
+		if (!sound) return;
+		if (document.hidden) for (const d of decks) d.a.pause();
+		else { sound.resume().catch(() => {}); if (want && want[1]) start(decks[front]); }
+	});
+	return { decks, play(name,level,seconds) { want = [name,level,seconds]; change(); } };
+})();
+'''
 # Asked once for each browser, above the game while it loads.
 GATE = '''<div id="veil-age" role="dialog" aria-modal="true" aria-labelledby="veil-age-title">
 <style>
@@ -78,6 +141,10 @@ for suffix in ['js','wasm','pck','png','icon.png','apple-touch-icon.png',
                'audio.worklet.js','audio.position.worklet.js']:
     name = 'index.' + suffix
     copyfile(build/name,out/name)
+songs = build.parent/'assets/music'
+(out/'music').mkdir(exist_ok=True)
+for song in songs.glob('*.mp3'):
+    copyfile(song,out/'music'/song.name)
 html = (build/'index.html').read_text()
 assert 'const GODOT_THREADS_ENABLED = false;' in html
 # Keep the stable Pages URL while invalidating cached game data.
@@ -94,7 +161,7 @@ html = html.replace('"index.pck":', f'"{pack}":').replace(
     '"executable":"index"', f'"executable":"index","mainPack":"{pack}"')
 start = 'const engine = new Engine(GODOT_CONFIG);'
 assert start in html
-html = html.replace(start,PROBE.replace('VERSION',digest[:6])+f'''(() => {{
+html = html.replace(start,PROBE.replace('VERSION',digest[:6])+MUSIC+f'''(() => {{
 	const gl = document.createElement('canvas').getContext('webgl2');
 	const etc = gl && gl.getExtension('WEBGL_compressed_texture_etc');
 	const pocket = /iPhone|iPad|Android/.test(navigator.userAgent) || (gl && !gl.getExtension('WEBGL_compressed_texture_s3tc'));

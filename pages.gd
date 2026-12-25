@@ -526,6 +526,9 @@ static func options(g,main: Control):
 		{"id":"Quality","icon":"image-size-select-actual","tint":"3f74a4","title":"Grafica   •   "+q.NAMES[q.choice],"line":["Si adatta da sola al tuo telefono.","Tutto acceso.","Meno dettagli, più fluida.","La più leggera."][q.choice],"caption":q.NAMES[q.choice],"verb":"Cambia","act":func():
 			q.cycle()
 			again.call()},
+		{"id":"Music","icon":"music-note","tint":"8a6a34","title":"Musica   •   "+g.score.LEVELS[g.score.level],"line":["Accompagna luoghi e scontri.","Resta in sottofondo.","Solo i suoni del mondo."][g.score.level],"caption":g.score.LEVELS[g.score.level],"on":g.score.level<2,"verb":"Cambia","act":func():
+			g.score.cycle()
+			again.call()},
 		{"id":"Gauge","icon":"speedometer","tint":"5a8a4a","title":"Diagnosi","line":"Mostra a schermo quanto lavora il telefono.","caption":"Accesa" if g.gauge.visible else "Spenta","on":g.gauge.visible,"verb":"Spegni" if g.gauge.visible else "Accendi","act":func():
 			g.gauge.turn(not g.gauge.visible)
 			again.call()},
