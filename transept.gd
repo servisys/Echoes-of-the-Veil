@@ -1,5 +1,8 @@
 extends RefCounted
 
+const Halls = preload("res://descent.gd")
+const Hearth = preload("res://hearth.gd")
+
 const WEST := -51
 const EAST := -52
 const EXIT := Vector3(0,0,-12)
@@ -62,20 +65,20 @@ func build(land,room,stone):
 	for slab in ROOMS:
 		var c: Vector2 = slab.get_center()
 		land.shape(room,Vector3(c.x,-2,c.y),Vector3(slab.size.x,4,slab.size.y),"393037").material_override = stone
-	land.shape(room,Vector3(0,-4.1,-3),Vector3(74,.2,55),"0a0811")
+	Halls.abyss(land,room,ROOMS)
 	grille = Node3D.new()
 	room.add_child(grille)
 	for i in 12:
-		land.shape(grille,Vector3((i-5.5)*.34,1.42,-4.),Vector3(.13,2.95,.14),"3a2f3c",1)
+		land.shape(grille,Vector3((i-5.5)*.34,1.42,-4.),Vector3(.13,2.95,.14),"353038",1)
 	for y in [.35,2.25]:
-		land.shape(grille,Vector3(0,y,-4.),Vector3(4.,.14,.2),"86613d")
+		land.shape(grille,Vector3(0,y,-4.),Vector3(4.,.14,.2),"9a7554")
 	for side in [-1,1]:
 		var color := "ffcb78" if side<0 else "79fff1"
 		var lock := Node3D.new()
 		room.add_child(lock)
 		locks[WEST if side<0 else EAST] = lock
 		for a in [0.,PI/4]:
-			land.shape(lock,Vector3(side*.92,1.38,-3.82),Vector3(1.,1.,.12),"9d713e").rotation.z = a
+			land.shape(lock,Vector3(side*.92,1.38,-3.82),Vector3(1.,1.,.12),"9a7554").rotation.z = a
 		land.shape(lock,Vector3(side*.92,1.38,-3.72),Vector3(.8,.8,.15),"241a2c").rotation.z = PI/4
 		land.shape(lock,Vector3(side*.92,1.38,-3.59),Vector3(.25,.55,.18),color,"stone")
 		for x in [2.25,8.,17.6]:
@@ -84,19 +87,22 @@ func build(land,room,stone):
 		for j in 5:
 			var at := Vector3(side*(8.9+j*2.),1.8,-5.24)
 			land.shape(room,at,Vector3(2.,4.4,.74),"282534").material_override = stone
-			land.shape(room,at+Vector3.BACK*.43,Vector3(1.45,3.8,.12),"64252a" if side<0 else "1a455e")
-			land.shape(room,at+Vector3.BACK*.55,Vector3(.49,.49,.08),color).rotation.z = PI/4
-			land.shape(room,at+Vector3(.88,.12,.58),Vector3(.34,4.1,.5),"64555a",1)
-			land.shape(room,Vector3(17.92*side,.22,j*2.-4.),Vector3(.48,.74,1.95),"483f42")
+			if side<0:
+				Halls.banner(land,room,at+Vector3.BACK*.55,Vector2(1.3,3.7))
+			else:
+				land.shape(room,at+Vector3.BACK*.42,Vector3(1.2,4.23,.05),color)
+			land.shape(room,at+Vector3(.88,.12,.58),Vector3(.34,4.1,.5),"625c68",1)
+			land.shape(room,Vector3(17.92*side,.22,j*2.-4.),Vector3(.48,.74,1.95),"454256")
 		for i in 6:
 			for z in [-2.,2.]:
 				var marker := Vector3(side*(3.92+.83*i),.18,z)
-				land.shape(room,marker,Vector3(.26,.64,.26),"564548",1)
-				land.shape(room,marker+Vector3.UP*.36,Vector3(.24,.14,.24),color,1)
+				land.shape(room,marker,Vector3(.26,.64,.26),"5a5868",1)
+				land.shape(room,marker+Vector3.UP*.35,Vector3(.34,.1,.34),"353038",1.3)
+				Hearth.flame(room,marker+Vector3.UP*.38,Vector2(.3,.62),"warm" if side<0 else "cold",true)
 			land.shape(room,Vector3(side*(1.15+i*.9),.012,0),Vector3(.36,.02,.08),color).rotation.y = side*.73
-			land.shape(room,Vector3(side*1.95,.13,-4.5-i),Vector3(.28,.65,.95),"635459")
+			land.shape(room,Vector3(side*1.95,.13,-4.5-i),Vector3(.28,.65,.95),"454256")
 		pillar(land,room,Vector3(side*1.7,0,-13.),"ff554d")
-		land.shape(room,Vector3(side*1.7,3.25,-13),Vector3(.42,3.2,.7),"b07d41").rotation.z = side*.76
+		land.shape(room,Vector3(side*1.7,3.25,-13),Vector3(.42,3.2,.7),"9a7554").rotation.z = side*.76
 	land.shape(room,Vector3(0,.01,-12.),Vector3(3.2,.04,.32),"ff554d")
 	light(room,Vector3(0,2.3,-12.),"ff554d")
 	light(room,Vector3(0,3,-6),"bb9ddb")
@@ -104,11 +110,13 @@ func build(land,room,stone):
 		var color := "ffcb78" if side<0 else "79fff1"
 		for x in [0,6,13]:
 			light(room,Vector3(side*x,3,0),color)
+	land.scenery.settle(room)
+	land.scenery.settle(grille,false)
 
 func pillar(land,room,at,color):
-	land.shape(room,at+Vector3.UP*1.55,Vector3(.64,3.2,.64),"564852",1)
+	land.shape(room,at+Vector3.UP*1.55,Vector3(.64,3.2,.64),"74707e",1)
 	for y in [.18,.52,2.74,3.]:
-		land.shape(room,at+Vector3.UP*y,Vector3(.86,.21,.86),"b08859",1)
+		land.shape(room,at+Vector3.UP*y,Vector3(.86,.21,.86),"625c68",1)
 	land.shape(room,at+Vector3(0,1.64,.35),Vector3(.12,1.5,.1),color)
 
 func light(room,at,color):

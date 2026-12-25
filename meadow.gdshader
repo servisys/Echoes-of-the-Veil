@@ -3,6 +3,25 @@ shader_type spatial;
 #include "res://surfaces.gdshaderinc"
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 varying vec3 p;
+// Distance from the nearest border of the polygons that drying salt forms.
+vec3 pan(vec2 at){
+	vec2 cell=floor(at),f=at-cell;
+	vec2 near_to=vec2(0.);
+	float best=9.,rim=9.,seed=0.;
+	for(int j=-1;j<2;j++) for(int i=-1;i<2;i++){
+		vec2 o=vec2(float(i),float(j));
+		vec2 h=fract(sin(vec2(dot(cell+o,vec2(127.1,311.7)),dot(cell+o,vec2(269.5,183.3))))*437.585);
+		vec2 d=o+h-f;
+		if(dot(d,d)<best){best=dot(d,d);near_to=d;seed=h.x;}
+	}
+	for(int j=-1;j<2;j++) for(int i=-1;i<2;i++){
+		vec2 o=vec2(float(i),float(j));
+		vec2 h=fract(sin(vec2(dot(cell+o,vec2(127.1,311.7)),dot(cell+o,vec2(269.5,183.3))))*437.585);
+		vec2 d=o+h-f,gap=d-near_to;
+		if(dot(gap,gap)>.0001) rim=min(rim,dot(.5*(d+near_to),normalize(gap)));
+	}
+	return vec3(rim,seed,best);
+}
 void vertex(){ p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
 void fragment(){
 	vec2 uv=p.xz;
@@ -27,7 +46,19 @@ void fragment(){
 	float shade=smoothstep(.29,.76,texture(grain,uv*.051+vec2(.51,.28)).r);
 	ALBEDO=mix(meadow,slate,paved)*(.72+.42*shade);
 	float sand = smoothstep(115.,127.,p.z+patch*3.);
-	ALBEDO=mix(ALBEDO,mix(vec3(.48,.16,.09),vec3(.99,.69,.34),moss*.42+speck*.22+patch*.33+.14*trail)*(.79+.32*grit),sand);
+	if(sand>.004){
+		// A dry salt pan: pale plates, raised white seams, rust where feet pass.
+		vec3 plate=pan(uv*.62+.35*vec2(patch,speck));
+		float seam=1.-smoothstep(.02,.11,plate.x+.05*(grit-.5));
+		float crack=1.-smoothstep(.0,.04,plate.x+.02*(grit-.5));
+		vec3 clay=mix(vec3(.085,.052,.047),vec3(.21,.135,.115),speck*.6+grit*.4);
+		vec3 salt=mix(vec3(.25,.215,.20),vec3(.50,.465,.44),moss*.5+grit*.5)*(.72+.45*plate.y);
+		float cover=smoothstep(.30,.58,moss*.55+patch*.45+.14*plate.y)*(1.-.72*trail);
+		vec3 ground=mix(clay,salt,cover);
+		ground=mix(ground,vec3(.60,.57,.55)*(.7+.5*grit),seam*(1.-.6*trail)*.8);
+		ground*=1.-.6*crack;
+		ALBEDO=mix(ALBEDO,ground*(.72+.42*shade),sand);
+	}
 	// Burnt earth north of the abbey: soot, pale ash and a few live embers.
 	float burnt=smoothstep(-41.,-50.,p.z+patch*4.);
 	float pale=smoothstep(.40,.62,moss*.6+patch*.4);
