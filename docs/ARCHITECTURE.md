@@ -41,6 +41,8 @@ The eastern branch starts at x=13 on the far bank between z=40 and z=60. Its ter
 
 `art/wear.py` cuts gloves and trousers from the finished hero, bakes them and draws their icons. `champion.gd` skins them to the hero's own skeleton (`clothe`), recomputing the binds because the exported axes may differ. Earrings hide under a helm.
 
+Every find has one of five qualities (`GRADES`). `ODDS` gives, out of a thousand things, how many of each quality come from a common enemy, a chosen one, a boss and a merchant's bench. A common enemy leaves a thing one time in five (`CHANCE`; fewer from those a boss calls), a chosen one and a boss always, a boss a second one six times in ten (`SECOND`). `LONG` ends bad luck: an epic thing at the latest after ten lesser ones from chosen enemies and bosses, counted in `loot/dry`. `FIRST`, `REWARD` and, in `lapidi.gd`, `KEEPSAKE` name the thing each boss leaves to whoever lacks it; `CARRIES` says what each family is likely to carry. Armour stops at most `HOLD` of a blow, defence grows every second copy, and the life of equipment comes back on the third blow of a chain only. `tests/loot.gd` counts twenty thousand draws for each row.
+
 A tonic (key H, or its button on touch) also works in a fight, one every `THIRST` seconds while enemies are near.
 
 ## Characters
