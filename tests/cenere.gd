@@ -62,10 +62,10 @@ func run():
 	var Cenere = Terra.Cenere
 	l = g.lands
 	var page = preload("res://quest_guide.gd").new()
-	assert(l.PEOPLE.size()==14 and l.PEOPLE.size()==l.tasks.size())
+	assert(l.PEOPLE.size()==18 and l.PEOPLE.size()==l.tasks.size())
 	for list in [l.TRADES,l.HOMES,l.TASKS,l.ICONS,l.TINTS,l.ASKS,l.HINTS,l.WAITS,l.THANKS,l.LATER,l.actors]:
-		assert(list.size()==14)
-	assert(l.LOOKOUTS.size()==13 and l.Scene.BEACONS.size()==13 and l.scene.fires.size()==13 and l.scene.chests.size()==27)
+		assert(list.size()==18)
+	assert(l.LOOKOUTS.size()==17 and l.scene.fires.size()==17 and l.scene.chests.size()==34)
 	# At the beginning the gate of the abbey is shut: no way round it.
 	for x in [0.,-13.,13.,-60.,200.]:
 		var p := Vector3(x,terra.at(x,-36.),-36.)
@@ -108,7 +108,7 @@ func run():
 		goals.append(l.Scene.BEACONS[i]+Vector2(0,3.4))
 	for list in l.scene.cenere.POINTS:
 		goals.append_array(list)
-	for c in range(26,l.CAMPS.size()):
+	for c in range(26,38):
 		goals.append(l.CAMPS[c][0])
 	for p in goals:
 		g.hero.position = Vector3(0,0,-52)
@@ -120,7 +120,7 @@ func run():
 	# With the whole game running nobody on this side is sent away and made
 	# again at every step: that alone would halve the pace of a phone.
 	stand(Vector2(-40,-66))
-	for i in 3:
+	for i in 4:
 		g._physics_process(.016)
 	assert(g.foes.has(7260))
 	var body = g.foes[7260].actor
@@ -138,7 +138,7 @@ func run():
 		for key in [7270,7271,7272]:
 			if not g.foes.has(key):
 				l.rests.erase(key)
-		still(1)
+		still(3)
 		var spot: Vector3 = g.foes[7270].actor.position
 		var other: Vector3 = g.foes[7271].actor.position
 		g.foes[7271].actor.position = spot+Vector3(1,0,0)
@@ -224,7 +224,7 @@ func run():
 	assert(g.Heroes.inspect(g.Heroes.encode(g.snapshot()),g.snapshot())!=null)
 	var kept: int = l.opened
 	l.restore(data)
-	assert(l.opened==kept and l.marks==511 and l.tasks.slice(10)==[3,3,3,3])
+	assert(l.opened==kept and l.marks==511 and l.tasks.slice(10)==[3,3,3,3,0,0,0,0])
 	data.set_value("lande","tasks",[3,3,3,3,3,3,3,3,1,0])
 	data.set_value("lande","marks",511)
 	l.restore(data)

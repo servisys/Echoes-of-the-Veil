@@ -11,7 +11,7 @@ void vertex(){
 	vec2 seat=MODEL_MATRIX[3].xz;
 	vec2 eye=CAMERA_POSITION_WORLD.xz;
 	vec2 home=eye+mod(seat-eye+side*.5,side)-side*.5;
-	vec4 land=textureLod(chart,(vec2(home.x+614.,home.y+162.)/2.+.5)/vec2(475.,141.),0.);
+	vec4 land=textureLod(chart,(vec2(home.x+614.,home.y+162.)/2.+.5)/vec2(475.,181.),0.);
 	float pick=fract(sin(dot(seat,vec2(12.98,78.23)))*437.58);
 	float gap=max(abs(home.x-eye.x),abs(home.y-eye.y));
 	float grows=step(pick,land.b)*step(14.6,abs(home.x))*step(home.x,333.)*step(-612.,home.x)*step(-155.,home.y)*step(home.y,117.5);

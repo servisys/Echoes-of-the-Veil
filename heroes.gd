@@ -270,6 +270,8 @@ static func where(data: ConfigFile) -> String:
 		return "Prima campana"
 	if Valley.Terra.Cenere.within(at):
 		return "Dune di Cenere" if at.x<0. else "Terre Spaccate"
+	if Valley.Terra.Sale.within(at) and absf(at.x)>Valley.Terra.Sale.CLIFF:
+		return "Saline di Ponente" if at.x<0. else "Calanchi"
 	if at.z< -900.:
 		return "Archivio delle campane"
 	for spot in [[-203.,"Corte della Cittadella"],[-155.,"Senzavolto"],[-46.,"Strada delle lapidi"],[-22.,"Abbazia"]]:

@@ -357,23 +357,30 @@ static func wreck(seed_value: int,length: float,beam_: float,high: float,loss: f
 	st.generate_normals()
 	return st.commit()
 
+# One of them: alone with a hand on the eyes, or with a child.
+static func figure(parent: Node3D,kind: int) -> Mesh:
+	var smith = preload("res://wanderer.gd").new()
+	smith.surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var lean := .05+.07*kind
+	smith.loft([[-.1,.44,.40,0,0,"ffffff"],[.12,.38,.33,0,0,"ffffff"],[.62,.27,.23,0,.01,"ffffff"],[.98,.235,.19,0,.02,"ffffff"],[1.24,.30,.2,0,.0,"ffffff"],
+		[1.42,.31,.18,0,-lean*.4,"ffffff"],[1.52,.16,.13,0,-lean*.7,"ffffff"],[1.57,.1,.1,0,-lean,"ffffff"],[1.64,.125,.14,0,-lean,"ffffff"],[1.76,.135,.155,0,-lean,"ffffff"],[1.86,.09,.1,0,-lean,"ffffff"],[1.9,.01,.01,0,-lean,"ffffff"]],10)
+	# One hand on the eyes, or a child by the hand.
+	if kind==0:
+		smith.loft([[1.34,.07,.07,.3,0,"ffffff"],[1.5,.06,.06,.33,-.2,"ffffff"],[1.66,.05,.05,.12,-.24,"ffffff"],[1.7,.01,.01,.05,-.24,"ffffff"]],6)
+	else:
+		smith.loft([[-.1,.24,.22,.5,-.08,"ffffff"],[.45,.14,.12,.48,-.08,"ffffff"],[.8,.17,.11,.47,-.08,"ffffff"],[.88,.06,.06,.47,-.08,"ffffff"],[.98,.1,.1,.47,-.1,"ffffff"],[1.12,.01,.01,.47,-.1,"ffffff"]],8)
+	var one = smith.finish(parent,"Turned%d"%kind,Vector3.ZERO)
+	var mesh: Mesh = one.mesh
+	one.free()
+	return mesh
+
 # The ones who looked back. All of them face the arch.
 func turned(grain):
-	var smith = preload("res://wanderer.gd").new()
 	var crust := crust_of(grain)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 71
 	for kind in 2:
-		smith.surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var lean := .05+.07*kind
-		smith.loft([[-.1,.44,.40,0,0,"ffffff"],[.12,.38,.33,0,0,"ffffff"],[.62,.27,.23,0,.01,"ffffff"],[.98,.235,.19,0,.02,"ffffff"],[1.24,.30,.2,0,.0,"ffffff"],
-			[1.42,.31,.18,0,-lean*.4,"ffffff"],[1.52,.16,.13,0,-lean*.7,"ffffff"],[1.57,.1,.1,0,-lean,"ffffff"],[1.64,.125,.14,0,-lean,"ffffff"],[1.76,.135,.155,0,-lean,"ffffff"],[1.86,.09,.1,0,-lean,"ffffff"],[1.9,.01,.01,0,-lean,"ffffff"]],10)
-		# One hand on the eyes, or a child by the hand.
-		if kind==0:
-			smith.loft([[1.34,.07,.07,.3,0,"ffffff"],[1.5,.06,.06,.33,-.2,"ffffff"],[1.66,.05,.05,.12,-.24,"ffffff"],[1.7,.01,.01,.05,-.24,"ffffff"]],6)
-		else:
-			smith.loft([[-.1,.24,.22,.5,-.08,"ffffff"],[.45,.14,.12,.48,-.08,"ffffff"],[.8,.17,.11,.47,-.08,"ffffff"],[.88,.06,.06,.47,-.08,"ffffff"],[.98,.1,.1,.47,-.1,"ffffff"],[1.12,.01,.01,.47,-.1,"ffffff"]],8)
-		var one = smith.finish(stage,"Turned%d"%kind,Vector3.ZERO)
+		var shape := figure(stage,kind)
 		var spots := []
 		for i in 90:
 			if spots.size()>=15:
@@ -391,7 +398,7 @@ func turned(grain):
 		var many := MultiMeshInstance3D.new()
 		many.multimesh = MultiMesh.new()
 		many.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-		many.multimesh.mesh = one.mesh
+		many.multimesh.mesh = shape
 		many.multimesh.instance_count = spots.size()
 		for i in spots.size():
 			many.multimesh.set_instance_transform(i,spots[i])
@@ -399,8 +406,7 @@ func turned(grain):
 		stage.add_child(many)
 		crowd.append(many)
 		if kind==0:
-			turned_mesh = one.mesh
-		one.free()
+			turned_mesh = shape
 
 static var coat: ShaderMaterial
 static func crust_of(grain: Texture2D=null) -> ShaderMaterial:

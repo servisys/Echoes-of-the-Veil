@@ -1842,6 +1842,10 @@ func cross_country(target: Vector3,allow_ridge: bool) -> Vector3:
 		target = Vector3(0,0,47)
 	if land.terra.Cenere.within(here) or land.terra.Cenere.within(target) and here.z<land.terra.Cenere.MIDDLE:
 		return land.terra.way(here,target)
+	if land.terra.Sale.within(here) or land.terra.Sale.within(target) and here.z>land.terra.Sale.MIDDLE:
+		return land.terra.way(here,target)
+	if land.terra.Sale.within(target):
+		return route_over_land(Vector3(0,0,124))
 	if land.terra.Cenere.within(target):
 		# Through the gate of the abbey first.
 		return route_over_land(Vector3(0,0,-50))

@@ -6,6 +6,7 @@ extends RefCounted
 const EDGE := 14.
 const Monte = preload("res://monte_terra.gd")
 const Cenere = preload("res://cenere_terra.gd")
+const Sale = preload("res://sale_terra.gd")
 const WIDE := 334.
 # In the west the ground goes on, for the mountain.
 const WEST := -614.
@@ -15,12 +16,14 @@ const FAR_WEST := -603.
 # The chart begins with the ash lands; the green ones begin at RIM.
 const NORTH := -162.
 const RIM := -42.
+# They end at SOUTH; the salt lands follow, and the chart ends with them.
 const SOUTH := 118.
+const LAST := 198.
 const UP := -38.
 const DOWN := 114.
 const CELL := 2.
 const COLUMNS := 475
-const ROWS := 141
+const ROWS := 181
 const CHUNK := 20
 # The ridge of Alise stands like a table in the eastern land.
 const TABLE := Rect2(13.,37.4,49.4,27.)
@@ -98,13 +101,14 @@ func _init():
 	detail.frequency = .045
 	detail.fractal_octaves = 2
 	var pads := []
-	var level: Array = PADS+Cenere.PADS
+	var level: Array = PADS+Cenere.PADS+Sale.PADS
 	for p in level:
 		pads.append(raw(p.x,p.y))
 	heights.resize(COLUMNS*ROWS)
 	tracks.resize(COLUMNS*ROWS)
 	trace(TRACKS)
 	trace(Cenere.TRACKS)
+	trace(Sale.TRACKS)
 	trace([flat(monte.line,6),flat(monte.stairs,4)])
 	var close := []
 	for j in ROWS:
@@ -125,7 +129,7 @@ func _init():
 						h = lerpf(pads[k],h,smoothstep(p.z,p.z+9.,d))
 				# Through the marsh the tracks run on low banks of earth.
 				var walked := tracks[j*COLUMNS+i]
-				if walked>0. and absf(z-river(x))>8.:
+				if walked>0. and absf(z-river(x))>8. and (z<SOUTH or absf(x)>Sale.CLIFF):
 					h = lerpf(h,maxf(h,.18),smoothstep(0.,.45,walked)*smoothstep(EDGE,EDGE+4.,absf(x)))
 				if x>15. and x<60.5 and z>39.5 and z<62.:
 					h = -.6
@@ -169,6 +173,10 @@ func raw(x: float,z: float) -> float:
 		return ashen(x,z)
 	if z<RIM and x>Monte.EDGE:
 		return lerpf(ashen(x,z),plain(x,z),smoothstep(Cenere.MIDDLE-6.,RIM,z))
+	if z>Sale.MIDDLE+4. or z>SOUTH and x<=Monte.EDGE:
+		return salted(x,z)
+	if z>SOUTH-2. and x>Monte.EDGE:
+		return lerpf(plain(x,z),salted(x,z),smoothstep(SOUTH-2.,Sale.MIDDLE+4.,z))
 	if x<Monte.EDGE:
 		var h := lerpf(plain(-334.+(x+334.)*.12,z),plain(x,z),.5)
 		h = lerpf(plain(x,z),h,smoothstep(-334.,-350.,x))
@@ -178,6 +186,9 @@ func raw(x: float,z: float) -> float:
 
 func ashen(x: float,z: float) -> float:
 	return Cenere.height(x,z,noise.get_noise_2d(x,z),detail.get_noise_2d(x,z))
+
+func salted(x: float,z: float) -> float:
+	return Sale.height(x,z,noise.get_noise_2d(x,z),detail.get_noise_2d(x,z))
 
 func plain(x: float,z: float) -> float:
 	var out := absf(x)
@@ -218,7 +229,7 @@ func plain(x: float,z: float) -> float:
 
 # Height under the feet, on the same triangles that are drawn.
 func at(x: float,z: float) -> float:
-	if absf(x)<EDGE or z<NORTH or z>SOUTH:
+	if absf(x)<EDGE or z<NORTH or z>LAST:
 		return 0.
 	for bridge in BRIDGES:
 		if absf(x-bridge)<2.5:
@@ -249,7 +260,7 @@ func slope(x: float,z: float) -> Vector3:
 	return Vector3(at(x-1.2,z)-at(x+1.2,z),2.4,at(x,z-1.2)-at(x,z+1.2)).normalized()
 
 func track(x: float,z: float) -> float:
-	if x>WIDE or x<WEST or z<NORTH or z>SOUTH:
+	if x>WIDE or x<WEST or z<NORTH or z>LAST:
 		return 0.
 	return tracks[roundi((z-NORTH)/CELL)*COLUMNS+roundi((x-WEST)/CELL)]
 
@@ -273,7 +284,7 @@ func on(x: float,z: float) -> Vector3:
 # ---------------------------------------------------------------- walking
 
 static func within(p: Vector3) -> bool:
-	return absf(p.x)>13. and p.x>WEST and p.x<WIDE and (p.z>RIM and p.z<SOUTH or Cenere.within(p))
+	return absf(p.x)>13. and p.x>WEST and p.x<WIDE and (p.z>RIM and p.z<SOUTH or Cenere.within(p) or Sale.within(p))
 
 func block(p: Vector3,radius: float):
 	var slot := Vector2i(floori(p.x/6.),floori(p.z/6.))
@@ -281,19 +292,40 @@ func block(p: Vector3,radius: float):
 		walls[slot] = PackedVector3Array()
 	walls[slot].append(Vector3(p.x,radius,p.z))
 
+# Does something solid stand here?
+func blocked(p: Vector3) -> bool:
+	for i in range(floori((p.x-3.)/6.),floori((p.x+3.)/6.)+1):
+		for j in range(floori((p.z-3.)/6.),floori((p.z+3.)/6.)+1):
+			for w in walls.get(Vector2i(i,j),PackedVector3Array()):
+				if Vector2(w.x-p.x,w.z-p.z).length()<w.y+.3:
+					return true
+	return false
+
 # Keeps a step out of river, ridge, trunks and houses. "before" is on the map
 # of the road and of the open lands, never on the ridge.
 func hold(before: Vector3,p: Vector3) -> Vector3:
 	var ash := before.z<Cenere.MIDDLE
-	p.x = clampf(p.x,-REACH if ash else FAR_WEST,REACH)
+	var salt := before.z>Sale.MIDDLE
+	p.x = clampf(p.x,-REACH if ash or salt else FAR_WEST,REACH)
 	var goal := p
+	if salt and absf(p.x)>13.:
+		if absf(before.x)<=13. and not (calm and Sale.breach(p.z)):
+			p.x = clampf(p.x,-13.,13.)
+		elif absf(p.x)<Sale.CLIFF:
+			if absf(before.x)>=Sale.CLIFF and not Sale.breach(p.z):
+				p.x = signf(p.x)*Sale.CLIFF
+				p.z = clampf(p.z,Sale.NEAR,Sale.FAR)
+			elif not Sale.breach(p.z):
+				p.z = clampf(p.z,138.-Sale.BREACH,138.+Sale.BREACH) if before.z<150. else clampf(p.z,162.-Sale.BREACH,162.+Sale.BREACH)
+		else:
+			p.z = clampf(p.z,Sale.NEAR,Sale.FAR)
 	if ash and absf(p.x)>13. and (p.z>Cenere.NEAR or p.z<Cenere.FAR):
 		# Hills to the south, the walls of Senzavolto to the north.
 		if absf(before.x)<=13.:
 			p.x = clampf(p.x,-13.,13.)
 		else:
 			p.z = clampf(p.z,Cenere.FAR,Cenere.NEAR)
-	elif not ash and absf(p.x)>13.:
+	elif not ash and not salt and absf(p.x)>13.:
 		# The gates of north and south stay on the road.
 		if p.z<UP or p.z>DOWN:
 			if absf(before.x)<=13.:
@@ -353,7 +385,9 @@ func bank(before: Vector3,p: Vector3) -> Vector3:
 # through the gates of the road and around the ridge.
 func way(here: Vector3,goal: Vector3) -> Vector3:
 	if Cenere.within(here) or Cenere.within(goal) and here.z<Cenere.MIDDLE:
-		return through_ash(here,goal)
+		return through(here,goal,Cenere)
+	if Sale.within(here) or Sale.within(goal) and here.z>Sale.MIDDLE:
+		return through(here,goal,Sale)
 	if Monte.within(here) and (here.x< -356. or here.x< -338. and here.z>Monte.FALL):
 		return Monte.way(here,goal)
 	if Monte.within(goal) and goal.x< -356.:
@@ -410,7 +444,9 @@ func way(here: Vector3,goal: Vector3) -> Vector3:
 	return Vector3(goal.x,at(goal.x,goal.z),goal.z) if absf(goal.x)>EDGE else goal
 
 # The next point to walk to between two places on the same side of the ash
-# lands: along the tracks when it is far, straight when it is near.
+# lands, or of the salt lands: along the tracks when it is far, straight when it is near.
+# Has the wind dropped? Told by salt_pass.gd.
+var calm := false
 var nodes := []
 var links := []
 var goal_node := -1
@@ -423,7 +459,7 @@ func along(here: Vector3,goal: Vector3) -> Vector3:
 	if a.distance_to(b)<24.:
 		return goal
 	if nodes.is_empty():
-		for line in Cenere.TRACKS:
+		for line in Cenere.TRACKS+Sale.TRACKS:
 			var before := -1
 			for p in line:
 				var i := nodes.find(p)
@@ -468,15 +504,15 @@ func along(here: Vector3,goal: Vector3) -> Vector3:
 		return goal
 	return on(nodes[best].x,nodes[best].y)
 
-# In the ash lands, from the road into them or back to it.
-func through_ash(here: Vector3,goal: Vector3) -> Vector3:
-	var out := Cenere.within(here)
-	if out and Cenere.within(goal) and here.x*goal.x>0.:
+# In the ash or salt lands, from the road into them or back to it.
+func through(here: Vector3,goal: Vector3,zone) -> Vector3:
+	var out: bool = zone.within(here)
+	if out and zone.within(goal) and here.x*goal.x>0.:
 		return along(here,on(goal.x,goal.z))
 	var side := signf(here.x) if out else signf(goal.x)
 	var best := INF
-	var gate := Vector2(side,-116.)
-	for g in Cenere.GATES:
+	var gate: Vector2 = zone.GATES[0]
+	for g in zone.GATES:
 		if g.x!=side:
 			continue
 		var length := absf(here.z-g.y)+absf(goal.z-g.y)+.3*absf(here.x-g.x*13.)
@@ -511,7 +547,7 @@ func meshes(tint: Callable) -> Array[ArrayMesh]:
 		for cx in 15 if side==0 else 8:
 			for cz in ROWS/CHUNK:
 				# North of the mountain there is nothing.
-				if side==0 and cx<7 and cz<3:
+				if side==0 and cx<7 and (cz<3 or cz>6):
 					continue
 				var left := cx*CHUNK if side==0 else COLUMNS-1-160+cx*CHUNK
 				out.append(patch(left,cz*CHUNK,tint))

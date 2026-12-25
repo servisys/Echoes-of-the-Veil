@@ -62,7 +62,7 @@ def mainland():
     # The game stops behind the first rocks. The map goes on.
     wob=6*(noise(h,w,120,3)-.5)
     # Wide where the open lands lie, a corridor elsewhere.
-    side=np.where((Z>-39)&(Z<115)|(Z>-146)&(Z<-54),330.,34.)
+    side=np.where((Z>-39)&(Z<115)|(Z>-146)&(Z<-54)|(Z>130)&(Z<186),330.,34.)
     side=gaussian_filter(side,(5,1))
     rim=smooth(side-4,side+4,np.abs(X)+wob)
     rim=np.maximum(rim,smooth(-252,-262,Z+wob)*1.)

@@ -326,9 +326,11 @@ func watched(g,at: Vector3) -> bool:
 
 # Salt turns the blade. Echo, a finishing blow or an answer breaks it.
 func struck(g,z: int,special: bool,payload: Dictionary,damage: int) -> int:
-	if z<FIRST:
+	# Statues also stand in the salt lands: see branco.gd.
+	var foe_ = g.foes.get(z)
+	if z<FIRST and not (foe_ is Husk and foe_.crust):
 		return damage
-	if not g.foes[z].crust:
+	if not foe_.crust:
 		return ship.struck(g,z,special,damage)
 	if special or payload.finisher or payload.get("counter",false):
 		shatter(g,g.foes[z])

@@ -81,6 +81,15 @@ void fragment(){
 		vec3 ground=mix(clay,salt,cover);
 		ground=mix(ground,vec3(.60,.57,.55)*(.7+.5*grit),seam*(1.-.6*trail)*.8);
 		ground*=1.-.6*crack;
+		// The badlands: layers of clay laid bare by old rain.
+		float cut=smoothstep(.965,.86,up.y)*smoothstep(26.,40.,abs(p.x));
+		float level=p.y*1.15+1.4*patch+.35*speck;
+		float layer=fract(level);
+		vec3 band=mix(vec3(.25,.125,.10),vec3(.36,.24,.20),step(.5,fract(level*.5)));
+		band=mix(band,vec3(.42,.38,.35),smoothstep(.80,.9,layer)*(1.-smoothstep(.96,1.,layer)));
+		ground=mix(ground,band*(.55+.6*moss+.25*grit),cut);
+		// Tracks are trodden down to the red clay, dark and smooth.
+		ground=mix(ground,vec3(.17,.105,.085)*(.7+.5*moss+.3*grit),paved*wild*.8);
 		ALBEDO=mix(ALBEDO,ground*(.72+.42*shade),sand);
 	}
 	// Burnt earth north of the abbey: soot, pale ash and a few live embers.
