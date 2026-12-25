@@ -65,12 +65,12 @@ func restore(data):
 
 # The public page starts a chapter when its address ends with ?prova=strada
 # or ?prova=villaggio, ?prova=corte, ?prova=finale. ?prova=isola
-# waits by the black boat, ?prova=mare under the salt arch, ?prova=secca and ?prova=stiva further into the same chapter, ?prova=fazioni near the first of the three sides. ?prova=lande in the fields east of the road, ?prova=monte at the foot of Monte Corvo, ?prova=cenere among the ash dunes, ?prova=origini is a fresh
+# waits by the black boat, ?prova=mare under the salt arch, ?prova=secca and ?prova=stiva further into the same chapter, ?prova=fazioni near the first of the three sides. ?prova=lande in the fields east of the road, ?prova=monte at the foot of Monte Corvo, ?prova=cenere among the ash dunes, ?prova=scontro is the slow fight of duel.gd on the grave road, ?prova=origini is a fresh
 # start, to try the origins before talking to Mira.
 static func trial() -> String:
 	if OS.has_feature("web"):
 		var query := str(JavaScriptBridge.eval("window.location.search",true))
-		for chapter in ["origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","archivio","lande","monte","cenere"]:
+		for chapter in ["origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","archivio","lande","monte","cenere","scontro"]:
 			if query.contains("prova="+chapter):
 				return chapter
 	return ""
@@ -102,6 +102,11 @@ func rehearse(g,chapter:="strada"):
 		g.loot.owned[id] = 1
 		g.loot.worn[g.loot.FINDS[id][1]] = id
 	g.hero.position = Vector3(0,0,-31)
+	if chapter=="scontro":
+		names = NEED
+		keeper = true
+		g.duel.open(g)
+		return
 	if chapter=="fazioni":
 		knocked = true
 		town.met = true
@@ -232,6 +237,8 @@ func tick(g,dt: float):
 				if key>=FIRST and key<g.bane.HUNTER:
 					remove(g,key)
 		return
+	if g.duel.on:
+		return
 	town.tick(g,dt)
 	court.tick(g)
 	for c in CAMPS.size():
@@ -268,6 +275,9 @@ func tick(g,dt: float):
 
 # Called once for each fallen enemy of the road.
 func fell(g,key: int,foe):
+	if g.duel.on:
+		g.duel.fell(g,foe)
+		return
 	var at: Vector3 = foe.actor.position
 	fallen = foe.kind
 	if g.lands.fell(g,key,foe) or g.sea.fell(g,key,at) or g.sides.fell(g,key,at) or g.isle.fell(g,key,at) or g.bane.fell(g,key,at):

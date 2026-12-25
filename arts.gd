@@ -82,11 +82,15 @@ func use(g,slot: int):
 		return
 	if wait(g,slot)>0. or g.roll>0. or leap>0. or g.path.job<0:
 		return
+	if g.duel.on and (g.duel.gcd>0. or g.duel.refuse(g,KEY_5+slot)):
+		return
 	var plan := spec(g,slot)
 	var done: bool = [first,other,origin][slot].call(g,plan)
 	if not done:
 		return
 	rest(g,slot)
+	if g.duel.on:
+		g.duel.pay(KEY_5+slot)
 	if leap<=0.:
 		g.hero.look.play("Cast",.06,3.)
 		g.hero.look.action = .55

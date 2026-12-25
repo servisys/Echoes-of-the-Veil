@@ -111,6 +111,9 @@ func activate(i: int):
 		return
 	match i:
 		0:
+			if g.duel.on:
+				g.action(KEY_J)
+				return
 			if auto:
 				auto = false
 				return
@@ -129,7 +132,7 @@ func tick(dt: float):
 	cooldown = maxf(0.,cooldown-dt)
 	g.satchel.wait = maxf(0.,g.satchel.wait-dt)
 	var f = current()
-	if f and auto and g.strike<=.00001 and g.roll<=0 and g.hero.brace<=.12 and g.near(f.actor.position,g.melee_radius()):
+	if f and auto and not g.duel.on and g.strike<=.00001 and g.roll<=0 and g.hero.brace<=.12 and g.near(f.actor.position,g.melee_radius()):
 		g.strike = 0.
 		g.attack(false)
 

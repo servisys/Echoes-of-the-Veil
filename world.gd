@@ -78,6 +78,8 @@ var foes := {}
 var encounter := preload("res://encounter_bar.gd").new()
 var battle_bar := preload("res://battle_bar.gd").new()
 var arts := preload("res://arts.gd").new()
+# The slow fight, only in its own trial.
+var duel := preload("res://duel.gd").new()
 var atlas := preload("res://atlas.gd").new()
 var combat_zoom := 0.0
 var remaining := {}
@@ -180,7 +182,10 @@ func _ready():
 	land.debris.build(self)
 	# A separate save lets the owner try a chapter without finishing the story.
 	var trial: String = land.road.trial()
-	if trial:
+	if trial=="scontro":
+		# Always from the start, with nothing to save.
+		file = ""
+	elif trial:
 		file = "user://prova-%s.cfg"%trial
 	elif not file:
 		rostered = true
@@ -521,6 +526,9 @@ func parry_target():
 	return chosen
 
 func parry():
+	if duel.on:
+		duel.interrupt(self)
+		return
 	if ride.busy(self):
 		return
 	if party or spirit or archive.inside(self) or jump>0 or roll>0 or parry_wait>0:
@@ -629,6 +637,9 @@ func attack(special: bool):
 	if not special:
 		if target:
 			combo = combo%3+1 if chain_left>0 else 1
+			if duel.on:
+				# The deliberate blow falls from above, the others alternate.
+				combo = 3 if duel.kind=="heavy" else (2 if hero.hand==1 else 1)
 			chain_left = .93
 			hero.hand = -1 if combo==2 else 1
 			if combo==3:
@@ -651,7 +662,7 @@ func attack(special: bool):
 		reach_left = 0.
 		if target and not party and roll<=0. and jump<=0.:
 			close_in(target)
-	var counter := not special and target!=null and riposte>0.
+	var counter := not special and target!=null and riposte>0. and duel.kind!="auto"
 	var counter_bonus := 32 if satchel.charm==2 else 14
 	if path.bears(3):
 		counter_bonus += 18
@@ -663,6 +674,8 @@ func attack(special: bool):
 		power += counter_bonus
 		riposte = 0.
 		counter_target = 0
+	if duel.on:
+		power = duel.weigh(power,counter)
 	var charged := special and resonance>0
 	if charged:
 		power += 12
@@ -671,7 +684,7 @@ func attack(special: bool):
 	# Capture offensive modifiers at launch. A menu change cannot rewrite a cast.
 	wave.payload = {"mend":path.bears(2),"charm":satchel.charm,"counter":counter,"counter_bonus":counter_bonus,"power":power,"vampire":forms.vampire(),"curse":path.curse,
 		"job":path.job,"pair":Relics.active(path),"root":path.worn[0]==1 or path.hybrid and path.job==3 or isle.roots(self),
-		"secret":path.secret,"hybrid":path.hybrid,"charged":charged,"finisher":not special and combo==3}
+		"secret":path.secret,"hybrid":path.hybrid,"charged":charged,"finisher":not special and combo==3,"duel":duel.kind}
 	if not special:
 		hero.look.move = ""
 		hero.look.ending = ""
@@ -708,13 +721,13 @@ func resolve_contact(wave,z,distance: float):
 	var f = foes[z]
 	var special: bool = wave.echo
 	var payload = wave.payload
-	if payload.finisher and not payload.counter and f.wind>0 and f.inner==0 and f.break_wait<=0 and not f.underworld:
+	if payload.finisher and not payload.counter and f.wind>0 and f.inner==0 and f.break_wait<=0 and not f.underworld and not duel.on:
 		f.stagger()
 		f.break_wait = 4.
 		say("Guardia spezzata • Attacco interrotto")
 	if payload.get("counter",false):
 		f.stagger()
-		say("Risposta • +%d danni • Nemico stordito"%payload.counter_bonus)
+		say("Risposta • Colpo pieno" if duel.on else "Risposta • +%d danni • Nemico stordito"%payload.counter_bonus)
 	if payload.finisher and payload.get("charm",0)==1:
 		heal(4)
 		impact.sparks(land,hero.position,Color("75d1b3"))
@@ -737,7 +750,7 @@ func resolve_contact(wave,z,distance: float):
 		damage = int(damage*1.75)
 	if payload.finisher:
 		heal(loot.bonus(self,"sangue"))
-	if payload.finisher and path.owned[0] and not forms.beast():
+	if payload.finisher and path.owned[0] and not forms.beast() and not duel.on:
 		resonance = 5.
 		say("Sigillo di bronzo • Eco +12 per 5 s")
 	if payload.finisher and payload.pair in [Relics.BASTION,Relics.CURRENT]:
@@ -757,6 +770,8 @@ func resolve_contact(wave,z,distance: float):
 		damage = mini(damage,remaining[z]-descent.HEALTH[z]/2)
 	damage = sea.struck(self,z,special,payload,damage)
 	damage = sides.struck(self,f,damage)
+	if duel.on:
+		damage = duel.struck(self,f,payload.get("duel",""),damage)
 	var strong: bool = payload.finisher or payload.charged or payload.counter or critical
 	impact.number(land,f.actor,damage,strong,critical)
 	remaining[z] -= damage
@@ -844,6 +859,10 @@ func cancel_motion():
 func evade():
 	if ride.busy(self) or dash>0:
 		return
+	if duel.on:
+		if duel.refuse(self,KEY_L):
+			return
+		duel.pay(KEY_L,false)
 	queued_hit = false
 	hero.brace = 0.
 	if impact.interrupt():
@@ -858,6 +877,8 @@ func evade():
 		dash -= .18
 	if satchel.boots:
 		dash -= .15
+	if duel.on:
+		dash *= duel.DODGE_REST/1.3
 	var input := travel()
 	if input.length()>.05:
 		facing = input.normalized()
@@ -906,13 +927,19 @@ func enemies(dt):
 			damage = maxi(mini(damage,ceili(damage*(1.-loot.HOLD))),damage-shield)
 		damage = arts.ward(damage)
 		health -= damage
-		hero.recoil = .3
-		ride.fall(self)
-		heft.wound(self,f.actor.position)
-		skin.wound = 1.
-		impact.play(land,1)
-		say("−%d vita"%damage)
+		if duel.on and f.get("light")==true:
+			duel.graze(self)
+		else:
+			hero.recoil = .3
+			ride.fall(self)
+			heft.wound(self,f.actor.position)
+			skin.wound = 1.
+			impact.play(land,1)
+			say("−%d vita"%damage)
 		if health<=0 and not isle.breath(self) and not arts.spare(self):
+			if duel.on:
+				duel.lost(self,f.title)
+				return
 			impact.clear()
 			resonance = 0
 			combo = 0
@@ -950,6 +977,8 @@ func enemies(dt):
 			return
 
 func objective():
+	if duel.on:
+		return duel.guide(self,quest)
 	if ride.passive():
 		return ride.guide(self,quest)
 	if satchel.destination>=0:
@@ -1154,8 +1183,11 @@ func action(key):
 				forms.toggle()
 				chime()
 				save()
-		KEY_J: attack(false)
-		KEY_K: attack(true)
+		KEY_J,KEY_K:
+			if duel.on:
+				duel.press(self,key)
+			else:
+				attack(key==KEY_K)
 		KEY_L: evade()
 		KEY_SPACE:
 			if jump<=0 and roll<=0 and not ride.active():
@@ -1535,7 +1567,7 @@ func view():
 	for key in deck.ARTS:
 		buttons[key].visible = not party and not spirit and not archive.inside(self)
 	buttons[KEY_O].visible = not party
-	buttons[KEY_X].visible = ride.offered(self)
+	buttons[KEY_X].visible = ride.offered(self) and not duel.on
 	buttons[KEY_X].text = "X  "+ride.caption()
 	buttons[KEY_M].visible = not party
 	buttons[KEY_H].visible = buttons[KEY_5].visible
@@ -1547,7 +1579,7 @@ func view():
 			# Hands in the lap: nothing to fight with while carried.
 			for key in [KEY_J,KEY_K,KEY_R,KEY_H]+deck.ARTS:
 				buttons[key].visible = false
-	buttons[KEY_J].disabled = strike>(0. if party else BUFFER)
+	buttons[KEY_J].disabled = strike>(0. if party else BUFFER) and not duel.on
 	if not party:
 		buttons[KEY_K].text = "K Eco +12" if resonance>0 else "K   Eco"
 		if resonance>0:
@@ -1632,7 +1664,7 @@ func _physics_process(dt):
 			if align and strike<=0.:
 				facing = ahead
 				hero.rotation.y = rotate_toward(hero.rotation.y,travel_yaw,dt*16.)
-	var sprint := (running or Input.is_key_pressed(KEY_SHIFT)) and not backward
+	var sprint := (running or Input.is_key_pressed(KEY_SHIFT)) and not backward and not duel.fighting
 	pace = move_toward(pace,1. if sprint and dir.length()>.05 else 0.,dt*5.)
 	var speed := lerpf(8.1,10.6,pace) if forms.beast() or passage.walking else 5.4*lerpf(1.,Motion.RUN,pace)
 	var velocity := facing*roll_step if roll_step>0. else dir*speed*(Motion.BACKPEDAL if backward else 1.)
@@ -1698,7 +1730,9 @@ func _physics_process(dt):
 		land.debris.tick(self,dt)
 		loot.tick(self,dt)
 		# Start the next swing after resolving the previous frame's contacts.
-		if strike<=.00001 and roll<=0. and (queued_hit or key_attack or held_keys.values().has(KEY_J)):
+		if duel.on:
+			duel.tick(self,dt)
+		elif strike<=.00001 and roll<=0. and (queued_hit or key_attack or held_keys.values().has(KEY_J)):
 			strike = 0.
 			attack(false)
 		forms.tick(dt,velocity,self)
@@ -1774,6 +1808,8 @@ func waypoint() -> Vector3:
 	return Valley.MIRA
 
 func next_point() -> Vector3:
+	if duel.on:
+		return duel.target(self)
 	if ride.passive():
 		return ride.STOPS[ride.goal][1] if ride.mode==ride.CART else (isle.LAND if ride.out else isle.BOAT)
 	if satchel.destination>=0 and satchel.can_guide(self):

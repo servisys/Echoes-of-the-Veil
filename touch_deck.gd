@@ -151,6 +151,10 @@ func follow(dt: float):
 	var moving: bool = not g.quest.keys.is_empty() or g.encounter.can_parry or g.echo>0. or g.dash>0. or g.parry_wait>0. or g.battle_bar.cooldown>0. or g.arts.second>0. or g.arts.blood>0. or g.satchel.wait>0.
 	due -= dt
 	var now := [size,g.held_keys.values(),g.battle_bar.auto,g.riposte>0,g.resonance>0,g.forms.charge,ceili(g.forms.left),g.path.job,g.path.origin,g.arts.power,g.path.available(),g.quest.keys.duplicate(),g.encounter.can_parry,margin,g.satchel.tonics,g.health<100]
+	if g.duel.on:
+		moving = true
+		for key in g.duel.COST:
+			now.append(g.duel.ready(g,key))
 	for key in RING.keys()+MENU.keys()+PILLS.keys():
 		var b: Button = g.buttons[key]
 		now.append([offered(key),b.disabled,b.text if PILLS.has(key) or key==KEY_X else ""])
@@ -267,6 +271,12 @@ func tally(at_: Vector2,count: int):
 	on.draw_arc(at_,11,0,TAU,24,GOLD,1.6,true)
 	letters(at_+Vector2(0,6),str(count),16,BONE,on)
 
+# What a control costs, on its upper rim.
+func price(at_: Vector2,amount: int,enough: bool):
+	on.draw_circle(at_,12,Color("2a1c0c"),true,-1,true)
+	on.draw_arc(at_,12,0,TAU,24,Color("f0b13c") if enough else Color("7a3a2c"),1.8,true)
+	letters(at_+Vector2(0,6),str(amount),16,Color("ffe3a0") if enough else Color("e0705a"),on)
+
 # Everything that stands still, painted once on the plate.
 func paint(canvas: CanvasItem):
 	on = canvas
@@ -290,6 +300,10 @@ func paint(canvas: CanvasItem):
 		if key in held:
 			lit = maxf(lit,.45)
 		var idle: bool = g.buttons[key].disabled and key!=KEY_J
+		if g.duel.on and g.duel.COST.has(key):
+			idle = not g.duel.ready(g,key)
+			if key==KEY_V and not idle:
+				lit = maxf(lit,.9)
 		if key==KEY_H:
 			idle = g.satchel.tonics<=0 or g.health>=100
 		round_plate(where,spot[1],c,lit,key in held)
@@ -308,6 +322,13 @@ func paint(canvas: CanvasItem):
 			tally(where+Vector2(25,-24),g.satchel.tonics)
 		elif key==KEY_X:
 			caption = g.ride.caption()
+		if g.duel.on:
+			if key==KEY_J:
+				caption = "Risposta" if g.riposte>0 else "Colpo"
+			elif key==KEY_V:
+				caption = "Interrompi"
+			if g.duel.cost(key)>0.:
+				price(where+Vector2(0,-spot[1]),int(g.duel.cost(key)),g.duel.afford(key))
 		letters(where+Vector2(0,spot[1]-6.),caption,17 if spot[1]>40. else 15,Color(BONE,.92),on)
 	for key in MENU:
 		if not offered(key):
@@ -353,6 +374,11 @@ func _draw():
 		return
 	var pulse := .5+.5*sin(clock*7.)
 	var wait := {KEY_K:[g.echo,g.skin.peak],KEY_L:[g.dash,1.3],KEY_V:[g.parry_wait,1.],KEY_5:[g.battle_bar.cooldown,12.],KEY_6:[g.arts.second,g.arts.full(g,1)],KEY_7:[g.arts.blood,g.arts.full(g,2)],KEY_H:[g.satchel.wait,g.satchel.THIRST]}
+	if g.duel.on:
+		wait[KEY_K][1] = g.duel.ECHO_REST
+		wait[KEY_L][1] = g.duel.DODGE_REST
+		wait[KEY_V][1] = g.duel.BREAK_REST
+		wait[KEY_J] = [g.duel.gcd,g.duel.PACE]
 	for key in wait:
 		if offered(key):
 			sweep(center(key),RING[key][1],wait[key][0],wait[key][1])

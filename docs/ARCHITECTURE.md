@@ -77,3 +77,10 @@ West of x -334 stands Monte Corvo, on the same grid (`WEST` -614). `monte_terra.
 The chart begins at z -162 (`NORTH`); the green lands begin at `RIM` (-42). Between z -147 and -54, on both sides of the grave road, lie the ash lands: `cenere_terra.gd` holds their edges, gates, tracks, pads and height, `cenere_scena.gd` their places. Hills separate them from the green lands on purpose, because the gate of the abbey opens later in the story: the only way in is the road. `lande_terra.gd` `along` follows the tracks there. Their three errands with three things each share the bits of `marks`. `Foe.BURNER` leaves a mark on the ground when he falls and bursts after `FUSE` seconds (`smoulder`): it hurts hero and enemies and never kills. The road itself keeps its own level slab, `AshRoad`.
 
 To widen another stretch: move the range of z in `lande_terra.gd` or give the class another range, move the peaks of that stretch outward, add tracks and pads, repaint `terra*` as described in `tests/capture_atlas.gd`.
+
+## The slow fight (trial)
+`duel.gd` is another rhythm for the fight, reached only with `?prova=scontro`; everywhere else `duel.on` is false and nothing changes. The weapon strikes the chosen enemy by itself every `RHYTHM` seconds. Everything else costs energy (`COST`) and imposes a pause (`PACE`): Colpo opens cracks, Eco bursts them, Interrompi (the parry key) breaks a chant within eight metres, Schiva leaves the marked ground. Damage still goes through `world.resolve_contact`, weighed by `weigh` and `struck`.
+
+`duelist.gd` is a `husk.gd` with another clock. `BOOK` holds the heavy blows: `GROUND` ones are left on foot, `CHANT` ones are broken. `FOLK` holds life, light wound and order of the heavy blows. `PACKS` in `duel.gd` places four packs on the grave road, keys from 8000. The trial has no save file. `duel_hud.gd` draws target, plates over the others, life and energy. `tests/duel.gd` plays the whole road, once well and once badly.
+
+To bring it to the whole game: the other enemies need rows in `BOOK` and `FOLK`, and `duel.on` must no longer imply the trial (`fell`, `lost`, `guide`, `target`).

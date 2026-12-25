@@ -205,7 +205,8 @@ func _draw():
 	else:
 		growth(orb)
 	tracker()
-	boons()
+	if not g.duel.on:
+		boons()
 
 # Level and experience around the life globe.
 func growth(orb: Vector2):

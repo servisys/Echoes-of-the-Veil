@@ -294,7 +294,7 @@ func tick(g,dt: float):
 	attend(g,dt)
 	crows(g,dt)
 	smoulder(g,dt)
-	if absf(g.hero.position.x)<=9. or g.hero.position.z>190. or g.hero.position.z< -160.:
+	if g.duel.on or absf(g.hero.position.x)<=9. or g.hero.position.z>190. or g.hero.position.z< -160.:
 		sweep(g,80.)
 		return
 	settle_camps(g)
