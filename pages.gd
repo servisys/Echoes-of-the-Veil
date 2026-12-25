@@ -57,6 +57,8 @@ static func pact(g,main: Control):
 				entry.act = g.pick.bind(spec[0],i)
 				entry.off = not spec[4]
 				entry.why = "Si cambia solo alla campana dell’abbazia, dopo la scelta." if spec[0]=="curse" else "Si sceglie prima di parlare a Mira."
+			if spec[0]=="curse" and not p.known[i]:
+				rite(g,entry,i)
 			list.append(entry)
 		Folio.shelf(g,5,rows,spec[5],list,84.,24)
 	var ready: bool = altar and g.discovered and p.renown>=3
@@ -81,6 +83,17 @@ static func pact(g,main: Control):
 			"verb":"Lascia" if chosen else "Scegli","off":not p.mastery or not g.satchel.safe(g) or g.descent.level>0,"why":"Prima allontanati dai nemici." if p.mastery else "","act":g.specialize.bind(branch)})
 	Folio.shelf(g,5,rows,"star-four-points",ways,84.,24)
 	Folio.footer(g,5,main,"Job%d"%p.job)
+
+# A curse is earned with its rite. Until then its medallion leads there.
+static func rite(g,entry: Dictionary,i: int):
+	var tracked: bool = g.bane.want==i
+	entry.line = "Rito in corso. "+g.words(g.quest.instruction) if tracked else ["","Una contessa dorme vicino all’abbazia. Ha sete.","Un lupo antico gira intorno all’abbazia."][i]
+	entry.verb = "Lascia" if tracked else "Cerca"
+	entry.act = g.bane.track.bind(g,i)
+	entry.locked = not tracked
+	entry.off = not tracked and not g.bane.can_start(g)
+	entry.badge = "!" if tracked else ""
+	entry.why = "Il rito si apre dopo la scelta alla campana dell’abbazia." if g.stage<3 else "Prima sconfiggi o lascia i nemici."
 
 # --------------------------------------------------------------- talents
 

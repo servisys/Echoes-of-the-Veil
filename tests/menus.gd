@@ -28,7 +28,7 @@ func inspect(g):
 		var act = card.find_child("Act",true,false)
 		assert((act!=null)==entry.has("act"))
 		if b.locked and act:
-			assert(act.disabled or entry.verb in ["Segui","Annulla"])
+			assert(act.disabled or entry.verb in ["Segui","Annulla","Cerca"])
 		if act and act.disabled:
 			assert(entry.has("why"),b.name)
 	await process_frame

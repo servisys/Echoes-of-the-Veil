@@ -52,6 +52,12 @@ func identify(game):
 	current = null
 	verb = "Agisci"
 	heading = ""
+	if game.passage.ready(game):
+		verb = "Rialzati"
+		return
+	if game.bane.verb(game):
+		verb = game.bane.verb(game)
+		return
 	if game.spirit:
 		if game.cloister.inside(game):
 			verb = "Ascolta" if game.path.verses<3 else "Nome"
@@ -101,7 +107,7 @@ func follow(game):
 		game.buttons[KEY_E].text = "T   Entra"
 		other = "Velo"
 	elif game.spirit:
-		other = "Torna"
+		other = "Rivivi" if game.passage.walking else "Torna"
 	elif current==game.land.ivo:
 		other = "Veglia"
 	elif game.salt.complete and (current==game.land.mira or game.near(game.salt.ALTAR)):

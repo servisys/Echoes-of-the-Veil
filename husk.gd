@@ -49,6 +49,9 @@ var called := false
 # Stretches every warning. Above one it gives more time.
 var slack := 1.
 var shade := 0
+# The old wolf of the rite: faster, and it bites.
+var haste := 1.
+var bite := false
 var idle := 0.
 # Roll call of the Herald.
 var calling := false
@@ -154,7 +157,7 @@ func cue() -> String:
 	if inner>0.:
 		return "Terra smossa • Entra al centro o salta"
 	if fan:
-		return "Falciata • Passa alle spalle"
+		return "Morso • Passa alle spalle" if bite else "Falciata • Passa alle spalle"
 	return "Lamento • Esci dal cerchio" if kind==MOURNER else "Vangata • Esci dal cerchio"
 
 func prepare(target: Vector3):
@@ -365,7 +368,7 @@ func tick(g,dt: float) -> bool:
 		g.remaining[key] = vital
 	var before := actor.position
 	var goal := actor.position
-	var speed: float = SPEED[kind]
+	var speed: float = SPEED[kind]*haste
 	if kind==VOICE:
 		if wait<=0.:
 			prepare(g.hero.position)

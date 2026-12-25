@@ -34,6 +34,10 @@ var quest := preload("res://quest_guide.gd").new()
 var seeking := 0
 var feather := false
 var brina := preload("res://brina.gd").new()
+var passage := preload("res://passage.gd").new()
+var bane:
+	get:
+		return land.bane
 var archive := preload("res://archive.gd").new()
 var salt := preload("res://salt_pass.gd").new()
 var chorus := preload("res://chorus.gd").new()
@@ -183,6 +187,9 @@ func _ready():
 			remaining = wave()
 		spawn()
 		spirit = data.get_value("hero","spirit",false)
+		passage.restore(data,spirit)
+		if stage>=3:
+			bane.restore(data)
 		archive.restore(self,data)
 		feather = archive.choice!=0 and data.get_value("battle","feather",false)==true
 		loot.restore(self,data)
@@ -227,6 +234,8 @@ func save():
 	data.set_value("battle","feather",feather)
 	data.set_value("battle","lantern",lantern)
 	brina.store(data)
+	passage.store(data)
+	bane.store(data)
 	path.store(data)
 	data.set_value("progress","seeking",seeking)
 	forms.store(data)
@@ -300,6 +309,8 @@ func refresh():
 	cloister.refresh(self)
 	archive.refresh(self)
 	land.road.refresh(self)
+	passage.refresh(self)
+	bane.refresh(self)
 	if spirit or archive.inside(self):
 		clear_attacks()
 		impact.clear()
@@ -331,7 +342,7 @@ func interact(alt:=false):
 			satchel.destination = -1
 		CharacterSheet.open(self,2,merchant)
 		return
-	if brina.interact(self,alt) or archive.interact(self,alt):
+	if passage.interact(self,alt) or bane.interact(self,alt) or brina.interact(self,alt) or archive.interact(self,alt):
 		refresh()
 		save()
 		return
@@ -674,6 +685,8 @@ func resolve_contact(wave,z,distance: float):
 		impact.sigils.burst(land,f.actor.position,payload.job,Color(impact.COLORS[payload.job]),sqrt(f.actor.scale.y),payload.charged)
 	if z==-30 and descent.level==2 and not descent.invoked and remaining[z]<=descent.HEALTH[z]/2:
 		descent.bind_king(self)
+	elif remaining[z]<=0 and bane.slips(self,z):
+		f.clear_ground(false)
 	elif remaining[z]<=0:
 		f.clear_ground(false)
 		f.warning.hide()
@@ -817,17 +830,19 @@ func enemies(dt):
 				descent.leave(self)
 				say("Sconfitto • Riprova dal Diario")
 				return
-			spirit = z==-30
-			hero.position = Valley.ABBEY if spirit else Valley.START
-			if z>=land.road.FIRST:
-				# The road starts again from its gate, with the freed names.
-				hero.position = land.road.GATE+Vector3.FORWARD*1.5
-				if land.road.town.stones:
-					hero.position = land.road.town.WAYS[3][1]+Vector3(2.2,0,-1.2)
-				if z>=land.road.tower.KING:
-					hero.position = land.road.tower.BELOW
+			if z>=land.road.tower.KING and z<bane.HUNTER:
+				# The king's hall lets nobody walk away: its fight starts again.
+				hero.position = land.road.tower.BELOW
 				land.road.clear(self)
-				say("Sconfitto • Risali la torre: riprendi da dove eri" if z>=land.road.tower.KING else ("Sconfitto • Riparti da Senzavolto" if land.road.town.stones else "Sconfitto • Riparti dal cancello"))
+				say("Sconfitto • Risali la torre: riprendi da dove eri")
+			else:
+				var back := Valley.ABBEY if z==-30 or z>=bane.HUNTER else Valley.START
+				if z>=land.road.FIRST and z<bane.HUNTER:
+					# The road starts again from its gate, with the freed names.
+					back = land.road.GATE+Vector3.FORWARD*1.5
+					if land.road.town.stones:
+						back = land.road.town.WAYS[3][1]+Vector3(2.2,0,-1.2)
+				passage.begin(self,back)
 			refresh()
 			save()
 			return
@@ -1475,7 +1490,7 @@ func _physics_process(dt):
 				hero.rotation.y = rotate_toward(hero.rotation.y,travel_yaw,dt*16.)
 	var sprint := (running or Input.is_key_pressed(KEY_SHIFT)) and not backward
 	pace = move_toward(pace,1. if sprint and dir.length()>.05 else 0.,dt*5.)
-	var speed := lerpf(8.1,10.6,pace) if forms.beast() else 5.4*lerpf(1.,Motion.RUN,pace)
+	var speed := lerpf(8.1,10.6,pace) if forms.beast() or passage.walking else 5.4*lerpf(1.,Motion.RUN,pace)
 	var velocity := facing*roll_step if roll_step>0. else dir*speed*(Motion.BACKPEDAL if backward else 1.)
 	var previous := hero.position
 	if archive.inside(self):
@@ -1501,6 +1516,8 @@ func _physics_process(dt):
 	salt.tick(self,dt,previous)
 	land.road.tick(self,dt)
 	brina.tick(self,dt)
+	passage.tick(self,dt)
+	bane.tick(self,dt)
 	for resident in [land.mira,land.ivo,village.leda]+village.people+satchel.actors+land.road.town.people():
 		if not resident.visible or not near(resident.position,16):
 			continue
@@ -1554,8 +1571,12 @@ func waypoint() -> Vector3:
 				distance = d
 				nearest = f.actor.position
 		return nearest
+	if passage.walking:
+		return passage.target()
 	if spirit:
 		return cloister.target(self)
+	if bane.want:
+		return bane.target(self)
 	if salt.complete and hero.position.z>118 and not land.ridge.tracked and chorus.remaining<=0:
 		return salt.ALTAR
 	if land.road.guiding(self) and hero.position.z<-47. and chorus.remaining<=0:
@@ -1598,7 +1619,7 @@ func next_point() -> Vector3:
 		return archive.target()
 	if seeking and Relics.available(self,seeking):
 		return Relics.goal(self) if spirit else route_over_land(Relics.goal(self))
-	if spirit and path.verses==4:
+	if spirit and path.verses==4 and not passage.walking:
 		return hero.position
 	var target := waypoint()
 	if party:

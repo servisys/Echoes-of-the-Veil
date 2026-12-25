@@ -128,6 +128,8 @@ func run():
 	g.health = 1
 	foe.wind = .001
 	g.enemies(.016)
+	assert(g.spirit and g.passage.walking and g.hero.position.z==Road.GATE.z-1.5)
+	g.interact(true)
 	assert(g.hero.position.z==Road.GATE.z-1.5 and g.health==100 and not g.spirit and commons(g).is_empty())
 	# Entering a hall leaves nobody behind.
 	road.tick(g,.016)

@@ -15,9 +15,6 @@ const Pinions = preload("res://pinions.gd")
 var wings: MeshInstance3D
 var spread := 0.
 var wolf: Node3D
-var legs := []
-var tail: Node3D
-var body: Node3D
 var human := []
 var marks := [[],[],[]]
 var phase := 0.0
@@ -25,23 +22,9 @@ var phase := 0.0
 func build(land,hero):
 	human = hero.get_children()
 	human.erase(hero.get_node("Contact"))
-	wolf = Node3D.new()
+	wolf = preload("res://wolf.gd").new()
 	hero.add_child(wolf)
-	body = Node3D.new()
-	wolf.add_child(body)
-	Beasts.part(body,"WolfBody")
-	tail = Node3D.new()
-	body.add_child(tail)
-	tail.position = Vector3(0,.98,.62)
-	Beasts.part(tail,"WolfTail")
-	for side in [-1,1]:
-		Beasts.eye(body,Vector3(side*.088,1.345,-1.125),.023,Color("ffb845"))
-		for end in [-1,1]:
-			var joint := Node3D.new()
-			wolf.add_child(joint)
-			joint.position = Vector3(side*.2,.85,end*.47)
-			legs.append(joint)
-			Beasts.part(joint,"WolfHind" if end==1 else "WolfFore")
+	wolf.build()
 	refresh()
 
 func beast():
@@ -129,10 +112,7 @@ func tick(dt,velocity,game):
 	phase += dt
 	if beast():
 		var stride := minf(1,velocity.length()/4)
-		body.position.y = absf(sin(phase*14))*0.09*stride
-		tail.rotation.y = 0.26*sin(phase*6)
-		for i in 4:
-			legs[i].rotation.x = (1 if i in [0,3] else -1)*sin(phase*14)*0.63*stride
+		wolf.run(phase,stride)
 	else:
 		# They burst open, and close again in the last moments.
 		spread = move_toward(spread,1. if left>.35 else 0.,dt*3.2)

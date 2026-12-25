@@ -55,6 +55,10 @@ func describe(g):
 			return step(g,"Archivio • La scelta",a.ALTAR,2.8,"Vai all’altare centrale",a.caption(g),both,"Custodia riduce di 3 i danni dei custodi. Canto aumenta di 8 i danni di Eco. La scelta è permanente.")
 		var name: String = a.NAMES[a.notes]
 		return step(g,"Archivio • Campana %d di 3"%(a.notes+1),a.target(),2.8,"Raggiungi la campana di "+name,a.caption(g),both,"Segui il rombo fino alla campana. Giorno e alba indicano Sole. Stelle e notte indicano Luna. Puoi riprovare senza perdere le voci.")
+	if g.passage.walking:
+		return g.passage.guide(g,self)
+	if g.bane.want and not g.spirit:
+		return g.bane.guide(g,self)
 	if g.spirit:
 		if g.path.verses==4:
 			return step(g,"Chiostro • Disciplina ritrovata",here,0,"","F Torna alla campana, poi apri Patto",[KEY_F],"Alla campana apri Patto e scegli la nuova disciplina. Servono 3 Fama.")

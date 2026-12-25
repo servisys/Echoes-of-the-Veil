@@ -124,7 +124,7 @@ func rehearse(g,chapter:="strada"):
 	g.say("Capitolo di prova • Il tuo salvataggio non cambia")
 
 func open(g) -> bool:
-	return g.archive.choice!=0 and not g.party and not g.spirit
+	return g.archive.choice!=0 and not g.party and (not g.spirit or g.passage.walking)
 
 func here(g) -> bool:
 	return open(g) and not g.descent.level and ((g.hero.position.z<-41. and g.hero.position.z>-245.) or tower.within(g.hero.position))
@@ -149,7 +149,7 @@ func refresh(g):
 func clear(g):
 	tower.clear(g)
 	for key in g.foes.keys():
-		if key>=FIRST:
+		if key>=FIRST and key<g.bane.HUNTER:
 			remove(g,key)
 	var lull: float = rests.get(BOSS,0.)
 	rests.clear()
@@ -168,6 +168,9 @@ func add(g,key: int,kind: int,place: Vector3):
 	return foe
 
 func tick(g,dt: float):
+	if g.spirit:
+		embers.emitting = false
+		return
 	if tower.tick(g,dt):
 		return
 	var gone: bool = g.hero.position.z>-41. or not here(g)
@@ -183,7 +186,7 @@ func tick(g,dt: float):
 	if gone:
 		if not g.descent.level and g.hero.position.z>-30.:
 			for key in g.foes.keys():
-				if key>=FIRST:
+				if key>=FIRST and key<g.bane.HUNTER:
 					remove(g,key)
 		return
 	town.tick(g,dt)
@@ -223,6 +226,8 @@ func tick(g,dt: float):
 # Called once for each fallen enemy of the road.
 func fell(g,key: int,foe):
 	var at: Vector3 = foe.actor.position
+	if g.bane.fell(g,key,at):
+		return
 	if tower.fell(g,key,at):
 		return
 	rests[key] = REST if key!=BOSS else LULL

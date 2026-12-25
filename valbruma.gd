@@ -165,10 +165,11 @@ func tick(game,dt):
 	if exposed(game) and game.guard<=0:
 		game.health -= 24
 		if game.health<=0:
-			game.hero.position = GATE
 			game.forms.reset()
+			game.cancel_motion()
 			game.health = 100
-			game.say("Leda • Ti ho trovato al limitare del bosco.")
+			game.passage.begin(game,GATE)
+			game.refresh()
 		else:
 			game.say("La piena dei ricordi ti travolge. Vita −24")
 		game.save()

@@ -32,6 +32,8 @@ var job := 0
 var weapon := 0
 var ring := -1
 var curse := 0
+# Curses whose rite has been completed.
+var known := [true,false,false]
 var renown := 0
 var hybrid := false
 var verses := 0
@@ -122,6 +124,7 @@ func wear(item: int):
 func store(data: ConfigFile):
 	for key in ["origin","job","curse","renown","hybrid","verses","secret"]:
 		data.set_value("path",key,get(key))
+	data.set_value("path","known",known)
 	for key in ["owned","worn","ranks","branches"]:
 		data.set_value("progress",key,get(key))
 	data.set_value("hero","equipped",worn[0]==0)
@@ -130,6 +133,11 @@ func restore(data: ConfigFile,stage: int):
 	origin = clampi(data.get_value("path","origin",0),0,4)
 	job = clampi(data.get_value("path","job",0),0,5)
 	curse = clampi(data.get_value("path","curse",0),0,2)
+	var rites = data.get_value("path","known",[])
+	if rites is Array and rites.size()==3:
+		for i in [1,2]:
+			known[i] = rites[i]==true
+	known[curse] = true
 	renown = maxi(0,data.get_value("path","renown",0))
 	branches = [0,0,0]
 	var learned = data.get_value("progress","branches",[])

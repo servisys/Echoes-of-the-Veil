@@ -54,6 +54,7 @@ func run():
 			game.impact.advance(game,.72)
 			assert(game.remaining[-30]==hp-56)
 			game.hero.position = game.land.START
+			game.reach_left = 0.
 			game.stick = Vector2.UP
 			game._physics_process(0.1)
 			assert(is_equal_approx(game.hero.position.z,9.19))

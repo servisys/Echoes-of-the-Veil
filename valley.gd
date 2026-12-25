@@ -16,6 +16,7 @@ var ridge := Ridge.new()
 var south_limit := 118
 var north_limit := -39.
 var road := preload("res://lapidi.gd").new()
+var bane := preload("res://bane.gd").new()
 var pines := []
 var peaks: Array[MeshInstance3D] = []
 var wind := ShaderMaterial.new()
@@ -320,6 +321,7 @@ func _ready():
 	citadel()
 	west_front()
 	road.build(self)
+	bane.build(self)
 	var ashes: MeshInstance3D = get_node("AshGround")
 	ridge.build(self)
 	scenery.collect(self)

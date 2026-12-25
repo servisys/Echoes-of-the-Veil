@@ -42,3 +42,18 @@ for i in range(2):
 for i in range(2):
     L=1.25;t=np.arange(int(L*S))/S;beat=np.maximum(0,np.sin(2*np.pi*2.4*t+.6))**2
     save('gush_%d'%i,band(rng.standard_normal(len(t)),500,2600)*np.exp(-t/.5)*(.25+beat)*.7+squelch(L,60,200,1100)*.35*np.exp(-t/.6),.55)
+# The howl of the old wolf and a slow heart, for the two rites.
+L=3.1;t=np.arange(int(L*S))/S
+rise=1-np.exp(-t/.28);fall_=np.clip((t-2.1)/1.,0,1)
+f=(210+235*rise-150*fall_**1.4)*(1+.011*np.sin(2*np.pi*5.1*t)*np.clip(t-.6,0,1))
+p=2*np.pi*np.cumsum(f)/S;air=band(rng.standard_normal(len(t)),500,1600)*.35
+v=(np.sin(p)+.42*np.sin(2*p+.4)+.2*np.sin(3*p)+.07*np.sin(4*p)+air)*np.clip(t/.22,0,1)*np.clip((L-t)/.7,0,1)
+w=v.copy()
+for d,a in((.19,.34),(.37,.24),(.61,.15),(.93,.08)):
+    q=int(d*S);w[q:]+=v[:-q]*a
+save('howl_0',w,.7)
+L=2.6;v=np.zeros(int(L*S))
+for at in(.05,.95,1.85):
+    for o,a,hz in((0,1.,52),(.23,.7,61)):
+        q=int((at+o)*S);b=thud(.4,hz,.085);m=min(len(b),len(v)-q);v[q:q+m]+=b[:m]*a
+save('heart_0',v,.8)
