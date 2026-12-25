@@ -41,7 +41,7 @@ const FINDS := [
 	["Ascia del Becchino",0,2,{"colpo":8,"cura":4},"Axe",""],
 	["Mazza dell’Araldo",0,2,{"colpo":7,"critico":9},"Mace",""],
 	["Falce di marea",0,2,{"colpo":7,"eco":6},"Scimitar",""],
-	["Bastone del Collezionista",0,2,{"eco":11,"critico":5},"Astral","ffb040"],
+	["Bastone dell’Esattore",0,2,{"eco":11,"critico":5},"Astral","ffb040"],
 	["Cappuccio del Vespro",1,2,{"eco":5,"difesa":2},"Hood","b48cff"],
 	["Elmo di Saverna",1,2,{"eco":3,"difesa":2},"Horned","4fe8c8"],
 	["Corazza dell’Araldo",2,2,{"difesa":3,"colpo":3},"",""],
