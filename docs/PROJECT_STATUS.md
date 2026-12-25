@@ -481,3 +481,6 @@ Published 830b9c7 as gh-pages e4a8b4b, Pages run 51761919966. `hearth.gd` replac
 
 ## Merchants readable on the phone (25 December)
 The Mercanti page shows the goods of Rugo, Ada and (once met) the ragman from anywhere, with names and prices; "Mostra la via" points to the counter. At a counter two titled rows separate what is sold from what the hero can sell, and the first affordable good is selected. Tested by touch in the phone package: page, walk, "Commercia", purchase. 51 release checks PASS. Source 76f7f1f, site 587f67c.
+
+## Several characters on one device • 2026-12-25
+Published c1539c9 as gh-pages 957dd78. `heroes.gd` keeps up to six characters as plain JSON, `roster.gd` chooses, creates, renames, deletes, exports and imports them; see ARCHITECTURE. The earlier single save becomes the first character, called Viandante, and its file is left untouched. All 52 release checks and both local clients passed. In Chromium with the phone pack: an old save adopted, renamed, exported, imported, a new character created and one deleted, all still right after reloading. Sharing the file and the keyboard on a real iPhone are not yet tried.
