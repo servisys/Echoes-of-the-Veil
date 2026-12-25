@@ -191,7 +191,7 @@ static func bristle(seat: Node3D,origin: int,helm: bool,list: Array,dye: Color):
 	# The picture of the beard is dark: the colour has to lift it.
 	var look := paint("beard"+dye.to_html(),func(): return flesh(Color(dye.r*2.35,dye.g*2.35,dye.b*2.35)))
 	if kind=="Corta":
-		put(chin,"Beard",look,Visage.beard()).scale = Vector3([1.,1.,1.10,1.,.985][origin],1.,1.)
+		put(chin,"Beard",look,Visage.beard()).scale = Vector3(1.24,1.,1.09) if origin==DWARF else Vector3([1.,1.,1.,1.,.985][origin],1.,1.)
 		return
 	put(chin,"Beard2",look).scale = Vector3(1. if origin==DWARF else .90,1.,1.)
 	if kind=="Intrecciata":

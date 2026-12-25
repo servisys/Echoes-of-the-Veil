@@ -164,7 +164,23 @@ for n,name in enumerate(('young_caucasian','young_african','middleage_caucasian'
         else:p*=(mean/q)*(1.03 if n!=1 else 1.)
         rng=np.random.default_rng(3);p*=1+np.array(Image.fromarray(rng.normal(0,1,(512,256)).astype(np.float32)).resize((512,1024),Image.BICUBIC))[...,None]*.022
         Image.fromarray(p.clip(0,255).astype('u1')).save(D+'face_%d%d_color.webp'%(n,sex),quality=84,method=6)
-g=arrays(beard.copy(),human,None,False)
+def trim(bm,most):
+    """Every hair is a piece of its own: cut its length from the root, keep its width."""
+    seen=set();bm.verts.ensure_lookup_table()
+    for first in bm.verts:
+        if first in seen:continue
+        seen.add(first);hair=[first]
+        for v in hair:
+            for e in v.link_edges:
+                o=e.other_vert(v)
+                if o not in seen:seen.add(o);hair.append(o)
+        root=max(hair,key=lambda v:v.co.z).co.copy();way=min(hair,key=lambda v:v.co.z).co-root;long=way.length
+        if long<=most:continue
+        way/=long
+        for v in hair:
+            along=(v.co-root).dot(way);v.co-=way*along*(1-most/long)
+    return bm
+g=arrays(trim(beard.copy(),.026),human,None,False)
 heads['Beard']=dict(plain(g),shapes={})
 # Hair of the system assets, laid on the points of the base that it was made for.
 STYLES=['short02','short01','short03','short04','bob01','bob02','long01','ponytail01','Braid01','afro01']

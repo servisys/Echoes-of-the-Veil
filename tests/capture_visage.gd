@@ -58,6 +58,12 @@ func run():
 			for i in spec[2]:
 				rows.append([0,look(0,sex,{spec[1]:i,Visage.HAIR:i if spec[0]=="hair" else (4 if sex==0 else 8)})])
 		await sheet(spec[0],rows,spec[2] if spec[2]<8 else 6,Vector2(240,280),true)
+	if only.is_empty() or "beards" in only:
+		rows = []
+		for i in 4:
+			for origin in [0,2,4]:
+				rows.append([origin,look(origin,0,{Visage.BEARD:i})])
+		await sheet("beards",rows,6,Vector2(240,280),true)
 	if only.is_empty() or "builds" in only:
 		rows = []
 		for origin in [0,2]:
