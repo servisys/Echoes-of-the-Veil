@@ -172,7 +172,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","mainPack":"veil-1165852499fa1ce7.pck","experimentalVK":false,"fileSizes":{"veil-1165852499fa1ce7.pck":36586108,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","mainPack":"veil-139f2f6371de798f.pck","experimentalVK":false,"fileSizes":{"veil-139f2f6371de798f.pck":36640344,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 window.veil = (() => {
 	const next = window.requestAnimationFrame.bind(window), log = [];
@@ -185,11 +185,70 @@ window.veil = (() => {
 	});
 	return { report() {
 		const now = performance.now(), os = (navigator.userAgent.match(/OS (\d+[_\d]*)|Android \d+/)||['?'])[0];
-		const text = `Lavoro ${(sum/Math.max(1,n)).toFixed(1)} ms, massimo ${top.toFixed(0)} ms   •   versione 116585, ${os.replace(/_/g,'.')}, ${innerWidth}x${innerHeight}x${devicePixelRatio}\nScatti: `
+		const text = `Lavoro ${(sum/Math.max(1,n)).toFixed(1)} ms, massimo ${top.toFixed(0)} ms   •   versione 139f2f, ${os.replace(/_/g,'.')}, ${innerWidth}x${innerHeight}x${devicePixelRatio}\nScatti: `
 			+ (log.map(([t,gap,w]) => `${((now-t)/1000).toFixed(0)} s fa ${gap.toFixed(0)} ms (lavoro ${w.toFixed(0)})`).join(', ')||'nessuno');
 		sum = top = n = 0;
 		return text;
 	} };
+})();
+window.veilMusic = (() => {
+	const decks = [], places = {};
+	let sound = null, want = null, front = 0;
+	function wake() {
+		if (!sound) {
+			const Sound = window.AudioContext || window.webkitAudioContext;
+			if (!Sound) return;
+			sound = new Sound();
+			for (let i=0;i<2;i++) {
+				const a = new Audio(), gain = sound.createGain();
+				a.loop = true; a.preload = 'auto'; gain.gain.value = 0;
+				sound.createMediaElementSource(a).connect(gain).connect(sound.destination);
+				decks.push({a,gain,name:'',timer:0});
+			}
+		}
+		if (sound.state!=='running') sound.resume().catch(() => {});
+		if (want) change();
+		// A phone lets a player start by itself only once a touch has started it.
+		for (const d of decks) if (!d.free) {
+			d.free = true;
+			if (!d.name) { d.a.src = 'music/valle.mp3'; d.a.muted = true; d.a.play().then(() => { if (!d.name) d.a.pause(); d.a.muted = false; }).catch(() => { d.a.muted = false; d.free = false; }); }
+		}
+	}
+	function fade(d,to,seconds) {
+		const p = d.gain.gain, now = sound.currentTime;
+		p.cancelScheduledValues(now); p.setValueAtTime(p.value,now); p.linearRampToValueAtTime(to,now+seconds);
+		clearTimeout(d.timer);
+		if (!to) d.timer = setTimeout(() => { if (d.name) places[d.name] = d.a.currentTime; d.a.pause(); },seconds*1000+80);
+	}
+	function start(d) { if (!document.hidden) d.a.play().catch(() => { d.free = false; }); }
+	function change() {
+		const [name,level,seconds] = want;
+		if (!sound || !decks.length) return;
+		if (decks[front].name!==name) {
+			fade(decks[front],0,seconds);
+			front = 1-front;
+			const d = decks[front];
+			if (d.name!==name) {
+				if (d.name) places[d.name] = d.a.currentTime;
+				d.name = name; d.a.muted = false; d.a.src = `music/${name}.mp3`;
+				// A place takes up its music where it left it, a fight starts again.
+				const at = places[name];
+				if (at && name!=='scontro' && name!=='re') d.a.addEventListener('loadedmetadata',() => { d.a.currentTime = at; },{once:true});
+			}
+		}
+		const d = decks[front];
+		if (level) start(d);
+		fade(d,level,seconds);
+	}
+	for (const kind of ['pointerup','touchend','keydown','click']) window.addEventListener(kind,() => {
+		if (!sound || sound.state!=='running' || decks.some(d => !d.free)) wake();
+	},{capture:true,passive:true});
+	document.addEventListener('visibilitychange',() => {
+		if (!sound) return;
+		if (document.hidden) for (const d of decks) d.a.pause();
+		else { sound.resume().catch(() => {}); if (want && want[1]) start(decks[front]); }
+	});
+	return { decks, play(name,level,seconds) { want = [name,level,seconds]; change(); } };
 })();
 (() => {
 	const gl = document.createElement('canvas').getContext('webgl2');
@@ -197,8 +256,8 @@ window.veil = (() => {
 	const pocket = /iPhone|iPad|Android/.test(navigator.userAgent) || (gl && !gl.getExtension('WEBGL_compressed_texture_s3tc'));
 	if (gl) { gl.getExtension('WEBGL_lose_context')?.loseContext(); }
 	if (etc && pocket) {
-		GODOT_CONFIG.mainPack = 'veil-phone-130546b9b6346f4e.pck';
-		GODOT_CONFIG.fileSizes['veil-phone-130546b9b6346f4e.pck'] = 48187660;
+		GODOT_CONFIG.mainPack = 'veil-phone-95ba206b850e48a4.pck';
+		GODOT_CONFIG.fileSizes['veil-phone-95ba206b850e48a4.pck'] = 48241848;
 	}
 })();
 const engine = new Engine(GODOT_CONFIG);
