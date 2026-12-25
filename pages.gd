@@ -256,7 +256,8 @@ static func places(g) -> Array:
 		{"id":"Senzavolto","icon":"drama-masks","tint":"8a5fa0","title":"Senzavolto","line":"Nomi restituiti %d/3"%town.given(),"more":town.journal().replace(court.journal(),"").substr((town.journal()+"\n").find("\n")+1).strip_edges(),"on":town.thanked,"locked":not road.knocked,"pips":[town.given(),3]},
 		{"id":"Corte","icon":"castle","tint":"8c4a3a","title":"Corte della Cittadella","line":bare(court.journal().get_slice("\n",0)),"on":court.seen,"locked":not town.thanked},
 		{"id":"Torre","icon":"crown","tint":"c79a3a","title":"La prima campana","line":bare(tower.journal()),"on":tower.ending!=0,"locked":not court.seen},
-		{"id":"Isola","icon":"grave-stone","tint":"3f7f8c","title":"L’isola dei Sei","line":g.isle.journal(g),"on":g.isle.step==g.isle.DONE,"locked":not g.isle.open(g)}]
+		{"id":"Isola","icon":"grave-stone","tint":"3f7f8c","title":"L’isola dei Sei","line":g.isle.journal(g),"on":g.isle.step==g.isle.DONE,"locked":not g.isle.open(g)},
+		{"id":"Mare","icon":"waves","tint":"7f98a4","title":"Il mare senza acqua","line":g.sea.journal(g),"on":g.sea.step==g.sea.DONE,"locked":not g.sea.open(g),"pips":[g.sea.count(),3]}]
 	for entry in list:
 		if entry.get("locked",false):
 			veil(entry)
@@ -267,8 +268,11 @@ static func places(g) -> Array:
 		list[0].verb = "Lascia" if tracked else "Segui"
 		list[0].act = g.track_ridge
 	if g.isle.open(g) and g.isle.step<g.isle.DONE and not g.spirit and not g.archive.inside(g) and not g.isle.within(g.hero.position):
-		list[-1].verb = "Lascia" if g.isle.tracked else "Segui"
-		list[-1].act = g.isle.track.bind(g)
+		list[-2].verb = "Lascia" if g.isle.tracked else "Segui"
+		list[-2].act = g.isle.track.bind(g)
+	if g.sea.open(g) and g.sea.step<g.sea.DONE and not g.spirit and not g.archive.inside(g) and not g.sea.within(g.hero.position):
+		list[-1].verb = "Lascia" if g.sea.tracked else "Segui"
+		list[-1].act = g.sea.track.bind(g)
 	return list
 
 static func count(bits: int) -> int:

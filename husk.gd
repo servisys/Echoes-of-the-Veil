@@ -3,17 +3,17 @@ extends RefCounted
 # Common enemies of the grave road. They answer to the same questions as a
 # guardian, so target, parry, dodge and danger marker need no special case.
 const Look = preload("res://champion.gd")
-enum {HUSK,MOURNER,DIGGER,THIEF,HERALD,KING,SHADE,VOICE,MASTER,OTHER,CAPTAIN,SOLDIER}
-const TITLES := ["Svuotato","Prefica senza voce","Becchino","Ladro di volti","Araldo del Re","Il Re Senza Nome","Ombra","La voce del re","Maestro","Il Settimo","Capo","Soldato"]
+enum {HUSK,MOURNER,DIGGER,THIEF,HERALD,KING,SHADE,VOICE,MASTER,OTHER,CAPTAIN,SOLDIER,STATUE,HARPOONER,BOATSWAIN}
+const TITLES := ["Svuotato","Prefica senza voce","Becchino","Ladro di volti","Araldo del Re","Il Re Senza Nome","Ombra","La voce del re","Maestro","Il Settimo","Capo","Soldato","Statua di sale","Arpioniere","Il Nostromo"]
 # The guardians the king calls back, in the order of their keys.
 const SHADES := [["Ombra della Guardia dei pini","pine"],["Ombra della Tessitrice","rune"],["Ombra del Campanaro","bell"]]
 # The king kneels with a quarter of his life left.
-const LIFE := [130,95,1250,720,3400,5000,620,3000,900,1500,560,115]
-const HARM := [13,15,24,18,25,27,17,26,18,20,19,13]
-const SPEED := [2.9,2.2,2.6,4.1,3.1,3.3,2.7,0.,3.5,3.8,3.4,3.3]
+const LIFE := [130,95,1250,720,3400,5000,620,3000,900,1500,560,115,150,150,1700]
+const HARM := [13,15,24,18,25,27,17,26,18,20,19,13,17,14,21]
+const SPEED := [2.9,2.2,2.6,4.1,3.1,3.3,2.7,0.,3.5,3.8,3.4,3.3,2.5,2.7,2.9]
 # Distance at which the figure starts to prepare a blow.
-const REACH := [1.95,8.,2.9,2.6,3.3,3.4,2.4,30.,3.,3.,3.1,2.2]
-# The six trades: shape (0 around, 1 on the target, 2 ring, 3 fan), reach,
+const REACH := [1.95,8.,2.9,2.6,3.3,3.4,2.4,30.,3.,3.,3.1,2.2,2.1,8.2,3.3]
+# The six trades: shape (0 around, 1 on the target, 2 ring, 3 fan, 4 line), reach,
 # hollow, warning and breath of each blow, always in the same order.
 const SCHOOLS := [
 	[[3,3.6,0.,.88,.25],[3,3.6,0.,.58,.7],[1,2.6,0.,.95,1.1]],
@@ -21,7 +21,11 @@ const SCHOOLS := [
 	[[3,3.,0.,.6,.1],[3,3.,0.,.48,.1],[1,1.9,0.,.55,1.7]],
 	[[0,3.4,0.,1.05,.45],[2,6.4,2.2,1.35,.5],[1,2.3,0.,.9,1.2]],
 	[[1,2.4,0.,1.,.4],[0,4.,0.,1.2,.5],[2,7.,2.6,1.4,1.1]],
-	[[1,2.1,0.,.85,.1],[3,3.6,0.,.8,.4],[0,3.6,0.,1.,1.2]]
+	[[1,2.1,0.,.85,.1],[3,3.6,0.,.8,.4],[0,3.6,0.,1.,1.2]],
+	# The sea: statue, harpooner, boatswain.
+	[[3,2.6,0.,.8,1.2]],
+	[[4,9.,0.,1.15,1.5],[3,2.9,0.,.72,1.1]],
+	[[0,4.2,0.,1.1,.4],[4,11.,0.,1.05,.5],[2,7.2,2.5,1.4,.5],[1,2.5,0.,.85,1.2]]
 ]
 # Weapon, helm and armour each master was buried with.
 const RELICS := [[0,7,13],[2,6,12],[5,6,13],[3,8,10],[1,9,11],[3,9,14]]
@@ -70,6 +74,11 @@ var walk := 0.
 var bite := false
 var idle := 0.
 var school := 0
+# Half the opening of a frontal blow, as a cosine. A line is almost closed.
+var edge := .38
+# Salt around a statue of the sea, and how far a figure strays from its post.
+var crust := false
+var leash := 0.
 # Roll call of the Herald.
 var calling := false
 var answered := false
@@ -162,13 +171,26 @@ func _init(land,id: int,role: int,place: Vector3,seed_value: int):
 			if chief:
 				actor.scale *= 1.2
 			school = [[0,1,2],[3,4,5]][int(chief)][side]
+		STATUE:
+			look = Look.attach(actor,["husk","rune"][seed_value%2],Color(.8,.86,.9))
+			look.scale = Vector3.ONE*(1.04+.04*(seed_value%3))
+			school = 6
+		HARPOONER:
+			look = Look.attach(actor,"husk",Color(.5,.72,.74))
+			look.scale = Vector3.ONE*1.1
+			school = 7
+		BOATSWAIN:
+			look = Look.attach(actor,"bell",Color(.6,.82,.86),"8af0d8")
+			look.scale = Vector3.ONE*1.1
+			actor.scale *= 1.4
+			school = 8
 		VOICE:
 			# The bell itself is scenery. This body only takes the blows.
 			look = Look.attach(actor,"husk")
 			look.hide()
 	actor.look = look
 	actor.rotation.y = fmod(seed_value*2.4,TAU)
-	Omen.lay(actor,warning,paint,Omen.COLD if kind in [MOURNER,SHADE,MASTER] else Omen.FIRE)
+	Omen.lay(actor,warning,paint,Omen.COLD if kind in [MOURNER,SHADE,MASTER,STATUE] else Omen.FIRE)
 
 func stagger():
 	wind = 0.
@@ -188,7 +210,7 @@ func contains(point: Vector3) -> bool:
 	var v := Vector2(point.x-center.x,point.z-center.z)
 	if v.length()<inner or v.length()>radius:
 		return false
-	return not fan or v.length()<.001 or cut.dot(v.normalized())>=.38
+	return not fan or v.length()<.001 or cut.dot(v.normalized())>=edge
 
 func perfect_window(point: Vector3) -> bool:
 	return root<=0. and wind>0. and wind<=.24 and contains(point)
@@ -198,6 +220,8 @@ func cue() -> String:
 		return ("La voce chiede il tuo nome" if kind==VOICE else "Appello")+" • Non colpire, non usare Eco"
 	if kind==VOICE:
 		return "Rintocco • Avvicinati alla campana" if inner>0. else "Rintocco • Esci dal cerchio"
+	if fan and edge>.9:
+		return "Arpione • Un passo di lato"
 	if kind>=MASTER:
 		return "Onda • Entra al centro o salta" if inner>0. else ("Fendente • Passa alle spalle" if fan else "La terra cede • Esci dal cerchio")
 	if inner>0.:
@@ -308,9 +332,12 @@ func prepare(target: Vector3):
 				duration = 2.4
 	if kind>=MASTER:
 		var plan: Array = SCHOOLS[school]
+		if kind==HARPOONER:
+			sequence = 0 if actor.position.distance_to(target)>3.2 else 1
 		var blow: Array = plan[sequence%plan.size()]
 		sequence += 1
-		fan = blow[0]==3
+		fan = blow[0]>=3
+		edge = .983 if blow[0]==4 else .38
 		center = target if blow[0]==1 else actor.position
 		radius = blow[1]
 		inner = blow[2]
@@ -322,7 +349,7 @@ func prepare(target: Vector3):
 	wind = duration
 	paint.set_shader_parameter("pattern",5 if fan else (2 if inner>0. else (1 if kind==MOURNER or kind==SHADE else 0)))
 	paint.set_shader_parameter("axis",cut)
-	paint.set_shader_parameter("threshold",.38)
+	paint.set_shader_parameter("threshold",edge)
 	paint.set_shader_parameter("hollow",inner/radius)
 	paint.set_shader_parameter("progress",0.)
 	paint.set_shader_parameter("perfect",false)
@@ -372,6 +399,13 @@ func tick(g,dt: float) -> bool:
 	actor.visible = gap<46.
 	actor.threatened = alert
 	break_wait = maxf(0.,break_wait-dt)
+	if crust:
+		# Salt stands still under the eyes of the living.
+		var held: bool = g.sea.watched(g,actor.position)
+		paint.set_shader_parameter("frozen",held)
+		if held or not alert and gap>notice:
+			actor.recoil = maxf(0.,actor.recoil-dt)
+			return false
 	if root>0.:
 		var paused := minf(root,dt)
 		root -= paused
@@ -418,13 +452,17 @@ func tick(g,dt: float) -> bool:
 			if kind==OTHER and sequence>=plan.size():
 				sequence = 0
 				school = (school+1)%6
-		if kind in [DIGGER,HERALD,KING,VOICE,MASTER,OTHER,CAPTAIN] and not fan:
+		if kind in [DIGGER,HERALD,KING,VOICE,MASTER,OTHER,CAPTAIN,BOATSWAIN] and not fan:
 			g.impact.sparks(g.land,center,Color("cfe4ff"))
+		if fan and edge>.9:
+			g.sea.hurl(g,self)
+			if contains(g.hero.position) and g.guard<=0.:
+				g.sea.hook(self)
 		return contains(g.hero.position)
-	var leash := LEASH if kind<HERALD else COURT
+	var stray := leash if leash else (LEASH if kind<HERALD else COURT)
 	if not alert:
-		alert = gap<notice*g.land.sides.veil() and actor.position.distance_to(post)<leash
-	elif actor.position.distance_to(post)>leash or gap>maxf(NOTICE*2.,leash-6.) and kind!=SOLDIER:
+		alert = gap<notice*g.land.sides.veil() and actor.position.distance_to(post)<stray
+	elif actor.position.distance_to(post)>stray or gap>maxf(NOTICE*2.,stray-6.) and kind!=SOLDIER:
 		# Too far from the grave: walk back and forget the wounds.
 		alert = false
 		g.remaining[key] = vital

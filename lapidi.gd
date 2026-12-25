@@ -65,12 +65,12 @@ func restore(data):
 
 # The public page starts a chapter when its address ends with ?prova=strada
 # or ?prova=villaggio, ?prova=corte, ?prova=finale. ?prova=isola
-# waits by the black boat, ?prova=fazioni near the first of the three sides. ?prova=origini is a fresh
+# waits by the black boat, ?prova=mare under the salt arch, ?prova=fazioni near the first of the three sides. ?prova=origini is a fresh
 # start, to try the origins before talking to Mira.
 static func trial() -> String:
 	if OS.has_feature("web"):
 		var query := str(JavaScriptBridge.eval("window.location.search",true))
-		for chapter in ["origini","strada","villaggio","corte","finale","isola","fazioni"]:
+		for chapter in ["origini","strada","villaggio","corte","finale","isola","fazioni","mare"]:
 			if query.contains("prova="+chapter):
 				return chapter
 	return ""
@@ -102,14 +102,14 @@ func rehearse(g,chapter:="strada"):
 		knocked = true
 		town.met = true
 		g.hero.position = Vector3(.6,0,1.)
-	if chapter in ["villaggio","corte","finale","fazioni"]:
+	if chapter in ["villaggio","corte","finale","fazioni","mare"]:
 		names = NEED
 		keeper = true
 		rests[BOSS] = LULL
 		g.satchel.coins = 90
 		if chapter!="fazioni":
 			g.hero.position = Vector3(0,0,-143)
-	if chapter in ["corte","finale"]:
+	if chapter in ["corte","finale","mare"]:
 		knocked = true
 		town.met = true
 		town.thanked = true
@@ -120,7 +120,7 @@ func rehearse(g,chapter:="strada"):
 		g.satchel.tonics = 5
 		g.path.renown += 12
 		g.hero.position = Vector3(0,0,-190)
-	if chapter=="finale":
+	if chapter in ["finale","mare"]:
 		g.village.heard = 7
 		court.opened = true
 		court.silenced = true
@@ -130,6 +130,17 @@ func rehearse(g,chapter:="strada"):
 	if chapter=="isola":
 		g.isle.tracked = true
 		g.hero.position = Vector3(8.6,0,21.4)
+	if chapter=="mare":
+		court.seen = true
+		tower.greeted = true
+		tower.fallen = true
+		tower.ending = 3
+		g.satchel.tonics = 6
+		g.satchel.weapon = 1
+		g.hero.position = Vector3(0,0,170)
+		g.yaw = PI
+		g.hero.rotation.y = PI
+		g.facing = Vector3.BACK
 	g.say("Capitolo di prova • Il tuo salvataggio non cambia")
 
 func open(g) -> bool:
@@ -235,7 +246,7 @@ func tick(g,dt: float):
 # Called once for each fallen enemy of the road.
 func fell(g,key: int,foe):
 	var at: Vector3 = foe.actor.position
-	if g.sides.fell(g,key,at) or g.isle.fell(g,key,at) or g.bane.fell(g,key,at):
+	if g.sea.fell(g,key,at) or g.sides.fell(g,key,at) or g.isle.fell(g,key,at) or g.bane.fell(g,key,at):
 		return
 	if tower.fell(g,key,at):
 		return
@@ -527,6 +538,7 @@ func plant(land,wilds,grass: ArrayMesh,grain: Texture2D):
 	keep(land,grain)
 	tower.plant(land,wilds,grain)
 	land.isle.plant(land,wilds,grain,self)
+	land.sea.plant(land,wilds,grain)
 	cinders(land)
 
 func crowded(at: Vector3) -> bool:

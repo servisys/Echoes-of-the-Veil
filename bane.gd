@@ -61,7 +61,7 @@ func restore(data):
 	way = []
 
 func can_start(g) -> bool:
-	return g.stage>=3 and not g.party and not g.spirit and not g.descent.level and not g.archive.inside(g) and g.chorus.remaining<=0 and g.foes.is_empty() and not g.isle.within(g.hero.position)
+	return g.stage>=3 and not g.party and not g.spirit and not g.descent.level and not g.archive.inside(g) and g.chorus.remaining<=0 and g.foes.is_empty() and not g.isle.within(g.hero.position) and not g.sea.within(g.hero.position)
 
 func track(g,kind: int):
 	var stop := want==kind
