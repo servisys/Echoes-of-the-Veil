@@ -34,9 +34,21 @@ static func paint(iron: bool) -> StandardMaterial3D:
 		paints[iron] = m
 	return paints[iron]
 
+static func plain() -> StandardMaterial3D:
+	if not paints.has("pale"):
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		m.albedo_color = Color(.54,.52,.5)
+		m.roughness = 1.
+		paints["pale"] = m
+	return paints["pale"]
+
 # Pieces of one material become one mesh, so the whole cart costs a few draws.
 class Joiner:
 	var sets := {}
+	# Straw and cloth in their own pale colour instead of dark grain.
+	var soft := false
 	func add(tint: String,mesh: Mesh,at: Transform3D):
 		if not sets.has(tint):
 			var tool := SurfaceTool.new()
@@ -71,7 +83,9 @@ class Joiner:
 			pieces[Mesh.ARRAY_COLOR] = colours
 			var part := ArrayMesh.new()
 			part.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,pieces)
-			var iron: bool = tint=="iron"
+			var iron = tint=="iron"
+			if soft and tint in ["straw","sack"]:
+				iron = "pale"
 			if not whole.has(iron):
 				whole[iron] = SurfaceTool.new()
 				whole[iron].begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -79,9 +93,9 @@ class Joiner:
 		for iron in whole:
 			var node := MeshInstance3D.new()
 			node.mesh = whole[iron].commit()
-			node.material_override = load("res://cart.gd").paint(iron)
+			node.material_override = load("res://cart.gd").plain() if iron is String else load("res://cart.gd").paint(iron)
 			node.visibility_range_end = 70.
-			if iron:
+			if iron is bool and iron:
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			parent.add_child(node)
 

@@ -289,8 +289,8 @@ func _ready():
 	# The level strip of the road. The open lands join it at both sides.
 	var north := shape(self,Vector3(0,-0.61,-8.5),Vector3(28.04,1.2,67),"324347")
 	var south := shape(self,Vector3(0,-0.61,78),Vector3(28.04,1.2,80),"384347")
-	var beyond := [shape(self,Vector3(0,-0.61,-58.5),Vector3(400,1.2,33),"324347"),shape(self,Vector3(0,-0.61,158),Vector3(400,1.2,80),"384347")]
-	var river := shape(self,Vector3(0,-0.66,63),Vector3(348,0.12,110),"265766")
+	var beyond := [shape(self,Vector3(0,-0.61,-58.5),Vector3(720,1.2,33),"324347"),shape(self,Vector3(0,-0.61,158),Vector3(720,1.2,80),"384347")]
+	var river := shape(self,Vector3(0,-0.66,63),Vector3(668,0.12,110),"265766")
 	var water := ShaderMaterial.new()
 	water.shader = preload("res://river.gdshader")
 	river.name = "CrossingWater"
@@ -325,7 +325,7 @@ func _ready():
 			shape(self,Vector3(side*(4.8-0.48*j),8.4+j*0.43,-36),Vector3(0.68,1.15,1.55),"817988").rotation.z = side*0.73
 		for j in 17:
 			var tall := rng.randf_range(13,36)
-			for spec in [Vector3(side*187,4,j*11-50),Vector3(side*(32+j*10),3,-57-3*(j%3))]:
+			for spec in [Vector3(side*347,4,j*11-50),Vector3(side*(32+j*20),3,-57-3*(j%3))]:
 				var peak := shape(self,spec,Vector3(30,tall*1.25,26),"495867","stone")
 				peak.rotation.z = side*.18
 				peaks.append(peak)
@@ -420,7 +420,7 @@ func hamlet():
 			lamp(Vector3(side*3,0,z))
 		for z in range(68,133,4):
 			var tall := rng.randf_range(24,44)
-			var at := Vector3(side*23,4,z) if z>=122 else Vector3(side*(30+(z-68)*3),4,132)
+			var at := Vector3(side*23,4,z) if z>=122 else Vector3(side*(30+(z-68)*6),4,132)
 			peaks.append(shape(self,at,Vector3(18 if z>=122 else 27,tall,18 if z>=122 else 24),"303146","stone"))
 		for i in 44:
 			var pos := Vector3(side*rng.randf_range(14.5,20),0,rng.randf_range(62,122))

@@ -90,6 +90,8 @@ func run():
 		goals.append(p)
 	for b in l.Scene.BEACONS:
 		goals.append(b+Vector2(0,3.4))
+	for spec in l.TRAIL+l.STRAYS+l.Scene.LANTERNS+[Vector2(-248,-13),Vector2(262,-9),Vector2(236,86),Vector2(284,68)]:
+		goals.append(spec)
 	for p in goals:
 		g.hero.position = Vector3(0,0,10)
 		assert(walk(terra.on(p.x,p.y)))
@@ -100,7 +102,7 @@ func run():
 	var old = g.Heroes.read(g.file)
 	old.erase_section("lande")
 	l.restore(old)
-	assert(l.lit==0 and l.opened==0 and l.tasks==[0,0,0,0] and l.tracked==-1)
+	assert(l.lit==0 and l.opened==0 and l.tasks==[0,0,0,0,0,0,0,0] and l.tracked==-1)
 	assert(land.walkable(Vector3(5,0,72),Vector3(5,0,72)).is_equal_approx(Vector3(5,0,72)))
 	# Wolves: a ring, one bite at a time, and flight without their leader.
 	g.stage = 1
@@ -192,10 +194,48 @@ func run():
 	slay(7080)
 	assert(l.tasks[3]==2)
 	l.sweep(g)
+	# The far lands: a trail, three sheep, three lanterns, four stones.
+	l.take(g,4)
+	for p in l.TRAIL:
+		stand(p)
+		assert(l.verb(g)=="Osserva",str(p))
+		g.interact()
+		l.sweep(g)
+	assert(l.tasks[4]==2)
+	l.take(g,5)
+	for p in l.STRAYS:
+		stand(p+Vector2(1,0))
+		assert(l.verb(g)=="Richiama",str(p))
+		g.interact()
+		l.sweep(g)
+	assert(l.tasks[5]==2 and l.flocks[2].position.x<210.)
+	l.take(g,6)
+	stand(l.Scene.LANTERNS[0]+Vector2(1.5,0))
+	assert(l.verb(g)=="Accendi")
+	g.interact()
+	assert(l.burning==1 and g.waypoint().is_finite())
+	l.drip(g,99.)
+	assert(l.burning==0)
+	for p in l.Scene.LANTERNS:
+		stand(p+Vector2(1.5,0))
+		g.interact()
+		l.sweep(g)
+	assert(l.tasks[6]==2)
+	l.take(g,7)
+	stand(l.Scene.tomb(1)+Vector2(0,1.2))
+	assert(l.verb(g)=="Tocca")
+	g.interact()
+	assert(l.names==0 and g.foes.has(l.UNREST))
+	slay(l.UNREST)
+	slay(l.UNREST+1)
+	for i in l.ORDER:
+		stand(l.Scene.tomb(i)+Vector2(0,1.2))
+		g.interact()
+	assert(l.tasks[7]==2)
 	# The story counts only its own guardians.
 	assert(g.wardens()==3 and g.stage==1)
 	# Towers, chests, the ring of stones.
-	for i in 4:
+	for i in 8:
 		stand(l.Scene.BEACONS[i]+Vector2(0,3.))
 		assert(l.beacon(g)==i,str(i))
 		g.interact()
@@ -223,12 +263,16 @@ func run():
 	var data = g.Heroes.read(g.file)
 	var tasks: Array = l.tasks.duplicate()
 	l.restore(data)
-	assert(l.lit==15 and l.opened==255 and l.tasks==tasks)
+	assert(l.lit==255 and l.opened==65535 and l.tasks==tasks)
 	assert(not data.get_value("battle","remaining").keys().any(func(k): return k>=1000))
 	assert(g.Heroes.where(data)=="Acquitrini")
 	g.who = "Prova"
 	var out = g.Heroes.inspect(g.Heroes.encode(g.snapshot()),g.snapshot())
-	assert(out!=null and out.get_value("hero","position").distance_to(g.hero.position)<.1 and out.get_value("lande","lit")==15)
+	assert(out!=null and out.get_value("hero","position").distance_to(g.hero.position)<.1 and out.get_value("lande","lit")==255)
+	# Four errands, from before the far lands.
+	data.set_value("lande","tasks",[3,1,0,2])
+	l.restore(data)
+	assert(l.tasks==[3,1,0,2,0,0,0,0])
 	for bad in [[1],["x",2,3,4],7,null]:
 		data.set_value("lande","tasks",bad)
 		data.set_value("lande","lit",-4)

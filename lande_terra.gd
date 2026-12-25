@@ -4,23 +4,23 @@ extends RefCounted
 # tracks and what stands in the way. The road itself, 13 metres each side,
 # stays level and where it always was, so no place of the story moves.
 const EDGE := 14.
-const WIDE := 174.
+const WIDE := 334.
 # How far one can walk, east and west, and towards the cliffs.
-const REACH := 166.
+const REACH := 326.
 const NORTH := -42.
 const SOUTH := 118.
 const UP := -38.
 const DOWN := 114.
 const CELL := 2.
-const COLUMNS := 175
+const COLUMNS := 335
 const ROWS := 81
 const CHUNK := 20
 # The ridge of Alise stands like a table in the eastern land.
 const TABLE := Rect2(13.,37.4,49.4,27.)
 # Where the river can be crossed: x, half width. The first is the old bridge.
-const CROSSINGS := [Vector2(0,2.),Vector2(-92,3.6),Vector2(100,2.1)]
-const FORD := -92.
-const BRIDGE := 100.
+const CROSSINGS := [Vector2(0,2.),Vector2(-92,3.6),Vector2(100,2.1),Vector2(-264,3.6),Vector2(264,2.1)]
+const FORDS := [-92.,-264.]
+const BRIDGES := [100.,264.]
 # Where one leaves the road: side and z.
 const GATES := [Vector2(-1,22.6),Vector2(1,19.6),Vector2(-1,50.),Vector2(-1,79.5),Vector2(1,79.5)]
 const TRACKS := [
@@ -39,6 +39,24 @@ const TRACKS := [
 	[Vector2(-70,65),Vector2(-60,80),Vector2(-60,92)],
 	[Vector2(-60,80),Vector2(-32,83),Vector2(-13,79.5)],
 	[Vector2(-94,66),Vector2(-120,84),Vector2(-148,98)],
+	# The far lands: high wood, plain, delta and hills.
+	[Vector2(-138,12),Vector2(-156,4),Vector2(-176,0),Vector2(-194,-1),Vector2(-216,0),Vector2(-238,4),Vector2(-258,10),Vector2(-264,18),Vector2(-264,31),Vector2(-264,54)],
+	[Vector2(-216,0),Vector2(-230,-11),Vector2(-243,-18)],
+	[Vector2(-258,10),Vector2(-280,7),Vector2(-292,4)],
+	[Vector2(-280,7),Vector2(-296,-11),Vector2(-308,-22)],
+	[Vector2(146,10),Vector2(158,3),Vector2(176,0),Vector2(196,3),Vector2(222,2),Vector2(244,4),Vector2(262,8),Vector2(264,13),Vector2(264,32),Vector2(263,41),Vector2(256,50)],
+	[Vector2(176,0),Vector2(180,-12),Vector2(184,-18)],
+	[Vector2(222,2),Vector2(236,-9),Vector2(252,-15)],
+	[Vector2(262,8),Vector2(282,4),Vector2(296,-3),Vector2(306,-14),Vector2(311,-21)],
+	[Vector2(148,74),Vector2(166,70),Vector2(186,65),Vector2(204,62),Vector2(226,58),Vector2(256,50)],
+	[Vector2(226,58),Vector2(230,72),Vector2(234,86)],
+	[Vector2(186,65),Vector2(184,80),Vector2(184,93)],
+	[Vector2(256,50),Vector2(274,60),Vector2(290,76),Vector2(303,88),Vector2(309,94)],
+	[Vector2(-148,98),Vector2(-166,92),Vector2(-184,83),Vector2(-198,73),Vector2(-214,61),Vector2(-236,60),Vector2(-264,54)],
+	[Vector2(-184,83),Vector2(-187,95)],
+	[Vector2(-198,73),Vector2(-188,59),Vector2(-184,50)],
+	[Vector2(-236,60),Vector2(-233,78),Vector2(-242,92),Vector2(-246,98)],
+	[Vector2(-264,54),Vector2(-286,64),Vector2(-299,82),Vector2(-307,92)],
 ]
 # Level ground for houses, camps and fires: place and radius.
 const PADS := [
@@ -46,6 +64,10 @@ const PADS := [
 	Vector3(62,1,9),Vector3(112,-14,10),Vector3(148,12,7),Vector3(92,-31,7.5),Vector3(40,-19,6),
 	Vector3(-46,57,8),Vector3(-98,72,10),Vector3(-150,100,7),Vector3(-130,60,9),Vector3(-60,96,6.5),
 	Vector3(50,88,8),Vector3(102,94,10),Vector3(126,50,9),Vector3(150,76,7),Vector3(78,104,6),
+	Vector3(-200,-9,8),Vector3(-252,-22,10),Vector3(-300,4,9),Vector3(-312,-25,7),Vector3(-232,17,7),Vector3(-168,-22,6),
+	Vector3(206,-6,9),Vector3(262,-17,10),Vector3(300,8,8),Vector3(314,-25,7),Vector3(184,-23,6),
+	Vector3(-206,64,8),Vector3(-250,76,8),Vector3(-312,96,7),Vector3(-181,46,6),Vector3(-187,99,5),Vector3(-248,102,5),Vector3(-290,54,5),
+	Vector3(206,72,9),Vector3(236,94,10),Vector3(284,58,8),Vector3(312,98,7),Vector3(184,99,7),
 ]
 var heights := PackedFloat32Array()
 var tracks := PackedFloat32Array()
@@ -122,12 +144,12 @@ func raw(x: float,z: float) -> float:
 	var h := 0.
 	if x<0. and not south:
 		# The old pine wood climbs towards the west.
-		h = 3.2+9.*n+.7*small+3.5*smoothstep(70.,160.,out)
+		h = 3.2+9.*n+.7*small+3.5*smoothstep(70.,160.,out)+3.*smoothstep(170.,300.,out)
 	elif not south:
-		h = 2.2+6.*n+.3*small+2.5*smoothstep(110.,150.,out)
+		h = 2.2+6.*n+.3*small+2.5*smoothstep(110.,150.,out)-1.5*smoothstep(170.,220.,out)
 	elif x<0.:
 		# Marsh: almost level, with pools.
-		h = .5+1.1*n+3.6*smoothstep(120.,152.,out)*smoothstep(70.,94.,z)
+		h = .5+1.1*n+3.6*(smoothstep(120.,152.,out)*smoothstep(192.,166.,out)+smoothstep(286.,310.,out))*smoothstep(70.,94.,z)
 		h -= 2.1*smoothstep(.12,.34,small+.35*n)
 	else:
 		# Vineyards on broad steps.
@@ -139,8 +161,9 @@ func raw(x: float,z: float) -> float:
 	h *= ramp*smoothstep(8.,24.,gap)
 	if gap<8.:
 		var bed := lerpf(-1.8,0.,smoothstep(4.4,7.6,gap))
-		if absf(x-FORD)<6.5:
-			bed = maxf(bed,lerpf(-.78,-1.8,smoothstep(3.8,6.5,absf(x-FORD))))
+		for ford in FORDS:
+			if absf(x-ford)<6.5:
+				bed = maxf(bed,lerpf(-.78,-1.8,smoothstep(3.8,6.5,absf(x-ford))))
 		h = bed
 	h += maxf(0.,out-REACH+3.)*.9
 	if out>18.:
@@ -151,10 +174,11 @@ func raw(x: float,z: float) -> float:
 func at(x: float,z: float) -> float:
 	if absf(x)<EDGE or z<NORTH or z>SOUTH:
 		return 0.
-	if absf(x-BRIDGE)<2.5:
-		var d := absf(z-river(BRIDGE))
-		if d<9.5:
-			return maxf(sample(x,z),deck(d))
+	for bridge in BRIDGES:
+		if absf(x-bridge)<2.5:
+			var d := absf(z-river(bridge))
+			if d<9.5:
+				return maxf(sample(x,z),deck(d))
 	return sample(x,z)
 
 static func deck(d: float) -> float:
@@ -318,9 +342,9 @@ func survey(grass: Callable) -> ImageTexture:
 func meshes(tint: Callable) -> Array[ArrayMesh]:
 	var out: Array[ArrayMesh] = []
 	for side in 2:
-		for cx in 4:
+		for cx in 8:
 			for cz in 4:
-				var left := cx*CHUNK if side==0 else COLUMNS-1-80+cx*CHUNK
+				var left := cx*CHUNK if side==0 else COLUMNS-1-160+cx*CHUNK
 				out.append(patch(left,cz*CHUNK,tint))
 	return out
 

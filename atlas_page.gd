@@ -187,16 +187,15 @@ func veil():
 		var clear := PackedVector2Array()
 		for s in atlas.SPACES.size():
 			for row in atlas.SPACES[s][2]:
-				var bits: int = atlas.seen[atlas.base(s)+row]
-				if not bits:
+				if not atlas.touched(s,row):
 					continue
 				var z: float = atlas.SPACES[s][1]+(row+.5)*atlas.CELL
 				clear.append(atlas.globe(Vector3(0,0,z)))
-				if s==0 and z>39. and z<62. and bits&(1<<22):
+				if s==0 and z>39. and z<62. and atlas.lit(0,row,38):
 					clear.append(atlas.globe(Vector3(46,0,z)))
 				if s==0 and row%3==0:
-					for column in [1,6,11,24,29,34]:
-						if bits&(1<<column):
+					for column in [2,7,12,17,22,27,40,45,50,55,60,65]:
+						if atlas.lit(0,row,column):
 							clear.append(atlas.globe(Vector3((column+.5)*atlas.CELL-atlas.HALF,0,z)))
 		for y in WIDE.y:
 			for x in WIDE.x:
@@ -212,9 +211,8 @@ func veil():
 		var many: int = atlas.COLUMNS-2*from
 		img = Image.create_empty(many,rows,false,Image.FORMAT_L8)
 		for row in rows:
-			var bits: int = atlas.seen[atlas.base(space)+row]
 			for column in many:
-				img.set_pixel(column,row,Color.WHITE if bits&(1<<(column+from)) else Color.BLACK)
+				img.set_pixel(column,row,Color.WHITE if atlas.lit(space,row,column+from) else Color.BLACK)
 	var m: ShaderMaterial = mist.material
 	m.set_shader_parameter("known",ImageTexture.create_from_image(img))
 	m.set_shader_parameter("cells",Vector2(26,12) if whole else Vector2(img.get_width(),atlas.SPACES[space][2]))
@@ -446,7 +444,7 @@ func touch(at: Vector2):
 		elif not whole and not chosen:
 			var p := to_map(at)
 			var spot := Vector3(p.x,0,p.y)
-			if atlas.known(spot) and (absf(p.x)<14. or space==0 and (atlas.Ridge.upon(spot) and p.x<55. or atlas.Lande.outside(spot) and absf(p.x)<166. and p.y>-38. and p.y<114.)):
+			if atlas.known(spot) and (absf(p.x)<14. or space==0 and (atlas.Ridge.upon(spot) and p.x<55. or atlas.Lande.outside(spot) and absf(p.x)<326. and p.y>-38. and p.y<114.)):
 				best = {"icon":"map-marker-path","tint":"2f8f86","title":"Un punto della strada" if absf(p.x)<14. else "Un punto delle terre aperte","line":"Lascia un segno per ritrovarlo.","spot":spot,"free":true}
 	choose(best)
 

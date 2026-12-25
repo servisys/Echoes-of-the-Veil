@@ -54,15 +54,15 @@ def crags(h,w,cell,tint,strength):
     return tint*(.22+.95*s)[...,None]*(.6+.7*r)[...,None]
 
 def mainland():
-    HALF,D=180,6.4
-    parts=[load(f'terra{i}',HALF,D,8) for i in range(4)]
+    HALF,D=340,4.7
+    parts=[load(f'terra{i}',HALF,D,6) for i in range(4)]
     img=np.concatenate([p[0] for p in parts]);alpha=np.concatenate([p[1] for p in parts])
     h,w=alpha.shape;z=-285+np.arange(h)/D;x=-HALF+(np.arange(w)+.5)/D
     X,Z=np.meshgrid(x,z)
     # The game stops behind the first rocks. The map goes on.
     wob=6*(noise(h,w,120,3)-.5)
     # Wide where the open lands lie, a corridor elsewhere.
-    side=np.where((Z>-39)&(Z<115),170.,34.)
+    side=np.where((Z>-39)&(Z<115),330.,34.)
     side=gaussian_filter(side,(5,1))
     rim=smooth(side-4,side+4,np.abs(X)+wob)
     rim=np.maximum(rim,smooth(-252,-262,Z+wob)*1.)

@@ -22,7 +22,25 @@ const DROWNED := Vector2(-130,60)
 const PRESS := Vector2(50,88)
 const VINES := Vector2(102,94)
 const FARM := Vector2(126,50)
-const BEACONS := [Vector2(-140,14),Vector2(148,12),Vector2(-150,100),Vector2(150,76)]
+const BEACONS := [Vector2(-140,14),Vector2(148,12),Vector2(-150,100),Vector2(150,76),Vector2(-312,-25),Vector2(314,-25),Vector2(-312,96),Vector2(312,98)]
+# The far lands.
+const LODGE := Vector2(-200,-9)
+const LAIR := Vector2(-252,-22)
+const OLD_OAK := Vector2(-300,4)
+const POACHERS := Vector2(-232,17)
+const SHRINE := Vector2(-168,-22)
+const FOLD := Vector2(206,-6)
+const TOLLHOUSE := Vector2(262,-17)
+const HARVEST := Vector2(300,8)
+const WELL := Vector2(184,-23)
+const HERMIT := Vector2(-206,64)
+const HULKS := Vector2(-250,76)
+const MUD := Vector2(-181,46)
+const LANTERNS := [Vector2(-187,99),Vector2(-248,102),Vector2(-290,54)]
+const KEEPER := Vector2(206,72)
+const GRAVES := Vector2(236,94)
+const VILLA := Vector2(284,58)
+const KILN := Vector2(184,99)
 var terra
 var rng := RandomNumberGenerator.new()
 var stage := Node3D.new()
@@ -31,6 +49,7 @@ var fires := []
 var smoke := []
 var grass := []
 var chests := []
+var lamps := []
 var land
 var trees := {"pine":[],"oak":[],"cypress":[],"snag":[]}
 var crows: MultiMeshInstance3D
@@ -89,7 +108,11 @@ func plant(wilds,grain: Texture2D):
 	fields()
 	marsh()
 	vineyard()
-	for i in 4:
+	high_wood()
+	plain()
+	delta()
+	hills()
+	for i in BEACONS.size():
 		beacon(BEACONS[i],i)
 	posts()
 	stones(grain)
@@ -116,7 +139,7 @@ func sward(x: float,z: float) -> Vector2:
 	return Vector2(clampf(.75+.6*n,.3,1.)*thin,0.)
 
 func wheat(x: float,z: float) -> float:
-	for f in [Rect2(28,-32,40,20),Rect2(104,12,34,8),Rect2(122,-32,40,26)]:
+	for f in [Rect2(28,-32,40,20),Rect2(104,12,34,8),Rect2(122,-32,40,26),Rect2(212,-34,36,20),Rect2(274,13,48,9),Rect2(190,11,34,14),Rect2(276,-34,26,20)]:
 		if f.grow(1.).has_point(Vector2(x,z)):
 			var clear := 1.
 			for p in Terra.PADS:
@@ -229,6 +252,7 @@ func light(parent: Node3D,at: Vector3,color: Color,force: float,reach: float) ->
 func joined(p: Vector2,turn: float,make: Callable,far:=110.) -> Node3D:
 	var r := root(p,turn)
 	var j := Joiner.new()
+	j.soft = true
 	make.call(j)
 	j.finish(r)
 	for part in r.get_children():
@@ -242,7 +266,7 @@ func tent(p: Vector2,turn: float):
 		for s in [-1,1]:
 			for i in 5:
 				var a := Vector3(s*1.55,.05,-1.7+i*.7)
-				j.box("straw" if i==2 else "sack",Vector3(s*.8,1.02,-1.7+i*.72+.3),Vector3(.05,2.48,.76),Vector3(0,.02*sin(i*3.),s*(.68+.02*sin(i*2.))))
+				j.box("sack",Vector3(s*.8,1.02,-1.7+i*.72+.3),Vector3(.05,2.48,.76),Vector3(0,.02*sin(i*3.),s*(.68+.02*sin(i*2.))))
 				if i%2==0:
 					j.bar("dark",a,Vector3(-s*.16,2.25,a.z),.045)
 		j.bar("dark",Vector3(0,2.05,-1.95),Vector3(0,2.05,1.9),.05)
@@ -370,6 +394,7 @@ func mill():
 	r.add_child(sails)
 	sails.position = Vector3(0,9.2,3.1)
 	var j := Joiner.new()
+	j.soft = true
 	for k in 4:
 		var turn := Basis(Vector3.BACK,k*PI*.5)
 		j.bar("dark",Vector3.ZERO,turn*Vector3(0,7.2,0),.12,.06)
@@ -517,7 +542,7 @@ func vineyard():
 	chest(VINES+Vector2(5.4,4.6),7)
 	# Rows of old vines follow the steps of the hill.
 	var plants := []
-	for field in [Rect2(20,88,20,22),Rect2(63,88,28,14),Rect2(84,72,14,12),Rect2(112,80,28,28),Rect2(110,64,20,10),Rect2(70,67,14,11)]:
+	for field in [Rect2(20,88,20,22),Rect2(63,88,28,14),Rect2(84,72,14,12),Rect2(112,80,28,28),Rect2(110,64,20,10),Rect2(70,67,14,11),Rect2(166,74,13,16),Rect2(246,66,22,30),Rect2(212,66,14,16),Rect2(262,90,34,18)]:
 		var x: float = field.position.x
 		while x<field.end.x:
 			var z: float = field.position.y
@@ -567,6 +592,300 @@ func vine_mesh() -> ArrayMesh:
 		tri.call(at-over,at+out,at-out*.5+Vector3.UP*.1,shade.darkened(.25))
 	return st.commit()
 
+# ------------------------------------------------------- the high wood
+
+func high_wood():
+	cottage(LODGE+Vector2(-2.,-2.),.7)
+	# Skins drying, and wood for the winter.
+	joined(LODGE+Vector2(5.4,-3.6),-.5,func(j):
+		for s in [-1,1]:
+			j.bar("dark",Vector3(s*1.5,-.1,0),Vector3(s*1.5,2.1,0),.07)
+		j.bar("dark",Vector3(-1.7,2.,0),Vector3(1.7,2.,0),.05)
+		for i in 3:
+			j.box("sack" if i%2 else "wood",Vector3(-1.+i,1.25,.02),Vector3(.72,1.3,.03),Vector3(0,0,.05*sin(i*3.))))
+	wall(LODGE+Vector2(5.4,-3.6),1.2)
+	campfire(LODGE+Vector2(1.8,5.2),.42)
+	# A second den, wider: here the pack was born.
+	var d := root(LAIR,PI*.75)
+	for spec in [[Vector3(-3.6,1.4,-5),Vector3(4.2,5.4,4.6),.3],[Vector3(3.4,1.1,-5.4),Vector3(4.4,4.4,4.8),-.4],[Vector3(0,4.1,-6),Vector3(9.4,2.4,5.6),-.06],[Vector3(-7.,.5,-3.4),Vector3(3.4,2.8,3.),.6],[Vector3(6.8,.4,-3.),Vector3(3.2,2.2,3.),.2]]:
+		put(d,spec[0],spec[1],"464652","stone",Vector3(.1,spec[2],spec[2]*.4))
+	put(d,Vector3(0,1.3,-5.),Vector3(3.6,3.,2.),"110d0c","stone")
+	for i in 30:
+		var a := rng.randf()*TAU
+		var gap := rng.randf_range(1.,6.5)
+		put(d,Vector3(sin(a)*gap,.06,cos(a)*gap),Vector3(.09,.09,rng.randf_range(.3,.8)),"b0a48e",1,Vector3(PI*.5,rng.randf()*3.,0))
+	fence(d,Vector3(-6,0,-5.4),Vector3(6,0,-5.4),2.3)
+	seal(d)
+	chest(LAIR+Vector2(3.4,3.6),8)
+	# The oak that was old before the valley had a name.
+	var o := root(OLD_OAK,.4)
+	put(o,Vector3(0,2.6,0),Vector3(3.6,5.8,3.4),"3b302c","stone")
+	put(o,Vector3(.3,6.,0),Vector3(2.4,4.4,2.2),"3b302c","stone",Vector3(0,.7,.1))
+	for i in 9:
+		var turn := i*TAU/9.
+		var out := Vector3(sin(turn),0,cos(turn))
+		put(o,out*2.+Vector3(0,.25,0),Vector3(.8,.9,2.8),"342a28","stone",Vector3(.25,turn,0))
+		put(o,out*(2.4+.5*sin(i*2.))+Vector3(0,7.2+.9*sin(i*5.),0),Vector3(.42,.42,5.6),"342a28",1,Vector3(PI*.5-.62-.2*sin(i*3.),turn,0))
+		put(o,out*(4.9+.5*sin(i*2.))+Vector3(0,9.1+.9*sin(i*5.),0),Vector3(.2,.2,2.8),"342a28",1,Vector3(PI*.5-.2,turn+.4,0))
+	# Antlers hang where the hunters left them.
+	for i in 7:
+		var turn := i*.9
+		var at := Vector3(sin(turn)*1.75,1.7+.42*(i%4),cos(turn)*1.7)
+		for s in [-1,1]:
+			put(o,at+Vector3(s*.22,.25,0),Vector3(.05,.7,.05),"c4b69a",1,Vector3(.2,0,-s*.7))
+			put(o,at+Vector3(s*.44,.44,.04),Vector3(.04,.4,.04),"c4b69a",1,Vector3(.4,0,s*.5))
+	light(o,Vector3(0,2.2,3.4),Color("8fd8c8"),1.3,7.)
+	seal(o,200.)
+	wall(OLD_OAK,2.5)
+	chest(OLD_OAK+Vector2(-4.6,3.6),9)
+	tent(POACHERS+Vector2(-4.2,2.),1.3)
+	tent(POACHERS+Vector2(4.4,1.6),-1.1)
+	campfire(POACHERS)
+	# A shrine for those who cut the wood and did not come back.
+	var c := root(SHRINE,.2)
+	put(c,Vector3(0,.2,0),Vector3(2.6,.5,2.2),"676379")
+	put(c,Vector3(0,1.4,-.6),Vector3(1.5,2.2,.7),"515164")
+	put(c,Vector3(0,2.7,-.6),Vector3(2.2,.3,1.3),"393748","box",Vector3(.1,0,0))
+	put(c,Vector3(0,1.5,-.22),Vector3(.9,1.2,.06),"241d22")
+	put(c,Vector3(0,.95,-.1),Vector3(.12,.3,.12),"ffcb78",1)
+	for i in 5:
+		put(c,Vector3(-3.4+i*1.7,.5,-2.6),Vector3(.12,1.3,.12),"493137")
+		put(c,Vector3(-3.4+i*1.7,.8,-2.6),Vector3(.6,.12,.1),"493137")
+	light(c,Vector3(0,1.4,.4),Color("ffb060"),1.4,6.)
+	seal(c,100.)
+	wall(SHRINE,1.4)
+
+# --------------------------------------------------------- the plain
+
+func plain():
+	cottage(FOLD+Vector2(3.4,-3.4),-.5)
+	# The fold, open on one side.
+	var f := root(FOLD+Vector2(-4.6,-3.4))
+	for i in 9:
+		for s in [-1,1]:
+			var a := Vector3(s*3.4,.55,-3.2+i*.8) if i<8 else Vector3(s*2.6,.55,-3.3)
+			put(f,a,Vector3(.13,1.2,.13),"493137")
+	for s in [-1,1]:
+		for y in [.45,.9]:
+			put(f,Vector3(s*3.4,y,-.4),Vector3(.09,.12,5.8),"795641")
+	for y in [.45,.9]:
+		put(f,Vector3(0,y,-3.3),Vector3(6.8,.12,.09),"795641")
+	seal(f,90.)
+	fence(f,Vector3(-3.4,0,-3.),Vector3(-3.4,0,2.4),.5)
+	fence(f,Vector3(3.4,0,-3.),Vector3(3.4,0,2.4),.5)
+	fence(f,Vector3(-3.4,0,-3.3),Vector3(3.4,0,-3.3),.5)
+	for spec in [[Vector2(218,-24),.3],[Vector2(240,-28),1.6],[Vector2(282,17.5),.8],[Vector2(312,16),2.1],[Vector2(204,17),1.1],[Vector2(288,-26),.5]]:
+		rick(spec[0],spec[1])
+	# The tower of the toll: a square stump with the scales on its banners.
+	var t := root(TOLLHOUSE+Vector2(0,-3.4),.12)
+	for i in 6:
+		put(t,Vector3(0,.8+i*1.5,0),Vector3(5.2-i*.16,1.54,5.2-i*.16),"5a5868" if i%2 else "646072")
+	for s in [-1,1]:
+		for i in 3:
+			put(t,Vector3(s*2.1,9.9,-1.9+i*1.9),Vector3(.8,1.,1.),"515164")
+			put(t,Vector3(-1.9+i*1.9,9.9,s*2.1),Vector3(1.,1.,.8),"515164")
+		put(t,Vector3(s*1.7,5.4,2.52),Vector3(.95,3.6,.06),"6a2a24")
+		put(t,Vector3(s*1.7,5.7,2.57),Vector3(.5,.5,.05),"c79a3a",1,Vector3(PI*.5,0,0))
+	put(t,Vector3(0,1.4,2.62),Vector3(1.5,2.5,.2),"35262e")
+	put(t,Vector3(0,7.4,2.42),Vector3(.7,1.,.1),"ffcb78")
+	seal(t,230.)
+	wall(TOLLHOUSE+Vector2(0,-3.4),3.3)
+	land.buildings.append(AABB(t.position-Vector3(2.7,0,2.7),Vector3(5.4,10.4,5.4)))
+	tent(TOLLHOUSE+Vector2(-6.4,.6),.9)
+	tent(TOLLHOUSE+Vector2(6.6,1.2),-.9)
+	campfire(TOLLHOUSE+Vector2(0,4.2))
+	barrel_stack(TOLLHOUSE+Vector2(4.6,-3.),.8)
+	chest(TOLLHOUSE+Vector2(-4.8,-4.4),10)
+	# Scarecrows, more than anybody ordered.
+	for i in 7:
+		var a := i*TAU/7.+.3
+		scarecrow(HARVEST+Vector2(sin(a),cos(a))*(5.6+(i%3)*1.1),a+PI)
+	rick(HARVEST+Vector2(0,-1),0.)
+	chest(HARVEST+Vector2(3.,-4.),11)
+	var w := root(WELL)
+	for i in 10:
+		var a := i*TAU/10.
+		for k in 2:
+			put(w,Vector3(sin(a+k*.3)*1.15,.3+k*.42,cos(a+k*.3)*1.15),Vector3(.8,.44,.42),"676379" if (i+k)%2 else "5a5868","box",Vector3(0,a+k*.3,0))
+	put(w,Vector3(0,.5,0),Vector3(1.8,.1,1.8),"0a0c10",1)
+	for s in [-1,1]:
+		put(w,Vector3(s*1.35,1.5,0),Vector3(.16,2.6,.16),"493137")
+	put(w,Vector3(0,2.7,0),Vector3(3.1,.18,.18),"392b30")
+	put(w,Vector3(0,2.45,0),Vector3(1.5,.32,.32),"64504a",1,Vector3(0,0,PI*.5))
+	seal(w,90.)
+	wall(WELL,1.6)
+	for line in [[Vector2(196,-12),Vector2(196,-34)],[Vector2(252,-26),Vector2(252,-35)],[Vector2(272,-8),Vector2(272,-34)],[Vector2(226,8),Vector2(226,24)],[Vector2(200,-34.5),Vector2(248,-34.5)]]:
+		drystone(line[0],line[1])
+
+func scarecrow(p: Vector2,turn: float):
+	joined(p,turn,func(j):
+		j.bar("dark",Vector3(0,-.2,0),Vector3(.04,2.1,0),.06)
+		j.bar("dark",Vector3(-.95,1.55,0),Vector3(.95,1.62,.04),.05)
+		j.box("sack",Vector3(0,1.25,0),Vector3(.62,.95,.3))
+		for s in [-1,1]:
+			j.box("sack",Vector3(s*.6,1.5,.02),Vector3(.62,.34,.2),Vector3(0,0,s*-.12))
+			j.box("straw",Vector3(s*.98,1.52,.03),Vector3(.2,.16,.16),Vector3(0,0,s*.4))
+		j.blob("straw",Vector3(0,1.98,0),Vector3(.42,.46,.4))
+		j.bar("dark",Vector3(0,2.12,0),Vector3(0,2.16,0),.4,.4,9)
+		j.bar("dark",Vector3(0,2.14,0),Vector3(.03,2.48,0),.2,.13,9),80.)
+	wall(p,.4)
+
+# A sheep, as far as anybody remembers one.
+func sheep() -> Node3D:
+	var node := Node3D.new()
+	stage.add_child(node)
+	var j := Joiner.new()
+	j.soft = true
+	j.blob("sack",Vector3(0,.62,0),Vector3(.62,.62,1.05))
+	j.blob("sack",Vector3(0,.72,-.3),Vector3(.55,.55,.6),.8)
+	j.blob("dark",Vector3(0,.86,-.72),Vector3(.24,.28,.42),.2)
+	for s in [-1,1]:
+		j.box("dark",Vector3(s*.17,.93,-.6),Vector3(.2,.05,.1),Vector3(0,0,-s*.4))
+		for z in [-.32,.32]:
+			j.bar("dark",Vector3(s*.17,0,z),Vector3(s*.17,.45,z),.045)
+	j.finish(node)
+	for part in node.get_children():
+		part.visibility_range_end = 70.
+	return node
+
+# --------------------------------------------------------- the delta
+
+func delta():
+	var c := HERMIT+Vector2(-2.6,-3.)
+	for i in 8:
+		wall_post(c+Vector2(-2.6+(i%4)*1.75,-2.3 if i<4 else 2.3))
+	cottage(c,.25)
+	net(HERMIT+Vector2(4.6,-2.6),.8)
+	campfire(HERMIT+Vector2(4.6,3.4),.4)
+	for i in LANTERNS.size():
+		var r := root(LANTERNS[i])
+		put(r,Vector3(0,.2,0),Vector3(1.6,.6,1.6),"515164",.9)
+		put(r,Vector3(0,2.,0),Vector3(.24,3.6,.24),"392b30",1)
+		put(r,Vector3(0,3.72,0),Vector3(.9,.12,.9),"392b30")
+		put(r,Vector3(0,4.62,0),Vector3(1.,.5,1.),"393748",0)
+		for s in [-1,1]:
+			for q in [-1,1]:
+				put(r,Vector3(s*.36,4.1,q*.36),Vector3(.08,.8,.08),"27232b")
+		seal(r,150.)
+		wall(LANTERNS[i],.9)
+		var fire := Node3D.new()
+		r.add_child(fire)
+		fire.position.y = 3.7
+		var flame: MeshInstance3D = Hearth.flame(fire,Vector3.ZERO,Vector2(.8,1.1))
+		flame.visibility_range_end = 200.
+		light(fire,Vector3(0,.5,0),Color("8fe8ff"),3.,12.)
+		fire.hide()
+		lamps.append(fire)
+	for spec in [[HULKS+Vector2(-7.5,2.),13.,.8,3],[HULKS+Vector2(7.,-6.5),10.,2.6,8],[Vector2(-296,100),12.,1.9,3]]:
+		var ship := MeshInstance3D.new()
+		ship.mesh = Mare.wreck(spec[3],spec[1],spec[1]*.27,spec[1]*.2,.3,true)
+		ship.material_override = barge()
+		ship.visibility_range_end = VIEW
+		stage.add_child(ship)
+		ship.position = spot(spec[0])-Vector3.UP*.3
+		ship.rotation = Vector3(-.05,spec[2],-.2)
+		var way := Vector2(sin(spec[2]),cos(spec[2]))
+		for i in 7:
+			wall(spec[0]+way*(i/6.-.5)*spec[1]*.86,spec[1]*.13)
+	for spec in [[Vector2(-178,54.5),.6],[Vector2(-216,84),2.],[Vector2(-272,78),1.2]]:
+		var skiff := MeshInstance3D.new()
+		skiff.mesh = Isle.hull()
+		skiff.material_override = Isle.timber()
+		skiff.visibility_range_end = 90.
+		stage.add_child(skiff)
+		skiff.position = spot(spec[0])+Vector3.UP*.02
+		skiff.position.y = maxf(skiff.position.y,-.72)
+		skiff.rotation = Vector3(.06,spec[1],-.18)
+		wall(spec[0],1.1)
+	chest(HULKS+Vector2(1.5,4.8),12)
+	chest(MUD+Vector2(-3.6,-1.),13)
+
+# --------------------------------------------------------- the hills
+
+func hills():
+	cottage(KEEPER+Vector2(3.,3.4),PI*.9)
+	barrel_stack(KEEPER+Vector2(-4.6,3.4),.9)
+	# The graveyard on the hill, with its low wall and an iron gate.
+	var y := root(GRAVES)
+	for i in 28:
+		var a := i*TAU/28.
+		if i in [13,14,15]:
+			continue
+		put(y,Vector3(sin(a)*8.6,.35,cos(a)*8.6),Vector3(2.05,1.1,.55),"5a5868" if i%2 else "646072","box",Vector3(0,a,0))
+		wall(GRAVES+Vector2(sin(a),cos(a))*8.6,1.)
+	for i in 14:
+		var p := Vector3(-5.+(i%5)*2.5,.42,1.2+2.*(i/5))
+		if Vector2(p.x,p.z).length()<7.3:
+			put(y,p,Vector3(.66,1.05,.2),"74707e" if i%2 else "676379","box",Vector3(.1*sin(i*3.),.2*sin(i*2.),.1*cos(i*5.)))
+			wall(GRAVES+Vector2(p.x,p.z),.4)
+	# Four stones apart from the others.
+	for i in 4:
+		var at: Vector2 = tomb(i)-GRAVES
+		put(y,Vector3(at.x,.75,at.y),Vector3(.95,1.6,.26),"8d8279")
+		put(y,Vector3(at.x,1.58,at.y),Vector3(.95,.3,.26),"8d8279",1,Vector3(PI*.5,0,0))
+		put(y,Vector3(at.x,.08,at.y+.9),Vector3(1.,.2,1.6),"3a3230")
+		wall(tomb(i),.55)
+		var text := Label3D.new()
+		text.text = ["Lena\nmugnaia","Tito\nbecchino","Orso\nmugnaio","Don Celso\nparroco"][i]
+		text.font = preload("res://assets/fonts/alegreya-latin-700-normal.woff2")
+		text.font_size = 40
+		text.pixel_size = .0052
+		text.outline_size = 0
+		text.modulate = Color("1c120c")
+		text.double_sided = false
+		text.shaded = false
+		text.visibility_range_end = 18.
+		y.add_child(text)
+		text.position = Vector3(at.x,1.08,at.y+.14)
+	light(y,Vector3(0,2.2,-3.),Color("cfd8ff"),1.2,8.)
+	seal(y,140.)
+	# A villa that had columns, a fountain and a name.
+	var v := root(VILLA,-.35)
+	put(v,Vector3(0,.12,-2.),Vector3(11.,.3,8.4),"676379")
+	for i in 6:
+		var tall: float = [4.4,4.4,2.1,4.4,1.2,3.4][i]
+		put(v,Vector3(-4.8+i*1.92,.3+tall*.5,2.),Vector3(.56,tall,.56),"8d8279",1)
+		put(v,Vector3(-4.8+i*1.92,.38,2.),Vector3(.86,.3,.86),"74707e")
+		wall_at(v,Vector3(-4.8+i*1.92,0,2.),.5)
+	put(v,Vector3(-3.84,4.85,2.),Vector3(2.7,.5,.8),"8d8279")
+	for spec in [[Vector3(-5.2,1.7,-2.4),Vector3(.5,3.4,6.6)],[Vector3(5.2,1.1,-3.4),Vector3(.5,2.2,4.6)],[Vector3(-2.4,2.1,-6.),Vector3(6.,4.2,.5)],[Vector3(3.6,1.2,-6.),Vector3(3.4,2.4,.5)]]:
+		put(v,spec[0],spec[1],"7d7068")
+		var half: Vector3 = spec[1]*.5
+		fence(v,spec[0]-Vector3(half.x if half.x>1. else 0.,0,half.z if half.z>1. else 0.),spec[0]+Vector3(half.x if half.x>1. else 0.,0,half.z if half.z>1. else 0.),.6)
+	for i in 8:
+		var a := i*TAU/8.
+		put(v,Vector3(sin(a)*1.5,.55,5.6+cos(a)*1.5),Vector3(1.25,.6,.35),"74707e","box",Vector3(0,a,0))
+	put(v,Vector3(0,1.,5.6),Vector3(.5,1.7,.5),"8d8279",1)
+	put(v,Vector3(0,1.9,5.6),Vector3(1.4,.2,1.4),"8d8279",.6)
+	wall_at(v,Vector3(0,0,5.6),1.9)
+	seal(v,160.)
+	chest(VILLA+Vector2(-2.6,-4.2),14)
+	# Where the tiles of all these roofs were baked.
+	var k := root(KILN+Vector2(0,-3))
+	for i in 4:
+		put(k,Vector3(0,.5+i*.85,0),Vector3(4.6-i*.75,.9,4.6-i*.75),["6a4438","5e3c33","6a4438","4a3230"][i],.92)
+	put(k,Vector3(0,4.3,0),Vector3(1.2,2.2,1.2),"5e3c33",.9)
+	put(k,Vector3(0,.7,2.1),Vector3(1.3,1.3,.5),"140d0b")
+	Hearth.coals(k,Vector3(0,.25,2.3),.4)
+	light(k,Vector3(0,.9,3.),Color("ff8a40"),1.7,7.)
+	seal(k,140.)
+	wall(KILN+Vector2(0,-3),2.7)
+	fume(KILN+Vector2(0,-3),5.4)
+	for i in 3:
+		var r := root(KILN+Vector2(-4.+i*1.3,3.4),.2*i)
+		for h in 4:
+			put(r,Vector3(0,.14+h*.24,0),Vector3(1.,.2,.8),"8a4a38" if h%2 else "7a4034","box",Vector3(0,.06*sin(h*3.+i),0))
+		seal(r,60.)
+		wall(KILN+Vector2(-4.+i*1.3,3.4),.7)
+	chest(KILN+Vector2(4.4,1.6),15)
+
+static func tomb(i: int) -> Vector2:
+	return GRAVES+[Vector2(-4.8,-2.4),Vector2(-1.7,-4.8),Vector2(1.7,-4.8),Vector2(4.8,-2.4)][i]
+
+func wall_at(node: Node3D,at: Vector3,radius: float):
+	var p: Vector3 = node.transform*at
+	wall(Vector2(p.x,p.z),radius)
+
 # ------------------------------------------------- fires, chests, signs
 
 func beacon(p: Vector2,i: int):
@@ -594,7 +913,7 @@ func chest(p: Vector2,i: int):
 	var box := Node3D.new()
 	stage.add_child(box)
 	box.position = spot(p)
-	box.rotation.y = [0.,1.9,0.,.4,2.4,1.1,-.6,.8][i]
+	box.rotation.y = fmod(i*1.9,TAU)
 	put(box,Vector3.UP*.33,Vector3(1.2,.62,.78),"5a3a2c")
 	for x in [-.46,0.,.46]:
 		put(box,Vector3(x,.34,0),Vector3(.1,.68,.84),"8a7a5a" if x else "b28a54")
@@ -616,7 +935,9 @@ func chest(p: Vector2,i: int):
 # A post with boards where two tracks meet.
 func posts():
 	for spec in [[Vector2(-16,18.6),[["Pineta Vecchia",-1.]]],[Vector2(17,16.4),[["Mulino di Berta",1.]]],[Vector2(-17,46.6),[["Acquitrini",-1.]]],[Vector2(17,76.8),[["Vigne di Ottavia",1.]]],[Vector2(-17,76.6),[["Acquitrini",-1.]]],
-		[Vector2(-80.5,1.5),[["Tana del branco",-1.],["Vedetta",-1.]]],[Vector2(86.5,7.),[["Campo dei Gabellieri",1.],["Pietre antiche",-1.]]],[Vector2(-72,61.5),[["Barche perdute",-1.]]],[Vector2(76.5,79.),[["Vigna dei morti",1.],["Ponte dei campi",-1.]]]]:
+		[Vector2(-80.5,1.5),[["Tana del branco",-1.],["Vedetta",-1.]]],[Vector2(86.5,7.),[["Campo dei Gabellieri",1.],["Pietre antiche",-1.]]],[Vector2(-72,61.5),[["Barche perdute",-1.]]],[Vector2(76.5,79.),[["Vigna dei morti",1.],["Ponte dei campi",-1.]]],
+		[Vector2(-160,1.),[["Selva Alta",-1.]]],[Vector2(-255,5.5),[["Vecchia quercia",-1.],["Tana",1.]]],[Vector2(163,6.),[["Ovile di Livia",1.]]],[Vector2(258,3.6),[["Mietitori",1.],["Torre del dazio",-1.]]],
+		[Vector2(-163,97.),[["Delta",-1.]]],[Vector2(-232,55.6),[["Guado grande",-1.]]],[Vector2(166,65.6),[["Colli dei cipressi",1.]]],[Vector2(222,54.),[["Camposanto",1.],["Villa",1.]]]]:
 		var p: Vector2 = spec[0]
 		var r := root(p)
 		put(r,Vector3(0,1.3,0),Vector3(.17,2.8,.17),"493137")
@@ -641,8 +962,18 @@ func posts():
 				text.rotation.y = 0. if face==0 else PI
 		wall(p,.3)
 		seal(r,60.)
-	# The old bridge to the fields.
-	var b := root(Vector2(Terra.BRIDGE,Terra.river(Terra.BRIDGE)))
+	for x in Terra.BRIDGES:
+		arch(x)
+	# Stones to cross the shallow fords.
+	for x in Terra.FORDS:
+		var f := root(Vector2(x,Terra.river(x)))
+		f.position.y = -.74
+		for i in 14:
+			put(f,Vector3(.9*sin(i*2.1),.08,-6.6+i),Vector3(.95,.42,.8),"646072","stone",Vector3(0,i,0))
+		seal(f,60.)
+
+func arch(x: float):
+	var b := root(Vector2(x,Terra.river(x)))
 	b.position.y = 0.
 	for i in 19:
 		var z := -9.+i
@@ -654,12 +985,6 @@ func posts():
 	for z in [-3.4,3.4]:
 		put(b,Vector3(0,-.6,z),Vector3(4.4,2.6,1.5),"515164")
 	seal(b,140.)
-	# Stones to cross the shallow ford.
-	var f := root(Vector2(Terra.FORD,Terra.river(Terra.FORD)))
-	f.position.y = -.74
-	for i in 14:
-		put(f,Vector3(.9*sin(i*2.1),.08,-6.6+i),Vector3(.95,.42,.8),"646072","stone",Vector3(0,i,0))
-	seal(f,60.)
 
 func fume(p: Vector2,height: float):
 	var puff := CPUParticles3D.new()
@@ -707,7 +1032,7 @@ func fume(p: Vector2,height: float):
 
 # Room for a trunk: off the tracks, the water, the camps and the ridge.
 func roomy(p: Vector2,margin: float,path:=.02) -> bool:
-	if absf(p.x)<16. or absf(p.x)>172. or p.y<Terra.NORTH+1. or p.y>Terra.SOUTH-1.:
+	if absf(p.x)<16. or absf(p.x)>Terra.WIDE-2. or p.y<Terra.NORTH+1. or p.y>Terra.SOUTH-1.:
 		return false
 	if Terra.TABLE.grow(3.).has_point(p) or absf(p.y-Terra.river(p.x))<8.6+margin or terra.track(p.x,p.y)>path:
 		return false
@@ -729,8 +1054,8 @@ func forest(wilds):
 			chosen[slot] = []
 		chosen[slot].append(p)
 		return false
-	for i in 6400:
-		var p := Vector2(rng.randf_range(-172,172),rng.randf_range(Terra.NORTH,Terra.SOUTH))
+	for i in 12400:
+		var p := Vector2(rng.randf_range(2.-Terra.WIDE,Terra.WIDE-2.),rng.randf_range(Terra.NORTH,Terra.SOUTH))
 		if not roomy(p,1.):
 			continue
 		var n: float = terra.noise.get_noise_2d(p.x*1.7+900.,p.y*1.7)
@@ -749,14 +1074,14 @@ func forest(wilds):
 		elif p.x<0.:
 			if chance<.075 and terra.at(p.x,p.y)>-.7:
 				kind = "snag"
-			elif p.x<-118. and p.y>78. and n>-.2 and chance<.4:
+			elif (p.x<-118. and p.x>-176. or p.x<-292.) and p.y>78. and n>-.2 and chance<.4:
 				kind = "pine"
 		elif chance<.035 and wheat(p.x,p.y)==0.:
-			kind = "oak" if chance<.02 else "cypress"
+			kind = "oak" if chance<(.02 if p.x<170. else .008) else "cypress"
 		if kind and not near_.call(p,3.1 if kind=="pine" else 4.4):
 			trees[kind].append(p)
 	# Cypresses in line along the tracks of the vineyards.
-	for line in [Terra.TRACKS[9],Terra.TRACKS[10]]:
+	for line in [Terra.TRACKS[9],Terra.TRACKS[10],Terra.TRACKS[23],Terra.TRACKS[24],Terra.TRACKS[26]]:
 		for k in line.size()-1:
 			var a: Vector2 = line[k]
 			var b: Vector2 = line[k+1]
@@ -900,8 +1225,8 @@ func stones(grain: Texture2D):
 	crag.set_shader_parameter("grain",grain)
 	var shapes := [rock(61),rock(62),rock(63)]
 	var plots := {}
-	for i in 620:
-		var p := Vector2(rng.randf_range(-168,168),rng.randf_range(Terra.NORTH,Terra.SOUTH))
+	for i in 1200:
+		var p := Vector2(rng.randf_range(6.-Terra.WIDE,Terra.WIDE-6.),rng.randf_range(Terra.NORTH,Terra.SOUTH))
 		if not roomy(p,.6):
 			continue
 		var south := p.y>Terra.river(p.x)

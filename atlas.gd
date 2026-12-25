@@ -26,12 +26,15 @@ const STIVA := 4
 const SPACES := [[["terra0","terra1","terra2","terra3"],-285.,48],[["isola"],-1309.375,12],[["riva"],-1759.375,12],[["secca"],-2059.375,12],[["stiva"],-2359.375,12]]
 const STRIP := 118.75
 # Metres each side of the road, for the mainland and for the other lands.
-const HALF := 180.
+const HALF := 340.
 const SMALL := 90.
 const CELL := 10.
-const COLUMNS := 36
+const COLUMNS := 68
+# A row is kept in two halves, west and east: a number of a saved file
+# holds no more than 53 of them.
+const PART := 34
 # The columns that the smaller lands use begin here.
-const ASIDE := 9
+const ASIDE := 25
 const ROWS := 96
 const SIGHT := 26.
 # Regions: name, stretch, northern and southern edge, symbol, where to look first,
@@ -64,7 +67,8 @@ const ARCHIVE := RIDGE+1
 const CLOISTER := RIDGE+2
 const LANDS := RIDGE+3
 const EXTRA := [["Osservatorio di Alise",0,0.,0.,"Valle di Mira"],["Archivio delle campane",0,0.,0.,"Sotto l’abbazia"],["Chiostro sommerso",0,0.,0.,"Oltre il Velo"],
-	["Pineta Vecchia",0,0.,0.,"A ovest del borgo di Mira"],["Campi di Mira",0,0.,0.,"A est del borgo di Mira"],["Acquitrini",0,0.,0.,"A ovest di Valbruma"],["Vigne di Valbruma",0,0.,0.,"A est di Valbruma"]]
+	["Pineta Vecchia",0,0.,0.,"A ovest del borgo di Mira"],["Campi di Mira",0,0.,0.,"A est del borgo di Mira"],["Acquitrini",0,0.,0.,"A ovest di Valbruma"],["Vigne di Valbruma",0,0.,0.,"A est di Valbruma"],
+	["Selva Alta",0,0.,0.,"Oltre la Pineta Vecchia"],["Piana dei Mietitori",0,0.,0.,"Oltre i campi di Mira"],["Delta",0,0.,0.,"Oltre gli Acquitrini"],["Colli dei Cipressi",0,0.,0.,"Oltre le vigne di Valbruma"]]
 # Name, stretch, point, symbol, colour, what one finds, weight when names collide.
 const PLACES := [
 	["Prima campana",TERRA,Vector3(0,0,-239),"bell","c79a3a","La torre in cima alla Cittadella.",7],
@@ -93,6 +97,26 @@ const PLACES := [
 	["Vigna dei morti",TERRA,Vector3(102,0,94),"grave-stone","77707f","Di notte qualcuno lavora ancora i filari.",5],
 	["Cascina bruciata",TERRA,Vector3(126,0,50),"torch","a0503a","Il tetto non c’è più, il focolare sì.",4],
 	["Vedetta delle vigne",TERRA,Vector3(150,0,76),"torch","c07a2a","Da accesa, mostra tutte le vigne.",6],
+	["Capanno di Corrado",TERRA,Vector3(-200,0,-9),"axe","5a6a4a","Un cacciatore che ha appeso la balestra.",5],
+	["Tana vecchia",TERRA,Vector3(-252,0,-22),"paw","6a5a5a","Qui è nato il branco.",5],
+	["Vecchia quercia",TERRA,Vector3(-300,0,4),"tree","5f7a4a","Più vecchia del nome della valle.",5],
+	["Bivacco dei Gabellieri",TERRA,Vector3(-232,0,17),"hand-coin","8c4a3a","Tende nascoste tra i pini.",4],
+	["Edicola dei boscaioli",TERRA,Vector3(-168,0,-22),"candle","a0705f","Una luce per chi non è tornato dal bosco.",4],
+	["Vedetta alta",TERRA,Vector3(-312,0,-25),"torch","c07a2a","Da accesa, mostra la selva.",6],
+	["Ovile di Livia",TERRA,Vector3(206,0,-6),"candelabra","a08a6a","La pastora della piana.",5],
+	["Torre del dazio",TERRA,Vector3(262,0,-17),"castle","8c4a3a","I Gabellieri contano qui quello che prendono.",5],
+	["Campo degli spaventapasseri",TERRA,Vector3(300,0,8),"drama-masks","b08a3a","Sono più di quelli che servono.",4],
+	["Pozzo della piana",TERRA,Vector3(184,0,-23),"water-well","4f8aa0","Asciutto da anni. I lupi ci dormono.",4],
+	["Vedetta dei mietitori",TERRA,Vector3(314,0,-25),"torch","c07a2a","Da accesa, mostra tutta la piana.",6],
+	["Capanna di Fausto",TERRA,Vector3(-206,0,64),"candelabra","4a7f9a","L’eremita del delta.",5],
+	["Relitti del delta",TERRA,Vector3(-250,0,76),"waves","3f7f8a","L’ultimo traghettatore non se n’è andato.",5],
+	["Secche",TERRA,Vector3(-181,0,46),"waves","3f7f8a","Il fango qui respira.",3],
+	["Vedetta del delta",TERRA,Vector3(-312,0,96),"torch","c07a2a","Da accesa, mostra tutto il delta.",6],
+	["Casa di Teodora",TERRA,Vector3(206,0,72),"candelabra","77707f","La custode del camposanto.",5],
+	["Camposanto",TERRA,Vector3(236,0,94),"grave-stone","77707f","Quattro lapidi stanno in disparte.",5],
+	["Villa senza nome",TERRA,Vector3(284,0,58),"castle","8d6a5a","Qualcuno piange tra le colonne.",5],
+	["Fornace",TERRA,Vector3(184,0,99),"torch","a0503a","Accesa, e non da chi la costruì.",4],
+	["Vedetta dei cipressi",TERRA,Vector3(312,0,98),"torch","c07a2a","Da accesa, mostra tutti i colli.",6],
 	["Valbruma",TERRA,Vector3(0,0,89),"candelabra","8f7a5a","Il villaggio della bruma.",7],
 	["Pozzo dei nomi",TERRA,Vector3(0,0,111),"water-well","4f8aa0","Qui l’acqua ricorda i nomi.",5],
 	["Pietra di Nera",TERRA,Vector3(-7,0,139),"candle","a0705f","Una voce chiusa nel sale.",2],
@@ -129,7 +153,7 @@ var called := {}
 var herald: Control
 
 func _init():
-	seen.resize(ROWS)
+	seen.resize(ROWS*2)
 
 # ------------------------------------------------------------------ where
 
@@ -180,7 +204,7 @@ func area_of(g) -> int:
 	if space==TERRA and Ridge.upon(at):
 		return RIDGE
 	if space==TERRA and Ground.within(at) and absf(at.x)>16.:
-		return LANDS+int(at.x>0.)+2*int(at.z>Ground.river(at.x))
+		return LANDS+(4 if absf(at.x)>170. else 0)+int(at.x>0.)+2*int(at.z>Ground.river(at.x))
 	for i in AREAS.size():
 		if AREAS[i][1]==space and at.z<AREAS[i][3]:
 			return i
@@ -197,7 +221,13 @@ func known(at: Vector3) -> bool:
 	var column := floori((at.x+HALF)/CELL)
 	if row<0 or row>=SPACES[space][2] or column<0 or column>=COLUMNS:
 		return false
-	return seen[base(space)+row]&(1<<column)!=0
+	return lit(space,row,column)
+
+func lit(space: int,row: int,column: int) -> bool:
+	return seen[base(space)+row+column/PART*ROWS]&(1<<column%PART)!=0
+
+func touched(space: int,row: int) -> bool:
+	return seen[base(space)+row]|seen[base(space)+row+ROWS]!=0
 
 func reveal(at: Vector3,sight:=SIGHT):
 	var space := space_at(at)
@@ -208,13 +238,13 @@ func reveal(at: Vector3,sight:=SIGHT):
 			continue
 		for column in COLUMNS:
 			if Vector2((column+.5)*CELL-HALF-at.x,dz).length()<=sight:
-				seen[base(space)+row] |= 1<<column
+				seen[base(space)+row+column/PART*ROWS] |= 1<<column%PART
 
 func visited(region: int) -> bool:
 	var r: Array = REGIONS[region]
 	for row in SPACES[r[1]][2]:
 		var z: float = SPACES[r[1]][1]+(row+.5)*CELL
-		if seen[base(r[1])+row] and (r[1]!=TERRA or z>r[2]+12. and z<r[3]-12.):
+		if touched(r[1],row) and (r[1]!=TERRA or z>r[2]+12. and z<r[3]-12.):
 			return true
 	return false
 
@@ -291,14 +321,22 @@ func store(data: ConfigFile):
 func restore(g,data: ConfigFile):
 	recall(g)
 	var rows = data.get_value("map","seen",[])
-	if rows is Array and rows.size()==ROWS and rows.all(func(n): return n is int and n>=0 and n<1<<COLUMNS):
-		seen = PackedInt64Array(rows)
-		# Before the open lands the map was eighteen columns wide.
-		if data.get_value("map","breadth",0)!=COLUMNS:
+	if rows is Array and rows.size() in [ROWS,ROWS*2] and rows.all(func(n): return n is int and n>=0 and n<1<<36):
+		if rows.size()==ROWS*2:
+			for i in rows.size():
+				seen[i] = rows[i]&((1<<PART)-1)
+		else:
+			# The map was eighteen columns wide before the open lands and
+			# thirty-six before the far ones: what was seen moves aside.
+			var many: int = 36 if data.get_value("map","breadth",0) is int and data.get_value("map","breadth",0)==36 else 18
+			seen.fill(0)
 			for i in ROWS:
-				seen[i] = (seen[i]&((1<<18)-1))<<ASIDE
+				for k in many:
+					if rows[i]&(1<<k):
+						var column: int = k+(COLUMNS-many)/2
+						seen[i+column/PART*ROWS] |= 1<<column%PART
 		var f = data.get_value("map","found",0)
-		found = f&((1<<(LANDS+4))-1) if f is int and f>=0 else 0
+		found = f&((1<<(LANDS+8))-1) if f is int and f>=0 else 0
 	reveal(spot(g))
 	var point = data.get_value("map","mark",Vector3.ZERO)
 	marked = data.get_value("map","marked",false)==true and point is Vector3 and point.is_finite() and bounds(space_at(point)).has_point(Vector2(point.x,point.z))
@@ -338,12 +376,12 @@ static func globe(at: Vector3) -> Vector2:
 		STIVA:
 			return Vector2(384,490).lerp(Vector2(372,440),clampf((43.-at.z+Stiva.C.z)/77.,0.,1.))
 	var way := along(at.z)
-	if at.x>13. and absf(at.z-Ground.river(at.x))<6.:
+	if at.x>13. and at.x<92. and absf(at.z-Ground.river(at.x))<6.:
 		# Down the river, toward the lake.
 		return way.lerp(Vector2(1400,540),clampf((at.x-13.)/77.,0.,1.))
 	if Ridge.upon(at):
 		return Vector2(1018,556).lerp(Vector2(1172,560),clampf((at.x-5.)/46.,0.,1.))
-	return way+Vector2(at.x*1.2,0)
+	return way+Vector2(at.x*.61,0)
 
 static func along(z: float) -> Vector2:
 	for i in ROAD.size()-1:

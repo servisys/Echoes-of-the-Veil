@@ -74,6 +74,15 @@ func run():
 	data.erase_section_key("map","breadth")
 	a.restore(g,data)
 	assert(a.known(Vector3(5,0,9)) and a.known(Vector3(15,0,9)) and not a.known(Vector3(-105,0,9)))
+	# With the first open lands they were thirty-six.
+	old[29] = 1<<18|1<<35
+	data.set_value("map","seen",old)
+	data.set_value("map","breadth",36)
+	a.restore(g,data)
+	assert(a.known(Vector3(5,0,9)) and a.known(Vector3(175,0,9)) and not a.known(Vector3(-335,0,9)))
+	a.reveal(Vector3(-320,0,9))
+	a.reveal(Vector3(320,0,9))
+	assert(a.known(Vector3(-320,0,9)) and a.known(Vector3(320,0,9)))
 	# A tower that burns opens the land around it.
 	a.reveal(Vector3(-140,0,14),72.)
 	assert(a.known(Vector3(-165,0,40)) and a.known(Vector3(-90,0,0)) and a.known(Vector3(5,0,9)))

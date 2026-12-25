@@ -276,6 +276,8 @@ static func where(data: ConfigFile) -> String:
 	if Valley.Ridge.upon(at):
 		return "Osservatorio"
 	if absf(at.x)>13.:
+		if absf(at.x)>170.:
+			return ("Selva Alta" if at.x<0. else "Piana dei Mietitori") if at.z<Valley.Terra.river(at.x) else ("Delta" if at.x<0. else "Colli dei Cipressi")
 		return ("Pineta Vecchia" if at.x<0. else "Campi di Mira") if at.z<Valley.Terra.river(at.x) else ("Acquitrini" if at.x<0. else "Vigne di Valbruma")
 	for spot in [[118.,"Passo del sale"],[68.,"Valbruma"],[30.,"Riva del guado"]]:
 		if at.z>spot[0]:

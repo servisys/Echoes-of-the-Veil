@@ -3,7 +3,7 @@ extends SceneTree
 # Aerial pictures of every place, from which art/atlas.py paints the map.
 # xvfb-run godot --rendering-driver opengl3 --resolution 2760x1425 --script res://tests/capture_atlas.gd -- /tmp/out
 # Twelve dots a metre. The mainland is cut in four strips of 118.75 m; being
-# wider, it is taken apart, eight dots a metre: --resolution 2944x950 and the
+# wider, it is taken apart, six dots a metre: --resolution 4128x713 and the
 # names terra0 terra1 terra2 terra3 after the folder.
 const VIEWS := {
 	"terra0":Vector3(0,0,-225.625),"terra1":Vector3(0,0,-106.875),"terra2":Vector3(0,0,11.875),"terra3":Vector3(0,0,130.625),
@@ -35,7 +35,7 @@ func run():
 func shoot(view: String,out: String):
 	var land = g.land
 	var middle: Vector3 = VIEWS[view]
-	var wide := 368. if view.begins_with("terra") else 230.
+	var wide := 688. if view.begins_with("terra") else 230.
 	g.hero.position = middle
 	g.refresh()
 	# What lies far away is asleep until the hero is there.
