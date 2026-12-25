@@ -12,10 +12,27 @@ Seleziona un nemico entro 28 metri con **Tab**, **Maiusc + Tab** in senso invers
 | 4 | Schivata |
 | 5 e 6 | Le due abilità della classe, 3 secondi più pronte con Prontezza |
 | 7 | L’abilità dell’origine |
+| 8 | L’abilità del percorso, dal livello 3 |
+| 9 | L’abilità dell’evoluzione segreta, quando ne hai una |
+| U | Colpo con l’arma, per ogni classe: rompe anche casse e vasi |
 | X | Chiama il cavallo, oppure scendi da cavallo o dal carro |
 | Tab | Cambia bersaglio |
 | Barra PE sotto le azioni | Apri i talenti di livello anche con un tocco |
 | O | Apri Bottino per anelli, argento e incarichi di bottega |
+
+### Classi, percorsi ed evoluzioni
+
+Alla creazione scegli una di **21 classi**, divise in quattro gruppi: Acciaio, Natura e fede, Arcano, Mestieri proibiti. Ognuna ha una risorsa propria, mostrata sotto la vita, una meccanica che appartiene solo a lei, due colpi principali e due abilità. Il ruolo (tank, corpo a corpo, distanza, incantatore, guaritore) è scritto nella pagina di creazione. I tre guaritori combattono accanto a Oreste, lo scudiero.
+
+- Al **livello 3** apri **Personaggio → Classe** e scegli uno dei tre percorsi. Aggiunge un’abilità sul tasto 8 e cambia il modo di combattere. Puoi cambiarlo gratis lontano dai nemici.
+- Le **discipline secondarie** si imparano nel mondo: maestri, libri, veglie, tracce, offerte, reliquie. Ne puoi usare due per volta. **Personaggio → Velo** dice dove cercarle.
+- Le **evoluzioni segrete** non sono elencate all’inizio. Un indizio appare nella pagina Velo quando sei già a metà strada. Soddisfatte le condizioni, un rito nel luogo indicato la concede. Perdere un rito non costa nulla. Una sola evoluzione è attiva per volta.
+- Vampirismo e licantropia restano una condizione a parte e non sostituiscono la classe.
+- Un vecchio Custode diventa **Ranger** e conserva abilità e progressi.
+
+Per provare subito qualsiasi classe con percorso ed evoluzione aggiungi `?prova=classi` all’indirizzo del gioco: non tocca i salvataggi. Numeri e regole in [docs/CLASSES.md](docs/CLASSES.md).
+
+In compagnia decide il server: classe, percorso ed evoluzione si scelgono da **Gruppo → Classe, percorso ed evoluzione** e avanzano con le vittorie sulla Sentinella. Le discipline si imparano solo in solitaria.
 
 ### Il Patto delle botteghe
 
@@ -25,7 +42,7 @@ I tre custodi della valle, l’Esattore e il Serafide lasciano ciascuno un anell
 
 Consegna il corno a Rugo e la polvere runica ad Ada. Dal pannello **Bottino** al banco di uno dei due puoi forgiare il sesto anello spendendo tre frammenti d’argento. I frammenti si vendono trascinandoli sul banco per tre corone ciascuno. Se ti manca argento, dopo la scelta all’abbazia torna lì e premi **T** per sfidare di nuovo i custodi.
 
-Il Guerriero usa **Fermezza** per resistere ai danni, il Mago blocca un nemico con **Gelo**, il Ladro prepara la Risposta con **Agguato**. Il Custode immobilizza i nemici vicini con **Radici**, il Chierico recupera vita con **Grazia** e il Negromante recupera vita ed Eco con **Sifone**. Passa il mouse sulle icone per leggere gli effetti. Su touch tocca le caselle della barra.
+Il Guerriero usa **Fermezza** per resistere ai danni, il Mago blocca un nemico con **Gelo**, il Ladro prepara la Risposta con **Agguato**. Il Ranger immobilizza i nemici vicini con **Radici**, il Chierico recupera vita con **Grazia** e il Negromante recupera vita ed Eco con **Sifone**. Passa il mouse sulle icone per leggere gli effetti. Su touch tocca le caselle della barra.
 
 Al borgo, **!** indica un incarico disponibile e **?** una consegna o un incontro da completare.
 
@@ -92,7 +109,7 @@ Torna in valle con **F** e apri **P Patto**. Fuori dal combattimento scegli una 
 | Guerriero | Spaccaterra, +24 al terzo colpo | Baluardo, Eco concede 0,8 s di guardia |
 | Mago | Supernova, +15 a Eco | Flusso, ricarica di Eco ridotta di 0,7 s |
 | Ladro | Agguato, +28 alla Risposta | Passo lieve, ricarica della schivata ridotta di 0,18 s |
-| Custode | Rovo, +6 al colpo | Corteccia, 3 danni in meno per attacco subito |
+| Ranger | Rovo, +6 al colpo | Corteccia, 3 danni in meno per attacco subito |
 | Chierico | Giudizio, +14 a Eco | Grazia, Eco cura 10 vita in più |
 | Negromante | Raccolto, +7 al colpo | Ossario, +12 vita per vittoria |
 
