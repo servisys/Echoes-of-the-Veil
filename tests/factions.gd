@@ -60,6 +60,7 @@ func run():
 		assert(g.land.walkable(spot,spot).is_equal_approx(spot),str(spot))
 	# The bell: a vigil. Leaving the light loses it.
 	meet(g,s.BELL)
+	assert(s.sign_of(s.BELL)=="!" and s.plates[0].text.begins_with("!"))
 	assert(s.esteem[s.BELL]==18)
 	press(g,"Che cosa")
 	press(g,"Accetta")

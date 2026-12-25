@@ -763,6 +763,14 @@ func entries(g) -> Array:
 
 # --------------------------------------------------------------- the place
 
+# The same marks as every other resident: something to ask, something to give.
+func sign_of(i: int) -> String:
+	if job==i:
+		return "?" if arrived() else ""
+	if job>=0 or sworn and sworn!=i+1:
+		return ""
+	return "!" if not met&(1<<i) or done[i]<3 or sworn==i+1 and war==1 or not sworn and rank(i)==3 else ""
+
 func shown(g,i: int) -> bool:
 	return known(g,i) and not g.spirit
 
@@ -786,6 +794,7 @@ func populate(g):
 		plate.modulate = Color(TINTS[i]).lightened(.3)
 		plate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		plate.visibility_range_end = 14.
+		plates.append(plate)
 		banners.append(standard(g.land,PLACES[i]+[Vector3(1.5,0,-1.1),Vector3(1.2,0,-1.),Vector3(-1.5,0,.9)][i],i))
 	banners.append(standard(g.land,ARENA+Vector3(2.7,0,-1.2),0))
 	# The lamp of the vigils and the hidden crate share one place each.
@@ -887,6 +896,9 @@ func refresh(g):
 		populate(g)
 	for i in 3:
 		actors[i].visible = shown(g,i)
+		var news := sign_of(i)
+		plates[i].text = (news+"\n" if news else "")+PEOPLE[i]
+		plates[i].visibility_range_end = 26. if news else 14.
 		# After a night without a truce one colour hangs everywhere.
 		dye(banners[i],sworn-1 if ending==1 else i)
 		banners[i].visible = known(g,i)
