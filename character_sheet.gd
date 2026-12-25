@@ -20,6 +20,9 @@ static func text(value: String,size:=20,color:="d2c9b8") -> Label:
 static func open(g,tab:=0,merchant:=-1):
 	if g.party:
 		return
+	if tab==9:
+		g.atlas.open(g)
+		return
 	if tab in [1,4]:
 		tab = 0
 	if not g.panel:

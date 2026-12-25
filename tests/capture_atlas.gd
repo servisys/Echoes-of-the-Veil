@@ -1,0 +1,89 @@
+extends SceneTree
+
+# Aerial pictures of every place, from which art/atlas.py paints the map.
+# xvfb-run godot --rendering-driver opengl3 --resolution 2760x1425 --script res://tests/capture_atlas.gd -- /tmp/out
+# Twelve dots a metre. The mainland is cut in four strips of 118.75 m.
+const VIEWS := {
+	"terra0":Vector3(0,0,-225.625),"terra1":Vector3(0,0,-106.875),"terra2":Vector3(0,0,11.875),"terra3":Vector3(0,0,130.625),
+	"isola":Vector3(0,0,-1250),"riva":Vector3(0,0,-1700),"secca":Vector3(0,0,-2000),"stiva":Vector3(0,0,-2300),
+}
+var g
+
+func _initialize():
+	run.call_deferred()
+
+func run():
+	var args := OS.get_cmdline_user_args()
+	g = preload("res://world.tscn").instantiate()
+	g.file = "user://capture-%s.cfg"%Time.get_ticks_usec()
+	root.add_child(g)
+	await process_frame
+	g.land.road.rehearse(g,"mare")
+	g.refresh()
+	g.set_physics_process(false)
+	g.set_process(false)
+	g.hud.hide()
+	for view in VIEWS:
+		if args.size()>1 and view not in args.slice(1):
+			continue
+		await shoot(view,args[0])
+	DirAccess.remove_absolute(g.file)
+	quit()
+
+func shoot(view: String,out: String):
+	var land = g.land
+	var middle: Vector3 = VIEWS[view]
+	var wide := 230.
+	g.hero.position = middle
+	g.refresh()
+	# What lies far away is asleep until the hero is there.
+	for owner_ in [land.isle,land.sea]:
+		owner_.show(g)
+	for stand in [[land.isle.scene,"isola"],[land.sea.scene,"riva"],[land.sea.town.scene,"secca"],[land.sea.ship.scene,"stiva"]]:
+		stand[0].stage.visible = stand[1]==view
+	# The whole region at once: every sector loaded, nothing hidden by distance.
+	for index in land.scenery.groups:
+		if absf((index+.5)*16.-middle.z)<wide and not land.scenery.active.has(index):
+			land.scenery.load_sector(land,index)
+	for batch in land.scenery.meadows:
+		batch.visible = true
+	for node: GeometryInstance3D in land.find_children("*","GeometryInstance3D",true,false):
+		node.visibility_range_end = 0.
+		node.visibility_range_begin = 0.
+		if node is Label3D or node is SpriteBase3D:
+			node.hide()
+	# People, enemies and mist do not belong on a map.
+	for actor in land.find_children("*","Node3D",true,false):
+		if actor.has_method("pose"):
+			actor.hide()
+	for node: MeshInstance3D in land.find_children("*","MeshInstance3D",true,false):
+		if node.mesh is QuadMesh:
+			node.hide()
+	for node: MultiMeshInstance3D in land.find_children("*","MultiMeshInstance3D",true,false):
+		if node.multimesh.mesh is QuadMesh:
+			node.hide()
+	land.atmosphere.background_mode = Environment.BG_CLEAR_COLOR
+	root.transparent_bg = true
+	RenderingServer.set_default_clear_color(Color(0,0,0,0))
+	land.atmosphere.ambient_light_color = Color.WHITE
+	land.moon.light_color = Color("fff0dc")
+	land.atmosphere.fog_enabled = false
+	land.atmosphere.ambient_light_energy = .5 if view in ["riva","secca"] else (3. if view=="isola" else 1.2)
+	var pale := view in ["riva","secca"]
+	land.moon.light_energy = .55 if pale else 1.7
+	land.moon.rotation_degrees = Vector3(-42,142,0)
+	land.moon.directional_shadow_max_distance = 420.
+	var eye := Camera3D.new()
+	g.add_child(eye)
+	eye.projection = Camera3D.PROJECTION_ORTHOGONAL
+	eye.keep_aspect = Camera3D.KEEP_WIDTH
+	eye.size = wide
+	eye.near = 1.
+	eye.far = 220.
+	eye.position = middle+Vector3.UP*160.
+	eye.rotation = Vector3(-PI*.5,0,0)
+	eye.make_current()
+	for i in 5:
+		await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("%s/%s.png"%[out,view])
+	eye.free()

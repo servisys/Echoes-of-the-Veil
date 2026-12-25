@@ -76,6 +76,10 @@ func _draw():
 			dot(actor.position,Color("42e4de"),3)
 	sheet.put(self,sheet.TICKS,MID,angle)
 	sheet.put(self,sheet.NORTH,MID+Vector2.UP.rotated(angle)*60)
+	if not game.party and game.atlas.pinned_here(game):
+		var flag := MID+project(game.atlas.mark).limit_length(51)
+		sheet.dot(self,flag,6.,Color("10302c"))
+		sheet.dot(self,flag,4.,Color("7df0dc"))
 	var aim := MID+project(game.next_point()).limit_length(51)
 	sheet.put(self,sheet.AIM,aim)
 	sheet.put(self,sheet.ARROW,MID)

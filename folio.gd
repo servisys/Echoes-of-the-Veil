@@ -3,7 +3,7 @@ extends RefCounted
 # The shared frame of every menu: symbols along the top, medallions on the
 # page and one card below that explains the medallion just touched.
 const Emblem = preload("res://emblem.gd")
-const TABS := [[0,"treasure-chest","Zaino","SheetTab0"],[3,"star-four-points","Talenti","Talents"],[5,"human-male","Patto","SheetTab5"],[6,"book-open-variant","Diario","SheetTab6"],[2,"sack","Mercanti","SheetTab2"],[7,"cog","Opzioni","SheetTab7"]]
+const TABS := [[0,"treasure-chest","Zaino","SheetTab0"],[3,"star-four-points","Talenti","Talents"],[5,"human-male","Patto","SheetTab5"],[6,"book-open-variant","Diario","SheetTab6"],[9,"compass-rose","Mappa","SheetTab9"],[2,"sack","Mercanti","SheetTab2"],[7,"cog","Opzioni","SheetTab7"]]
 # Last medallion touched on each page.
 static var picked := {}
 

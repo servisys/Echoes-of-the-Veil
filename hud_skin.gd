@@ -114,9 +114,10 @@ func arrange():
 		dress(g.buttons[key],4,19)
 	seat(g.buttons[KEY_P],14,14,92,34,0.,0.)
 	seat(g.buttons[KEY_B],112,14,92,34,0.,0.)
+	seat(g.buttons[KEY_M],210,14,92,34,0.,0.)
 	seat(g.buttons[KEY_Z],-150,150,68,28,1.,0.)
 	seat(g.buttons[KEY_N],-78,150,68,28,1.,0.)
-	for key in [KEY_P,KEY_B,KEY_Z,KEY_N]:
+	for key in [KEY_P,KEY_B,KEY_M,KEY_Z,KEY_N]:
 		g.buttons[key].custom_minimum_size.y = 0.
 		dress(g.buttons[key],3,16)
 	seat(g.buttons[KEY_R],370,-60,114,44,.5,1.)

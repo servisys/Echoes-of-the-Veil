@@ -77,6 +77,7 @@ var foes := {}
 var encounter := preload("res://encounter_bar.gd").new()
 var battle_bar := preload("res://battle_bar.gd").new()
 var arts := preload("res://arts.gd").new()
+var atlas := preload("res://atlas.gd").new()
 var combat_zoom := 0.0
 var remaining := {}
 var strike := 0.0
@@ -236,11 +237,15 @@ func _ready():
 			brina.restore(data)
 		cloister.restore(self)
 		ride.restore(data)
+		atlas.restore(self,data)
 		var search = data.get_value("progress","seeking",0)
 		if search is int and search in [1,2,3] and not path.owned[search]:
 			seeking = search
 	elif trial:
 		land.road.rehearse(self,trial)
+		atlas.recall(self)
+	else:
+		atlas.recall(self)
 	refresh()
 	view()
 	if Overture.wanted():
@@ -299,6 +304,7 @@ func snapshot() -> ConfigFile:
 	land.road.store(data)
 	archive.store(data)
 	land.ridge.store(data)
+	atlas.store(data)
 	return data
 
 func wave():
@@ -995,7 +1001,7 @@ var vitals := Trim.new()
 var cooldowns := {}
 
 # Key, caption, offset and anchor of every action button.
-const SEATS = [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"C  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1],[KEY_5,"Abilità",-380,-250,1,1],[KEY_6,"Abilità",-504,-250,1,1],[KEY_7,"Origine",-504,-169,1,1],[KEY_O,"Zaino",14,136,0,0],[KEY_H,"H   Tonico",-628,-88,1,1],[KEY_X,"X  Cavallo",-628,-169,1,1]]
+const SEATS = [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"C  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1],[KEY_5,"Abilità",-380,-250,1,1],[KEY_6,"Abilità",-504,-250,1,1],[KEY_7,"Origine",-504,-169,1,1],[KEY_O,"Zaino",14,136,0,0],[KEY_H,"H   Tonico",-628,-88,1,1],[KEY_X,"X  Cavallo",-628,-169,1,1],[KEY_M,"M   Mappa",14,197,0,0]]
 
 func layout():
 	ornaments.lay(self)
@@ -1123,12 +1129,13 @@ func action(key):
 		party.action(key)
 		return
 	if panel:
-		if key in [KEY_P,KEY_B,KEY_ESCAPE,KEY_O]:
+		if key in [KEY_P,KEY_B,KEY_ESCAPE,KEY_O,KEY_M]:
 			close()
 		return
 	match key:
 		KEY_P,KEY_B: menu(key==KEY_P)
 		KEY_O: CharacterSheet.open(self)
+		KEY_M: atlas.open(self)
 		KEY_R:
 			if not spirit and path.curse and (forms.left>0 or forms.charge==3):
 				forms.toggle()
@@ -1502,6 +1509,7 @@ func view():
 	buttons[KEY_O].visible = not party
 	buttons[KEY_X].visible = ride.offered(self)
 	buttons[KEY_X].text = "X  "+ride.caption()
+	buttons[KEY_M].visible = not party
 	buttons[KEY_H].visible = buttons[KEY_5].visible
 	buttons[KEY_H].text = "H  %.0f s"%satchel.wait if satchel.wait>0. else "H  Tonico ×%d"%satchel.tonics
 	if not party:
@@ -1633,6 +1641,7 @@ func _physics_process(dt):
 	isle.tick(self,dt)
 	sides.tick(self,dt)
 	sea.tick(self,dt)
+	atlas.tick(self,dt)
 	for resident in [land.mira,land.ivo,village.leda]+village.people+satchel.actors+land.road.town.people():
 		if not resident.visible or not near(resident.position,16):
 			continue
