@@ -176,6 +176,32 @@ window.veilDialog = (() => {
 // Ask the browser not to drop the saves when it needs room.
 navigator.storage?.persist?.().catch(() => {});
 </script>
+<script>
+window.veilFull = (() => {
+	const root = document.documentElement, key = 'veil-full', phone = /Android/.test(navigator.userAgent);
+	const can = () => !!(document.fullscreenEnabled && root.requestFullscreen);
+	let kept = null, tried = false;
+	try { kept = localStorage.getItem(key); } catch (e) {}
+	const enter = () => root.requestFullscreen({navigationUI:'hide'}).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => { tried = false; });
+	const first = () => {
+		if (tried || document.fullscreenElement || !phone || kept==='0' || !can() || matchMedia('(display-mode: fullscreen)').matches) return;
+		tried = true;
+		enter();
+	};
+	for (const kind of ['touchend','click']) window.addEventListener(kind,first,{capture:true,passive:true});
+	return {
+		can,
+		on() { return !!document.fullscreenElement; },
+		turn() {
+			tried = true;
+			const want = !document.fullscreenElement;
+			try { localStorage.setItem(key,want ? '1' : '0'); } catch (e) {}
+			kept = want ? '1' : '0';
+			if (want) enter(); else document.exitFullscreen().catch(() => {});
+		}
+	};
+})();
+</script>
 <div id="veil-age" role="dialog" aria-modal="true" aria-labelledby="veil-age-title">
 <style>
 #veil-age{position:fixed;inset:0;z-index:99;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 38%,#2a1416,#0b090c 72%);color:#e9dcc6;font:17px/1.5 Georgia,'Times New Roman',serif;text-align:center;padding:max(12px,env(safe-area-inset-top)) 24px}
@@ -238,7 +264,7 @@ navigator.storage?.persist?.().catch(() => {});
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","mainPack":"veil-e4fa9de58fb835de.pck","experimentalVK":false,"fileSizes":{"veil-e4fa9de58fb835de.pck":46095052,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","mainPack":"veil-0fabb01d370e232a.pck","experimentalVK":false,"fileSizes":{"veil-0fabb01d370e232a.pck":46404188,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 window.veil = (() => {
 	const next = window.requestAnimationFrame.bind(window), log = [];
@@ -251,7 +277,7 @@ window.veil = (() => {
 	});
 	return { report() {
 		const now = performance.now(), os = (navigator.userAgent.match(/OS (\d+[_\d]*)|Android \d+/)||['?'])[0];
-		const text = `Lavoro ${(sum/Math.max(1,n)).toFixed(1)} ms, massimo ${top.toFixed(0)} ms   •   versione e4fa9d, ${os.replace(/_/g,'.')}, ${innerWidth}x${innerHeight}x${devicePixelRatio}\nScatti: `
+		const text = `Lavoro ${(sum/Math.max(1,n)).toFixed(1)} ms, massimo ${top.toFixed(0)} ms   •   versione 0fabb0, ${os.replace(/_/g,'.')}, ${innerWidth}x${innerHeight}x${devicePixelRatio}\nScatti: `
 			+ (log.map(([t,gap,w]) => `${((now-t)/1000).toFixed(0)} s fa ${gap.toFixed(0)} ms (lavoro ${w.toFixed(0)})`).join(', ')||'nessuno');
 		sum = top = n = 0;
 		return text;
@@ -322,8 +348,8 @@ window.veilMusic = (() => {
 	const pocket = /iPhone|iPad|Android/.test(navigator.userAgent) || (gl && !gl.getExtension('WEBGL_compressed_texture_s3tc'));
 	if (gl) { gl.getExtension('WEBGL_lose_context')?.loseContext(); }
 	if (etc && pocket) {
-		GODOT_CONFIG.mainPack = 'veil-phone-375db02aac116750.pck';
-		GODOT_CONFIG.fileSizes['veil-phone-375db02aac116750.pck'] = 58019676;
+		GODOT_CONFIG.mainPack = 'veil-phone-ee79b7fd1abe5af0.pck';
+		GODOT_CONFIG.fileSizes['veil-phone-ee79b7fd1abe5af0.pck'] = 58328812;
 	}
 })();
 const engine = new Engine(GODOT_CONFIG);
