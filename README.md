@@ -186,6 +186,8 @@ Dopo le tre prove apri Patto, scegli Vampiro o Licantropo e tocca **Cerca**: ogn
 
 La classe ibrida si impara sull’isola dei Sei: dopo la campana, con 3 fama, raggiungi la barca nera a est del ponte (Patto, poi **Cerca** sul cammino ibrido).
 
+Dopo la scelta nell’Archivio tre fazioni offrono incarichi: Suor Dorotea al borgo, Cerasa nella piazza di Senzavolto, Capitan Sauro al guado. La stima di ognuna si legge in **Legami**. La musica si regola in **Opzioni**.
+
 Quando cadi diventi uno spirito: raggiungi il tuo corpo e premi **Rialzati**, oppure **Rivivi** subito all’ultimo rifugio.
 
 Le trasformazioni attive sono disponibili nei pacchetti di sviluppo in solitaria. L’anteprima pubblica precedente conserva gli effetti passivi delle maledizioni.

@@ -32,3 +32,8 @@ After the abbey bell is answered and with 3 renown a black boat waits east of th
 
 ## Music
 Six pieces share one theme: `valle`, `riva`, `strada`, `isola` for places, `scontro` for common fights and `re` for guardians of a descent, masters and lords. A fight takes over within a second and gives the place its music back five seconds after the last enemy gives up. The diary offers full, low or no music.
+
+## Three sides
+After the archive has its answer, `fazioni.gd` brings the Keepers of the Bell (Suor Dorotea, in the village), the people of wax (Cerasa, in the square of Senzavolto) and the Black Shore (Capitan Sauro, by the ford). At the first meeting each one judges what the hero chose in the story. Each offers three errands with a rule of its own: a vigil inside the light of a lamp, a thief to recognise among three voices, three bottles of souls to carry past the lanterns. The bottles can also be opened in front of their owner. Errands move esteem in opposite directions; at 20 and 45 a side pays or gives a find, at 70 it offers an oath, to one side only.
+
+The oath gives a power: a kill stops the blows around it, common enemies notice late and the first blow counts twice, or every kill pays life and coins. The other sides then send people after the hero, never near the village. The night of the three banners follows on the road before the abbey: two groups, two chiefs, and a choice between one banner (the power grows, the hunt goes on, every banner takes its colour) and a truce (no more hunters, sixty coins and three tonics). Co-op has no sides. `?prova=fazioni` starts next to Suor Dorotea with its own save.

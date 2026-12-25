@@ -134,6 +134,16 @@ func sail(g,out: bool):
 		g.path.renown += 1
 		tracked = true
 	Foley.play(g.land,"gush",-8.,.5)
+	# The other shore is prepared behind a dark crossing.
+	var night := ColorRect.new()
+	night.color = Color("05070c")
+	night.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	night.set_anchors_preset(Control.PRESET_FULL_RECT)
+	g.hud.add_child(night)
+	var dawn := night.create_tween()
+	dawn.tween_interval(.35)
+	dawn.tween_property(night,"color:a",0.,.9)
+	dawn.tween_callback(night.queue_free)
 	g.refresh()
 	g.save()
 	g.view()
