@@ -39,6 +39,9 @@ var passage := Passage.new()
 var bane:
 	get:
 		return land.bane
+var isle:
+	get:
+		return land.isle
 var archive := preload("res://archive.gd").new()
 var salt := preload("res://salt_pass.gd").new()
 var chorus := preload("res://chorus.gd").new()
@@ -191,6 +194,7 @@ func _ready():
 		passage.restore(data,spirit)
 		if stage>=3:
 			bane.restore(data)
+			isle.restore(data)
 		archive.restore(self,data)
 		feather = archive.choice!=0 and data.get_value("battle","feather",false)==true
 		loot.restore(self,data)
@@ -237,6 +241,7 @@ func save():
 	brina.store(data)
 	passage.store(data)
 	bane.store(data)
+	isle.store(data)
 	path.store(data)
 	data.set_value("progress","seeking",seeking)
 	forms.store(data)
@@ -312,6 +317,7 @@ func refresh():
 	land.road.refresh(self)
 	passage.refresh(self)
 	bane.refresh(self)
+	isle.refresh(self)
 	if spirit or archive.inside(self):
 		clear_attacks()
 		impact.clear()
@@ -343,7 +349,7 @@ func interact(alt:=false):
 			satchel.destination = -1
 		CharacterSheet.open(self,2,merchant)
 		return
-	if passage.interact(self,alt) or bane.interact(self,alt) or brina.interact(self,alt) or archive.interact(self,alt):
+	if passage.interact(self,alt) or isle.interact(self,alt) or bane.interact(self,alt) or brina.interact(self,alt) or archive.interact(self,alt):
 		refresh()
 		save()
 		return
@@ -594,7 +600,7 @@ func attack(special: bool):
 	var wave = impact.cast(land,hero,path.job,special,radius,charged,path.hybrid)
 	# Capture offensive modifiers at launch. A menu change cannot rewrite a cast.
 	wave.payload = {"ring":path.ring,"charm":satchel.charm,"counter":counter,"counter_bonus":counter_bonus,"power":power,"vampire":forms.vampire(),"curse":path.curse,
-		"job":path.job,"pair":Relics.active(path),"root":path.worn[0]==1 or path.hybrid and path.job==3,
+		"job":path.job,"pair":Relics.active(path),"root":path.worn[0]==1 or path.hybrid and path.job==3 or isle.roots(self),
 		"secret":path.secret,"hybrid":path.hybrid,"charged":charged,"finisher":not special and combo==3}
 	if not special:
 		hero.look.move = ""
@@ -681,6 +687,11 @@ func resolve_contact(wave,z,distance: float):
 	var strong: bool = payload.finisher or payload.charged or payload.counter or critical
 	impact.number(land,f.actor,damage,strong,critical)
 	remaining[z] -= damage
+	if z>=isle.FIRST:
+		isle.struck(self,z,special,distance,remaining[z]<=0)
+		if not foes.has(z):
+			save()
+			return
 	heft.contact(self,f.actor,strong,special,Color(impact.COLORS[payload.job] if special else "ffbc67"),remaining[z]<=0)
 	if special:
 		impact.sigils.burst(land,f.actor.position,payload.job,Color(impact.COLORS[payload.job]),sqrt(f.actor.scale.y),payload.charged)
@@ -819,7 +830,7 @@ func enemies(dt):
 		skin.wound = 1.
 		impact.play(land,1)
 		say("−%d vita"%damage)
-		if health<=0:
+		if health<=0 and not isle.breath(self):
 			impact.clear()
 			resonance = 0
 			combo = 0
@@ -843,6 +854,8 @@ func enemies(dt):
 					back = land.road.GATE+Vector3.FORWARD*1.5
 					if land.road.town.stones:
 						back = land.road.town.WAYS[3][1]+Vector3(2.2,0,-1.2)
+				if isle.within(hero.position):
+					back = isle.LAND
 				passage.begin(self,back)
 			refresh()
 			save()
@@ -1519,6 +1532,7 @@ func _physics_process(dt):
 	brina.tick(self,dt)
 	passage.tick(self,dt)
 	bane.tick(self,dt)
+	isle.tick(self,dt)
 	for resident in [land.mira,land.ivo,village.leda]+village.people+satchel.actors+land.road.town.people():
 		if not resident.visible or not near(resident.position,16):
 			continue
@@ -1576,6 +1590,8 @@ func waypoint() -> Vector3:
 		return passage.target()
 	if spirit:
 		return cloister.target(self)
+	if isle.guiding(self):
+		return isle.target(self)
 	if bane.want:
 		return bane.target(self)
 	if salt.complete and hero.position.z>118 and not land.ridge.tracked and chorus.remaining<=0:
@@ -1618,6 +1634,8 @@ func next_point() -> Vector3:
 		return waypoint()
 	if archive.inside(self):
 		return archive.target()
+	if isle.within(hero.position):
+		return waypoint()
 	if seeking and Relics.available(self,seeking):
 		return Relics.goal(self) if spirit else route_over_land(Relics.goal(self))
 	if spirit and path.verses==4 and not passage.walking:

@@ -466,3 +466,6 @@ Published 290c82c as gh-pages 3a99cf6, Pages run 51690391129. `kin.gd` gives eac
 
 ## Steel in flesh, adults only • 2026-12-25
 Published 900b1a3 as gh-pages 714d98c, Pages run 51696776980. `gore.gd` shows melee contact, wounds, blood and severed parts; `sightline.gd` lowers the camera to the flank at sword distance and adds one lamp without shadows; `scripts/public_web.py` asks for 18 years once per browser, and leaving stops the page before the game starts. `overture.gd` keeps the short-lived shaders alive. All 45 release checks and both local clients passed. Checked in Chromium with the phone pack; fluency on a real phone is not yet measured.
+
+## Cut deeper, two rites, the walk back to the body • 2026-12-25
+Published 46afc65 as gh-pages 9fccedc, Pages run 51701369967. Bodies can be torn at the waist or by the Echo, blood reaches the screen, the hero's clothes and the soles, and a deciding blow slows time. Vampirism and lycanthropy are earned with two rites (`bane.gd`). Defeat outside descents and the king's hall lets the spirit walk back to its body (`passage.gd`). The release script now imports before exporting, because the engine's parallel import crashed once on a fresh copy. All 47 release checks passed. In Chromium with the phone pack a fight links seven new shaders; fluency on a real phone is not yet measured.

@@ -63,12 +63,14 @@ static func pact(g,main: Control):
 		Folio.shelf(g,5,rows,spec[5],list,84.,24)
 	var ready: bool = altar and g.discovered and p.renown>=3
 	var need := "Incontra la Guida oltre il Velo, raggiungi 3 fama e torna alla campana."
-	var ways := [{"id":"Hybrid","icon":HYBRID[p.job],"tint":"7a3f86","title":p.HYBRIDS[p.job],"line":p.ARTS[p.job],"on":p.hybrid,"locked":not p.hybrid and not ready,
-		"verb":"Lascia" if p.hybrid else "Scegli","off":not ready,"why":need,"act":func():
+	var ways := [{"id":"Hybrid","icon":HYBRID[p.job],"tint":"7a3f86","title":p.HYBRIDS[p.job],"line":p.ARTS[p.job],"on":p.hybrid,"locked":not p.hybrid and not (altar and p.taught),
+		"verb":"Lascia" if p.hybrid else "Scegli","off":not altar,"why":"Si cambia alla campana dell’abbazia.","act":func():
 			p.hybrid = not p.hybrid
 			p.secret = false
 			g.save()
 			g.menu(true)}]
+	if not p.taught:
+		master(g,ways[0])
 	var open: bool = p.verses==4
 	ways.append({"id":"Secret","icon":SECRET[p.job] if open else "help-circle","tint":"2f8f9c","title":p.SECRETS[p.job] if open else "Via segreta","line":p.COSTS[p.job] if open else "Dorme nel Chiostro sommerso, oltre il Velo.","on":p.secret,"locked":not p.secret and not (open and ready),
 		"verb":"Lascia" if p.secret else "Scegli","off":not (open and ready),"why":need if open else "","act":func():
@@ -83,6 +85,18 @@ static func pact(g,main: Control):
 			"verb":"Lascia" if chosen else "Scegli","off":not p.mastery or not g.satchel.safe(g) or g.descent.level>0,"why":"Prima allontanati dai nemici." if p.mastery else "","act":g.specialize.bind(branch)})
 	Folio.shelf(g,5,rows,"star-four-points",ways,84.,24)
 	Folio.footer(g,5,main,"Job%d"%p.job)
+
+# The hybrid path is taught on the island of the Six.
+static func master(g,entry: Dictionary):
+	var isle = g.isle
+	entry.line = "Il cammino di %s, sepolto su un’isola del lago."%isle.NAMES[g.path.job]
+	entry.more = g.path.ARTS[g.path.job]
+	entry.locked = not isle.tracked
+	entry.verb = "Lascia" if isle.tracked else "Cerca"
+	entry.act = isle.track.bind(g)
+	entry.off = not isle.open(g) or g.spirit or isle.within(g.hero.position)
+	entry.badge = "!" if isle.tracked else ""
+	entry.why = "Prima scegli la sorte della campana." if g.stage<3 else ("Servono 3 fama." if not isle.open(g) else "Sei già sull’isola.")
 
 # A curse is earned with its rite. Until then its medallion leads there.
 static func rite(g,entry: Dictionary,i: int):
@@ -241,7 +255,8 @@ static func places(g) -> Array:
 		{"id":"Strada","icon":"grave-stone","tint":"6f7f95","title":"Strada delle lapidi","line":bare(road.journal().get_slice("\n",0)),"on":road.knocked,"locked":not g.archive.choice,"badge":"" if road.knocked or not g.archive.choice else "%d/%d"%[road.names,road.NEED]},
 		{"id":"Senzavolto","icon":"drama-masks","tint":"8a5fa0","title":"Senzavolto","line":"Nomi restituiti %d/3"%town.given(),"more":town.journal().replace(court.journal(),"").substr((town.journal()+"\n").find("\n")+1).strip_edges(),"on":town.thanked,"locked":not road.knocked,"pips":[town.given(),3]},
 		{"id":"Corte","icon":"castle","tint":"8c4a3a","title":"Corte della Cittadella","line":bare(court.journal().get_slice("\n",0)),"on":court.seen,"locked":not town.thanked},
-		{"id":"Torre","icon":"crown","tint":"c79a3a","title":"La prima campana","line":bare(tower.journal()),"on":tower.ending!=0,"locked":not court.seen}]
+		{"id":"Torre","icon":"crown","tint":"c79a3a","title":"La prima campana","line":bare(tower.journal()),"on":tower.ending!=0,"locked":not court.seen},
+		{"id":"Isola","icon":"grave-stone","tint":"3f7f8c","title":"L’isola dei Sei","line":g.isle.journal(g),"on":g.isle.step==g.isle.DONE,"locked":not g.isle.open(g)}]
 	for entry in list:
 		if entry.get("locked",false):
 			veil(entry)
@@ -251,6 +266,9 @@ static func places(g) -> Array:
 		var tracked: bool = ridge.tracked or (g.hero.position.x>13 and not ridge.leaving)
 		list[0].verb = "Lascia" if tracked else "Segui"
 		list[0].act = g.track_ridge
+	if g.isle.open(g) and g.isle.step<g.isle.DONE and not g.spirit and not g.archive.inside(g) and not g.isle.within(g.hero.position):
+		list[-1].verb = "Lascia" if g.isle.tracked else "Segui"
+		list[-1].act = g.isle.track.bind(g)
 	return list
 
 static func count(bits: int) -> int:

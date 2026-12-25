@@ -83,16 +83,17 @@ func interact(g,alt: bool) -> bool:
 		g.cancel_motion()
 		g.land.road.clear(g)
 		g.bane.fallback(g)
+		g.isle.fallback(g)
 		g.say("Di nuovo in vita • I nemici si sono ripresi")
 		return true
 	if not ready(g):
 		return false
 	walking = false
 	g.spirit = false
-	g.health = life()
+	g.health = 100 if g.isle.mercy==2 else life()
 	g.hero.position = g.land.walkable(body,body)
 	g.cancel_motion()
-	g.guard = 2.5
+	g.guard = 5. if g.isle.mercy==2 else 2.5
 	# Coming back shakes whoever stood over the body.
 	for foe in g.foes.values():
 		if g.near(foe.actor.position,7.):

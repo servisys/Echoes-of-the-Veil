@@ -51,7 +51,7 @@ Apri **B Diario** per leggere il passaggio attivo e gli indizi. Usa **Orienta** 
 - B apre diario, inventario e allenamento. I attiva o rimuove il sigillo di bronzo.
 - In solitaria ogni punto Fama vale 50 PE anche nei vecchi salvataggi. Ai livelli da 2 a 7 guadagni un punto da investire in Lama, Velo o Guardia. Apri Personaggio → Talenti oppure premi la barra PE. Puoi riassegnare i sei punti gratis in valle, lontano dai nemici. L’allenamento del Diario conserva i suoi punti separati.
 - In solitaria, ottenuto il Sigillo di bronzo, il terzo Colpo consecutivo a segno carica Eco per 5 secondi, anche senza equipaggiarlo. Premi K o tocca Eco +12 per aggiungere 12 danni a ogni bersaglio dell’onda. Patto mostra i danni base e il raggio. Ogni classe ha una forma e una nota diversa. Le classi ibride aggiungono una seconda scia viola e il potenziamento la illumina d’oro.
-- Alla campana decidi il destino delle anime. Torna da Mira per la missione del guado. Oltre il Velo cerca la guida per ottenere una classe ibrida.
+- Alla campana decidi il destino delle anime. Torna da Mira per la missione del guado. Oltre il Velo cerca la guida per aprire il Chiostro e la via segreta della tua classe.
 - Apri Diario e scegli «Segui le luci dell’Osservatorio». Usa Orienta e cammina verso est dopo il ponte. Usa Eco vicino alle due lenti, poi scegli all’astrolabio. Guidare i vivi cura 5 punti vita a ogni schivata perfetta. Guidare i morti riduce di 0,25 secondi la ricarica di Schiva. La scelta è permanente. In compagnia la cima è un punto di raduno.
 - Dopo il Passo del Sale torna al pozzo di Valbruma e premi F (Scelta). Hai 45 secondi per usare K (Eco) nei cerchi del mulino, della scuola e del forno, in ordine. Orienta indica il percorso. Per i due minuti successivi ogni Eco ripristina anche 10 punti vita.
 - In gruppo privato, un giocatore usa T al pozzo prima di ogni risposta. Un altro ha 8 secondi per usare Eco nel cerchio. Due partecipanti della stessa gilda guadagnano 3 punti di gloria per la gilda.
@@ -183,6 +183,8 @@ Dopo le tre prove apri Patto, scegli Vampiro o Licantropo e tocca **Cerca**: ogn
 
 - Il vampiro apre le ali. Eco infligge 24 danni aggiuntivi e restituisce 8 vita per bersaglio. Entro tre metri da una lanterna la trasformazione si consuma tre volte più rapidamente.
 - Il licantropo assume forma di lupo. Corre il 50% più veloce e Colpo guadagna 16 danni e un metro di portata. Per usare Eco torna in forma umana.
+
+La classe ibrida si impara sull’isola dei Sei: dopo la campana, con 3 fama, raggiungi la barca nera a est del ponte (Patto, poi **Cerca** sul cammino ibrido).
 
 Quando cadi diventi uno spirito: raggiungi il tuo corpo e premi **Rialzati**, oppure **Rivivi** subito all’ultimo rifugio.
 

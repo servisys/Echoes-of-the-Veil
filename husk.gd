@@ -3,16 +3,29 @@ extends RefCounted
 # Common enemies of the grave road. They answer to the same questions as a
 # guardian, so target, parry, dodge and danger marker need no special case.
 const Look = preload("res://champion.gd")
-enum {HUSK,MOURNER,DIGGER,THIEF,HERALD,KING,SHADE,VOICE}
-const TITLES := ["Svuotato","Prefica senza voce","Becchino","Ladro di volti","Araldo del Re","Il Re Senza Nome","Ombra","La voce del re"]
+enum {HUSK,MOURNER,DIGGER,THIEF,HERALD,KING,SHADE,VOICE,MASTER,OTHER}
+const TITLES := ["Svuotato","Prefica senza voce","Becchino","Ladro di volti","Araldo del Re","Il Re Senza Nome","Ombra","La voce del re","Maestro","Il Settimo"]
 # The guardians the king calls back, in the order of their keys.
 const SHADES := [["Ombra della Guardia dei pini","pine"],["Ombra della Tessitrice","rune"],["Ombra del Campanaro","bell"]]
 # The king kneels with a quarter of his life left.
-const LIFE := [130,95,1250,720,3400,5000,620,3000]
-const HARM := [13,15,24,18,25,27,17,26]
-const SPEED := [2.9,2.2,2.6,4.1,3.1,3.3,2.7,0.]
+const LIFE := [130,95,1250,720,3400,5000,620,3000,900,1500]
+const HARM := [13,15,24,18,25,27,17,26,18,20]
+const SPEED := [2.9,2.2,2.6,4.1,3.1,3.3,2.7,0.,3.5,3.8]
 # Distance at which the figure starts to prepare a blow.
-const REACH := [1.95,8.,2.9,2.6,3.3,3.4,2.4,30.]
+const REACH := [1.95,8.,2.9,2.6,3.3,3.4,2.4,30.,3.,3.]
+# The six trades: shape (0 around, 1 on the target, 2 ring, 3 fan), reach,
+# hollow, warning and breath of each blow, always in the same order.
+const SCHOOLS := [
+	[[3,3.6,0.,.88,.25],[3,3.6,0.,.58,.7],[1,2.6,0.,.95,1.1]],
+	[[1,2.,0.,.95,.12],[1,2.,0.,.62,.12],[1,2.3,0.,.7,.9],[2,6.,2.4,1.3,1.1]],
+	[[3,3.,0.,.6,.1],[3,3.,0.,.48,.1],[1,1.9,0.,.55,1.7]],
+	[[0,3.4,0.,1.05,.45],[2,6.4,2.2,1.35,.5],[1,2.3,0.,.9,1.2]],
+	[[1,2.4,0.,1.,.4],[0,4.,0.,1.2,.5],[2,7.,2.6,1.4,1.1]],
+	[[1,2.1,0.,.85,.1],[3,3.6,0.,.8,.4],[0,3.6,0.,1.,1.2]]
+]
+# Weapon, helm and armour each master was buried with.
+const RELICS := [[0,7,13],[2,6,12],[5,6,13],[3,8,10],[1,9,11],[3,9,14]]
+const AURAS := ["8f7bff","6fc8ff","b06bff","8fe06a","ffd98a","ff4a5e"]
 # The roll call: length, wound for whoever answers, life he takes back and
 # seconds he stays open when nobody does.
 const CALL := 2.7
@@ -53,6 +66,7 @@ var shade := 0
 var haste := 1.
 var bite := false
 var idle := 0.
+var school := 0
 # Roll call of the Herald.
 var calling := false
 var answered := false
@@ -118,13 +132,27 @@ func _init(land,id: int,role: int,place: Vector3,seed_value: int):
 			look.scale = Vector3.ONE*1.08
 			look.set_meta("ghost",true)
 			actor.scale *= 1.12
+		MASTER,OTHER:
+			look = Look.attach(actor,"hero")
+			look.scale = Vector3.ONE*1.12
+			if kind==MASTER:
+				school = clampi(id-4100,0,5)
+				look.dress([2 if school in [1,4,5] else 1,1,0,-1,-1,-1,school])
+				look.bear(RELICS[school])
+				actor.scale *= 1.16
+				var glow := ShaderMaterial.new()
+				glow.shader = preload("res://ghost.gdshader")
+				glow.set_shader_parameter("tint",Color(AURAS[school]))
+				for mesh: MeshInstance3D in look.find_children("*","MeshInstance3D",true,false):
+					mesh.material_overlay = glow
+				look.set_meta("ghost",true)
 		VOICE:
 			# The bell itself is scenery. This body only takes the blows.
 			look = Look.attach(actor,"husk")
 			look.hide()
 	actor.look = look
 	actor.rotation.y = fmod(seed_value*2.4,TAU)
-	Omen.lay(actor,warning,paint,Omen.COLD if kind in [MOURNER,SHADE] else Omen.FIRE)
+	Omen.lay(actor,warning,paint,Omen.COLD if kind in [MOURNER,SHADE,MASTER] else Omen.FIRE)
 
 func stagger():
 	wind = 0.
@@ -154,6 +182,8 @@ func cue() -> String:
 		return ("La voce chiede il tuo nome" if kind==VOICE else "Appello")+" • Non colpire, non usare Eco"
 	if kind==VOICE:
 		return "Rintocco • Avvicinati alla campana" if inner>0. else "Rintocco • Esci dal cerchio"
+	if kind>=MASTER:
+		return "Onda • Entra al centro o salta" if inner>0. else ("Fendente • Passa alle spalle" if fan else "La terra cede • Esci dal cerchio")
 	if inner>0.:
 		return "Terra smossa • Entra al centro o salta"
 	if fan:
@@ -260,6 +290,15 @@ func prepare(target: Vector3):
 				answered = false
 				radius = 11.6
 				duration = 2.4
+	if kind>=MASTER:
+		var plan: Array = SCHOOLS[school]
+		var blow: Array = plan[sequence%plan.size()]
+		sequence += 1
+		fan = blow[0]==3
+		center = target if blow[0]==1 else actor.position
+		radius = blow[1]
+		inner = blow[2]
+		duration = blow[3]
 	duration *= slack
 	cut = Vector2(target.x-actor.position.x,target.z-actor.position.z).normalized()
 	if cut==Vector2.ZERO:
@@ -356,7 +395,14 @@ func tick(g,dt: float) -> bool:
 		if kind==VOICE:
 			wait = .7 if g.remaining[key]>vital/2 else .35
 			preload("res://foley.gd").at(g.land,actor.global_position,"bell",-1.,.5)
-		if kind in [DIGGER,HERALD,KING,VOICE] and not fan:
+		if kind>=MASTER:
+			var plan: Array = SCHOOLS[school]
+			wait = plan[(sequence-1)%plan.size()][4]*slack
+			# The seventh was all six of them, one after the other.
+			if kind==OTHER and sequence>=plan.size():
+				sequence = 0
+				school = (school+1)%6
+		if kind in [DIGGER,HERALD,KING,VOICE,MASTER,OTHER] and not fan:
 			g.impact.sparks(g.land,center,Color("cfe4ff"))
 		return contains(g.hero.position)
 	var leash := LEASH if kind<HERALD else COURT

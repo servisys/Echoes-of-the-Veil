@@ -29,7 +29,8 @@ func run():
 	assert(instances_at_start<scenery.total)
 	var gate = weakref(scenery.active[0])
 	var seen := {}
-	for z in range(-530,193):
+	# The valley up to the tower, then the island of the Six.
+	for z in range(-1290,-1210)+range(-530,193):
 		scenery.follow(land,z)
 		for batch in scenery.meadows:
 			var gap = absf(z-scenery.meadows[batch])

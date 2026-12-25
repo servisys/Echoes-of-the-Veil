@@ -36,6 +36,8 @@ var curse := 0
 var known := [true,false,false]
 var renown := 0
 var hybrid := false
+# The master on the island has passed the trade on.
+var taught := false
 var verses := 0
 var secret := false
 var owned := [false,false,false,false]
@@ -122,7 +124,7 @@ func wear(item: int):
 		worn[slot] = -1 if worn[slot]==item else item
 
 func store(data: ConfigFile):
-	for key in ["origin","job","curse","renown","hybrid","verses","secret"]:
+	for key in ["origin","job","curse","renown","hybrid","taught","verses","secret"]:
 		data.set_value("path",key,get(key))
 	data.set_value("path","known",known)
 	for key in ["owned","worn","ranks","branches"]:
@@ -145,7 +147,9 @@ func restore(data: ConfigFile,stage: int):
 		for i in 3:
 			if learned[i] is int:
 				branches[i] = clampi(learned[i],0,mini(3,available()))
-	hybrid = renown>=3 and data.get_value("path","hybrid",false)
+	hybrid = renown>=3 and data.get_value("path","hybrid",false)==true
+	# Whoever learned the path before the island existed keeps it.
+	taught = hybrid or data.get_value("path","taught",false)==true
 	var memory = data.get_value("path","verses",0)
 	verses = memory if memory is int and memory in range(5) and stage>0 else 0
 	secret = verses==4 and stage>=3 and renown>=3 and not hybrid and data.get_value("path","secret",false)==true

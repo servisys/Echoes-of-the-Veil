@@ -4,6 +4,8 @@ render_mode cull_disabled, world_vertex_coords;
 // Burnt trunks. Fire still lives in the deepest cracks near the roots.
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform vec3 player_chest;
+// The island's trees drowned, they never burnt.
+uniform float fire=1.;
 varying vec3 at;
 varying float height;
 void vertex(){
@@ -18,7 +20,7 @@ void fragment(){
 	ALBEDO=mix(vec3(.075,.068,.068),vec3(.012,.011,.013),crack);
 	ALBEDO=mix(ALBEDO,vec3(.24,.225,.22),smoothstep(.55,.7,texture(grain,at.xz*.4+at.y*.07).r)*.7);
 	float live=smoothstep(2.7,.2,height)*smoothstep(.45,.6,texture(grain,at.xz*.045).r+.1*sin(TIME*.9+at.x*2.+at.z));
-	EMISSION=vec3(1.,.27,.05)*crack*live*1.6;
+	EMISSION=vec3(1.,.27,.05)*crack*live*1.6*fire;
 	// Open a hole when a trunk stands between the eye and the player.
 	vec3 ray=player_chest-CAMERA_POSITION_WORLD;
 	vec3 offset=at-CAMERA_POSITION_WORLD;

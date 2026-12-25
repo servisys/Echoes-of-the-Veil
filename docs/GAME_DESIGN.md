@@ -4,7 +4,7 @@ The source brief is [Echoes of the Veil GDD](Echoes_of_the_Veil_GDD_Astra.md). S
 
 ## Route through the valley
 
-The player starts near Mira. Before accepting the first quest, Patto selects an origin and a class. The first road leads north past three guardians. Telegraphed circles announce incoming damage. Colpo deals close-range damage, Eco affects a larger area and Scatto grants brief protection. The last guardian can send a defeated player into the spirit world. The guide there teaches the second path. With enough renown a player can switch between a base class and its hybrid at the abbey after deciding the bell’s fate.
+The player starts near Mira. Before accepting the first quest, Patto selects an origin and a class. The first road leads north past three guardians. Telegraphed circles announce incoming damage. Colpo deals close-range damage, Eco affects a larger area and Scatto grants brief protection. The last guardian can send a defeated player into the spirit world. The guide there teaches the second path. The hybrid of a class is taught on the island of the Six; once learned, a player can switch between the base class and its hybrid at the abbey.
 
 Freeing the souls restores health on Eco. Binding them instead strengthens its damage. The first victory also unlocks the bronze seal. The journal tracks equipment and redistributable talents. Three more relics are hidden across both worlds.
 
@@ -26,3 +26,6 @@ Vampire wings strengthen Echo and add healing per target. Lamp proximity acceler
 
 ## Blood and steel
 The game is for adults: the public page asks for 18 years once per browser. A melee blow steps in until the blade reaches the body, and the enemy reels from the side that was struck. Wounds stay where the steel passed, blood lands on the ground, on the blade and stays for a while. A killing blow takes a head, an arm, a leg or opens the belly; the hero's last movement is the one that does it, and an Echo tears more than one part away. Bodies remain, at most six for 45 seconds. Ghosts and the voice of the bell do not bleed. Timing and damage are the same as before; only the step towards the target moves the hero.
+
+## The island of the Six
+After the abbey bell is answered and with 3 renown a black boat waits east of the bridge (`isola.gd`, scenery in `isola_scena.gd`). Nives, sister of Ivo, keeps seven graves. Six masters climbed the king's tower, each having learned a second trade, and came back only to die. Three bells held by the drowned wake them. The stone of the hero's class then opens a lesson with a rule of its own: hold the circle, Echo at two paces, perfect dodges, rooted kills, kills by Echo, or fighting on little life while Echo costs blood. A duel follows and the hybrid path can be accepted or declined, and asked for again later. The seventh grave carries the hero's own name: the last opponent wears the hero's gear and changes trade after every series. Taking him back gives a last breath, one lethal blow survived every 90 seconds. Letting him sleep gives full life whenever the spirit returns to its body. `?prova=isola` starts by the boat with its own save.

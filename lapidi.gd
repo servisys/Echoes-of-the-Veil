@@ -64,12 +64,13 @@ func restore(data):
 	tower.restore(data)
 
 # The public page starts a chapter when its address ends with ?prova=strada
-# or ?prova=villaggio, ?prova=corte, ?prova=finale. ?prova=origini is a fresh
+# or ?prova=villaggio, ?prova=corte, ?prova=finale. ?prova=isola
+# waits by the black boat. ?prova=origini is a fresh
 # start, to try the origins before talking to Mira.
 static func trial() -> String:
 	if OS.has_feature("web"):
 		var query := str(JavaScriptBridge.eval("window.location.search",true))
-		for chapter in ["origini","strada","villaggio","corte","finale"]:
+		for chapter in ["origini","strada","villaggio","corte","finale","isola"]:
 			if query.contains("prova="+chapter):
 				return chapter
 	return ""
@@ -121,6 +122,9 @@ func rehearse(g,chapter:="strada"):
 		g.path.renown += 10
 		g.satchel.tonics = 7
 		g.hero.position = Vector3(0,1.7,-228)
+	if chapter=="isola":
+		g.isle.tracked = true
+		g.hero.position = Vector3(8.6,0,21.4)
 	g.say("Capitolo di prova • Il tuo salvataggio non cambia")
 
 func open(g) -> bool:
@@ -226,7 +230,7 @@ func tick(g,dt: float):
 # Called once for each fallen enemy of the road.
 func fell(g,key: int,foe):
 	var at: Vector3 = foe.actor.position
-	if g.bane.fell(g,key,at):
+	if g.isle.fell(g,key,at) or g.bane.fell(g,key,at):
 		return
 	if tower.fell(g,key,at):
 		return
@@ -517,6 +521,7 @@ func plant(land,wilds,grass: ArrayMesh,grain: Texture2D):
 	gates(land)
 	keep(land,grain)
 	tower.plant(land,wilds,grain)
+	land.isle.plant(land,wilds,grain,self)
 	cinders(land)
 
 func crowded(at: Vector3) -> bool:

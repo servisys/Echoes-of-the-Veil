@@ -249,6 +249,9 @@ func number(land,actor,damage: int,strong: bool,critical:=false):
 	tween.tween_property(label,"scale",Vector3.ONE,.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.chain().tween_callback(label.queue_free)
 
+# One shape and one material for every spark in the game.
+static var shard: QuadMesh
+
 func sparks(land,point: Vector3,tint: Color):
 	var spray := CPUParticles3D.new()
 	spray.amount = 18
@@ -260,12 +263,16 @@ func sparks(land,point: Vector3,tint: Color):
 	spray.initial_velocity_min = 1.8
 	spray.initial_velocity_max = 4.8
 	spray.gravity = Vector3.DOWN*13
-	var shard := BoxMesh.new()
-	shard.size = Vector3(.034,.12,.034)
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = tint
-	shard.material = glow
+	spray.particle_flag_align_y = true
+	spray.color = tint
+	spray.scale_amount_min = .7
+	spray.scale_amount_max = 1.5
+	if not shard:
+		shard = QuadMesh.new()
+		shard.size = Vector2(.05,.24)
+		var glow := ShaderMaterial.new()
+		glow.shader = preload("res://spark.gdshader")
+		shard.material = glow
 	spray.mesh = shard
 	spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	spray.position = point+Vector3.UP*1.22

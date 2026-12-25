@@ -61,7 +61,7 @@ func restore(data):
 	way = []
 
 func can_start(g) -> bool:
-	return g.stage>=3 and not g.party and not g.spirit and not g.descent.level and not g.archive.inside(g) and g.chorus.remaining<=0 and g.foes.is_empty()
+	return g.stage>=3 and not g.party and not g.spirit and not g.descent.level and not g.archive.inside(g) and g.chorus.remaining<=0 and g.foes.is_empty() and not g.isle.within(g.hero.position)
 
 func track(g,kind: int):
 	var stop := want==kind
@@ -71,6 +71,7 @@ func track(g,kind: int):
 			return
 		want = kind
 		g.seeking = 0
+		g.isle.tracked = false
 		g.land.ridge.tracked = false
 		g.land.ridge.leaving = g.hero.position.x>13
 		g.satchel.destination = -1
@@ -94,7 +95,7 @@ func end(g):
 
 func sweep(g):
 	for key in g.foes.keys():
-		if key>=HUNTER:
+		if key>=HUNTER and key<g.isle.FIRST:
 			g.foes[key].actor.queue_free()
 			g.foes.erase(key)
 			g.remaining.erase(key)

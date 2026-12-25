@@ -33,7 +33,7 @@ func _draw():
 		return
 	center = game.hero.position
 	angle = game.yaw
-	var crypt: bool = center.z< -300 and not game.land.road.tower.within(center)
+	var crypt: bool = center.z< -300 and not game.land.road.tower.within(center) and not game.isle.within(center)
 	var sheet = game.ornaments
 	sheet.put(self,sheet.DIAL,MID)
 	sheet.put(self,sheet.GROUND,MID,0.,Color("39304b" if crypt else ("82482e" if center.z>=119 else ("3b3331" if center.z<-47 else "394728"))))
