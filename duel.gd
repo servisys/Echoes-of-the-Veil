@@ -87,6 +87,9 @@ var casting := {}
 var shots := []
 # The squire of the healer.
 var mate: Mate
+# The weapon asked for by hand, and something to break within its reach.
+var wanted := 0.
+var near_ := false
 var told := {}
 var hud: Hud
 
@@ -108,7 +111,7 @@ func open(g):
 
 # Once the opening curtain is gone, which closes every page behind it.
 func welcome(g):
-	offer(g,"SCONTRO DI PROVA","Tocca un nemico: l’arma lo colpisce da sola. Le abilità le scegli tu, e ognuna ha il suo momento.\n\nLe impari due alla volta, prima di ogni scontro. Con chi vuoi combattere?")
+	offer(g,"SCONTRO DI PROVA","Tocca un nemico: l’arma lo colpisce da sola. Le abilità le scegli tu, e ognuna ha il suo momento.\n\nArma colpisce da vicino e rompe casse e giare. Con chi vuoi combattere?")
 
 # A page with the six classes, to begin or to begin again.
 func offer(g,title: String,story: String):
@@ -139,7 +142,7 @@ func label(g,key: int) -> String:
 	return Lore.title(g,key)
 
 func role(g) -> Array:
-	return Lore.ROLES[g.path.job]
+	return Lore.role(g)
 
 func far(g) -> bool:
 	return role(g)[1]
@@ -450,6 +453,56 @@ func press(g,key: int):
 		return
 	release(g,key,apt)
 
+# The chosen enemy stands where the weapon in the hand arrives.
+func armed(g) -> bool:
+	var f = g.battle_bar.current()
+	return f!=null and g.near(f.actor.position,touch(g,f))
+
+func touch(g,f) -> float:
+	return maxf(g.melee_radius(),clampf(1.38*f.actor.scale.x,1.25,1.8)+1.2)
+
+# The weapon, whatever the class. On an enemy it keeps the time of the blows
+# that come by themselves, so it is never the better way to fight. Without one
+# it strikes at once, and breaks what stands in front.
+func arm(g):
+	if g.ride.busy(g) or g.spirit or g.archive.inside(g) or g.roll>0. or g.strike>0. or not casting.is_empty():
+		return
+	if not armed(g):
+		var close := 3.
+		for foe in g.foes.values():
+			if foe.get("folk")!=null and foe.actor.position.distance_to(g.hero.position)<=minf(close,touch(g,foe)):
+				close = foe.actor.position.distance_to(g.hero.position)
+				g.battle_bar.selected = foe.actor.get_instance_id()
+	if armed(g):
+		wanted = RHYTHM
+		g.battle_bar.auto = true
+		return
+	var prop := wreck(g,2.6)
+	if not prop.is_empty():
+		var way: Vector3 = (prop.at-g.hero.position).slide(Vector3.UP)
+		if way.length()>.05:
+			g.align = false
+			g.facing = way.normalized()
+			g.hero.look_at(g.hero.position+g.facing)
+	# No enemy is there to be struck, so nothing is chosen for this blow.
+	var chosen: int = g.battle_bar.selected
+	g.battle_bar.selected = 0
+	launch(g,"auto",false)
+	g.battle_bar.selected = chosen
+	g.battle_bar.auto = chosen!=0
+
+# The nearest thing that can be broken.
+func wreck(g,gap: float) -> Dictionary:
+	var best := {}
+	for prop in g.land.debris.props:
+		if prop.broken or absf(prop.at.z-g.hero.position.z)>gap:
+			continue
+		var far_: float = prop.at.distance_to(g.hero.position)
+		if far_<=gap:
+			best = prop
+			gap = far_
+	return best
+
 # The blow leaves: with the weapon from near, through the air from afar.
 func release(g,key: int,apt: String):
 	var what := "heavy" if key==KEY_J else "echo"
@@ -494,7 +547,7 @@ func shoot(g,f,what: String):
 	if not f:
 		return
 	g.arts.face(g,f)
-	var main: Array = Lore.MAIN[g.path.job][1 if what=="echo" else 0]
+	var main: Array = Lore.main_(g,KEY_K if what=="echo" else KEY_J)
 	var special := what=="echo"
 	var power: int = g.path.damage(special,g.stage)+g.loot.bonus(g,"eco" if special else "colpo")+g.arts.fury(g)
 	var counter: bool = what=="heavy" and g.riposte>0.
@@ -570,7 +623,7 @@ func cover(amount: float):
 func reach(g,f) -> float:
 	if far(g):
 		return role(g)[2]
-	return maxf(g.melee_radius(),clampf(1.38*f.actor.scale.x,1.25,1.8)+1.2)
+	return touch(g,f)
 
 func launch(g,what: String,special: bool):
 	kind = what
@@ -709,6 +762,8 @@ func tick(g,dt: float):
 	shielded = maxf(0.,shielded-dt)
 	scolded = maxf(0.,scolded-dt)
 	lasting = maxf(0.,lasting-dt)
+	wanted = maxf(0.,wanted-dt)
+	near_ = not fighting and not wreck(g,2.6).is_empty()
 	if lasting<=0.:
 		shell = 0.
 	cast(g,dt)
@@ -753,9 +808,12 @@ func tick(g,dt: float):
 			g.hero.rotation.y = rotate_toward(g.hero.rotation.y,atan2(-way.x,-way.z),dt*8.)
 	if f.alert:
 		follow(g,f,dt)
+	if wanted>0. and not armed(g):
+		wanted = 0.
 	if (f.alert or g.battle_bar.auto) and swing<=0. and g.strike<=0. and g.roll<=0. and g.arts.leap<=0. and gcd<PACE-.55 and casting.is_empty() and g.near(f.actor.position,reach(g,f)):
 		swing = RHYTHM
-		if far(g):
+		# From near the staff strikes like any weapon.
+		if far(g) and not armed(g):
 			shoot(g,f,"auto")
 		else:
 			launch(g,"auto",false)
