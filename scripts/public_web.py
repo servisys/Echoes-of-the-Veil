@@ -87,6 +87,75 @@ MUSIC = '''window.veilMusic = (() => {
 	return { decks, play(name,level,seconds) { want = [name,level,seconds]; change(); } };
 })();
 '''
+# Real fields for a name or a file, above the game: a phone opens its keyboard
+# and its file list only for these. Used by roster.gd.
+DIALOG = '''<style>
+#veil-dialog{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-start;justify-content:center;background:#0b090cd9;color:#e9dcc6;font:17px/1.4 Georgia,'Times New Roman',serif;text-align:center;padding:max(14px,env(safe-area-inset-top)) 24px}
+#veil-dialog form{width:min(460px,100%);background:#1a1513;border:1px solid #8d6a3c;border-radius:4px;padding:16px}
+#veil-dialog label{display:block;margin:0 0 12px;color:#ffdfaa}
+#veil-dialog input{font:18px Georgia,serif;width:100%;box-sizing:border-box;padding:10px;background:#0d0a0d;color:#fff1da;border:1px solid #8d6a3c;border-radius:4px}
+#veil-dialog button{font:inherit;min-height:46px;padding:0 22px;margin:12px 6px 0;border-radius:4px;border:1px solid #8d6a3c;background:#1c1418;color:#e9dcc6}
+#veil-dialog button.yes{background:#7c1620;border-color:#d08a58;color:#fff1da}
+</style>
+<script>
+window.veilDialog = (() => {
+	function show(title,input,confirm,done) {
+		document.getElementById('veil-dialog')?.remove();
+		const back = document.createElement('div'), form = document.createElement('form'), label = document.createElement('label');
+		back.id = 'veil-dialog';
+		back.setAttribute('role','dialog'); back.setAttribute('aria-modal','true');
+		label.textContent = title;
+		if (input) { input.id = 'veil-field'; label.htmlFor = input.id; }
+		const yes = document.createElement('button'), no = document.createElement('button');
+		yes.type = 'submit'; yes.className = 'yes'; yes.textContent = confirm;
+		no.type = 'button'; no.textContent = 'Annulla';
+		const close = () => { back.remove(); document.getElementById('canvas')?.focus(); };
+		no.onclick = () => { close(); done(null); };
+		back.onkeydown = e => { if (e.key==='Escape') no.onclick(); };
+		form.onsubmit = e => { e.preventDefault(); done(input,close); };
+		form.append(label,...(input ? [input] : []),no,yes); back.append(form); document.body.append(back);
+		(input||yes).focus();
+	}
+	return {
+		ask(title,value,max,callback) {
+			const input = document.createElement('input');
+			input.type = 'text'; input.maxLength = max; input.value = value; input.autocomplete = 'off'; input.spellcheck = false;
+			show(title,input,'Conferma',(field,close) => { if (!field) return callback(null); close(); callback(field.value); });
+			input.select();
+		},
+		open(callback) {
+			const input = document.createElement('input');
+			input.type = 'file'; input.accept = '.json,application/json';
+			show('Scegli il file del personaggio',input,'Importa',async (field,close) => {
+				if (!field) return callback(null);
+				const file = field.files[0];
+				if (!file) return;
+				const text = file.size<=200000 ? await file.text().catch(() => '') : '';
+				close(); callback(text);
+			});
+		},
+		save(name,text) {
+			const file = new File([text],name,{type:'application/json'});
+			const share = /iPhone|iPad|Android/.test(navigator.userAgent) && navigator.canShare?.({files:[file]});
+			show('Il file contiene il personaggio. Aprilo sull’altro dispositivo con «Importa da un file».',null,share ? 'Condividi o salva' : 'Scarica il file',async (_,close) => {
+				if (!close) return;
+				if (share) {
+					try { await navigator.share({files:[file]}); return close(); }
+					catch (e) { if (e.name==='AbortError') return close(); }
+				}
+				const a = document.createElement('a');
+				a.href = URL.createObjectURL(file); a.download = name;
+				document.body.append(a); a.click(); a.remove();
+				setTimeout(() => URL.revokeObjectURL(a.href),60000);
+				close();
+			});
+		}
+	};
+})();
+// Ask the browser not to drop the saves when it needs room.
+navigator.storage?.persist?.().catch(() => {});
+</script>
+'''
 # Asked once for each browser, above the game while it loads.
 GATE = '''<div id="veil-age" role="dialog" aria-modal="true" aria-labelledby="veil-age-title">
 <style>
@@ -194,6 +263,6 @@ html = html.replace('lang="en"','lang="it"').replace('</head>', '''<meta name="r
 }
 </style></head>''')
 assert html.count('<body>')==1
-html = html.replace('<body>','<body>'+GATE)
+html = html.replace('<body>','<body>'+DIALOG+GATE)
 (out/'index.html').write_text(html)
 (out/'.nojekyll').touch()

@@ -7,6 +7,9 @@ func run():
 	var request := preload("res://private_session.gd").new()
 	for invalid in ["ws://test:19347","wss://bad/user:19347","wss://user@test:19347","wss://test:0","wss://test:65536"]:
 		assert(not request.parse(invalid+"#1-"+"f".repeat(64)))
+	var heroes := preload("res://heroes.gd")
+	heroes.create(0,"Prova",0,0)
+	heroes.greeted = true
 	assert(change_scene_to_file("res://world.tscn")==OK)
 	await scene_changed
 	var game = current_scene

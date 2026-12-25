@@ -214,4 +214,5 @@ func run():
 	g.battle_bar.ring.hide()
 	stage.queue_free()
 	g.set_physics_process(true)
+	g.welcome()
 	queue_free()
