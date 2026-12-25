@@ -491,3 +491,6 @@ Published 7bbe6d9 as gh-pages e2a6b05, together with f2cebd3 (wider view while t
 
 ## Tonics in the field, more places for equipment • 2026-12-25
 Published 5082e73 as gh-pages 3028d8d, together with fae9187. A button (key H) drinks a tonic without opening the bag, also in a fight: one every 20 seconds while enemies are near. New places for gloves, trousers, two earrings and a second ring, with thirteen new finds left by enemies; Rugo and Ada always sell five of them. `art/wear.py` makes the models, which show on the hero. Saves from before load unchanged and travel through export and import. The ragman's stock check no longer assumes fifteen finds. All 53 release checks and the co-op battle passed. The strength added by the new places is not yet judged in play.
+
+## Classes and origins told apart, and their arts • 2026-12-25
+Published fed9b19 as gh-pages 025ba5c, Pages run 51780765621. `calling.gd` and `art/calling.py` give each class gear, cloak and weapon seen from behind, `kin.gd` stronger builds per origin, `arts.gd` two arts per class and one per origin (keys 5, 6, 7). All 53 release checks and both local clients passed. In Chromium with the phone pack: a character created, its art of the origin used, no console errors. Balance and fluency on a real phone are not yet measured.
