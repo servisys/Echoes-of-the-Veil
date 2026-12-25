@@ -62,7 +62,7 @@ def mainland():
     # The game stops behind the first rocks. The map goes on.
     wob=6*(noise(h,w,120,3)-.5)
     # Wide where the open lands lie, a corridor elsewhere.
-    side=np.where((Z>-39)&(Z<115),330.,34.)
+    side=np.where((Z>-39)&(Z<115)|(Z>-146)&(Z<-54),330.,34.)
     side=gaussian_filter(side,(5,1))
     rim=smooth(side-4,side+4,np.abs(X)+wob)
     rim=np.maximum(rim,smooth(-252,-262,Z+wob)*1.)
@@ -76,6 +76,13 @@ def mainland():
     bare=gaussian_filter(bare.astype(np.float32),4)*np.where(Z>-247,1-smooth(22,28,np.abs(X)),1)
     calm=np.stack([gaussian_filter(img[...,i],8) for i in range(3)],-1)
     img=mix(img,calm+.3*(img-calm),bare)
+    # The ash lands: less grain, and the folds that seen from above are lost.
+    dunes=gaussian_filter(((Z>-150)&(Z<-50)&(np.abs(X)>18)).astype(np.float32),8)
+    calm=np.stack([gaussian_filter(img[...,i],2.5) for i in range(3)],-1)
+    fold=np.random.default_rng(5).random((36,30)).astype(np.float32)
+    fold=gaussian_filter(zoom(fold,(h/36,w/30),order=3)[:h,:w],6)
+    lit=.45+.95*shade(fold*60,1.5)
+    img=mix(img,(calm+.35*(img-calm))*lit[...,None],dunes)
     out=mix(img,rock,gaussian_filter(rim,5))
     out=painted(out)
     for i in range(4):

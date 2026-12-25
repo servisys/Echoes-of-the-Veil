@@ -65,12 +65,12 @@ func restore(data):
 
 # The public page starts a chapter when its address ends with ?prova=strada
 # or ?prova=villaggio, ?prova=corte, ?prova=finale. ?prova=isola
-# waits by the black boat, ?prova=mare under the salt arch, ?prova=secca and ?prova=stiva further into the same chapter, ?prova=fazioni near the first of the three sides. ?prova=lande in the fields east of the road, ?prova=monte at the foot of Monte Corvo, ?prova=origini is a fresh
+# waits by the black boat, ?prova=mare under the salt arch, ?prova=secca and ?prova=stiva further into the same chapter, ?prova=fazioni near the first of the three sides. ?prova=lande in the fields east of the road, ?prova=monte at the foot of Monte Corvo, ?prova=cenere among the ash dunes, ?prova=origini is a fresh
 # start, to try the origins before talking to Mira.
 static func trial() -> String:
 	if OS.has_feature("web"):
 		var query := str(JavaScriptBridge.eval("window.location.search",true))
-		for chapter in ["origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","archivio","lande","monte"]:
+		for chapter in ["origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","archivio","lande","monte","cenere"]:
 			if query.contains("prova="+chapter):
 				return chapter
 	return ""
@@ -155,6 +155,11 @@ func rehearse(g,chapter:="strada"):
 		g.yaw = 1.05
 		g.hero.rotation.y = g.yaw
 		g.facing = Vector3.FORWARD.rotated(Vector3.UP,g.yaw)
+	if chapter=="cenere":
+		g.hero.position = g.land.terra.on(-26.,-68.)
+		g.yaw = PI*.5
+		g.hero.rotation.y = g.yaw
+		g.facing = Vector3.LEFT
 	if chapter=="archivio":
 		g.archive.notes = 0
 		g.archive.choice = 0
@@ -425,7 +430,7 @@ func build(land):
 		for z in [-50.5,-83,-129,-145]:
 			land.lamp(Vector3(side*3.1,0,z))
 		for i in 15:
-			var peak = land.shape(land,Vector3(side*rng.randf_range(27,31),3,-52-i*9.),Vector3(26,rng.randf_range(20,44),22),"303146","stone")
+			var peak = land.shape(land,Vector3(side*(rng.randf_range(27,31)+(320. if i<11 else 0.)),3,-52-i*9.),Vector3(26,rng.randf_range(20,44),22),"303146","stone")
 			peak.rotation.z = side*.14
 			land.peaks.append(peak)
 	stones(land,rng)
@@ -433,7 +438,9 @@ func build(land):
 	town.build(land)
 	court.build(land)
 	tower.build(land)
-	land.shape(land,Vector3(0,-.61,-215),Vector3(130,1.2,280),"2c2a2c").name = "AshGround"
+	land.shape(land,Vector3(0,-.61,-258.5),Vector3(130,1.2,193),"2c2a2c").name = "AshGround"
+	# The level strip of the road, between the ash lands.
+	land.shape(land,Vector3(0,-.61,-102),Vector3(28.04,1.2,120.04),"2c2a2c").name = "AshRoad"
 
 func stones(land,rng: RandomNumberGenerator):
 	var tones := ["6b6878","5a5868","74707e","625c68"]
@@ -513,7 +520,11 @@ func plant(land,wilds,grass: ArrayMesh,grain: Texture2D):
 		var side := -1. if i%2 else 1.
 		var x := side*(rng.randf_range(14.,24.) if i%5 else rng.randf_range(5.6,12.6))
 		var at := Vector3(x,-.05,rng.randf_range(-149.,-45.))
+		at.y += land.terra.at(at.x,at.z)
 		var size := rng.randf_range(.78,1.35)
+		if absf(x)>13.5 and land.terra.track(x,at.z)>.02:
+			# The ways into the ash lands stay open.
+			continue
 		if at.distance_to(TREE)<5. or (absf(x)<13.5 and (at.z<-126. or crowded(at))):
 			continue
 		if absf(x)<13.5:

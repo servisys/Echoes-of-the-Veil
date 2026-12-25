@@ -5,19 +5,22 @@ extends RefCounted
 # stays level and where it always was, so no place of the story moves.
 const EDGE := 14.
 const Monte = preload("res://monte_terra.gd")
+const Cenere = preload("res://cenere_terra.gd")
 const WIDE := 334.
 # In the west the ground goes on, for the mountain.
 const WEST := -614.
 # How far one can walk, east and west, and towards the cliffs.
 const REACH := 326.
 const FAR_WEST := -603.
-const NORTH := -42.
+# The chart begins with the ash lands; the green ones begin at RIM.
+const NORTH := -162.
+const RIM := -42.
 const SOUTH := 118.
 const UP := -38.
 const DOWN := 114.
 const CELL := 2.
 const COLUMNS := 475
-const ROWS := 81
+const ROWS := 141
 const CHUNK := 20
 # The ridge of Alise stands like a table in the eastern land.
 const TABLE := Rect2(13.,37.4,49.4,27.)
@@ -95,18 +98,20 @@ func _init():
 	detail.frequency = .045
 	detail.fractal_octaves = 2
 	var pads := []
-	for p in PADS:
+	var level: Array = PADS+Cenere.PADS
+	for p in level:
 		pads.append(raw(p.x,p.y))
 	heights.resize(COLUMNS*ROWS)
 	tracks.resize(COLUMNS*ROWS)
 	trace(TRACKS)
+	trace(Cenere.TRACKS)
 	trace([flat(monte.line,6),flat(monte.stairs,4)])
 	var close := []
 	for j in ROWS:
 		var z := NORTH+j*CELL
 		close.clear()
-		for i in PADS.size():
-			if absf(PADS[i].y-z)<PADS[i].z+9.:
+		for i in level.size():
+			if absf(level[i].y-z)<level[i].z+9.:
 				close.append(i)
 		for i in COLUMNS:
 			var x := WEST+i*CELL
@@ -114,19 +119,19 @@ func _init():
 			if absf(x)>=EDGE:
 				h = raw(x,z)
 				for k in close:
-					var p: Vector3 = PADS[k]
+					var p: Vector3 = level[k]
 					var d := Vector2(x-p.x,z-p.y).length()
 					if d<p.z+9.:
 						h = lerpf(pads[k],h,smoothstep(p.z,p.z+9.,d))
 				# Through the marsh the tracks run on low banks of earth.
 				var walked := tracks[j*COLUMNS+i]
 				if walked>0. and absf(z-river(x))>8.:
-					h = lerpf(h,maxf(h,.18),smoothstep(0.,.45,walked))
+					h = lerpf(h,maxf(h,.18),smoothstep(0.,.45,walked)*smoothstep(EDGE,EDGE+4.,absf(x)))
 				if x>15. and x<60.5 and z>39.5 and z<62.:
 					h = -.6
 			heights[j*COLUMNS+i] = h
 	steep.resize(COLUMNS*ROWS)
-	for j in range(1,ROWS-1):
+	for j in range(int((RIM-NORTH)/CELL)+1,ROWS-1):
 		for i in range(1,int((-326.-WEST)/CELL)):
 			var s := j*COLUMNS+i
 			var dx := (heights[s+1]-heights[s-1])*.25
@@ -160,12 +165,19 @@ static func river(x: float) -> float:
 	return 31.5+(-signf(x))*9.*sin(far/26.)*smoothstep(0.,35.,far) if far>0. else 31.5
 
 func raw(x: float,z: float) -> float:
+	if z<Cenere.MIDDLE-6.:
+		return ashen(x,z)
+	if z<RIM and x>Monte.EDGE:
+		return lerpf(ashen(x,z),plain(x,z),smoothstep(Cenere.MIDDLE-6.,RIM,z))
 	if x<Monte.EDGE:
 		var h := lerpf(plain(-334.+(x+334.)*.12,z),plain(x,z),.5)
 		h = lerpf(plain(x,z),h,smoothstep(-334.,-350.,x))
 		h = lerpf(h,monte.height(x,z,h),smoothstep(-334.,-344.,x))
 		return h+maxf(0.,FAR_WEST-x)*1.1+maxf(0.,-36.-z)*.8+maxf(0.,z-112.)*.8
 	return plain(x,z)
+
+func ashen(x: float,z: float) -> float:
+	return Cenere.height(x,z,noise.get_noise_2d(x,z),detail.get_noise_2d(x,z))
 
 func plain(x: float,z: float) -> float:
 	var out := absf(x)
@@ -261,7 +273,7 @@ func on(x: float,z: float) -> Vector3:
 # ---------------------------------------------------------------- walking
 
 static func within(p: Vector3) -> bool:
-	return absf(p.x)>13. and p.x>WEST and p.x<WIDE and p.z>NORTH and p.z<SOUTH
+	return absf(p.x)>13. and p.x>WEST and p.x<WIDE and (p.z>RIM and p.z<SOUTH or Cenere.within(p))
 
 func block(p: Vector3,radius: float):
 	var slot := Vector2i(floori(p.x/6.),floori(p.z/6.))
@@ -272,9 +284,16 @@ func block(p: Vector3,radius: float):
 # Keeps a step out of river, ridge, trunks and houses. "before" is on the map
 # of the road and of the open lands, never on the ridge.
 func hold(before: Vector3,p: Vector3) -> Vector3:
-	p.x = clampf(p.x,FAR_WEST,REACH)
+	var ash := before.z<Cenere.MIDDLE
+	p.x = clampf(p.x,-REACH if ash else FAR_WEST,REACH)
 	var goal := p
-	if absf(p.x)>13.:
+	if ash and absf(p.x)>13. and (p.z>Cenere.NEAR or p.z<Cenere.FAR):
+		# Hills to the south, the walls of Senzavolto to the north.
+		if absf(before.x)<=13.:
+			p.x = clampf(p.x,-13.,13.)
+		else:
+			p.z = clampf(p.z,Cenere.FAR,Cenere.NEAR)
+	elif not ash and absf(p.x)>13.:
 		# The gates of north and south stay on the road.
 		if p.z<UP or p.z>DOWN:
 			if absf(before.x)<=13.:
@@ -333,6 +352,8 @@ func bank(before: Vector3,p: Vector3) -> Vector3:
 # The next point of a walk in the open lands: over the nearest crossing,
 # through the gates of the road and around the ridge.
 func way(here: Vector3,goal: Vector3) -> Vector3:
+	if Cenere.within(here) or Cenere.within(goal) and here.z<Cenere.MIDDLE:
+		return through_ash(here,goal)
 	if Monte.within(here) and (here.x< -356. or here.x< -338. and here.z>Monte.FALL):
 		return Monte.way(here,goal)
 	if Monte.within(goal) and goal.x< -356.:
@@ -388,6 +409,88 @@ func way(here: Vector3,goal: Vector3) -> Vector3:
 					return on(corner.x,corner.y)
 	return Vector3(goal.x,at(goal.x,goal.z),goal.z) if absf(goal.x)>EDGE else goal
 
+# The next point to walk to between two places on the same side of the ash
+# lands: along the tracks when it is far, straight when it is near.
+var nodes := []
+var links := []
+var goal_node := -1
+var ahead := []
+var left_ := PackedFloat32Array()
+
+func along(here: Vector3,goal: Vector3) -> Vector3:
+	var a := Vector2(here.x,here.z)
+	var b := Vector2(goal.x,goal.z)
+	if a.distance_to(b)<24.:
+		return goal
+	if nodes.is_empty():
+		for line in Cenere.TRACKS:
+			var before := -1
+			for p in line:
+				var i := nodes.find(p)
+				if i<0:
+					i = nodes.size()
+					nodes.append(p)
+					links.append([])
+				if before>=0:
+					links[i].append(before)
+					links[before].append(i)
+				before = i
+	var last := 0
+	for i in nodes.size():
+		if nodes[i].x*b.x>0. and nodes[i].distance_to(b)<nodes[last].distance_to(b) or nodes[last].x*b.x<0.:
+			last = i
+	if last!=goal_node:
+		goal_node = last
+		left_.resize(nodes.size())
+		left_.fill(INF)
+		left_[last] = 0.
+		ahead.resize(nodes.size())
+		var front := [last]
+		while front:
+			var i: int = front.pop_front()
+			for k in links[i]:
+				var far: float = left_[i]+nodes[i].distance_to(nodes[k])
+				if far<left_[k]-.01:
+					left_[k] = far
+					ahead[k] = i
+					front.append(k)
+	var best := last
+	var least := INF
+	for i in nodes.size():
+		var far: float = left_[i]+1.15*nodes[i].distance_to(a)
+		if far<least:
+			least = far
+			best = i
+	if nodes[best].distance_to(a)<4.5 and best!=last:
+		best = ahead[best]
+	# Past the last turn, or never closer to it than to the place itself.
+	if best==last and (nodes[last].distance_to(a)<4.5 or a.distance_to(b)<nodes[last].distance_to(b)):
+		return goal
+	return on(nodes[best].x,nodes[best].y)
+
+# In the ash lands, from the road into them or back to it.
+func through_ash(here: Vector3,goal: Vector3) -> Vector3:
+	var out := Cenere.within(here)
+	if out and Cenere.within(goal) and here.x*goal.x>0.:
+		return along(here,on(goal.x,goal.z))
+	var side := signf(here.x) if out else signf(goal.x)
+	var best := INF
+	var gate := Vector2(side,-116.)
+	for g in Cenere.GATES:
+		if g.x!=side:
+			continue
+		var length := absf(here.z-g.y)+absf(goal.z-g.y)+.3*absf(here.x-g.x*13.)
+		if length<best:
+			best = length
+			gate = g
+	if out:
+		if absf(here.x)>18. or absf(here.z-gate.y)>2.:
+			return along(here,on(side*16.,gate.y))
+		return Vector3(0,0,gate.y)
+	if absf(here.z-gate.y)>1.6 and absf(here.x)<9.:
+		return Vector3(0,0,gate.y)
+	return on(side*17.,gate.y)
+
 # ---------------------------------------------------------------- drawing
 
 # Height, track, density of the grass and its kind, for shaders.
@@ -406,7 +509,10 @@ func meshes(tint: Callable) -> Array[ArrayMesh]:
 	var out: Array[ArrayMesh] = []
 	for side in 2:
 		for cx in 15 if side==0 else 8:
-			for cz in 4:
+			for cz in ROWS/CHUNK:
+				# North of the mountain there is nothing.
+				if side==0 and cx<7 and cz<3:
+					continue
 				var left := cx*CHUNK if side==0 else COLUMNS-1-160+cx*CHUNK
 				out.append(patch(left,cz*CHUNK,tint))
 	return out

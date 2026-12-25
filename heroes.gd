@@ -268,6 +268,8 @@ static func where(data: ConfigFile) -> String:
 		return ["Mare senza acqua","Secca","Nave di Saverna"][maxi(0,Mare.place(at))]
 	if Torre.within(at):
 		return "Prima campana"
+	if Valley.Terra.Cenere.within(at):
+		return "Dune di Cenere" if at.x<0. else "Terre Spaccate"
 	if at.z< -900.:
 		return "Archivio delle campane"
 	for spot in [[-203.,"Corte della Cittadella"],[-155.,"Senzavolto"],[-46.,"Strada delle lapidi"],[-22.,"Abbazia"]]:

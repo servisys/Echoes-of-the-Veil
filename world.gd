@@ -1840,6 +1840,11 @@ func cross_country(target: Vector3,allow_ridge: bool) -> Vector3:
 		return land.ridge.RETURN
 	if allow_ridge and not party and not spirit and land.ridge.tracked or land.Ridge.upon(target):
 		target = Vector3(0,0,47)
+	if land.terra.Cenere.within(here) or land.terra.Cenere.within(target) and here.z<land.terra.Cenere.MIDDLE:
+		return land.terra.way(here,target)
+	if land.terra.Cenere.within(target):
+		# Through the gate of the abbey first.
+		return route_over_land(Vector3(0,0,-50))
 	if here.z< -41.:
 		return land.road.steer(here,Vector3(0,0,-38))
 	if here.z>116.:

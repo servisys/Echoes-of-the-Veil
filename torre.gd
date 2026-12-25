@@ -226,7 +226,7 @@ func clear(_g):
 
 func scene(g):
 	stage.visible = inside
-	for id in ["Keep","KeepLights","AshGround"]:
+	for id in ["Keep","KeepLights","AshGround","AshRoad"]:
 		g.land.get_node(id).visible = not inside
 	for peak in g.land.peaks:
 		peak.visible = not inside

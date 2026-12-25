@@ -3,15 +3,16 @@ extends "res://husk.gd"
 # Enemies of the open lands. The blows are those of the common enemies; each
 # family adds one habit of its own: wolves circle and bite in turn, toll men
 # rob and run, the drowned rise from the mud and pull toward the water, the
-# mourner of the vineyards calls back whoever falls near her.
+# mourner of the vineyards calls back whoever falls near her, and those who
+# never stopped burning burst a moment after they fall (lande.gd, smoulder).
 const Foley = preload("res://foley.gd")
 const Wolf = preload("res://wolf.gd")
 const Stiva = preload("res://stiva.gd")
-enum {WOLF,ALPHA,TOLL,CHIEF,DROWNED,FERRYMAN,WEEPER,FALLEN}
-const NAMES := ["Lupo grigio","Il capobranco","Gabelliere","Il Ricevitore","Annegato","Il Barcaiolo","Prefica dei filari","Vignaiolo caduto"]
-const ROLES := [HUSK,HUSK,HUSK,CAPTAIN,HUSK,DIGGER,MOURNER,HUSK]
-const STRENGTH := [55,190,75,330,85,420,230,80]
-const WOUND := [9,14,10,16,12,17,12,11]
+enum {WOLF,ALPHA,TOLL,CHIEF,DROWNED,FERRYMAN,WEEPER,FALLEN,BURNER,FOUNDER}
+const NAMES := ["Lupo grigio","Il capobranco","Gabelliere","Il Ricevitore","Annegato","Il Barcaiolo","Prefica dei filari","Vignaiolo caduto","Ardente","Il Fonditore"]
+const ROLES := [HUSK,HUSK,HUSK,CAPTAIN,HUSK,DIGGER,MOURNER,HUSK,HUSK,DIGGER]
+const STRENGTH := [55,190,75,330,85,420,230,80,65,470]
+const WOUND := [9,14,10,16,12,17,12,11,11,17]
 # A toll man takes this much and drops it all if he is caught.
 const TOLL_TAKEN := 12
 var family := 0
@@ -58,9 +59,25 @@ func _init(land,id: int,sort: int,place: Vector3,seed_value: int,force: float):
 			rising = 1.
 			actor.look.position.y = -2.1
 			leash = 24.
+		BURNER,FOUNDER:
+			kindled(actor.look)
+			haste = 1.12 if sort==BURNER else 1.
+			leash = 26.
 		FALLEN:
 			leash = 22.
 	warning.sorting_offset = .5
+
+static var coat: ShaderMaterial
+
+# Fire under the skin.
+static func kindled(look):
+	if not coat:
+		coat = ShaderMaterial.new()
+		coat.shader = preload("res://ghost.gdshader")
+		coat.set_shader_parameter("tint",Color("ff5a14"))
+	for mesh: MeshInstance3D in look.find_children("*","MeshInstance3D",true,false):
+		mesh.material_overlay = coat
+	look.set_meta("ghost",true)
 
 func prepare(target: Vector3):
 	super.prepare(target)

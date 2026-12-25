@@ -87,8 +87,12 @@ void fragment(){
 	float burnt=smoothstep(-41.,-50.,p.z+patch*4.);
 	float pale=smoothstep(.40,.62,moss*.6+patch*.4);
 	vec3 soot=mix(vec3(.030,.026,.026),vec3(.17,.155,.15),pale)*(.6+.8*grit);
-	ALBEDO=mix(ALBEDO,mix(soot,ALBEDO*vec3(.62,.58,.60),paved),burnt);
+	// Out there the tracks are the pale part: feet and wind keep them clean.
+	vec3 beaten=mix(ALBEDO*vec3(.62,.58,.60),vec3(.235,.205,.185)*(.62+.5*moss+.3*grit),wild);
+	ALBEDO=mix(ALBEDO,mix(soot*(1.+.35*wild),beaten,paved),burnt);
 	float vein=smoothstep(.035,.0,abs(speck-.5))*smoothstep(.56,.68,texture(grain,uv*.071+vec2(.2,.7)).r)*(1.-pale)*(1.-trail)*smoothstep(-172.,-154.,p.z);
+	// Away from the road the fire lives only here and there, and on level ground.
+	vein*=mix(1.,smoothstep(.50,.62,texture(grain,uv*.009+vec2(.37,.11)).r)*smoothstep(.86,.95,up.y),wild);
 	EMISSION=vec3(1.,.24,.04)*vein*burnt*(.7+.3*sin(TIME*1.1+p.x*1.7+p.z));
 	// Snow on the mountain in the west: whole on level ground, none on the walls.
 	float frost=step(p.x,-334.)*smoothstep(50.,63.,p.y+patch*9.)*smoothstep(.58,.80,up.y+.16*(grit-.5));

@@ -11,10 +11,10 @@ void vertex(){
 	vec2 seat=MODEL_MATRIX[3].xz;
 	vec2 eye=CAMERA_POSITION_WORLD.xz;
 	vec2 home=eye+mod(seat-eye+side*.5,side)-side*.5;
-	vec4 land=textureLod(chart,(vec2(home.x+614.,home.y+42.)/2.+.5)/vec2(475.,81.),0.);
+	vec4 land=textureLod(chart,(vec2(home.x+614.,home.y+162.)/2.+.5)/vec2(475.,141.),0.);
 	float pick=fract(sin(dot(seat,vec2(12.98,78.23)))*437.58);
 	float gap=max(abs(home.x-eye.x),abs(home.y-eye.y));
-	float grows=step(pick,land.b)*step(14.6,abs(home.x))*step(home.x,333.)*step(-612.,home.x)*step(-41.5,home.y)*step(home.y,117.5);
+	float grows=step(pick,land.b)*step(14.6,abs(home.x))*step(home.x,333.)*step(-612.,home.x)*step(-155.,home.y)*step(home.y,117.5);
 	grows*=step(inner,gap)*(1.-smoothstep(outer*.72,outer,distance(eye,home)));
 	vec3 stem=VERTEX-vec3(seat.x,0.,seat.y);
 	// Kind: 0 meadow, up to 1 ripe wheat or reeds.
@@ -30,6 +30,8 @@ void vertex(){
 	COLOR.rgb*=mix(vec3(.64,.79,.77),vec3(1.07,1.,.71),.5+.5*sin(home.x*.6+home.y*.89));
 	vec3 ripe=home.y>31. ? vec3(.62,.60,.40) : vec3(1.55,1.18,.58);
 	COLOR.rgb*=mix(vec3(1.),ripe,tall);
+	// Straw without colour in the ash lands.
+	COLOR.rgb=mix(COLOR.rgb,vec3(dot(COLOR.rgb,vec3(.3,.6,.1)))*vec3(1.12,1.,.9),smoothstep(-44.,-52.,home.y)*.85);
 }
 void fragment(){
 	float luma=dot(COLOR.rgb,vec3(.26,.65,.09));

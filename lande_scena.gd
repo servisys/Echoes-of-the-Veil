@@ -22,7 +22,7 @@ const DROWNED := Vector2(-130,60)
 const PRESS := Vector2(50,88)
 const VINES := Vector2(102,94)
 const FARM := Vector2(126,50)
-const BEACONS := [Vector2(-140,14),Vector2(148,12),Vector2(-150,100),Vector2(150,76),Vector2(-312,-25),Vector2(314,-25),Vector2(-312,96),Vector2(312,98),Vector2(-469,33)]
+const BEACONS := [Vector2(-140,14),Vector2(148,12),Vector2(-150,100),Vector2(150,76),Vector2(-312,-25),Vector2(314,-25),Vector2(-312,96),Vector2(312,98),Vector2(-469,33),Vector2(-146,-131),Vector2(-314,-134),Vector2(148,-132),Vector2(316,-68)]
 # The far lands.
 const LODGE := Vector2(-200,-9)
 const LAIR := Vector2(-252,-22)
@@ -52,6 +52,7 @@ var chests := []
 var lamps := []
 var land
 var monte := preload("res://monte_scena.gd").new()
+var cenere := preload("res://cenere_scena.gd").new()
 var trees := {"pine":[],"oak":[],"cypress":[],"snag":[]}
 var crows: MultiMeshInstance3D
 
@@ -119,6 +120,7 @@ func plant(wilds,grain: Texture2D):
 	stones(grain)
 	forest(wilds)
 	monte.build(self,grain,wilds)
+	cenere.build(self,grain,wilds)
 	birds()
 
 # ---------------------------------------------------------------- ground
@@ -127,6 +129,9 @@ func plant(wilds,grain: Texture2D):
 func sward(x: float,z: float) -> Vector2:
 	var h: float = terra.at(x,z)
 	var mid: float = Terra.river(x)
+	if z<Terra.Cenere.MIDDLE and x>Terra.Monte.EDGE:
+		# Straw in tufts, never where the fire still lives below.
+		return Vector2(clampf(.1+1.5*terra.detail.get_noise_2d(x*1.1,z*1.1+700.),0.,.55)*(1.-smoothstep(.1,.5,terra.track(x,z))),0.)
 	if x<Terra.Monte.EDGE:
 		# Grass as far as the snow, never on bare rock.
 		return Vector2(0. if h<-.3 or terra.sheer(x,z) else .7*(1.-smoothstep(.25,.8,terra.track(x,z)))*smoothstep(62.,40.,h),0.)
@@ -154,7 +159,7 @@ func wheat(x: float,z: float) -> float:
 
 # Mud and dry field.
 func tint(x: float,z: float) -> Vector2:
-	if x<Terra.Monte.EDGE-6.:
+	if x<Terra.Monte.EDGE-6. or z<Terra.RIM:
 		return Vector2.ZERO
 	var mid: float = Terra.river(x)
 	if x<0. and z>mid:
@@ -944,7 +949,8 @@ func posts():
 	for spec in [[Vector2(-16,18.6),[["Pineta Vecchia",-1.]]],[Vector2(17,16.4),[["Mulino di Berta",1.]]],[Vector2(-17,46.6),[["Acquitrini",-1.]]],[Vector2(17,76.8),[["Vigne di Ottavia",1.]]],[Vector2(-17,76.6),[["Acquitrini",-1.]]],
 		[Vector2(-80.5,1.5),[["Tana del branco",-1.],["Vedetta",-1.]]],[Vector2(86.5,7.),[["Campo dei Gabellieri",1.],["Pietre antiche",-1.]]],[Vector2(-72,61.5),[["Barche perdute",-1.]]],[Vector2(76.5,79.),[["Vigna dei morti",1.],["Ponte dei campi",-1.]]],
 		[Vector2(-160,1.),[["Selva Alta",-1.]]],[Vector2(-255,5.5),[["Vecchia quercia",-1.],["Tana",1.]]],[Vector2(163,6.),[["Ovile di Livia",1.]]],[Vector2(258,3.6),[["Mietitori",1.],["Torre del dazio",-1.]]],
-		[Vector2(-163,97.),[["Delta",-1.]]],[Vector2(-232,55.6),[["Guado grande",-1.]]],[Vector2(-316,15.),[["Monte Corvo",-1.]]],[Vector2(-312,93.),[["Via dei pellegrini",-1.]]],[Vector2(-364,-11.),[["Vetta",-1.],["Miniera",-1.]]],[Vector2(166,65.6),[["Colli dei cipressi",1.]]],[Vector2(222,54.),[["Camposanto",1.],["Villa",1.]]]]:
+		[Vector2(-163,97.),[["Delta",-1.]]],[Vector2(-232,55.6),[["Guado grande",-1.]]],[Vector2(-316,15.),[["Monte Corvo",-1.]]],[Vector2(-312,93.),[["Via dei pellegrini",-1.]]],[Vector2(-364,-11.),[["Vetta",-1.],["Miniera",-1.]]],[Vector2(166,65.6),[["Colli dei cipressi",1.]]],[Vector2(222,54.),[["Camposanto",1.],["Villa",1.]]],
+		[Vector2(-15.6,-63.8),[["Dune di cenere",-1.]]],[Vector2(15.6,-69.8),[["Terre spaccate",1.]]],[Vector2(-93,-83.6),[["Forte caduto",-1.],["Vedetta",-1.]]],[Vector2(99.4,-88.6),[["Villaggio di vetro",1.],["Chiesa",1.]]],[Vector2(226.5,-96.4),[["Cava nera",1.],["Colosso",1.]]]]:
 		var p: Vector2 = spec[0]
 		var r := root(p)
 		put(r,Vector3(0,1.3,0),Vector3(.17,2.8,.17),"493137")
@@ -1039,7 +1045,7 @@ func fume(p: Vector2,height: float):
 
 # Room for a trunk: off the tracks, the water, the camps and the ridge.
 func roomy(p: Vector2,margin: float,path:=.02) -> bool:
-	if absf(p.x)<16. or absf(p.x)>Terra.WIDE-2. or p.y<Terra.NORTH+1. or p.y>Terra.SOUTH-1.:
+	if absf(p.x)<16. or absf(p.x)>Terra.WIDE-2. or p.y<Terra.RIM+1. or p.y>Terra.SOUTH-1.:
 		return false
 	if Terra.TABLE.grow(3.).has_point(p) or absf(p.y-Terra.river(p.x))<8.6+margin or terra.track(p.x,p.y)>path:
 		return false
@@ -1062,7 +1068,7 @@ func forest(wilds):
 		chosen[slot].append(p)
 		return false
 	for i in 12400:
-		var p := Vector2(rng.randf_range(2.-Terra.WIDE,Terra.WIDE-2.),rng.randf_range(Terra.NORTH,Terra.SOUTH))
+		var p := Vector2(rng.randf_range(2.-Terra.WIDE,Terra.WIDE-2.),rng.randf_range(Terra.RIM,Terra.SOUTH))
 		if not roomy(p,1.):
 			continue
 		var n: float = terra.noise.get_noise_2d(p.x*1.7+900.,p.y*1.7)
@@ -1233,7 +1239,7 @@ func stones(grain: Texture2D):
 	var shapes := [rock(61),rock(62),rock(63)]
 	var plots := {}
 	for i in 1200:
-		var p := Vector2(rng.randf_range(6.-Terra.WIDE,Terra.WIDE-6.),rng.randf_range(Terra.NORTH,Terra.SOUTH))
+		var p := Vector2(rng.randf_range(6.-Terra.WIDE,Terra.WIDE-6.),rng.randf_range(Terra.RIM,Terra.SOUTH))
 		if not roomy(p,.6):
 			continue
 		var south := p.y>Terra.river(p.x)

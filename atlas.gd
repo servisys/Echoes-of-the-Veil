@@ -76,7 +76,8 @@ const LANDS := RIDGE+3
 const EXTRA := [["Osservatorio di Alise",0,0.,0.,"Valle di Mira"],["Archivio delle campane",0,0.,0.,"Sotto l’abbazia"],["Chiostro sommerso",0,0.,0.,"Oltre il Velo"],
 	["Pineta Vecchia",0,0.,0.,"A ovest del borgo di Mira"],["Campi di Mira",0,0.,0.,"A est del borgo di Mira"],["Acquitrini",0,0.,0.,"A ovest di Valbruma"],["Vigne di Valbruma",0,0.,0.,"A est di Valbruma"],
 	["Selva Alta",0,0.,0.,"Oltre la Pineta Vecchia"],["Piana dei Mietitori",0,0.,0.,"Oltre i campi di Mira"],["Delta",0,0.,0.,"Oltre gli Acquitrini"],["Colli dei Cipressi",0,0.,0.,"Oltre le vigne di Valbruma"],
-	["Monte Corvo",0,0.,0.,"Sopra la Selva Alta"]]
+	["Monte Corvo",0,0.,0.,"Sopra la Selva Alta"],
+	["Dune di Cenere",0,0.,0.,"A ovest della Strada delle lapidi"],["Terre Spaccate",0,0.,0.,"A est della Strada delle lapidi"]]
 # Name, stretch, point, symbol, colour, what one finds, weight when names collide.
 const PLACES := [
 	["Prima campana",TERRA,Vector3(0,0,-239),"bell","c79a3a","La torre in cima alla Cittadella.",7],
@@ -125,6 +126,23 @@ const PLACES := [
 	["Villa senza nome",TERRA,Vector3(284,0,58),"castle","8d6a5a","Qualcuno piange tra le colonne.",5],
 	["Fornace",TERRA,Vector3(184,0,99),"torch","a0503a","Accesa, e non da chi la costruì.",4],
 	["Vedetta dei cipressi",TERRA,Vector3(312,0,98),"torch","c07a2a","Da accesa, mostra tutti i colli.",6],
+	["Ossario",TERRA,Vector3(-60,0,-72),"grave-stone","8a8073","Le ossa che non stavano nelle tombe.",5],
+	["Bottega di Ersilia",TERRA,Vector3(-44,0,-112),"candelabra","8d8279","Scolpisce lapidi che nessuno le ha ancora chiesto.",5],
+	["Fonderia delle campane",TERRA,Vector3(-112,0,-94),"bell","a0503a","Qui le campane di tre valli tornavano metallo.",6],
+	["Vedetta delle campane",TERRA,Vector3(-146,0,-131),"torch","c07a2a","Da accesa, mostra le dune.",6],
+	["Bosco arso",TERRA,Vector3(-186,0,-73),"tree","6a5a5a","Brucia ancora, da dentro. I lupi stanno al caldo.",5],
+	["Fossa grande",TERRA,Vector3(-234,0,-116),"grave-stone","77707f","Qualcuno canta sull’orlo.",5],
+	["Forte caduto",TERRA,Vector3(-290,0,-85),"castle","a0503a","Le mura sono crollate verso l’esterno.",6],
+	["Vedetta del forte",TERRA,Vector3(-314,0,-134),"torch","c07a2a","Da accesa, mostra il fondo delle dune.",6],
+	["Carri bruciati",TERRA,Vector3(56,0,-72),"hand-coin","8c4a3a","I Gabellieri frugano tra le ceneri.",5],
+	["Cisterna di Rocco",TERRA,Vector3(44,0,-118),"water-well","3a6f8a","L’ultima acqua chiara della strada.",5],
+	["Chiesa crollata",TERRA,Vector3(106,0,-120),"church","6f7f95","Il rosone guarda ancora il cielo.",5],
+	["Fenditura",TERRA,Vector3(158,0,-77),"torch","c0502a","La terra si è aperta e non si è più chiusa.",5],
+	["Vedetta della fenditura",TERRA,Vector3(148,0,-132),"torch","c07a2a","Da accesa, mostra le terre spaccate.",6],
+	["Villaggio di vetro",TERRA,Vector3(212,0,-103),"candelabra","5a4a9c","Le finestre si sono sciolte lungo i muri.",6],
+	["Cava nera",TERRA,Vector3(266,0,-71),"star-crescent","5a4a9c","Vetro nero, caldo al tatto.",5],
+	["Colosso",TERRA,Vector3(298,0,-119),"drama-masks","77707f","Un re caduto. Il volto non c’è più.",5],
+	["Vedetta nera",TERRA,Vector3(316,0,-68),"torch","c07a2a","Da accesa, mostra la cava e il colosso.",6],
 	["Rifugio di Agnese",MONTE,Vector3(-350,0,-17),"candelabra","5a6c8a","La guida del monte tiene acceso il fuoco.",6],
 	["Cascata del Corvo",MONTE,Vector3(-370,0,22),"waves","3f7f8a","Il fiume della valle nasce qui.",5],
 	["Prima cengia",MONTE,Vector3(-512,0,-32),"paw","6a5a5a","I lupi aspettano chi sale distratto.",4],
@@ -230,6 +248,8 @@ func area_of(g) -> int:
 		return LANDS+8
 	if space==TERRA and Ridge.upon(at):
 		return RIDGE
+	if space==TERRA and Ground.Cenere.within(at) and absf(at.x)>16.:
+		return LANDS+9+int(at.x>0.)
 	if space==TERRA and Ground.within(at) and absf(at.x)>16.:
 		return LANDS+(4 if absf(at.x)>170. else 0)+int(at.x>0.)+2*int(at.z>Ground.river(at.x))
 	for i in AREAS.size():
@@ -367,7 +387,7 @@ func restore(g,data: ConfigFile):
 						var column: int = k+(COLUMNS-many)/2
 						seen[i+column/PART*ROWS] |= 1<<column%PART
 		var f = data.get_value("map","found",0)
-		found = f&((1<<(LANDS+9))-1) if f is int and f>=0 else 0
+		found = f&((1<<(LANDS+EXTRA.size()-3))-1) if f is int and f>=0 else 0
 	reveal(spot(g))
 	var point = data.get_value("map","mark",Vector3.ZERO)
 	marked = data.get_value("map","marked",false)==true and point is Vector3 and point.is_finite() and bounds(space_at(point)).has_point(Vector2(point.x,point.z))

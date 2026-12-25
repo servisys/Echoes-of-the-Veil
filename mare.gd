@@ -760,7 +760,7 @@ func show(g):
 	scene.stage.visible = stay==SHORE
 	town.scene.stage.visible = stay==TOWNSHIP
 	ship.scene.stage.visible = stay==ABOARD
-	for id in ["Keep","KeepLights","AshGround"]:
+	for id in ["Keep","KeepLights","AshGround","AshRoad"]:
 		g.land.get_node(id).visible = not inside
 	for peak in g.land.peaks:
 		peak.visible = not inside

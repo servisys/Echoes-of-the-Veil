@@ -212,7 +212,7 @@ func clear_view(focus: Vector3, desired: Vector3) -> Vector3:
 				break
 			before = maxf(clear,.01)
 		result.y = maxf(result.y,terra.at(result.x,result.z)+.5)
-	elif absf(result.x)>13. and terra.within(result):
+	elif absf(result.x)>13. and (terra.within(result) or result.z<-41. and result.z>-160.):
 		result.y = maxf(result.y,terra.at(result.x,result.z)+.55)
 	return result
 
@@ -300,7 +300,7 @@ func _ready():
 	# The level strip of the road. The open lands join it at both sides.
 	var north := shape(self,Vector3(0,-0.61,-8.5),Vector3(28.04,1.2,67),"324347")
 	var south := shape(self,Vector3(0,-0.61,78),Vector3(28.04,1.2,80),"384347")
-	var beyond := [shape(self,Vector3(0,-0.61,-58.5),Vector3(1320,1.2,33),"324347"),shape(self,Vector3(0,-0.61,158),Vector3(1320,1.2,80),"384347")]
+	var beyond := [shape(self,Vector3(0,-0.75,-226),Vector3(1320,1.2,130),"324347"),shape(self,Vector3(-497,-0.75,-102),Vector3(326,1.2,120),"324347"),shape(self,Vector3(497,-0.75,-102),Vector3(326,1.2,120),"324347"),shape(self,Vector3(0,-0.61,158),Vector3(1320,1.2,80),"384347")]
 	var river := shape(self,Vector3(-21,-0.66,63),Vector3(710,0.12,110),"265766")
 	var water := ShaderMaterial.new()
 	water.shader = preload("res://river.gdshader")
@@ -336,7 +336,7 @@ func _ready():
 			shape(self,Vector3(side*(4.8-0.48*j),8.4+j*0.43,-36),Vector3(0.68,1.15,1.55),"817988").rotation.z = side*0.73
 		for j in 17:
 			var tall := rng.randf_range(13,36)
-			for spec in [Vector3(347. if side>0 else -628.,4,j*11-50),Vector3(side*(32+j*(20 if side>0 else 37)),3,-57-3*(j%3))]:
+			for spec in [Vector3(347. if side>0 else -628.,4,j*11-50),Vector3(side*(32+j*(20 if side>0 else 37)),3,-178-3*(j%3))]:
 				var peak := shape(self,spec,Vector3(30,tall*1.25,26),"495867","stone")
 				peak.rotation.z = side*.18
 				peaks.append(peak)
@@ -366,13 +366,13 @@ func _ready():
 	bane.build(self)
 	isle.build(self)
 	sea.build(self)
-	var ashes: MeshInstance3D = get_node("AshGround")
+	var ashes: Array = [get_node("AshGround"),get_node("AshRoad")]
 	ridge.build(self)
 	open.build(self,terra)
 	scenery.collect(self)
 	scenery.kindle(self)
 	ridge.mount(self)
-	preload("res://wilds.gd").new().landscape(self,[north,south,ashes,ridge.floor_mesh(self)]+beyond,pines)
+	preload("res://wilds.gd").new().landscape(self,[north,south,ridge.floor_mesh(self)]+ashes+beyond,pines)
 	water.set_shader_parameter("grain",scenery.lit.get_shader_parameter("grain"))
 	mira = resident(MIRA,0)
 	road.town.settle(self)

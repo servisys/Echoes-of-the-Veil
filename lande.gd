@@ -46,21 +46,37 @@ const CAMPS := [
 	[Vector2(-569,26),[Foe.CHIEF,Foe.TOLL,Foe.TOLL],false],
 	[Vector2(-452,-5),[Foe.FALLEN,Foe.FALLEN,Foe.FALLEN],false],
 	[Vector2(-524,42),[Foe.ALPHA,Foe.WOLF,Foe.WOLF],false],
+	[Vector2(-59,-67),[Foe.FALLEN,Foe.FALLEN,Foe.FALLEN],false],
+	[Vector2(-111,-87),[Foe.BURNER,Foe.BURNER,Foe.BURNER],false],
+	[Vector2(-186,-76),[Foe.ALPHA,Foe.WOLF,Foe.WOLF,Foe.WOLF],false],
+	[Vector2(-235,-111),[Foe.WEEPER,Foe.FALLEN,Foe.FALLEN,Foe.FALLEN],false],
+	[Vector2(-289,-82),[Foe.FOUNDER,Foe.BURNER,Foe.BURNER],false],
+	[Vector2(-166,-112),[Foe.BURNER,Foe.BURNER],false],
+	[Vector2(57,-74),[Foe.TOLL,Foe.TOLL,Foe.TOLL],false],
+	[Vector2(105.5,-114),[Foe.FALLEN,Foe.FALLEN,Foe.FALLEN,Foe.FALLEN],false],
+	[Vector2(160,-85),[Foe.BURNER,Foe.BURNER,Foe.BURNER],false],
+	[Vector2(240,-116),[Foe.WOLF,Foe.WOLF,Foe.WOLF],false],
+	[Vector2(266,-74),[Foe.CHIEF,Foe.TOLL,Foe.TOLL],false],
+	[Vector2(291,-113),[Foe.FALLEN,Foe.FALLEN,Foe.BURNER],false],
 ]
 const PACK := 0
 const CHURCH := 6
 const CHOIR := 8
-const CHOIRS := [8,20]
+const CHOIRS := [8,20,29]
+const FORGE := 30
+# From here on the errands are of the ash lands; three of them ask for three
+# things each, one bit for every thing done in "marks".
+const ASHEN := 10
 const MINERS := 23
 const WAVES := FIRST+500
 const UNREST := FIRST+600
-const LOOKOUTS := ["Vedetta dei pini","Vedetta dei campi","Vedetta delle acque","Vedetta delle vigne","Vedetta alta","Vedetta dei mietitori","Vedetta del delta","Vedetta dei cipressi","Vetta del Corvo"]
-const PEOPLE := ["Bastiano","Berta","Neri","Ottavia","Corrado","Livia","Fausto","Teodora","Agnese","Martino"]
-const TRADES := ["CARBONAIO","MUGNAIA","PESCATORE","VIGNAIOLA","CACCIATORE","PASTORA","EREMITA","CUSTODE","GUIDA DEL MONTE","PELLEGRINO"]
-const HOMES := [Vector2(-43.6,10.4),Vector2(57.6,6.6),Vector2(-43.4,58.8),Vector2(50.4,84.4),Vector2(-196.4,-4.6),Vector2(203.4,-1.6),Vector2(-202.6,67.4),Vector2(203.4,68.4),Vector2(-347.6,-12),Vector2(-514.6,88.4)]
-const TASKS := ["Il capobranco","La farina di Berta","La campana sommersa","Il canto tra i filari","Le tracce del cervo","Tre pecore","Tre lanterne","L’ordine dei nomi","Tre ometti di pietra","La lampada del santuario"]
-const ICONS := ["paw","sack","bell","flower","compass-rose","candelabra","candle","grave-stone","axe","candle"]
-const TINTS := ["7a5a3a","b08a3a","3a7f86","7a3f5a","5a6a4a","a08a6a","4a7f9a","77707f","5a6c8a","b08a4a"]
+const LOOKOUTS := ["Vedetta dei pini","Vedetta dei campi","Vedetta delle acque","Vedetta delle vigne","Vedetta alta","Vedetta dei mietitori","Vedetta del delta","Vedetta dei cipressi","Vetta del Corvo","Vedetta delle campane","Vedetta del forte","Vedetta della fenditura","Vedetta nera"]
+const PEOPLE := ["Bastiano","Berta","Neri","Ottavia","Corrado","Livia","Fausto","Teodora","Agnese","Martino","Ersilia","Rocco","Zaira","Ubaldo"]
+const TRADES := ["CARBONAIO","MUGNAIA","PESCATORE","VIGNAIOLA","CACCIATORE","PASTORA","EREMITA","CUSTODE","GUIDA DEL MONTE","PELLEGRINO","SCALPELLINA","ACQUAIOLO","VETRAIA","CAMPANARO"]
+const HOMES := [Vector2(-43.6,10.4),Vector2(57.6,6.6),Vector2(-43.4,58.8),Vector2(50.4,84.4),Vector2(-196.4,-4.6),Vector2(203.4,-1.6),Vector2(-202.6,67.4),Vector2(203.4,68.4),Vector2(-347.6,-12),Vector2(-514.6,88.4),Vector2(-42.4,-108.8),Vector2(42.4,-114.8),Vector2(204.8,-97.8),Vector2(-217,-103)]
+const TASKS := ["Il capobranco","La farina di Berta","La campana sommersa","Il canto tra i filari","Le tracce del cervo","Tre pecore","Tre lanterne","L’ordine dei nomi","Tre ometti di pietra","La lampada del santuario","Tre nomi da incidere","I tre focolai","Vetro nero","Il Fonditore"]
+const ICONS := ["paw","sack","bell","flower","compass-rose","candelabra","candle","grave-stone","axe","candle","grave-stone","torch","star-crescent","bell"]
+const TINTS := ["7a5a3a","b08a3a","3a7f86","7a3f5a","5a6a4a","a08a6a","4a7f9a","77707f","5a6c8a","b08a4a","8d8279","3a6f8a","5a4a9c","a0503a"]
 # What the hunter follows, one sign after the other.
 const TRAIL := [Vector2(-223,-4),Vector2(-247,8.6),Vector2(-277,5.4),Vector2(-297,8.4)]
 const SIGNS := ["Impronte larghe, profonde • Vanno verso ovest","Corteccia strappata all’altezza del petto • Il cervo ha girato a ponente","Un ciuffo di pelo bianco, freddo come neve • La quercia è vicina"]
@@ -82,9 +98,13 @@ const ASKS := [
 	"«Tre lanterne. Le accendevamo quando un barcone risaliva il delta, e nessuno si perdeva.»\n\nFausto ti mostra le mani, tremano.\n\n«L’olio che resta dura poco. Accendile tutte prima che si spenga la prima, e chi è ancora là fuori saprà da che parte è la riva.»",
 	"«Quattro lapidi stanno in disparte. Quell’inverno li ho sepolti nell’ordine sbagliato, e non mi perdonano.»\n\n«Il mugnaio se ne andò per primo. Sua moglie resistette una settimana. Il parroco li benedisse tutti e due, prima di ammalarsi. L’ultimo fu chi aveva scavato per gli altri.»\n\n«Tocca le pietre nell’ordine giusto. Se sbagli, si alzano a correggerti.»",
 	"«Il Corvo ti lascia salire quando vuole. È scendere che ti fa pagare.»\n\nAgnese ha una corda in spalla e il naso rotto due volte.\n\n«Gli ometti segnano il sentiero, pietra su pietra. Il vento me ne ha buttati giù tre: uno sulla prima cengia, uno sopra la cascata, uno dove comincia la neve. Rimettili in piedi. E se senti rotolare, corri di lato.»",
-	"«Tre santi e nessuna lampada. L’hanno presa i Gabellieri, su alla miniera. Dicono che anche la luce paga la decima.»\n\nMartino è salito a piedi nudi e adesso non sa come tornare indietro.\n\n«La porta il loro Ricevitore, alla cintura. Il sentiero gira verso ponente, più in basso.»"]
-const HINTS := ["Il branco ti gira intorno e morde un lupo alla volta. Se il capobranco cade, gli altri fuggono.","I Gabellieri rubano corone e scappano. Chi raggiungi restituisce tutto.","A ogni rintocco si alzano due Annegati. I loro colpi ti trascinano verso l’acqua.","Finché la Prefica canta, i caduti si rialzano. Colpisci prima lei.","Ogni traccia dice dove cercare la prossima.","Avvicinati a una pecora e chiamala. Torna all’ovile da sola.","Dopo la prima lanterna hai ottanta secondi per le altre due. Il cavallo aiuta.","Il mugnaio, sua moglie, il parroco, chi scavava. Leggi i nomi sulle pietre.","Il sentiero gira intorno al monte. Se un masso rotola, spostati di lato.","La miniera è sulla parete di ponente. Il Ricevitore porta la lampada."]
-const WAITS := ["«La tana è a ovest, dove il sentiero finisce nella roccia.»","«Tre sacchi, con una spiga sopra. Nel campo a est.»","«Il campanile, a ovest. Tre rintocchi.»","«In fondo al sentiero, tra i filari. La sentirai.»","«Verso ovest. Guarda per terra, poi guarda gli alberi.»","«Una al pozzo, una nei prati, una oltre la torre.»","«Una a sud, una in fondo alle secche, una vicino al guado grande.»","«Prima il mugnaio. Poi pensa a chi c’era ancora.»","«Prima cengia, cascata, neve. In quest’ordine, se vuoi tornare con le ginocchia.»","«Alla miniera, a ponente. Io resto con i santi.»"]
+	"«Tre santi e nessuna lampada. L’hanno presa i Gabellieri, su alla miniera. Dicono che anche la luce paga la decima.»\n\nMartino è salito a piedi nudi e adesso non sa come tornare indietro.\n\n«La porta il loro Ricevitore, alla cintura. Il sentiero gira verso ponente, più in basso.»",
+	"«Queste non le ho ancora vendute. Mancano i nomi, e una lapide senza nome è un sasso in piedi.»\n\nErsilia soffia via la cenere dallo scalpello.\n\n«Tre me li hanno chiesti i parenti. Sono scritti su vecchi cippi, ma il vento li mangia: uno vicino all’ossario, uno alla fonderia, uno nel bosco arso. Leggili tu, prima che resti solo pietra.»",
+	"«Porto acqua a chi viaggia. Prima erano tanti. Adesso porto acqua al fuoco.»\n\nRocco ti lascia un otre che gocciola.\n\n«Tre focolai non si spengono: ai carri bruciati, davanti alla chiesa, vicino alla fenditura. Versaci sopra questo. Attento, però. A volte sotto la brace c’è qualcuno, e non gli piace essere svegliato.»",
+	"«Qui facevamo finestre. Poi è arrivato tanto calore che le finestre sono scese lungo i muri.»\n\nZaira ha le mani piene di piccoli tagli.\n\n«C’è un vetro nero, alla cava e vicino al colosso. Dentro si muove una luce. Portamene tre schegge. Voglio provare a rifarne una sola, di finestra. Basta per ricominciare.»",
+	"«Le ho accordate io, una per una. Quarantadue campane. Lui le ha fuse tutte.»\n\nUbaldo batte un dito sulla pietra e ascolta.\n\n«Lo chiamano il Fonditore. Si è chiuso nel forte caduto, a ponente, con il crogiolo acceso. Dice che a Senzavolto non servono campane, perché non c’è più nessuno da chiamare. Fallo smettere.»"]
+const HINTS := ["Il branco ti gira intorno e morde un lupo alla volta. Se il capobranco cade, gli altri fuggono.","I Gabellieri rubano corone e scappano. Chi raggiungi restituisce tutto.","A ogni rintocco si alzano due Annegati. I loro colpi ti trascinano verso l’acqua.","Finché la Prefica canta, i caduti si rialzano. Colpisci prima lei.","Ogni traccia dice dove cercare la prossima.","Avvicinati a una pecora e chiamala. Torna all’ovile da sola.","Dopo la prima lanterna hai ottanta secondi per le altre due. Il cavallo aiuta.","Il mugnaio, sua moglie, il parroco, chi scavava. Leggi i nomi sulle pietre.","Il sentiero gira intorno al monte. Se un masso rotola, spostati di lato.","La miniera è sulla parete di ponente. Il Ricevitore porta la lampada.","Cerca i tre cippi: vicino all’ossario, alla fonderia, nel bosco arso. Gli Ardenti scoppiano un attimo dopo essere caduti: allontanati.","Spegni i focolai ai carri, alla chiesa e alla fenditura. Due Ardenti si alzano dalla brace. Quando cadono scoppiano, e feriscono anche i loro.","Due schegge brillano alla cava nera, una accanto al colosso.","Il forte è in fondo alle dune, a ponente. A metà della vita chiama due Ardenti."]
+const WAITS := ["«La tana è a ovest, dove il sentiero finisce nella roccia.»","«Tre sacchi, con una spiga sopra. Nel campo a est.»","«Il campanile, a ovest. Tre rintocchi.»","«In fondo al sentiero, tra i filari. La sentirai.»","«Verso ovest. Guarda per terra, poi guarda gli alberi.»","«Una al pozzo, una nei prati, una oltre la torre.»","«Una a sud, una in fondo alle secche, una vicino al guado grande.»","«Prima il mugnaio. Poi pensa a chi c’era ancora.»","«Prima cengia, cascata, neve. In quest’ordine, se vuoi tornare con le ginocchia.»","«Alla miniera, a ponente. Io resto con i santi.»","«Ossario, fonderia, bosco arso. Leggi piano, le lettere si offendono.»","«Ai carri, alla chiesa, alla fenditura. L’otre basta.»","«Due alla cava, una vicino al colosso. Brillano di viola.»","«Il forte, in fondo alle dune. Segui il fumo.»"]
 const THANKS := [
 	"Bastiano ascolta il bosco. Da qualche parte, un gufo.\n\n«Ecco. Adesso fa rumore. Stanotte dormo.»",
 	"Berta affonda una mano nella farina e la guarda scendere tra le dita.\n\n«È poca. Ma il primo pane lo faccio lo stesso, e lo brucio. Per i santi.»",
@@ -95,8 +115,12 @@ const THANKS := [
 	"«Le hai viste? Tre luci in fila. Mio fratello diceva che da lontano sembrano una casa.»\n\nFausto guarda il delta finché non fa male agli occhi.",
 	"«Adesso tacciono. Tito per ultimo, come voleva lui: diceva che un becchino deve chiudere la porta.»\n\nTeodora chiude il registro.",
 	"«Li ho visti da qui, tutti e tre. Dritti.»\n\nAgnese ti dà una pacca che ti sposta di un passo.\n\n«Adesso sali fino in cima, una volta, senza motivo. È l’unico modo giusto.»",
-	"Martino appende la lampada sotto il santo di mezzo. La fiamma si raddrizza, anche se tira vento.\n\n«Ecco. Adesso si vede dove mettere i piedi.»"]
-const LATER := ["«I pini ricrescono. Anche gli uomini, se li lasci stare.»","«Se passi di sera, il forno è acceso.»","«Oggi l’acqua è bassa. Si vede il tetto.»","«Quest’anno l’uva è nera come si deve.»","«L’ho rivisto, all’alba. Da lontano. Va bene così.»","«Tieni, è formaggio. Non chiedere di quale pecora.»","«Stanotte è passata una barca. Vuota. Però è passata.»","«Il registro è in ordine. Per ora il tuo nome non c’è.»","«Oggi il Corvo ha il cappello. Neve entro sera.»","«Resto ancora un giorno. Lo dico da una settimana.»"]
+	"Martino appende la lampada sotto il santo di mezzo. La fiamma si raddrizza, anche se tira vento.\n\n«Ecco. Adesso si vede dove mettere i piedi.»",
+	"Ersilia ripete i nomi sottovoce, come si assaggia una minestra.\n\n«Anselma. Duccio che rideva. E i gemelli, su una pietra sola, che da soli non dormivano.» Poi alza lo scalpello e comincia.",
+	"«Senti che silenzio, quando la brace smette.»\n\nRocco riempie di nuovo l’otre alla cisterna.\n\n«Dicono che l’acqua non serve più a nessuno, qui. Lo dicono sempre quelli che hanno già bevuto.»",
+	"Zaira tiene una scheggia contro il cielo rosso. Dall’altra parte, per un momento, il cielo è blu.\n\n«Ecco. Questa va sopra il letto di mio figlio. Per quando torna.»",
+	"Ubaldo ascolta a lungo, con la testa piegata.\n\n«Niente. Finalmente niente. Adesso posso cominciare a sentire la nota giusta.» Ti mette in mano il suo diapason, poi ci ripensa e se lo riprende."]
+const LATER := ["«I pini ricrescono. Anche gli uomini, se li lasci stare.»","«Se passi di sera, il forno è acceso.»","«Oggi l’acqua è bassa. Si vede il tetto.»","«Quest’anno l’uva è nera come si deve.»","«L’ho rivisto, all’alba. Da lontano. Va bene così.»","«Tieni, è formaggio. Non chiedere di quale pecora.»","«Stanotte è passata una barca. Vuota. Però è passata.»","«Il registro è in ordine. Per ora il tuo nome non c’è.»","«Oggi il Corvo ha il cappello. Neve entro sera.»","«Resto ancora un giorno. Lo dico da una settimana.»","«Il tuo nome l’ho già provato, a mente. Viene bene. Torna fra molti anni.»","«Bevi. È gratis finché dura.»","«La finestra è storta. La luce entra lo stesso.»","«Un la. L’ho trovato stamattina, in un secchio.»"]
 const FIELDS := [Vector3(34,0,2),Vector3(70,0,-18),Vector3(130,0,14),Vector3(-34,0,6),Vector3(-52,0,74),Vector3(-112,0,46),Vector3(28,0,92),Vector3(122,0,74),Vector3(-120,0,-4),Vector3(226,0,-20),Vector3(284,0,16),Vector3(-186,0,12),Vector3(-222,0,86),Vector3(256,0,80),Vector3(172,0,84)]
 var scene
 var terra
@@ -104,7 +128,7 @@ var terra
 var lit := 0
 var opened := 0
 # 0 unknown, 1 taken, 2 done and not yet told, 3 closed.
-var tasks := [0,0,0,0,0,0,0,0,0,0]
+var tasks := [0,0,0,0,0,0,0,0,0,0,0,0,0,0]
 var carried := 0
 # Sheep on their way home, signs read, lanterns burning, stones touched.
 var herd := 0
@@ -114,7 +138,10 @@ var oil := 0.
 var names := 0
 # Heaps of stones put up again, and the rocks that roll.
 var cairns := 0
+var marks := 0
 var slides := [0.,0.]
+# Where somebody who burnt has fallen: seconds left, point, mark on the ground.
+var bursts := []
 var flash := 0.
 var tracked := -1
 var rings := 0
@@ -133,17 +160,17 @@ var bags := []
 var flocks := []
 
 func store(data):
-	for key in ["lit","opened","tasks","carried","tracked","herd","steps","cairns"]:
+	for key in ["lit","opened","tasks","carried","tracked","herd","steps","cairns","marks"]:
 		data.set_value("lande",key,get(key))
 
 func restore(data):
-	for spec in [["lit",511],["opened",524287],["carried",7],["herd",7],["steps",3],["cairns",7]]:
+	for spec in [["lit",8191],["opened",134217727],["carried",7],["herd",7],["steps",3],["cairns",7],["marks",511]]:
 		var v = data.get_value("lande",spec[0],0)
 		set(spec[0],clampi(v,0,spec[1]) if v is int else 0)
 	var list = data.get_value("lande","tasks",[])
 	tasks.fill(0)
 	# Before the far lands there were four errands.
-	if list is Array and list.size() in [4,8,10]:
+	if list is Array and list.size() in [4,8,10,14]:
 		for i in list.size():
 			tasks[i] = clampi(list[i],0,3) if list[i] is int else 0
 	if tasks[1]!=1:
@@ -156,10 +183,13 @@ func restore(data):
 		herd = 7
 	if tasks[8]!=1:
 		cairns = 7 if tasks[8] else 0
+	for i in 3:
+		if tasks[ASHEN+i]!=1:
+			marks = marks|7<<i*3 if tasks[ASHEN+i] else marks&~(7<<i*3)
 	burning = 0
 	names = 0
 	var t = data.get_value("lande","tracked",-1)
-	tracked = t if t is int and t>=0 and t<10 and tasks[t] in [1,2] else -1
+	tracked = t if t is int and t>=0 and t<PEOPLE.size() and tasks[t] in [1,2] else -1
 
 static func outside(at: Vector3) -> bool:
 	return Terra.within(at) and not Ridge.upon(at)
@@ -172,11 +202,11 @@ func calm(g) -> bool:
 func build(g):
 	scene = g.land.open
 	terra = g.land.terra
-	for i in 10:
-		var plan: Array = [["smith",Color(.62,.55,.5),Color(.5,.45,.42)],["mira",Color(1.2,1.12,1.),Color("8a7a6a")],["ferry",Color(.7,.9,.95),Color(1.5,1.5,1.5)],["mira",Color(.95,.55,.62),Color("2a2024")],["smith",Color(.5,.62,.5),Color(.8,.8,.82)],["mira",Color(.8,.95,.8),Color("b08a5a")],["ferry",Color(.75,.72,.95),Color(1.8,1.8,1.8)],["mira",Color(.55,.55,.7),Color("c8c4c0")],["smith",Color(.62,.72,.95),Color(.55,.42,.3)],["ferry",Color(.95,.85,.7),Color(1.1,1.,.9)]][i]
+	for i in PEOPLE.size():
+		var plan: Array = [["smith",Color(.62,.55,.5),Color(.5,.45,.42)],["mira",Color(1.2,1.12,1.),Color("8a7a6a")],["ferry",Color(.7,.9,.95),Color(1.5,1.5,1.5)],["mira",Color(.95,.55,.62),Color("2a2024")],["smith",Color(.5,.62,.5),Color(.8,.8,.82)],["mira",Color(.8,.95,.8),Color("b08a5a")],["ferry",Color(.75,.72,.95),Color(1.8,1.8,1.8)],["mira",Color(.55,.55,.7),Color("c8c4c0")],["smith",Color(.62,.72,.95),Color(.55,.42,.3)],["ferry",Color(.95,.85,.7),Color(1.1,1.,.9)],["mira",Color(.72,.7,.74),Color(1.5,1.5,1.55)],["smith",Color(.5,.66,.8),Color(.3,.26,.24)],["mira",Color(.6,.45,.75),Color("1c1618")],["ferry",Color(.7,.5,.42),Color(1.7,1.7,1.7)]][i]
 		var actor: Node3D = g.land.figure(terra.on(HOMES[i].x,HOMES[i].y),"3a4450","79e8ff")
 		actor.look = preload("res://champion.gd").attach(actor,plan[0],plan[1],"",plan[2])
-		actor.rotation.y = [-.6,.3,-1.2,.2,-.8,.4,-1.,.3,-1.2,PI][i]
+		actor.rotation.y = [-.6,.3,-1.2,.2,-.8,.4,-1.,.3,-1.2,PI,-.5,.4,-.6,.8][i]
 		actors.append(actor)
 		var plate := Label3D.new()
 		actor.add_child(plate)
@@ -213,7 +243,10 @@ func refresh(g):
 	for i in 3:
 		scene.monte.cairns[i][0].visible = not cairns&(1<<i)
 		scene.monte.cairns[i][1].visible = cairns&(1<<i)!=0
-	for i in 10:
+	for k in 2:
+		for i in 3:
+			scene.cenere.signs[k][i].visible = (tasks[ASHEN+1+k]==1 or k==0 and tasks[ASHEN+1]==0) and not marks&(1<<(3+k*3+i)) and not g.spirit
+	for i in PEOPLE.size():
 		actors[i].visible = not g.spirit
 		var news: String = ["!","","?",""][tasks[i]]
 		plates[i].text = (news+"\n" if news else "")+PEOPLE[i]
@@ -234,11 +267,13 @@ func refresh(g):
 
 # Awake again beside the last fire one has lit, or in the village.
 func refuge(at: Vector3) -> Vector3:
-	var best := Vector3(0,0,10)
+	# The ash lands and the green ones have hills between them.
+	var ash: bool = at.z<Terra.Cenere.MIDDLE
+	var best := Vector3(0,0,-48.5 if ash else 10.)
 	var least := best.distance_to(at)
-	for i in 9:
+	for i in Scene.BEACONS.size():
 		var p: Vector3 = terra.on(Scene.BEACONS[i].x,Scene.BEACONS[i].y+3.4)
-		if lit&(1<<i) and p.distance_to(at)<least:
+		if lit&(1<<i) and ash==(p.z<Terra.Cenere.MIDDLE) and p.distance_to(at)<least:
 			best = p
 			least = p.distance_to(at)
 	return best
@@ -258,7 +293,8 @@ func tick(g,dt: float):
 		return
 	attend(g,dt)
 	crows(g,dt)
-	if absf(g.hero.position.x)<=9. or g.hero.position.z>190. or g.hero.position.z< -60.:
+	smoulder(g,dt)
+	if absf(g.hero.position.x)<=9. or g.hero.position.z>190. or g.hero.position.z< -160.:
 		sweep(g,80.)
 		return
 	settle_camps(g)
@@ -266,6 +302,7 @@ func tick(g,dt: float):
 	choir(g,dt)
 	drip(g,dt)
 	tumble(g,dt)
+	forge(g)
 	for key in g.foes.keys():
 		if key>=FIRST and key<=LAST and g.foes[key].gone:
 			if g.foes[key].purse:
@@ -279,7 +316,7 @@ func air(g,_dt: float):
 	var now := smoothstep(14.,40.,absf(at.x)) if outside(at) and calm(g) else 0.
 	# The carpets of grass are drawn only where they can reach open ground.
 	var eye: Vector3 = g.land.get_viewport().get_camera_3d().global_position if g.land.get_viewport().get_camera_3d() else at
-	var close := eye.z>Terra.NORTH-24. and eye.z<Terra.SOUTH+24. and absf(eye.x)<Terra.WIDE+24. or Terra.Monte.within(eye)
+	var close := eye.z>Terra.NORTH-10. and eye.z<Terra.SOUTH+24. and absf(eye.x)<Terra.WIDE+24. or Terra.Monte.within(eye)
 	scene.grass[0].visible = close and absf(eye.x)>2.5
 	scene.grass[1].visible = close
 	# From the mountain one sees far.
@@ -360,7 +397,9 @@ func hunt(g,dt: float):
 
 # While she sings, the fallen of her rows stand up again, once each.
 func choir(g,dt: float):
-	var weeper = g.foes.get(FIRST+CHOIR*10,g.foes.get(FIRST+CHOIRS[1]*10))
+	var weeper = null
+	for c in CHOIRS:
+		weeper = g.foes.get(FIRST+c*10,weeper)
 	if not weeper:
 		calls.clear()
 		return
@@ -392,9 +431,15 @@ func fell(g,key: int,foe) -> bool:
 		g.satchel.coins = mini(9999,g.satchel.coins+foe.purse)
 		g.say("Ripreso il maltolto • +%d corone"%foe.purse)
 		Foley.play(g.land,"coins",-5.)
-	var chief: bool = foe.family in [Foe.ALPHA,Foe.CHIEF,Foe.FERRYMAN,Foe.WEEPER]
+	var chief: bool = foe.family in [Foe.ALPHA,Foe.CHIEF,Foe.FERRYMAN,Foe.WEEPER,Foe.FOUNDER]
 	if key==FIRST+MINERS*10:
 		finish_task(g,9)
+	if key==FIRST+FORGE*10:
+		finish_task(g,13)
+	if foe.family==Foe.BURNER:
+		var mark: MeshInstance3D = Omen.field(g.land,terra.on(at.x,at.z),2.7,Omen.FIRE)
+		mark.show()
+		bursts.append([FUSE,at,mark])
 	if chief:
 		g.path.renown += 1
 		g.say(foe.title+" cade   •   Fama +1")
@@ -431,6 +476,56 @@ func finish_task(g,i: int):
 	refresh(g)
 	g.save.call_deferred()
 
+# Whoever burnt in life burns a moment more: then the fire leaves all at once.
+const Omen = preload("res://omen.gd")
+const FUSE := 1.15
+
+func smoulder(g,dt: float):
+	for one in bursts.duplicate():
+		one[0] -= dt
+		Omen.ripen(one[2],true,1.-one[0]/FUSE)
+		if one[0]>0.:
+			continue
+		bursts.erase(one)
+		Omen.strike(g.land,one[2])
+		one[2].queue_free()
+		Foley.at(g.land,one[1],"gush",0.,1.5)
+		for k in 3:
+			g.impact.sparks(g.land,one[1]+Vector3.UP*(.4+.6*k),Color("ff8a3a"))
+		for key in g.foes:
+			# It spares nobody, but the last blow is always the hero's.
+			if key>=FIRST and key<=LAST and g.foes[key].actor.position.distance_to(one[1])<2.9:
+				g.remaining[key] = maxi(1,g.remaining[key]-35)
+		if g.hero.position.distance_to(one[1])<2.7 and g.guard<=0.:
+			g.health = maxi(1,g.health-g.arts.ward(14))
+			g.hero.recoil = .4
+			g.ride.fall(g)
+			g.heft.wound(g,one[1])
+			g.skin.wound = 1.
+			g.impact.play(g.land,1)
+			g.say("L’Ardente scoppia • Allontanati appena cade")
+
+# The caster of bells calls for help once, when half of him is gone.
+func forge(g):
+	var boss = g.foes.get(FIRST+FORGE*10)
+	if not boss:
+		return
+	if not boss.alert:
+		boss.called = false
+	elif not boss.called and g.remaining[FIRST+FORGE*10]<=boss.vital/2:
+		boss.called = true
+		g.say("Il Fonditore • «Avanti. C’è ancora metallo per tutti.»")
+		wake(g,boss.actor.position,FIRST+700)
+
+func wake(g,at: Vector3,key: int):
+	for i in 2:
+		if g.foes.has(key+i):
+			continue
+		var foe = add(g,key+i,Foe.BURNER,terra.on(at.x+(i*2-1)*2.6,at.z+1.4))
+		foe.rising = 1.
+		foe.alert = true
+		g.impact.sparks(g.land,foe.actor.position+Vector3.UP*.4,Color("ff8a3a"))
+
 # An Echo inside the ring of stones opens what they keep.
 func listen(g):
 	if scene and calm(g) and not opened&8 and not stones_awake and g.hero.position.distance_to(terra.on(Scene.CIRCLE.x,Scene.CIRCLE.y))<6.:
@@ -446,13 +541,13 @@ var stones_awake := false
 # --------------------------------------------------------------- talking
 
 func at(g) -> int:
-	for i in 10:
+	for i in PEOPLE.size():
 		if g.near(actors[i].position,2.8):
 			return i
 	return -1
 
 func beacon(g) -> int:
-	for i in 9:
+	for i in Scene.BEACONS.size():
 		if not lit&(1<<i) and g.near(terra.on(Scene.BEACONS[i].x,Scene.BEACONS[i].y),3.7):
 			return i
 	return -1
@@ -483,7 +578,19 @@ func errand(g) -> int:
 		return 6
 	if heap(g)>=0:
 		return 8
+	for i in 3:
+		if thing(g,i)>=0:
+			return ASHEN+i
 	return 7 if stone(g)>=0 else -1
+
+# One of the three things of an errand of the ash lands.
+func thing(g,i: int) -> int:
+	if tasks[ASHEN+i]==1:
+		for k in 3:
+			var p: Vector2 = scene.cenere.POINTS[i][k]
+			if not marks&(1<<(i*3+k)) and g.near(terra.on(p.x,p.y),2.4):
+				return k
+	return -1
 
 func heap(g) -> int:
 	if tasks[8]==1:
@@ -525,7 +632,7 @@ func verb(g) -> String:
 	if at_bell(g):
 		return "Suona"
 	if errand(g)>=0:
-		return ["Osserva","Richiama","Accendi","Tocca","Rialza"][errand(g)-4]
+		return ["Osserva","Richiama","Accendi","Tocca","Rialza","","Leggi","Spegni","Raccogli"][errand(g)-4]
 	if chest(g)>=0:
 		return "Apri"
 	return "Accendi" if beacon(g)>=0 else ""
@@ -614,6 +721,24 @@ func advance(g,i: int):
 			else:
 				g.say("L’ometto è di nuovo in piedi • %d di 3"%bits(cairns))
 				refresh(g)
+		_:
+			note(g,i-ASHEN)
+
+func note(g,i: int):
+	var k := thing(g,i)
+	marks |= 1<<(i*3+k)
+	var n := bits(marks>>i*3&7)
+	var p: Vector2 = scene.cenere.POINTS[i][k]
+	var at_: Vector3 = terra.on(p.x,p.y)
+	Foley.play(g.land,["page","gush","cloth"][i],-3.,[.8,.7,1.5][i])
+	g.impact.sparks(g.land,at_+Vector3.UP*.8,[Color("cfd8ff"),Color("9fb4c0"),Color("8a70ff")][i])
+	if i==1:
+		wake(g,at_,FIRST+720+k*10)
+	if n==3:
+		finish_task(g,ASHEN+i)
+		return
+	g.say([["«Anselma, fornaia»","«Duccio, che rideva»","«Piero e Pia, insieme»"][k],"Il focolaio si spegne • Qualcuno si alza","Una scheggia di vetro nero, tiepida"][i]+"   •   %d di 3"%n)
+	refresh(g)
 
 # Twice on the way up the mountain a rock comes down the path. It is heard
 # first; whoever steps aside only feels the wind.
@@ -724,7 +849,7 @@ func kindle(g,i: int):
 		g.impact.sparks(g.land,p+Vector3.UP*(4.4+k*.5),Color("ffb45a"))
 	var n := 0
 	n = bits(lit)
-	g.say("%s • Il fuoco si vede da lontano   •   Mappa rivelata   •   Fama +1"%LOOKOUTS[i] if n%4 else ("Quattro fuochi accesi • Fama +4" if n==4 else "Otto fuochi, uno per ogni terra • Fama +4"))
+	g.say("%s • Il fuoco si vede da lontano   •   Mappa rivelata   •   Fama +1"%LOOKOUTS[i] if n%4 else ("Quattro fuochi accesi • Fama +4" if n==4 else ("Otto fuochi, uno per ogni terra • Fama +4" if n==8 else "Dodici fuochi accesi • Fama +4")))
 	if n%4==0:
 		g.path.renown += 3
 	refresh(g)
@@ -766,6 +891,10 @@ func take(g,i: int):
 	cairns = 0 if i==8 else cairns
 	if i==9:
 		rests.erase(FIRST+MINERS*10)
+	elif i==13:
+		rests.erase(FIRST+FORGE*10)
+	elif i>=ASHEN:
+		marks &= ~(7<<(i-ASHEN)*3)
 	follow(g,i)
 	Foley.play(g.land,"page",-5.)
 	g.say("Incarico • "+TASKS[i])
@@ -818,8 +947,8 @@ func target(g) -> Vector3:
 	if i==2:
 		return terra.on(BELL.x,BELL.y)
 	if i>3:
-		var points: Array = [[TRAIL[mini(steps,3)]],STRAYS,Scene.LANTERNS,[Scene.GRAVES+Vector2(0,-1)],scene.monte.CAIRNS,[CAMPS[MINERS][0]]][i-4]
-		var done: int = [0,herd,burning,0,cairns,0][i-4]
+		var points: Array = ([[TRAIL[mini(steps,3)]],STRAYS,Scene.LANTERNS,[Scene.GRAVES+Vector2(0,-1)],scene.monte.CAIRNS,[CAMPS[MINERS][0]]]+scene.cenere.POINTS+[[CAMPS[FORGE][0]]])[i-4]
+		var done: int = [0,herd,burning,0,cairns,0,marks&7,marks>>3&7,marks>>6&7,0][i-4]
 		var best := INF
 		var goal := Vector3.ZERO
 		for k in points.size():
@@ -849,8 +978,8 @@ func guide(g,q):
 	if i==2 and not combat.focus(g):
 		return q.step(g,TASKS[2]+" • %d/3"%rings,goal,2.6,"Raggiungi il campanile a ovest" if rings<3 else "Affronta gli Annegati","T Suona la campana" if rings<3 else "Affronta gli Annegati",[KEY_E] if rings<3 else [],help)
 	if i>3 and not combat.focus(g):
-		var count: String = ["%d/4"%steps,"%d/3"%bits(herd),"%d/3"%bits(burning)+(" • %d s"%ceili(oil) if burning else ""),"%d/4"%names,"%d/3"%bits(cairns),"alla miniera"][i-4]
-		return q.step(g,TASKS[i]+" • "+count,goal,2.6 if i<7 else 7.,["Cerca la prossima traccia","Raggiungi la pecora","Raggiungi la lanterna","Raggiungi le quattro lapidi in disparte","Raggiungi l’ometto caduto","Raggiungi la miniera sulla parete di ponente"][i-4],["T Osserva la traccia","T Richiama la pecora","T Accendi la lanterna","T Tocca le lapidi nell’ordine giusto","T Rialza l’ometto","Abbatti il Ricevitore"][i-4],[KEY_E] if i<9 else [],help)
+		var count: String = ["%d/4"%steps,"%d/3"%bits(herd),"%d/3"%bits(burning)+(" • %d s"%ceili(oil) if burning else ""),"%d/4"%names,"%d/3"%bits(cairns),"alla miniera","%d/3"%bits(marks&7),"%d/3"%bits(marks>>3&7),"%d/3"%bits(marks>>6&7),"al forte"][i-4]
+		return q.step(g,TASKS[i]+" • "+count,goal,2.6 if i<7 or i in [10,11,12] else 7.,["Cerca la prossima traccia","Raggiungi la pecora","Raggiungi la lanterna","Raggiungi le quattro lapidi in disparte","Raggiungi l’ometto caduto","Raggiungi la miniera sulla parete di ponente","Raggiungi il cippo da leggere","Raggiungi il focolaio","Raggiungi la scheggia che brilla","Raggiungi il forte in fondo alle dune"][i-4],["T Osserva la traccia","T Richiama la pecora","T Accendi la lanterna","T Tocca le lapidi nell’ordine giusto","T Rialza l’ometto","Abbatti il Ricevitore","T Leggi il nome","T Spegni il focolaio","T Raccogli la scheggia","Abbatti il Fonditore"][i-4],[] if i in [9,13] else [KEY_E],help)
 	if i>3:
 		return combat.describe(q,g,TASKS[i],goal,"Prima difenditi",help)
 	return combat.describe(q,g,TASKS[i],goal,["Segui il sentiero fino alla tana, a ovest","","Difenditi vicino al campanile","Cerca la Prefica in fondo ai filari"][i],help)
@@ -864,9 +993,9 @@ static func bits(n: int) -> int:
 
 # Lines of the diary: the lands as a whole, then every errand in hand.
 func entries(g) -> Array:
-	var whole := bits(lit)==9 and bits(opened)==19 and tasks.all(func(t): return t==3)
-	var list := [{"id":"Lande","icon":"forest","tint":"5a7a46","title":"Terre aperte","line":"Vedette %d/9 • Forzieri %d/19 • Incarichi %d/10"%[bits(lit),bits(opened),tasks.count(3)],"more":"A ovest la pineta e le paludi, a est i campi e le vigne. Più lontano la Selva Alta, la piana, il delta e i colli. A ponente il Monte Corvo, che si sale girandogli intorno. Dalle vedette accese si vede lontano: la mappa si apre tutto intorno.","on":whole,"pips":[0 if whole else bits(lit),0 if whole else 9]}]
-	for i in 10:
+	var whole := bits(lit)==13 and bits(opened)==27 and tasks.all(func(t): return t==3)
+	var list := [{"id":"Lande","icon":"forest","tint":"5a7a46","title":"Terre aperte","line":"Vedette %d/13 • Forzieri %d/27 • Incarichi %d/14"%[bits(lit),bits(opened),tasks.count(3)],"more":"A ovest la pineta e le paludi, a est i campi e le vigne. Più lontano la Selva Alta, la piana, il delta e i colli. A ponente il Monte Corvo, che si sale girandogli intorno. A nord dell’abbazia, ai lati della Strada delle lapidi, le dune di cenere e le terre spaccate. Dalle vedette accese si vede lontano: la mappa si apre tutto intorno.","on":whole,"pips":[0 if whole else bits(lit),0 if whole else 13]}]
+	for i in PEOPLE.size():
 		if tasks[i] in [1,2]:
 			var entry := {"id":"Lande%d"%i,"icon":ICONS[i],"tint":TINTS[i],"title":TASKS[i],"line":"Torna da "+PEOPLE[i] if tasks[i]==2 else HINTS[i].get_slice(". ",0).trim_suffix(".")+".","on":false,"badge":"!","pips":[0,0]}
 			if calm(g):
