@@ -209,6 +209,12 @@ func _init(land,id: int,role: int,place: Vector3,seed_value: int):
 			# The bell itself is scenery. This body only takes the blows.
 			look = Look.attach(actor,"husk")
 			look.hide()
+	if kind in [THIEF,CAPTAIN,SOLDIER,HARPOONER]:
+		actor.set_meta("throat","man")
+	elif kind==MOURNER:
+		actor.set_meta("throat","breath")
+	elif kind in [STATUE,VOICE]:
+		actor.set_meta("throat","none")
 	actor.look = look
 	actor.rotation.y = fmod(seed_value*2.4,TAU)
 	Omen.lay(actor,warning,paint,Omen.COLD if kind in [MOURNER,SHADE,MASTER,STATUE,REFLECTION,TWIN,HELM] else Omen.FIRE)

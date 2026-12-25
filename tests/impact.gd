@@ -80,7 +80,8 @@ func run():
 	game.health = 100
 	game.riposte = 0.
 	game.echo = 0.
-	game.impact.sounds.clear()
+	var Foley = game.Foley
+	Foley.heard.clear()
 	bar.clear()
 	game.hero.position = Vector3(2,0,-30)
 	var boss = game.foes[-30].actor
@@ -117,18 +118,22 @@ func run():
 	assert(game.remaining[-30]==16 and game.remaining[-5]==55)
 	game.impact.advance(game,.04)
 	assert(game.remaining[-30]==16 and game.remaining[-5]==13)
-	assert(game.impact.sounds.size()==3 and game.impact.ribbons.size()==3)
+	assert(game.impact.ribbons.size()==3)
+	# Air, a cut, the bone on the third blow, the Echo. No blow without its sound.
+	for id in ["swing","flesh","deep","surge"]:
+		assert(id in Foley.heard)
 	for frame in 60:
 		game._physics_process(1./60)
 	game.hero.position = boss.position
 	game.action(KEY_J)
 	game.impact.advance(game,.14)
 	assert(game.combo==1 and not game.foes.has(-30))
+	assert("fall" in Foley.heard and "gush" in Foley.heard)
 	assert(game.satchel.fragments==3 and game.battle_bar.loot_time>0)
 	game.hero.position = game.land.START
 	game.strike = 0
 	game.action(KEY_J)
-	assert(game.combo==0 and game.impact.sounds.size()==3)
+	assert(game.combo==0)
 	game.impact.advance(game,.8)
 	assert(game.impact.waves.is_empty())
 	game.strike = 0

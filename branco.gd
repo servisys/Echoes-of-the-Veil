@@ -41,6 +41,7 @@ func _init(land,id: int,sort: int,place: Vector3,seed_value: int,force: float):
 	match sort:
 		WOLF,ALPHA:
 			bite = true
+			actor.set_meta("throat","wolf")
 			haste = 1.75
 			notice = 15.
 			leash = 26.
@@ -51,6 +52,7 @@ func _init(land,id: int,sort: int,place: Vector3,seed_value: int,force: float):
 			wolf.build(Color("ff5a34") if sort==ALPHA else Color("ffb845"))
 			wolf.scale = Vector3.ONE*(1.3 if sort==ALPHA else [.92,1.,1.06][seed_value%3])
 		TOLL,CHIEF:
+			actor.set_meta("throat","man")
 			haste = 1.25 if sort==TOLL else 1.05
 			notice = 11.
 			leash = 30.
@@ -64,6 +66,8 @@ func _init(land,id: int,sort: int,place: Vector3,seed_value: int,force: float):
 			kindled(actor.look)
 			haste = 1.12 if sort==BURNER else 1.
 			leash = 26.
+		SALT,TURNED:
+			actor.set_meta("throat","none")
 		FALLEN:
 			leash = 22.
 	warning.sorting_offset = .5

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Foley = preload("res://foley.gd")
 # Weight of a blow: camera kick, a short freeze of both fighters, a flash on
 # the body, directed sparks. Nothing here changes timers, reach or damage.
 var trauma := 0.
@@ -161,7 +162,12 @@ func contact(g,actor: Node3D,strong: bool,echo: bool,tint: Color,slain: bool):
 			flash(actor,Color(tint,.6),.3)
 			spray(g.land,chest,away,tint,strong)
 		g.gore.hit(g,actor,away,strong,echo,slain)
+		if not slain:
+			Foley.voice(actor,Foley.PAIN,0. if strong else -3.,.9 if strong else .45)
 		return
+	Foley.play(g.land,Foley.hide(actor),0. if strong else -3.,.92 if strong else 1.)
+	if not slain:
+		Foley.voice(actor,Foley.PAIN,-2.,.8 if strong else .35)
 	flash(actor,Color(tint,.6) if echo else (Color(1.,.8,.55,.42) if strong else Color(1.,.76,.55,.24)),.3 if echo else .16)
 	spray(g.land,chest,away,tint,strong)
 	star(g.land,chest-away*.25,tint,2.5 if strong else 1.6)
@@ -174,3 +180,5 @@ func wound(g,from: Vector3):
 	flash(g.hero,Color(1.,.12,.08,.5),.24)
 	freeze(g.hero,.06)
 	g.gore.hurt(g,from)
+	if not g.forms.beast():
+		Foley.voice(g.hero,Foley.PAIN,-3.,.7)

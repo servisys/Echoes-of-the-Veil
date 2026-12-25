@@ -66,6 +66,7 @@ const CHARMS := ["65c8cd","e2304a","ffb42e"]
 const RINGS := ["ffb03a","8fd4ff","e08a4a","e2263c","c08bff","74e08c"]
 # Enemy telegraph, 0..1 while a blow is being prepared.
 var casting := -1.
+var straining := false
 var blaze: StandardMaterial3D
 var ardour := 0.
 var sweeping := false
@@ -682,6 +683,9 @@ func follow(actor,dt: float,travel: float,strike: float,jump: float,roll: float,
 		dt *= .06
 	else:
 		shove *= exp(-dt*9.)
+	if casting>=0. and not straining and visible and pause<=0.:
+		Foley.voice(actor,Foley.STRAIN,-2.,.6)
+	straining = casting>=0.
 	if roll>0.:
 		if clip!="Roll" and actor.is_inside_tree():
 			Foley.play(actor.get_parent(),"cloth",-3.,.72)
@@ -692,6 +696,8 @@ func follow(actor,dt: float,travel: float,strike: float,jump: float,roll: float,
 		telegraph(dt)
 		return
 	elif strike>previous_strike+.05:
+		if kind!="hero" and actor.is_inside_tree():
+			Foley.at(actor.get_parent(),actor.global_position,"swing",-2.,.9)
 		play(move if move else ("Slash3" if actor.overhead else ("Slash1" if actor.hand==1 else "Slash2")),.05,0.)
 		action = .5
 		rate = strike_rate(0.)

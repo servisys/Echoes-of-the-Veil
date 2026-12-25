@@ -3,7 +3,6 @@ extends RefCounted
 const Foley = preload("res://foley.gd")
 const COLORS = ["64e6ff","ae88ff","ff7096","63ffac","ffe37f","91ffce"]
 var sigils := preload("res://echo_sigil.gd").new()
-var sounds := {}
 var ribbons := {}
 var waves := []
 const CRACKS = preload("res://assets/materials/cracks.png")
@@ -13,51 +12,16 @@ const CONTACT := .13
 const EXPANSION := .48
 const LIFT := .09
 
-func sound(kind: int) -> AudioStreamWAV:
-	if sounds.has(kind):
-		return sounds[kind]
-	var stream := AudioStreamWAV.new()
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.mix_rate = 22050
-	var bytes := PackedByteArray()
-	var length := 22050 if kind>=2 else 7938
-	bytes.resize(length*2)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 701
-	var air := 0.
-	var tone: float = [329.63,493.88,440.,293.66,392.,196.][maxi(0,kind-2)]
-	for i in length:
-		var t := i/22050.
-		air = lerpf(air,rng.randf_range(-1.,1.),.24)
-		var sample := air*sin(PI*minf(1,t/.23))*.37
-		if kind>=2:
-			sample += (sin(TAU*(95.*t+7.*(1.-exp(-18.*t))))*.32+sin(TAU*tone*t)*.14+sin(TAU*tone*1.5*t)*.08)*exp(-4.4*t)
-		elif kind==1:
-			var u := t
-			sample = 0.
-			sample += (.54*sin(TAU*(68.*u+1.6*(1.-exp(-32.*u))))+air*.7)*exp(-23.*u)
-			sample += .13*sin(TAU*1032.*u)*exp(-34.*u)
-		bytes.encode_s16(i*2,clampi(int(sample*25000*minf(t*180.,1.)),-32767,32767))
-	stream.data = bytes
-	sounds[kind] = stream
-	return stream
-
+# The weapon through the air, a blow taken, the Echo let go. Only recordings:
+# what a weapon does to a body is heard from heft.gd and gore.gd.
 func play(parent,kind,pitch:=1.):
-	# Recorded layers give weight to blows and glass to the Echo.
 	if kind==0:
-		Foley.play(parent,"swing",-5.,.78)
+		Foley.play(parent,"swing",-3.,pitch)
 	elif kind==1:
-		Foley.play(parent,"blow_metal",-7.,.8*pitch)
-		Foley.play(parent,"blow_body",-2.,.86*pitch)
+		Foley.play(parent,"blow_body",-2.,pitch)
 	else:
-		Foley.play(parent,"echo",-13.,.62)
-	var player := AudioStreamPlayer.new()
-	player.pitch_scale = pitch
-	player.volume_db = -5.
-	player.stream = sound(kind)
-	parent.add_child(player)
-	player.finished.connect(player.queue_free)
-	player.play()
+		# Each class has its own depth.
+		Foley.play(parent,"surge",-2.,[1.,.92,1.08,.86,1.14,.8][(kind-2)%6]*pitch,.03)
 
 func ribbon(echo: bool,side: int) -> ArrayMesh:
 	var key := 0 if echo else side
@@ -283,7 +247,11 @@ func defeat(actor):
 	# Remove the combat telegraph immediately, then let the apparition sink away.
 	actor.get_node("Contact").hide()
 	if actor.is_inside_tree():
-		Foley.at(actor.get_parent(),actor.global_position,"fall",2.,.8)
+		Foley.after(actor.get_parent(),.42,actor.global_position,"fall",2.,.95)
+		# Whoever has lost the head, or the half with the lungs, falls in silence.
+		var body = actor.get("look")
+		if not body or not (body.lost.has("Head") or body.lost.has("spine_01")):
+			Foley.voice(actor,Foley.DEATH)
 	if actor.get("look"):
 		actor.look.fall(actor.get_parent())
 		actor.look = null
