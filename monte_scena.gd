@@ -348,6 +348,8 @@ func breathe(g):
 	var here: bool = Monte.within(at) and not g.spirit
 	clouds.visible = here and at.y>14.
 	ranges.visible = clouds.visible
+	# The citadel stands six hundred metres away: seen whole or not at all.
+	g.camera.far = 700. if clouds.visible else 420.
 	if clouds.visible:
 		clouds.position.y = lerpf(-30.,-6.,smoothstep(14.,34.,at.y))
 	var snow: bool = here and at.y>Monte.SNOW-8.
