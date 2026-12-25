@@ -4,10 +4,11 @@ extends SceneTree
 # xvfb-run godot --rendering-driver opengl3 --resolution 2760x1425 --script res://tests/capture_atlas.gd -- /tmp/out
 # Twelve dots a metre. The mainland is cut in four strips of 118.75 m; being
 # wider, it is taken apart, six dots a metre: --resolution 4128x713 and the
-# names terra0 terra1 terra2 terra3 after the folder.
+# names terra0 terra1 terra2 terra3 after the folder. The mountain, six dots a
+# metre too: --resolution 1680x1020 and the name monte.
 const VIEWS := {
 	"terra0":Vector3(0,0,-225.625),"terra1":Vector3(0,0,-106.875),"terra2":Vector3(0,0,11.875),"terra3":Vector3(0,0,130.625),
-	"isola":Vector3(0,0,-1250),"riva":Vector3(0,0,-1700),"secca":Vector3(0,0,-2000),"stiva":Vector3(0,0,-2300),
+	"isola":Vector3(0,0,-1250),"riva":Vector3(0,0,-1700),"secca":Vector3(0,0,-2000),"stiva":Vector3(0,0,-2300),"monte":Vector3(-470,0,37),
 }
 var g
 
@@ -35,7 +36,7 @@ func run():
 func shoot(view: String,out: String):
 	var land = g.land
 	var middle: Vector3 = VIEWS[view]
-	var wide := 688. if view.begins_with("terra") else 230.
+	var wide := 688. if view.begins_with("terra") else (280. if view=="monte" else 230.)
 	g.hero.position = middle
 	g.refresh()
 	# What lies far away is asleep until the hero is there.
@@ -52,6 +53,8 @@ func shoot(view: String,out: String):
 	# The carpet of grass that follows the eye would be a square on the map.
 	for carpet in land.open.grass:
 		carpet.hide()
+	for sheet in [land.open.monte.clouds,land.open.monte.ranges,land.open.monte.flakes]:
+		sheet.hide()
 	for batch in land.scenery.meadows:
 		batch.visible = true
 	for node: GeometryInstance3D in land.find_children("*","GeometryInstance3D",true,false):

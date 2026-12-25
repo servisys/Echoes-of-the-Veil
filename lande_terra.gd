@@ -4,15 +4,19 @@ extends RefCounted
 # tracks and what stands in the way. The road itself, 13 metres each side,
 # stays level and where it always was, so no place of the story moves.
 const EDGE := 14.
+const Monte = preload("res://monte_terra.gd")
 const WIDE := 334.
+# In the west the ground goes on, for the mountain.
+const WEST := -614.
 # How far one can walk, east and west, and towards the cliffs.
 const REACH := 326.
+const FAR_WEST := -603.
 const NORTH := -42.
 const SOUTH := 118.
 const UP := -38.
 const DOWN := 114.
 const CELL := 2.
-const COLUMNS := 335
+const COLUMNS := 475
 const ROWS := 81
 const CHUNK := 20
 # The ridge of Alise stands like a table in the eastern land.
@@ -56,7 +60,8 @@ const TRACKS := [
 	[Vector2(-184,83),Vector2(-187,95)],
 	[Vector2(-198,73),Vector2(-188,59),Vector2(-184,50)],
 	[Vector2(-236,60),Vector2(-233,78),Vector2(-242,92),Vector2(-246,98)],
-	[Vector2(-264,54),Vector2(-286,64),Vector2(-299,82),Vector2(-307,92)],
+	[Vector2(-264,54),Vector2(-286,64),Vector2(-299,82),Vector2(-307,92),Vector2(-318,97)],
+	[Vector2(-280,7),Vector2(-290,14),Vector2(-312,12),Vector2(-330,4),Vector2(-346,-6),Vector2(-362,-8),Vector2(-377,-8)],
 ]
 # Level ground for houses, camps and fires: place and radius.
 const PADS := [
@@ -68,12 +73,17 @@ const PADS := [
 	Vector3(206,-6,9),Vector3(262,-17,10),Vector3(300,8,8),Vector3(314,-25,7),Vector3(184,-23,6),
 	Vector3(-206,64,8),Vector3(-250,76,8),Vector3(-312,96,7),Vector3(-181,46,6),Vector3(-187,99,5),Vector3(-248,102,5),Vector3(-290,54,5),
 	Vector3(206,72,9),Vector3(236,94,10),Vector3(284,58,8),Vector3(312,98,7),Vector3(184,99,7),
+	# On the mountain.
+	Vector3(-350,-17,8),Vector3(-512,-32,6),Vector3(-575,28,6.5),Vector3(-519,91,5),Vector3(-384,42,5),Vector3(-452,-8,5.5),Vector3(-527,42,5),Vector3(-469,33,7),
 ]
 var heights := PackedFloat32Array()
 var tracks := PackedFloat32Array()
 # What a walker bumps into, by cells of six metres.
 var walls := {}
 var chart: ImageTexture
+# Rock too steep for feet and hooves.
+var steep := PackedByteArray()
+var monte := Monte.new()
 var noise := FastNoiseLite.new()
 var detail := FastNoiseLite.new()
 
@@ -89,7 +99,8 @@ func _init():
 		pads.append(raw(p.x,p.y))
 	heights.resize(COLUMNS*ROWS)
 	tracks.resize(COLUMNS*ROWS)
-	trace()
+	trace(TRACKS)
+	trace([flat(monte.line,6),flat(monte.stairs,4)])
 	var close := []
 	for j in ROWS:
 		var z := NORTH+j*CELL
@@ -98,7 +109,7 @@ func _init():
 			if absf(PADS[i].y-z)<PADS[i].z+9.:
 				close.append(i)
 		for i in COLUMNS:
-			var x := -WIDE+i*CELL
+			var x := WEST+i*CELL
 			var h := 0.
 			if absf(x)>=EDGE:
 				h = raw(x,z)
@@ -114,27 +125,49 @@ func _init():
 				if x>15. and x<60.5 and z>39.5 and z<62.:
 					h = -.6
 			heights[j*COLUMNS+i] = h
+	steep.resize(COLUMNS*ROWS)
+	for j in range(1,ROWS-1):
+		for i in range(1,int((-326.-WEST)/CELL)):
+			var s := j*COLUMNS+i
+			var dx := (heights[s+1]-heights[s-1])*.25
+			var dz := (heights[s+COLUMNS]-heights[s-COLUMNS])*.25
+			steep[s] = int(dx*dx+dz*dz>.62)
+
+static func flat(points: PackedVector3Array,every: int) -> Array:
+	var out := []
+	for i in range(0,points.size(),every):
+		out.append(Vector2(points[i].x,points[i].z))
+	out.append(Vector2(points[-1].x,points[-1].z))
+	return out
 
 # Distance from the nearest track becomes 1 on it and 0 three metres away.
-func trace():
-	for line in TRACKS:
+func trace(lines: Array):
+	for line in lines:
 		for k in line.size()-1:
 			var a: Vector2 = line[k]
 			var b: Vector2 = line[k+1]
 			var box := Rect2(a,Vector2.ZERO).expand(b).grow(4.)
 			for j in range(maxi(0,int((box.position.y-NORTH)/CELL)),mini(ROWS,int((box.end.y-NORTH)/CELL)+2)):
-				for i in range(maxi(0,int((box.position.x+WIDE)/CELL)),mini(COLUMNS,int((box.end.x+WIDE)/CELL)+2)):
-					var p := Vector2(-WIDE+i*CELL,NORTH+j*CELL)
+				for i in range(maxi(0,int((box.position.x-WEST)/CELL)),mini(COLUMNS,int((box.end.x-WEST)/CELL)+2)):
+					var p := Vector2(WEST+i*CELL,NORTH+j*CELL)
 					var d := p.distance_to(Geometry2D.get_closest_point_to_segment(p,a,b))
 					var slot := j*COLUMNS+i
 					tracks[slot] = maxf(tracks[slot],1.-smoothstep(1.,3.6,d))
 
 # The middle of the river. It leaves the straight line far from the bridge.
 static func river(x: float) -> float:
-	var far := absf(x)-60.
+	var far := minf(absf(x)-60.,292.)
 	return 31.5+(-signf(x))*9.*sin(far/26.)*smoothstep(0.,35.,far) if far>0. else 31.5
 
 func raw(x: float,z: float) -> float:
+	if x<Monte.EDGE:
+		var h := lerpf(plain(-334.+(x+334.)*.12,z),plain(x,z),.5)
+		h = lerpf(plain(x,z),h,smoothstep(-334.,-350.,x))
+		h = lerpf(h,monte.height(x,z,h),smoothstep(-334.,-344.,x))
+		return h+maxf(0.,FAR_WEST-x)*1.1+maxf(0.,-36.-z)*.8+maxf(0.,z-112.)*.8
+	return plain(x,z)
+
+func plain(x: float,z: float) -> float:
 	var out := absf(x)
 	var ramp := smoothstep(EDGE,44.,out)
 	var n := noise.get_noise_2d(x,z)
@@ -165,7 +198,8 @@ func raw(x: float,z: float) -> float:
 			if absf(x-ford)<6.5:
 				bed = maxf(bed,lerpf(-.78,-1.8,smoothstep(3.8,6.5,absf(x-ford))))
 		h = bed
-	h += maxf(0.,out-REACH+3.)*.9
+	if x>0.:
+		h += maxf(0.,out-REACH+3.)*.9
 	if out>18.:
 		h += (maxf(0.,-35.-z)*.7+maxf(0.,z-111.)*.7)*smoothstep(18.,30.,out)
 	return h
@@ -185,7 +219,7 @@ static func deck(d: float) -> float:
 	return 1.25*(1.-d*d/90.25)+.1
 
 func sample(x: float,z: float) -> float:
-	var u := clampf((x+WIDE)/CELL,0.,COLUMNS-1.001)
+	var u := clampf((x-WEST)/CELL,0.,COLUMNS-1.001)
 	var v := clampf((z-NORTH)/CELL,0.,ROWS-1.001)
 	var i := int(u)
 	var j := int(v)
@@ -203,9 +237,23 @@ func slope(x: float,z: float) -> Vector3:
 	return Vector3(at(x-1.2,z)-at(x+1.2,z),2.4,at(x,z-1.2)-at(x,z+1.2)).normalized()
 
 func track(x: float,z: float) -> float:
-	if absf(x)>WIDE or z<NORTH or z>SOUTH:
+	if x>WIDE or x<WEST or z<NORTH or z>SOUTH:
 		return 0.
-	return tracks[roundi((z-NORTH)/CELL)*COLUMNS+roundi((x+WIDE)/CELL)]
+	return tracks[roundi((z-NORTH)/CELL)*COLUMNS+roundi((x-WEST)/CELL)]
+
+func sheer(x: float,z: float) -> bool:
+	return x< -328. and x>WEST and z>NORTH and z<SOUTH and steep[roundi((z-NORTH)/CELL)*COLUMNS+roundi((x-WEST)/CELL)]>0
+
+# From 0 to 1: how much of a cliff opens in front of who stands here.
+func drop(p: Vector3,ahead: Vector3) -> float:
+	if not Monte.within(p) or p.y<12.:
+		return 0.
+	var way_ := ahead.slide(Vector3.UP).normalized()
+	var fall := INF
+	for far in [16.,24.]:
+		var q: Vector3 = p+way_*far
+		fall = minf(fall,p.y-at(q.x,q.z))
+	return smoothstep(8.,20.,fall)
 
 func on(x: float,z: float) -> Vector3:
 	return Vector3(x,at(x,z),z)
@@ -213,7 +261,7 @@ func on(x: float,z: float) -> Vector3:
 # ---------------------------------------------------------------- walking
 
 static func within(p: Vector3) -> bool:
-	return absf(p.x)>13. and absf(p.x)<WIDE and p.z>NORTH and p.z<SOUTH
+	return absf(p.x)>13. and p.x>WEST and p.x<WIDE and p.z>NORTH and p.z<SOUTH
 
 func block(p: Vector3,radius: float):
 	var slot := Vector2i(floori(p.x/6.),floori(p.z/6.))
@@ -224,7 +272,8 @@ func block(p: Vector3,radius: float):
 # Keeps a step out of river, ridge, trunks and houses. "before" is on the map
 # of the road and of the open lands, never on the ridge.
 func hold(before: Vector3,p: Vector3) -> Vector3:
-	p.x = clampf(p.x,-REACH,REACH)
+	p.x = clampf(p.x,FAR_WEST,REACH)
+	var goal := p
 	if absf(p.x)>13.:
 		# The gates of north and south stay on the road.
 		if p.z<UP or p.z>DOWN:
@@ -253,11 +302,18 @@ func hold(before: Vector3,p: Vector3) -> Vector3:
 					gap = gap.normalized()*w.y if gap!=Vector2.ZERO else Vector2(w.y,0)
 					p.x = w.x+gap.x
 					p.z = w.z+gap.y
+	if p.x< -328. and not sheer(before.x,before.z) and sheer(p.x,p.z):
+		# Along the foot of the rock, or not at all.
+		if not sheer(goal.x,before.z):
+			return Vector3(goal.x,0,before.z)
+		if not sheer(before.x,goal.z):
+			return Vector3(before.x,0,goal.z)
+		return Vector3(before.x,0,before.z)
 	return p
 
 func bank(before: Vector3,p: Vector3) -> Vector3:
 	var mid := river(p.x)
-	if absf(p.z-mid)>=7.:
+	if absf(p.z-mid)>=7. or p.x<Monte.POOL-3.:
 		return p
 	for c in CROSSINGS:
 		if absf(p.x-c.x)<c.y:
@@ -277,6 +333,13 @@ func bank(before: Vector3,p: Vector3) -> Vector3:
 # The next point of a walk in the open lands: over the nearest crossing,
 # through the gates of the road and around the ridge.
 func way(here: Vector3,goal: Vector3) -> Vector3:
+	if Monte.within(here) and (here.x< -356. or here.x< -338. and here.z>Monte.FALL):
+		return Monte.way(here,goal)
+	if Monte.within(goal) and goal.x< -356.:
+		var foot := Monte.foot(here)
+		if here.distance_to(foot)<5. or here.x<foot.x+1. and absf(here.z-foot.z)<12.:
+			return Monte.line[2] if foot.z<0. else Monte.stairs[4]
+		goal = foot
 	var a := here.z>river(here.x)
 	var b := goal.z>river(goal.x)
 	if a!=b or absf(here.z-river(here.x))<7.5:
@@ -332,7 +395,7 @@ func survey(grass: Callable) -> ImageTexture:
 	var img := Image.create_empty(COLUMNS,ROWS,false,Image.FORMAT_RGBAH)
 	for j in ROWS:
 		for i in COLUMNS:
-			var x := -WIDE+i*CELL
+			var x := WEST+i*CELL
 			var z := NORTH+j*CELL
 			var g: Vector2 = grass.call(x,z) if absf(x)>EDGE-1. else Vector2.ZERO
 			img.set_pixel(i,j,Color(heights[j*COLUMNS+i],tracks[j*COLUMNS+i],g.x,g.y))
@@ -342,7 +405,7 @@ func survey(grass: Callable) -> ImageTexture:
 func meshes(tint: Callable) -> Array[ArrayMesh]:
 	var out: Array[ArrayMesh] = []
 	for side in 2:
-		for cx in 8:
+		for cx in 15 if side==0 else 8:
 			for cz in 4:
 				var left := cx*CHUNK if side==0 else COLUMNS-1-160+cx*CHUNK
 				out.append(patch(left,cz*CHUNK,tint))
@@ -357,7 +420,7 @@ func patch(left: int,top: int,tint: Callable) -> ArrayMesh:
 		for i in CHUNK+1:
 			var c := left+i
 			var r := top+j
-			var x := -WIDE+c*CELL
+			var x := WEST+c*CELL
 			var z := NORTH+r*CELL
 			var slot := r*COLUMNS+c
 			points.append(Vector3(x,heights[slot],z))

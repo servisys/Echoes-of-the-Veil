@@ -11,10 +11,10 @@ void vertex(){
 	vec2 seat=MODEL_MATRIX[3].xz;
 	vec2 eye=CAMERA_POSITION_WORLD.xz;
 	vec2 home=eye+mod(seat-eye+side*.5,side)-side*.5;
-	vec4 land=textureLod(chart,(vec2(home.x+334.,home.y+42.)/2.+.5)/vec2(335.,81.),0.);
+	vec4 land=textureLod(chart,(vec2(home.x+614.,home.y+42.)/2.+.5)/vec2(475.,81.),0.);
 	float pick=fract(sin(dot(seat,vec2(12.98,78.23)))*437.58);
 	float gap=max(abs(home.x-eye.x),abs(home.y-eye.y));
-	float grows=step(pick,land.b)*step(14.6,abs(home.x))*step(abs(home.x),333.)*step(-41.5,home.y)*step(home.y,117.5);
+	float grows=step(pick,land.b)*step(14.6,abs(home.x))*step(home.x,333.)*step(-612.,home.x)*step(-41.5,home.y)*step(home.y,117.5);
 	grows*=step(inner,gap)*(1.-smoothstep(outer*.72,outer,distance(eye,home)));
 	vec3 stem=VERTEX-vec3(seat.x,0.,seat.y);
 	// Kind: 0 meadow, up to 1 ripe wheat or reeds.

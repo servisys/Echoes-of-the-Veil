@@ -33,18 +33,20 @@ func walk(goal: Vector3,limit:=150.) -> bool:
 	var time := 0.
 	var last: Vector3 = g.hero.position
 	var stuck := 0.
+	var side := -1.
 	while time<limit:
 		if g.hero.position.slide(Vector3.UP).distance_to(goal.slide(Vector3.UP))<3.4:
 			return true
 		var way: Vector3 = (g.route_over_land(goal)-g.hero.position).slide(Vector3.UP).normalized()
 		if stuck>0.:
-			way = way.rotated(Vector3.UP,1.3)
+			way = way.rotated(Vector3.UP,1.3*side)
 			stuck -= .05
 		g.hero.position = g.land.walkable(g.hero.position,g.hero.position+way*.4)
 		time += .05
 		if int(time*20.)%10==0:
 			if last.distance_to(g.hero.position)<1. and stuck<=0.:
-				stuck = .7
+				stuck = .9
+				side = -side
 			last = g.hero.position
 	print("not reached ",goal," from ",g.hero.position)
 	return false
@@ -68,14 +70,25 @@ func run():
 	# Nobody leaves the lands, and nobody walks on the river.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4
-	for i in 60:
-		var p := Vector3([-30.,30.][i%2],0,[0.,90.][i/2%2])
+	var steepest := 0.
+	for i in 90:
+		var p := Vector3([-30.,30.][i%2],0,[0.,90.][i/2%2]) if i<60 else Terra.Monte.line[(i-60)*12+6]
 		var way := Vector3.FORWARD.rotated(Vector3.UP,rng.randf()*TAU)
 		for k in 500:
+			var from := p
 			p = land.walkable(p,p+way*.7)
-			assert(p.is_finite() and absf(p.x)<=Terra.REACH+3. and p.z>=-39.1 and p.z<=118.1,str(p))
-			if absf(p.x)>13. and not land.Ridge.upon(p) and absf(p.z-Terra.river(p.x))<5.:
+			if p.x<Terra.Monte.EDGE and from.distance_to(p)>.1:
+				# Rock is climbed by the paths, never straight up.
+				steepest = maxf(steepest,(p.y-from.y)/maxf(.1,p.slide(Vector3.UP).distance_to(from.slide(Vector3.UP))))
+			assert(p.is_finite() and p.x>= -606. and p.x<=Terra.REACH+3. and p.z>=-39.1 and p.z<=118.1,str(p))
+			if absf(p.x)>13. and p.x>Terra.Monte.POOL and not land.Ridge.upon(p) and absf(p.z-Terra.river(p.x))<5.:
 				assert(Terra.CROSSINGS.any(func(c): return absf(p.x-c.x)<c.y+.5),str(p))
+	print("steepest climb ",steepest)
+	# Both ways up the mountain are free from end to end.
+	for path in [Terra.Monte.line,Terra.Monte.stairs]:
+		for p in path:
+			var free: Vector3 = land.walkable(p,p)
+			assert(free.slide(Vector3.UP).distance_to(p.slide(Vector3.UP))<1.2 and not terra.sheer(p.x,p.z),"blocked %s %s"%[p,free])
 	# Every track is dry and free from end to end.
 	for line in Terra.TRACKS:
 		for k in line.size()-1:
@@ -92,17 +105,19 @@ func run():
 		goals.append(b+Vector2(0,3.4))
 	for spec in l.TRAIL+l.STRAYS+l.Scene.LANTERNS+[Vector2(-248,-13),Vector2(262,-9),Vector2(236,86),Vector2(284,68)]:
 		goals.append(spec)
+	for spec in l.scene.monte.CAIRNS+[l.CAMPS[l.MINERS][0],l.scene.monte.FROZEN,l.scene.monte.VIEWPOINT]:
+		goals.append(spec)
 	for p in goals:
 		g.hero.position = Vector3(0,0,10)
-		assert(walk(terra.on(p.x,p.y)))
-		assert(walk(Vector3(0,0,10)))
+		assert(walk(terra.on(p.x,p.y),260.),"to %s"%p)
+		assert(walk(Vector3(0,0,10),260.),"home from %s"%p)
 	# A journey from before the lands: no section, same place.
 	g.hero.position = Vector3(5,0,72)
 	assert(g.save())
 	var old = g.Heroes.read(g.file)
 	old.erase_section("lande")
 	l.restore(old)
-	assert(l.lit==0 and l.opened==0 and l.tasks==[0,0,0,0,0,0,0,0] and l.tracked==-1)
+	assert(l.lit==0 and l.opened==0 and l.tasks==[0,0,0,0,0,0,0,0,0,0] and l.tracked==-1)
 	assert(land.walkable(Vector3(5,0,72),Vector3(5,0,72)).is_equal_approx(Vector3(5,0,72)))
 	# Wolves: a ring, one bite at a time, and flight without their leader.
 	g.stage = 1
@@ -232,10 +247,41 @@ func run():
 		stand(l.Scene.tomb(i)+Vector2(0,1.2))
 		g.interact()
 	assert(l.tasks[7]==2)
+	# The mountain: heaps of stones to put up again, a lamp to win back.
+	l.take(g,8)
+	for i in 3:
+		var p: Vector2 = l.scene.monte.CAIRNS[i]
+		stand(p+Vector2(1.4,0))
+		assert(l.verb(g)=="Rialza",str(i))
+		g.interact()
+		assert(l.scene.monte.cairns[i][1].visible and not l.scene.monte.cairns[i][0].visible)
+		l.sweep(g)
+	assert(l.tasks[8]==2)
+	l.take(g,9)
+	stand(l.CAMPS[l.MINERS][0]+Vector2(6,0))
+	still(3)
+	assert(g.foes.has(7230))
+	slay(7230)
+	assert(l.tasks[9]==2)
+	l.sweep(g)
+	# A rock comes down: who stands still is hit once, who steps aside is not.
+	for aside in [false,true]:
+		l.slides[0] = 0.
+		g.hero.position = Terra.Monte.line[55]
+		g.health = 100
+		g.guard = 0.
+		var low := 100
+		for i in 300:
+			l.tumble(g,.05)
+			low = mini(low,g.health)
+			g.health = 100
+			if aside and i==4:
+				g.hero.position += (Terra.Monte.line[56]-Terra.Monte.line[55]).cross(Vector3.UP).normalized()*3.
+		assert(l.falling<0 and (low==100)==aside,"%s %s %s"%[aside,low,l.falling])
 	# The story counts only its own guardians.
 	assert(g.wardens()==3 and g.stage==1)
 	# Towers, chests, the ring of stones.
-	for i in 8:
+	for i in 9:
 		stand(l.Scene.BEACONS[i]+Vector2(0,3.))
 		assert(l.beacon(g)==i,str(i))
 		g.interact()
@@ -263,16 +309,16 @@ func run():
 	var data = g.Heroes.read(g.file)
 	var tasks: Array = l.tasks.duplicate()
 	l.restore(data)
-	assert(l.lit==255 and l.opened==65535 and l.tasks==tasks)
+	assert(l.lit==511 and l.opened==524287 and l.cairns==7 and l.tasks==tasks)
 	assert(not data.get_value("battle","remaining").keys().any(func(k): return k>=1000))
 	assert(g.Heroes.where(data)=="Acquitrini")
 	g.who = "Prova"
 	var out = g.Heroes.inspect(g.Heroes.encode(g.snapshot()),g.snapshot())
-	assert(out!=null and out.get_value("hero","position").distance_to(g.hero.position)<.1 and out.get_value("lande","lit")==255)
+	assert(out!=null and out.get_value("hero","position").distance_to(g.hero.position)<.1 and out.get_value("lande","lit")==511)
 	# Four errands, from before the far lands.
 	data.set_value("lande","tasks",[3,1,0,2])
 	l.restore(data)
-	assert(l.tasks==[3,1,0,2,0,0,0,0])
+	assert(l.tasks==[3,1,0,2,0,0,0,0,0,0])
 	for bad in [[1],["x",2,3,4],7,null]:
 		data.set_value("lande","tasks",bad)
 		data.set_value("lande","lit",-4)

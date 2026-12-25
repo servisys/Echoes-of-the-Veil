@@ -3,9 +3,10 @@ render_mode unshaded, fog_disabled, shadows_disabled;
 // The clouds below the tower. They meet the sky at the horizon.
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 varying vec3 at;
+uniform float rim=110.;
 void vertex(){
 	// The far edge rises to eye level and closes the horizon.
-	VERTEX.y+=15.*smoothstep(110.,300.,length(VERTEX.xz));
+	VERTEX.y+=15.*smoothstep(rim,rim+190.,length(VERTEX.xz));
 	at=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }
 void fragment(){

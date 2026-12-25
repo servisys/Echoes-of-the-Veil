@@ -169,6 +169,14 @@ func busy(g) -> bool:
 		leave(g)
 	return passive()
 
+# How far the horse leans back on a slope of the open lands.
+func pitch(g,at: Vector3) -> float:
+	if not g.lands.outside(at):
+		return 0.
+	var ahead := Vector3.FORWARD.rotated(Vector3.UP,heading)*1.2
+	var terra = g.land.terra
+	return clampf(atan2(terra.at(at.x+ahead.x,at.z+ahead.z)-terra.at(at.x-ahead.x,at.z-ahead.z),2.4),-.4,.4)
+
 func gallop(g,dt: float,dir: Vector3) -> Vector3:
 	var push := minf(1.,dir.length())
 	var wish := 0.
@@ -180,6 +188,8 @@ func gallop(g,dt: float,dir: Vector3) -> Vector3:
 		heading = rotate_toward(heading,aim,dt*lerpf(4.6,2.5,speed/GALLOP))
 		if absf(off)>1.:
 			wish = minf(wish,TROT*.6)
+	# Uphill it labours.
+	wish *= 1.-.45*smoothstep(.1,.5,tan(maxf(0.,steed.rotation.x)))
 	speed = move_toward(speed,wish,dt*(9. if wish>speed else 15.))
 	var from: Vector3 = g.hero.position
 	var to: Vector3 = g.land.walkable(from,from+Vector3.FORWARD.rotated(Vector3.UP,heading)*speed*dt)
@@ -410,7 +420,7 @@ func carry(g,dt: float,dir: Vector3):
 			g.align = false
 			steed.show()
 			steed.position = g.hero.position
-			steed.rotation.y = heading
+			steed.rotation = Vector3(lerpf(steed.rotation.x,pitch(g,steed.position),1.-exp(-dt*7.)),heading,0)
 			steed.pose(dt,before.distance_to(g.hero.position),angle_difference(last,heading)/maxf(dt,.001))
 			var run := smoothstep(TROT,GALLOP,speed)
 			g.hero.look.saddle = {"kind":"horse","lift":lerpf(1.2,1.74,smoothstep(0.,.3,since))+steed.seat.y,"bow":.05+.3*run,"back":.03-.05*run}
@@ -464,6 +474,7 @@ func approach(g,dt: float):
 		steed.rotation.y = lerp_angle(last,atan2(-gap.x,-gap.z),1.-exp(-dt*9.))
 	steed.position += gap.limit_length(pace*dt)
 	steed.position.y = lerpf(steed.position.y,g.hero.position.y,.3)
+	steed.rotation.x = 0.
 	steed.pose(dt,minf(gap.length(),pace*dt),angle_difference(last,steed.rotation.y)/maxf(dt,.001))
 	if gap.length()<1.5 or since>3.:
 		mounted(g)

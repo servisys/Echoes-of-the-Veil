@@ -67,7 +67,7 @@ func run():
 		assert(a.known(Vector3(0,0,8)))
 	# A map from before the open lands had eighteen columns: it moves aside.
 	var old := []
-	old.resize(Atlas.ROWS)
+	old.resize(Atlas.FORMER)
 	old.fill(0)
 	old[29] = 1<<9|1<<10
 	data.set_value("map","seen",old)
@@ -83,6 +83,27 @@ func run():
 	a.reveal(Vector3(-320,0,9))
 	a.reveal(Vector3(320,0,9))
 	assert(a.known(Vector3(-320,0,9)) and a.known(Vector3(320,0,9)))
+	# Then two words for each row, before there was the mountain.
+	old.resize(Atlas.FORMER*2)
+	old.fill(0)
+	old[29] = 1<<33
+	old[29+Atlas.FORMER] = 1<<1
+	data.set_value("map","seen",old)
+	data.set_value("map","breadth",68)
+	a.restore(g,data)
+	assert(a.known(Vector3(-5,0,9)) and a.known(Vector3(15,0,9)) and not a.known(Vector3(-469,0,33)) and not a.visited(8))
+	a.reveal(Vector3(-469,92,33),72.)
+	assert(a.known(Vector3(-469,0,33)) and a.known(Vector3(-520,0,33)) and a.visited(8) and not a.known(Vector3(-320,0,33)))
+	g.hero.position = g.land.terra.on(-469,40)
+	assert(Atlas.title(a.area_of(g))[0]=="Monte Corvo" and Atlas.space_at(g.hero.position)==Atlas.MONTE)
+	kept = a.seen.duplicate()
+	assert(g.save())
+	a.seen.fill(0)
+	a.restore(g,g.Heroes.read(g.file))
+	assert(a.seen==kept and g.Heroes.where(g.Heroes.read(g.file))=="Monte Corvo")
+	g.who = "Prova"
+	assert(g.Heroes.inspect(g.Heroes.encode(g.snapshot()),g.snapshot())!=null)
+	a.reveal(Vector3(5,0,9))
 	# A tower that burns opens the land around it.
 	a.reveal(Vector3(-140,0,14),72.)
 	assert(a.known(Vector3(-165,0,40)) and a.known(Vector3(-90,0,0)) and a.known(Vector3(5,0,9)))

@@ -65,12 +65,12 @@ func restore(data):
 
 # The public page starts a chapter when its address ends with ?prova=strada
 # or ?prova=villaggio, ?prova=corte, ?prova=finale. ?prova=isola
-# waits by the black boat, ?prova=mare under the salt arch, ?prova=secca and ?prova=stiva further into the same chapter, ?prova=fazioni near the first of the three sides. ?prova=lande in the fields east of the road, ?prova=origini is a fresh
+# waits by the black boat, ?prova=mare under the salt arch, ?prova=secca and ?prova=stiva further into the same chapter, ?prova=fazioni near the first of the three sides. ?prova=lande in the fields east of the road, ?prova=monte at the foot of Monte Corvo, ?prova=origini is a fresh
 # start, to try the origins before talking to Mira.
 static func trial() -> String:
 	if OS.has_feature("web"):
 		var query := str(JavaScriptBridge.eval("window.location.search",true))
-		for chapter in ["origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","archivio","lande"]:
+		for chapter in ["origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","archivio","lande","monte"]:
 			if query.contains("prova="+chapter):
 				return chapter
 	return ""
@@ -150,6 +150,11 @@ func rehearse(g,chapter:="strada"):
 		g.yaw = -PI/2.
 		g.hero.rotation.y = -PI/2.
 		g.facing = Vector3.RIGHT
+	if chapter=="monte":
+		g.hero.position = g.land.terra.on(-336.,-5.)
+		g.yaw = PI/2.
+		g.hero.rotation.y = PI/2.
+		g.facing = Vector3.LEFT
 	if chapter=="archivio":
 		g.archive.notes = 0
 		g.archive.choice = 0

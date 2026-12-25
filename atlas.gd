@@ -21,13 +21,17 @@ const ISOLA := 1
 const RIVA := 2
 const SECCA := 3
 const STIVA := 4
+# West of the mainland, where the ground climbs.
+const MONTE := 5
 # Each stretch of the world: its pictures from north to south, the northern
 # edge, and how many rows of ten metres it takes.
-const SPACES := [[["terra0","terra1","terra2","terra3"],-285.,48],[["isola"],-1309.375,12],[["riva"],-1759.375,12],[["secca"],-2059.375,12],[["stiva"],-2359.375,12]]
+const SPACES := [[["terra0","terra1","terra2","terra3"],-285.,48],[["isola"],-1309.375,12],[["riva"],-1759.375,12],[["secca"],-2059.375,12],[["stiva"],-2359.375,12],[["monte"],-48.,17]]
 const STRIP := 118.75
 # Metres each side of the road, for the mainland and for the other lands.
 const HALF := 340.
 const SMALL := 90.
+# The mountain: western edge, breadth, length.
+const PEAK := Vector3(-610,280,170)
 const CELL := 10.
 const COLUMNS := 68
 # A row is kept in two halves, west and east: a number of a saved file
@@ -35,7 +39,9 @@ const COLUMNS := 68
 const PART := 34
 # The columns that the smaller lands use begin here.
 const ASIDE := 25
-const ROWS := 96
+const ROWS := 113
+# So many there were before the mountain.
+const FORMER := 96
 const SIGHT := 26.
 # Regions: name, stretch, northern and southern edge, symbol, where to look first,
 # its point on the picture of the world.
@@ -48,6 +54,7 @@ const REGIONS := [
 	["Mare senza acqua",RIVA,-1760.,-1640.,"lighthouse-on",Mare.C,Vector2(640,812)],
 	["Secca",SECCA,-2060.,-1940.,"water",Secca.C,Vector2(420,610)],
 	["Nave di Saverna",STIVA,-2360.,-2240.,"compass-rose",Stiva.C,Vector2(372,440)],
+	["Monte Corvo",MONTE,-48.,122.,"snowflake",Vector3(-440,0,30),Vector2(745,478)],
 ]
 # The road of the mainland on the picture of the world: z, x, y. The same as
 # in art/atlas.py.
@@ -68,7 +75,8 @@ const CLOISTER := RIDGE+2
 const LANDS := RIDGE+3
 const EXTRA := [["Osservatorio di Alise",0,0.,0.,"Valle di Mira"],["Archivio delle campane",0,0.,0.,"Sotto l’abbazia"],["Chiostro sommerso",0,0.,0.,"Oltre il Velo"],
 	["Pineta Vecchia",0,0.,0.,"A ovest del borgo di Mira"],["Campi di Mira",0,0.,0.,"A est del borgo di Mira"],["Acquitrini",0,0.,0.,"A ovest di Valbruma"],["Vigne di Valbruma",0,0.,0.,"A est di Valbruma"],
-	["Selva Alta",0,0.,0.,"Oltre la Pineta Vecchia"],["Piana dei Mietitori",0,0.,0.,"Oltre i campi di Mira"],["Delta",0,0.,0.,"Oltre gli Acquitrini"],["Colli dei Cipressi",0,0.,0.,"Oltre le vigne di Valbruma"]]
+	["Selva Alta",0,0.,0.,"Oltre la Pineta Vecchia"],["Piana dei Mietitori",0,0.,0.,"Oltre i campi di Mira"],["Delta",0,0.,0.,"Oltre gli Acquitrini"],["Colli dei Cipressi",0,0.,0.,"Oltre le vigne di Valbruma"],
+	["Monte Corvo",0,0.,0.,"Sopra la Selva Alta"]]
 # Name, stretch, point, symbol, colour, what one finds, weight when names collide.
 const PLACES := [
 	["Prima campana",TERRA,Vector3(0,0,-239),"bell","c79a3a","La torre in cima alla Cittadella.",7],
@@ -117,6 +125,15 @@ const PLACES := [
 	["Villa senza nome",TERRA,Vector3(284,0,58),"castle","8d6a5a","Qualcuno piange tra le colonne.",5],
 	["Fornace",TERRA,Vector3(184,0,99),"torch","a0503a","Accesa, e non da chi la costruì.",4],
 	["Vedetta dei cipressi",TERRA,Vector3(312,0,98),"torch","c07a2a","Da accesa, mostra tutti i colli.",6],
+	["Rifugio di Agnese",MONTE,Vector3(-350,0,-17),"candelabra","5a6c8a","La guida del monte tiene acceso il fuoco.",6],
+	["Cascata del Corvo",MONTE,Vector3(-370,0,22),"waves","3f7f8a","Il fiume della valle nasce qui.",5],
+	["Prima cengia",MONTE,Vector3(-512,0,-32),"paw","6a5a5a","I lupi aspettano chi sale distratto.",4],
+	["Miniera del dazio",MONTE,Vector3(-575,0,28),"hand-coin","8c4a3a","I Gabellieri scavano anche qui.",6],
+	["Santuario dei tre santi",MONTE,Vector3(-519,0,91),"candle","a0705f","Tre nicchie nella roccia e una lampada che manca.",6],
+	["Belvedere",MONTE,Vector3(-384,0,42),"star-crescent","4f86b4","Da qui si vede tutta la valle.",5],
+	["Campo gelato",MONTE,Vector3(-452,0,-8),"grave-stone","77707f","Chi si è fermato per la notte è ancora qui.",5],
+	["Nido del vecchio lupo",MONTE,Vector3(-527,0,42),"paw","6a5a5a","Il capo di un branco che non scende mai.",5],
+	["Vetta del Corvo",MONTE,Vector3(-469,0,33),"torch","c07a2a","Il punto più alto. Da accesa, mostra tutto il monte.",7],
 	["Valbruma",TERRA,Vector3(0,0,89),"candelabra","8f7a5a","Il villaggio della bruma.",7],
 	["Pozzo dei nomi",TERRA,Vector3(0,0,111),"water-well","4f8aa0","Qui l’acqua ricorda i nomi.",5],
 	["Pietra di Nera",TERRA,Vector3(-7,0,139),"candle","a0705f","Una voce chiusa nel sale.",2],
@@ -158,6 +175,8 @@ func _init():
 # ------------------------------------------------------------------ where
 
 static func space_at(at: Vector3) -> int:
+	if Ground.Monte.within(at):
+		return MONTE
 	if Mare.C.z+80.>at.z:
 		for i in [RIVA,SECCA,STIVA]:
 			if absf(at.z-[Mare.C.z,Secca.C.z,Stiva.C.z][i-RIVA])<80.:
@@ -182,9 +201,15 @@ static func surface(g,at: Vector3) -> Vector3:
 	return at
 
 static func base(space: int) -> int:
-	return 0 if space==TERRA else 48+12*(space-1)
+	return 0 if space==TERRA else 48+12*(space-1) if space<MONTE else FORMER
+
+# Where the first column begins.
+static func west(space: int) -> float:
+	return PEAK.x if space==MONTE else -HALF
 
 static func bounds(space: int) -> Rect2:
+	if space==MONTE:
+		return Rect2(PEAK.x,SPACES[space][1],PEAK.y,PEAK.z)
 	var half := HALF if space==TERRA else SMALL
 	return Rect2(-half,SPACES[space][1],half*2.,STRIP*SPACES[space][0].size())
 
@@ -201,6 +226,8 @@ func area_of(g) -> int:
 		return CLOISTER
 	var at := spot(g)
 	var space := space_at(at)
+	if space==MONTE:
+		return LANDS+8
 	if space==TERRA and Ridge.upon(at):
 		return RIDGE
 	if space==TERRA and Ground.within(at) and absf(at.x)>16.:
@@ -218,7 +245,7 @@ static func title(index: int) -> Array:
 func known(at: Vector3) -> bool:
 	var space := space_at(at)
 	var row := floori((at.z-SPACES[space][1])/CELL)
-	var column := floori((at.x+HALF)/CELL)
+	var column := floori((at.x-west(space))/CELL)
 	if row<0 or row>=SPACES[space][2] or column<0 or column>=COLUMNS:
 		return false
 	return lit(space,row,column)
@@ -237,7 +264,7 @@ func reveal(at: Vector3,sight:=SIGHT):
 		if absf(dz)>sight:
 			continue
 		for column in COLUMNS:
-			if Vector2((column+.5)*CELL-HALF-at.x,dz).length()<=sight:
+			if Vector2((column+.5)*CELL+west(space)-at.x,dz).length()<=sight:
 				seen[base(space)+row+column/PART*ROWS] |= 1<<column%PART
 
 func visited(region: int) -> bool:
@@ -321,22 +348,26 @@ func store(data: ConfigFile):
 func restore(g,data: ConfigFile):
 	recall(g)
 	var rows = data.get_value("map","seen",[])
-	if rows is Array and rows.size() in [ROWS,ROWS*2] and rows.all(func(n): return n is int and n>=0 and n<1<<36):
+	if rows is Array and rows.size() in [FORMER,FORMER*2,ROWS*2] and rows.all(func(n): return n is int and n>=0 and n<1<<36):
 		if rows.size()==ROWS*2:
 			for i in rows.size():
 				seen[i] = rows[i]&((1<<PART)-1)
+		elif rows.size()==FORMER*2:
+			seen.fill(0)
+			for i in rows.size():
+				seen[i%FORMER+i/FORMER*ROWS] = rows[i]&((1<<PART)-1)
 		else:
 			# The map was eighteen columns wide before the open lands and
 			# thirty-six before the far ones: what was seen moves aside.
 			var many: int = 36 if data.get_value("map","breadth",0) is int and data.get_value("map","breadth",0)==36 else 18
 			seen.fill(0)
-			for i in ROWS:
+			for i in FORMER:
 				for k in many:
 					if rows[i]&(1<<k):
 						var column: int = k+(COLUMNS-many)/2
 						seen[i+column/PART*ROWS] |= 1<<column%PART
 		var f = data.get_value("map","found",0)
-		found = f&((1<<(LANDS+8))-1) if f is int and f>=0 else 0
+		found = f&((1<<(LANDS+9))-1) if f is int and f>=0 else 0
 	reveal(spot(g))
 	var point = data.get_value("map","mark",Vector3.ZERO)
 	marked = data.get_value("map","marked",false)==true and point is Vector3 and point.is_finite() and bounds(space_at(point)).has_point(Vector2(point.x,point.z))
@@ -375,6 +406,8 @@ static func globe(at: Vector3) -> Vector2:
 			return Vector2(455,682).lerp(Vector2(402,565),clampf((23.-at.z+Secca.C.z)/46.,0.,1.))
 		STIVA:
 			return Vector2(384,490).lerp(Vector2(372,440),clampf((43.-at.z+Stiva.C.z)/77.,0.,1.))
+	if space_at(at)==MONTE:
+		return Vector2(745,480)+Vector2((at.x+470.)*.42,(at.z-38.)*.45)
 	var way := along(at.z)
 	if at.x>13. and at.x<92. and absf(at.z-Ground.river(at.x))<6.:
 		# Down the river, toward the lake.

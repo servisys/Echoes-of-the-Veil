@@ -36,7 +36,7 @@ func _draw():
 	var crypt: bool = center.z< -300 and not game.land.road.tower.within(center) and not game.isle.within(center) and not game.sea.within(center)
 	var sheet = game.ornaments
 	sheet.put(self,sheet.DIAL,MID)
-	sheet.put(self,sheet.GROUND,MID,0.,Color("39304b" if crypt else ("5b4a46" if center.z>=119 else ("3b3331" if center.z<-47 else "394728"))))
+	sheet.put(self,sheet.GROUND,MID,0.,Color("39304b" if crypt else ("5b4a46" if center.z>=119 else ("3b3331" if center.z<-47 else ("4b5160" if center.y>game.land.terra.Monte.SNOW and center.x<game.land.terra.Monte.EDGE else "394728")))))
 	if game.archive.inside(game):
 		for site in game.archive.SITES:
 			dot(site,Color("79fff1"),3.5)
@@ -49,7 +49,7 @@ func _draw():
 		var terra = game.land.terra
 		for x in range(floori(center.x/2.)*2-18,ceili(center.x)+19,2):
 			var bed: float = terra.river(x)
-			if absf(bed-center.z)<24.:
+			if absf(bed-center.z)<24. and x>terra.Monte.POOL:
 				for z in range(-6,7,2):
 					dot(Vector3(x,0,bed+z),Color("266082"),4)
 		if absf(center.x)>2.:

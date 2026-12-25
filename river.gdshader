@@ -26,7 +26,7 @@ void fragment(){
 	float edge=abs(p.y-31.5)+.46*(current-.5)+.31*(chop-.5);
 	float shore=smoothstep(5.47,6.53,edge);
 	float open=smoothstep(13.,16.,abs(p.x));
-	float height=texture(chart,(vec2(p.x+334.,p.y+42.)/2.+.5)/vec2(335.,81.)).r;
+	float height=texture(chart,(vec2(p.x+614.,p.y+42.)/2.+.5)/vec2(475.,81.)).r;
 	shore=mix(shore,smoothstep(-1.15,-.72,height+.22*(current-.5)+.16*(chop-.5)),open);
 	color=mix(color,vec3(.34,.43,.4),shore*smoothstep(.33,.74,foam+.19*chop));
 	color*=mix(.48,1.,smoothstep(2.1,3.35,abs(p.x)+chop*.24));

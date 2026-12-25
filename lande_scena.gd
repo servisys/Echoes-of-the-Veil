@@ -22,7 +22,7 @@ const DROWNED := Vector2(-130,60)
 const PRESS := Vector2(50,88)
 const VINES := Vector2(102,94)
 const FARM := Vector2(126,50)
-const BEACONS := [Vector2(-140,14),Vector2(148,12),Vector2(-150,100),Vector2(150,76),Vector2(-312,-25),Vector2(314,-25),Vector2(-312,96),Vector2(312,98)]
+const BEACONS := [Vector2(-140,14),Vector2(148,12),Vector2(-150,100),Vector2(150,76),Vector2(-312,-25),Vector2(314,-25),Vector2(-312,96),Vector2(312,98),Vector2(-469,33)]
 # The far lands.
 const LODGE := Vector2(-200,-9)
 const LAIR := Vector2(-252,-22)
@@ -51,6 +51,7 @@ var grass := []
 var chests := []
 var lamps := []
 var land
+var monte := preload("res://monte_scena.gd").new()
 var trees := {"pine":[],"oak":[],"cypress":[],"snag":[]}
 var crows: MultiMeshInstance3D
 
@@ -117,6 +118,7 @@ func plant(wilds,grain: Texture2D):
 	posts()
 	stones(grain)
 	forest(wilds)
+	monte.build(self,grain,wilds)
 	birds()
 
 # ---------------------------------------------------------------- ground
@@ -125,6 +127,9 @@ func plant(wilds,grain: Texture2D):
 func sward(x: float,z: float) -> Vector2:
 	var h: float = terra.at(x,z)
 	var mid: float = Terra.river(x)
+	if x<Terra.Monte.EDGE:
+		# Grass as far as the snow, never on bare rock.
+		return Vector2(0. if h<-.3 or terra.sheer(x,z) else .7*(1.-smoothstep(.25,.8,terra.track(x,z)))*smoothstep(62.,40.,h),0.)
 	if h<-.45 or Terra.TABLE.has_point(Vector2(x,z)):
 		return Vector2.ZERO
 	var thin: float = 1.-smoothstep(.25,.8,terra.track(x,z))
@@ -149,6 +154,8 @@ func wheat(x: float,z: float) -> float:
 
 # Mud and dry field.
 func tint(x: float,z: float) -> Vector2:
+	if x<Terra.Monte.EDGE-6.:
+		return Vector2.ZERO
 	var mid: float = Terra.river(x)
 	if x<0. and z>mid:
 		return Vector2(smoothstep(1.6,-.1,terra.at(x,z)),0.)*smoothstep(14.,42.,absf(x))
@@ -937,7 +944,7 @@ func posts():
 	for spec in [[Vector2(-16,18.6),[["Pineta Vecchia",-1.]]],[Vector2(17,16.4),[["Mulino di Berta",1.]]],[Vector2(-17,46.6),[["Acquitrini",-1.]]],[Vector2(17,76.8),[["Vigne di Ottavia",1.]]],[Vector2(-17,76.6),[["Acquitrini",-1.]]],
 		[Vector2(-80.5,1.5),[["Tana del branco",-1.],["Vedetta",-1.]]],[Vector2(86.5,7.),[["Campo dei Gabellieri",1.],["Pietre antiche",-1.]]],[Vector2(-72,61.5),[["Barche perdute",-1.]]],[Vector2(76.5,79.),[["Vigna dei morti",1.],["Ponte dei campi",-1.]]],
 		[Vector2(-160,1.),[["Selva Alta",-1.]]],[Vector2(-255,5.5),[["Vecchia quercia",-1.],["Tana",1.]]],[Vector2(163,6.),[["Ovile di Livia",1.]]],[Vector2(258,3.6),[["Mietitori",1.],["Torre del dazio",-1.]]],
-		[Vector2(-163,97.),[["Delta",-1.]]],[Vector2(-232,55.6),[["Guado grande",-1.]]],[Vector2(166,65.6),[["Colli dei cipressi",1.]]],[Vector2(222,54.),[["Camposanto",1.],["Villa",1.]]]]:
+		[Vector2(-163,97.),[["Delta",-1.]]],[Vector2(-232,55.6),[["Guado grande",-1.]]],[Vector2(-316,15.),[["Monte Corvo",-1.]]],[Vector2(-312,93.),[["Via dei pellegrini",-1.]]],[Vector2(-364,-11.),[["Vetta",-1.],["Miniera",-1.]]],[Vector2(166,65.6),[["Colli dei cipressi",1.]]],[Vector2(222,54.),[["Camposanto",1.],["Villa",1.]]]]:
 		var p: Vector2 = spec[0]
 		var r := root(p)
 		put(r,Vector3(0,1.3,0),Vector3(.17,2.8,.17),"493137")
@@ -1108,7 +1115,7 @@ func forest(wilds):
 			var list: Array = plots[slot]
 			scatter(plan[0],list,0.,27.).material_override = plan[3]
 			scatter(plan[1],list,27.,66.).material_override = plan[3]
-			scatter(plan[2],list,66.,190.).material_override = plan[3]
+			scatter(plan[2],list,66.,190. if slot.x*PLOT>-190. else 270.).material_override = plan[3]
 			var shade := scatter(plan[1],list,0.,36.)
 			shade.material_override = plan[3]
 			shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY

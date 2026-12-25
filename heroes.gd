@@ -222,7 +222,7 @@ static func inspect(text: String,model: ConfigFile) -> ConfigFile:
 			elif typeof(data.get_value(section,key))!=typeof(model.get_value(section,key)):
 				return null
 	var at = data.get_value("hero","position",Valley.START)
-	if absf(at.x)>400. or absf(at.y)>60. or absf(at.z)>2400.:
+	if absf(at.x)>620. or absf(at.y)>110. or absf(at.z)>2400.:
 		return null
 	var left: Dictionary = data.get_value("battle","remaining",{})
 	for key in left.keys():
@@ -277,6 +277,8 @@ static func where(data: ConfigFile) -> String:
 		return "Osservatorio"
 	if absf(at.x)>13.:
 		if absf(at.x)>170.:
+			if Valley.Terra.Monte.within(at):
+				return "Monte Corvo"
 			return ("Selva Alta" if at.x<0. else "Piana dei Mietitori") if at.z<Valley.Terra.river(at.x) else ("Delta" if at.x<0. else "Colli dei Cipressi")
 		return ("Pineta Vecchia" if at.x<0. else "Campi di Mira") if at.z<Valley.Terra.river(at.x) else ("Acquitrini" if at.x<0. else "Vigne di Valbruma")
 	for spot in [[118.,"Passo del sale"],[68.,"Valbruma"],[30.,"Riva del guado"]]:

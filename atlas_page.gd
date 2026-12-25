@@ -118,7 +118,7 @@ func look(world: bool,at:=Vector3.INF):
 		var to: Vector3 = here if at==Vector3.INF else at
 		space = atlas.space_at(to)
 		middle = Vector2(to.x,to.z)
-		scale_ = 8. if space==0 else 11.
+		scale_ = [8.,11.,11.,11.,11.,6.][space]
 	for i in 2:
 		tabs[i].lit = whole==(i==0)
 		tabs[i].on = false
@@ -158,7 +158,7 @@ func move(by: Vector2,zoom:=1.,around:=Vector2.INF):
 	middle -= by/scale_
 	if zoom!=1.:
 		var fixed := to_map(around)
-		var low := cover() if whole else (WIDEST if space==0 else FARTHEST)
+		var low := cover() if whole else (WIDEST if space in [0,atlas.MONTE] else FARTHEST)
 		scale_ = clampf(scale_*zoom,low,cover()*3. if whole else NEAREST)
 		middle += fixed-to_map(around)
 	if whole:
@@ -190,7 +190,7 @@ func veil():
 				if not atlas.touched(s,row):
 					continue
 				var z: float = atlas.SPACES[s][1]+(row+.5)*atlas.CELL
-				clear.append(atlas.globe(Vector3(0,0,z)))
+				clear.append(atlas.globe(Vector3(-470. if s==atlas.MONTE else 0.,0,z)))
 				if s==0 and z>39. and z<62. and atlas.lit(0,row,38):
 					clear.append(atlas.globe(Vector3(46,0,z)))
 				if s==0 and row%3==0:
@@ -207,8 +207,8 @@ func veil():
 				img.set_pixel(x,y,Color(1,1,1)*maxf(.3,smoothstep(165.,60.,sqrt(near))))
 	else:
 		var rows: int = atlas.SPACES[space][2]
-		var from: int = 0 if space==0 else atlas.ASIDE
-		var many: int = atlas.COLUMNS-2*from
+		var from: int = 0 if space in [0,atlas.MONTE] else atlas.ASIDE
+		var many: int = int(atlas.PEAK.y/atlas.CELL) if space==atlas.MONTE else atlas.COLUMNS-2*from
 		img = Image.create_empty(many,rows,false,Image.FORMAT_L8)
 		for row in rows:
 			for column in many:
@@ -262,9 +262,10 @@ func draw_art():
 		return
 	var box := extent()
 	var i := 0
+	var strip := box.size.y/pictures.size()
 	for name_ in pictures:
-		var at := to_screen(box.position+Vector2(0,i*atlas.STRIP))
-		var piece := Rect2(at,Vector2(box.size.x,atlas.STRIP)*scale_+Vector2(0,.6))
+		var at := to_screen(box.position+Vector2(0,i*strip))
+		var piece := Rect2(at,Vector2(box.size.x,strip)*scale_+Vector2(0,.6))
 		if piece.end.y>0. and at.y<desk.size.y:
 			art.draw_texture_rect(pictures[name_],piece,false)
 		i += 1
@@ -444,8 +445,8 @@ func touch(at: Vector2):
 		elif not whole and not chosen:
 			var p := to_map(at)
 			var spot := Vector3(p.x,0,p.y)
-			if atlas.known(spot) and (absf(p.x)<14. or space==0 and (atlas.Ridge.upon(spot) and p.x<55. or atlas.Lande.outside(spot) and absf(p.x)<326. and p.y>-38. and p.y<114.)):
-				best = {"icon":"map-marker-path","tint":"2f8f86","title":"Un punto della strada" if absf(p.x)<14. else "Un punto delle terre aperte","line":"Lascia un segno per ritrovarlo.","spot":spot,"free":true}
+			if atlas.known(spot) and (absf(p.x)<14. or space==atlas.MONTE and p.x>-600. and p.y>-36. and p.y<112. and not g.land.terra.sheer(p.x,p.y) or space==0 and (atlas.Ridge.upon(spot) and p.x<55. or atlas.Lande.outside(spot) and absf(p.x)<326. and p.y>-38. and p.y<114.)):
+				best = {"icon":"map-marker-path","tint":"2f8f86","title":"Un punto del monte" if space==atlas.MONTE else "Un punto della strada" if absf(p.x)<14. else "Un punto delle terre aperte","line":"Lascia un segno per ritrovarlo.","spot":spot,"free":true}
 	choose(best)
 
 # ------------------------------------------------------------------ card

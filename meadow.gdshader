@@ -90,6 +90,9 @@ void fragment(){
 	ALBEDO=mix(ALBEDO,mix(soot,ALBEDO*vec3(.62,.58,.60),paved),burnt);
 	float vein=smoothstep(.035,.0,abs(speck-.5))*smoothstep(.56,.68,texture(grain,uv*.071+vec2(.2,.7)).r)*(1.-pale)*(1.-trail)*smoothstep(-172.,-154.,p.z);
 	EMISSION=vec3(1.,.24,.04)*vein*burnt*(.7+.3*sin(TIME*1.1+p.x*1.7+p.z));
+	// Snow on the mountain in the west: whole on level ground, none on the walls.
+	float frost=step(p.x,-334.)*smoothstep(50.,63.,p.y+patch*9.)*smoothstep(.58,.80,up.y+.16*(grit-.5));
+	ALBEDO=mix(ALBEDO,vec3(.40,.44,.53)*(.75+.4*moss+.2*grit)*(1.-.42*trail),frost);
 	// Water pools between the stones and along the wheel ruts.
 	float rut=1.-smoothstep(.0,.34,abs(abs(p.x-.62*sin(p.z*.27))-.82));
 	float wet=trail*(1.-.8*wild)*(1.-sand)*(1.-.75*burnt)*clamp((1.-smoothstep(.30,.52,patch+.2*high.b*worn+.06*grit))+.35*rut,0.,1.);

@@ -85,6 +85,7 @@ var strike := 0.0
 var echo := 0.0
 var dash := 0.0
 var guard := 0.0
+var overlook := 0.
 const Motion = preload("res://movement.gd")
 var running := false
 var pace := 0.
@@ -1446,6 +1447,10 @@ func view():
 			arm = minf(arm,maxf(3.35,(focus.y-ground)/-sin(look_pitch)))
 		offset = offset.slide(Vector3.UP).normalized()*cos(look_pitch)*arm
 		offset.y = maxf(ground-focus.y,sin(look_pitch)*arm)
+	# On the edge of a cliff the view rises over the hero's head and looks down.
+	overlook = lerpf(overlook,land.terra.drop(hero.position,-offset) if is_inf(look_pitch) else 0.,minf(1.,get_process_delta_time()*2.2))
+	if overlook>.01:
+		offset += Vector3.UP*2.8*overlook
 	camera.position = land.clear_view(focus,focus+offset)
 	if descent.level:
 		descent.frame(camera.position)
@@ -1458,7 +1463,18 @@ func view():
 	var uphill := 0.0
 	if hero.position.x>=10 and hero.position.x<61 and hero.position.z>=38 and hero.position.z<=62:
 		uphill = clampf((land.Ridge.elevation(hero.position.x-offset.x)-hero.position.y)*.27,0,.49)
-	camera.look_at(focus+Vector3.UP*uphill)
+	if hero.position.x< -330. and land.terra.within(hero.position):
+		# Look up where the path climbs and down where it falls.
+		var ahead := -offset.slide(Vector3.UP).normalized()
+		var rise := 0.
+		for far in [5.,9.,14.]:
+			var p: Vector3 = hero.position+ahead*far
+			rise += clampf((land.terra.at(p.x,p.z)-hero.position.y)/far,-.5,.5)/3.
+		uphill = rise*2.2
+	var aim := focus+Vector3.UP*uphill
+	if overlook>.01:
+		aim += (-offset.slide(Vector3.UP).normalized()*8.+Vector3.DOWN*2.2)*overlook
+	camera.look_at(aim)
 	if not is_inf(look_pitch):
 		camera.rotation.x = -look_pitch
 	heft.frame(camera)

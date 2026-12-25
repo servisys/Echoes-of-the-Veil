@@ -81,6 +81,18 @@ def mainland():
     for i in range(4):
         n=h//4;save(f'terra{i}',out[i*n:(i+1)*n])
 
+def peak():
+    # Monte Corvo: 280 by 170 metres, its cliffs drawn stronger than they look from above.
+    im=Image.open(f'{SRC}/monte.png').convert('RGBA').resize((1316,799),Image.LANCZOS)
+    a=np.asarray(im,np.float32)/255;img,alpha=a[...,:3],a[...,3];h,w=alpha.shape
+    Y,X=np.mgrid[0:h,0:w].astype(np.float32)
+    wob=26*(noise(h,w,120,3)-.5)
+    edge=np.minimum(np.minimum(X+wob,h-Y+wob),Y+wob)
+    rim=np.maximum(1-smooth(12,44,edge),1-alpha)
+    rock=crags(h,w,150,np.ones((h,w,3),np.float32)*rgb('6c6a72'),1.8)
+    out=mix(np.clip(img*1.06,0,1),rock,gaussian_filter(rim,4))
+    save('monte',painted(out,.9,.36,.86))
+
 def alone(name,ground,dark,fade,warm=.42):
     img,alpha=load(name);h,w=alpha.shape
     if name=='isola':
@@ -132,6 +144,9 @@ def world():
     spur=np.exp(-((X-1165)/62)**2-((Y-560)/34)**2)            # Alise's ridge
     lift=np.maximum(lift*(1-.75*spur),.35*spur)
     height=ridge*(.12+.95*lift)+.35*lift
+    # Monte Corvo, alone above the western woods.
+    cone=np.clip(1-np.hypot((wx-745)/92,(wy-478)/74),0,1)
+    height=np.maximum(height,cone**.8*(1.25+.7*ridge));sea=sea*(1-smooth(0,.12,cone))
     # Dunes and old shoals on the sea bed.
     bed=.05*np.sin(wy/9.+3*noise(H,W,90,3)*6)+.25*noise(H,W,120,5)
     height=height*(1-sea)+(bed*.35-.12)*sea
@@ -191,9 +206,10 @@ def world():
 
 if __name__=='__main__':
     import os;os.makedirs(OUT,exist_ok=True)
-    which=sys.argv[2:] or ['mondo','terra','isola','riva','secca','stiva']
+    which=sys.argv[2:] or ['mondo','terra','isola','riva','secca','stiva','monte']
     if 'mondo' in which:world()
     if 'terra' in which:mainland()
+    if 'monte' in which:peak()
     if 'isola' in which:alone('isola','173b44',1.15,(.8,1.15))
     if 'riva' in which:alone('riva','8d867b',.8,(.62,.95))
     if 'secca' in which:alone('secca','8d867b',.8,(.62,.95))
