@@ -238,7 +238,7 @@ navigator.storage?.persist?.().catch(() => {});
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","mainPack":"veil-c459f136f462d649.pck","experimentalVK":false,"fileSizes":{"veil-c459f136f462d649.pck":44751772,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","mainPack":"veil-c2334ecc1b8b4551.pck","experimentalVK":false,"fileSizes":{"veil-c2334ecc1b8b4551.pck":44751804,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 window.veil = (() => {
 	const next = window.requestAnimationFrame.bind(window), log = [];
@@ -251,7 +251,7 @@ window.veil = (() => {
 	});
 	return { report() {
 		const now = performance.now(), os = (navigator.userAgent.match(/OS (\d+[_\d]*)|Android \d+/)||['?'])[0];
-		const text = `Lavoro ${(sum/Math.max(1,n)).toFixed(1)} ms, massimo ${top.toFixed(0)} ms   •   versione c459f1, ${os.replace(/_/g,'.')}, ${innerWidth}x${innerHeight}x${devicePixelRatio}\nScatti: `
+		const text = `Lavoro ${(sum/Math.max(1,n)).toFixed(1)} ms, massimo ${top.toFixed(0)} ms   •   versione c2334e, ${os.replace(/_/g,'.')}, ${innerWidth}x${innerHeight}x${devicePixelRatio}\nScatti: `
 			+ (log.map(([t,gap,w]) => `${((now-t)/1000).toFixed(0)} s fa ${gap.toFixed(0)} ms (lavoro ${w.toFixed(0)})`).join(', ')||'nessuno');
 		sum = top = n = 0;
 		return text;
@@ -322,8 +322,8 @@ window.veilMusic = (() => {
 	const pocket = /iPhone|iPad|Android/.test(navigator.userAgent) || (gl && !gl.getExtension('WEBGL_compressed_texture_s3tc'));
 	if (gl) { gl.getExtension('WEBGL_lose_context')?.loseContext(); }
 	if (etc && pocket) {
-		GODOT_CONFIG.mainPack = 'veil-phone-5f0fd5b1f908268b.pck';
-		GODOT_CONFIG.fileSizes['veil-phone-5f0fd5b1f908268b.pck'] = 56676412;
+		GODOT_CONFIG.mainPack = 'veil-phone-4e6e185c967edefa.pck';
+		GODOT_CONFIG.fileSizes['veil-phone-4e6e185c967edefa.pck'] = 56676476;
 	}
 })();
 const engine = new Engine(GODOT_CONFIG);
