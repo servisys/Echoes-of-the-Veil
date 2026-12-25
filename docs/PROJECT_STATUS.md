@@ -475,3 +475,6 @@ Published e2c37c7 as gh-pages f849666, Pages run 51704773847. The black boat ope
 
 ## Three sides and an oath • 2026-12-25
 Published b3e14c9 as gh-pages 8831568, Pages run 51707534728. `fazioni.gd` adds the Keepers of the Bell, the people of wax and the Black Shore: esteem fed by earlier choices, nine errands, one oath with its power, hunters on the road and the night of the three banners. All 51 release checks and both local clients passed. In Chromium with the phone pack the battle links eight shaders at its start and none afterwards. Fluency on a real phone is not yet measured. `tests/senzavolto.gd` failed once in eleven runs, because its automatic player depends on chance.
+
+## Real fires • 2026-12-25
+Published 830b9c7 as gh-pages e4a8b4b, Pages run 51761919966. `hearth.gd` replaces every flame made of cones with one shader card (`flame.gdshader`), a bed of coals and burning wood; drifting cinders are round. The objective on phones starts clear of the life globe. All 51 release checks and both local clients passed. In Chromium with the phone pack the court links no new shader once loaded.
