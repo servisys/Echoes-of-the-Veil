@@ -10,6 +10,53 @@ func start(file):
 	g.set_physics_process(false)
 	return g
 
+# Gloves, trousers, an earring on each side, and saves from before them.
+func places(file: String):
+	var old := ConfigFile.new()
+	old.load(file)
+	old.set_value("loot","owned",[1,0,0,0,0,0,0,1,0,0,0,1,0,0,0])
+	old.set_value("loot","worn",[0,7,11])
+	old.erase_section_key("loot","more")
+	old.erase_section_key("satchel","ring2")
+	old.set_value("hero","position",Vector3(0,0,7))
+	old.save(file)
+	var g = start(file)
+	var loot = g.loot
+	assert(loot.worn==[0,7,11,-1,-1,-1,-1] and g.satchel.ring2==-1)
+	# What the enemies leave goes on by itself while a place is free.
+	for id in [15,19,23,25,26]:
+		loot.gain(g,id)
+	assert(loot.worn==[0,7,11,15,19,23,25] and loot.owned[26]==1)
+	assert(loot.bonus(g,"difesa")==2+3+1+1 and loot.bonus(g,"critico")==4)
+	# An earring never hangs twice: moved to the other ear, it trades places.
+	assert(loot.wear(g,23,6) and loot.worn.slice(5)==[25,23])
+	assert(loot.wear(g,26,6) and loot.worn.slice(5)==[25,26])
+	assert(not loot.wear(g,26,3) and not loot.wear(g,15,6))
+	assert(loot.wear(g,15) and loot.worn[3]==-1 and loot.wear(g,15) and loot.worn[3]==15)
+	# The bag sends a thing to the place touched last.
+	g.CharacterSheet.open(g)
+	g.panel.find_child("DropSlot10",true,false).pressed.emit()
+	g.panel.find_child("Find23",true,false).pressed.emit()
+	g.panel.find_child("Act",true,false).pressed.emit()
+	assert(loot.worn.slice(5)==[23,26])
+	g.close()
+	var kept: Array = loot.worn.duplicate()
+	assert(g.save())
+	var data: ConfigFile = g.snapshot()
+	assert(data.get_value("loot","worn")==[0,7,11] and data.get_value("loot","more")==[15,19,23,26])
+	# The same through the file that travels to another device.
+	var Heroes = preload("res://heroes.gd")
+	Heroes.christen(data,"Oda")
+	var back = Heroes.inspect(Heroes.encode(data),g.snapshot())
+	assert(back and back.get_value("loot","more")==[15,19,23,26])
+	old.set_value("who","name","Oda")
+	assert(Heroes.inspect(Heroes.encode(old),data)!=null)
+	assert(Heroes.portrait(back).loot.worn==kept)
+	g.free()
+	g = start(file)
+	assert(g.loot.worn==kept)
+	g.free()
+
 func run():
 	var file := "user://loot-%d.cfg"%Time.get_ticks_usec()
 	var g = start(file)
@@ -43,7 +90,7 @@ func run():
 	g.hero.position = place
 	var before: int = g.path.damage(false,1)
 	loot.tick(g,.016)
-	assert(loot.owned[7]==1 and loot.worn==[-1,7,-1])
+	assert(loot.owned[7]==1 and loot.worn==[-1,7,-1,-1,-1,-1,-1])
 	assert(loot.bonus(g,"colpo")==3 and loot.bonus(g,"difesa")==2)
 	assert(g.path.damage(false,1)==before)
 	g.view()
@@ -76,19 +123,20 @@ func run():
 	assert(not g.hero.look.weapon.visible and g.hero.look.extras.size()==2)
 	g.free()
 	g = start(file)
-	assert(g.loot.worn==[5,7,-1] and g.path.weapon==0)
+	assert(g.loot.worn==[5,7,-1,-1,-1,-1,-1] and g.path.weapon==0)
 	g.satchel.wear(g,1)
 	assert(g.loot.worn[0]==-1 and g.path.weapon==1)
 	# Every item can be worn and drops only from its own quality.
 	for id in g.loot.FINDS.size():
 		g.loot.gain(g,id)
-		g.loot.worn = [-1,-1,-1]
+		g.loot.worn.fill(-1)
 		g.loot.worn[g.loot.FINDS[id][1]] = id
 		g.view()
 		assert(g.loot.describe(id)!="")
 	for i in 200:
 		assert(g.loot.FINDS[g.loot.choose(2)][2]>=1)
 	g.free()
+	places(file)
 	# Damaged saves fall back to safe values. Arena spoils come along.
 	var data := ConfigFile.new()
 	data.load(file)
@@ -98,7 +146,7 @@ func run():
 	data.save(file)
 	g = start(file)
 	assert(g.loot.owned[0]==5 and g.loot.owned[1]==0 and g.loot.owned[2]==0)
-	assert(g.loot.owned[13]==1 and g.loot.worn==[-1,-1,13] and g.loot.ground.is_empty())
+	assert(g.loot.owned[13]==1 and g.loot.worn==[-1,-1,13,-1,-1,-1,-1] and g.loot.ground.is_empty())
 	g.free()
 	DirAccess.remove_absolute(file)
 	await create_timer(1.3).timeout

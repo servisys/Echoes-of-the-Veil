@@ -435,7 +435,7 @@ func shop(g):
 		var facts: Dictionary = g.loot.amounts(id)
 		var line := "   ".join(facts.keys().map(func(k): return "%s +%d"%[g.CharacterSheet.Wardrobe.NAMES[k],facts[k]]))
 		goods.append([find[0]+"   •   "+g.loot.GRADES[find[2]],100+id,line,price(id),purchase.bind(g,slot),"+1" if g.loot.owned[id] else "",g.CharacterSheet.QUALITY_COLOR[find[2]]])
-	goods.append(["Tonico di achillea",11,"Ridà 35 vita, lontano dai nemici",TONIC,purchase.bind(g,3),"×%d"%g.satchel.tonics,"6f7a68"])
+	goods.append(["Tonico di achillea",11,"Ridà 35 vita, anche in battaglia",TONIC,purchase.bind(g,3),"×%d"%g.satchel.tonics,"6f7a68"])
 	preload("res://pages.gd").ragman(g,goods)
 
 func purchase(g,slot: int):
