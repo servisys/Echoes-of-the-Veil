@@ -222,7 +222,7 @@ static func inspect(text: String,model: ConfigFile) -> ConfigFile:
 			elif typeof(data.get_value(section,key))!=typeof(model.get_value(section,key)):
 				return null
 	var at = data.get_value("hero","position",Valley.START)
-	if absf(at.x)>400. or absf(at.y)>60. or absf(at.z)>1800.:
+	if absf(at.x)>400. or absf(at.y)>60. or absf(at.z)>2400.:
 		return null
 	var left: Dictionary = data.get_value("battle","remaining",{})
 	for key in left.keys():
@@ -264,7 +264,7 @@ static func where(data: ConfigFile) -> String:
 	if Isola.within(at):
 		return "Isola dei Sei"
 	if Mare.within(at):
-		return "Mare senza acqua"
+		return ["Mare senza acqua","Secca","Nave di Saverna"][maxi(0,Mare.place(at))]
 	if Torre.within(at):
 		return "Prima campana"
 	if at.z< -900.:

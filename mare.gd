@@ -1,8 +1,9 @@
 extends RefCounted
 
-# "Il mare senza acqua", the region beyond the salt arch. First part: the
-# shore. Saverna took the sea away; those who turned round became salt.
-# Three ship's lanterns, the boatswain, and a lighthouse to wake.
+# "Il mare senza acqua", the region beyond the salt arch. Saverna took the sea
+# away; those who turned round became salt. Here is the shore, with three
+# ship's lanterns, the boatswain and a lighthouse. The town is in secca.gd,
+# the hold and the last fight are in stiva.gd: each is a place of its own.
 const Husk = preload("res://husk.gd")
 const Foley = preload("res://foley.gd")
 const Scene = preload("res://mare_scena.gd")
@@ -20,7 +21,8 @@ const REST := 100.
 const CREWS := [[Husk.STATUE,Husk.STATUE,Husk.STATUE],[Husk.HARPOONER,Husk.STATUE,Husk.STATUE],[Husk.HARPOONER,Husk.HARPOONER,Husk.STATUE]]
 const TALES := [
 	"Prima lanterna • Un vento che sa di alghe","Seconda lanterna • In lontananza scricchiola uno scafo","Tre lanterne • Qualcuno trascina un’ancora sul sale"]
-enum {CALL,LAMPS,DUEL,WAKE,DONE}
+enum {CALL,LAMPS,DUEL,WAKE,TOWN,HOLD,HELM,CHOICE,DONE}
+enum {SHORE,TOWNSHIP,ABOARD}
 var step := CALL
 var lit := 0
 var tracked := true
@@ -31,6 +33,11 @@ var rests := {}
 var warned := 0.
 var scene := Scene.new()
 var tullio: Node3D
+var town := preload("res://secca.gd").new()
+var ship := preload("res://stiva.gd").new()
+# What became of the sea, see stiva.gd.
+var ending := 0
+var stay := -1
 # The line of a harpoon, and the hero at the end of it.
 var haul := 0.
 var hauler
@@ -38,8 +45,10 @@ var harpoon: ArrayMesh
 var anchor: ArrayMesh
 
 func store(data):
-	for key in ["step","lit","tracked","greeted"]:
+	for key in ["step","lit","tracked","greeted","ending"]:
 		data.set_value("mare",key,get(key))
+	town.store(data)
+	ship.store(data)
 
 func restore(data):
 	var s = data.get_value("mare","step",0)
@@ -54,9 +63,37 @@ func restore(data):
 		step = DUEL
 	tracked = data.get_value("mare","tracked",true)==true
 	greeted = data.get_value("mare","greeted",false)==true
+	town.restore(data)
+	ship.restore(data)
+	var e = data.get_value("mare","ending",0)
+	ending = clampi(e,0,3) if step==DONE and e is int else 0
+	if step==DONE and not ending:
+		step = CHOICE
+	if step>TOWN:
+		town.met = true
+		town.asked = 7
+		town.done = 7
+	if step<HOLD:
+		ship.glass = 0
+	elif step>HOLD:
+		ship.glass = 7
+	elif ship.glass==7:
+		step = HELM
+
+# The shore, the town or the ship; -1 anywhere else.
+static func place(at: Vector3) -> int:
+	if absf(at.x)<60.:
+		for i in 3:
+			if absf(at.z-[-1700.,-2000.,-2300.][i])<80.:
+				return i
+	return -1
 
 static func within(at: Vector3) -> bool:
-	return absf(at.z-C.z)<80. and absf(at.x)<60.
+	return place(at)>=0
+
+# Where whoever falls gets up again.
+func landing(at: Vector3) -> Vector3:
+	return [LAND,town.C+town.Scene.ENTRY+Vector3(0,0,-1.5),ship.C+ship.Scene.ENTRY+Vector3(0,0,-1.5)][maxi(0,place(at))]
 
 func open(g) -> bool:
 	return g.salt.complete and g.land.road.tower.ending!=0 and not g.party
@@ -65,10 +102,18 @@ func count() -> int:
 	return (lit&1)+((lit>>1)&1)+((lit>>2)&1)
 
 func hold(target: Vector3) -> Vector3:
+	match place(target):
+		TOWNSHIP:
+			return town.C+town.scene.hold(target-town.C)
+		ABOARD:
+			return ship.C+ship.scene.hold(target-ship.C,ship.glass)
 	var v := target-C
 	v.y = 0.
 	v.z = clampf(v.z,Scene.GATE.z+.6,Scene.ARCH.z+.4)
-	for block in scene.solid:
+	for i in scene.solid.size():
+		var block: Vector3 = scene.solid[i]
+		if ending==ship.RETURN and scene.standing.has(i):
+			continue
 		var away := Vector3(v.x-block.x,0,v.z-block.z)
 		if away.length()<block.y:
 			v = Vector3(block.x,0,block.z)+(away.normalized() if away.length()>.001 else Vector3.BACK)*block.y
@@ -106,7 +151,28 @@ func cross(g,out: bool):
 		g.path.renown += 1
 		tracked = true
 	Foley.play(g.land,"gush",-10.,.4)
-	# The other side is prepared behind a dark crossing.
+	curtain(g)
+	g.refresh()
+	g.save()
+	g.view()
+
+# From one place of the chapter to the next.
+func travel(g,to: Vector3,turn: float):
+	g.close()
+	g.cancel_motion()
+	clear(g)
+	g.hero.position = hold(to)
+	g.yaw = turn
+	g.hero.rotation.y = turn
+	g.facing = Vector3.FORWARD.rotated(Vector3.UP,turn)
+	Foley.play(g.land,"gush",-10.,.4)
+	curtain(g)
+	g.refresh()
+	g.save()
+	g.view()
+
+# The other side is prepared behind a dark crossing.
+func curtain(g):
 	var night := ColorRect.new()
 	night.color = Color("0a0b0d")
 	night.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -116,15 +182,14 @@ func cross(g,out: bool):
 	dawn.tween_interval(.35)
 	dawn.tween_property(night,"color:a",0.,.9)
 	dawn.tween_callback(night.queue_free)
-	g.refresh()
-	g.save()
-	g.view()
 
 func clear(g):
 	for key in g.foes.keys():
 		if key>=FIRST:
 			g.land.road.remove(g,key)
 	rests.clear()
+	town.fight = -1
+	ship.clear(g)
 	haul = 0.
 	hauler = null
 
@@ -136,8 +201,12 @@ func fallback(g):
 func strength(g) -> float:
 	return .82+.13*g.path.level()
 
+# Places are given from the middle of the shore, or in the world.
+func spot_of(at: Vector3) -> Vector3:
+	return hold(at if within(at) else C+at)
+
 func foe(g,key: int,kind: int,at: Vector3):
-	var f = g.land.road.add(g,key,kind,hold(C+at))
+	var f = g.land.road.add(g,key,kind,spot_of(at))
 	f.vital = int(f.vital*strength(g))
 	g.remaining[key] = f.vital
 	f.actor.rotation.y = PI
@@ -148,6 +217,10 @@ func foe(g,key: int,kind: int,at: Vector3):
 			wield(f,barb())
 		Husk.BOATSWAIN:
 			wield(f,anchor_mesh())
+		Husk.HELM:
+			wield(f,ship.rudder_mesh())
+		Husk.REFLECTION:
+			ship.immerse(g,f,true)
 	return f
 
 func wield(f,mesh: Mesh):
@@ -253,8 +326,10 @@ func watched(g,at: Vector3) -> bool:
 
 # Salt turns the blade. Echo, a finishing blow or an answer breaks it.
 func struck(g,z: int,special: bool,payload: Dictionary,damage: int) -> int:
-	if z<FIRST or not g.foes[z].crust:
+	if z<FIRST:
 		return damage
+	if not g.foes[z].crust:
+		return ship.struck(g,z,special,damage)
 	if special or payload.finisher or payload.get("counter",false):
 		shatter(g,g.foes[z])
 		return maxi(1,damage/2)
@@ -264,6 +339,9 @@ func struck(g,z: int,special: bool,payload: Dictionary,damage: int) -> int:
 	return maxi(1,damage/5)
 
 func hurl(g,f):
+	if f.kind==Husk.HELM:
+		jet(g,f)
+		return
 	var hand: Vector3 = f.actor.position+Vector3.UP*1.35
 	var tip: Vector3 = f.actor.position+Vector3(f.cut.x,0,f.cut.y)*f.radius+Vector3.UP*.9
 	var hit: bool = f.contains(g.hero.position)
@@ -296,6 +374,13 @@ func hurl(g,f):
 	tween.tween_callback(line.queue_free)
 	Foley.at(g.land,hand,"gush",-9.,1.8)
 
+# A blade of water that runs along the line.
+func jet(g,f):
+	for i in 6:
+		var at: Vector3 = f.actor.position+Vector3(f.cut.x,0,f.cut.y)*(1.5+i*1.9)
+		g.heft.spray(g.land,at+Vector3.UP*.25,Vector3(f.cut.x,1.1,f.cut.y),Color("bff7ea"),i%2==0)
+	Foley.at(g.land,f.actor.position,"gush",-4.,1.15)
+
 static var hemp: StandardMaterial3D
 static func hemp_cord() -> StandardMaterial3D:
 	if not hemp:
@@ -305,6 +390,8 @@ static func hemp_cord() -> StandardMaterial3D:
 
 # Called by the harpooner when the point goes in.
 func hook(f):
+	if f.kind==Husk.HELM:
+		return
 	haul = .45
 	hauler = f
 
@@ -324,14 +411,25 @@ func drag(g,dt: float):
 
 func tick(g,dt: float):
 	var now: bool = within(g.hero.position) and not g.descent.level
-	if now!=inside:
+	var here := place(g.hero.position) if now else -1
+	if now!=inside or here!=stay:
 		inside = now
+		stay = here
 		show(g)
 	if not inside:
 		return
 	clock += dt
 	warned = maxf(0.,warned-dt)
 	air(g)
+	town.tick(g,dt,here==TOWNSHIP)
+	ship.tick(g,dt,here==ABOARD)
+	if here!=SHORE:
+		if not g.spirit:
+			drag(g,dt)
+		return
+	# The tide of the last ending comes and goes.
+	if ending==ship.SHARE:
+		scene.tide.position.y = .01+.075*sin(clock*.21)
 	scene.beam.rotation.y = clock*.55
 	attend(g,dt)
 	if g.spirit:
@@ -343,6 +441,8 @@ func tick(g,dt: float):
 		var gap: float = g.hero.position.distance_to(C+Scene.LAMPS[i])
 		for j in 3:
 			var key := FIRST+i*10+j
+			if ending==ship.RETURN and CREWS[i][j]==Husk.STATUE or town.fight>=0:
+				continue
 			if g.foes.has(key):
 				if gap>FORGET and not g.foes[key].alert:
 					g.land.road.remove(g,key)
@@ -375,7 +475,11 @@ func tick(g,dt: float):
 func fell(g,key: int,at: Vector3) -> bool:
 	if key<FIRST:
 		return false
-	if key==BOSUN:
+	if key>=ship.FIRST and key<BOSUN:
+		ship.fell(g,key,at)
+	elif key>=town.REFLECTED and key<BOSUN:
+		town.fell(g,key,at)
+	elif key==BOSUN:
 		step = WAKE
 		g.path.renown += 3
 		g.heal(100)
@@ -416,8 +520,15 @@ func verb(g) -> String:
 		return ""
 	if not within(g.hero.position):
 		return "Oltrepassa" if g.near(PASS,3.) else ""
+	match place(g.hero.position):
+		TOWNSHIP:
+			return town.verb(g)
+		ABOARD:
+			return ship.verb(g)
 	if g.near(LAND,2.4):
 		return "Torna"
+	if town.shore_verb(g):
+		return town.shore_verb(g)
 	if lamp_near(g)>=0:
 		return "Accendi"
 	if g.near(C+Scene.TULLIO,2.8):
@@ -425,7 +536,7 @@ func verb(g) -> String:
 	if g.near(C+Scene.FOOT,2.8) and step==WAKE:
 		return "Accendi"
 	if g.near(C+Scene.GATE,3.4):
-		return "Bussa"
+		return "Entra" if step>=TOWN else "Bussa"
 	return ""
 
 func interact(g,alt: bool) -> bool:
@@ -437,8 +548,18 @@ func interact(g,alt: bool) -> bool:
 		else:
 			cross(g,true)
 		return true
+	match place(g.hero.position):
+		TOWNSHIP:
+			town.interact(g)
+			return true
+		ABOARD:
+			ship.interact(g)
+			return true
 	if g.near(LAND,2.4):
 		cross(g,false)
+		return true
+	if town.shore_verb(g):
+		town.shore_act(g)
 		return true
 	var i := lamp_near(g)
 	if i>=0:
@@ -465,8 +586,7 @@ func kindle(g,i: int):
 
 func wake(g):
 	g.close()
-	step = DONE
-	tracked = false
+	step = TOWN
 	g.path.renown += 4
 	g.satchel.coins = mini(9999,g.satchel.coins+50)
 	Foley.play(g.land,"bell",3.,.6)
@@ -477,14 +597,23 @@ func wake(g):
 	g.land.road.sheet(g,"LUCE","Il fascio gira una volta sola sul mare vuoto, piano, come chi si guarda intorno dopo tanto tempo.\n\nE dal fondo, oltre le due navi che chiudono la riva, rispondono. Una finestra. Poi cinque. Poi una campanella, stonata, felice.\n\nPiù lontano, dove non dovrebbe esserci niente, si accende una luce verde. Quella non è contenta.\n\nFama +4   •   50 corone",[["Continua",g.close]])
 
 func knock(g):
-	var words := "Batti sul legno. Dall’altra parte qualcuno smette di parlare.\n\n«Luce spenta, porta chiusa. È la regola.»"
-	if step==DONE:
-		words = "«Chi è?»\n\n«Quello del faro», risponde un’altra voce prima di te.\n\nSilenzio. Un chiavistello, poi un altro. Poi nessuno dei due si apre.\n\n«Stiamo togliendo il sale dai cardini. Sono anni che non si apre a nessuno. Torna presto, eh? Non cambiare idea.»\n\nSecca aprirà nella prossima parte."
-	g.land.road.sheet(g,"SECCA",words,[["Riprendi il cammino",g.close]])
+	var inward := travel.bind(g,town.C+town.Scene.ENTRY+Vector3(0,0,-1.),0.)
+	if step<TOWN:
+		g.land.road.sheet(g,"SECCA","Batti sul legno. Dall’altra parte qualcuno smette di parlare.\n\n«Luce spenta, porta chiusa. È la regola.»",[["Riprendi il cammino",g.close]])
+	elif town.met:
+		inward.call()
+	else:
+		g.land.road.sheet(g,"SECCA","«Chi è?»\n\n«Quello del faro», risponde un’altra voce prima di te.\n\nSilenzio. Un chiavistello, poi un altro, poi il rumore di molta gente che spinge una porta incrostata di sale.\n\nSi apre di una spanna. Ne esce odore di pane, e una mano che ti tira dentro.",[["Entra a Secca",inward],["Non ancora",g.close]])
 
 func talk(g):
 	var leave := [["Riprendi il cammino",g.close]]
 	if step==DONE:
+		g.land.road.sheet(g,"TULLIO",["",
+			"Ha i calzoni arrotolati e i piedi a mollo. Piange, o forse è uno spruzzo.\n\n«Ventisei anni. Stanotte passa una barca, lo sento. E il faro c’è.»",
+			"«La luce verde adesso è gialla. Le ho fatto due lampi, per educazione. Ha risposto.»\n\n«Il mare non c’è. Però adesso so dov’è, ed è un’altra cosa.»",
+			"«Alta alle sei, bassa alle sei. O quasi.» Ti mostra i segni sul muro, a decine. «È in ritardo. Il mare è in ritardo! Hai idea di quanto ho aspettato di poterlo dire?»"][ending],leave)
+		return
+	if step>=TOWN:
 		g.land.road.sheet(g,"TULLIO","Non ti guarda. Guarda il faro.\n\n«Ventisei anni a pulire uno specchio che non serviva a nessuno. Mia moglie diceva: Tullio, è un mobile.»\n\n«La luce verde laggiù è la nave di Saverna. Adesso sa che ci sei. Mi dispiace. Però che bella luce, eh?»",leave)
 		return
 	if step==WAKE:
@@ -505,6 +634,11 @@ func guiding(g) -> bool:
 func target(g) -> Vector3:
 	if not within(g.hero.position):
 		return PASS
+	match place(g.hero.position):
+		TOWNSHIP:
+			return town.target(g) if step==TOWN else town.C+(town.Scene.ENTRY if step==DONE else town.Scene.QUAY)
+		ABOARD:
+			return ship.target(g)
 	var best := 16.
 	var spot := Vector3.ZERO
 	for key in g.foes:
@@ -529,6 +663,10 @@ func target(g) -> Vector3:
 			return C+Scene.ARENA
 		WAKE:
 			return C+Scene.FOOT
+		TOWN:
+			return town.target(g)
+		HOLD,HELM,CHOICE:
+			return C+Scene.GATE
 	return LAND
 
 func guide(g,q):
@@ -537,6 +675,15 @@ func guide(g,q):
 	if not within(g.hero.position):
 		return q.step(g,chapter,PASS,3.,"Raggiungi l’arco in fondo al Passo del Sale","T Oltrepassa l’arco",[KEY_E],"Sotto l’arco del Sale adesso passa il vento. Dall’altra parte c’è il mare che gli abitanti di Valbruma cercavano di raggiungere.")
 	var combat = preload("res://combat_guide.gd")
+	match place(g.hero.position):
+		TOWNSHIP:
+			if step==TOWN:
+				return town.guide(g,q)
+			if step==DONE:
+				return q.step(g,chapter,goal,2.2,"La porta di Secca dà sulla riva","T Esci",[KEY_E],ship.ENDINGS[ending]+".")
+			return q.step(g,"La nave di Saverna",goal,2.5,"Raggiungi la scala in fondo alla strada","T Sali sulla nave",[KEY_E],"Orsola ti lascia passare. In cima, la luce verde.")
+		ABOARD:
+			return ship.guide(g,q)
 	var i := lamp_near(g)
 	if i>=0 and not guarded(g,i):
 		return q.step(g,"Lanterne di via • %d/3"%count(),C+Scene.LAMPS[i],2.8,"","T Accendi la lanterna",[KEY_E],"Tre lanterne segnavano la rotta per il faro.")
@@ -549,12 +696,16 @@ func guide(g,q):
 			return combat.describe(q,g,"Il Nostromo",goal,"Segui il rumore dell’ancora, vicino al faro","Ancora intorno a sé, arpione, onda ad anello, colpo a terra: sempre in quest’ordine. A metà vita sveglia le statue. Non dare loro le spalle.")
 		WAKE:
 			return q.step(g,"Il faro",goal,2.8,"Raggiungi la porta del faro","T Accendi il faro",[KEY_E],"Le tre lanterne bruciano e il Nostromo è caduto. Manca solo la luce grande.")
+		TOWN:
+			return town.guide(g,q)
 	if combat.focus(g):
 		return combat.describe(q,g,chapter,goal,"","")
-	return q.step(g,chapter,LAND,2.4,"L’arco riporta al Passo del Sale","T Torna al Passo",[KEY_E],"Il faro è acceso. Secca sta togliendo il sale dai cardini.")
+	if step<DONE:
+		return q.step(g,chapter,goal,3.2,"Torna alla porta di Secca","T Entra",[KEY_E],"La nave di Saverna è in fondo alla strada di Secca.")
+	return q.step(g,chapter,LAND,2.4,"L’arco riporta al Passo del Sale","T Torna al Passo",[KEY_E],ship.ENDINGS[ending]+". Il tuo dono: "+ship.GIFT_TEXT[ending]+".")
 
 func journal(_g) -> String:
-	return ["Sotto l’arco del Sale adesso passa il vento.","Tre lanterne di via da riaccendere • %d/3"%count(),"Il Nostromo aspetta vicino al faro.","Il faro si può accendere.","Il faro è acceso. Secca sta per aprire le porte."][step]
+	return ["Sotto l’arco del Sale adesso passa il vento.","Tre lanterne di via da riaccendere • %d/3"%count(),"Il Nostromo aspetta vicino al faro.","Il faro si può accendere.","Secca ha aperto la porta • Incarichi %d/3"%town.bits(town.done),"La stiva di Saverna • Specchi %d/3"%town.bits(ship.glass),"Saverna aspetta in fondo alla nave.","Saverna è in ginocchio. Il mare aspetta la tua scelta.",ship.ENDINGS[ending]+" • Dono: "+ship.GIFT_TEXT[ending]][step]
 
 # ---------------------------------------------------------------- the place
 
@@ -563,6 +714,9 @@ func build(land):
 
 func plant(land,wilds,grain):
 	scene.plant(land,wilds,grain)
+	town.scene.plant(land,scene,grain)
+	town.shore(scene,land)
+	ship.scene.plant(land,scene,grain)
 
 func populate(g):
 	tullio = g.land.figure(C+Scene.TULLIO,"4a4038","ffb060")
@@ -587,17 +741,7 @@ func populate(g):
 		coil.material_override = hemp_cord()
 		scene.stage.add_child(coil)
 		coil.position = Scene.TULLIO+Vector3(1.45,.05+i*.045,-1.75)
-	var plate := Label3D.new()
-	tullio.add_child(plate)
-	plate.text = "Tullio"
-	plate.position.y = 2.45
-	plate.font_size = 36
-	plate.outline_size = 9
-	plate.pixel_size = .0009
-	plate.fixed_size = true
-	plate.modulate = Color("ffdf92")
-	plate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	plate.visibility_range_end = 14.
+	town.label(tullio,"Tullio")
 
 func attend(g,dt: float):
 	if not tullio:
@@ -613,14 +757,20 @@ func attend(g,dt: float):
 	tullio.look.player.advance(dt)
 
 func show(g):
-	scene.stage.visible = inside
+	scene.stage.visible = stay==SHORE
+	town.scene.stage.visible = stay==TOWNSHIP
+	ship.scene.stage.visible = stay==ABOARD
 	for id in ["Keep","KeepLights","AshGround"]:
 		g.land.get_node(id).visible = not inside
 	for peak in g.land.peaks:
 		peak.visible = not inside
 	if inside:
-		if not tullio:
+		if stay==SHORE and not tullio:
 			populate(g)
+		elif stay==TOWNSHIP and town.actors.is_empty():
+			town.populate(g)
+		elif stay==ABOARD:
+			ship.populate(g)
 		air(g)
 	else:
 		clear(g)
@@ -630,13 +780,38 @@ func show(g):
 
 func air(g):
 	var a: Environment = g.land.atmosphere
-	a.fog_density = .014
-	a.fog_light_color = Color("2a7480") if g.spirit else Color("5d6468")
-	a.ambient_light_color = Color("a9b6c2")
+	a.fog_density = [.014,.012,.022][stay]
+	a.fog_light_color = Color("2a7480") if g.spirit else Color(["5d6468","50525a","12322f"][stay])
+	a.ambient_light_color = Color(["a9b6c2","b9b2ac","7fb0a6"][stay])
 
 func refresh(g):
 	for i in 3:
 		scene.flames[i].visible = (lit>>i)&1==1
-	scene.beacon.visible = step==DONE
+	scene.beacon.visible = step>=TOWN
+	for many in scene.crowd:
+		many.visible = ending!=ship.RETURN
+	scene.tide.visible = ending in [ship.RETURN,ship.SHARE]
+	scene.tide.position.y = .13 if ending==ship.RETURN else .02
+	town.scene.signal_light.visible = ending==0
+	town.refresh()
+	ship.refresh(g)
 	if within(g.hero.position) and inside:
 		show(g)
+
+# A trial may start further into the chapter.
+func rehearse(g,part: String):
+	lit = 7
+	greeted = true
+	step = TOWN
+	g.path.renown += 10
+	if part=="stiva":
+		town.met = true
+		town.asked = 7
+		town.done = 7
+		town.pages = 7
+		town.berto = 1
+		step = HOLD
+	g.hero.position = landing(town.C if part=="secca" else ship.C)
+	g.yaw = 0.
+	g.hero.rotation.y = 0.
+	g.facing = Vector3.FORWARD

@@ -15,6 +15,8 @@ const FOOT := Vector3(-6.4,0,-31)
 const ARENA := Vector3(3,0,-37)
 const GATE := Vector3(0,0,-57)
 const RIBS := Vector3(0,0,14)
+# Spots that later errands need free: Berto, two sheets of paper.
+const KEPT := [Vector3(-5.6,0,-23.),Vector3(7.4,0,19.5),Vector3(-6.6,0,-4.5)]
 var stage: Node3D
 var solid := []
 var flames := []
@@ -22,6 +24,13 @@ var lights := []
 var beam: Node3D
 var beacon: Node3D
 var timber := ShaderMaterial.new()
+var water := ShaderMaterial.new()
+var hulks: MultiMeshInstance3D
+var turned_mesh: Mesh
+# The crowd of salt, and the tide that comes back at the end of the chapter.
+var crowd := []
+var standing := {}
+var tide: MeshInstance3D
 
 # Half the width of the walkable pan.
 static func shore(z: float) -> float:
@@ -101,6 +110,8 @@ func plant(land,wilds,grain: Texture2D):
 	stage.visible = false
 	timber.shader = preload("res://hull.gdshader")
 	land.scenery.dress(timber)
+	water.shader = preload("res://water.gdshader")
+	water.set_shader_parameter("grain",grain)
 	var pan := MeshInstance3D.new()
 	pan.mesh = ground()
 	var salt := ShaderMaterial.new()
@@ -129,6 +140,18 @@ func plant(land,wilds,grain: Texture2D):
 	horizon(grain)
 	mist(land,wilds,grain)
 	lantern_room()
+	tide = MeshInstance3D.new()
+	var sheet := PlaneMesh.new()
+	sheet.size = Vector2(170.,190.)
+	tide.mesh = sheet
+	# Out here the water takes the colour of the dawn.
+	var open_water: ShaderMaterial = water.duplicate()
+	open_water.set_shader_parameter("deep",Color("12383e"))
+	open_water.set_shader_parameter("sky",Color("93a09c"))
+	tide.material_override = open_water
+	tide.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stage.add_child(tide)
+	tide.hide()
 
 func lamp(parent: Node3D,at: Vector3,reach: float) -> OmniLight3D:
 	var light := OmniLight3D.new()
@@ -359,10 +382,11 @@ func turned(grain):
 			var side := -1. if rng.randf()<.5 else 1.
 			var x: float = side*rng.randf_range(4.6,shore(z)+3.)
 			var at := Vector3(x,0,z)
-			if solid.any(func(b): return Vector2(b.x-x,b.z-z).length()<b.y+.7) or LAMPS.any(func(p): return p.distance_to(at)<4.2) or ARENA.distance_to(at)<9. or TULLIO.distance_to(at)<5. or FOOT.distance_to(at)<3.:
+			if solid.any(func(b): return Vector2(b.x-x,b.z-z).length()<b.y+.7) or LAMPS.any(func(p): return p.distance_to(at)<4.2) or ARENA.distance_to(at)<9. or KEPT.any(func(p): return p.distance_to(at)<3.) or TULLIO.distance_to(at)<5. or FOOT.distance_to(at)<3.:
 				continue
 			spots.append(Transform3D(Basis(Vector3.UP,PI+rng.randf_range(-.35,.35)).scaled(Vector3.ONE*rng.randf_range(.88,1.08)),at))
 			if absf(x)<shore(z):
+				standing[solid.size()] = true
 				solid.append(Vector3(x,.5,z))
 		var many := MultiMeshInstance3D.new()
 		many.multimesh = MultiMesh.new()
@@ -373,6 +397,9 @@ func turned(grain):
 			many.multimesh.set_instance_transform(i,spots[i])
 		many.material_override = crust
 		stage.add_child(many)
+		crowd.append(many)
+		if kind==0:
+			turned_mesh = one.mesh
 		one.free()
 
 static var coat: ShaderMaterial
@@ -408,6 +435,7 @@ func horizon(grain):
 	many.material_override = veil
 	many.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage.add_child(many)
+	hulks = many
 
 func mist(land,wilds,grain):
 	var haze := ShaderMaterial.new()

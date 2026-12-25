@@ -65,17 +65,21 @@ func restore(data):
 
 # The public page starts a chapter when its address ends with ?prova=strada
 # or ?prova=villaggio, ?prova=corte, ?prova=finale. ?prova=isola
-# waits by the black boat, ?prova=mare under the salt arch, ?prova=fazioni near the first of the three sides. ?prova=origini is a fresh
+# waits by the black boat, ?prova=mare under the salt arch, ?prova=secca and ?prova=stiva further into the same chapter, ?prova=fazioni near the first of the three sides. ?prova=origini is a fresh
 # start, to try the origins before talking to Mira.
 static func trial() -> String:
 	if OS.has_feature("web"):
 		var query := str(JavaScriptBridge.eval("window.location.search",true))
-		for chapter in ["origini","strada","villaggio","corte","finale","isola","fazioni","mare"]:
+		for chapter in ["origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva"]:
 			if query.contains("prova="+chapter):
 				return chapter
 	return ""
 
 func rehearse(g,chapter:="strada"):
+	if chapter in ["secca","stiva"]:
+		rehearse(g,"mare")
+		g.sea.rehearse(g,chapter)
+		return
 	if chapter=="origini":
 		g.say("Scegli l’origine nel Patto • Il tuo salvataggio non cambia")
 		return

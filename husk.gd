@@ -3,16 +3,16 @@ extends RefCounted
 # Common enemies of the grave road. They answer to the same questions as a
 # guardian, so target, parry, dodge and danger marker need no special case.
 const Look = preload("res://champion.gd")
-enum {HUSK,MOURNER,DIGGER,THIEF,HERALD,KING,SHADE,VOICE,MASTER,OTHER,CAPTAIN,SOLDIER,STATUE,HARPOONER,BOATSWAIN}
-const TITLES := ["Svuotato","Prefica senza voce","Becchino","Ladro di volti","Araldo del Re","Il Re Senza Nome","Ombra","La voce del re","Maestro","Il Settimo","Capo","Soldato","Statua di sale","Arpioniere","Il Nostromo"]
+enum {HUSK,MOURNER,DIGGER,THIEF,HERALD,KING,SHADE,VOICE,MASTER,OTHER,CAPTAIN,SOLDIER,STATUE,HARPOONER,BOATSWAIN,REFLECTION,TWIN,HELM}
+const TITLES := ["Svuotato","Prefica senza voce","Becchino","Ladro di volti","Araldo del Re","Il Re Senza Nome","Ombra","La voce del re","Maestro","Il Settimo","Capo","Soldato","Statua di sale","Arpioniere","Il Nostromo","Riflesso","Il tuo riflesso","Saverna, la Nocchiera"]
 # The guardians the king calls back, in the order of their keys.
 const SHADES := [["Ombra della Guardia dei pini","pine"],["Ombra della Tessitrice","rune"],["Ombra del Campanaro","bell"]]
 # The king kneels with a quarter of his life left.
-const LIFE := [130,95,1250,720,3400,5000,620,3000,900,1500,560,115,150,150,1700]
-const HARM := [13,15,24,18,25,27,17,26,18,20,19,13,17,14,21]
-const SPEED := [2.9,2.2,2.6,4.1,3.1,3.3,2.7,0.,3.5,3.8,3.4,3.3,2.5,2.7,2.9]
+const LIFE := [130,95,1250,720,3400,5000,620,3000,900,1500,560,115,150,150,1700,210,1000,2500]
+const HARM := [13,15,24,18,25,27,17,26,18,20,19,13,17,14,18,16,17,22]
+const SPEED := [2.9,2.2,2.6,4.1,3.1,3.3,2.7,0.,3.5,3.8,3.4,3.3,2.5,2.7,2.9,4.,3.6,3.2]
 # Distance at which the figure starts to prepare a blow.
-const REACH := [1.95,8.,2.9,2.6,3.3,3.4,2.4,30.,3.,3.,3.1,2.2,2.1,8.2,3.3]
+const REACH := [1.95,8.,2.9,2.6,3.3,3.4,2.4,30.,3.,3.,3.1,2.2,2.1,8.2,3.3,1.5,3.,3.6]
 # The six trades: shape (0 around, 1 on the target, 2 ring, 3 fan, 4 line), reach,
 # hollow, warning and breath of each blow, always in the same order.
 const SCHOOLS := [
@@ -25,7 +25,10 @@ const SCHOOLS := [
 	# The sea: statue, harpooner, boatswain.
 	[[3,2.6,0.,.8,1.2]],
 	[[4,9.,0.,1.15,1.5],[3,2.9,0.,.72,1.1]],
-	[[0,4.2,0.,1.1,.4],[4,11.,0.,1.05,.5],[2,7.2,2.5,1.4,.5],[1,2.5,0.,.85,1.2]]
+	[[0,4.2,0.,1.1,.4],[4,11.,0.,1.05,.5],[2,7.2,2.5,1.4,.5],[1,2.5,0.,.85,1.2]],
+	# The hold: reflection, helmswoman.
+	[[0,2.5,0.,1.05,2.6]],
+	[[3,4.6,0.,.98,.12],[3,4.6,0.,.62,.6],[4,12.,0.,1.05,.5],[2,7.6,2.6,1.4,.5],[1,2.7,0.,.88,1.15]]
 ]
 # Weapon, helm and armour each master was buried with.
 const RELICS := [[0,7,13],[2,6,12],[5,6,13],[3,8,10],[1,9,11],[3,9,14]]
@@ -79,6 +82,10 @@ var edge := .38
 # Salt around a statue of the sea, and how far a figure strays from its post.
 var crust := false
 var leash := 0.
+# Under the water, where a blade does not reach. And the wound of a tide.
+var sunk := false
+var surge := 0
+var usual := 0
 # Roll call of the Herald.
 var calling := false
 var answered := false
@@ -184,13 +191,27 @@ func _init(land,id: int,role: int,place: Vector3,seed_value: int):
 			look.scale = Vector3.ONE*1.1
 			actor.scale *= 1.4
 			school = 8
+		REFLECTION:
+			look = Look.attach(actor,"husk",Color(.3,.5,.5))
+			look.scale = Vector3.ONE*1.08
+			preload("res://stiva.gd").wet(look)
+			school = 9
+		TWIN:
+			look = Look.attach(actor,"hero")
+			look.scale = Vector3.ONE*1.12
+			actor.scale *= 1.08
+		HELM:
+			look = Look.attach(actor,"rune",Color(.42,.72,.7),"8af0d8")
+			look.scale = Vector3.ONE*1.1
+			actor.scale *= 1.45
+			school = 10
 		VOICE:
 			# The bell itself is scenery. This body only takes the blows.
 			look = Look.attach(actor,"husk")
 			look.hide()
 	actor.look = look
 	actor.rotation.y = fmod(seed_value*2.4,TAU)
-	Omen.lay(actor,warning,paint,Omen.COLD if kind in [MOURNER,SHADE,MASTER,STATUE] else Omen.FIRE)
+	Omen.lay(actor,warning,paint,Omen.COLD if kind in [MOURNER,SHADE,MASTER,STATUE,REFLECTION,TWIN,HELM] else Omen.FIRE)
 
 func stagger():
 	wind = 0.
@@ -221,7 +242,9 @@ func cue() -> String:
 	if kind==VOICE:
 		return "Rintocco • Avvicinati alla campana" if inner>0. else "Rintocco • Esci dal cerchio"
 	if fan and edge>.9:
-		return "Arpione • Un passo di lato"
+		return ("Getto" if kind==HELM else "Arpione")+" • Un passo di lato"
+	if kind==REFLECTION:
+		return "Sale sotto di te • Esci dal cerchio, poi colpisci"
 	if kind>=MASTER:
 		return "Onda • Entra al centro o salta" if inner>0. else ("Fendente • Passa alle spalle" if fan else "La terra cede • Esci dal cerchio")
 	if inner>0.:
@@ -399,6 +422,14 @@ func tick(g,dt: float) -> bool:
 	actor.visible = gap<46.
 	actor.threatened = alert
 	break_wait = maxf(0.,break_wait-dt)
+	if usual:
+		harm = usual
+		usual = 0
+	if surge:
+		usual = harm
+		harm = surge
+		surge = 0
+		return true
 	if crust:
 		# Salt stands still under the eyes of the living.
 		var held: bool = g.sea.watched(g,actor.position)
@@ -452,7 +483,7 @@ func tick(g,dt: float) -> bool:
 			if kind==OTHER and sequence>=plan.size():
 				sequence = 0
 				school = (school+1)%6
-		if kind in [DIGGER,HERALD,KING,VOICE,MASTER,OTHER,CAPTAIN,BOATSWAIN] and not fan:
+		if kind in [DIGGER,HERALD,KING,VOICE,MASTER,OTHER,CAPTAIN,BOATSWAIN,REFLECTION,TWIN,HELM] and not fan:
 			g.impact.sparks(g.land,center,Color("cfe4ff"))
 		if fan and edge>.9:
 			g.sea.hurl(g,self)

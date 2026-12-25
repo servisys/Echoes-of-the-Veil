@@ -903,7 +903,7 @@ func enemies(dt):
 				if isle.within(hero.position):
 					back = isle.LAND
 				if sea.within(hero.position):
-					back = sea.LAND
+					back = sea.landing(hero.position)
 				passage.begin(self,back)
 			refresh()
 			save()
@@ -1404,6 +1404,8 @@ func view():
 		camera.position = archive.frame_view(camera.position,focus)
 	if cloister.inside(self):
 		camera.position = cloister.frame_view(camera.position,focus)
+	if sea.place(hero.position)==sea.ABOARD:
+		camera.position = sea.ship.scene.frame(camera.position)
 	var uphill := 0.0
 	if hero.position.x>=10 and hero.position.z>=38 and hero.position.z<=62:
 		uphill = clampf((land.Ridge.elevation(hero.position.x-offset.x)-hero.position.y)*.27,0,.49)
