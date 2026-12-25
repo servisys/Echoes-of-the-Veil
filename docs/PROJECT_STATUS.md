@@ -460,3 +460,6 @@ Published 47c7712 as gh-pages 919940d, Pages run 51681424661. Bag, talents, pact
 
 ## The Echo wakes the ground • 2026-12-24
 Published 27bfb3c as gh-pages 78a7b99, Pages run 51683061768. The Echo is now a curtain of light (`resonance.gdshader`), a front that runs over the ground and leaves glowing veins (`echo_field.gdshader`), pieces that break out of the earth in a shape of their own for each class, and a cluster that bursts under every enemy hit. `echo_light.gdshaderinc` lends the colour of the front to paving, gravestones and trunks without adding lamps. Timing, reach and damage are unchanged. In Chromium with the phone pack an Echo links no new shaders. All 44 release checks and both local clients passed. Fluency on a real phone is not yet measured.
+
+## Origins with a face • 2026-12-25
+Published 290c82c as gh-pages 3a99cf6, Pages run 51690391129. `kin.gd` gives each origin a build, a head and a trait that survives a helm; `art/kin.py` reshapes the heads. Without a found helm the hero's face is visible. `?prova=origini` opens a fresh start with its own save. Co-op figures keep the closed helm. All 44 release checks and both local clients passed.
