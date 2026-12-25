@@ -6,7 +6,7 @@ const LINES = ["Mira • La volpe correva verso l’abbazia. Segui le sue orme."
 	"Una voce • Brina vegliava sui custodi, anche dopo la morte.",
 	"Una voce • Ogni notte portava loro un frammento di luce.",
 	"Brina • Ora le loro ombre dormono. Posso restare con te?"]
-const GIFTS = ["","Alba • Il terzo colpo cura 6 vita","Notte • Il terzo colpo riduce di 0,75 s la ricarica di Eco"]
+const GIFTS = ["","Alba • Aprire una crepa cura 6 vita","Notte • Aprire una crepa accorcia di 0,75 s la ricarica di Eco"]
 var step := 0
 var bond := 0
 var fox: Node3D

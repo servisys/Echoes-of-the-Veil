@@ -9,6 +9,8 @@ var under := ""
 var left := 0.
 # The sentence above, which may take two lines.
 var note: Label
+# When a fight begins the name gives way to it.
+var duel
 
 func _ready():
 	name = "Herald"
@@ -25,6 +27,8 @@ func proclaim(name_: String,line: String):
 
 func _process(dt):
 	left -= dt
+	if duel and duel.fighting:
+		left = minf(left,.5)
 	if left<=0.:
 		hide()
 		set_process(false)
@@ -34,7 +38,7 @@ func _process(dt):
 
 func _draw():
 	var y := size.y*.365
-	if note and note.visible and note.large:
+	if note and not (duel and duel.fighting) and note.visible and note.large:
 		y = maxf(y,note.position.y+note.get_line_count()*note.get_line_height()+48.)
 	var wide := TITLE.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,44).x
 	var from := Vector2((size.x-wide)*.5,y)

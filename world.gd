@@ -261,6 +261,8 @@ func _ready():
 		Overture.new().setup(self)
 	else:
 		welcome()
+	if (rostered or trial) and not duel.on:
+		duel.begin(self,data)
 
 # The first thing seen after opening the game are the characters.
 func welcome():
@@ -317,6 +319,8 @@ func snapshot() -> ConfigFile:
 	land.ridge.store(data)
 	lands.store(data)
 	atlas.store(data)
+	if duel.on and not duel.trial:
+		duel.store(data)
 	return data
 
 func wave():
@@ -517,7 +521,7 @@ func clear_attacks():
 	key_attack = false
 
 func parry_target():
-	if party or spirit or archive.inside(self) or jump>0 or roll>0 or parry_wait>0:
+	if duel.on or party or spirit or archive.inside(self) or jump>0 or roll>0 or parry_wait>0:
 		return null
 	var chosen = null
 	for foe in foes.values():
@@ -571,52 +575,13 @@ func attack(special: bool):
 	power += arts.fury(self)
 	if descent.level==2 and descent.trail.blessing==(-1 if not special else 1):
 		power += 12 if special else 5
-	if archive.choice==2 and special:
-		power += 8
-	if path.secret and special:
-		if path.job==1:
-			heal(24)
-		elif path.job==5:
-			if health<=6:
-				say("Eco richiede più di 6 vita.")
-				return
-			health -= 6
+	if special and path.secret and path.job==5 and health<=6:
+		say("Eco richiede più di 6 vita.")
+		return
 	if forms.beast():
 		power += 16
 	if special:
-		if forms.vampire():
-			power += 24
-		brina.listen(self)
-		land.road.town.listen(self)
-		village.listen(self)
-		salt.listen(self)
-		land.ridge.listen(self)
-		lands.listen(self)
-		if chorus.answer(hero.position):
-			say("Coro di Valbruma • Eco cura 10 per due minuti")
-		if chorus.blessing>0:
-			heal(10)
-		if village.choice==2:
-			heal(10)
-		echo = (6.0 if path.curse==2 else 4.0)-(1 if fate==2 and phase==4 else 0)
-		if path.branches[1]==3:
-			echo -= .5
-		if path.secret and path.job==2:
-			echo -= 1.5
-		heal((14 if path.job==4 else 0)+(25 if stage==3 else 0))
-		if path.mastery==3:
-			match path.job:
-				0: guard = maxf(guard,.8)
-				1: echo -= .7
-				4: heal(10)
-		if path.hybrid:
-			match path.job:
-				0: guard = 1.2
-				2: dash = 0
-				5:
-					if health>12:
-						health -= 12
-						power += 30
+		power += resound()
 	else:
 		strike = 0.4
 		queued_hit = false
@@ -664,13 +629,7 @@ func attack(special: bool):
 		if target and not party and roll<=0. and jump<=0.:
 			close_in(target)
 	var counter := not special and target!=null and riposte>0. and duel.kind!="auto"
-	var counter_bonus := 32 if satchel.charm==2 else 14
-	if path.bears(3):
-		counter_bonus += 18
-	if path.branches[0]==3:
-		counter_bonus += 20
-	if path.mastery==2 and path.job==2:
-		counter_bonus += 28
+	var counter_bonus := reprisal()
 	if counter:
 		power += counter_bonus
 		riposte = 0.
@@ -683,9 +642,7 @@ func attack(special: bool):
 		resonance = 0.
 	var wave = impact.cast(land,hero,path.job,special,radius,charged,path.hybrid)
 	# Capture offensive modifiers at launch. A menu change cannot rewrite a cast.
-	wave.payload = {"mend":path.bears(2),"charm":satchel.charm,"counter":counter,"counter_bonus":counter_bonus,"power":power,"vampire":forms.vampire(),"curse":path.curse,
-		"job":path.job,"pair":Relics.active(path),"root":path.worn[0]==1 or path.hybrid and path.job==3 or isle.roots(self),
-		"secret":path.secret,"hybrid":path.hybrid,"charged":charged,"finisher":not special and combo==3,"duel":duel.kind}
+	wave.payload = payload(power,counter,counter_bonus,charged,not special and combo==3,duel.kind)
 	if not special:
 		hero.look.move = ""
 		hero.look.ending = ""
@@ -700,6 +657,59 @@ func attack(special: bool):
 			wave.targets[z] = actor.get_instance_id()
 	if special:
 		save()
+
+# What a counter adds to the blow.
+func reprisal() -> int:
+	return (32 if satchel.charm==2 else 14)+(18 if path.bears(3) else 0)+(20 if path.branches[0]==3 else 0)+(28 if path.mastery==2 and path.job==2 else 0)
+
+func payload(power: int,counter: bool,counter_bonus: int,charged: bool,finisher: bool,how: String) -> Dictionary:
+	return {"mend":path.bears(2),"charm":satchel.charm,"counter":counter,"counter_bonus":counter_bonus,"power":power,"vampire":forms.vampire(),"curse":path.curse,
+		"job":path.job,"pair":Relics.active(path),"root":path.worn[0]==1 or path.hybrid and path.job==3 or isle.roots(self),
+		"secret":path.secret,"hybrid":path.hybrid,"charged":charged,"finisher":finisher,"duel":how}
+
+# What happens around an Echo, whoever throws it: the world listens, the gifts
+# of the hero answer. Returns the strength they add.
+func resound() -> int:
+	var power := 8 if archive.choice==2 else 0
+	if path.secret:
+		if path.job==1:
+			heal(24)
+		elif path.job==5:
+			health -= 6
+	if forms.vampire():
+		power += 24
+	brina.listen(self)
+	land.road.town.listen(self)
+	village.listen(self)
+	salt.listen(self)
+	land.ridge.listen(self)
+	lands.listen(self)
+	if chorus.answer(hero.position):
+		say("Coro di Valbruma • Eco cura 10 per due minuti")
+	if chorus.blessing>0:
+		heal(10)
+	if village.choice==2:
+		heal(10)
+	echo = (6.0 if path.curse==2 else 4.0)-(1 if fate==2 and phase==4 else 0)
+	if path.branches[1]==3:
+		echo -= .5
+	if path.secret and path.job==2:
+		echo -= 1.5
+	heal((14 if path.job==4 else 0)+(25 if stage==3 else 0))
+	if path.mastery==3:
+		match path.job:
+			0: guard = maxf(guard,.8)
+			1: echo -= .7
+			4: heal(10)
+	if path.hybrid:
+		match path.job:
+			0: guard = 1.2
+			2: dash = 0
+			5:
+				if health>12:
+					health -= 12
+					power += 30
+	return power
 
 # The blade has to arrive: step in until the target is in its reach, unless
 # that leads into a marked blow or away from where the player is walking.
@@ -751,7 +761,7 @@ func resolve_contact(wave,z,distance: float):
 		damage = int(damage*1.75)
 	if payload.finisher:
 		heal(loot.bonus(self,"sangue"))
-	if payload.finisher and path.owned[0] and not forms.beast() and not duel.on:
+	if payload.finisher and path.owned[0] and not forms.beast() and (not duel.on or f.cracks==2):
 		resonance = 5.
 		say("Sigillo di bronzo • Eco +12 per 5 s")
 	if payload.finisher and payload.pair in [Relics.BASTION,Relics.CURRENT]:
@@ -767,7 +777,7 @@ func resolve_contact(wave,z,distance: float):
 		else:
 			echo = maxf(0,echo-.75)
 		impact.sparks(land,brina.fox.position,Color("ffcb78" if brina.bond==1 else "79fff1"))
-	if descent.level==2 and z==-30 and not descent.invoked:
+	if descent.level==2 and z==-30 and not descent.invoked and not duel.on:
 		damage = mini(damage,remaining[z]-descent.HEALTH[z]/2)
 	damage = sea.struck(self,z,special,payload,damage)
 	damage = sides.struck(self,f,damage)
@@ -775,7 +785,9 @@ func resolve_contact(wave,z,distance: float):
 		damage = duel.struck(self,f,payload.get("duel",""),damage)
 	var strong: bool = payload.finisher or payload.charged or payload.counter or critical
 	impact.number(land,f.actor,damage,strong,critical)
-	remaining[z] -= damage
+	remaining[z] -= duel.toll(self,f,damage) if duel.on else damage
+	if duel.on and descent.level==2 and z==-30 and not descent.invoked:
+		remaining[z] = maxi(remaining[z],descent.HEALTH[z]/2)
 	if z>=isle.FIRST and z<sides.FIRST:
 		isle.struck(self,z,special,distance,remaining[z]<=0)
 		if not foes.has(z):
@@ -794,6 +806,7 @@ func resolve_contact(wave,z,distance: float):
 		impact.defeat(f.actor)
 		foes.erase(z)
 		remaining.erase(z)
+		duel.slew(self)
 		sides.slain(self,f.actor.position)
 		if z>=land.road.FIRST:
 			land.road.fell(self,z,f)
@@ -878,7 +891,7 @@ func evade():
 		dash -= .18
 	if satchel.boots:
 		dash -= .15
-	if duel.on:
+	if duel.on and duel.fighting:
 		dash *= duel.DODGE_REST/1.3
 	var input := travel()
 	if input.length()>.05:
@@ -942,7 +955,7 @@ func enemies(dt):
 			impact.play(land,1)
 			say("−%d vita"%damage)
 		if health<=0 and not isle.breath(self) and not arts.spare(self):
-			if duel.on:
+			if duel.trial:
 				duel.lost(self,f.title)
 				return
 			impact.clear()
@@ -982,7 +995,7 @@ func enemies(dt):
 			return
 
 func objective():
-	if duel.on:
+	if duel.on and (duel.trial or duel.fighting):
 		return duel.guide(self,quest)
 	if ride.passive():
 		return ride.guide(self,quest)
@@ -1581,7 +1594,7 @@ func view():
 	for key in deck.ARTS:
 		buttons[key].visible = not party and not spirit and not archive.inside(self)
 	buttons[KEY_O].visible = not party
-	buttons[KEY_X].visible = ride.offered(self) and not duel.on
+	buttons[KEY_X].visible = ride.offered(self) and not duel.trial
 	buttons[KEY_X].text = "X  "+ride.caption()
 	buttons[KEY_M].visible = not party
 	buttons[KEY_H].visible = buttons[KEY_5].visible
@@ -1823,7 +1836,7 @@ func waypoint() -> Vector3:
 	return Valley.MIRA
 
 func next_point() -> Vector3:
-	if duel.on:
+	if duel.trial:
 		return duel.target(self)
 	if ride.passive():
 		return ride.STOPS[ride.goal][1] if ride.mode==ride.CART else (isle.LAND if ride.out else isle.BOAT)

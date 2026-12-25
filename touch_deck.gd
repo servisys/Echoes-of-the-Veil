@@ -159,7 +159,7 @@ func follow(dt: float):
 	var now := [size,g.held_keys.values(),g.battle_bar.auto,g.riposte>0,g.resonance>0,g.forms.charge,ceili(g.forms.left),g.path.job,g.path.origin,g.arts.power,g.path.available(),g.quest.keys.duplicate(),g.encounter.can_parry,margin,g.satchel.tonics,g.health<100]
 	if g.duel.on:
 		moving = true
-		now.append(g.duel.near_)
+		now.append_array([g.duel.near_,g.duel.worldly(g,KEY_K),g.duel.advised])
 		for key in g.duel.COST:
 			now.append(g.duel.ready(g,key))
 	for key in RING.keys()+MENU.keys()+PILLS.keys():
@@ -217,7 +217,7 @@ func symbol(key: int,c: Color):
 	var bar = g.battle_bar
 	match key:
 		KEY_J,KEY_K:
-			if g.duel.on and g.path.job>=0:
+			if g.duel.on and g.path.job>=0 and not g.duel.worldly(g,key):
 				bar.emblem(g.duel.Lore.main_(g,key)[1],c,on)
 			else:
 				bar.icon(0 if key==KEY_J else 1,c,on)
@@ -299,7 +299,7 @@ func paint(canvas: CanvasItem):
 		var art: Array = g.arts.spec(g,key-KEY_5) if key in ARTS else []
 		var c := Color(art[3] if art else spot[2])
 		if g.duel.on:
-			c = g.duel.hud.tint_of(key)
+			c = Color(spot[2]) if g.duel.worldly(g,key) else g.duel.hud.tint_of(key)
 		var where := spot_of(key)
 		var lit := 0.
 		if (key==KEY_J and (g.battle_bar.auto or g.riposte>0)) or (key==KEY_K and g.resonance>0) or (key==KEY_R and (g.forms.charge==3 or g.forms.left>0)):
@@ -338,11 +338,11 @@ func paint(canvas: CanvasItem):
 		elif key==KEY_X:
 			caption = g.ride.caption()
 		if g.duel.on:
-			if key in [KEY_J,KEY_K]:
+			if key in [KEY_J,KEY_K] and not g.duel.worldly(g,key):
 				caption = "Risposta" if key==KEY_J and g.riposte>0 else g.duel.label(g,key)
 			elif key==KEY_V:
 				caption = "Interrompi"
-			if g.duel.cost(key)>0.:
+			if g.duel.cost(key)>0. and not g.duel.worldly(g,key):
 				price(where+Vector2(-31,-31),int(g.duel.cost(key)),g.duel.afford(key))
 		letters(where+Vector2(0,spot[1]-6.),caption,17 if caption.length()<9 else 14,Color(BONE,.92),on)
 	for key in MENU:
@@ -390,7 +390,7 @@ func _draw():
 	var pulse := .5+.5*sin(clock*7.)
 	var wait := {KEY_K:[g.echo,g.skin.peak],KEY_L:[g.dash,1.3],KEY_V:[g.parry_wait,1.],KEY_5:[g.battle_bar.cooldown,12.],KEY_6:[g.arts.second,g.arts.full(g,1)],KEY_7:[g.arts.blood,g.arts.full(g,2)],KEY_H:[g.satchel.wait,g.satchel.THIRST]}
 	if g.duel.on:
-		wait[KEY_K][1] = g.duel.ECHO_REST
+		wait[KEY_K][1] = g.duel.ECHO_REST if g.duel.fighting else 4.
 		wait[KEY_L][1] = g.duel.DODGE_REST
 		wait[KEY_V][1] = g.duel.BREAK_REST
 		wait[KEY_J] = [g.duel.gcd,g.duel.PACE]

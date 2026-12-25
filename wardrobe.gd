@@ -7,7 +7,7 @@ const Gear = preload("res://relics.gd")
 const Field = preload("res://loot.gd")
 const Tile = preload("res://item_tile.gd")
 const Folio = preload("res://folio.gd")
-const NAMES := {"colpo":"Colpo","eco":"Eco","critico":"Critico","difesa":"Difesa","sangue":"Vita al terzo colpo","cura":"Vita a ogni vittoria"}
+const NAMES := {"colpo":"Colpo","eco":"Eco","critico":"Critico","difesa":"Difesa","sangue":"Vita a ogni crepa","cura":"Vita a ogni vittoria"}
 const TITLES := ["ARMA","SIGILLO","SPALLE","PIEDI","COLLO","ANELLO","ELMO","ARMATURA","GUANTI","PANTALONI","ORECCHINO","ORECCHINO","ANELLO"]
 # Two columns on the left of the hero, two on the right.
 const DOLL := [[6,7,9,3],[2,8,0],[10,5,4],[11,12,1]]

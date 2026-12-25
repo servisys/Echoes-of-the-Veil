@@ -87,8 +87,8 @@ To widen another stretch: move the range of z in `lande_terra.gd` or give the cl
 
 `Foley.voice` gives a cry when an enemy gathers a blow, is wounded or dies. The throat comes from the model (`KINDS`) or from the actor's `throat` meta: dead, man, woman, breath, wolf, great, none. New enemies need the meta only when the model says the wrong thing. One cry at a time, a death always, none from a body without its head. Without a display nothing is played and `Foley.heard` holds the names asked for, for the tests.
 
-## The slow fight (trial)
-`duel.gd` is another rhythm for the fight, reached only with `?prova=scontro`; everywhere else `duel.on` is false and nothing changes. The weapon strikes the chosen enemy by itself every `RHYTHM` seconds. Everything else costs energy and imposes a pause (`PACE`). Damage still goes through `world.resolve_contact`, weighed by `weigh` and `struck`.
+## The slow fight
+`duel.gd` sets the rhythm of every fight a named character has: `world._ready` calls `duel.begin`. `duel.on` is false only in co-op and in the checks that load a file of their own, which keep the older quick fight. `duel.trial` is true only with `?prova=scontro`. The weapon strikes the chosen enemy by itself every `RHYTHM` seconds. Everything else costs energy and imposes a pause (`PACE`). Damage still goes through `world.resolve_contact`, weighed by `weigh` and `struck`.
 
 `duel_lore.gd` holds what the abilities are for. `ROLES` gives each class a role (tank, melee, ranged, caster, healer), its reach, strength and toughness. `MAIN` names its two main blows: the first opens cracks, up to three, the second bursts them, and `BURST` makes three cracks worth far more than one. An enemy who stands still suffers `STILL` times as much. `moment` returns the reason why an ability is worth using now, `advise` the most urgent one: the HUD, the glowing control, the lesson pages, the reproach after a poor use (`judge`) and the report at the end all read from them, so change the rule there and everything follows. Classes from afar do not use `world.attack`: `shoot`, `fly` and `land` carry their blows, and `cast` holds the spells that walking breaks. `STEPS` says which abilities are presented before each pack; a control not yet presented is hidden.
 
@@ -98,4 +98,7 @@ Every class also swings the weapon in its hand (`arm`, key U, "Arma" on the glas
 
 `duelist.gd` is a `husk.gd` with another clock. `BOOK` holds the heavy blows: `GROUND` ones are left on foot, `CHANT` ones are broken. `FOLK` holds life, light wound and order of the heavy blows. `PACKS` in `duel.gd` places four packs on the grave road, keys from 8000. The trial has no save file. `duel_hud.gd` draws target, plates over the others, life and energy. `tests/duel.gd` plays the whole road, once following the advice and once badly.
 
-To bring it to the whole game: the other enemies need rows in `BOOK` and `FOLK`, and `duel.on` must no longer imply the trial (`fell`, `lost`, `guide`, `target`).
+`foe.gd` is the base of `husk.gd` and `guardian.gd`: warning, light blow (`swing`), chant (`sing`), cracks and the still moment after a mistake (`open_up`). `CHANTS` in the two files says who sings and every how many blows. `duel.pace` slows the announced blows by `TEMPO`; geometry stays the same as in co-op. Saves keep the old life: `share` turns damage into the slower measure, `BULK` and `BELOW` give the life meant for guardians and for the Descents. A new boss needs a row there, and a check with a bot of how long it lasts.
+
+A new character learns two abilities before each of the first fights (`lessons`, saved in the section "duel"); who already has a level gets one page instead. With no enemy about, the second blow is again the Echo of the story (`worldly`): free, and named Eco, because quests ask for it. `tests/slow.gd` covers the open game.
+

@@ -5,7 +5,7 @@ extends RefCounted
 const Foley = preload("res://foley.gd")
 const GRADES := ["Comune","Non comune","Raro","Epico","Leggendario"]
 const COLORS := ["a6a9ae","5fd07a","4a9dff","b66cff","ff8c2a"]
-const EFFECTS := {"colpo":"Colpo +%d","eco":"Eco +%d","critico":"Critico %d%%","difesa":"Difesa %d","sangue":"Terzo colpo +%d vita","cura":"Vittoria +%d vita"}
+const EFFECTS := {"colpo":"Colpo +%d","eco":"Eco +%d","critico":"Critico %d%%","difesa":"Difesa %d","sangue":"Crepa +%d vita","cura":"Vittoria +%d vita"}
 # name, slot, quality, bonuses, model, glow. The first bonus grows with temper.
 const FINDS := [
 	["Ascia del taglialegna",0,0,{"colpo":5},"Axe",""],

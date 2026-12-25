@@ -53,6 +53,15 @@ const PACKS := [
 	[Vector3(0,0,-132),["giurato"],"Il Giurato • Sotto metà vita giura di nuovo: spezza quel canto"]]
 const HOME := Vector3(0,0,-52)
 var on := false
+# The trial of ?prova=scontro, with its own road and nothing to save.
+var trial := false
+# How many times abilities have been presented to this character, and the
+# enemies fallen since the last time.
+var lessons := 0
+var slain := 0
+# The page that explains this way of fighting has been shown.
+var welcomed := false
+var rested := false
 var energy := FULL
 var gcd := 0.
 var swing := 0.
@@ -96,21 +105,49 @@ var hud: Hud
 # ------------------------------------------------------------- the trial
 
 func open(g):
-	on = true
+	trial = true
+	start(g)
 	g.path.owned[0] = true
 	# No horse in a fight.
 	g.ride.told = true
 	# The weapon of the class, not one found on the way.
 	g.loot.worn[0] = -1
-	g.encounter.modulate.a = 0.
 	# What the trial starts with is not a reward.
 	g.battle_bar.last_xp = g.path.xp()
+	restart(g)
+
+# From here on the whole solo game fights at this pace. Co-op never does.
+func start(g):
+	on = true
+	g.encounter.modulate.a = 0.
 	hud = Hud.new()
 	hud.setup(g)
-	restart(g)
+
+# A character out of the roster, or one of the chapters on trial.
+func begin(g,data):
+	start(g)
+	var count = data.get_value("duel","lessons",0) if data else 0
+	lessons = clampi(count,0,PACKS.size()) if count is int else 0
+	var known_ = data.get_value("duel","skill",{}) if data else {}
+	if known_ is Dictionary:
+		for id in known_:
+			if id is String and known_[id] is int:
+				skill[id] = known_[id]
+	if lessons:
+		welcomed = true
+	elif g.path.level()>1 or g.stage>1:
+		# Whoever has already come far keeps everything in hand.
+		lessons = PACKS.size()
+
+func store(data: ConfigFile):
+	# Not before the first page: until then it still has to be shown.
+	data.set_value("duel","lessons",lessons if welcomed else 0)
+	data.set_value("duel","skill",skill)
 
 # Once the opening curtain is gone, which closes every page behind it.
 func welcome(g):
+	if not trial:
+		return
 	offer(g,"SCONTRO DI PROVA","Tocca un nemico: l’arma lo colpisce da sola. Le abilità le scegli tu, e ognuna ha il suo momento.\n\nArma colpisce da vicino e rompe casse e giare. Con chi vuoi combattere?")
 
 # A page with the six classes, to begin or to begin again.
@@ -127,6 +164,7 @@ func choose(g,job: int):
 	g.path.job = job
 	g.close()
 	tally = {}
+	lessons = 0
 	restart(g)
 	g.refresh()
 	lesson(g)
@@ -145,7 +183,7 @@ func role(g) -> Array:
 	return Lore.role(g)
 
 func far(g) -> bool:
-	return role(g)[1]
+	return role(g)[1] and not g.forms.beast()
 
 # How near an enemy has to be for the second blow, and for Interrompi.
 func burst_reach(g) -> float:
@@ -158,18 +196,29 @@ func voice(g) -> float:
 	return role(g)[2] if far(g) else BREAK_REACH
 
 func known(g,key: int) -> bool:
-	return seen.has(label(g,key)) if COST.has(key) or key==KEY_H else true
+	if key==KEY_U or not (COST.has(key) or key==KEY_H):
+		return true
+	if trial:
+		return seen.has(label(g,key))
+	if worldly(g,key):
+		return true
+	for step in lessons:
+		if key in Lore.steps(g)[step]:
+			return true
+	return false
 
 # What comes into play with the pack that waits.
 func lesson(g):
 	var fresh := []
-	for step in mini(beaten.size()+1,PACKS.size()):
+	# Changing class changes the names, so what came before is looked at again.
+	lessons = mini((beaten.size() if trial else lessons)+1,PACKS.size())
+	for step in range(0 if trial else lessons-1,lessons):
 		for key in Lore.steps(g)[step]:
-			if not known(g,key):
+			if not trial or not known(g,key):
 				fresh.append(key)
 				seen[label(g,key)] = true
 	if not fresh.is_empty():
-		hud.teach(Lore.heading(g,mini(beaten.size(),PACKS.size()-1)),fresh,"%s • %s\n%s"%[g.Path.CLASSES[g.path.job],role(g)[0],role(g)[6]] if KEY_J in fresh else "")
+		hud.teach(Lore.heading(g,lessons-1),fresh,"%s • %s\n%s"%[g.Path.CLASSES[g.path.job],role(g)[0],role(g)[6]] if KEY_J in fresh else "")
 
 func learnt(g,key: int) -> bool:
 	return skill.get(label(g,key),0)>=LEARNT
@@ -192,7 +241,7 @@ func judge(g,key: int,apt: String):
 	var f = g.battle_bar.current()
 	match key:
 		KEY_J: g.say("Le crepe sono già tre • Ora serve "+label(g,KEY_K))
-		KEY_K: g.say("%s con %d crepe su 3 • Prima aprile con %s"%[label(g,KEY_K),f.cracks if f and f.get("folk")!=null else 0,label(g,KEY_J)])
+		KEY_K: g.say("%s con %d crepe su 3 • Prima aprile con %s"%[label(g,KEY_K),f.cracks if f else 0,label(g,KEY_J)])
 		KEY_L: g.say("Schiva sprecata • Serve quando la terra brucia sotto di te")
 		_: g.say("%s • Il suo momento: %s"%[id,Lore.when(g,key)])
 
@@ -213,6 +262,7 @@ func counsel(g):
 			reason = ""
 
 func restart(g,done:=0):
+	lessons = done
 	for key in g.foes.keys():
 		if key>=FIRST:
 			g.land.road.remove(g,key)
@@ -247,8 +297,7 @@ func restart(g,done:=0):
 	shell = 0.
 	hush()
 	ambush = false
-	for key in [KEY_J,KEY_K,KEY_5,KEY_6,KEY_7]:
-		prices[key] = Lore.price(g,key)
+	price(g)
 	if done==0:
 		clock = 0.
 		broken = 0
@@ -311,16 +360,127 @@ func nearest(g):
 	var best := INF
 	for foe in g.foes.values():
 		var gap: float = foe.actor.position.distance_to(g.hero.position)
-		if g.battle_bar.valid(foe) and foe.alert and gap<best:
+		if g.battle_bar.valid(foe) and engaged(g,foe) and gap<best:
 			best = gap
 			g.battle_bar.selected = foe.actor.get_instance_id()
 
 # One heavy blow at a time, except for the mourner: she is the choice to make.
 func turn(g,who) -> bool:
+	if not on:
+		return true
 	for foe in g.foes.values():
-		if foe!=who and foe.wind>0. and foe.get("folk")!="prefica" and who.folk!="prefica":
+		if foe!=who and foe.wind>0. and foe.get("folk")!="prefica" and who.get("folk")!="prefica" and engaged(g,foe):
 			return false
 	return true
+
+# During a roll call the weapon stays still, like the voice.
+func hushed(g) -> bool:
+	for foe in g.foes.values():
+		if foe.get("calling")==true and foe.wind>0. and g.near(foe.actor.position,16.):
+			return true
+	return false
+
+# Whether an enemy is in the fight. The guardians of the valley and of the
+# rooms below keep no alarm: they count while the hero is near.
+func engaged(g,foe) -> bool:
+	if foe.get("sunk")==true or foe.get("fled")==true:
+		return false
+	var aware = foe.get("alert")
+	return aware if aware is bool else g.near(foe.actor.position,10.)
+
+# ------------------------------------------- the enemies of the whole game
+
+const TEMPO := .52
+# Seconds between two light blows, whoever gives them.
+const JAB := 1.25
+var jabbed := 0.
+# Life in the slow fight of those whose numbers belong to another pace.
+const BULK := {-5:520,-16:450,-30:1300,90:1500,-23:1600}
+const BELOW := {-5:700,-16:600,-30:2300,-51:950,-52:880,-40:2600}
+
+# How fast an enemy prepares and breathes. One outside the slow fight.
+func pace(foe) -> float:
+	return TEMPO if on and foe.get("calling")!=true else 1.
+
+# Seconds before the blow, as the player lives them.
+func left(foe) -> float:
+	return foe.wind if foe.singing() or foe.get("folk")!=null else foe.wind/pace(foe)
+
+# How much of a wound counts. Lives stay as the saves know them.
+func share(g,foe) -> float:
+	if foe.get("folk")!=null:
+		return 1.
+	var full: float = g.encounter.full(g,foe)
+	if foe.key<g.land.road.FIRST:
+		return full/float((BELOW if foe.underworld else BULK).get(foe.key,full*2.))
+	return 1./(2.1 if full<=260. else (1.7 if full<=700. else (1.25 if full<=2000. else .75)))
+
+# Life as this fight counts it.
+func life(g,foe) -> float:
+	return g.remaining[foe.key]/share(g,foe)
+
+func toll(g,foe,damage: int) -> int:
+	foe.debt += damage*share(g,foe)
+	var whole := int(foe.debt)
+	foe.debt -= whole
+	return whole
+
+# The next heavy blow of an enemy: on the ground, or sung.
+func compose(_g,foe,at: Vector3):
+	foe.chant = ""
+	foe.prepare(at)
+	if not on or foe.get("calling")==true:
+		return
+	foe.swing = 0.
+	foe.blows += 1
+	var id = foe.kind if foe.get("kind")!=null else foe.key
+	var song: Array = foe.CHANTS.get(id,[])
+	if song and foe.blows%song[1]==0:
+		foe.sing(song[0])
+
+# A light blow between two heavy ones, never from everybody at once.
+func jab(g,foe,gap: float) -> bool:
+	if not on or foe.beat>0. or jabbed>0. or foe.get("calling")==true:
+		return false
+	jabbed = JAB
+	foe.beat = 2.6
+	if gap>4.5:
+		# From afar it is a cold breath, and it does not miss.
+		breath(g,foe.actor.position)
+		return graze_or_mate(g,foe)
+	foe.swing = foe.SWING
+	return false
+
+func swinging(g,foe,dt: float) -> bool:
+	var had: float = foe.swing
+	foe.swing = maxf(0.,had-dt)
+	if foe.actor.get("hand")!=null and had==foe.SWING:
+		foe.actor.hand = -foe.actor.hand if foe.actor.hand else 1
+	if foe.actor.get("look"):
+		foe.actor.pose(dt,0.,foe.swing,0.,0.)
+	if had>foe.LANDING and foe.swing<=foe.LANDING and foe.actor.position.distance_to(prey(g))<=3.6*maxf(1.,foe.actor.scale.x):
+		return graze_or_mate(g,foe)
+	return false
+
+func graze_or_mate(g,foe) -> bool:
+	foe.light = true
+	if guarded():
+		mate.wound(g,maxi(1,int(foe.force_()*(foe.get("harm") if foe.get("harm")!=null else 16))))
+		return false
+	return true
+
+# The end of a heavy blow: a chant reaches everywhere.
+func landed(g,foe,hit: bool) -> bool:
+	var sung: bool = foe.chant!=""
+	if sung:
+		g.impact.sparks(g.land,foe.actor.position+Vector3.UP,Color("ffd070"))
+	if guarded() and (sung or foe.contains(mate.body.position)):
+		mate.wound(g,int(foe.force_()*(foe.get("harm") if foe.get("harm")!=null else 18)))
+	return sung or hit
+
+# Called for whoever falls outside the trial.
+func slew(_g):
+	slain += 1
 
 func target(g) -> Vector3:
 	for p in PACKS.size():
@@ -329,6 +489,10 @@ func target(g) -> Vector3:
 	return PACKS[-1][0]
 
 func guide(g,q) -> String:
+	if not trial:
+		var foe = g.battle_bar.current()
+		var hint := "Tocca un nemico per cambiare bersaglio"
+		return q.step(g,"Scontro",foe.actor.position if foe else g.hero.position,60.,hint,hint,[],"Le crepe aperte con %s esplodono con %s. La barra d’oro si interrompe, la terra che brucia si lascia."%[label(g,KEY_J),label(g,KEY_K)])
 	var chapter := "Scontro di prova • %d di %d"%[mini(beaten.size()+1,PACKS.size()),PACKS.size()]
 	var tip := "Tocca un nemico per cambiare bersaglio" if fighting else "Raggiungi il prossimo nemico"
 	return q.step(g,chapter,target(g),60. if fighting else 0.,tip,tip,[],"Un ritmo diverso: meno colpi, più decisioni. Il tuo salvataggio non cambia.")
@@ -338,11 +502,18 @@ func guide(g,q) -> String:
 func cost(key: int) -> float:
 	return prices.get(key,COST.get(key,0.))
 
+# The class can change from one moment to the next, outside the trial.
+func price(g):
+	for key in [KEY_J,KEY_K,KEY_5,KEY_6,KEY_7]:
+		prices[key] = Lore.price(g,key)
+
 func afford(key: int) -> bool:
 	return energy>=cost(key)
 
 # For the thumb controls: whether a press would do something.
 func ready(g,key: int) -> bool:
+	if worldly(g,key):
+		return g.echo_available()
 	if not afford(key) or not known(g,key):
 		return false
 	match key:
@@ -388,11 +559,11 @@ func craft(g,key: int,apt: String):
 				if wound.has("cut"):
 					crack(g,g.foes.get(wound.key))
 		"Sifone":
-			if f and f.get("folk")!=null:
+			if f:
 				g.heal(8*f.cracks)
 
 func crack(_g,f,count:=1):
-	if f and f.get("folk")!=null:
+	if f:
 		f.cracks = mini(CRACKS,f.cracks+count)
 		f.fading = FADE
 
@@ -417,7 +588,14 @@ func press(g,key: int):
 			patience = EARLY+.1
 		return
 	early = 0
-	if key==KEY_K and not g.echo_available() or refuse(g,key):
+	if key==KEY_K and not g.echo_available():
+		return
+	if worldly(g,key):
+		# With nobody to strike it is the Echo the world listens to.
+		launch(g,"echo",true)
+		gcd = PACE*.5
+		return
+	if refuse(g,key):
 		return
 	var apt := Lore.moment(g,key)
 	if key==KEY_J:
@@ -470,7 +648,7 @@ func arm(g):
 	if not armed(g):
 		var close := 3.
 		for foe in g.foes.values():
-			if foe.get("folk")!=null and foe.actor.position.distance_to(g.hero.position)<=minf(close,touch(g,foe)):
+			if g.battle_bar.valid(foe) and foe.actor.position.distance_to(g.hero.position)<=minf(close,touch(g,foe)):
 				close = foe.actor.position.distance_to(g.hero.position)
 				g.battle_bar.selected = foe.actor.get_instance_id()
 	if armed(g):
@@ -502,6 +680,17 @@ func wreck(g,gap: float) -> Dictionary:
 			best = prop
 			gap = far_
 	return best
+
+# With no enemy about, the second blow is again the Echo of the story: it
+# costs nothing and keeps the name that people and quests use for it.
+func worldly(g,key: int) -> bool:
+	return key==KEY_K and not fighting and not within(g,burst_reach(g))
+
+func within(g,gap: float) -> bool:
+	for foe in g.foes.values():
+		if g.battle_bar.valid(foe) and g.near(foe.actor.position,gap):
+			return true
+	return false
 
 # The blow leaves: with the weapon from near, through the air from afar.
 func release(g,key: int,apt: String):
@@ -552,19 +741,26 @@ func shoot(g,f,what: String):
 	var power: int = g.path.damage(special,g.stage)+g.loot.bonus(g,"eco" if special else "colpo")+g.arts.fury(g)
 	var counter: bool = what=="heavy" and g.riposte>0.
 	if what=="heavy":
-		power += 8
+		power += 20 if g.path.branches[0]>=2 else 8
 		# A spell that takes time is worth more than one thrown while walking.
 		power = int(power*(1.25 if main[4]>0. else 1.))
 	if counter:
-		power += 14
+		power += g.reprisal()
 		g.riposte = 0.
+	var charged: bool = special and g.resonance>0.
+	if charged:
+		power += 12
+		g.resonance = 0.
+	if special:
+		# What the world and the gifts of the hero answer to an Echo.
+		power += g.resound()
 	kind = what
 	power = weigh(g,power,counter)
 	kind = ""
 	var from: Vector3 = g.hero.position+Vector3.UP*1.5+g.facing*.7
 	var gap: float = from.distance_to(f.actor.position)
 	var wisp: Node3D = g.arts.wisp(g,from,Color(main[2]),{"auto":.45,"heavy":.8,"echo":1.3}[what])
-	shots.append({"node":wisp,"from":from,"key":f.key,"left":gap/26.,"time":gap/26.,"what":what,"power":power,"counter":counter})
+	shots.append({"node":wisp,"from":from,"key":f.key,"left":gap/26.,"time":gap/26.,"what":what,"power":power,"counter":counter,"charged":charged})
 	if what!="auto":
 		g.hero.look.play("Cast",.06,3.)
 		g.hero.look.action = .45
@@ -603,13 +799,12 @@ func land(g,key: int,shot: Dictionary):
 	var held: float = look.pause
 	look.move = ""
 	look.ending = ""
-	g.resolve_contact({"echo":shot.what=="echo","charged":true,"payload":{"ring":-1,"charm":0,"counter":shot.counter,"counter_bonus":0,"power":shot.power,"vampire":false,"curse":0,
-		"job":g.path.job,"pair":-1,"root":false,"secret":false,"hybrid":false,"charged":false,"finisher":shot.what=="heavy","duel":shot.what}},key,f.actor.position.distance_to(g.hero.position))
+	g.resolve_contact({"echo":shot.what=="echo","charged":false,"payload":g.payload(shot.power,shot.counter,0,shot.charged,shot.what=="heavy",shot.what)},key,f.actor.position.distance_to(g.hero.position))
 	look.pause = held
 
 # What the shield and the role leave of a wound.
 func soak(g,f,damage: int) -> int:
-	damage = maxi(1,int(damage*role(g)[4]))
+	damage = maxi(1,int(damage*f.force_()*role(g)[4]))
 	if g.path.job==0:
 		energy = minf(FULL,energy+(4. if f.get("light")==true else 10.))
 	var held := mini(damage,int(shell))
@@ -636,12 +831,16 @@ func launch(g,what: String,special: bool):
 func weigh(g,power: int,counter: bool) -> int:
 	return int(power*role(g)[3]*WEIGHT.get(kind,1.)*(ANSWER if counter else 1.))
 
+func wake(g,f):
+	if f.get("folk")!=null:
+		if not f.alert:
+			rouse(g,f.pack)
+	elif f.get("alert")==false:
+		f.alert = true
+
 # Cracks opened and burst. "how" is empty for the arts of the class.
 func struck(g,f,how: String,damage: int) -> int:
-	if f.get("folk")==null:
-		return damage
-	if not f.alert:
-		rouse(g,f.pack)
+	wake(g,f)
 	if f.root>.15 and how!="auto":
 		damage = int(damage*STILL)
 	match how:
@@ -669,7 +868,7 @@ func struck(g,f,how: String,damage: int) -> int:
 			match g.path.job:
 				0: cover(6.*f.cracks)
 				2:
-					if float(g.remaining[f.key])/f.vital<.33:
+					if float(g.remaining[f.key])/g.encounter.full(g,f)<.33:
 						burst *= 1.6
 				3: energy = minf(FULL,energy+8.*f.cracks)
 				4:
@@ -688,12 +887,12 @@ func struck(g,f,how: String,damage: int) -> int:
 # The chant that Interrompi would break: the target's first, then the nearest.
 func singer(g):
 	var chosen = g.battle_bar.current()
-	if chosen and chosen.get("folk")!=null and chosen.singing() and g.near(chosen.actor.position,voice(g)):
+	if chosen and chosen.singing() and g.near(chosen.actor.position,voice(g)):
 		return chosen
 	var best = null
 	var gap := voice(g)
 	for foe in g.foes.values():
-		if foe.get("folk")!=null and foe.singing() and foe.actor.position.distance_to(g.hero.position)<=gap:
+		if foe.singing() and foe.actor.position.distance_to(g.hero.position)<=gap:
 			best = foe
 			gap = foe.actor.position.distance_to(g.hero.position)
 	return best
@@ -708,7 +907,7 @@ func interrupt(g):
 	judge(g,KEY_V,"canto")
 	foe.open_up()
 	broken += 1
-	g.parry_wait = BREAK_REST
+	g.parry_wait = BREAK_REST-(1. if g.path.branches[2]>=2 else 0.)
 	g.hero.brace = .32
 	if not g.battle_bar.current():
 		g.battle_bar.selected = foe.actor.get_instance_id()
@@ -762,6 +961,7 @@ func tick(g,dt: float):
 	shielded = maxf(0.,shielded-dt)
 	scolded = maxf(0.,scolded-dt)
 	lasting = maxf(0.,lasting-dt)
+	jabbed = maxf(0.,jabbed-dt)
 	wanted = maxf(0.,wanted-dt)
 	near_ = not fighting and not wreck(g,2.6).is_empty()
 	if lasting<=0.:
@@ -776,7 +976,9 @@ func tick(g,dt: float):
 			lesson(g)
 	fighting = false
 	for foe in g.foes.values():
-		fighting = fighting or foe.alert and foe.key>=FIRST
+		fighting = fighting or engaged(g,foe)
+	if not trial:
+		story(g)
 	if fighting:
 		clock += dt
 		calm = 0.
@@ -800,23 +1002,60 @@ func tick(g,dt: float):
 	if not f:
 		return
 	var idle: bool = g.travel().length()<=.05
-	if f.alert and idle and g.roll<=0. and g.strike<=0.:
+	if engaged(g,f) and idle and g.roll<=0. and g.strike<=0.:
 		var way: Vector3 = (f.actor.position-g.hero.position).slide(Vector3.UP)
 		if way.length()>.2:
 			g.align = false
 			g.facing = way.normalized()
 			g.hero.rotation.y = rotate_toward(g.hero.rotation.y,atan2(-way.x,-way.z),dt*8.)
-	if f.alert:
+	if engaged(g,f):
 		follow(g,f,dt)
 	if wanted>0. and not armed(g):
 		wanted = 0.
-	if (f.alert or g.battle_bar.auto) and swing<=0. and g.strike<=0. and g.roll<=0. and g.arts.leap<=0. and gcd<PACE-.55 and casting.is_empty() and g.near(f.actor.position,reach(g,f)):
+	if (engaged(g,f) or g.battle_bar.auto) and not hushed(g) and swing<=0. and g.strike<=0. and g.roll<=0. and g.arts.leap<=0. and gcd<PACE-.55 and casting.is_empty() and g.near(f.actor.position,reach(g,f)):
 		swing = RHYTHM
 		# From near the staff strikes like any weapon.
 		if far(g) and not armed(g):
 			shoot(g,f,"auto")
 		else:
 			launch(g,"auto",false)
+
+# What the trial does with its packs, in the open game.
+func story(g):
+	price(g)
+	# Also when the first enemy is already upon the hero.
+	if not welcomed and within(g,17.):
+		welcomed = true
+		g.stick = Vector2.ZERO
+		if lessons==0:
+			lesson(g)
+		else:
+			hud.teach("SI COMBATTE IN MODO NUOVO",[KEY_J,KEY_K,KEY_V],"%s • %s\n%s"%[g.Path.CLASSES[g.path.job],role(g)[0],role(g)[6]])
+		return
+	if g.path.job==4 and not mate:
+		mate = Mate.new(g)
+		mate.vanish(g)
+	elif mate and g.path.job!=4:
+		mate.leave()
+		mate = null
+	if fighting:
+		rested = false
+		if mate and not mate.here:
+			mate.appear(g)
+		return
+	if mate and mate.here and calm>5.:
+		mate.vanish(g)
+	if slain and calm>1.6:
+		slain = 0
+		tally = {}
+		if lessons<PACKS.size():
+			lesson(g)
+	if calm>6. and not rested:
+		# A guardian left alone recovers. The others go back to their post.
+		rested = true
+		for foe in g.foes.values():
+			if foe.get("alert")==null and g.battle_bar.valid(foe):
+				g.remaining[foe.key] = g.encounter.full(g,foe)
 
 # The view turns by itself, slowly, when the chosen enemy leaves its middle.
 func follow(g,f,dt: float):
