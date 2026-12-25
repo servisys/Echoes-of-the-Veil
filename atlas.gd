@@ -502,6 +502,7 @@ func tick(g,dt: float):
 	called[now] = hour
 	if not herald:
 		herald = Herald.new()
+		herald.note = g.note
 		g.hud.add_child(herald)
 	herald.proclaim(title(now)[0],"Luogo scoperto" if fresh else title(now)[4])
 	if fresh and not first:

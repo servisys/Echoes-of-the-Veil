@@ -101,6 +101,8 @@ func arrange():
 	veil.visible = mode==0
 	g.deck.visible = mode==1
 	if mode==1:
+		g.note.enlarge()
+		g.speaker.add_theme_font_size_override("font_size",28)
 		return
 	seat(life,-356,-120,112,112,.5,1.)
 	seat(veil,244,-120,112,112,.5,1.)
