@@ -4,7 +4,7 @@ extends RefCounted
 # quality, are picked up by walking over them and never leave the solo save.
 const Foley = preload("res://foley.gd")
 const GRADES := ["Comune","Non comune","Raro","Epico","Leggendario"]
-const COLORS := ["d6d0c4","79d497","58b8ef","be85fa","ffac42"]
+const COLORS := ["a6a9ae","5fd07a","4a9dff","b66cff","ff8c2a"]
 const EFFECTS := {"colpo":"Colpo +%d","eco":"Eco +%d","critico":"Critico %d%%","difesa":"Difesa %d","sangue":"Terzo colpo +%d vita","cura":"Vittoria +%d vita"}
 # name, slot, quality, bonuses, model, glow. The first bonus grows with temper.
 const FINDS := [
