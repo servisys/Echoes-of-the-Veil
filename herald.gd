@@ -7,6 +7,8 @@ const LAST := 4.2
 var words := ""
 var under := ""
 var left := 0.
+# The sentence above, which may take two lines.
+var note: Label
 
 func _ready():
 	name = "Herald"
@@ -27,11 +29,13 @@ func _process(dt):
 		hide()
 		set_process(false)
 	# Behind a page the name would only be in the way.
-	modulate.a = 0. if get_parent().get_node_or_null("CharacterSheet") or get_parent().get_node_or_null("Atlas") else smoothstep(0.,.9,left)*smoothstep(LAST,LAST-.7,left)
+	modulate.a = 0. if get_parent().get_node_or_null("CharacterSheet") or get_parent().get_node_or_null("Atlas") or get_parent().get_node_or_null("Tale") else smoothstep(0.,.9,left)*smoothstep(LAST,LAST-.7,left)
 	queue_redraw()
 
 func _draw():
 	var y := size.y*.365
+	if note and note.visible and note.large:
+		y = maxf(y,note.position.y+note.get_line_count()*note.get_line_height()+48.)
 	var wide := TITLE.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,44).x
 	var from := Vector2((size.x-wide)*.5,y)
 	draw_string_outline(TITLE,from,words,HORIZONTAL_ALIGNMENT_LEFT,-1,44,12,Color(0,0,0,.55))

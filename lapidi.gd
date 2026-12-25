@@ -389,37 +389,7 @@ func interact(g,alt: bool) -> bool:
 
 # A page of story with its answers. Rows hold a caption and what it does.
 func sheet(g,title: String,story: String,rows: Array):
-	g.close()
-	g.reset_touch()
-	g.panel = PanelContainer.new()
-	g.panel.name = "Tale"
-	var page = g.style("120f10fa")
-	page.set_content_margin_all(16)
-	page.border_color = Color("8a6a3f")
-	g.panel.add_theme_stylebox_override("panel",page)
-	var tall := 250.+62.*rows.size() if story.length()>120 else 110.+62.*rows.size()
-	tall = minf(tall+story.length()*.16,480. if rows.size()<4 else 540.)+36.
-	g.place(g.panel,-362,-tall/2.,724,tall,.5,.5)
-	var list := VBoxContainer.new()
-	list.add_theme_constant_override("separation",7)
-	g.panel.add_child(list)
-	var top := Label.new()
-	top.text = title
-	top.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	top.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	top.add_theme_font_override("font",g.skin.TITLE)
-	top.add_theme_font_size_override("font_size",23)
-	top.add_theme_color_override("font_color",Color("f0d6a0"))
-	list.add_child(top)
-	var text := Label.new()
-	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	text.add_theme_font_size_override("font_size",20)
-	text.add_theme_color_override("font_color",Color("e6d9bf"))
-	text.text = story
-	list.add_child(text)
-	for row in rows:
-		list.add_child(preload("res://folio.gd").answer(g,row[0],row[1]))
+	preload("res://tale.gd").open(g,title,story,rows)
 
 func journal() -> String:
 	if knocked:

@@ -69,24 +69,17 @@ func open(g):
 	hud = Hud.new()
 	hud.setup(g)
 	restart(g)
-	offer.call_deferred(g,"SCONTRO DI PROVA","L’arma colpisce da sola il nemico che scegli toccandolo. Il resto lo decidi tu, e costa energia.\n\nColpo apre crepe nel nemico, fino a tre. Eco le fa esplodere.\nBarra d’oro: è un canto, premi Interrompi.\nTerra che brucia: spostati.")
+	offer.call_deferred(g,"SCONTRO DI PROVA","Tocca un nemico: l’arma lo colpisce da sola. Il resto lo decidi tu, e costa energia.\nColpo apre fino a tre crepe, Eco le fa esplodere.\nBarra d’oro: un canto, premi Interrompi. Terra che brucia: spostati.\n\nCon chi vuoi combattere?")
 
 # A page with the six classes, to begin or to begin again.
 func offer(g,title: String,story: String):
-	g.land.road.sheet(g,title,story+"\n\nScegli con chi combattere:",[])
-	g.panel.name = "Duel"
-	g.panel.offset_top = -240.
-	g.panel.offset_bottom = 240.
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation",8)
-	grid.add_theme_constant_override("v_separation",8)
-	g.panel.get_child(0).add_child(grid)
+	var rows := []
 	for i in 6:
-		var b: Button = g.button(g.Path.CLASSES[i],choose.bind(g,i))
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.add_theme_color_override("font_color",Color(g.arts.CLASS[i][1][3]).lerp(Color.WHITE,.35))
-		grid.add_child(b)
+		rows.append([g.Path.CLASSES[i],choose.bind(g,i)])
+	g.land.road.sheet(g,title,story,rows)
+	# Three in a row: the words need the height.
+	var grid: GridContainer = g.panel.find_children("*","GridContainer",true,false)[0]
+	grid.columns = 3
 
 func choose(g,job: int):
 	g.path.job = job
@@ -142,12 +135,12 @@ func fell(g,foe):
 	var time := "%d:%02d"%[int(clock)/60,int(clock)%60]
 	g.get_tree().create_timer(3.).timeout.connect(func():
 		if beaten.size()==PACKS.size() and not g.panel:
-			offer(g,"IL GIURATO È CADUTO","Tempo in combattimento %s   •   Canti interrotti %d   •   Cadute %d\n\nÈ questo il ritmo che cercavi?"%[time,broken,falls]))
+			offer(g,"IL GIURATO È CADUTO","Tempo in combattimento %s   •   Canti interrotti %d   •   Cadute %d\n\nVuoi rifarlo con un’altra classe?"%[time,broken,falls]))
 
 func lost(g,by: String):
 	falls += 1
 	restart(g)
-	offer(g,"SEI CADUTO","L’ultimo colpo era di: %s.\n\nTieni sempre un po’ di energia per Schiva, e Interrompi per il canto più pericoloso."%by)
+	offer(g,"SEI CADUTO","L’ultimo colpo era di: %s.\n\nTieni sempre un po’ di energia per Schiva, e Interrompi per il canto più pericoloso. Con chi riprovi?"%by)
 
 func rouse(g,pack: int):
 	var fresh := false

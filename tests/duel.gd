@@ -83,7 +83,7 @@ func run():
 	g.land.road.rehearse(g,"scontro")
 	g.file = ""
 	await process_frame
-	assert(g.duel.on and g.panel and g.panel.name=="Duel" and g.foes.size()==5)
+	assert(g.duel.on and g.panel and g.foes.size()==5)
 	var d = g.duel
 	d.choose(g,0)
 	assert(not g.panel and g.path.job==0)

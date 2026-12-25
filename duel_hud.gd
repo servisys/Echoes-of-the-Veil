@@ -25,8 +25,20 @@ func setup(game):
 func _process(dt):
 	clock += dt
 	visible = not g.panel and not g.spirit
+	# Sentences stand over the two bars, clear of the plates of the enemies.
+	var rise := -146. if g.skin.arranged==1 else -196.
+	if g.note.anchor_top!=1. or g.note.offset_top!=rise:
+		var tall: float = g.note.size.y
+		g.note.anchor_top = 1.
+		g.note.anchor_bottom = 1.
+		g.note.offset_top = rise
+		g.note.offset_bottom = rise+tall
 	if visible:
 		queue_redraw()
+
+# Larger on a phone, which is held at arm's length.
+func big(mouse: int,phone: int) -> int:
+	return phone if g.skin.arranged==1 else mouse
 
 func letters(font: Font,at: Vector2,text: String,wide: float,pixels: int,tint: Color,align:=HORIZONTAL_ALIGNMENT_CENTER):
 	draw_string_outline(font,at,text,align,wide,pixels,6,Color(0,0,0,.8))
@@ -54,8 +66,8 @@ func chant(box: Rect2,f,wide: bool):
 		draw_rect(box,Color(.5,.8,1.,.45))
 	if not wide:
 		return
-	letters(BOLD,Vector2(box.position.x+10,box.end.y-5),f.move[0],box.size.x-20.,18,Color("fff3d8"),HORIZONTAL_ALIGNMENT_LEFT)
-	letters(BOLD,Vector2(box.position.x+10,box.end.y-5),"%.1f"%f.wind,box.size.x-20.,18,Color("fff3d8"),HORIZONTAL_ALIGNMENT_RIGHT)
+	letters(BOLD,Vector2(box.position.x+10,box.end.y-5),f.move[0],box.size.x-20.,big(18,23),Color("fff3d8"),HORIZONTAL_ALIGNMENT_LEFT)
+	letters(BOLD,Vector2(box.position.x+10,box.end.y-5),"%.1f"%f.wind,box.size.x-20.,big(18,23),Color("fff3d8"),HORIZONTAL_ALIGNMENT_RIGHT)
 	var advice: String
 	if gold:
 		advice = "Interrompi!" if g.parry_wait<=0. else ("Stordiscilo, o schiva all’ultimo" if f.move[6] else "Stordiscilo con un’abilità")
@@ -63,7 +75,7 @@ func chant(box: Rect2,f,wide: bool):
 		advice = f.cue().get_slice(" • ",1)
 	else:
 		advice = "Al sicuro"
-	letters(BOLD,Vector2(box.position.x,box.end.y+25),advice,box.size.x,22,tint.lightened(.25+.2*sin(clock*9.) if here else .2))
+	letters(BOLD,Vector2(box.position.x,box.end.y+big(25,29)),advice,box.size.x,big(22,29),tint.lightened(.25+.2*sin(clock*9.) if here else .2))
 
 func _draw():
 	if not g:
@@ -83,43 +95,43 @@ func crown(f):
 	var middle := size.x*.5
 	var shade := Color(.02,.02,.03,.7)
 	var clear := Color(shade,0.)
-	var tall := 118. if f.wind>0. else 78.
+	var tall := 136. if f.wind>0. else 78.
 	for side in [-1.,1.]:
 		draw_polygon([Vector2(middle,0),Vector2(middle+side*WIDE*.62,0),Vector2(middle+side*WIDE*.62,tall),Vector2(middle,tall)],[shade,clear,clear,shade])
-	letters(TITLE,Vector2(left,22),f.title,WIDE,19,Color("e3bd7c"))
+	letters(TITLE,Vector2(left,22),f.title,WIDE,big(19,23),Color("e3bd7c"))
 	var life: float = float(g.remaining[f.key])/f.vital
 	bar(Rect2(left+20,31,WIDE-40,15),life,Color("d0352c"))
-	letters(BOLD,Vector2(left,45),"%d%%"%ceili(life*100.),WIDE,15,Color("ffeede"))
+	letters(BOLD,Vector2(left,46),"%d%%"%ceili(life*100.),WIDE,big(15,19),Color("ffeede"))
 	# The three cracks, which Eco bursts.
 	for i in 3:
 		var at := Vector2(middle-24+24*i,60)
 		diamond(at,9.,INK)
 		diamond(at,7.,Color("ffb04a").lightened(.25*absf(sin(clock*5.)) if f.cracks==3 else 0.) if i<f.cracks else Color("3a3029"))
 	if f.wind>0.:
-		chant(Rect2(left+50,74,WIDE-100,22),f,true)
+		chant(Rect2(left+40,73,WIDE-80,26),f,true)
 	elif f.root>0.:
-		letters(BOLD,Vector2(left,92),"Scoperto • %.1f s"%f.root,WIDE,20,Color("9fe8ff"))
+		letters(BOLD,Vector2(left,96),"Scoperto • %.1f s"%f.root,WIDE,big(20,26),Color("9fe8ff"))
 
 func plate(f):
 	var top: Vector3 = f.actor.global_position+Vector3.UP*2.25*f.actor.scale.y
 	if not g.camera.is_position_in_frustum(top):
 		return
 	var at: Vector2 = g.camera.unproject_position(top)
-	at.y = maxf(at.y,132.)
-	letters(BOLD,at+Vector2(-90,-6),f.title,180,15,Color("e8d3ab"))
+	at.y = maxf(at.y,160.)
+	letters(BOLD,at+Vector2(-90,-6),f.title,180,big(15,20),Color("e8d3ab"))
 	bar(Rect2(at.x-46,at.y,92,8),float(g.remaining[f.key])/f.vital,Color("c23a30"))
 	if f.wind>0.:
 		chant(Rect2(at.x-46,at.y+13,92,9),f,false)
 		if f.singing():
-			letters(BOLD,at+Vector2(-90,40),"Interrompi!" if g.parry_wait<=0. else f.move[0],180,17,GOLD)
+			letters(BOLD,at+Vector2(-90,46),"Interrompi!" if g.parry_wait<=0. else f.move[0],180,big(17,25),GOLD)
 
 func own():
 	var wide := 270.
 	var at := Vector2((size.x-wide)*.5-(40. if g.skin.arranged==1 else 0.),size.y-(66. if g.skin.arranged==1 else 146.))
 	bar(Rect2(at,Vector2(wide,16)),g.skin.shown_life,Color("d0352c"))
-	letters(BOLD,at+Vector2(0,14),"%d"%g.health,wide,16,Color("ffeede"))
+	letters(BOLD,at+Vector2(0,14),"%d"%g.health,wide,big(16,19),Color("ffeede"))
 	bar(Rect2(at+Vector2(0,22),Vector2(wide,14)),g.duel.energy/g.duel.FULL,AMBER)
-	letters(BOLD,at+Vector2(0,35),"%d"%int(g.duel.energy),wide,15,Color("fff6df"))
+	letters(BOLD,at+Vector2(0,35),"%d"%int(g.duel.energy),wide,big(15,18),Color("fff6df"))
 	# Time to the next blow of the weapon.
 	if g.duel.fighting:
 		var part: float = 1.-g.duel.swing/g.duel.RHYTHM
