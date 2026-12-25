@@ -488,3 +488,6 @@ Published c1539c9 as gh-pages 957dd78. `heroes.gd` keeps up to six characters as
 ## A button for the door of Senzavolto • 2026-12-25
 Published 7bbe6d9 as gh-pages e2a6b05, together with f2cebd3 (wider view while travelling). The thumb controls hide an action key still called "Agisci", and the door of Senzavolto never gave it a name, so on phones nobody could knock. `senzavolto.gd` names it, and `speaker.gd` now takes the word from the quest whenever a quest asks for a key that no place names. Saves made at the door need no change. `tests/road.gd` reloads such a save and knocks with a finger. All 52 release checks passed.
 
+
+## Wider view and the last plain zones • 2026-12-25
+f2cebd3 moves the travelling camera to 7.4 m with a 52° field; close fights ease back to 6 m. fae9187 rebuilds the archive (`archive.gd`, `art/rug.py`, try it with `?prova=archivio`), the halls below the abbey, the salt pass and its storm, the crystals (`crystal.gdshader`) and the well. `scenery.settle()` gives any plain room the stone, wood and slate of the valley in few batches, cut in quarters because phones light each batch with four lamps. Both are live since gh-pages 025ba5c (source fed9b19), Pages run 51780765621. The archive was checked in Chromium with the phone pack; frame rate on a real phone is not measured.
