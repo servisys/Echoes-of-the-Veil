@@ -7,6 +7,8 @@ cd "$1"
 [[ ! -e .git ]] || { echo 'Use a disposable copy, not the working tree' >&2; exit 2; }
 rm -rf .godot
 for file in $(find assets -name '*.webp.import' -o -name '*.png.import'); do
+    # The map is read closely and one page at a time.
+    case "$file" in assets/atlas/*) continue ;; esac
     limit=512
     # Colour of characters keeps a little more than their relief.
     case "$file" in

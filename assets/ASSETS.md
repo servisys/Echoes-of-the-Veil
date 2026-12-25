@@ -43,3 +43,6 @@ their baked textures, the material layers in `materials/` (`art/tiles.py`) and t
 
 ## Music
 `music/*.mp3` are original compositions written and synthesised by `art/score.py`. No samples or third-party sources.
+
+## The map
+`atlas/*.webp` are original work. `tests/capture_atlas.gd` photographs the regions of the game from above, `art/atlas.py` paints them over and invents the picture of the world. No third-party sources.

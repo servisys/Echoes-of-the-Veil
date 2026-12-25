@@ -1,0 +1,363 @@
+extends RefCounted
+
+# Where the hero is, what they have already seen and what can be named on the
+# map. The page that shows it is atlas_page.gd, the pictures come from
+# art/atlas.py. The map tells the way; it never moves anybody.
+const Isola = preload("res://isola_scena.gd")
+const Mare = preload("res://mare_scena.gd")
+const Secca = preload("res://secca_scena.gd")
+const Stiva = preload("res://stiva_scena.gd")
+const Torre = preload("res://torre.gd")
+const Lapidi = preload("res://lapidi.gd")
+const Valley = preload("res://valley.gd")
+const Bag = preload("res://satchel.gd")
+const Page = preload("res://atlas_page.gd")
+const Herald = preload("res://herald.gd")
+const TERRA := 0
+const ISOLA := 1
+const RIVA := 2
+const SECCA := 3
+const STIVA := 4
+# Each stretch of the world: its pictures from north to south, the northern
+# edge, and how many rows of ten metres it takes.
+const SPACES := [[["terra0","terra1","terra2","terra3"],-285.,48],[["isola"],-1309.375,12],[["riva"],-1759.375,12],[["secca"],-2059.375,12],[["stiva"],-2359.375,12]]
+const STRIP := 118.75
+const HALF := 90.
+const CELL := 10.
+const COLUMNS := 18
+const ROWS := 96
+const SIGHT := 26.
+# Regions: name, stretch, northern and southern edge, symbol, where to look first,
+# its point on the picture of the world.
+const REGIONS := [
+	["La Cittadella",TERRA,-285.,-200.,"castle",Vector3(0,0,-222),Vector2(1098,190)],
+	["Strada delle lapidi",TERRA,-200.,-47.,"grave-stone",Vector3(0,0,-120),Vector2(1000,284)],
+	["Valle di Mira",TERRA,-47.,66.,"forest",Vector3(0,0,8),Vector2(1020,470)],
+	["Valbruma",TERRA,66.,195.,"water-well",Vector3(0,0,100),Vector2(985,672)],
+	["Isola dei Sei",ISOLA,-1310.,-1190.,"cross-celtic",Isola.C,Vector2(1640,560)],
+	["Mare senza acqua",RIVA,-1760.,-1640.,"lighthouse-on",Mare.C,Vector2(640,812)],
+	["Secca",SECCA,-2060.,-1940.,"water",Secca.C,Vector2(420,610)],
+	["Nave di Saverna",STIVA,-2360.,-2240.,"compass-rose",Stiva.C,Vector2(372,440)],
+]
+# The road of the mainland on the picture of the world: z, x, y. The same as
+# in art/atlas.py.
+const ROAD := [Vector3(-285,1130,30),Vector3(-235,1118,100),Vector3(-203,1096,168),Vector3(-155,1030,252),Vector3(-97,968,322),Vector3(-47,1040,394),Vector3(-35,1050,412),Vector3(10,1010,482),Vector3(31,1004,520),Vector3(71,1040,590),Vector3(111,992,668),Vector3(139,950,726),Vector3(175,900,796)]
+const WORLD := Vector2(2048,944)
+# Names spoken when one walks in: name, stretch, northern and southern edge.
+const AREAS := [
+	["Prima campana",TERRA,-285.,-231.,"La Cittadella"],["Corte della Cittadella",TERRA,-231.,-200.,"La Cittadella"],
+	["Senzavolto",TERRA,-200.,-151.,"Strada delle lapidi"],["Strada delle lapidi",TERRA,-151.,-47.,"Oltre l’abbazia"],
+	["Abbazia",TERRA,-47.,-21.,"Valle di Mira"],["Borgo di Mira",TERRA,-21.,25.,"Valle di Mira"],["Guado",TERRA,25.,67.,"Valle di Mira"],
+	["Valbruma",TERRA,67.,118.,"A sud del guado"],["Passo del Sale",TERRA,118.,195.,"Verso il mare"],
+	["Isola dei Sei",ISOLA,-1310.,-1190.,"Lago d’oriente"],["Mare senza acqua",RIVA,-1760.,-1640.,"Oltre l’arco di sale"],
+	["Secca",SECCA,-2060.,-1940.,"Mare senza acqua"],["Nave di Saverna",STIVA,-2360.,-2240.,"Mare senza acqua"],
+]
+const RIDGE := 13
+const ARCHIVE := RIDGE+1
+const CLOISTER := RIDGE+2
+const EXTRA := [["Osservatorio di Alise",0,0.,0.,"Valle di Mira"],["Archivio delle campane",0,0.,0.,"Sotto l’abbazia"],["Chiostro sommerso",0,0.,0.,"Oltre il Velo"]]
+# Name, stretch, point, symbol, colour, what one finds, weight when names collide.
+const PLACES := [
+	["Prima campana",TERRA,Vector3(0,0,-239),"bell","c79a3a","La torre in cima alla Cittadella.",7],
+	["Corte",TERRA,Vector3(0,0,-214),"castle","8d6a5a","Il cortile della Cittadella.",5],
+	["Senzavolto",TERRA,Vector3(0,0,-176),"drama-masks","8a6a9c","Il villaggio che ha perso i volti.",7],
+	["Rigattiere",TERRA,Vector3(-3.6,0,-165.4),"sack","b5803f","Compra e vende tra le case di Senzavolto.",3],
+	["Albero delle campane",TERRA,Vector3(-8.2,0,-97),"tree","5f7a4a","Un albero morto pieno di campane.",4],
+	["Abbazia",TERRA,Vector3(0,0,-35),"church","7a7fa8","La grande campana e la porta dell’Archivio.",7],
+	["Borgo di Mira",TERRA,Vector3(1.7,0,7),"candelabra","c08a4a","Qui trovi Mira.",8],
+	["Rugo",TERRA,Vector3(-3,0,19),"anvil","b5532f","Fabbro. Compra, vende e migliora l’equipaggiamento.",4],
+	["Ada",TERRA,Vector3(3,0,21.5),"mortar-pestle","4d8f55","Speziale. Vende tonici e altri rimedi.",4],
+	["Osservatorio",TERRA,Vector3(51,0,50),"star-crescent","4f86b4","L’astrolabio di Alise, in cima al crinale.",6],
+	["Valbruma",TERRA,Vector3(0,0,89),"candelabra","8f7a5a","Il villaggio della bruma.",7],
+	["Pozzo dei nomi",TERRA,Vector3(0,0,111),"water-well","4f8aa0","Qui l’acqua ricorda i nomi.",5],
+	["Pietra di Nera",TERRA,Vector3(-7,0,139),"candle","a0705f","Una voce chiusa nel sale.",2],
+	["Pietra di Elio",TERRA,Vector3(7,0,159),"candle","a0705f","Una voce chiusa nel sale.",2],
+	["Arco di sale",TERRA,Vector3(0,0,175),"door-open","c08a7a","La fine del passo, l’inizio del mare.",6],
+	["Cerchio dei Sei",ISOLA,Isola.C+Isola.RING,"cross-celtic","8f7bff","Sei pietre, sei maestri.",7],
+	["Capanna di Nives",ISOLA,Isola.C+Isola.HUT,"candelabra","c08a4a","La custode dell’isola.",5],
+	["Settima tomba",ISOLA,Isola.C+Isola.GRAVE,"grave-stone","77707f","È rimasta aperta.",5],
+	["Tullio",RIVA,Mare.C+Mare.TULLIO,"candelabra","c08a4a","Il guardiano del faro.",5],
+	["Faro",RIVA,Mare.C+Mare.TOWER,"lighthouse-on","d0a24a","Un faro che non ha più nulla da avvisare.",7],
+	["Via per Secca",RIVA,Mare.C+Mare.GATE,"door-open","9a8a78","La pista continua verso la città.",5],
+	["Arco di sale",RIVA,Mare.C+Mare.ARCH,"door-open","c08a7a","La strada per tornare nella valle.",5],
+	["Orsola",SECCA,Secca.C+Secca.ORSOLA,"human-male","c08a4a","Abitante di Secca.",4],
+	["Agata",SECCA,Secca.C+Secca.AGATA,"human-male","c08a4a","Abitante di Secca.",4],
+	["Nilde",SECCA,Secca.C+Secca.NILDE,"human-male","c08a4a","Abitante di Secca.",4],
+	["Fosco",SECCA,Secca.C+Secca.FOSCO,"sack","b5803f","Vende ciò che il mare ha lasciato.",4],
+	["Pozzo",SECCA,Secca.C+Secca.WELL,"water-well","4f8aa0","Il pozzo di Secca.",3],
+	["Banchina",SECCA,Secca.C+Secca.QUAY,"door-open","9a8a78","Da qui si sale sulla nave di Saverna.",6],
+	["Timone",STIVA,Stiva.C+Stiva.HEART,"compass-rose","4fa090","Il cuore della nave.",7],
+	["Boccaporto",STIVA,Stiva.C+Stiva.ENTRY,"door-open","9a8a78","La via per tornare a Secca.",5],
+]
+# Where carts and boats stop. ride.gd owns the list once it is there.
+const STOPS := [["Molo",Vector3(9.4,0,23.6),"barca"]]
+var seen := PackedInt32Array()
+# Areas already announced for the first time, one bit each.
+var found := 0
+var marked := false
+var mark := Vector3.ZERO
+var clock := 0.
+var area := -1
+var waiting := -1
+var patience := 0.
+var called := {}
+var herald: Control
+
+func _init():
+	seen.resize(ROWS)
+
+# ------------------------------------------------------------------ where
+
+static func space_at(at: Vector3) -> int:
+	if Mare.C.z+80.>at.z:
+		for i in [RIVA,SECCA,STIVA]:
+			if absf(at.z-[Mare.C.z,Secca.C.z,Stiva.C.z][i-RIVA])<80.:
+				return i
+	if absf(at.z-Isola.C.z)<70.:
+		return ISOLA
+	return TERRA
+
+# The point to draw for the hero. Rooms below ground show their door.
+static func spot(g) -> Vector3:
+	if g.descent.level:
+		return g.descent.origin
+	return surface(g,g.hero.position)
+
+static func surface(g,at: Vector3) -> Vector3:
+	if g.archive.inside(g) or g.cloister.inside(g):
+		return Valley.ABBEY
+	if Torre.within(at):
+		return Vector3(0,0,-239)
+	if space_at(at)==TERRA and at.z<-285.:
+		return Valley.ABBEY
+	return at
+
+static func base(space: int) -> int:
+	return 0 if space==TERRA else 48+12*(space-1)
+
+static func bounds(space: int) -> Rect2:
+	return Rect2(-HALF,SPACES[space][1],HALF*2.,STRIP*SPACES[space][0].size())
+
+static func region_of(space: int,z: float) -> int:
+	for i in REGIONS.size():
+		if REGIONS[i][1]==space and (space!=TERRA or z<REGIONS[i][3]):
+			return i
+	return 3
+
+func area_of(g) -> int:
+	if g.archive.inside(g):
+		return ARCHIVE
+	if g.cloister.inside(g):
+		return CLOISTER
+	var at := spot(g)
+	var space := space_at(at)
+	if space==TERRA and at.x>13. and at.z>38. and at.z<62.:
+		return RIDGE
+	for i in AREAS.size():
+		if AREAS[i][1]==space and at.z<AREAS[i][3]:
+			return i
+	return 8
+
+static func title(index: int) -> Array:
+	return AREAS[index] if index<RIDGE else EXTRA[index-RIDGE]
+
+# ------------------------------------------------------------------ seen
+
+func known(at: Vector3) -> bool:
+	var space := space_at(at)
+	var row := floori((at.z-SPACES[space][1])/CELL)
+	var column := floori((at.x+HALF)/CELL)
+	if row<0 or row>=SPACES[space][2] or column<0 or column>=COLUMNS:
+		return false
+	return seen[base(space)+row]&(1<<column)!=0
+
+func reveal(at: Vector3,sight:=SIGHT):
+	var space := space_at(at)
+	var top: float = SPACES[space][1]
+	for row in SPACES[space][2]:
+		var dz: float = top+(row+.5)*CELL-at.z
+		if absf(dz)>sight:
+			continue
+		for column in COLUMNS:
+			if Vector2((column+.5)*CELL-HALF-at.x,dz).length()<=sight:
+				seen[base(space)+row] |= 1<<column
+
+func visited(region: int) -> bool:
+	var r: Array = REGIONS[region]
+	for row in SPACES[r[1]][2]:
+		var z: float = SPACES[r[1]][1]+(row+.5)*CELL
+		if seen[base(r[1])+row] and (r[1]!=TERRA or z>r[2]+12. and z<r[3]-12.):
+			return true
+	return false
+
+# A journey begun before there was a map has already seen what it went through.
+func recall(g):
+	seen.fill(0)
+	var road = g.land.road
+	var south := 34.
+	if g.phase>0:
+		south = 62.
+	if g.village.started:
+		south = 74.
+	if g.village.found or g.village.choice:
+		south = 112.
+	if g.salt.found:
+		south = 142.
+	if g.salt.complete:
+		south = 175.
+	var north := -8.
+	if g.stage>=1:
+		north = -38.
+	if road.names>0:
+		north = -96.
+	if road.keeper:
+		north = -146.
+	if road.knocked:
+		north = -196.
+	if road.court.opened:
+		north = -226.
+	if road.tower.ending or road.tower.fallen:
+		north = -240.
+	var z := north
+	while z<=south:
+		reveal(Vector3(0,0,z))
+		z += 5.
+	if g.land.ridge.found:
+		for x in range(10,54,6):
+			reveal(Vector3(x,0,50))
+	var sail: Array = []
+	if g.isle.step>g.isle.CALL:
+		sail.append([Isola.C.z,30.,-24.])
+	if g.sea.greeted or g.sea.step>0:
+		sail.append([Mare.C.z,52.,-54. if g.sea.step>=g.sea.TOWN else -10.])
+	if g.sea.town.met:
+		sail.append([Secca.C.z,22.,-22.])
+	if g.sea.step>g.sea.HOLD:
+		sail.append([Stiva.C.z,43.,-34.])
+	for part in sail:
+		z = part[2]
+		while z<=part[1]:
+			reveal(Vector3(0,0,part[0]+z))
+			z += 5.
+	reveal(spot(g))
+	found = 0
+	for i in AREAS.size():
+		var a: Array = AREAS[i]
+		var middle: float = (a[2]+a[3])*.5 if a[1]==TERRA else REGIONS[i-5][5].z
+		if known(Vector3(0,0,middle)):
+			found |= 1<<i
+	if g.land.ridge.found:
+		found |= 1<<RIDGE
+	if g.archive.notes or g.archive.choice:
+		found |= 1<<ARCHIVE
+	if g.path.verses:
+		found |= 1<<CLOISTER
+
+func store(data: ConfigFile):
+	data.set_value("map","seen",Array(seen))
+	data.set_value("map","found",found)
+	data.set_value("map","marked",marked)
+	data.set_value("map","mark",mark)
+
+func restore(g,data: ConfigFile):
+	recall(g)
+	var rows = data.get_value("map","seen",[])
+	if rows is Array and rows.size()==ROWS and rows.all(func(n): return n is int and n>=0 and n<1<<COLUMNS):
+		seen = PackedInt32Array(rows)
+		var f = data.get_value("map","found",0)
+		found = f&((1<<(CLOISTER+1))-1) if f is int and f>=0 else 0
+	reveal(spot(g))
+	var point = data.get_value("map","mark",Vector3.ZERO)
+	marked = data.get_value("map","marked",false)==true and point is Vector3 and point.is_finite() and bounds(space_at(point)).has_point(Vector2(point.x,point.z))
+	mark = point if marked else Vector3.ZERO
+
+# ------------------------------------------------------------------ marks
+
+# A sign the player leaves on the map. The compass shows it; the story keeps
+# its own diamond.
+func pin(at: Vector3):
+	mark = Vector3(at.x,0,at.z)
+	marked = true
+
+func unpin():
+	marked = false
+	mark = Vector3.ZERO
+
+func pinned_here(g) -> bool:
+	return marked and not g.descent.level and not g.archive.inside(g) and not g.cloister.inside(g) and space_at(mark)==space_at(g.hero.position)
+
+static func stops() -> Array:
+	if ResourceLoader.exists("res://ride.gd"):
+		return load("res://ride.gd").get_script_constant_map().get("STOPS",STOPS)
+	return STOPS
+
+# ------------------------------------------------------------------ world
+
+# A point of the game on the picture of the world.
+static func globe(at: Vector3) -> Vector2:
+	match space_at(at):
+		ISOLA:
+			return Vector2(1640,560)+Vector2(at.x,at.z-Isola.C.z)*1.5
+		RIVA:
+			return Vector2(820,846).bezier_interpolate(Vector2(730,870),Vector2(620,800),Vector2(490,715),clampf((55.-at.z+Mare.C.z)/112.,0.,1.))
+		SECCA:
+			return Vector2(455,682).lerp(Vector2(402,565),clampf((23.-at.z+Secca.C.z)/46.,0.,1.))
+		STIVA:
+			return Vector2(384,490).lerp(Vector2(372,440),clampf((43.-at.z+Stiva.C.z)/77.,0.,1.))
+	var way := along(at.z)
+	if at.x>13. and at.z>20. and at.z<39.:
+		# Down the river, toward the lake.
+		return way.lerp(Vector2(1400,540),clampf((at.x-13.)/77.,0.,1.))
+	if at.x>13.:
+		return Vector2(1018,556).lerp(Vector2(1172,560),clampf((at.x-5.)/46.,0.,1.))
+	return way+Vector2(at.x*1.2,0)
+
+static func along(z: float) -> Vector2:
+	for i in ROAD.size()-1:
+		if z<=ROAD[i+1].x or i==ROAD.size()-2:
+			var points := []
+			for k in [maxi(i-1,0),i,i+1,mini(i+2,ROAD.size()-1)]:
+				points.append(Vector2(ROAD[k].y,ROAD[k].z))
+			return points[1].cubic_interpolate(points[2],points[0],points[3],clampf((z-ROAD[i].x)/(ROAD[i+1].x-ROAD[i].x),0.,1.))
+	return Vector2.ZERO
+
+# ------------------------------------------------------------------ play
+
+func open(g):
+	if g.party:
+		return
+	reveal(spot(g))
+	Page.open(g,self)
+
+func tick(g,dt: float):
+	clock -= dt
+	if clock<=0.:
+		clock = .4
+		reveal(spot(g))
+		if pinned_here(g) and g.hero.position.distance_to(Vector3(mark.x,g.hero.position.y,mark.z))<4.:
+			unpin()
+			g.say("Sei arrivato al segno sulla mappa")
+	var now := area_of(g)
+	if now!=waiting:
+		waiting = now
+		patience = .8
+	if now==area or g.descent.level:
+		return
+	patience -= dt
+	# A name is not spoken over a fight.
+	if patience>0. or g.encounter.visible:
+		return
+	var first: bool = area<0
+	area = now
+	var hour := Time.get_ticks_msec()
+	var fresh := found&(1<<now)==0
+	found |= 1<<now
+	if not fresh and not first and hour-called.get(now,-90000)<90000:
+		return
+	called[now] = hour
+	if not herald:
+		herald = Herald.new()
+		g.hud.add_child(herald)
+	herald.proclaim(title(now)[0],"Luogo scoperto" if fresh else title(now)[4])
+	if fresh and not first:
+		g.Foley.play(g.land,"bell",-15.,.8)

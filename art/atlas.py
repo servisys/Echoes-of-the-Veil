@@ -1,0 +1,201 @@
+# The map: aerial pictures of the game painted over as an old relief map, and
+# the picture of the whole world, which is invented here from nothing.
+# usage: atlas.py <folder with the pictures of tests/capture_atlas.gd>
+import sys,numpy as np
+from PIL import Image
+from scipy.ndimage import gaussian_filter,median_filter,map_coordinates,distance_transform_edt,zoom
+SRC=sys.argv[1];OUT='assets/atlas/'
+D=9;HALF=90                                   # dots a metre, metres each side
+rng=np.random.default_rng(1225)
+
+def noise(h,w,cell,octaves=5,ridged=False,gain=.5):
+    out=np.zeros((h,w),np.float32);amp=1.;tot=0.
+    for o in range(octaves):
+        c=max(2.,cell/2**o);g=rng.random((int(h/c)+4,int(w/c)+4)).astype(np.float32)
+        y=np.arange(h)/c+1;x=np.arange(w)/c+1
+        n=map_coordinates(g,np.meshgrid(y,x,indexing='ij'),order=3,mode='nearest')
+        if ridged:n=1-np.abs(2*n-1)
+        out+=amp*n;tot+=amp;amp*=gain
+    return out/tot
+
+def shade(height,strength):
+    gy,gx=np.gradient(height*strength);k=1/np.sqrt(gx*gx+gy*gy+1)
+    return np.clip((gx*.55+gy*.6+.58)*k,0,1.2)
+
+def mix(a,b,t):return a+(b-a)*t[...,None]
+
+def smooth(a,b,x):
+    t=np.clip((x-a)/(b-a),0,1);return t*t*(3-2*t)
+
+def rgb(h):return np.array([int(h[i:i+2],16) for i in (0,2,4)],np.float32)/255
+
+# Flatten the photograph into patches, draw its outlines in ink, warm it.
+def painted(img,ink=.8,warm=.42,dark=.8):
+    soft=np.stack([median_filter(img[...,i],5) for i in range(3)],-1)
+    lum=soft@np.array([.3,.59,.11],np.float32)
+    line=np.clip((gaussian_filter(lum,2.6)-gaussian_filter(lum,.9))*5.5,0,1)
+    grey=np.stack([lum]*3,-1)*np.array([1.08,.98,.82],np.float32)
+    out=soft*(1-warm)+grey*warm
+    out=(out*dark)*(1-ink*line[...,None])
+    paper=noise(*lum.shape,7,3)-.5
+    return np.clip(out*(1+.22*paper[...,None]),0,1)
+
+def load(name):
+    im=Image.open(f'{SRC}/{name}.png').convert('RGBA')
+    w,h=im.size;m=int(HALF*2*12);im=im.crop(((w-m)//2,0,(w+m)//2,h))
+    im=im.resize((HALF*2*D,round(h*D/12)),Image.LANCZOS)
+    a=np.asarray(im,np.float32)/255;return a[...,:3],a[...,3]
+
+def save(name,img,q=82):
+    Image.fromarray((np.clip(img,0,1)*255).astype('uint8')).save(OUT+name+'.webp',quality=q,method=6);print(name,img.shape)
+
+def crags(h,w,cell,tint,strength):
+    r=noise(h,w,cell,6,True,.52);s=shade(gaussian_filter(r,1.2)*cell,strength)
+    return tint*(.22+.95*s)[...,None]*(.6+.7*r)[...,None]
+
+def mainland():
+    parts=[load(f'terra{i}') for i in range(4)]
+    img=np.concatenate([p[0] for p in parts]);alpha=np.concatenate([p[1] for p in parts])
+    h,w=alpha.shape;z=-285+np.arange(h)/D;x=-HALF+(np.arange(w)+.5)/D
+    X,Z=np.meshgrid(x,z)
+    # The game stops behind the first rocks. The map goes on.
+    wob=6*(noise(h,w,120,3)-.5)
+    east=np.where((Z>33)&(Z<67),76.,34.)
+    east=gaussian_filter(east,(14,1))
+    rim=np.maximum(smooth(-29,-37,X+wob),smooth(east-4,east+4,X+wob))
+    rim=np.maximum(rim,smooth(-252,-262,Z+wob)*1.)
+    rim=np.maximum(rim,1-alpha)
+    valley,ash,salt=rgb('7d7a78'),rgb('4f4247'),rgb('b08c7e')
+    tint=mix(np.broadcast_to(ash,(h,w,3)),valley,smooth(-62,-34,Z+wob));tint=mix(tint,salt,smooth(112,134,Z+wob))
+    rock=crags(h,w,190,tint,1.9)
+    # The river runs west to east, all the way to the lake.
+    bed=31.5+7*np.sin((np.abs(X)-20)/17.)*smooth(34,60,np.abs(X))
+    water=smooth(8.,6.4,np.abs(Z-bed))*smooth(27,31,np.abs(X)) 
+    river=np.ones((h,w,3),np.float32)*rgb('1d4650')*(.8+.5*noise(h,w,14,3))[...,None]
+    img=np.clip(img*1.04,0,1)
+    # Bare ash around the citadel: its grain is too coarse from above.
+    bare=(Z<-196)&((np.abs(X)>20.5)|(Z<-250)|((Z>-207)&(np.abs(X)>3.5)&((np.abs(X)<6)|(np.abs(X)>13))))
+    bare=gaussian_filter(bare.astype(np.float32),4)*np.where(Z>-247,1-smooth(22,28,np.abs(X)),1)
+    calm=np.stack([gaussian_filter(img[...,i],8) for i in range(3)],-1)
+    img=mix(img,calm+.3*(img-calm),bare)
+    out=mix(img,rock,gaussian_filter(rim,5))
+    out=mix(out,river,water*smooth(31,38,np.abs(X)+0*Z)*(1-smooth(62,64,Z)))
+    out=painted(out)
+    for i in range(4):
+        n=h//4;save(f'terra{i}',out[i*n:(i+1)*n])
+
+def alone(name,ground,dark,fade,warm=.42):
+    img,alpha=load(name);h,w=alpha.shape
+    if name=='isola':
+        # Only the land comes from the picture: the water of the game is black from above.
+        lum=gaussian_filter(img.max(-1),2.);alpha=alpha*smooth(.05,.12,lum)
+        Y,X=np.mgrid[0:h,0:w];alpha=alpha*smooth(38,34,np.hypot((X-w/2)/D*1.2,(Y-h/2)/D))
+    if name in ('riva','secca'):
+        # The cracks of the salt are finer than the map can say. Wood keeps its detail.
+        calm=np.stack([gaussian_filter(median_filter(img[...,i],13),5) for i in range(3)],-1)
+        wood=smooth(.05,.12,gaussian_filter(img[...,0]-img[...,2],2.))
+        img=mix((calm+.1*(img-calm))*np.array([1.06,1.,.92],np.float32),img,wood)
+    base=np.ones((h,w,3),np.float32)*rgb(ground)*(.65+.7*noise(h,w,60,5))[...,None]
+    Y,X=np.mgrid[0:h,0:w];r=np.hypot((X-w/2)/(w/2),(Y-h/2)/(h/2))
+    out=mix(base,img,np.minimum(alpha,1-smooth(*fade,r)))
+    save(name,painted(out,.8,warm,dark))
+
+# ---------------------------------------------------------------- the world
+
+W,H=2048,944
+# Where the road of the mainland runs on the picture: atlas.gd has the same.
+ROAD=[(-285,1130,30),(-235,1118,100),(-203,1096,168),(-155,1030,252),(-97,968,322),(-47,1040,394),(-35,1050,412),(10,1010,482),(31,1004,520),(71,1040,590),(111,992,668),(139,950,726),(175,900,796)]
+SEA=[(820,846),(700,838),(590,780),(470,700),(400,560),(372,440)]
+LAKE=(1640,560)
+
+# A smooth line through the points; atlas.gd bends its marker the same way.
+def curve(p,k,t):
+    i=np.clip(np.searchsorted(k,t,'right')-1,0,len(k)-2);u=(t-k[i])/(k[i+1]-k[i]);u=u[:,None]
+    a,b,c,d=p[np.maximum(i-1,0)],p[i],p[i+1],p[np.minimum(i+2,len(p)-1)]
+    q=.5*(2*b+(c-a)*u+(2*a-5*b+4*c-d)*u*u+(3*b-a-3*c+d)*u**3)
+    return q[:,0],q[:,1]
+
+def world():
+    Y,X=np.mgrid[0:H,0:W].astype(np.float32)
+    wx=X+90*(noise(H,W,170,4)-.5);wy=Y+90*(noise(H,W,170,4)-.5)
+    zs=[p[0] for p in ROAD];ys=[p[2] for p in ROAD]
+    road=gaussian_filter(np.interp(Y,ys,[p[1] for p in ROAD]),(26,0)).astype(np.float32)
+    near=np.abs(wx-road)
+    # The dried sea fills the west and the south, the lake lies east.
+    coast=700-150*np.sin(Y/210.)+smooth(660,900,Y)*330
+    sea=smooth(14,-14,wx-coast)
+    lake=np.hypot((wx-LAKE[0])/250,(wy-LAKE[1])/165)
+    pool=smooth(1.03,.97,lake)
+    isle=smooth(1.06,.94,np.hypot((wx-LAKE[0])/46,(wy-LAKE[1])/58))
+    pool=pool*(1-isle)
+    ridge=noise(H,W,150,7,True,.55)
+    lift=smooth(34,150,near)*(1-sea)*smooth(1.0,1.5,lake)
+    spur=np.exp(-((X-1165)/62)**2-((Y-560)/34)**2)            # Alise's ridge
+    lift=np.maximum(lift*(1-.75*spur),.35*spur)
+    height=ridge*(.12+.95*lift)+.35*lift
+    # Dunes and old shoals on the sea bed.
+    bed=.05*np.sin(wy/9.+3*noise(H,W,90,3)*6)+.25*noise(H,W,120,5)
+    height=height*(1-sea)+(bed*.35-.12)*sea
+    flat=pool
+    height=height*(1-flat)
+    s=np.minimum(shade(gaussian_filter(height,1.6),46.),.95)
+    ash,valley,salt=rgb('57484a'),rgb('6d7050'),rgb('a98474')
+    ground=mix(np.broadcast_to(ash,(H,W,3)),valley,smooth(330,420,wy));ground=mix(ground,salt,smooth(690,760,wy))
+    rock=mix(ground*.6+.4*rgb('6f6a6c'),np.broadcast_to(rgb('d9d6d2'),(H,W,3)),smooth(1.02,1.2,height+.1*noise(H,W,30,3)))
+    col=mix(ground,rock,smooth(.3,.62,height))
+    cracks=noise(H,W,34,4,True);pan=np.ones((H,W,3),np.float32)*rgb('a39b8f')*(.72+.4*noise(H,W,60,4))[...,None]*(1-.4*smooth(.80,.93,cracks))[...,None]
+    col=mix(col,pan,sea)
+    col=col*(.25+1.1*s)[...,None]
+    edge=np.exp(-(np.abs(lake-1)/.05)**2)
+    lakecol=np.ones((H,W,3),np.float32)*rgb('1f4c56')*(.75+.4*noise(H,W,40,3)+.35*edge)[...,None]
+    col=mix(col,lakecol,pool)
+    # The river, from the western peaks to the lake.
+    ry=520+16*np.sin(X/47.)+9*np.sin(X/19.+1)+smooth(1100,1420,X)*24
+    rv=smooth(6.5,4.,np.abs(Y-ry))*smooth(coast.mean()+30,coast.mean()+70,X)*smooth(1402,1392,X)
+    col=mix(col,np.broadcast_to(rgb('2b626c'),(H,W,3)),rv)
+    # Ink along the coasts.
+    for m in (sea,pool):
+        d=np.abs(m-.5);col=col*(1-.65*smooth(.42,.1,d))[...,None]
+    # Forests: small round crowns with their shadow.
+    forest=noise(H,W,120,3)
+    n=0
+    for _ in range(9000):
+        px,py=rng.integers(10,W-10),rng.integers(400,680)
+        if sea[py,px]>.1 or pool[py,px]>.02 or lake[py,px]<1.1 or height[py,px]>.6 or forest[py,px]<.47 or abs(px-road[py,px])<16 or rv[py,px]>0:continue
+        r=rng.uniform(2.6,4.6);y0,x0=py-7,px-7;yy,xx=np.mgrid[y0:y0+15,x0:x0+15]
+        q=np.hypot(xx-px-1.6,yy-py-1.8);col[y0:y0+15,x0:x0+15]*=(1-.55*np.clip(r+.5-q,0,1))[...,None]
+        q=np.hypot(xx-px,yy-py);k=np.clip(r-q,0,1);lit=.6+.55*np.clip(((px-xx)+(py-yy))/(2*r)+.4,0,1)
+        col[y0:y0+15,x0:x0+15]=mix(col[y0:y0+15,x0:x0+15],rgb('46603a')*lit[...,None]*rng.uniform(.75,1.05),k);n+=1
+    # Hulls stranded on the pan.
+    for _ in range(26):
+        px,py=rng.integers(60,W//2-120),rng.integers(60,H-50)
+        if sea[max(0,py-20):py+20,max(0,px-20):px+20].min()<.95 or min(np.hypot(px-a,py-b) for a,b in SEA)<44:continue
+        a=rng.uniform(0,np.pi);L=rng.uniform(8,15);yy,xx=np.mgrid[py-20:py+20,px-20:px+20];u=(xx-px)*np.cos(a)+(yy-py)*np.sin(a);v=-(xx-px)*np.sin(a)+(yy-py)*np.cos(a)
+        e=np.hypot(u/L,v/(L*.3));P=col[py-20:py+20,px-20:px+20];P*=(1-.4*np.clip(1.5-np.hypot((u-2)/L,(v-3)/(L*.34)),0,1))[...,None]
+        col[py-20:py+20,px-20:px+20]=mix(P,rgb('4a382d')*np.where(np.abs(v)<.8,1.5,1.)[...,None],np.clip((1-e)*5,0,1))
+    # Roads: a worn line, dark at the edges.
+    def trace(points,wide):
+        t=np.linspace(0,1,2400);p=np.array(points,float);k=np.concatenate([[0],np.cumsum(np.hypot(*np.diff(p,axis=0).T))]);k/=k[-1]
+        cx,cy=curve(p,k,t);m=np.ones((H,W),bool)
+        m[np.clip(cy.round().astype(int),0,H-1),np.clip(cx.round().astype(int),0,W-1)]=False
+        return distance_transform_edt(m)
+    for pts in ([p[1:] for p in ROAD[1:]],[ROAD[-1][1:]]+SEA,[(1018,556),(1070,566),(1120,556),(1172,560)]):
+        d=trace(pts,3)
+        col=col*(1-.5*smooth(6.,3.,d))[...,None]
+        col=mix(col,np.broadcast_to(rgb('d0ae7c'),(H,W,3)),.85*smooth(3.1,1.7,d))
+    col*=(1+.16*(noise(H,W,6,3)-.5))[...,None]
+    grey=(col@np.array([.3,.59,.11],np.float32))[...,None]*np.array([1.1,.98,.8],np.float32)
+    col=col*.72+grey*.28
+    rim=np.minimum(np.minimum(X,W-X)/170,np.minimum(Y,H-Y)/100)
+    col=mix(np.broadcast_to(rgb('0c0a0c'),(H,W,3)),col,smooth(-.1,1.,rim+.35*(noise(H,W,90,4)-.5)))
+    save('mondo',col,86)
+
+if __name__=='__main__':
+    import os;os.makedirs(OUT,exist_ok=True)
+    which=sys.argv[2:] or ['mondo','terra','isola','riva','secca','stiva']
+    if 'mondo' in which:world()
+    if 'terra' in which:mainland()
+    if 'isola' in which:alone('isola','173b44',1.15,(.8,1.15))
+    if 'riva' in which:alone('riva','8d867b',.8,(.62,.95))
+    if 'secca' in which:alone('secca','8d867b',.8,(.62,.95))
+    if 'stiva' in which:alone('stiva','0b2a2a',.95,(2,3))

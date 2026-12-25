@@ -22,11 +22,11 @@ const RING := {
 # Two arts of the class and one of the origin: arts.gd names and paints them.
 const ARTS := [KEY_5,KEY_6,KEY_7]
 # Centre from the top right corner.
-const MENU := {KEY_O:[Vector2(-190,46),31.],KEY_B:[Vector2(-262,46),31.],KEY_P:[Vector2(-334,46),31.]}
+const MENU := {KEY_O:[Vector2(-190,46),31.],KEY_B:[Vector2(-262,46),31.],KEY_P:[Vector2(-334,46),31.],KEY_M:[Vector2(-80,184),31.]}
 const PILLS := {KEY_E:Vector2(-300,-292),KEY_F:Vector2(-300,-366)}
 const PILL := Vector2(204,62)
 # These open a page or change the scene, so they answer when the finger lifts.
-const LATE := [KEY_O,KEY_B,KEY_P,KEY_E,KEY_F,KEY_N]
+const LATE := [KEY_O,KEY_B,KEY_P,KEY_M,KEY_E,KEY_F,KEY_N]
 var g
 var margin := Vector2.ZERO
 var measured := Vector2.ZERO
@@ -38,7 +38,8 @@ var resting := true
 var laid := {}
 var laid_at := {}
 # Menu strip and thumb cluster, in interface units.
-const SHEET := Vector2(520,464)
+const BAND := 220.
+const SHEET := Vector2(520,600)
 var sheet := preload("res://plate.gd").new()
 var face := Control.new()
 var on: CanvasItem = self
@@ -238,6 +239,14 @@ func symbol(key: int,c: Color):
 				on.draw_colored_polygon(PackedVector2Array([Vector2(s*1.2,-8),Vector2(s*13,-11),Vector2(s*13,8),Vector2(s*1.2,11)]),c)
 				for i in 3:
 					on.draw_line(Vector2(s*4,-4+i*4.6),Vector2(s*10.5,-5.4+i*4.4),Color("2a2018"),1.4)
+		KEY_M:
+			# A folded sheet with a road across it.
+			for i in 3:
+				var x := -13.+i*8.7
+				var up := -2. if i%2 else 2.
+				on.draw_colored_polygon(PackedVector2Array([Vector2(x,-10+up),Vector2(x+8.,-10-up),Vector2(x+8.,10-up),Vector2(x,10+up)]),c.darkened(.18*(i%2)))
+			for i in 4:
+				on.draw_line(Vector2(-10+i*5.6,6-i*3.4),Vector2(-7.4+i*5.6,4.4-i*3.4),Color("7a2a18"),2.2,true)
 		KEY_P:
 			on.draw_arc(Vector2.ZERO,11,0,TAU,28,c,2.6,true)
 			for i in 4:
@@ -322,9 +331,9 @@ func spot_of(key: int) -> Vector2:
 	return center(key)-(Vector2(size.x-margin.y,0)-Vector2(SHEET.x,0) if MENU.has(key) else Vector2(size.x-margin.y,size.y)-SHEET)
 
 func show_face():
-	var bottom := SHEET.y-84.
-	sheet.show(face,Rect2(0,0,SHEET.x,84),Rect2(size.x-margin.y-SHEET.x,0,SHEET.x,84))
-	sheet.show(face,Rect2(0,84,SHEET.x,bottom),Rect2(size.x-margin.y-SHEET.x,size.y-bottom,SHEET.x,bottom))
+	var bottom := SHEET.y-BAND
+	sheet.show(face,Rect2(0,0,SHEET.x,BAND),Rect2(size.x-margin.y-SHEET.x,0,SHEET.x,BAND))
+	sheet.show(face,Rect2(0,BAND,SHEET.x,bottom),Rect2(size.x-margin.y-SHEET.x,size.y-bottom,SHEET.x,bottom))
 
 # What moves: recharge, and the ring around the control the quest asks for.
 func _draw():
