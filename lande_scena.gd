@@ -22,7 +22,7 @@ const DROWNED := Vector2(-130,60)
 const PRESS := Vector2(50,88)
 const VINES := Vector2(102,94)
 const FARM := Vector2(126,50)
-const BEACONS := [Vector2(-140,14),Vector2(148,12),Vector2(-150,100),Vector2(150,76),Vector2(-312,-25),Vector2(314,-25),Vector2(-312,96),Vector2(312,98),Vector2(-469,33),Vector2(-146,-131),Vector2(-314,-134),Vector2(148,-132),Vector2(316,-68)]
+const BEACONS := [Vector2(-140,14),Vector2(148,12),Vector2(-150,100),Vector2(150,76),Vector2(-312,-25),Vector2(314,-25),Vector2(-312,96),Vector2(312,98),Vector2(-469,33),Vector2(-146,-131),Vector2(-314,-134),Vector2(148,-132),Vector2(316,-68),Vector2(-152,180),Vector2(-315,180),Vector2(153,180),Vector2(316,180)]
 # The far lands.
 const LODGE := Vector2(-200,-9)
 const LAIR := Vector2(-252,-22)
@@ -53,6 +53,7 @@ var lamps := []
 var land
 var monte := preload("res://monte_scena.gd").new()
 var cenere := preload("res://cenere_scena.gd").new()
+var sale := preload("res://sale_scena.gd").new()
 var trees := {"pine":[],"oak":[],"cypress":[],"snag":[]}
 var crows: MultiMeshInstance3D
 
@@ -121,6 +122,7 @@ func plant(wilds,grain: Texture2D):
 	forest(wilds)
 	monte.build(self,grain,wilds)
 	cenere.build(self,grain,wilds)
+	sale.build(self,grain,wilds)
 	birds()
 
 # ---------------------------------------------------------------- ground
@@ -132,6 +134,9 @@ func sward(x: float,z: float) -> Vector2:
 	if z<Terra.Cenere.MIDDLE and x>Terra.Monte.EDGE:
 		# Straw in tufts, never where the fire still lives below.
 		return Vector2(clampf(.1+1.5*terra.detail.get_noise_2d(x*1.1,z*1.1+700.),0.,.55)*(1.-smoothstep(.1,.5,terra.track(x,z))),0.)
+	if z>Terra.Sale.MIDDLE-2. and x>Terra.Monte.EDGE:
+		# Nothing grows in salt, but for the edge of the one spring.
+		return Vector2(.9*smoothstep(13.,7.,Vector2(x-sale.OASIS.x,z-sale.OASIS.y).length())*(1.-smoothstep(.1,.5,terra.track(x,z))),0.)
 	if x<Terra.Monte.EDGE:
 		# Grass as far as the snow, never on bare rock.
 		return Vector2(0. if h<-.3 or terra.sheer(x,z) else .7*(1.-smoothstep(.25,.8,terra.track(x,z)))*smoothstep(62.,40.,h),0.)
@@ -159,7 +164,7 @@ func wheat(x: float,z: float) -> float:
 
 # Mud and dry field.
 func tint(x: float,z: float) -> Vector2:
-	if x<Terra.Monte.EDGE-6. or z<Terra.RIM:
+	if x<Terra.Monte.EDGE-6. or z<Terra.RIM or z>Terra.Sale.MIDDLE-2.:
 		return Vector2.ZERO
 	var mid: float = Terra.river(x)
 	if x<0. and z>mid:
@@ -950,7 +955,8 @@ func posts():
 		[Vector2(-80.5,1.5),[["Tana del branco",-1.],["Vedetta",-1.]]],[Vector2(86.5,7.),[["Campo dei Gabellieri",1.],["Pietre antiche",-1.]]],[Vector2(-72,61.5),[["Barche perdute",-1.]]],[Vector2(76.5,79.),[["Vigna dei morti",1.],["Ponte dei campi",-1.]]],
 		[Vector2(-160,1.),[["Selva Alta",-1.]]],[Vector2(-255,5.5),[["Vecchia quercia",-1.],["Tana",1.]]],[Vector2(163,6.),[["Ovile di Livia",1.]]],[Vector2(258,3.6),[["Mietitori",1.],["Torre del dazio",-1.]]],
 		[Vector2(-163,97.),[["Delta",-1.]]],[Vector2(-232,55.6),[["Guado grande",-1.]]],[Vector2(-316,15.),[["Monte Corvo",-1.]]],[Vector2(-312,93.),[["Via dei pellegrini",-1.]]],[Vector2(-364,-11.),[["Vetta",-1.],["Miniera",-1.]]],[Vector2(166,65.6),[["Colli dei cipressi",1.]]],[Vector2(222,54.),[["Camposanto",1.],["Villa",1.]]],
-		[Vector2(-15.6,-63.8),[["Dune di cenere",-1.]]],[Vector2(15.6,-69.8),[["Terre spaccate",1.]]],[Vector2(-93,-83.6),[["Forte caduto",-1.],["Vedetta",-1.]]],[Vector2(99.4,-88.6),[["Villaggio di vetro",1.],["Chiesa",1.]]],[Vector2(226.5,-96.4),[["Cava nera",1.],["Colosso",1.]]]]:
+		[Vector2(-15.6,-63.8),[["Dune di cenere",-1.]]],[Vector2(15.6,-69.8),[["Terre spaccate",1.]]],[Vector2(-93,-83.6),[["Forte caduto",-1.],["Vedetta",-1.]]],[Vector2(99.4,-88.6),[["Villaggio di vetro",1.],["Chiesa",1.]]],[Vector2(226.5,-96.4),[["Cava nera",1.],["Colosso",1.]]],
+		[Vector2(-31.5,142.6),[["Saline di ponente",-1.]]],[Vector2(31.5,142.4),[["Calanchi",1.]]],[Vector2(-160.6,164.6),[["Barche",-1.],["Borgo di sale",-1.]]],[Vector2(-100.5,162.4),[["Pompa",-1.],["Vedetta",-1.]]],[Vector2(91.5,150.6),[["Grotta",1.],["Balena",1.]]],[Vector2(203,154.6),[["Monastero",1.],["Sorgente",1.]]]]:
 		var p: Vector2 = spec[0]
 		var r := root(p)
 		put(r,Vector3(0,1.3,0),Vector3(.17,2.8,.17),"493137")

@@ -138,8 +138,15 @@ static func attach(actor: Node3D,model: String,dye:=Color.WHITE,light:="",hair:=
 	look.veil(actor)
 	return look
 
+# Read from disk once and kept: enemies come and go all the time.
+static var models := {}
+static func read(id: String) -> PackedScene:
+	if not models.has(id):
+		models[id] = load("res://assets/characters/%s.glb"%id)
+	return models[id]
+
 func build():
-	var scene: Node3D = load("res://assets/characters/%s.glb"%kind).instantiate()
+	var scene: Node3D = read(kind).instantiate()
 	add_child(scene)
 	# Blender characters face +Z after conversion. The game walks toward -Z.
 	scene.rotation.y = PI
@@ -207,7 +214,7 @@ func build():
 		grip = BoneAttachment3D.new()
 		skeleton.add_child(grip)
 		grip.bone_name = "hand_r"
-		weapon = load("res://assets/characters/%s_weapon.glb"%kind).instantiate()
+		weapon = read(kind+"_weapon").instantiate()
 		grip.add_child(weapon)
 		hold(weapon)
 		for mesh in weapon.find_children("*","MeshInstance3D",true,false):
@@ -221,7 +228,7 @@ func build():
 		hold(weapon)
 		arm("Weapon")
 	if kind=="hero":
-		staff = load("res://assets/characters/hero_staff.glb").instantiate()
+		staff = read("hero_staff").instantiate()
 		grip.add_child(staff)
 		hold(staff)
 		for mesh: MeshInstance3D in staff.find_children("*","MeshInstance3D",true,false):
@@ -236,7 +243,7 @@ func build():
 
 # Finishing blows and deaths, made in art/combat.py for the shared skeleton.
 func school():
-	var scene: Node3D = load("res://assets/characters/combat.glb").instantiate()
+	var scene: Node3D = read("combat").instantiate()
 	var source: AnimationPlayer = scene.find_children("*","AnimationPlayer",true,false)[0]
 	var shared := player.get_animation_library("")
 	for id in source.get_animation_list():
@@ -298,7 +305,7 @@ static func strands(name: String,tint: Color) -> StandardMaterial3D:
 
 # The guardian shares the hero's skeleton and clips.
 func borrow(scene: Node3D) -> AnimationPlayer:
-	var donor: Node3D = load("res://assets/characters/hero.glb").instantiate()
+	var donor: Node3D = read("hero").instantiate()
 	var source: AnimationPlayer = donor.find_children("*","AnimationPlayer",true,false)[0]
 	var copy := AnimationPlayer.new()
 	for id in source.get_animation_library_list():

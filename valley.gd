@@ -103,6 +103,24 @@ func resident(pos,id):
 func figure(pos, cloth, eyes) -> Node3D:
 	return preload("res://wanderer.gd").new().build(self,pos,cloth,eyes)
 
+# Most enemies wear a skinned character over this rig, which stays hidden and
+# only gives the pose. Modelling it anew for each of them froze the game for a
+# moment whenever a camp came near: they are copies of one.
+var rig: Node3D
+func body(pos: Vector3) -> Node3D:
+	if not rig:
+		rig = figure(Vector3.ZERO,"3a3634","ff554d")
+		remove_child(rig)
+	var copy: Node3D = rig.duplicate()
+	add_child(copy)
+	copy.position = pos
+	return copy
+
+func _exit_tree():
+	if rig:
+		rig.free()
+		rig = null
+
 func lamp(pos):
 	lamps.append(pos)
 	shape(self,pos+Vector3.UP*0.85,Vector3(0.16,1.7,0.16),"423133")
@@ -212,7 +230,7 @@ func clear_view(focus: Vector3, desired: Vector3) -> Vector3:
 				break
 			before = maxf(clear,.01)
 		result.y = maxf(result.y,terra.at(result.x,result.z)+.5)
-	elif absf(result.x)>13. and (terra.within(result) or result.z<-41. and result.z>-160.):
+	elif absf(result.x)>13. and (terra.within(result) or result.z<-41. and result.z>-160. or result.z>116. and result.z<198. and absf(result.x)>26.):
 		result.y = maxf(result.y,terra.at(result.x,result.z)+.55)
 	return result
 
@@ -300,7 +318,7 @@ func _ready():
 	# The level strip of the road. The open lands join it at both sides.
 	var north := shape(self,Vector3(0,-0.61,-8.5),Vector3(28.04,1.2,67),"324347")
 	var south := shape(self,Vector3(0,-0.61,78),Vector3(28.04,1.2,80),"384347")
-	var beyond := [shape(self,Vector3(0,-0.75,-226),Vector3(1320,1.2,130),"324347"),shape(self,Vector3(-497,-0.75,-102),Vector3(326,1.2,120),"324347"),shape(self,Vector3(497,-0.75,-102),Vector3(326,1.2,120),"324347"),shape(self,Vector3(0,-0.61,158),Vector3(1320,1.2,80),"384347")]
+	var beyond := [shape(self,Vector3(0,-0.75,-226),Vector3(1320,1.2,130),"324347"),shape(self,Vector3(-497,-0.75,-102),Vector3(326,1.2,120),"324347"),shape(self,Vector3(497,-0.75,-102),Vector3(326,1.2,120),"324347"),shape(self,Vector3(0,-0.61,158),Vector3(28.04,1.2,80),"384347"),shape(self,Vector3(0,-0.75,258),Vector3(1320,1.2,120),"384347"),shape(self,Vector3(-497,-0.75,158),Vector3(326,1.2,80),"384347"),shape(self,Vector3(497,-0.75,158),Vector3(326,1.2,80),"384347")]
 	var river := shape(self,Vector3(-21,-0.66,63),Vector3(710,0.12,110),"265766")
 	var water := ShaderMaterial.new()
 	water.shader = preload("res://river.gdshader")
@@ -431,7 +449,7 @@ func hamlet():
 			lamp(Vector3(side*3,0,z))
 		for z in range(68,133,4):
 			var tall := rng.randf_range(24,44)
-			var at := Vector3(side*23,4,z) if z>=122 else Vector3(side*(30+(z-68)*(6 if side>0 else 11)),4,132)
+			var at := Vector3(side*23,4,z-7) if z>=122 else Vector3(side*(30+(z-68)*(6 if side>0 else 11)),4,214)
 			peaks.append(shape(self,at,Vector3(18 if z>=122 else 27,tall,18 if z>=122 else 24),"303146","stone"))
 		for i in 44:
 			var pos := Vector3(side*rng.randf_range(14.5,20),0,rng.randf_range(62,122))
@@ -495,12 +513,18 @@ func salt_cliffs():
 		for z in range(123,191,6):
 			var base := Vector3(side*rng.randf_range(18.9,22),0,z)
 			var height := rng.randi_range(5,11)
+			# Four breaches lead out of the pass: see sale_terra.gd.
+			var open_: bool = z in [135,141,159,165]
 			for i in height:
 				var width := 12.0-i*.64+rng.randf_range(-.55,.55)
+				if open_:
+					continue
 				shape(self,base+Vector3.UP*(.88+i*1.72),Vector3(width,1.82,width),shades[i%5],.92).rotation.y = sin(z)*.4
 			for i in 8:
 				var pos := Vector3(side*rng.randf_range(10,15),0,z+rng.randf_range(-3,3))
-				shape(self,pos,Vector3(1.7,1.9,1.4)*rng.randf_range(.33,1.28),shades[i%5],"stone")
+				var size := Vector3(1.7,1.9,1.4)*rng.randf_range(.33,1.28)
+				if terra.track(pos.x,pos.z)<=0.:
+					shape(self,pos,size,shades[i%5],"stone")
 		for j in 29:
 			var stem := Vector3(side*rng.randf_range(8.7,13),0,rng.randf_range(122,181))
 			for k in 6:

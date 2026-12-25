@@ -12,6 +12,7 @@ var curtains := []
 var wisps := []
 var arch: Node3D
 var lock: Node3D
+var wind: Node3D
 
 func store(data):
 	data.set_value("salt","found",found)
@@ -41,6 +42,16 @@ func build(land):
 			land.shape(gate,Vector3(s*HALF_GAP,2.02,0),Vector3(.44,.2,.44),"353038",1.5)
 			preload("res://hearth.gd").flame(gate,Vector3(s*HALF_GAP,2.08,0),Vector2(.62,1.15))
 		curtains.append(gate)
+	# The same wind shuts the four breaches of the cliffs.
+	wind = Node3D.new()
+	land.add_child(wind)
+	for g in land.terra.Sale.GATES:
+		for k in 2:
+			var sheet := Node3D.new()
+			wind.add_child(sheet)
+			sheet.position = Vector3(g.x*(15.+k*3.),0,g.y)
+			sheet.rotation.y = PI*.5
+			storm(land,sheet,Vector3(0,3.+k,0),Vector3(11,6.+k*2.,.1),.95,.2)
 	arch = land.shape(land,ALTAR+Vector3.UP*2.7,Vector3(1.2,1.8,1.2),"ffcb78","stone")
 
 func storm(land,parent: Node3D,at: Vector3,size: Vector3,body: float,heat:=.8):
@@ -58,6 +69,9 @@ func refresh(game):
 	game.land.south_limit = 181 if game.village.choice else 118
 	lock.visible = not game.village.choice
 	arch.visible = active and found==3
+	# When both voices are home the wind drops and the breaches open.
+	game.land.terra.calm = complete and active and not game.party
+	wind.visible = not complete
 	for i in 2:
 		var taken := bool(found & (1<<i))
 		seals[i].visible = active and not taken and (i==0 or found>0)
@@ -137,9 +151,10 @@ func interact(game,alt):
 		return true
 	if not complete and game.near(ALTAR) and found==3:
 		complete = true
+		refresh(game)
 		game.path.renown += 3
 		game.heal(100)
-		game.say("Le due luci hanno trovato Leda. Fama +3 • F per tornare")
+		game.say("Le due luci hanno trovato Leda. Fama +3 • Il vento cala: le brecce del passo sono aperte")
 		return true
 	return false
 

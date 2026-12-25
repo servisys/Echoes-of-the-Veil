@@ -5,14 +5,15 @@ extends "res://husk.gd"
 # rob and run, the drowned rise from the mud and pull toward the water, the
 # mourner of the vineyards calls back whoever falls near her, and those who
 # never stopped burning burst a moment after they fall (lande.gd, smoulder).
+# Those of salt stand still while one looks at them (mare.gd, petrify).
 const Foley = preload("res://foley.gd")
 const Wolf = preload("res://wolf.gd")
 const Stiva = preload("res://stiva.gd")
-enum {WOLF,ALPHA,TOLL,CHIEF,DROWNED,FERRYMAN,WEEPER,FALLEN,BURNER,FOUNDER}
-const NAMES := ["Lupo grigio","Il capobranco","Gabelliere","Il Ricevitore","Annegato","Il Barcaiolo","Prefica dei filari","Vignaiolo caduto","Ardente","Il Fonditore"]
-const ROLES := [HUSK,HUSK,HUSK,CAPTAIN,HUSK,DIGGER,MOURNER,HUSK,HUSK,DIGGER]
-const STRENGTH := [55,190,75,330,85,420,230,80,65,470]
-const WOUND := [9,14,10,16,12,17,12,11,11,17]
+enum {WOLF,ALPHA,TOLL,CHIEF,DROWNED,FERRYMAN,WEEPER,FALLEN,BURNER,FOUNDER,SALT,TURNED}
+const NAMES := ["Lupo grigio","Il capobranco","Gabelliere","Il Ricevitore","Annegato","Il Barcaiolo","Prefica dei filari","Vignaiolo caduto","Ardente","Il Fonditore","Statua di sale","La Voltata"]
+const ROLES := [HUSK,HUSK,HUSK,CAPTAIN,HUSK,DIGGER,MOURNER,HUSK,HUSK,DIGGER,HUSK,MOURNER]
+const STRENGTH := [55,190,75,330,85,420,230,80,65,470,95,430]
+const WOUND := [9,14,10,16,12,17,12,11,11,17,14,17]
 # A toll man takes this much and drops it all if he is caught.
 const TOLL_TAKEN := 12
 var family := 0

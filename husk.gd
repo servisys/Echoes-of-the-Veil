@@ -105,7 +105,7 @@ func _init(land,id: int,role: int,place: Vector3,seed_value: int):
 	vital = LIFE[kind]
 	harm = HARM[kind]
 	idle = seed_value*1.7
-	actor = land.figure(place,"3a3634","ff554d")
+	actor = land.body(place)
 	var look
 	match kind:
 		HUSK:

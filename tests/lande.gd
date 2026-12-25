@@ -117,7 +117,7 @@ func run():
 	var old = g.Heroes.read(g.file)
 	old.erase_section("lande")
 	l.restore(old)
-	assert(l.lit==0 and l.opened==0 and l.tasks.size()==14 and l.tasks.all(func(t): return t==0) and l.tracked==-1)
+	assert(l.lit==0 and l.opened==0 and l.tasks.size()==18 and l.tasks.all(func(t): return t==0) and l.tracked==-1)
 	assert(land.walkable(Vector3(5,0,72),Vector3(5,0,72)).is_equal_approx(Vector3(5,0,72)))
 	# Wolves: a ring, one bite at a time, and flight without their leader.
 	g.stage = 1
@@ -318,7 +318,7 @@ func run():
 	# Four errands, from before the far lands.
 	data.set_value("lande","tasks",[3,1,0,2])
 	l.restore(data)
-	assert(l.tasks==[3,1,0,2,0,0,0,0,0,0,0,0,0,0])
+	assert(l.tasks==[3,1,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0])
 	for bad in [[1],["x",2,3,4],7,null]:
 		data.set_value("lande","tasks",bad)
 		data.set_value("lande","lit",-4)

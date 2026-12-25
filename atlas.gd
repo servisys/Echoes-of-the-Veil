@@ -77,7 +77,8 @@ const EXTRA := [["Osservatorio di Alise",0,0.,0.,"Valle di Mira"],["Archivio del
 	["Pineta Vecchia",0,0.,0.,"A ovest del borgo di Mira"],["Campi di Mira",0,0.,0.,"A est del borgo di Mira"],["Acquitrini",0,0.,0.,"A ovest di Valbruma"],["Vigne di Valbruma",0,0.,0.,"A est di Valbruma"],
 	["Selva Alta",0,0.,0.,"Oltre la Pineta Vecchia"],["Piana dei Mietitori",0,0.,0.,"Oltre i campi di Mira"],["Delta",0,0.,0.,"Oltre gli Acquitrini"],["Colli dei Cipressi",0,0.,0.,"Oltre le vigne di Valbruma"],
 	["Monte Corvo",0,0.,0.,"Sopra la Selva Alta"],
-	["Dune di Cenere",0,0.,0.,"A ovest della Strada delle lapidi"],["Terre Spaccate",0,0.,0.,"A est della Strada delle lapidi"]]
+	["Dune di Cenere",0,0.,0.,"A ovest della Strada delle lapidi"],["Terre Spaccate",0,0.,0.,"A est della Strada delle lapidi"],
+	["Saline di Ponente",0,0.,0.,"A ovest del Passo del Sale"],["Calanchi",0,0.,0.,"A est del Passo del Sale"]]
 # Name, stretch, point, symbol, colour, what one finds, weight when names collide.
 const PLACES := [
 	["Prima campana",TERRA,Vector3(0,0,-239),"bell","c79a3a","La torre in cima alla Cittadella.",7],
@@ -143,6 +144,24 @@ const PLACES := [
 	["Cava nera",TERRA,Vector3(266,0,-71),"star-crescent","5a4a9c","Vetro nero, caldo al tatto.",5],
 	["Colosso",TERRA,Vector3(298,0,-119),"drama-masks","77707f","Un re caduto. Il volto non c’è più.",5],
 	["Vedetta nera",TERRA,Vector3(316,0,-68),"torch","c07a2a","Da accesa, mostra la cava e il colosso.",6],
+	["Capanna di Gaspare",TERRA,Vector3(-44,0,150),"candelabra","8d8279","L’ultimo salinaro conta ancora i sacchi.",5],
+	["Saline morte",TERRA,Vector3(-76,0,171),"hand-coin","8d8279","Tettoie senza muri e una bilancia troppo grande.",6],
+	["Pompa del mare",TERRA,Vector3(-113,0,143),"waves","6f7f95","Gira ancora. L’acqua non c’è più.",5],
+	["Monti bianchi",TERRA,Vector3(-119,0,176),"hand-coin","77707f","Sale già pesato, mai venduto.",4],
+	["Vedetta delle saline",TERRA,Vector3(-152,0,180),"torch","c07a2a","Da accesa, mostra le saline.",6],
+	["Barche in secca",TERRA,Vector3(-196,0,150),"waves","6a5a5a","Ormeggiate a un mare che se n’è andato.",5],
+	["Borgo di sale",TERRA,Vector3(-232,0,170),"candelabra","6f7f95","Le case sono sepolte fino alle finestre.",6],
+	["Nozze di sale",TERRA,Vector3(-289,0,149),"drama-masks","77707f","La sposa si è voltata per prima.",6],
+	["Vedetta bianca",TERRA,Vector3(-315,0,180),"torch","c07a2a","Da accesa, mostra il fondo delle saline.",6],
+	["Carovana ferma",TERRA,Vector3(62,0,137),"hand-coin","8c4a3a","I carri sono pieni. Nessuno li tocca.",5],
+	["Campo di Mirta",TERRA,Vector3(46,0,170),"torch","b08a4a","Due tende e troppi posti vuoti.",5],
+	["Balena",TERRA,Vector3(106,0,173),"waves","8a8073","Si entra dalla bocca e si esce dalla coda.",6],
+	["Grotta dei cristalli",TERRA,Vector3(136,0,143),"star-crescent","3f7f8a","Una luce azzurra che non scalda.",5],
+	["Vedetta dei calanchi",TERRA,Vector3(153,0,180),"torch","c07a2a","Da accesa, mostra i calanchi.",6],
+	["Campo di Ulisse",TERRA,Vector3(196,0,171),"grave-stone","8a8073","Ossa in ordine di grandezza, tutte con un nome.",5],
+	["Sorgente",TERRA,Vector3(247,0,176),"water-well","3a6f8a","Acqua dolce in mezzo al sale.",5],
+	["Monastero della pioggia",TERRA,Vector3(292,0,147),"church","a0705a","Pregavano a turno, giorno e notte.",6],
+	["Vedetta della pioggia",TERRA,Vector3(316,0,180),"torch","c07a2a","Da accesa, mostra il fondo dei calanchi.",6],
 	["Rifugio di Agnese",MONTE,Vector3(-350,0,-17),"candelabra","5a6c8a","La guida del monte tiene acceso il fuoco.",6],
 	["Cascata del Corvo",MONTE,Vector3(-370,0,22),"waves","3f7f8a","Il fiume della valle nasce qui.",5],
 	["Prima cengia",MONTE,Vector3(-512,0,-32),"paw","6a5a5a","I lupi aspettano chi sale distratto.",4],
@@ -250,6 +269,8 @@ func area_of(g) -> int:
 		return RIDGE
 	if space==TERRA and Ground.Cenere.within(at) and absf(at.x)>16.:
 		return LANDS+9+int(at.x>0.)
+	if space==TERRA and Ground.Sale.within(at) and absf(at.x)>16.:
+		return LANDS+11+int(at.x>0.)
 	if space==TERRA and Ground.within(at) and absf(at.x)>16.:
 		return LANDS+(4 if absf(at.x)>170. else 0)+int(at.x>0.)+2*int(at.z>Ground.river(at.x))
 	for i in AREAS.size():

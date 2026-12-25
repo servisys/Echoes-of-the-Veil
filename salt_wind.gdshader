@@ -24,4 +24,6 @@ void fragment(){
 	vec3 c=dust*(.25+1.1*smoothstep(.25,.8,cloud))*(.75+.5*at.y);
 	ALBEDO=mix(c,ember,streak*heat);
 	ALPHA=clamp(body*smoothstep(.12,.66,cloud)+streak*heat*.6,0.,1.)*top*foot;
+	// It thins out before it cuts the picture in two.
+	ALPHA*=smoothstep(.6,5.,length(VERTEX))*smoothstep(0.,.08,min(at.x,1.-at.x));
 }
