@@ -329,7 +329,11 @@ func hit(g,actor: Node3D,away: Vector3,strong: bool,echo: bool,slain: bool):
 		spray(mark.at+away*.34*size,(away+Vector3.UP*.12).normalized(),44,7.,floor_,16.)
 		splash(mark.at+away*.3*size,(away+Vector3.UP*.1).normalized(),.8*size)
 	splash(mark.at,out,(1.6 if strong or slain else 1.05)*size)
-	Foley.play(g.land,"flesh",1. if strong else -2.,.86 if strong else 1.)
+	# The edge cuts, the deciding blow reaches the bone, a mace breaks it.
+	if blunt(g) and not echo:
+		Foley.play(g.land,"crush",-2.5 if strong or slain else -3.,.92 if strong else 1.05)
+	else:
+		Foley.play(g.land,"deep" if strong or slain else "flesh",-4. if echo else (-3. if strong or slain else -1.))
 	if not echo:
 		g.hero.look.stain(.34 if strong else .2)
 		g.hero.look.soil(.10 if slain else (.05 if strong else .025))
@@ -394,7 +398,7 @@ func end(g,look,away: Vector3,sweep: Vector3,echo: bool,size: float,floor_: floa
 			_:
 				clip = "Clutch" if randf()<.4 else "Backfall"
 	look.ending = clip
-	Foley.play(g.land,"gush",-4.)
+	Foley.after(g.land,.16,look.global_position,"gush",-4.)
 	# The blow carries the body back, out of the hero's feet.
 	if kill or echo:
 		close = 1.
@@ -494,7 +498,7 @@ func sever(look,part: String,speed: Vector3,size: float,floor_: float,crushed:=f
 	tween.tween_callback(func(): jet.emitting = false)
 	for i in 8:
 		stain(Vector3(pose.origin.x,floor_,pose.origin.z)+Vector3(randf_range(-1.,1.),0,randf_range(-1.,1.)),randf_range(.25,.62),.7,.3+i*.22)
-	Foley.play(land,"sever",2.,.9 if part=="Head" else 1.)
+	Foley.play(land,"sever",-3.5,.9 if part=="Head" else 1.)
 
 # An opened belly lets go of what it held.
 func spill(look):
@@ -525,7 +529,7 @@ func hurt(g,from: Vector3):
 	g.hero.look.soil(.06)
 	if lens:
 		lens.spatter(2)
-	Foley.play(g.land,"flesh",-5.,.8)
+	Foley.play(g.land,"flesh",-7.,.9)
 
 func tick(g,dt: float):
 	clock += dt

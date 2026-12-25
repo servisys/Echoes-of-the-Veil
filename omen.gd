@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Foley = preload("res://foley.gd")
+
 # Where an enemy is about to strike, the ground itself breaks: cracks run
 # outward and glow from below, embers rise, and the mark cools after the blow.
 const EMBERS := 44
@@ -60,6 +62,12 @@ static func ripen(mark: MeshInstance3D,shown: bool,progress: float):
 static func strike(land: Node3D,mark: MeshInstance3D):
 	if not mark.is_inside_tree():
 		return
+	# A sweep cuts the air, anything else comes down on the ground.
+	var size := mark.global_basis.get_scale().x
+	if int(mark.material_override.get_shader_parameter("pattern") if mark.material_override.get_shader_parameter("pattern")!=null else 0)==5:
+		Foley.at(land,mark.global_position,"swing",2.,.72)
+	else:
+		Foley.at(land,mark.global_position,"slam",clampf(size-4.,-3.,3.),clampf(1.2-.06*size,.75,1.1))
 	var scar := MeshInstance3D.new()
 	scar.mesh = mark.mesh
 	scar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

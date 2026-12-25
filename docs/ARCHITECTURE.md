@@ -82,6 +82,11 @@ New enemies must not stop the picture. `valley.gd` `body` copies one hidden rig 
 
 To widen another stretch: move the range of z in `lande_terra.gd` or give the class another range, move the peaks of that stretch outward, add tracks and pads, repaint `terra*` as described in `tests/capture_atlas.gd`.
 
+## Sounds of a fight
+`foley.gd` plays them, `art/strikes.py` makes them. A blow is one file with its layers already mixed. `impact.play` gives the weapon through the air, a blow taken and the Echo; `gore.hit` what an edge or a mace does to a body that bleeds; `heft.contact` what it does to one that does not (`Foley.hide`). `Omen.strike` sounds every enemy blow that arrives, a sweep or a slam. `Foley.after` lets blood and then the body reach the ground later than the blow.
+
+`Foley.voice` gives a cry when an enemy gathers a blow, is wounded or dies. The throat comes from the model (`KINDS`) or from the actor's `throat` meta: dead, man, woman, breath, wolf, great, none. New enemies need the meta only when the model says the wrong thing. One cry at a time, a death always, none from a body without its head. Without a display nothing is played and `Foley.heard` holds the names asked for, for the tests.
+
 ## The slow fight (trial)
 `duel.gd` is another rhythm for the fight, reached only with `?prova=scontro`; everywhere else `duel.on` is false and nothing changes. The weapon strikes the chosen enemy by itself every `RHYTHM` seconds. Everything else costs energy (`COST`) and imposes a pause (`PACE`): Colpo opens cracks, Eco bursts them, Interrompi (the parry key) breaks a chant within eight metres, Schiva leaves the marked ground. Damage still goes through `world.resolve_contact`, weighed by `weigh` and `struck`.
 

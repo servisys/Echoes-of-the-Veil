@@ -555,8 +555,7 @@ func parry():
 		facing = hero.position.direction_to(foe.actor.position)
 		hero.look_at(foe.actor.position)
 	impact.sparks(land,hero.position+facing*.7,Color("ffe09c"))
-	impact.play(land,1,1.42)
-	Foley.play(land,"parry",-3.,1.1)
+	Foley.play(land,"parry",0.)
 	say("Parata perfetta • J per contrattaccare")
 
 func attack(special: bool):
@@ -838,7 +837,6 @@ func resolve_contact(wave,z,distance: float):
 		if special and lantern:
 			dash = maxf(0,dash-.5)
 		wave.charged = true
-		impact.play(land,1,.72 if payload.finisher or payload.counter else 1.)
 		if not special and payload.secret and payload.job==4:
 			echo = maxf(0,echo-.5)
 		forms.hit()

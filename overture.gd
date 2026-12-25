@@ -105,8 +105,6 @@ func plan():
 			for i in part.mesh.get_surface_count():
 				part.set_surface_override_material(i,g.gore.meat() if i or not id.begins_with("husk") else foe.actor.look.skin())
 			stage.add_child(part)
-		for id in ["flesh","sever","gush"]:
-			g.Foley.take(id)
 		g.hero.look.stain(.05)
 		g.gore.stain(spot(0),1.))
 	acts.append(func():
@@ -154,8 +152,7 @@ func plan():
 		planks.box("iron",Vector3(.3,1,0),Vector3.ONE*.2)
 		planks.finish(stage)
 		g.Foley.take("whistle"))
-	for kind in [0,1,2+maxi(0,g.path.job)]:
-		acts.append(func(): g.impact.sound(kind))
+	acts.append(func(): g.Foley.ready_fight())
 	acts.append(func():
 		var at := spot(1)
 		for tint in [Color("ffce8d")]:
