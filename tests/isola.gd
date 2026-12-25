@@ -55,6 +55,8 @@ func run():
 	assert("Salpa" in g.buttons[KEY_E].text)
 	g.interact()
 	press(g,"Sali sulla barca")
+	assert(g.ride.mode==g.ride.BOAT and not s.within(g.hero.position))
+	g.ride.finish(g)
 	assert(s.within(g.hero.position) and s.step==s.BELLS)
 	step(g,.1)
 	assert(s.scene.stage.visible and s.nives)
@@ -217,6 +219,9 @@ func run():
 	step(g,.1)
 	g.hero.position = s.LAND
 	g.interact()
+	step(g,.1)
+	assert(s.within(g.hero.position))
+	g.ride.finish(g)
 	step(g,.1)
 	assert(g.hero.position.distance_to(s.BOAT)<1. and not s.scene.stage.visible and not s.guiding(g))
 	assert(is_equal_approx(g.land.atmosphere.fog_density,g.land.HAZE))

@@ -427,7 +427,7 @@ func run():
 					g.hero.position = g.satchel.SITES[0]
 				if page==8:
 					g.land.road.town.stones = true
-					g.land.road.town.journey(g,1)
+					g.ride.menu(g,0)
 				elif page==9:
 					g.land.road.town.shop(g)
 				else:

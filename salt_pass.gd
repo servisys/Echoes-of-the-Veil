@@ -102,9 +102,9 @@ func target(game) -> Vector3:
 func objective(game):
 	if complete:
 		if game.near(game.land.MIRA):
-			return "F   Viaggia al Passo del Sale   •   T   Riposa"
+			return "F   Carro per il Passo del Sale   •   T   Riposa"
 		if game.hero.position.z>118:
-			return "F   Torna da Mira" if game.near(ALTAR) else "Raggiungi l’arco del Sale per tornare da Mira"
+			return "F   Carro per il borgo di Mira" if game.near(ALTAR) else "Raggiungi l’arco del Sale per tornare da Mira"
 		if game.archive.choice:
 			return "Archivio concluso   •   B   Diario e attività libere"
 		return "Archivio   •   Raggiungi la campana a nord e usa T"
@@ -132,13 +132,8 @@ func interact(game,alt):
 	if game.spirit or not game.village.choice:
 		return false
 	if complete and alt and (game.near(ALTAR) or game.near(game.land.MIRA)):
-		var to_pass: bool = game.near(game.land.MIRA)
-		game.hero.position = ALTAR+Vector3.FORWARD*4 if to_pass else game.land.START
-		game.yaw = PI if to_pass else 0.0
-		game.facing = Vector3.FORWARD.rotated(Vector3.UP,game.yaw)
-		game.hero.rotation.y = game.yaw
-		game.cancel_motion()
-		game.say("Passo del Sale" if to_pass else "Borgo di Mira")
+		# Ivo's cart covers the road between the arch and the village.
+		game.ride.drive(game,0 if game.near(game.land.MIRA) else 4,4 if game.near(game.land.MIRA) else 0)
 		return true
 	if not complete and game.near(ALTAR) and found==3:
 		complete = true

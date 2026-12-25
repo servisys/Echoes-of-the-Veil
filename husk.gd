@@ -492,7 +492,7 @@ func tick(g,dt: float) -> bool:
 		return contains(g.hero.position)
 	var stray := leash if leash else (LEASH if kind<HERALD else COURT)
 	if not alert:
-		alert = gap<notice*g.land.sides.veil() and actor.position.distance_to(post)<stray
+		alert = gap<notice*g.land.sides.veil()*g.ride.hush() and actor.position.distance_to(post)<stray
 	elif actor.position.distance_to(post)>stray or gap>maxf(NOTICE*2.,stray-6.) and kind!=SOLDIER:
 		# Too far from the grave: walk back and forget the wounds.
 		alert = false

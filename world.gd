@@ -50,6 +50,8 @@ var sides:
 		return land.sides
 var archive := preload("res://archive.gd").new()
 var salt := preload("res://salt_pass.gd").new()
+# Horse, cart and boat.
+var ride := preload("res://ride.gd").new()
 var chorus := preload("res://chorus.gd").new()
 var village := preload("res://valbruma.gd").new()
 var path := Path.new()
@@ -233,6 +235,7 @@ func _ready():
 		if feather:
 			brina.restore(data)
 		cloister.restore(self)
+		ride.restore(data)
 		var search = data.get_value("progress","seeking",0)
 		if search is int and search in [1,2,3] and not path.owned[search]:
 			seeking = search
@@ -268,7 +271,7 @@ func snapshot() -> ConfigFile:
 	loot.store(data)
 	for key in ["stage","health","discovered","spirit"]:
 		data.set_value("hero",key,get(key))
-	data.set_value("hero","position",land.road.tower.shelter(descent.origin if descent.level else hero.position))
+	data.set_value("hero","position",land.road.tower.shelter(descent.origin if descent.level else ride.anchor(hero.position)))
 	data.set_value("descent","completed",descent.completed)
 	data.set_value("descent","mastery",path.mastery)
 	for key in ["phase","fate","solved"]:
@@ -292,6 +295,7 @@ func snapshot() -> ConfigFile:
 	forms.store(data)
 	village.store(data)
 	salt.store(data)
+	ride.store(data)
 	land.road.store(data)
 	archive.store(data)
 	land.ridge.store(data)
@@ -383,6 +387,8 @@ func near(p: Vector3, radius:=4.0):
 	return hero.position.distance_to(p)<=radius
 
 func interact(alt:=false):
+	if ride.busy(self):
+		return
 	if descent.level:
 		descent.interact(self,alt)
 		return
@@ -403,6 +409,8 @@ func interact(alt:=false):
 		cancel_motion()
 		refresh()
 		save()
+		return
+	if not alt and ride.interact(self):
 		return
 	if land.road.interact(self,alt):
 		refresh()
@@ -501,6 +509,8 @@ func parry_target():
 	return chosen
 
 func parry():
+	if ride.busy(self):
+		return
 	if party or spirit or archive.inside(self) or jump>0 or roll>0 or parry_wait>0:
 		return
 	var foe = parry_target()
@@ -528,6 +538,8 @@ func parry():
 	say("Parata perfetta • J per contrattaccare")
 
 func attack(special: bool):
+	if ride.busy(self):
+		return
 	if not special and not spirit and not archive.inside(self) and strike>0 and strike<=BUFFER:
 		queued_hit = true
 		return
@@ -807,6 +819,7 @@ func sunburst(foe):
 	impact.sparks(land,foe.actor.position+Vector3.UP,Color("ffd074"))
 
 func cancel_motion():
+	ride.leave(self)
 	clear_attacks()
 	arts.clear(self)
 	counter_target = 0
@@ -816,7 +829,7 @@ func cancel_motion():
 	roll = 0.
 
 func evade():
-	if dash>0:
+	if ride.busy(self) or dash>0:
 		return
 	queued_hit = false
 	hero.brace = 0.
@@ -877,6 +890,7 @@ func enemies(dt):
 		damage = arts.ward(damage)
 		health -= damage
 		hero.recoil = .3
+		ride.fall(self)
 		heft.wound(self,f.actor.position)
 		skin.wound = 1.
 		impact.play(land,1)
@@ -917,6 +931,8 @@ func enemies(dt):
 			return
 
 func objective():
+	if ride.passive():
+		return ride.guide(self,quest)
 	if satchel.destination>=0:
 		if satchel.can_guide(self):
 			var id := satchel.destination
@@ -979,7 +995,7 @@ var vitals := Trim.new()
 var cooldowns := {}
 
 # Key, caption, offset and anchor of every action button.
-const SEATS = [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"C  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1],[KEY_5,"Abilità",-380,-250,1,1],[KEY_6,"Abilità",-504,-250,1,1],[KEY_7,"Origine",-504,-169,1,1],[KEY_O,"Zaino",14,136,0,0],[KEY_H,"H   Tonico",-628,-88,1,1]]
+const SEATS = [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"C  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1],[KEY_5,"Abilità",-380,-250,1,1],[KEY_6,"Abilità",-504,-250,1,1],[KEY_7,"Origine",-504,-169,1,1],[KEY_O,"Zaino",14,136,0,0],[KEY_H,"H   Tonico",-628,-88,1,1],[KEY_X,"X  Cavallo",-628,-169,1,1]]
 
 func layout():
 	ornaments.lay(self)
@@ -1122,7 +1138,7 @@ func action(key):
 		KEY_K: attack(true)
 		KEY_L: evade()
 		KEY_SPACE:
-			if jump<=0 and roll<=0:
+			if jump<=0 and roll<=0 and not ride.active():
 				jump = Motion.AIR
 		KEY_C: running = not running
 		KEY_E,KEY_F: interact(key==KEY_F)
@@ -1132,6 +1148,7 @@ func action(key):
 			save()
 		KEY_5,KEY_6,KEY_7: battle_bar.activate(key-KEY_1)
 		KEY_H: satchel.sip(self)
+		KEY_X: ride.whistle(self)
 		KEY_Z: zoom = 12 if zoom<10 else 7.4
 
 func stop_look():
@@ -1386,7 +1403,8 @@ func view():
 	if is_inf(look_pitch) and distance>6. and distance<9.:
 		distance = lerpf(distance,6.,smoothstep(0.,1.,land.sightline.beside))
 	distance = lerpf(distance,minf(distance,3.2),smoothstep(0.,.35,gore.close))
-	var focus := hero.position+Vector3.UP*(lerpf(1.67,1.0,clampf((distance-5)/6,0,1))+.29*Motion.height(jump))
+	distance += 1.7*ride.rise
+	var focus := hero.position+Vector3.UP*(.95*ride.rise+lerpf(1.67,1.0,clampf((distance-5)/6,0,1))+.29*Motion.height(jump))
 	if is_inf(look_pitch) and not descent.level:
 		# Hold both bodies in the picture, not only the hero's back.
 		focus += land.sightline.lean
@@ -1482,8 +1500,17 @@ func view():
 	for key in deck.ARTS:
 		buttons[key].visible = not party and not spirit and not archive.inside(self)
 	buttons[KEY_O].visible = not party
+	buttons[KEY_X].visible = ride.offered(self)
+	buttons[KEY_X].text = "X  "+ride.caption()
 	buttons[KEY_H].visible = buttons[KEY_5].visible
 	buttons[KEY_H].text = "H  %.0f s"%satchel.wait if satchel.wait>0. else "H  Tonico ×%d"%satchel.tonics
+	if not party:
+		buttons[KEY_SPACE].visible = not ride.active()
+		buttons[KEY_L].visible = not ride.passive()
+		if ride.passive():
+			# Hands in the lap: nothing to fight with while carried.
+			for key in [KEY_J,KEY_K,KEY_R,KEY_H]+deck.ARTS:
+				buttons[key].visible = false
 	buttons[KEY_J].disabled = strike>(0. if party else BUFFER)
 	if not party:
 		buttons[KEY_K].text = "K Eco +12" if resonance>0 else "K   Eco"
@@ -1557,7 +1584,7 @@ func _physics_process(dt):
 	chorus.advance(dt)
 	var ahead := Vector3.FORWARD.rotated(Vector3.UP,travel_yaw)
 	var backward := on_keys and dir.dot(ahead)<-.05
-	if roll_step<=0.:
+	if roll_step<=0. and not ride.active():
 		if not on_keys:
 			facing = dir.normalized()
 			align = false
@@ -1575,7 +1602,9 @@ func _physics_process(dt):
 	var velocity := facing*roll_step if roll_step>0. else dir*speed*(Motion.BACKPEDAL if backward else 1.)
 	velocity = arts.steer(velocity,dt)
 	var previous := hero.position
-	if archive.inside(self):
+	if ride.active():
+		ride.carry(self,dt,dir)
+	elif archive.inside(self):
 		archive.tick(dt)
 		hero.position = archive.walk(previous+velocity*dt)
 	elif cloister.inside(self):
@@ -1595,6 +1624,7 @@ func _physics_process(dt):
 		if not spirit and not descent.level and roll_step<=0. and jump<=0 and not step.is_zero_approx():
 			step = melee_step(previous,step)
 		hero.position = land.walkable(previous,previous+step)
+	ride.tick(self,dt)
 	salt.tick(self,dt,previous)
 	land.road.tick(self,dt)
 	brina.tick(self,dt)
@@ -1704,6 +1734,8 @@ func waypoint() -> Vector3:
 	return Valley.MIRA
 
 func next_point() -> Vector3:
+	if ride.passive():
+		return ride.STOPS[ride.goal][1] if ride.mode==ride.CART else (isle.LAND if ride.out else isle.BOAT)
 	if satchel.destination>=0 and satchel.can_guide(self):
 		return satchel.waypoint(self)
 	if descent.level:

@@ -53,7 +53,7 @@ func run():
 	road.rehearse(g,"villaggio")
 	g.refresh()
 	# Shut gate, shut stones.
-	assert(town.waystone(g)<0)
+	assert(not g.ride.open(g,g.ride.TOWN))
 	g.hero.position = Vector3(0,0,-140)
 	for i in 200:
 		g.hero.position = g.land.walkable(g.hero.position,g.hero.position+Vector3.FORWARD*.1)
@@ -133,17 +133,21 @@ func run():
 	press(g,"Tonico")
 	assert(g.satchel.tonics==tonics+1)
 	g.close()
-	# From stone to stone and back.
-	g.hero.position = town.WAYS[3][1]+Vector3(1.2,0,0)
+	# Ivo's cart from stop to stop and back.
+	var stops: Array = g.ride.STOPS
+	g.hero.position = stops[3][1]+Vector3(1.2,0,0)
 	g.view()
 	g.action(KEY_E)
 	assert(town.stones)
 	for to in [0,2,1,3]:
-		press(g,town.WAYS[to][0])
-		assert(g.near(town.WAYS[to][1],3.2) and g.hero.position.is_equal_approx(g.land.walkable(g.hero.position,g.hero.position)))
+		press(g,stops[to][0])
+		assert(g.ride.mode==g.ride.CART and not g.near(stops[to][1],20.))
+		g.ride.finish(g)
+		assert(g.ride.mode==g.ride.FOOT and g.ride.stop(g)==to)
+		assert(g.hero.position.is_equal_approx(g.land.walkable(g.hero.position,g.hero.position)))
 		if to!=3:
 			assert(play(g,func(): return true))
-			g.hero.position = town.WAYS[to][1]+Vector3(1.3,0,0)
+			g.hero.position = stops[to][1]+Vector3(1.3,0,0)
 			g.view()
 			g.action(KEY_E)
 	assert(town.inside(g))

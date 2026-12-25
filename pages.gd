@@ -605,7 +605,7 @@ static func options(g,main: Control):
 		moves = [
 			["run-fast","Cammina","Pollice sinistro","Trascina per camminare. Oltre il bordo del cerchio corri."],["gesture-swipe-horizontal","Guarda","Pollice destro","Trascina per guardarti attorno."],
 			["gesture-pinch","Zoom","Due dita","Avvicinano o allontanano la visuale."],["gesture-tap","Scegli","Un tocco","Tocca un nemico per sceglierlo."],
-			["compass-rose","Orienta","La bussola","Toccala: la visuale gira verso la meta."],["door-open","Agisci","I pulsanti d’oro","Per parlare, aprire e viaggiare. Appaiono solo quando servono."]]
+			["compass-rose","Orienta","La bussola","Toccala: la visuale gira verso la meta."],["door-open","Agisci","I pulsanti d’oro","Per parlare, aprire e salire sul carro. Appaiono solo quando servono."]]
 	var hands := []
 	for i in moves.size():
 		hands.append({"id":"Move%d"%i,"icon":moves[i][0],"tint":"6a5236","title":moves[i][2],"line":moves[i][3],"caption":moves[i][1]})

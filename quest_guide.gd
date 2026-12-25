@@ -85,7 +85,7 @@ func describe(g):
 	if g.land.road.here(g) and g.hero.position.z<-47. and g.land.road.guiding(g):
 		return g.land.road.describe(g,self)
 	if salt.complete and here.z>118:
-		return step(g,"Ritorno dal Passo",salt.ALTAR,4,"Raggiungi l’arco in fondo al passo","F Viaggia al borgo di Mira",[KEY_F],"Premi Viaggia sotto l’arco per tornare al borgo. Prosegui a nord verso la campana.")
+		return step(g,"Ritorno dal Passo",salt.ALTAR,4,"Raggiungi l’arco in fondo al passo","F Carro per il borgo di Mira",[KEY_F],"Sotto l’arco sali sul carro di Ivo, oppure chiama il cavallo e torna al borgo. Prosegui a nord verso la campana.")
 	if g.foes.has(g.Collector.KEY):
 		var story := "L’Esattore vuole riprendersi i nomi dei vivi." if village.choice==1 else "L’Esattore vuole spezzare il riposo dei morti."
 		return Combat.describe(self,g,"Il debito di Valbruma",g.foes[g.Collector.KEY].actor.position,"Vai dall’Esattore vicino alla scuola",story+" Esci dal ventaglio, poi cerca lo spicchio libero. Sotto metà vita attacca più in fretta. Puoi abbandonare la sfida qui.")

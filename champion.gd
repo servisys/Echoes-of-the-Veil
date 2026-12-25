@@ -95,6 +95,8 @@ var smear: ShaderMaterial
 var gory := 0.
 var grime: ShaderMaterial
 var soiled := false
+# How the figure sits while it rides, see sit().
+var saddle := {}
 
 static func texture(name: String) -> Texture2D:
 	return load("res://assets/characters/%s.webp"%name)
@@ -648,6 +650,16 @@ func follow(actor,dt: float,travel: float,strike: float,jump: float,roll: float,
 	visible = actor.get_node("Leg1").visible
 	if not visible:
 		return
+	if not saddle.is_empty():
+		refresh -= dt
+		if refresh<=0.:
+			refresh = .5
+			veil(actor)
+		shove = Vector3.ZERO
+		if cape:
+			cape.material_override.set_shader_parameter("speed",clampf(travel/maxf(dt,.001)/9.,0.,1.))
+		sit(dt,saddle)
+		return
 	refresh -= dt
 	if refresh<=0.:
 		refresh = .5
@@ -765,6 +777,60 @@ func follow(actor,dt: float,travel: float,strike: float,jump: float,roll: float,
 					mesh.material_overlay = null
 	if speed>.4 and jump<=0. and roll<=0. and not Foley.silent:
 		plant(actor,speed)
+
+# Limbs of whoever sits, for the left side: bone, next bone and where it
+# points. The figure looks toward -z and its left is -x.
+const SEATED := {
+	"horse":[["thigh","calf",Vector3(-.56,-.52,-.62)],["calf","foot",Vector3(.1,-1.,.26)],["foot","ball",Vector3(-.16,-.12,-1.)],
+		["upperarm","lowerarm",Vector3(-.3,-1.,-.12)],["lowerarm","hand",Vector3(.34,-.22,-1.)]],
+	"drive":[["thigh","calf",Vector3(-.24,-.1,-1.)],["calf","foot",Vector3(0.,-1.,-.32)],["foot","ball",Vector3(-.12,-.3,-1.)],
+		["upperarm","lowerarm",Vector3(-.24,-1.,-.42)],["lowerarm","hand",Vector3(.3,-.08,-1.)]],
+	"bench":[["thigh","calf",Vector3(-.2,-.06,-1.)],["calf","foot",Vector3(0.,-1.,-.12)],["foot","ball",Vector3(-.12,-.2,-1.)],
+		["upperarm","lowerarm",Vector3(-.2,-1.,-.22)],["lowerarm","hand",Vector3(.24,-.42,-1.)]]}
+
+# Seated on a horse, a cart or a boat: the idle clip breathes underneath and
+# the limbs are laid over it. "lift" is the height of the hips.
+func sit(dt: float,how: Dictionary):
+	play("Wait" if kind in FOLK else "Idle",.2)
+	player.advance(dt)
+	if grip:
+		grip.visible = false
+	rotation.y = 0.
+	lean = 0.
+	var inner := Transform3D.IDENTITY
+	var node: Node = skeleton
+	while node!=self:
+		inner = node.transform*inner
+		node = node.get_parent()
+	var hips := inner*skeleton.get_bone_global_pose(skeleton.find_bone("pelvis")).origin
+	position = Vector3(-hips.x*scale.x,how.lift-hips.y*scale.y,how.get("back",0.)-hips.z*scale.z)
+	var axes := inner.basis.orthonormalized().inverse()
+	var bow: float = how.get("bow",.04)
+	var spine := skeleton.find_bone("spine_01")
+	var pose := skeleton.get_bone_global_pose(spine).basis.orthonormalized()
+	set_turn(spine,Basis(axes*Vector3.LEFT,bow)*pose)
+	var head := skeleton.find_bone("neck_01")
+	pose = skeleton.get_bone_global_pose(head).basis.orthonormalized()
+	set_turn(head,Basis(axes*Vector3.LEFT,-bow*.7)*pose)
+	for limb in SEATED[how.kind]:
+		for side in ["_l","_r"]:
+			var way: Vector3 = limb[2]*(Vector3.ONE if side=="_l" else Vector3(-1.,1.,1.))
+			aim(skeleton.find_bone(limb[0]+side),skeleton.find_bone(limb[1]+side),(axes*way).normalized())
+
+func aim(bone: int,next: int,way: Vector3):
+	var here := skeleton.get_bone_global_pose(bone)
+	var now := (skeleton.get_bone_global_pose(next).origin-here.origin).normalized()
+	set_turn(bone,Basis(Quaternion(now,way))*here.basis.orthonormalized())
+
+func set_turn(bone: int,wanted: Basis):
+	var above := skeleton.get_bone_global_pose(skeleton.get_bone_parent(bone)).basis.orthonormalized()
+	skeleton.set_bone_pose_rotation(bone,(above.inverse()*wanted).get_rotation_quaternion())
+
+func rise():
+	saddle = {}
+	position = Vector3.ZERO
+	if grip:
+		grip.visible = true
 
 # A foot lands where the stride stops opening.
 func plant(actor: Node3D,speed: float):

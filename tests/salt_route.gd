@@ -31,7 +31,9 @@ func run():
 	assert(game.salt.complete,"Stuck at %s heading for %s"%[game.hero.position,game.next_point()])
 	assert(game.path.renown==8)
 	game.action(KEY_F)
-	assert(game.hero.position==game.land.START)
+	assert(game.ride.mode==game.ride.CART)
+	game.ride.finish(game)
+	assert(game.ride.stop(game)==0)
 	game.free()
 	DirAccess.remove_absolute(filename)
 	await create_timer(1.2).timeout

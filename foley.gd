@@ -2,7 +2,7 @@ extends RefCounted
 
 # Recorded one-shots (Kenney, CC0) and the ambient loop. See assets/ASSETS.md.
 const TAKES := {"step_stone":5,"step_earth":5,"blow_metal":3,"blow_body":3,"parry":3,"echo":3,
-	"fall":3,"swing":2,"cloth":4,"open":1,"close":1,"page":1,"coins":1,"latch":1,"draw":1,"bell":1,"click":1,"flesh":3,"sever":2,"gush":2,"howl":1,"heart":1}
+	"fall":3,"swing":2,"cloth":4,"open":1,"close":1,"page":1,"coins":1,"latch":1,"draw":1,"bell":1,"click":1,"flesh":3,"sever":2,"gush":2,"howl":1,"heart":1,"whistle":1}
 static var bank := {}
 static var last := {}
 # Without a display there is nobody to hear continuous sounds, and a run that

@@ -22,3 +22,6 @@ and the npm package `rigcheck` unpacked in `/tmp/chk/npm/rc`.
 
 ## Music
 `score.py [track]` writes the six pieces of `assets/music`. Every instrument is synthesised with numpy; `ffmpeg` packs the result. The site serves the files next to the game (`scripts/public_web.py`), the Web packs leave them out.
+
+## Horse
+`horse.py` sculpts the horse with its saddle and harness and writes `horse.glb`. The gaits are not clips: `steed.gd` places the hooves at every step. `whistle.py` synthesises the call.

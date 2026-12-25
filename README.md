@@ -12,6 +12,7 @@ Seleziona un nemico entro 28 metri con **Tab**, **Maiusc + Tab** in senso invers
 | 4 | Schivata |
 | 5 e 6 | Le due abilità della classe, 3 secondi più pronte con Prontezza |
 | 7 | L’abilità dell’origine |
+| X | Chiama il cavallo, oppure scendi da cavallo o dal carro |
 | Tab | Cambia bersaglio |
 | Barra PE sotto le azioni | Apri i talenti di livello anche con un tocco |
 | O | Apri Bottino per anelli, argento e incarichi di bottega |
@@ -203,9 +204,17 @@ Parla con Mira e segui la strada verso nord. Se hai già finito la missione, usa
 
 Usa **Schiva** quando appare *Schivata perfetta • Ora* per recuperare due secondi di ricarica di Eco e una carica della maledizione, se disponibile. Questa meccanica riguarda la campagna in solitaria.
 
+## Viaggiare
+
+Nessuno viene spostato in un istante: la strada si percorre e si vede.
+
+- **Cavallo**. Dal giuramento del traghetto in poi, all’aperto, premi **X** o tocca **Cavallo**. Arriva al fischio e si guida come a piedi, a circa il doppio della velocità, e ancora più forte in corsa. Un colpo subito ti disarciona. Qualunque attacco ti fa prima scendere.
+- **Carro di Ivo**. Aspetta al borgo, all’abbazia, a Valbruma, al Passo del Sale e a Senzavolto, man mano che li raggiungi. Scegli la fermata e guardati intorno mentre segue la strada. Puoi scendere quando vuoi.
+- **Barca nera**. Porta all’isola dei Sei attraverso il fiume e il lago. **Approda** accorcia la traversata.
+
 ## Il Passo del Sale
 
-Dopo la scelta al pozzo di Valbruma prosegui verso sud nella campagna in solitaria. Attraversa le raffiche tra i due segnali dorati o usa **Schiva**. La minimappa mostra il varco in movimento. Usa **Eco** alla pietra di Nera e poi a quella di Elio. Accompagna le luci all’arco e usa **Agisci** per ricevere tre punti fama e sbloccare il viaggio rapido. Con **Scelta** presso Mira o presso l’arco puoi passare da un luogo all’altro. I salvataggi precedenti conservano la decisione presa a Valbruma.
+Dopo la scelta al pozzo di Valbruma prosegui verso sud nella campagna in solitaria. Attraversa le raffiche tra i due segnali dorati o usa **Schiva**. La minimappa mostra il varco in movimento. Usa **Eco** alla pietra di Nera e poi a quella di Elio. Accompagna le luci all’arco e usa **Agisci** per ricevere tre punti fama e mettere in servizio il carro di Ivo tra il borgo e il Passo. I salvataggi precedenti conservano la decisione presa a Valbruma.
 
 ## I testimoni di Valbruma
 

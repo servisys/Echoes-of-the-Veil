@@ -75,6 +75,9 @@ func identify(game):
 		elif game.near(game.land.GUIDE):
 			select(game.land.guide,"Guida","Parla")
 		return
+	if game.ride.identify(game):
+		verb = "Carro"
+		return
 	if game.land.road.town.identify(game,self):
 		return
 	for i in 3:
@@ -112,6 +115,11 @@ func follow(game):
 	if game.party:
 		return
 	update_signs(game)
+	if game.ride.passive():
+		current = null
+		game.buttons[KEY_E].text = "T   Agisci"
+		game.buttons[KEY_F].text = "F   Scelta"
+		return
 	identify(game)
 	game.buttons[KEY_E].text = "T   "+verb
 	var other := "Scelta"
@@ -129,7 +137,7 @@ func follow(game):
 	elif current==game.land.ivo:
 		other = "Veglia"
 	elif game.salt.complete and (current==game.land.mira or game.near(game.salt.ALTAR)):
-		other = "Viaggia"
+		other = "Carro"
 	elif game.near(game.land.ABBEY) and game.stage>=2:
 		game.buttons[KEY_E].text = "T   Libera" if game.stage==2 else "T   Richiama"
 		other = "Vincola" if game.stage==2 else "Velo"

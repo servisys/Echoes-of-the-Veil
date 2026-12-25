@@ -78,6 +78,8 @@ func rest(g,slot: int):
 
 # The key pressed. Nothing is spent when there is nobody to hit.
 func use(g,slot: int):
+	if g.ride.busy(g):
+		return
 	if wait(g,slot)>0. or g.roll>0. or leap>0. or g.path.job<0:
 		return
 	var plan := spec(g,slot)

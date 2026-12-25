@@ -115,7 +115,7 @@ func tick(g,dt):
 	if fox.position.distance_to(hero)>13:
 		fox.position = hero
 	var before := fox.position
-	fox.position = before.move_toward(goal,dt*7.2)
+	fox.position = before.move_toward(goal,dt*(16. if g.ride.active() else 7.2))
 	var move := fox.position-before
 	var running := move.length()>.001
 	var look := move if running else hero-fox.position

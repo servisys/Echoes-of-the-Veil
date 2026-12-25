@@ -90,9 +90,9 @@ func refresh(g):
 	for i in range(5,masks.size()):
 		# Everybody has a face again, unless the Veil still stands.
 		masks[i].visible = road.tower.ending not in [1,3]
+	# The stones shine where Ivo's cart stops, see ride.gd.
 	for i in ways.size():
-		ways[i].visible = stones and way
-	ways[3].visible = way and road.knocked
+		ways[i].visible = g.ride.open(g,i)
 
 func people() -> Array:
 	return actors
@@ -205,7 +205,7 @@ func describe(g,q):
 	if thanked:
 		return road.court.describe(g,q)
 	if not met:
-		return q.step(g,"Senzavolto",ODA,2.6,"Cerca Oda accanto alla colonna","T Parla con Oda",[KEY_E],"La porta è aperta. Oda ti aspetta in piazza. Vicino all’ingresso, la pietra dei passi permette di viaggiare in fretta.")
+		return q.step(g,"Senzavolto",ODA,2.6,"Cerca Oda accanto alla colonna","T Parla con Oda",[KEY_E],"La porta è aperta. Oda ti aspetta in piazza. Vicino all’ingresso ferma il carro di Ivo, accanto alla pietra dei passi.")
 	if given()==3:
 		return q.step(g,"I nomi di Senzavolto",ODA,2.6,"Torna da Oda accanto alla colonna","T Parla con Oda",[KEY_E],"Marta, Corrado e Vieri hanno riavuto il loro nome. Oda ha qualcosa da dirti.")
 	var i := next_task(g)
@@ -241,10 +241,6 @@ func journal() -> String:
 # ---------------------------------------------------------------- actions
 
 func identify(g,s) -> bool:
-	var way := waystone(g)
-	if way>=0:
-		s.verb = "Viaggia" if stones else "Tocca"
-		return true
 	if not road.here(g):
 		return false
 	if grave(g)>=0:
@@ -271,25 +267,9 @@ func identify(g,s) -> bool:
 		return false
 	return true
 
-func waystone(g) -> int:
-	if g.party or g.spirit or g.descent.level or not road.open(g):
-		return -1
-	for i in WAYS.size():
-		if g.near(WAYS[i][1],1.9) and (stones or (i==3 and road.knocked)):
-			return i
-	return -1
-
 func interact(g,alt: bool) -> bool:
 	if alt:
 		return false
-	var way := waystone(g)
-	if way>=0:
-		if not stones:
-			stones = true
-			g.say("Pietra dei passi • Le altre pietre della valle si accendono.")
-			g.impact.sparks(g.land,WAYS[3][1]+Vector3.UP,Color("9fd8ff"))
-		journey(g,way)
-		return true
 	if not road.here(g):
 		return false
 	var slab := grave(g)
@@ -399,25 +379,6 @@ func carve(g,i: int):
 				var spot: Vector3 = g.land.walkable(GRAVES[i],GRAVES[i]+Vector3(-signf(GRAVES[i].x)*2.2,0,3.4*(j*2-1)))
 				road.add(g,AMBUSH+j,Husk.HUSK,spot).alert = true
 				g.impact.sparks(g.land,spot,Color("cfe4ff"))
-	commit(g)
-
-func journey(g,from: int):
-	var rows := []
-	for i in WAYS.size():
-		rows.append([WAYS[i][0],["bridge","church","water-well","drama-masks"][i],["8c6a3c","5f74a8","3a7f86","8a5fa0"][i],travel.bind(g,i),i==from])
-	preload("res://folio.gd").crossroads(g,"PIETRA DEI PASSI",rows)
-
-func travel(g,to: int):
-	g.close()
-	if not stones or not g.satchel.safe(g) or g.chorus.remaining>0:
-		g.say("Non ora • La pietra risponde solo quando non c’è pericolo.")
-		return
-	g.cancel_motion()
-	road.clear(g)
-	var at: Vector3 = WAYS[to][1]
-	g.hero.position = Vector3(at.x*.35,0,at.z+(1.2 if to!=3 else -1.2))
-	g.say(WAYS[to][0]+" • Il passo è breve, tra le pietre.")
-	g.chime()
 	commit(g)
 
 func price(id: int) -> int:

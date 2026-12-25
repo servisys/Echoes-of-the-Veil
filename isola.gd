@@ -125,28 +125,19 @@ func sail(g,out: bool):
 	g.close()
 	g.cancel_motion()
 	clear(g)
-	g.hero.position = LAND if out else BOAT
-	g.yaw = 0. if out else PI*.5
-	g.hero.rotation.y = g.yaw
-	g.facing = Vector3.FORWARD.rotated(Vector3.UP,g.yaw)
 	if out and step==CALL:
 		step = BELLS
 		g.path.renown += 1
 		tracked = true
-	Foley.play(g.land,"gush",-8.,.5)
-	# The other shore is prepared behind a dark crossing.
-	var night := ColorRect.new()
-	night.color = Color("05070c")
-	night.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	night.set_anchors_preset(Control.PRESET_FULL_RECT)
-	g.hud.add_child(night)
-	var dawn := night.create_tween()
-	dawn.tween_interval(.35)
-	dawn.tween_property(night,"color:a",0.,.9)
-	dawn.tween_callback(night.queue_free)
-	g.refresh()
+	# The crossing itself, over the river and out of the fog, is in ride.gd.
+	g.ride.sail(g,out)
 	g.save()
-	g.view()
+
+# The boat goes back to its place on the river, the other one shows again.
+func moor():
+	skiff.position = Vector3(BOAT.x+.2,-.42,26.6)
+	skiff.rotation = Vector3(0,1.4,.03)
+	scene.ferry.show()
 
 func clear(g):
 	for key in g.foes.keys():

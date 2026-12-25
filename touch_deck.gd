@@ -18,7 +18,8 @@ const RING := {
 	KEY_7:[Vector2(-424,-150),34.,"",""],
 	KEY_SPACE:[Vector2(-346,-56),36.,"d8cdb8","Salta"],
 	KEY_R:[Vector2(-222,-298),37.,"d25a74","Muta"],
-	KEY_H:[Vector2(-434,-60),36.,"e0503c",""]}
+	KEY_H:[Vector2(-434,-60),36.,"e0503c",""],
+	KEY_X:[Vector2(-116,-344),39.,"c89a62",""]}
 # Two arts of the class and one of the origin: arts.gd names and paints them.
 const ARTS := [KEY_5,KEY_6,KEY_7]
 # Centre from the top right corner.
@@ -38,7 +39,7 @@ var resting := true
 var laid := {}
 var laid_at := {}
 # Menu strip and thumb cluster, in interface units.
-const SHEET := Vector2(520,464)
+const SHEET := Vector2(520,496)
 var sheet := preload("res://plate.gd").new()
 var face := Control.new()
 var on: CanvasItem = self
@@ -151,7 +152,7 @@ func follow(dt: float):
 	var now := [size,g.held_keys.values(),g.battle_bar.auto,g.riposte>0,g.resonance>0,g.forms.charge,ceili(g.forms.left),g.path.job,g.path.origin,g.arts.power,g.path.available(),g.quest.keys.duplicate(),g.encounter.can_parry,margin,g.satchel.tonics,g.health<100]
 	for key in RING.keys()+MENU.keys()+PILLS.keys():
 		var b: Button = g.buttons[key]
-		now.append([offered(key),b.disabled,b.text if PILLS.has(key) else ""])
+		now.append([offered(key),b.disabled,b.text if PILLS.has(key) or key==KEY_X else ""])
 	if now!=last:
 		last = now
 		sheet.refresh()
@@ -214,6 +215,13 @@ func symbol(key: int,c: Color):
 			on.draw_line(Vector2(-5.6,-8),Vector2(5.6,-8),c.lightened(.45),3.,true)
 			on.draw_line(Vector2(0,-9),Vector2(0,-13),c.lerp(Color("8a6238"),.7),5.,true)
 			on.draw_line(Vector2(-6.4,5),Vector2(-6,10),Color(1,1,1,.55),2.,true)
+		KEY_X:
+			# The head of a horse, mane behind.
+			on.draw_colored_polygon(PackedVector2Array([Vector2(4,-14),Vector2(6.4,-9),Vector2(9.4,-5),Vector2(13.6,1.6),Vector2(12.4,5.2),Vector2(8.6,6),Vector2(5.4,2.6),Vector2(2.4,2.4),Vector2(3.4,7.4),Vector2(6,13),Vector2(-10,13),Vector2(-9.6,4),Vector2(-6.4,-4),Vector2(-1,-9)]),c)
+			for i in 4:
+				var root := Vector2(-1.4-2.6*i,-8.4+4.2*i)
+				on.draw_line(root,root+Vector2(-4.6,2.4),c,2.2,true)
+			on.draw_circle(Vector2(5.4,-5.2),1.3,Color("2a2018"),true,-1,true)
 		KEY_SPACE:
 			on.draw_polyline(PackedVector2Array([Vector2(-10,-3),Vector2(0,-13),Vector2(10,-3)]),c,3.6,true)
 			on.draw_line(Vector2(0,-12),Vector2(0,5),c,3.6,true)
@@ -268,6 +276,8 @@ func paint(canvas: CanvasItem):
 			lit = .7
 		if key==KEY_V and g.encounter.can_parry:
 			lit = .9
+		if key==KEY_X and g.ride.active():
+			lit = .45
 		if key in held:
 			lit = maxf(lit,.45)
 		var idle: bool = g.buttons[key].disabled and key!=KEY_J
@@ -287,6 +297,8 @@ func paint(canvas: CanvasItem):
 		elif key==KEY_H:
 			caption = "Tonico"
 			tally(where+Vector2(25,-24),g.satchel.tonics)
+		elif key==KEY_X:
+			caption = g.ride.caption()
 		letters(where+Vector2(0,spot[1]-6.),caption,17 if spot[1]>40. else 15,Color(BONE,.92),on)
 	for key in MENU:
 		if not offered(key):
@@ -347,7 +359,7 @@ const SPOKEN := [["Tieni J","Tieni premuto Colpo"],["con J","con Colpo"],["J per
 static var lone: RegEx
 static func plain(text: String) -> String:
 	if not lone:
-		lone = RegEx.create_from_string("(^|[•/–-]\\s*)(T|F|K|L|V|J|B|R|P|O|C|N)(\\s+•\\s*|\\s+)(?=[A-ZÀ-Ý0-9])")
+		lone = RegEx.create_from_string("(^|[•/–-]\\s*)(T|F|K|L|V|J|B|R|P|O|C|N|X)(\\s+•\\s*|\\s+)(?=[A-ZÀ-Ý0-9])")
 	for pair in SPOKEN:
 		text = text.replace(pair[0],pair[1])
 	return lone.sub(text,"$1",true).strip_edges()

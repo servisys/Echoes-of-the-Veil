@@ -178,8 +178,14 @@ static func hull() -> ArrayMesh:
 					quad.reverse()
 				for p: Vector3 in quad:
 					st.set_uv(Vector2(p.z*.5,p.y*2.+p.x))
-					st.add_vertex(p*(1. if face>0 else .955)+(Vector3.ZERO if face>0 else Vector3(0,.035,0)))
+					if face<0:
+						# Boards on the bottom, so the water stays outside.
+						p = p*.955+Vector3(0,.035,0)
+						p.y = maxf(p.y,.21)
+					st.add_vertex(p)
 	st.generate_normals()
+	# The boxes below carry an index: without one the planks would be lost.
+	st.index()
 	for z in [-1.25,.1,1.3]:
 		var box := BoxMesh.new()
 		box.size = Vector3(1.38-.22*absf(z),.05,.3)
