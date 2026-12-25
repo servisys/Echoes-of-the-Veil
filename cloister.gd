@@ -23,7 +23,7 @@ func restore(game):
 		var offset: Vector3 = game.hero.position-CENTER
 		offset.y = 0
 		game.hero.position = CENTER+offset.limit_length(16.6)
-	if game.hero.position.z< -600 and not game.archive.inside(game) and not game.isle.within(game.hero.position) and not (game.spirit and game.discovered and game.path.owned[1]):
+	if game.hero.position.z< -600 and not game.archive.inside(game) and not game.isle.within(game.hero.position) and not game.sea.within(game.hero.position) and not (game.spirit and game.discovered and game.path.owned[1]):
 		game.hero.position = game.land.ABBEY
 
 func ring(parent,pos,r,tint):

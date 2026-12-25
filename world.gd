@@ -42,6 +42,9 @@ var bane:
 var isle:
 	get:
 		return land.isle
+var sea:
+	get:
+		return land.sea
 var sides:
 	get:
 		return land.sides
@@ -214,6 +217,7 @@ func _ready():
 			bane.restore(data)
 			isle.restore(data)
 			sides.restore(data)
+			sea.restore(data)
 		archive.restore(self,data)
 		feather = archive.choice!=0 and data.get_value("battle","feather",false)==true
 		loot.restore(self,data)
@@ -282,6 +286,7 @@ func snapshot() -> ConfigFile:
 	bane.store(data)
 	isle.store(data)
 	sides.store(data)
+	sea.store(data)
 	path.store(data)
 	data.set_value("progress","seeking",seeking)
 	forms.store(data)
@@ -356,6 +361,7 @@ func refresh():
 	bane.refresh(self)
 	isle.refresh(self)
 	sides.refresh(self)
+	sea.refresh(self)
 	if spirit or archive.inside(self):
 		clear_attacks()
 		impact.clear()
@@ -387,7 +393,7 @@ func interact(alt:=false):
 			satchel.destination = -1
 		CharacterSheet.open(self,2,merchant)
 		return
-	if passage.interact(self,alt) or isle.interact(self,alt) or sides.interact(self,alt) or bane.interact(self,alt) or brina.interact(self,alt) or archive.interact(self,alt):
+	if passage.interact(self,alt) or isle.interact(self,alt) or sea.interact(self,alt) or sides.interact(self,alt) or bane.interact(self,alt) or brina.interact(self,alt) or archive.interact(self,alt):
 		refresh()
 		save()
 		return
@@ -724,6 +730,7 @@ func resolve_contact(wave,z,distance: float):
 		impact.sparks(land,brina.fox.position,Color("ffcb78" if brina.bond==1 else "79fff1"))
 	if descent.level==2 and z==-30 and not descent.invoked:
 		damage = mini(damage,remaining[z]-descent.HEALTH[z]/2)
+	damage = sea.struck(self,z,special,payload,damage)
 	damage = sides.struck(self,f,damage)
 	var strong: bool = payload.finisher or payload.charged or payload.counter or critical
 	impact.number(land,f.actor,damage,strong,critical)
@@ -902,6 +909,8 @@ func enemies(dt):
 					back = land.road.GATE+Vector3.FORWARD*1.5
 				if isle.within(hero.position):
 					back = isle.LAND
+				if sea.within(hero.position):
+					back = sea.landing(hero.position)
 				passage.begin(self,back)
 			refresh()
 			save()
@@ -1407,6 +1416,8 @@ func view():
 		camera.position = archive.frame_view(camera.position,focus)
 	if cloister.inside(self):
 		camera.position = cloister.frame_view(camera.position,focus)
+	if sea.place(hero.position)==sea.ABOARD:
+		camera.position = sea.ship.scene.frame(camera.position)
 	var uphill := 0.0
 	if hero.position.x>=10 and hero.position.z>=38 and hero.position.z<=62:
 		uphill = clampf((land.Ridge.elevation(hero.position.x-offset.x)-hero.position.y)*.27,0,.49)
@@ -1591,6 +1602,7 @@ func _physics_process(dt):
 	bane.tick(self,dt)
 	isle.tick(self,dt)
 	sides.tick(self,dt)
+	sea.tick(self,dt)
 	for resident in [land.mira,land.ivo,village.leda]+village.people+satchel.actors+land.road.town.people():
 		if not resident.visible or not near(resident.position,16):
 			continue
@@ -1652,6 +1664,8 @@ func waypoint() -> Vector3:
 		return cloister.target(self)
 	if isle.guiding(self):
 		return isle.target(self)
+	if sea.guiding(self) and (sea.within(hero.position) or not sides.guiding(self) and not bane.want):
+		return sea.target(self)
 	if sides.guiding(self):
 		return sides.target(self)
 	if bane.want:
@@ -1696,7 +1710,7 @@ func next_point() -> Vector3:
 		return waypoint()
 	if archive.inside(self):
 		return archive.target()
-	if isle.within(hero.position):
+	if isle.within(hero.position) or sea.within(hero.position):
 		return waypoint()
 	if seeking and Relics.available(self,seeking):
 		return Relics.goal(self) if spirit else route_over_land(Relics.goal(self))

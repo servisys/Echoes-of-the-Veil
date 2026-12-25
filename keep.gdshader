@@ -3,6 +3,8 @@ render_mode unshaded, fog_disabled, shadows_disabled;
 // The distant citadel: aerial haze instead of the valley's dense fog.
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform bool lit;
+// Least share of air over the stone.
+uniform float thick=.18;
 uniform vec3 hearth=vec3(1.,.36,.10);
 // Heights between which the stone melts into the mist.
 uniform vec2 foot=vec2(26.,-2.);
@@ -26,6 +28,6 @@ void fragment(){
 		vec3 air=mix(breath,vec3(.062,.052,.072),smoothstep(10.,60.,at.y));
 		// The foot of the mountain dissolves into the mist.
 		float low=smoothstep(foot.x,foot.y,at.y)*.85;
-		ALBEDO=mix(stone,air,max(.18+.42*haze,low));
+		ALBEDO=mix(stone,air,max(thick+.42*haze*(1.-thick),low));
 	}
 }

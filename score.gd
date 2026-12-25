@@ -74,7 +74,7 @@ func danger() -> int:
 		if foe is Husk:
 			if not foe.alert:
 				continue
-			great = great or foe.kind in [Husk.HERALD,Husk.KING,Husk.SHADE,Husk.VOICE,Husk.MASTER,Husk.OTHER,Husk.CAPTAIN]
+			great = great or foe.kind in [Husk.HERALD,Husk.KING,Husk.SHADE,Husk.VOICE,Husk.MASTER,Husk.OTHER,Husk.CAPTAIN,Husk.BOATSWAIN,Husk.TWIN,Husk.HELM]
 		else:
 			var gap: Vector3 = foe.actor.global_position-g.hero.global_position
 			if Vector2(gap.x,gap.z).length()>CLOSE:
@@ -85,6 +85,8 @@ func danger() -> int:
 
 func place() -> String:
 	var at: Vector3 = g.hero.position
+	if g.sea.within(at) and not g.spirit:
+		return ["riva","valle","isola"][g.sea.place(at)]
 	if g.spirit or at.z< -900.:
 		return "isola"
 	if at.z< -48.:
