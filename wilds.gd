@@ -53,6 +53,8 @@ func landscape(land,floors,pines):
 	soil.shader = preload("res://meadow.gdshader")
 	soil.set_shader_parameter("grain",grain)
 	land.scenery.dress(soil)
+	land.soil = soil
+	land.wild_leaves = leaves
 	for floor_mesh in floors:
 		floor_mesh.material_override = soil
 	var clouds := ShaderMaterial.new()
@@ -166,6 +168,7 @@ func landscape(land,floors,pines):
 	batch(land,grass,upland,36,false,0,wind)
 	batch(land,flowers,petals,36,false,0,wind)
 	land.road.plant(land,self,grass,grain)
+	land.open.plant(self,grain)
 
 func transform(pos,size):
 	return Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*size),pos)

@@ -1,6 +1,6 @@
 extends RefCounted
 
-const CENTER := Vector3(-160,0,0)
+const CENTER := Vector3(-1600,0,0)
 const GATE := CENTER+Vector3(0,0,-7)
 const NAMES := ["Ossario delle Ceneri","Trono del Sangue","Meridiana nera","Via delle urne","Transetto dei sigilli"]
 const CROSSING := 5

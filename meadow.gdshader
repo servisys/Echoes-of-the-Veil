@@ -3,6 +3,7 @@ shader_type spatial;
 #include "res://surfaces.gdshaderinc"
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 varying vec3 p;
+varying vec3 up;
 // Distance from the nearest border of the polygons that drying salt forms.
 vec3 pan(vec2 at){
 	vec2 cell=floor(at),f=at-cell;
@@ -22,7 +23,10 @@ vec3 pan(vec2 at){
 	}
 	return vec3(rim,seed,best);
 }
-void vertex(){ p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
+void vertex(){
+	p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	up=normalize(MODEL_NORMAL_MATRIX*NORMAL);
+}
 void fragment(){
 	vec2 uv=p.xz;
 	float moss=texture(grain,uv*.038).r;
@@ -30,7 +34,18 @@ void fragment(){
 	float speck=texture(grain,uv*.94).r;
 	float grit=texture(grain,uv*2.7).r;
 	float path=abs(p.x-.62*sin(p.z*.27));
-	if(p.x>2. && p.z>38. && p.z<62.){path=min(path,abs(p.z-50.-.58*sin(p.x*.43)));}
+	if(p.x>2. && p.x<58. && p.z>38. && p.z<62.){path=min(path,abs(p.z-50.-.58*sin(p.x*.43)));}
+	// The open lands (lande_terra.gd) say in the colour of their corners where a
+	// track runs, where the ground is mud and where a dry field. White is plain.
+	vec3 land=1.-COLOR.rgb;
+	if(abs(p.x)<14.5){
+		// The first steps of those tracks, beside the road.
+		path=min(path,p.x<0. ? min(abs(p.z-22.6),abs(p.z-50.)) : abs(p.z-19.6));
+		path=min(path,abs(p.z-79.5));
+	}else{
+		path=max(path,14.);
+	}
+	path=mix(path,1.6-1.6*smoothstep(.45,1.,land.r),smoothstep(.02,.35,land.r));
 	float border=path+.85*patch+.46*speck+.33*grit;
 	float trail=1.-smoothstep(1.88,2.52,border+.28*moss);
 	vec3 floor_at=vec3(uv*.31,5.);
@@ -42,8 +57,17 @@ void fragment(){
 	// Paving breaks up into earth where the road is worn through.
 	float worn=smoothstep(.22,.44,patch*.5+moss*.3+speck*.2);
 	float paved=trail*worn;
-	vec3 relief=mix(low,high,paved);
 	float shade=smoothstep(.29,.76,texture(grain,uv*.051+vec2(.51,.28)).r);
+	// Far from the road nobody laid stones: bare earth, trodden by feet.
+	float wild=smoothstep(13.,19.,abs(p.x))*step(land.r,1.);
+	vec3 trodden=mix(vec3(.105,.078,.055),vec3(.205,.158,.112),speck*.6+grit*.4)*(.7+.6*moss);
+	slate=mix(slate,trodden,wild);
+	vec3 relief=mix(low,high,paved*(1.-wild));
+	meadow=mix(meadow,meadow*vec3(1.75,1.42,.82)+vec3(.035,.024,.004),land.b*smoothstep(.25,.6,moss*.6+patch*.4));
+	meadow=mix(meadow,mix(vec3(.030,.034,.026),vec3(.085,.082,.055),speck),land.g*smoothstep(.30,.62,patch*.6+moss*.4));
+	// Rock comes through where the ground is steep.
+	float steep=smoothstep(.90,.74,up.y+.10*(patch-.5));
+	meadow=mix(meadow,mix(vec3(.07,.066,.075),vec3(.24,.235,.25),patch*.7+grit*.3),steep);
 	ALBEDO=mix(meadow,slate,paved)*(.72+.42*shade);
 	float sand = smoothstep(115.,127.,p.z+patch*3.);
 	if(sand>.004){
@@ -68,11 +92,11 @@ void fragment(){
 	EMISSION=vec3(1.,.24,.04)*vein*burnt*(.7+.3*sin(TIME*1.1+p.x*1.7+p.z));
 	// Water pools between the stones and along the wheel ruts.
 	float rut=1.-smoothstep(.0,.34,abs(abs(p.x-.62*sin(p.z*.27))-.82));
-	float wet=trail*(1.-sand)*(1.-.75*burnt)*clamp((1.-smoothstep(.30,.52,patch+.2*high.b*worn+.06*grit))+.35*rut,0.,1.);
+	float wet=trail*(1.-.8*wild)*(1.-sand)*(1.-.75*burnt)*clamp((1.-smoothstep(.30,.52,patch+.2*high.b*worn+.06*grit))+.35*rut,0.,1.);
 	ALBEDO*=1.-.45*wet;
 	ROUGHNESS=mix(mix(relief.b,.92,sand),.12,wet*.9);
 	SPECULAR=.4+.3*wet;
 	vec2 tilt=(relief.xy*2.-1.)*(1.-.75*wet)*(1.-sand);
-	NORMAL=normalize((VIEW_MATRIX*vec4(relieve(vec3(0.,1.,0.),vec3(1.,0.,0.),vec3(0.,0.,1.),tilt,.95),0.)).xyz);
+	NORMAL=normalize((VIEW_MATRIX*vec4(relieve(up,vec3(1.,0.,0.),vec3(0.,0.,1.),tilt,.95),0.)).xyz);
 	EMISSION+=ALBEDO*echo_light(p);
 }

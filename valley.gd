@@ -13,6 +13,11 @@ const PAIRS = [[Vector3(-4,0,3),Vector3(4,0,3)],[Vector3(-4,0,-4),Vector3(4,0,-4
 const Ridge = preload("res://observatory.gd")
 const Court = preload("res://corte.gd")
 var ridge := Ridge.new()
+# The open lands on both sides of the road: their ground and what stands there.
+var terra := preload("res://lande_terra.gd").new()
+var open := preload("res://lande_scena.gd").new()
+var soil: ShaderMaterial
+var wild_leaves: Material
 var south_limit := 118
 var north_limit := -39.
 var road := preload("res://lapidi.gd").new()
@@ -193,8 +198,10 @@ func clear_view(focus: Vector3, desired: Vector3) -> Vector3:
 		var hit = building.intersects_segment(focus,result)
 		if hit!=null and hit.distance_to(focus)>0.25:
 			result = hit.move_toward(focus,0.18)
-	if result.x>13 and result.z>=38 and result.z<=62:
+	if Ridge.upon(result):
 		result.y = maxf(result.y,Ridge.elevation(result.x)+.9)
+	elif absf(result.x)>13. and terra.within(result):
+		result.y = maxf(result.y,terra.at(result.x,result.z)+.55)
 	return result
 
 func walkable(previous: Vector3, target: Vector3) -> Vector3:
@@ -209,10 +216,18 @@ func walkable(previous: Vector3, target: Vector3) -> Vector3:
 		return sea.hold(target)
 	if previous.z< -300:
 		return CRYPT+(target-CRYPT).clamp(Vector3(-7,0,-7),Vector3(7,0,7))
-	if previous.x>13:
+	var high := Ridge.upon(previous)
+	if high:
 		target.z = clampf(target.z,40,60)
-	var on_trail := target.z>=40 and target.z<=60
-	target.x = clampf(target.x,-13,54 if on_trail else 13)
+	var on_trail := target.z>=40 and target.z<=60 and previous.x<61.
+	if on_trail and target.x>13:
+		high = true
+		target.x = minf(target.x,54)
+	elif target.x<=13:
+		high = false
+	var open_side := absf(previous.x)>13. or terra.within(target)
+	if not open_side:
+		target.x = clampf(target.x,-13,54 if high else 13)
 	target.y = 0
 	target.z = clampf(target.z,north_limit,south_limit)
 	if target.z< -42.7 and target.z> -46.5 and absf(target.x)>1.75:
@@ -231,7 +246,9 @@ func walkable(previous: Vector3, target: Vector3) -> Vector3:
 		else:
 			target.x = clampf(target.x,-1.05,1.05)
 	target = Court.hold(previous,target)
-	if target.z>25 and target.z<38 and absf(target.x)>2:
+	if open_side and not high:
+		target = terra.hold(previous,target)
+	if target.z>25 and target.z<38 and absf(target.x)>2 and absf(target.x)<=13:
 		if previous.z<=25:
 			target.z = 25
 		elif previous.z>=38:
@@ -244,7 +261,7 @@ func walkable(previous: Vector3, target: Vector3) -> Vector3:
 			target = center+center.direction_to(target)*obstacle.y
 	if debris:
 		target = debris.hold(target)
-	target.y = Ridge.elevation(target.x)+Court.rise(target.z)
+	target.y = (Ridge.elevation(target.x) if high else terra.at(target.x,target.z))+Court.rise(target.z)
 	return target
 
 func _ready():
@@ -268,9 +285,11 @@ func _ready():
 	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	moon.directional_shadow_max_distance = 24
 	add_child(moon)
-	var north := shape(self,Vector3(0,-0.61,-25),Vector3(130,1.2,100),"324347")
-	var south := shape(self,Vector3(0,-0.61,118),Vector3(130,1.2,160),"384347")
-	var river := shape(self,Vector3(0,-0.66,31.5),Vector3(130,0.12,15),"265766")
+	# The level strip of the road. The open lands join it at both sides.
+	var north := shape(self,Vector3(0,-0.61,-8.5),Vector3(28.04,1.2,67),"324347")
+	var south := shape(self,Vector3(0,-0.61,78),Vector3(28.04,1.2,80),"384347")
+	var beyond := [shape(self,Vector3(0,-0.61,-58.5),Vector3(400,1.2,33),"324347"),shape(self,Vector3(0,-0.61,158),Vector3(400,1.2,80),"384347")]
+	var river := shape(self,Vector3(0,-0.66,63),Vector3(348,0.12,110),"265766")
 	var water := ShaderMaterial.new()
 	water.shader = preload("res://river.gdshader")
 	river.name = "CrossingWater"
@@ -304,13 +323,16 @@ func _ready():
 		for j in 10:
 			shape(self,Vector3(side*(4.8-0.48*j),8.4+j*0.43,-36),Vector3(0.68,1.15,1.55),"817988").rotation.z = side*0.73
 		for j in 17:
-			var peak := shape(self,Vector3(74 if side>0 and j>=11 else side*26,3,j*7-46),Vector3(24,rng.randf_range(13,36),20),"495867","stone")
-			peak.rotation.z = side*.18
-			peaks.append(peak)
+			var tall := rng.randf_range(13,36)
+			for spec in [Vector3(side*187,4,j*11-50),Vector3(side*(32+j*10),3,-57-3*(j%3))]:
+				var peak := shape(self,spec,Vector3(30,tall*1.25,26),"495867","stone")
+				peak.rotation.z = side*.18
+				peaks.append(peak)
 		for j in 100:
 			var p := Vector3(side*rng.randf_range(4,21),0,rng.randf_range(-49,67))
 			if p.z>19 and p.z<62 or p.z< -21 and absf(p.x)<12 or p.z>0 and absf(p.x)<11:
 				continue
+			p.y = terra.at(p.x,p.z)
 			blockers.append(Vector3(p.x,0.67,p.z))
 			if absf(p.x)<11 and j%4==0:
 				preload("res://thorn.gd").grow(self,p,721+j+side*100)
@@ -319,6 +341,7 @@ func _ready():
 				pines.append(p)
 		for i in 80:
 			var bank := Vector3(side*rng.randf_range(3,19),0,[25,38][i%2]+rng.randf_range(-0.5,0.5))
+			bank.y = maxf(-.5,terra.at(bank.x,bank.z))
 			shape(self,bank,Vector3.ONE*rng.randf_range(0.3,1.4),"50525b","stone")
 	abbey_bell()
 	for p in BEACONS:
@@ -333,10 +356,11 @@ func _ready():
 	sea.build(self)
 	var ashes: MeshInstance3D = get_node("AshGround")
 	ridge.build(self)
+	open.build(self,terra)
 	scenery.collect(self)
 	scenery.kindle(self)
 	ridge.mount(self)
-	preload("res://wilds.gd").new().landscape(self,[north,south,ashes,ridge.floor_mesh(self)],pines)
+	preload("res://wilds.gd").new().landscape(self,[north,south,ashes,ridge.floor_mesh(self)]+beyond,pines)
 	water.set_shader_parameter("grain",scenery.lit.get_shader_parameter("grain"))
 	mira = resident(MIRA,0)
 	road.town.settle(self)
@@ -394,9 +418,15 @@ func hamlet():
 		for z in [67,74,85,96,107,114]:
 			lamp(Vector3(side*3,0,z))
 		for z in range(68,133,4):
-			peaks.append(shape(self,Vector3(side*23,4,z),Vector3(18,rng.randf_range(24,44),18),"303146","stone"))
+			var tall := rng.randf_range(24,44)
+			var at := Vector3(side*23,4,z) if z>=122 else Vector3(side*(30+(z-68)*3),4,132)
+			peaks.append(shape(self,at,Vector3(18 if z>=122 else 27,tall,18 if z>=122 else 24),"303146","stone"))
 		for i in 44:
 			var pos := Vector3(side*rng.randf_range(14.5,20),0,rng.randf_range(62,122))
+			if terra.track(pos.x,pos.z)>0. or pos.z>114.:
+				continue
+			pos.y = terra.at(pos.x,pos.z)
+			terra.block(pos,.6)
 			shape(self,pos+Vector3.UP*3,Vector3(0.6,6,0.6),"342834",0.4)
 			pines.append(pos)
 		for z in [74,85,96,107]:

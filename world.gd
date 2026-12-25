@@ -323,7 +323,7 @@ func toggle_collector():
 	elif not foes.has(Vesper.KEY) and chorus.remaining<=0:
 		seeking = 0
 		land.ridge.tracked = false
-		land.ridge.leaving = hero.position.x>13
+		land.ridge.leaving = land.Ridge.upon(hero.position)
 		remaining[Collector.KEY] = Collector.HEALTH
 		foes[Collector.KEY] = preload("res://guardian.gd").new(land,Collector.KEY)
 		say("L’Esattore reclama i nomi del pozzo. Torna a Valbruma.")
@@ -337,7 +337,7 @@ func call_vesper():
 	close()
 	seeking = 0
 	land.ridge.tracked = false
-	land.ridge.leaving = hero.position.x>13
+	land.ridge.leaving = land.Ridge.upon(hero.position)
 	remaining[Vesper.KEY] = Vesper.HEALTH
 	foes[Vesper.KEY] = preload("res://guardian.gd").new(land,Vesper.KEY)
 	say("Il Vespro scende sul sentiero a sud della campana.")
@@ -1099,8 +1099,8 @@ func equip(i):
 
 func track_ridge():
 	seeking = 0
-	land.ridge.leaving = hero.position.x>13 and not land.ridge.leaving
-	land.ridge.tracked = not land.ridge.leaving if hero.position.x>13 else not land.ridge.tracked
+	land.ridge.leaving = land.Ridge.upon(hero.position) and not land.ridge.leaving
+	land.ridge.tracked = not land.ridge.leaving if land.Ridge.upon(hero.position) else not land.ridge.tracked
 	close()
 	save()
 	view()
@@ -1444,7 +1444,7 @@ func view():
 	if sea.place(hero.position)==sea.ABOARD:
 		camera.position = sea.ship.scene.frame(camera.position)
 	var uphill := 0.0
-	if hero.position.x>=10 and hero.position.z>=38 and hero.position.z<=62:
+	if hero.position.x>=10 and hero.position.x<61 and hero.position.z>=38 and hero.position.z<=62:
 		uphill = clampf((land.Ridge.elevation(hero.position.x-offset.x)-hero.position.y)*.27,0,.49)
 	camera.look_at(focus+Vector3.UP*uphill)
 	if not is_inf(look_pitch):
@@ -1466,7 +1466,7 @@ func view():
 		buttons[KEY_E].visible = true
 	if satchel.nearby(self)>=0:
 		buttons[KEY_E].text = "T Commercia"
-	land.scenery.follow(land,camera.position.z)
+	land.scenery.follow(land,camera.position.z,camera.position.x)
 	status.text = "%s     •     Vita %d     •     Eco %s     •     Fama %d"%[path.title(),health,"pronta" if echo_available() else ("%.1f"%echo if echo>0 else "bloccata"),path.renown]
 	if not party:
 		var text = objective()

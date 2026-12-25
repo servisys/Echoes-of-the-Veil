@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode unshaded;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 varying vec3 world;
+// Height of the open lands beside the road, see lande_terra.gd.
+uniform sampler2D chart : filter_linear, repeat_disable;
 
 void vertex(){
 	world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
@@ -23,6 +25,9 @@ void fragment(){
 	vec3 color=mix(water,sky,.12+.81*grazing);
 	float edge=abs(p.y-31.5)+.46*(current-.5)+.31*(chop-.5);
 	float shore=smoothstep(5.47,6.53,edge);
+	float open=smoothstep(13.,16.,abs(p.x));
+	float height=texture(chart,(vec2(p.x+174.,p.y+42.)/2.+.5)/vec2(175.,81.)).r;
+	shore=mix(shore,smoothstep(-1.15,-.72,height+.22*(current-.5)+.16*(chop-.5)),open);
 	color=mix(color,vec3(.34,.43,.4),shore*smoothstep(.33,.74,foam+.19*chop));
 	color*=mix(.48,1.,smoothstep(2.1,3.35,abs(p.x)+chop*.24));
 	// Match the four fixed lanterns without rendering a second camera.

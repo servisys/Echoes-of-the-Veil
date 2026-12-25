@@ -15,6 +15,10 @@ var clock := 0.0
 static func elevation(x: float) -> float:
 	return 3.*clampf((x-13.)/11.,0,1)+5.*clampf((x-28.)/14.,0,1)
 
+# Whether a place lies on the ridge and not in the open land around it.
+static func upon(at: Vector3) -> bool:
+	return at.x>13. and at.x<61. and at.z>38. and at.z<62.
+
 static func ground(x: float,z: float) -> Vector3:
 	return Vector3(x,elevation(x),z)
 
@@ -60,9 +64,10 @@ func build(land):
 		land.shape(land,Vector3(56,11.4,50+side*6),Vector3(2,7.3,1.9),stone)
 		land.shape(land,Vector3(56,13,50+side*4.87),Vector3(.18,5.2,1.13),"176569")
 		land.shape(land,Vector3(56,10.6,50+side*4.87),Vector3(.22,.24,1.17),"ffcb78")
-	for i in 9:
-		var h := 14.+absf(i-4)*5.+sin(i*3.8)*6.
-		land.shape(land,Vector3(81,1,18+i*8),Vector3(21,h,20),"354860","stone").rotation.z=.34*sin(i*7.)
+	# The end of the ridge falls into the vineyards.
+	for i in 7:
+		land.shape(land,Vector3(61.4,2.9+.3*sin(i*2.),39+i*3.7),Vector3(3.6,10.2,4.4),stone)
+		land.shape(land,Vector3(62.4,1.2,38+i*4),Vector3(3.4,6.+2.6*sin(i*4.8),4.2),"495867","stone")
 	for i in 3:
 		land.shape(land,ORRERY+Vector3.UP*(.004+i*.008),Vector3(4.2-i*.6,.008,4.2-i*.6),"676379" if i!=1 else "c5954c",1)
 	for i in 12:
@@ -108,7 +113,7 @@ func tick(dt):
 		sparks[i].position.y = LENSES[i].y+1.73+.16*sin(clock*1.65+i*PI)
 
 func frame_view(camera: Vector3,focus: Vector3):
-	if focus.x<=13:
+	if not upon(focus):
 		leaving = false
 	var nearest := Geometry3D.get_closest_point_to_segment(star.position,camera,focus)
 	var show_orbit := nearest.distance_to(star.position)>2.35 or (star.position-focus).dot(camera-focus)<=0

@@ -14,6 +14,7 @@ var active := {}
 var lit := ShaderMaterial.new()
 var glow := ShaderMaterial.new()
 var last_z := INF
+var last_x := INF
 var total := 0
 
 func _init():
@@ -129,14 +130,18 @@ func draw_batch(root: Node3D,key: Array,pieces: Array):
 		draw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(draw)
 
-func follow(land,z: float):
-	if absf(last_z-z)<1:
+func follow(land,z: float,x:=0.):
+	if absf(last_z-z)<1 and absf(last_x-x)<1:
 		return
 	last_z = z
+	last_x = x
+	# Seen from the open lands the road is far away, sideways.
+	var aside := maxf(0.,absf(x)-15.)
+	var reach := lerpf(PRELOAD,96.,clampf(aside/25.,0.,1.))
 	# Wind bends each tuft into the ground beyond 21 m. Allow half
 	# a 12 m strip and the 1 m update interval before skipping its draw.
 	for batch in meadows:
-		var gap := absf(z-meadows[batch])
+		var gap := absf(z-meadows[batch])+aside
 		batch.visible = gap<28
 		if not batch.visible:
 			continue
@@ -148,8 +153,10 @@ func follow(land,z: float):
 			multi.mesh = near_grass
 	for index in groups:
 		var distance := absf(z-(index+0.5)*WIDTH)-WIDTH/2.0
-		if distance<=PRELOAD and not active.has(index):
+		if distance<=reach and not active.has(index):
 			load_sector(land,index)
-		elif distance>EVICT and active.has(index):
+		elif distance>reach+EVICT-PRELOAD and active.has(index):
 			active[index].free()
 			active.erase(index)
+		if active.has(index):
+			active[index].visible = aside==0. or Vector2(maxf(0.,distance),aside).length()<reach

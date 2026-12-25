@@ -1,0 +1,359 @@
+extends RefCounted
+
+# The open lands on both sides of the road: height of the ground, river,
+# tracks and what stands in the way. The road itself, 13 metres each side,
+# stays level and where it always was, so no place of the story moves.
+const EDGE := 14.
+const WIDE := 174.
+# How far one can walk, east and west, and towards the cliffs.
+const REACH := 166.
+const NORTH := -42.
+const SOUTH := 118.
+const UP := -38.
+const DOWN := 114.
+const CELL := 2.
+const COLUMNS := 175
+const ROWS := 81
+const CHUNK := 20
+# The ridge of Alise stands like a table in the eastern land.
+const TABLE := Rect2(13.,37.4,49.4,27.)
+# Where the river can be crossed: x, half width. The first is the old bridge.
+const CROSSINGS := [Vector2(0,2.),Vector2(-92,3.6),Vector2(100,2.1)]
+const FORD := -92.
+const BRIDGE := 100.
+# Where one leaves the road: side and z.
+const GATES := [Vector2(-1,22.6),Vector2(1,19.6),Vector2(-1,50.),Vector2(-1,79.5),Vector2(1,79.5)]
+const TRACKS := [
+	[Vector2(-13,22.4),Vector2(-28,17),Vector2(-46,13.5),Vector2(-62,3),Vector2(-78,-2),Vector2(-98,-13)],
+	[Vector2(-62,3),Vector2(-60,-10),Vector2(-62,-21)],
+	[Vector2(-78,-2),Vector2(-100,7),Vector2(-122,8),Vector2(-138,12)],
+	[Vector2(-100,7),Vector2(-94,20),Vector2(-92,30),Vector2(-92,50),Vector2(-88,60),Vector2(-94,66)],
+	[Vector2(13,19.6),Vector2(30,13),Vector2(62,9.5),Vector2(84,4),Vector2(98,8),Vector2(100,13),Vector2(100,32),Vector2(100,62)],
+	[Vector2(84,4),Vector2(100,-6),Vector2(112,-10)],
+	[Vector2(98,8),Vector2(124,4),Vector2(146,10)],
+	[Vector2(84,4),Vector2(86,-12),Vector2(92,-26)],
+	[Vector2(30,13),Vector2(33,0),Vector2(40,-14)],
+	[Vector2(13,79.5),Vector2(32,82),Vector2(50,81),Vector2(74,83),Vector2(100,90)],
+	[Vector2(74,83),Vector2(88,70),Vector2(100,62),Vector2(122,54),Vector2(136,64),Vector2(148,74)],
+	[Vector2(-13,50),Vector2(-30,53),Vector2(-46,60.5),Vector2(-70,65),Vector2(-94,66),Vector2(-126,62)],
+	[Vector2(-70,65),Vector2(-60,80),Vector2(-60,92)],
+	[Vector2(-60,80),Vector2(-32,83),Vector2(-13,79.5)],
+	[Vector2(-94,66),Vector2(-120,84),Vector2(-148,98)],
+]
+# Level ground for houses, camps and fires: place and radius.
+const PADS := [
+	Vector3(-46,7,7),Vector3(-104,-18,10),Vector3(-140,14,7),Vector3(-62,-26,8),Vector3(-80,-20,6),
+	Vector3(62,1,9),Vector3(112,-14,10),Vector3(148,12,7),Vector3(92,-31,7.5),Vector3(40,-19,6),
+	Vector3(-46,57,8),Vector3(-98,72,10),Vector3(-150,100,7),Vector3(-130,60,9),Vector3(-60,96,6.5),
+	Vector3(50,88,8),Vector3(102,94,10),Vector3(126,50,9),Vector3(150,76,7),Vector3(78,104,6),
+]
+var heights := PackedFloat32Array()
+var tracks := PackedFloat32Array()
+# What a walker bumps into, by cells of six metres.
+var walls := {}
+var chart: ImageTexture
+var noise := FastNoiseLite.new()
+var detail := FastNoiseLite.new()
+
+func _init():
+	noise.seed = 71
+	noise.frequency = .0125
+	noise.fractal_octaves = 3
+	detail.seed = 12
+	detail.frequency = .045
+	detail.fractal_octaves = 2
+	var pads := []
+	for p in PADS:
+		pads.append(raw(p.x,p.y))
+	heights.resize(COLUMNS*ROWS)
+	tracks.resize(COLUMNS*ROWS)
+	trace()
+	var close := []
+	for j in ROWS:
+		var z := NORTH+j*CELL
+		close.clear()
+		for i in PADS.size():
+			if absf(PADS[i].y-z)<PADS[i].z+9.:
+				close.append(i)
+		for i in COLUMNS:
+			var x := -WIDE+i*CELL
+			var h := 0.
+			if absf(x)>=EDGE:
+				h = raw(x,z)
+				for k in close:
+					var p: Vector3 = PADS[k]
+					var d := Vector2(x-p.x,z-p.y).length()
+					if d<p.z+9.:
+						h = lerpf(pads[k],h,smoothstep(p.z,p.z+9.,d))
+				# Through the marsh the tracks run on low banks of earth.
+				var walked := tracks[j*COLUMNS+i]
+				if walked>0. and absf(z-river(x))>8.:
+					h = lerpf(h,maxf(h,.18),smoothstep(0.,.45,walked))
+				if x>15. and x<60.5 and z>39.5 and z<62.:
+					h = -.6
+			heights[j*COLUMNS+i] = h
+
+# Distance from the nearest track becomes 1 on it and 0 three metres away.
+func trace():
+	for line in TRACKS:
+		for k in line.size()-1:
+			var a: Vector2 = line[k]
+			var b: Vector2 = line[k+1]
+			var box := Rect2(a,Vector2.ZERO).expand(b).grow(4.)
+			for j in range(maxi(0,int((box.position.y-NORTH)/CELL)),mini(ROWS,int((box.end.y-NORTH)/CELL)+2)):
+				for i in range(maxi(0,int((box.position.x+WIDE)/CELL)),mini(COLUMNS,int((box.end.x+WIDE)/CELL)+2)):
+					var p := Vector2(-WIDE+i*CELL,NORTH+j*CELL)
+					var d := p.distance_to(Geometry2D.get_closest_point_to_segment(p,a,b))
+					var slot := j*COLUMNS+i
+					tracks[slot] = maxf(tracks[slot],1.-smoothstep(1.,3.6,d))
+
+# The middle of the river. It leaves the straight line far from the bridge.
+static func river(x: float) -> float:
+	var far := absf(x)-60.
+	return 31.5+(-signf(x))*9.*sin(far/26.)*smoothstep(0.,35.,far) if far>0. else 31.5
+
+func raw(x: float,z: float) -> float:
+	var out := absf(x)
+	var ramp := smoothstep(EDGE,44.,out)
+	var n := noise.get_noise_2d(x,z)
+	var small := detail.get_noise_2d(x,z)
+	var gap := absf(z-river(x))
+	var south := z>river(x)
+	var h := 0.
+	if x<0. and not south:
+		# The old pine wood climbs towards the west.
+		h = 3.2+9.*n+.7*small+3.5*smoothstep(70.,160.,out)
+	elif not south:
+		h = 2.2+6.*n+.3*small+2.5*smoothstep(110.,150.,out)
+	elif x<0.:
+		# Marsh: almost level, with pools.
+		h = .5+1.1*n+3.6*smoothstep(120.,152.,out)*smoothstep(70.,94.,z)
+		h -= 2.1*smoothstep(.12,.34,small+.35*n)
+	else:
+		# Vineyards on broad steps.
+		h = 3.+6.5*n
+		var t := h/1.3
+		h = lerpf(h,1.3*(floorf(t)+smoothstep(.55,1.,t-floorf(t))),.75)
+	if h<-.1 and not (x<0. and south):
+		h = maxf(-.35,-.1+.3*(h+.1))
+	h *= ramp*smoothstep(8.,24.,gap)
+	if gap<8.:
+		var bed := lerpf(-1.8,0.,smoothstep(4.4,7.6,gap))
+		if absf(x-FORD)<6.5:
+			bed = maxf(bed,lerpf(-.78,-1.8,smoothstep(3.8,6.5,absf(x-FORD))))
+		h = bed
+	h += maxf(0.,out-REACH+3.)*.9
+	if out>18.:
+		h += (maxf(0.,-35.-z)*.7+maxf(0.,z-111.)*.7)*smoothstep(18.,30.,out)
+	return h
+
+# Height under the feet, on the same triangles that are drawn.
+func at(x: float,z: float) -> float:
+	if absf(x)<EDGE or z<NORTH or z>SOUTH:
+		return 0.
+	if absf(x-BRIDGE)<2.5:
+		var d := absf(z-river(BRIDGE))
+		if d<9.5:
+			return maxf(sample(x,z),deck(d))
+	return sample(x,z)
+
+static func deck(d: float) -> float:
+	return 1.25*(1.-d*d/90.25)+.1
+
+func sample(x: float,z: float) -> float:
+	var u := clampf((x+WIDE)/CELL,0.,COLUMNS-1.001)
+	var v := clampf((z-NORTH)/CELL,0.,ROWS-1.001)
+	var i := int(u)
+	var j := int(v)
+	u -= i
+	v -= j
+	var a := heights[j*COLUMNS+i]
+	var b := heights[j*COLUMNS+i+1]
+	var c := heights[(j+1)*COLUMNS+i]
+	if u+v<1.:
+		return a+(b-a)*u+(c-a)*v
+	var d := heights[(j+1)*COLUMNS+i+1]
+	return d+(c-d)*(1.-u)+(b-d)*(1.-v)
+
+func slope(x: float,z: float) -> Vector3:
+	return Vector3(at(x-1.2,z)-at(x+1.2,z),2.4,at(x,z-1.2)-at(x,z+1.2)).normalized()
+
+func track(x: float,z: float) -> float:
+	if absf(x)>WIDE or z<NORTH or z>SOUTH:
+		return 0.
+	return tracks[roundi((z-NORTH)/CELL)*COLUMNS+roundi((x+WIDE)/CELL)]
+
+func on(x: float,z: float) -> Vector3:
+	return Vector3(x,at(x,z),z)
+
+# ---------------------------------------------------------------- walking
+
+static func within(p: Vector3) -> bool:
+	return absf(p.x)>13. and absf(p.x)<WIDE and p.z>NORTH and p.z<SOUTH
+
+func block(p: Vector3,radius: float):
+	var slot := Vector2i(floori(p.x/6.),floori(p.z/6.))
+	if not walls.has(slot):
+		walls[slot] = PackedVector3Array()
+	walls[slot].append(Vector3(p.x,radius,p.z))
+
+# Keeps a step out of river, ridge, trunks and houses. "before" is on the map
+# of the road and of the open lands, never on the ridge.
+func hold(before: Vector3,p: Vector3) -> Vector3:
+	p.x = clampf(p.x,-REACH,REACH)
+	if absf(p.x)>13.:
+		# The gates of north and south stay on the road.
+		if p.z<UP or p.z>DOWN:
+			if absf(before.x)<=13.:
+				p.x = clampf(p.x,-13.,13.)
+			else:
+				p.z = clampf(p.z,UP,DOWN)
+	if absf(p.x)>13.:
+		if TABLE.has_point(Vector2(p.x,p.z)):
+			if before.x<=13.:
+				p.x = 13.
+			elif before.x>=TABLE.end.x:
+				p.x = TABLE.end.x
+			else:
+				p.z = TABLE.end.y
+		p = bank(before,p)
+	var slot := Vector2i(floori(p.x/6.),floori(p.z/6.))
+	for j in range(slot.y-1,slot.y+2):
+		for i in range(slot.x-1,slot.x+2):
+			var list = walls.get(Vector2i(i,j))
+			if list==null:
+				continue
+			for w: Vector3 in list:
+				var gap := Vector2(p.x-w.x,p.z-w.z)
+				if gap.length_squared()<w.y*w.y:
+					gap = gap.normalized()*w.y if gap!=Vector2.ZERO else Vector2(w.y,0)
+					p.x = w.x+gap.x
+					p.z = w.z+gap.y
+	return p
+
+func bank(before: Vector3,p: Vector3) -> Vector3:
+	var mid := river(p.x)
+	if absf(p.z-mid)>=7.:
+		return p
+	for c in CROSSINGS:
+		if absf(p.x-c.x)<c.y:
+			return p
+	var was := before.z-river(before.x)
+	if absf(was)<6.9:
+		# Already on a crossing: its sides hold.
+		for c in CROSSINGS:
+			if absf(before.x-c.x)<c.y+.4:
+				p.x = clampf(p.x,c.x-c.y+.01,c.x+c.y-.01)
+				return p
+	p.z = mid+(7. if was>0. else -7.)
+	return p
+
+# ---------------------------------------------------------------- the way
+
+# The next point of a walk in the open lands: over the nearest crossing,
+# through the gates of the road and around the ridge.
+func way(here: Vector3,goal: Vector3) -> Vector3:
+	var a := here.z>river(here.x)
+	var b := goal.z>river(goal.x)
+	if a!=b or absf(here.z-river(here.x))<7.5:
+		var best := INF
+		var pass_ := CROSSINGS[0]
+		for c in CROSSINGS:
+			var middle := Vector2(c.x,river(c.x))
+			var length := middle.distance_to(Vector2(here.x,here.z))+middle.distance_to(Vector2(goal.x,goal.z))
+			if length<best:
+				best = length
+				pass_ = c
+		var mid := river(pass_.x)
+		var near_ := Vector3(pass_.x,0,mid+(9.5 if a else -9.5))
+		var far := Vector3(pass_.x,0,mid+(9.5 if b else -9.5))
+		if absf(here.x-pass_.x)<pass_.y and absf(here.z-mid)<11.:
+			return on(far.x,far.z)
+		goal = near_
+	if (absf(here.x)<13.5)!=(absf(goal.x)<13.5) or here.x*goal.x<0. and absf(here.x)>13.5:
+		var side := signf(here.x) if absf(here.x)>13.5 else signf(goal.x)
+		var best := INF
+		var gate := Vector2(side,20.)
+		for g in GATES:
+			if g.x!=side or (g.y>31.5)!=(here.z>river(here.x)):
+				continue
+			var length := absf(here.z-g.y)+absf(goal.z-g.y)+.3*absf(here.x-g.x*13.)
+			if length<best:
+				best = length
+				gate = g
+		if absf(here.x)<13.5:
+			# Along the road first, then out between the houses.
+			if absf(here.z-gate.y)>1.6 and absf(here.x)<9.:
+				return Vector3(0,0,gate.y)
+			return on(side*17.,gate.y)
+		if absf(here.x)>18. or absf(here.z-gate.y)>2.:
+			goal = on(side*16.,gate.y)
+		else:
+			return Vector3(0,0,gate.y)
+	if here.x>13. and goal.x>13.:
+		var table := TABLE.grow(1.)
+		var p := Vector2(here.x,here.z)
+		var q := Vector2(goal.x,goal.z)
+		var corner := Vector2(table.end.x+1.5,table.end.y+1.5)
+		if p.distance_to(corner)>2.5 and (p.x<table.end.x)!=(q.x<table.end.x) and (minf(p.y,q.y)<table.end.y) and minf(p.x,q.x)<table.end.x:
+			for edge in [[table.position,Vector2(table.end.x,table.position.y)],[Vector2(table.position.x,table.end.y),table.end],[Vector2(table.end.x,table.position.y),table.end]]:
+				if Geometry2D.segment_intersects_segment(p,q,edge[0],edge[1])!=null:
+					return on(corner.x,corner.y)
+	return Vector3(goal.x,at(goal.x,goal.z),goal.z) if absf(goal.x)>EDGE else goal
+
+# ---------------------------------------------------------------- drawing
+
+# Height, track, density of the grass and its kind, for shaders.
+func survey(grass: Callable) -> ImageTexture:
+	var img := Image.create_empty(COLUMNS,ROWS,false,Image.FORMAT_RGBAH)
+	for j in ROWS:
+		for i in COLUMNS:
+			var x := -WIDE+i*CELL
+			var z := NORTH+j*CELL
+			var g: Vector2 = grass.call(x,z) if absf(x)>EDGE-1. else Vector2.ZERO
+			img.set_pixel(i,j,Color(heights[j*COLUMNS+i],tracks[j*COLUMNS+i],g.x,g.y))
+	chart = ImageTexture.create_from_image(img)
+	return chart
+
+func meshes(tint: Callable) -> Array[ArrayMesh]:
+	var out: Array[ArrayMesh] = []
+	for side in 2:
+		for cx in 4:
+			for cz in 4:
+				var left := cx*CHUNK if side==0 else COLUMNS-1-80+cx*CHUNK
+				out.append(patch(left,cz*CHUNK,tint))
+	return out
+
+func patch(left: int,top: int,tint: Callable) -> ArrayMesh:
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var index := PackedInt32Array()
+	for j in CHUNK+1:
+		for i in CHUNK+1:
+			var c := left+i
+			var r := top+j
+			var x := -WIDE+c*CELL
+			var z := NORTH+r*CELL
+			var slot := r*COLUMNS+c
+			points.append(Vector3(x,heights[slot],z))
+			var w := heights[r*COLUMNS+maxi(0,c-1)]-heights[r*COLUMNS+mini(COLUMNS-1,c+1)]
+			var n := heights[maxi(0,r-1)*COLUMNS+c]-heights[mini(ROWS-1,r+1)*COLUMNS+c]
+			normals.append(Vector3(w,CELL*2.,n).normalized())
+			# White means plain ground, as on every other floor.
+			var t: Vector2 = tint.call(x,z)
+			colors.append(Color(1.-tracks[slot],1.-t.x,1.-t.y))
+	for j in CHUNK:
+		for i in CHUNK:
+			var a := j*(CHUNK+1)+i
+			for k in [a,a+1,a+CHUNK+1,a+1,a+CHUNK+2,a+CHUNK+1]:
+				index.append(k)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = index
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	return mesh
