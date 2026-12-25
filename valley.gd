@@ -334,6 +334,7 @@ func _ready():
 	var ashes: MeshInstance3D = get_node("AshGround")
 	ridge.build(self)
 	scenery.collect(self)
+	scenery.kindle(self)
 	ridge.mount(self)
 	preload("res://wilds.gd").new().landscape(self,[north,south,ashes,ridge.floor_mesh(self)],pines)
 	water.set_shader_parameter("grain",scenery.lit.get_shader_parameter("grain"))
@@ -447,7 +448,7 @@ func river_house(base: Vector3,face: int,lit: bool):
 	shape(self,frame+Vector3(face*.1,-.66,0),Vector3(.38,.12,1.35),"493137")
 
 func salt_cliffs():
-	var shades := ["753d38","aa5237","b96139","dd874d","eaaf77"]
+	var shades := ["5a3f3c","6e4c44","8a6a5c","a08f84","77594f"]
 	for side in [-1,1]:
 		for z in range(123,191,6):
 			var base := Vector3(side*rng.randf_range(18.9,22),0,z)
@@ -461,22 +462,22 @@ func salt_cliffs():
 		for j in 29:
 			var stem := Vector3(side*rng.randf_range(8.7,13),0,rng.randf_range(122,181))
 			for k in 6:
-				var tip := shape(self,stem+Vector3.UP*.26,Vector3(.17,rng.randf_range(.66,1.3),.15),"63764b" if k%2 else "8a9b50",0)
+				var tip := shape(self,stem+Vector3.UP*.26,Vector3(.17,rng.randf_range(.66,1.3),.15),"3f3d35" if k%2 else "6a6350",0)
 				tip.rotation = Vector3(.5+k*.14,TAU*k/6,0)
 		for j in 9:
 			var a := j*PI/16
 			var block := Vector3(side*4*cos(a),4+4*sin(a),177)
-			shape(self,block,Vector3(1.4,.74,2.1),"994835" if j%2 else "c67449").rotation.z = a*side
+			shape(self,block,Vector3(1.4,.74,2.1),"8a6a5c" if j%2 else "a08f84").rotation.z = a*side
 		for i in 6:
-			shape(self,Vector3(side*4,i*.67+.33,177),Vector3(1.5,.65,2.2),"974e3a")
+			shape(self,Vector3(side*4,i*.67+.33,177),Vector3(1.5,.65,2.2),"6e4c44")
 		for z in [129,149,175]:
-			shape(self,Vector3(side*11,3.8,z),Vector3(1.7,7.6,1.7),"7a3634",.41)
+			shape(self,Vector3(side*11,3.8,z),Vector3(1.7,7.6,1.7),"5a3f3c",.41)
 			shape(self,Vector3(side*11,7.9,z),Vector3(.51,1.6,.51),"ffcb78","stone")
 	for pos in preload("res://salt_pass.gd").STONES:
 		for j in 3:
-			shape(self,pos+Vector3.UP*(.21+j*.4),Vector3(2.4-j*.55,.42,2.4-j*.55),"b57253",.89)
+			shape(self,pos+Vector3.UP*(.21+j*.4),Vector3(2.4-j*.55,.42,2.4-j*.55),"a08f84",.89)
 	for i in range(-5,6):
-		shape(self,Vector3(i*6,2,191),Vector3(14,24+cos(i*5)*11,15),"a95940","stone").rotation.z = .45*sin(i*7)
+		peaks.append(shape(self,Vector3(i*6,2,191),Vector3(17,28+cos(i*5)*11,15),"6e4c44","stone"))
 
 func citadel():
 	for side in [-1,1]:

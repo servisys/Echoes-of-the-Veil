@@ -102,15 +102,15 @@ func arrange():
 	g.deck.visible = mode==1
 	if mode==1:
 		return
-	seat(life,-296,-120,112,112,.5,1.)
-	seat(veil,184,-120,112,112,.5,1.)
-	for key in [KEY_5,KEY_O]:
+	seat(life,-356,-120,112,112,.5,1.)
+	seat(veil,244,-120,112,112,.5,1.)
+	for key in [KEY_5,KEY_6,KEY_7,KEY_O]:
 		g.buttons[key].modulate.a = 0.
 		g.buttons[key].mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for key in CLUSTER:
 		g.buttons[key].modulate.a = 0.
 		g.buttons[key].mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for key in [KEY_E,KEY_F,KEY_R]:
+	for key in [KEY_E,KEY_F,KEY_R,KEY_H]:
 		dress(g.buttons[key],4,19)
 	seat(g.buttons[KEY_P],14,14,92,34,0.,0.)
 	seat(g.buttons[KEY_B],112,14,92,34,0.,0.)
@@ -119,8 +119,10 @@ func arrange():
 	for key in [KEY_P,KEY_B,KEY_Z,KEY_N]:
 		g.buttons[key].custom_minimum_size.y = 0.
 		dress(g.buttons[key],3,16)
-	seat(g.buttons[KEY_R],310,-60,114,44,.5,1.)
-	g.buttons[KEY_R].custom_minimum_size.y = 0.
+	seat(g.buttons[KEY_R],370,-60,114,44,.5,1.)
+	seat(g.buttons[KEY_H],-496,-60,126,44,.5,1.)
+	for key in [KEY_R,KEY_H]:
+		g.buttons[key].custom_minimum_size.y = 0.
 	for key in [KEY_E,KEY_F]:
 		g.buttons[key].custom_minimum_size.y = 0.
 

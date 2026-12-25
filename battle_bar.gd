@@ -2,17 +2,10 @@ extends Control
 
 const BOLD = preload("res://assets/fonts/alegreya-latin-700-normal.woff2")
 const RANGE := 28.
-const ART := ["Fermezza","Gelo","Agguato","Radici","Grazia","Sifone"]
-const EFFECT := [
-	"Resisti ai danni per 1,6 s.",
-	"Blocca il bersaglio per 2 s entro 12 m e riduci di 2 s il recupero di Eco.",
-	"Prepara una Risposta potenziata per 3 s e ricarica Schiva.",
-	"Blocca per 1,4 s i nemici entro 6 m.",
-	"Recupera 32 vita anche in combattimento.",
-	"Assorbi energia dal bersaglio entro 10 m. Recuperi 20 vita e 2 s di Eco."
-]
-const LABELS := ["Auto","Eco","Para","Schiva","","Punta"]
-const COLORS := ["eb984b","50d2ef","efc45c","85aeff","90d889","f47c6d"]
+const Emblem = preload("res://emblem.gd")
+const LABELS := ["Auto","Eco","Para","Schiva","","","","Punta"]
+const COLORS := ["eb984b","50d2ef","efc45c","85aeff","","","","f47c6d"]
+const WIDE := 480
 const WIDTH := 60
 var selected := 0
 var auto := false
@@ -47,7 +40,7 @@ func setup(game):
 	loot_button.name = "LootNotice"
 	loot_button.hide()
 	g.place(loot_button,14,259,268,67,0,0)
-	g.place(self,-180,-88,360,88,.5,1.)
+	g.place(self,-WIDE/2,-88,WIDE,88,.5,1.)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var mesh := TorusMesh.new()
 	mesh.inner_radius = .79
@@ -127,57 +120,14 @@ func activate(i: int):
 		1: g.action(KEY_K)
 		2: g.action(KEY_V)
 		3: g.action(KEY_L)
-		4: technique()
-		5: cycle()
-
-func technique():
-	if cooldown>0 or g.roll>0:
-		return
-	var job: int = g.path.job
-	if job in [1,5]:
-		if not current():
-			cycle()
-		var f = current()
-		var reach := 12. if job==1 else 10.
-		if not f or not g.near(f.actor.position,reach):
-			g.say("Seleziona un nemico entro %d m"%reach)
-			return
-		g.echo = maxf(0.,g.echo-2.)
-		if job==1:
-			f.root = maxf(f.root,2.)
-		else:
-			g.heal(20)
-		g.impact.sparks(g.land,f.actor.position,Color("98dcff" if job==1 else "cf92ff"))
-	elif job==0:
-		g.guard = maxf(g.guard,1.6)
-	elif job==2:
-		g.riposte = 3.
-		g.counter_target = selected
-		g.dash = 0.
-	elif job==3:
-		var caught := false
-		for foe in g.foes.values():
-			if valid(foe) and g.near(foe.actor.position,6.):
-				foe.root = maxf(1.4,foe.root)
-				g.impact.sparks(g.land,foe.actor.position,Color("93d78b"))
-				caught = true
-		if not caught:
-			g.say("Avvicinati entro 6 m")
-			return
-	elif job==4:
-		if g.health>=100:
-			g.say("Vita già al massimo")
-			return
-		g.heal(32)
-	cooldown = 9. if g.path.branches[2]==3 else 12.
-	g.impact.sparks(g.land,g.hero.position,Color("9fe5b4"))
-	g.impact.play(g.land,2+job)
-	g.say(ART[job]+" • "+EFFECT[job])
+		4,5,6: g.arts.use(g,i-4)
+		7: cycle()
 
 func tick(dt: float):
 	loot_time = maxf(0.,loot_time-dt)
 	notice_time = maxf(0.,notice_time-dt)
 	cooldown = maxf(0.,cooldown-dt)
+	g.satchel.wait = maxf(0.,g.satchel.wait-dt)
 	var f = current()
 	if f and auto and g.strike<=.00001 and g.roll<=0 and g.hero.brace<=.12 and g.near(f.actor.position,g.melee_radius()):
 		g.strike = 0.
@@ -211,16 +161,24 @@ func press(at: Vector2):
 
 func _gui_input(event):
 	if event is InputEventMouseMotion:
-		hovered = clampi(int(event.position.x/WIDTH),0,5)
+		hovered = clampi(int(event.position.x/WIDTH),0,7)
 	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and event.device!=InputEvent.DEVICE_ID_EMULATION:
 		press(event.position)
 		accept_event()
 
+func about(key: int) -> String:
+	var plan: Array = g.arts.spec(g,key-5)
+	return "%d • %s  %s"%[key,plan[1],plan[6]]
+
+# The symbol of an art, from the sheet of the menus.
+func rune(slot: int,c: Color,on: CanvasItem=self):
+	on.draw_texture_rect_region(Emblem.SHEET,Rect2(-17,-17,34,34),Emblem.piece(g.arts.spec(g,slot)[2]),c)
+
 func _get_tooltip(at: Vector2) -> String:
 	if at.y>=69:
 		return "Apri i talenti • "+g.path.progress()
-	var i := clampi(int(at.x/WIDTH),0,5)
-	return ["1 o clic destro • Attacco automatico sul bersaglio","2 • Eco ad area","3 • Para al lampo dorato","4 • Schiva nella direzione di marcia","5 • "+ART[g.path.job]+"  "+EFFECT[g.path.job],"Tab • Cambia bersaglio. Esc lo rimuove."][i]
+	var i := clampi(int(at.x/WIDTH),0,7)
+	return ["1 o clic destro • Attacco automatico sul bersaglio","2 • Eco ad area","3 • Para al lampo dorato","4 • Schiva nella direzione di marcia",about(5),about(6),about(7),"Tab • Cambia bersaglio. Esc lo rimuove."][i]
 
 # Also drawn by the touch controls, on their own canvas.
 func icon(i: int,c: Color,on: CanvasItem=self):
@@ -238,11 +196,8 @@ func icon(i: int,c: Color,on: CanvasItem=self):
 		3:
 			for x in [-10,1]:
 				on.draw_polyline(PackedVector2Array([Vector2(x,-11),Vector2(x+10,0),Vector2(x,11)]),c,4,true)
-		4:
-			for j in 6:
-				on.draw_line(Vector2.ZERO,Vector2.UP.rotated(j*PI/3.)*15,c,3,true)
-			on.draw_circle(Vector2.ZERO,6,Color("e1ffe8"))
-		5:
+		4,5,6: rune(i-4,c,on)
+		7:
 			on.draw_arc(Vector2.ZERO,11,0,TAU,32,c,2,true)
 			for j in 4:
 				var d := Vector2.UP.rotated(j*PI/2.)
@@ -256,22 +211,25 @@ func _draw():
 	var fill := 1.
 	if lv<thresholds.size():
 		fill = float(last_xp-thresholds[lv-1])/(thresholds[lv]-thresholds[lv-1])
-	draw_rect(Rect2(-6,-5,372,79),Color("08070ad9"))
-	draw_rect(Rect2(-6,-5,372,79),Color("6e5637"),false,1.)
-	draw_rect(Rect2(0,67,360,4),Color("1a1420"))
-	draw_rect(Rect2(0,67,360*fill,4),Color("a06be0"))
+	draw_rect(Rect2(-6,-5,WIDE+12,79),Color("08070ad9"))
+	draw_rect(Rect2(-6,-5,WIDE+12,79),Color("6e5637"),false,1.)
+	draw_rect(Rect2(0,67,WIDE,4),Color("1a1420"))
+	draw_rect(Rect2(0,67,WIDE*fill,4),Color("a06be0"))
 	for i in range(1,10):
-		draw_line(Vector2(36*i,67),Vector2(36*i,71),Color("08070a"),1.)
+		draw_line(Vector2(WIDE*i/10.,67),Vector2(WIDE*i/10.,71),Color("08070a"),1.)
 	var label: String = g.path.progress()
 	if g.path.available():
 		label += "    •    Talenti +%d"%g.path.available()
-	draw_string_outline(font,Vector2(0,85),notice if notice_time>0 else label,HORIZONTAL_ALIGNMENT_CENTER,360,14,4,Color(0,0,0,.8))
-	draw_string(font,Vector2(0,85),notice if notice_time>0 else label,HORIZONTAL_ALIGNMENT_CENTER,360,14,Color("ffe5a0" if notice_time>0 else "b9ab95"))
-	var timers := [g.strike,g.echo,g.parry_wait,g.dash,cooldown,0.]
-	for i in 6:
+	draw_string_outline(font,Vector2(0,85),notice if notice_time>0 else label,HORIZONTAL_ALIGNMENT_CENTER,WIDE,14,4,Color(0,0,0,.8))
+	draw_string(font,Vector2(0,85),notice if notice_time>0 else label,HORIZONTAL_ALIGNMENT_CENTER,WIDE,14,Color("ffe5a0" if notice_time>0 else "b9ab95"))
+	var timers := [g.strike,g.echo,g.parry_wait,g.dash,cooldown,g.arts.second,g.arts.blood,0.]
+	for i in 8:
 		var x := i*WIDTH
 		var glow: bool = (i==0 and auto) or (i==2 and g.encounter.can_parry)
-		var c := Color(COLORS[i])
+		var art: Array = g.arts.spec(g,i-4) if i>3 and i<7 else []
+		var c := Color(art[3] if art else COLORS[i])
+		if i==6 and g.arts.power>=0:
+			glow = true
 		var box := Rect2(x+2,0,56,64)
 		var top := Color("17141a").lerp(c,.46 if glow else (.34 if hovered==i else .2))
 		var low := Color("070608").lerp(c,.12 if glow else .04)
@@ -287,8 +245,8 @@ func _draw():
 			draw_rect(Rect2(x+3,1,54,62),Color("060508c4"))
 			draw_string(font,Vector2(x,38),"%.1f"%timers[i],HORIZONTAL_ALIGNMENT_CENTER,60,22)
 		draw_rect(box,Color("ffe39a") if glow else (Color("e0b977") if hovered==i else Color("5a4730")),false,2. if glow else 1.)
-		var key := str(i+1) if i<5 else "Tab"
+		var key := str(i+1) if i<7 else "Tab"
 		draw_string_outline(font,Vector2(x+6,14),key,HORIZONTAL_ALIGNMENT_LEFT,28,14,4,Color(0,0,0,.8))
 		draw_string(font,Vector2(x+6,14),key,HORIZONTAL_ALIGNMENT_LEFT,28,14,Color("fff1cb"))
-		draw_string_outline(font,Vector2(x,60),ART[g.path.job] if i==4 else LABELS[i],HORIZONTAL_ALIGNMENT_CENTER,60,13,4,Color(0,0,0,.8))
-		draw_string(font,Vector2(x,60),ART[g.path.job] if i==4 else LABELS[i],HORIZONTAL_ALIGNMENT_CENTER,60,13,Color("e8dcc4"))
+		draw_string_outline(font,Vector2(x,60),art[0] if art else LABELS[i],HORIZONTAL_ALIGNMENT_CENTER,60,13,4,Color(0,0,0,.8))
+		draw_string(font,Vector2(x,60),art[0] if art else LABELS[i],HORIZONTAL_ALIGNMENT_CENTER,60,13,Color("e8dcc4"))

@@ -106,7 +106,25 @@ func run():
 		road.remove(g,key)
 	assert(walk(g,func(): return g.near(Road.DOOR,3.),30.))
 	assert(g.quest.keys==[KEY_E])
-	g.action(KEY_E)
+	# A traveller saved at the door finds the pill to knock on a phone.
+	g.save()
+	g.free()
+	g = start(file)
+	road = g.land.road
+	assert(road.keeper and not road.knocked and g.near(Road.DOOR,3.6))
+	g.skin.fingers()
+	for i in 2:
+		g._physics_process(1./60)
+	assert(g.buttons[KEY_E].text=="T   Bussa" and g.deck.offered(KEY_E))
+	# The quest names its own key wherever no place does.
+	assert(g.speaker.asked(g,KEY_E,"T","Agisci")=="Bussa" and g.speaker.asked(g,KEY_F,"F","Scelta")=="Scelta")
+	var pill: Vector2 = g.deck.center(KEY_E)
+	assert(g.deck.at(pill)==KEY_E)
+	for down in [true,false]:
+		var finger := InputEventScreenTouch.new()
+		finger.position = pill
+		finger.pressed = down
+		root.push_input(finger,true)
 	assert(road.knocked and g.panel and g.panel.name=="Tale")
 	g.close()
 	assert(road.guiding(g) and g.land.north_limit<-190.)

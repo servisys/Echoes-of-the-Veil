@@ -20,7 +20,7 @@ done
     # run resumes it; the export and every check below stay strict.
     godot --headless --import || godot --headless --import
     godot --headless --export-release Web
-    for test in art touch guardians journey traversal salt salt_route residents sigils profiles chorus scenery stride ridge cloister wake archive impact vesper guide party_guide guided_walk resonance paths brina relics treasure sightline collector combat_guide movement satchel descent test_ui_layout camera_keys outfit loot road senzavolto corte torre quality breakage menus gore forms passage bane isola mare secca stiva score factions heroes; do
+    for test in art touch guardians journey traversal salt salt_route residents sigils profiles chorus scenery stride ridge cloister wake archive impact vesper guide party_guide guided_walk resonance paths brina relics treasure sightline collector combat_guide movement satchel descent test_ui_layout camera_keys outfit loot road senzavolto corte torre quality breakage menus gore forms passage bane isola mare secca stiva score factions heroes arts; do
         timeout 40 godot --headless --script "res://tests/$test.gd" 2>&1 | tee "$scratch/test.log"
         grep -q "^PASS $test" "$scratch/test.log"
         if grep -Eq "^(SCRIPT )?ERROR:" "$scratch/test.log"; then exit 1; fi

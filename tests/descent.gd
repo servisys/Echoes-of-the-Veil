@@ -227,7 +227,7 @@ func run():
 		assert(d.level==2 and d.trail.blessing==side)
 		g.hero.position = g.foes[-30].actor.position+Vector3.RIGHT
 		# Spoils of the earlier halls would add to the base damage.
-		g.loot.worn = [-1,-1,-1]
+		g.loot.worn.fill(-1)
 		g.strike = 0.
 		g.attack(false)
 		g.impact.advance(g,.41)

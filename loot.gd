@@ -3,7 +3,6 @@ extends RefCounted
 # Items found in the field. They fall to the ground with a light of their
 # quality, are picked up by walking over them and never leave the solo save.
 const Foley = preload("res://foley.gd")
-const SLOTS := ["ARMA","ELMO","ARMATURA"]
 const GRADES := ["Comune","Non comune","Raro","Epico","Leggendario"]
 const COLORS := ["d6d0c4","79d497","58b8ef","be85fa","ffac42"]
 const EFFECTS := {"colpo":"Colpo +%d","eco":"Eco +%d","critico":"Critico %d%%","difesa":"Difesa %d","sangue":"Vita +%d","cura":"Vittoria +%d vita"}
@@ -23,8 +22,25 @@ const FINDS := [
 	["Corazza brunita",2,1,{"difesa":3},"",""],
 	["Piastre del gelo",2,2,{"eco":6,"difesa":3},"Frost",""],
 	["Costato d’ossa",2,3,{"cura":8,"difesa":4},"Ribs",""],
-	["Armatura di brace",2,4,{"colpo":6,"difesa":5,"sangue":2},"Ember","ff4a18"]
+	["Armatura di brace",2,4,{"colpo":6,"difesa":5,"sangue":2},"Ember","ff4a18"],
+	["Guanti di cuoio",3,0,{"difesa":1},"GloveSoft",""],
+	["Manopole ferrate",3,1,{"colpo":2,"difesa":1},"GlovePlate",""],
+	["Guanti del tessitore",3,2,{"eco":5},"GloveSoft",""],
+	["Artigli di brace",3,4,{"colpo":5,"critico":6},"GloveClaw","ff3a10"],
+	["Brache di lana",4,0,{"difesa":1},"LegWool",""],
+	["Gambali di cuoio",4,1,{"difesa":2},"LegHide",""],
+	["Gambali di piastre",4,2,{"difesa":2,"colpo":2},"LegPlate",""],
+	["Gambali del vespro",4,3,{"eco":5,"difesa":3},"LegPlate",""],
+	["Cerchio di rame",5,0,{"eco":2},"EarHoop",""],
+	["Goccia d’ambra",5,1,{"cura":4},"EarDrop","ff9a24"],
+	["Lacrima di luna",5,2,{"eco":4,"critico":4},"EarDrop","9fd0ff"],
+	["Dente di corvo",5,3,{"critico":8,"colpo":2},"EarFang",""],
+	["Goccia del Re",5,4,{"colpo":3,"critico":6,"sangue":1},"EarDrop","ff1c28"]
 ]
+# What can be worn at once: weapon, helm, armour, gloves, trousers and an
+# earring on each side. The kind of an item is its first place in this list.
+const EAR := 5
+const SEATS := 7
 const PEAK := 5
 # The first victory over a named enemy always leaves its own item.
 const FIRST := {-5:7,-16:12,-30:4,90:8,-23:3}
@@ -37,7 +53,7 @@ const DROP := -2
 const SIP := 12
 const SETTLE := .85
 var owned := []
-var worn := [-1,-1,-1]
+var worn := [-1,-1,-1,-1,-1,-1,-1]
 var ground := []
 static var atlas: Texture2D
 
@@ -80,12 +96,32 @@ func bonus(g,key: String) -> int:
 			total += amounts(id).get(key,0)
 	return total
 
-func wear(g,id: int) -> bool:
+# Where an item goes: the place it already has, else a free one.
+func seat(id: int) -> int:
+	var slot: int = FINDS[id][1]
+	if slot==EAR and worn[EAR]!=id and (worn[EAR+1]==id or (worn[EAR]>=0 and worn[EAR+1]<0)):
+		return EAR+1
+	return slot
+
+func fits(id: int,place: int) -> bool:
+	return FINDS[id][1]==(EAR if place==EAR+1 else place)
+
+# Without a place it wears an item or takes it off. An earring moved to the
+# other ear trades places with the one that hangs there.
+func wear(g,id: int,place:=-1) -> bool:
 	if id<0 or id>=FINDS.size() or not owned[id] or not g.satchel.safe(g):
 		return false
 	var before := worn.duplicate()
-	var slot: int = FINDS[id][1]
-	worn[slot] = -1 if worn[slot]==id else id
+	if place>=0 and not fits(id,place):
+		return false
+	var old: int = worn.find(id)
+	if place<0 or place==old:
+		var free := seat(id)
+		worn[free] = -1 if old>=0 else id
+	else:
+		if old>=0:
+			worn[old] = worn[place]
+		worn[place] = id
 	if not g.save():
 		worn = before
 		return false
@@ -100,7 +136,7 @@ func gain(g,id: int) -> String:
 	owned[id] += 1
 	if owned[id]>1:
 		return "Tempra %d • %s"%[owned[id],describe(id)]
-	var slot: int = FINDS[id][1]
+	var slot := seat(id)
 	if worn[slot]<0 and (slot>0 or g.satchel.weapon==0):
 		worn[slot] = id
 		g.satchel.apply(g)
@@ -289,7 +325,7 @@ func take(g,index: int):
 	else:
 		var find: Array = FINDS[item.id]
 		var line := gain(g,item.id)
-		Foley.play(g.land,["draw","latch","cloth"][find[1]],-3.,.95)
+		Foley.play(g.land,["draw","latch","cloth","cloth","cloth","latch"][find[1]],-3.,.95)
 		if find[2]>=3:
 			Foley.play(g.land,"bell",-9.,1.5)
 		g.battle_bar.found(find[0],line,find[2])
@@ -301,7 +337,9 @@ func clean(item) -> bool:
 
 func store(data: ConfigFile):
 	data.set_value("loot","owned",owned)
-	data.set_value("loot","worn",worn)
+	# Two entries, so that saves from before the later places keep their shape.
+	data.set_value("loot","worn",worn.slice(0,3))
+	data.set_value("loot","more",worn.slice(3))
 	data.set_value("loot","ground",ground.filter(func(item): return item.id!=DROP).map(func(item): return [item.id,item.coins,item.at,item.level]))
 
 func restore(g,data: ConfigFile):
@@ -309,11 +347,14 @@ func restore(g,data: ConfigFile):
 	if bag is Array:
 		for i in mini(bag.size(),FINDS.size()):
 			owned[i] = clampi(bag[i],0,PEAK) if bag[i] is int else 0
-	var slots = data.get_value("loot","worn",[])
-	if slots is Array and slots.size()==3:
-		for i in 3:
-			if slots[i] is int and slots[i] in range(FINDS.size()) and owned[slots[i]] and FINDS[slots[i]][1]==i:
-				worn[i] = slots[i]
+	for part in [["worn",0,3],["more",3,SEATS-3]]:
+		var slots = data.get_value("loot",part[0],[])
+		if not slots is Array or slots.size()!=part[2]:
+			continue
+		for i in part[2]:
+			var id = slots[i]
+			if id is int and id in range(FINDS.size()) and owned[id] and fits(id,part[1]+i) and id not in worn:
+				worn[part[1]+i] = id
 	var left = data.get_value("loot","ground",[])
 	if left is Array:
 		for item in left.slice(0,12):

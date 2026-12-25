@@ -70,7 +70,7 @@ func restore(data):
 static func trial() -> String:
 	if OS.has_feature("web"):
 		var query := str(JavaScriptBridge.eval("window.location.search",true))
-		for chapter in ["origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva"]:
+		for chapter in ["origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","archivio"]:
 			if query.contains("prova="+chapter):
 				return chapter
 	return ""
@@ -145,6 +145,10 @@ func rehearse(g,chapter:="strada"):
 		g.yaw = PI
 		g.hero.rotation.y = PI
 		g.facing = Vector3.BACK
+	if chapter=="archivio":
+		g.archive.notes = 0
+		g.archive.choice = 0
+		g.hero.position = g.archive.CENTER+Vector3.BACK*10
 	g.say("Capitolo di prova • Il tuo salvataggio non cambia")
 
 func open(g) -> bool:

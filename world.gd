@@ -74,6 +74,7 @@ var fate := 0
 var foes := {}
 var encounter := preload("res://encounter_bar.gd").new()
 var battle_bar := preload("res://battle_bar.gd").new()
+var arts := preload("res://arts.gd").new()
 var combat_zoom := 0.0
 var remaining := {}
 var strike := 0.0
@@ -112,7 +113,7 @@ const DRAG := 5.
 const SPIKE := 180.
 # Positive pitch places the camera above its target. INF uses automatic framing.
 var look_pitch := INF
-var zoom := 5.55
+var zoom := 7.4
 var stick := Vector2.ZERO
 var finger := -1
 var pad := preload("res://thumbstick.gd").new()
@@ -143,7 +144,7 @@ func _ready():
 	hero.look = preload("res://champion.gd").attach(hero,"hero")
 	gore.setup(land)
 	add_child(camera)
-	camera.fov = 49
+	camera.fov = 52
 	# Far enough for the citadel. Everything else hides in the fog.
 	camera.far = 420
 	add_child(hud)
@@ -222,6 +223,8 @@ func _ready():
 		loot.restore(self,data)
 		if not satchel.unlocked(self,satchel.ring):
 			satchel.ring = -1
+		if not satchel.unlocked(self,satchel.ring2):
+			satchel.ring2 = -1
 		satchel.apply(self)
 		if not data.has_section_key("satchel","fragments"):
 			for i in satchel.HUNTS.size():
@@ -532,6 +535,7 @@ func attack(special: bool):
 		return
 	var radius := echo_radius() if special else melee_radius()
 	var power: int = path.damage(special,stage)+(5 if not special and village.choice==1 else 0)+loot.bonus(self,"eco" if special else "colpo")
+	power += arts.fury(self)
 	if descent.level==2 and descent.trail.blessing==(-1 if not special else 1):
 		power += 12 if special else 5
 	if archive.choice==2 and special:
@@ -624,7 +628,7 @@ func attack(special: bool):
 			close_in(target)
 	var counter := not special and target!=null and riposte>0.
 	var counter_bonus := 32 if satchel.charm==2 else 14
-	if path.ring==3:
+	if path.bears(3):
 		counter_bonus += 18
 	if path.branches[0]==3:
 		counter_bonus += 20
@@ -640,7 +644,7 @@ func attack(special: bool):
 		resonance = 0.
 	var wave = impact.cast(land,hero,path.job,special,radius,charged,path.hybrid)
 	# Capture offensive modifiers at launch. A menu change cannot rewrite a cast.
-	wave.payload = {"ring":path.ring,"charm":satchel.charm,"counter":counter,"counter_bonus":counter_bonus,"power":power,"vampire":forms.vampire(),"curse":path.curse,
+	wave.payload = {"mend":path.bears(2),"charm":satchel.charm,"counter":counter,"counter_bonus":counter_bonus,"power":power,"vampire":forms.vampire(),"curse":path.curse,
 		"job":path.job,"pair":Relics.active(path),"root":path.worn[0]==1 or path.hybrid and path.job==3 or isle.roots(self),
 		"secret":path.secret,"hybrid":path.hybrid,"charged":charged,"finisher":not special and combo==3}
 	if not special:
@@ -689,7 +693,7 @@ func resolve_contact(wave,z,distance: float):
 	if payload.finisher and payload.get("charm",0)==1:
 		heal(4)
 		impact.sparks(land,hero.position,Color("75d1b3"))
-	if payload.finisher and payload.get("ring",-1)==2:
+	if payload.finisher and payload.get("mend",false):
 		heal(5)
 	f.actor.recoil = .3
 	if special and payload.get("charm",0)==3:
@@ -803,6 +807,7 @@ func sunburst(foe):
 
 func cancel_motion():
 	clear_attacks()
+	arts.clear(self)
 	counter_target = 0
 	hero.brace = 0.
 	rush = 0.
@@ -868,13 +873,14 @@ func enemies(dt):
 		var shield := loot.bonus(self,"difesa")
 		if shield:
 			damage = maxi(mini(damage,4),damage-shield)
+		damage = arts.ward(damage)
 		health -= damage
 		hero.recoil = .3
 		heft.wound(self,f.actor.position)
 		skin.wound = 1.
 		impact.play(land,1)
 		say("−%d vita"%damage)
-		if health<=0 and not isle.breath(self):
+		if health<=0 and not isle.breath(self) and not arts.spare(self):
 			impact.clear()
 			resonance = 0
 			combo = 0
@@ -972,7 +978,7 @@ var vitals := Trim.new()
 var cooldowns := {}
 
 # Key, caption, offset and anchor of every action button.
-const SEATS = [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"C  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1],[KEY_5,"Tecnica",-380,-250,1,1],[KEY_O,"Zaino",14,136,0,0]]
+const SEATS = [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"C  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1],[KEY_5,"Abilità",-380,-250,1,1],[KEY_6,"Abilità",-504,-250,1,1],[KEY_7,"Origine",-504,-169,1,1],[KEY_O,"Zaino",14,136,0,0],[KEY_H,"H   Tonico",-628,-88,1,1]]
 
 func layout():
 	ornaments.lay(self)
@@ -1123,8 +1129,9 @@ func action(key):
 			path.wear(0)
 			Relics.dress(self)
 			save()
-		KEY_5: battle_bar.activate(4)
-		KEY_Z: zoom = 12 if zoom<10 else 5
+		KEY_5,KEY_6,KEY_7: battle_bar.activate(key-KEY_1)
+		KEY_H: satchel.sip(self)
+		KEY_Z: zoom = 12 if zoom<10 else 7.4
 
 func stop_look():
 	mouse_look = false
@@ -1214,7 +1221,7 @@ func _input(event):
 			stop_look()
 			get_viewport().set_input_as_handled()
 			return
-		if event.keycode>=KEY_1 and event.keycode<=KEY_6:
+		if event.keycode>=KEY_1 and event.keycode<=KEY_7:
 			battle_bar.activate(event.keycode-KEY_1)
 			get_viewport().set_input_as_handled()
 			return
@@ -1373,12 +1380,16 @@ func view():
 		hero.look.outfit(self)
 	battle_bar.refresh()
 	encounter.update_target(self)
-	var distance := maxf(3.2,maxf(zoom,combat_zoom)-3.6*smoothstep(0.,.35,gore.close))
+	# Wide while travelling. A close fight and a deciding blow draw nearer.
+	var distance := maxf(zoom,combat_zoom)
+	if is_inf(look_pitch) and distance>6. and distance<9.:
+		distance = lerpf(distance,6.,smoothstep(0.,1.,land.sightline.beside))
+	distance = lerpf(distance,minf(distance,3.2),smoothstep(0.,.35,gore.close))
 	var focus := hero.position+Vector3.UP*(lerpf(1.67,1.0,clampf((distance-5)/6,0,1))+.29*Motion.height(jump))
 	if is_inf(look_pitch) and not descent.level:
 		# Hold both bodies in the picture, not only the hero's back.
 		focus += land.sightline.lean
-	var pitch := 0.089+maxf(0,distance-5)*0.082
+	var pitch: float = land.sightline.tilt(distance)
 	var offset := land.sightline.orbit(self,pitch,distance)
 	if descent.level:
 		var back := Vector3.BACK.rotated(Vector3.UP,yaw)
@@ -1467,8 +1478,11 @@ func view():
 	buttons[KEY_R].visible = not party and path.curse>0 and not spirit
 	buttons[KEY_R].disabled = forms.left<=0 and forms.charge<3
 	buttons[KEY_R].text = forms.caption()
-	buttons[KEY_5].visible = not party and not spirit and not archive.inside(self)
+	for key in deck.ARTS:
+		buttons[key].visible = not party and not spirit and not archive.inside(self)
 	buttons[KEY_O].visible = not party
+	buttons[KEY_H].visible = buttons[KEY_5].visible
+	buttons[KEY_H].text = "H  %.0f s"%satchel.wait if satchel.wait>0. else "H  Tonico ×%d"%satchel.tonics
 	buttons[KEY_J].disabled = strike>(0. if party else BUFFER)
 	if not party:
 		buttons[KEY_K].text = "K Eco +12" if resonance>0 else "K   Eco"
@@ -1558,6 +1572,7 @@ func _physics_process(dt):
 	pace = move_toward(pace,1. if sprint and dir.length()>.05 else 0.,dt*5.)
 	var speed := lerpf(8.1,10.6,pace) if forms.beast() or passage.walking else 5.4*lerpf(1.,Motion.RUN,pace)
 	var velocity := facing*roll_step if roll_step>0. else dir*speed*(Motion.BACKPEDAL if backward else 1.)
+	velocity = arts.steer(velocity,dt)
 	var previous := hero.position
 	if archive.inside(self):
 		archive.tick(dt)
@@ -1609,6 +1624,8 @@ func _physics_process(dt):
 	if not spirit:
 		impact.advance(self,dt)
 		battle_bar.tick(dt)
+		arts.land_leap(self,previous.distance_to(hero.position),dt)
+		arts.tick(self,dt)
 		land.debris.tick(self,dt)
 		loot.tick(self,dt)
 		# Start the next swing after resolving the previous frame's contacts.

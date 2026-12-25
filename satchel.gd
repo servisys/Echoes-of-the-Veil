@@ -2,7 +2,7 @@ extends RefCounted
 
 # Solo inventory. Party profiles and server rewards remain separate.
 const STOCK = [
-	["Tonico di achillea", "Recupera 35 vita fuori dal combattimento", 8],
+	["Tonico di achillea", "Recupera 35 vita, anche in battaglia", 8],
 	["Lama di ferro", "Arma • Colpo +4", 24],
 	["Bastone di frassino", "Arma • Eco +6", 24],
 	["Stivali da viandante", "Piedi • recupero Schiva −0,15 s", 18]
@@ -10,6 +10,11 @@ const STOCK = [
 const NAMES = ["Rugo • Fabbro itinerante", "Ada • Speziale"]
 const SITES = [Vector3(-3,0,19), Vector3(3,0,21.5)]
 const OFFERS = [[1,2,3], [0]]
+# Finds that each counter always has, by catalogue index, and their price by quality.
+const WARES := [[15,19,16],[23,24]]
+const COST := [14,30]
+# Seconds between two sips while enemies are near.
+const THIRST := 20.
 var coins := 24
 var tonics := 1
 var owned := [true,false,false,false]
@@ -43,6 +48,9 @@ const RINGS := [
 ]
 const SHARD := 12
 var ring := -1
+# The ring on the other hand.
+var ring2 := -1
+var wait := 0.
 var fragments := 0
 var forged := false
 
@@ -67,15 +75,24 @@ func collect(g,key: int):
 	var title: String = RINGS[index][0] if g.stage<=2 or index>=3 else "Bottino"
 	g.battle_bar.loot(title,count,RINGS[index][3])
 
-func wear_ring(g,id: int) -> bool:
+# A ring that moves to the other hand trades places with the one there.
+func wear_ring(g,id: int,second:=false) -> bool:
 	if not safe(g) or (id!=-1 and not unlocked(g,id)):
 		return false
-	var previous := ring
-	ring = id
+	var before := [ring,ring2]
+	var here := ring2 if second else ring
+	var there := ring if second else ring2
+	if id>=0 and there==id:
+		there = here
+	here = id
+	ring = there if second else here
+	ring2 = here if second else there
 	if not g.save():
-		ring = previous
+		ring = before[0]
+		ring2 = before[1]
 		return false
 	g.path.ring = ring
+	g.path.ring2 = ring2
 	return true
 
 func forge(g) -> bool:
@@ -160,6 +177,8 @@ func restore(data: ConfigFile,cleared:=0):
 	delivered = jobs if jobs is int and jobs in [0,1,2,3] else 0
 	var worn = data.get_value("satchel","ring",-1)
 	ring = worn if worn is int and worn in range(RINGS.size()) else -1
+	var other = data.get_value("satchel","ring2",-1)
+	ring2 = other if other is int and other in range(RINGS.size()) and other!=ring else -1
 	var ore = data.get_value("satchel","fragments",0)
 	fragments = clampi(ore,0,99) if ore is int else 0
 	forged = delivered==3 and data.get_value("satchel","forged",false)==true
@@ -180,7 +199,7 @@ func restore(data: ConfigFile,cleared:=0):
 	paid = clampi(rewards,0,4095) if rewards is int else 0
 
 func store(data: ConfigFile):
-	for key in ["coins","tonics","owned","weapon","boots","paid","charm","delivered","ring","fragments","forged"]:
+	for key in ["coins","tonics","owned","weapon","boots","paid","charm","delivered","ring","ring2","fragments","forged"]:
 		data.set_value("satchel",key,get(key))
 
 func settle(g):
@@ -196,6 +215,7 @@ func settle(g):
 func apply(g):
 	g.path.weapon = weapon if g.loot.worn[0]<0 else 0
 	g.path.ring = ring if unlocked(g,ring) else -1
+	g.path.ring2 = ring2 if unlocked(g,ring2) else -1
 	preload("res://kit_visual.gd").dress(g.hero,weapon,boots,charm)
 
 func equip_charm(g,id: int):
@@ -240,6 +260,24 @@ func buy(g,merchant: int,item: int) -> bool:
 			tonics -= 1
 		else:
 			owned[item] = false
+		return false
+	return true
+
+# Finds sold at the counters. One of each: copies come from the enemies.
+func acquire(g,merchant: int,id: int) -> bool:
+	if merchant not in [0,1] or nearby(g)!=merchant or id not in WARES[merchant] or not safe(g):
+		return false
+	var price: int = COST[g.loot.FINDS[id][2]]
+	if g.loot.owned[id] or coins<price:
+		return false
+	var worn: Array = g.loot.worn.duplicate()
+	coins -= price
+	g.loot.gain(g,id)
+	if not g.save():
+		coins += price
+		g.loot.owned[id] = 0
+		g.loot.worn = worn
+		apply(g)
 		return false
 	return true
 
@@ -294,18 +332,44 @@ func sell(g,merchant: int,item) -> bool:
 		return false
 	return true
 
+# Why a tonic cannot be drunk now, empty when it can.
+func refusal(g) -> String:
+	if g.party or g.spirit or g.archive.inside(g):
+		return "Qui non puoi bere"
+	if tonics<=0:
+		return "Nessun tonico • Li vende Ada, sulla strada per il ponte"
+	if g.health>=100:
+		return "Vita già al massimo"
+	if wait>0.:
+		return "Un altro sorso tra %d s"%ceili(wait)
+	return "Prima torna in piedi" if g.jump>0 or g.roll>0 else ""
+
 func drink(g) -> bool:
-	if tonics<=0 or g.health>=100 or not safe(g):
+	if refusal(g):
 		return false
 	var before: int = g.health
+	var calm := safe(g)
 	tonics -= 1
 	g.heal(35)
 	if not g.save():
 		g.health = before
 		tonics += 1
 		return false
+	wait = 0. if calm else THIRST
 	g.view()
 	return true
+
+# The button on the field.
+func sip(g):
+	var no := refusal(g)
+	if no:
+		g.say(no)
+		return
+	var before: int = g.health
+	if drink(g):
+		g.Foley.play(g.land,"cloth",-6.,1.4)
+		g.impact.sparks(g.land,g.hero.position,Color("ff6a5a"))
+		g.say("Tonico di achillea • +%d vita"%(g.health-before))
 
 func build(g):
 	for i in SITES.size():

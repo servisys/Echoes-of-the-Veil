@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded;
+#include "res://crystal.gdshaderinc"
 varying vec3 world;
 varying vec2 local;
 varying flat float pane;
@@ -22,7 +23,7 @@ void fragment(){
 	}else if(abs(pane-4.23)<.01 && glass.g>glass.r){
 		vec2 p=local;
 		float lead=abs(fract(p.y*4.+abs(p.x)*.5)-.5);
-		glass=mix(vec3(.09,.07,.07),vec3(.21,.76,.72),smoothstep(.015,.09,lead)*smoothstep(.03,.14,abs(p.x)));
+		glass=mix(vec3(.09,.07,.07),vec3(.13,.60,.62)*(.62+.3*sin(floor(p.y*4.+abs(p.x)*.5)*5.3+world.x+world.z)+.35*p.y),smoothstep(.015,.09,lead)*smoothstep(.03,.14,abs(p.x)));
 		if(abs(p.y)+.22*abs(p.x)>1.) glass=vec3(.08,.063,.071);
 	}else if(pane>1. && pane<1.3 && glass.r>glass.b){
 		// Dark lead cames and amber light behind imperfect glass.
@@ -43,6 +44,16 @@ void fragment(){
 		flame*=.9+.07*sin(TIME*7.+seed)+.05*sin(TIME*12.3+seed*3.);
 		float soot=.75+.25*sin(world.x*31.+world.y*17.)*sin(world.z*29.-world.y*11.);
 		glass=mix(vec3(.42,.13,.03),vec3(1.,.55,.16),smoothstep(.05,.6,flame))*soot+vec3(1.,.72,.36)*pow(flame,3.)*.75;
+	}
+	else if(abs(pane-4.23)<.01){
+		// Lancet with amber lozenges, darker towards the sill.
+		vec2 p=local;
+		vec2 lead=abs(fract(vec2(p.x*1.5+p.y*4.5,p.x*1.5-p.y*4.5))-.5);
+		float seed=sin(floor(p.x*1.5+p.y*4.5)*4.+floor(p.x*1.5-p.y*4.5)*7.);
+		glass=mix(vec3(.09,.06,.05),vec3(1.,.55,.2)*(.55+.2*seed+.25*p.y),smoothstep(.02,.1,min(lead.x,lead.y))*smoothstep(1.,.86,abs(p.x)));
+		if(abs(p.y)+.22*abs(p.x)>1.) glass=vec3(.08,.063,.071);
+	}else{
+		glass=crystal(COLOR.rgb,VERTEX,world,(VIEW_MATRIX*vec4(0.,1.,0.,0.)).xyz);
 	}
 	ALBEDO=glass;
 }

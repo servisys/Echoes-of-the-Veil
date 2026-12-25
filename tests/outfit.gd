@@ -12,6 +12,10 @@ func seen(look) -> Array:
 	list.sort()
 	return list
 
+# The weapon of the class, in a hand that found nothing better.
+func own(look) -> MeshInstance3D:
+	return look.grip.find_child("Weapon%d"%look.gear[6],true,false)
+
 func run():
 	var g = preload("res://world.tscn").instantiate()
 	g.file = "user://outfit-%d.cfg"%Time.get_ticks_usec()
@@ -19,8 +23,8 @@ func run():
 	g.set_physics_process(false)
 	g.view()
 	var look = g.hero.look
-	assert(seen(look)==["Shoes"] and look.weapon.visible and not look.staff.visible)
-	var dull: Vector3 = look.weapon.scale
+	assert(seen(look)==["Shoes"] and own(look) and not look.weapon.visible and not look.staff.visible)
+	var dull: float = own(look).get_parent().scale.y
 	g.stage = 2
 	g.remaining = {}
 	g.path.owned = [true,true,true,true]
@@ -29,6 +33,30 @@ func run():
 	assert(g.satchel.wear_ring(g,0))
 	g.view()
 	assert(seen(look)==["ArmGem","Arms","Shoes"])
+	# Two rings show one stone on each arm.
+	assert(g.satchel.wear_ring(g,1,true))
+	g.view()
+	assert(seen(look)==["Arms","Shoes"] and look.gems[0].visible and look.gems[1].visible)
+	assert(g.satchel.wear_ring(g,-1,true))
+	g.view()
+	assert(seen(look)==["ArmGem","Arms","Shoes"] and not look.gems[0].visible)
+	# Gloves and trousers are skinned to the hero, earrings hide under a helm.
+	for id in g.loot.FINDS.size():
+		if g.loot.FINDS[id][1]<3:
+			continue
+		g.loot.worn.fill(-1)
+		g.loot.worn[g.loot.FINDS[id][1]] = id
+		g.view()
+		assert(not look.extras.is_empty())
+		for piece in look.garb:
+			assert(piece.mesh and piece.layers!=0 and piece.skin.get_bind_count()>0)
+			for i in piece.skin.get_bind_count():
+				assert(look.skeleton.find_bone(piece.skin.get_bind_name(i))>=0)
+		g.loot.worn[1] = 7
+		g.view()
+		if g.loot.FINDS[id][1]==g.loot.EAR:
+			assert(look.extras.size()==1)
+	g.loot.worn.fill(-1)
 	g.satchel.wear(g,3)
 	g.view()
 	assert(seen(look)==["ArmGem","Arms","Boots"])
@@ -44,10 +72,10 @@ func run():
 	assert(look.pieces.Amulet.visible and look.pieces.Gem.visible)
 	g.satchel.wear(g,1)
 	g.view()
-	assert(look.weapon.visible and look.weapon.scale.y>dull.y)
+	assert(own(look).get_parent().scale.y>dull)
 	g.satchel.wear(g,2)
 	g.view()
-	assert(look.staff.visible and not look.weapon.visible)
+	assert(look.staff.visible and not look.weapon.visible and not own(look))
 	g.CharacterSheet.open(g)
 	await process_frame
 	var portrait = g.panel.find_child("Preview",true,false).look
@@ -72,7 +100,7 @@ func run():
 					assert(part.layers!=0)
 					parts.append(part)
 			assert(not look.pieces.Helm.visible)
-			assert(parts.size()>=3 if helm<0 else (parts.is_empty() if origin==0 else parts.size()>=1))
+			assert(parts.size()>=(3 if helm<0 else 1))
 		assert(look.scale not in builds)
 		builds.append(look.scale)
 	g.loot.worn[1] = -1

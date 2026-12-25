@@ -98,6 +98,15 @@ func select(actor,title,action):
 	verb = action
 	heading = title
 
+# First word of what the quest wants from a key: "T Bussa alla porta" gives Bussa.
+func asked(game,key: int,letter: String,fallback: String) -> String:
+	if not key in game.quest.keys:
+		return fallback
+	for part in game.quest.instruction.split(" • "):
+		if part.begins_with(letter+" "):
+			return part.get_slice(" ",1)
+	return "Continua"
+
 func follow(game):
 	hide()
 	if game.party:
@@ -137,6 +146,12 @@ func follow(game):
 		other = "Morti"
 	elif game.salt.found==3 and game.near(game.salt.ALTAR):
 		game.buttons[KEY_E].text = "T   Riunisci"
+	# Phones hide a key that does nothing, so a key the quest asks for always
+	# carries the word of the quest, even where no place above names it.
+	if game.buttons[KEY_E].text.ends_with("Agisci"):
+		game.buttons[KEY_E].text = "T   "+asked(game,KEY_E,"T","Agisci")
+	if other=="Scelta":
+		other = asked(game,KEY_F,"F",other)
 	game.buttons[KEY_F].text = "F   "+other
 	if not current or not current.is_visible_in_tree():
 		return

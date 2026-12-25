@@ -22,7 +22,10 @@ func restore(data):
 	complete = found==3 and data.get_value("salt","complete",false)
 
 func build(land):
-	lock = land.shape(land,Vector3(0,2,119),Vector3(28,4,1),"67414c")
+	lock = Node3D.new()
+	land.add_child(lock)
+	for i in 3:
+		storm(land,lock,Vector3(0,6.+i,120.2+i*3.),Vector3(50,12.+i*2.,.1),.8+i*.12,.12)
 	for i in 2:
 		var gem = land.shape(land,STONES[i]+Vector3.UP*1.7,Vector3(.68,1.1,.68),"79fff1","stone")
 		seals.append(gem)
@@ -32,16 +35,23 @@ func build(land):
 		land.add_child(gate)
 		gate.position.z = WALLS[i]
 		for s in [-1,1]:
-			var wing = land.shape(gate,Vector3(s*(12+HALF_GAP),.09,0),Vector3(24,.07,.86),"ff554d")
-			var mist = land.shape(gate,Vector3(s*(12+HALF_GAP),1.25,0),Vector3(24,2.5,.1),"ff554d")
-			var material := ShaderMaterial.new()
-			material.shader = preload("res://salt_wind.gdshader")
-			mist.material_override = material
-			wing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			land.shape(gate,Vector3(s*HALF_GAP,1.28,0),Vector3(.12,2.56,.12),"ffcb78",1)
+			storm(land,gate,Vector3(s*(12+HALF_GAP),1.7,0),Vector3(24,3.4,.1),.85)
+			storm(land,gate,Vector3(s*(12+HALF_GAP),1.1,.7),Vector3(24,2.2,.1),.6)
+			land.shape(gate,Vector3(s*HALF_GAP,1.,0),Vector3(.13,2.,.13),"392b30",1)
+			land.shape(gate,Vector3(s*HALF_GAP,2.02,0),Vector3(.44,.2,.44),"353038",1.5)
+			preload("res://hearth.gd").flame(gate,Vector3(s*HALF_GAP,2.08,0),Vector2(.62,1.15))
 		curtains.append(gate)
 	arch = land.shape(land,ALTAR+Vector3.UP*2.7,Vector3(1.2,1.8,1.2),"ffcb78","stone")
+
+func storm(land,parent: Node3D,at: Vector3,size: Vector3,body: float,heat:=.8):
+	var veil = land.shape(parent,at,size,"67414c")
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://salt_wind.gdshader")
+	material.set_shader_parameter("grain",land.scenery.lit.get_shader_parameter("grain"))
+	material.set_shader_parameter("body",body)
+	material.set_shader_parameter("heat",heat)
+	veil.material_override = material
+	veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func refresh(game):
 	var active: bool = game.village.choice!=0 and not game.spirit
@@ -58,8 +68,8 @@ func tick(game,dt,previous: Vector3):
 	if not game.village.choice or game.spirit:
 		return
 	var dust := smoothstep(112,131,game.hero.position.z)
-	game.land.atmosphere.fog_light_color = game.land.mist.lerp(Color("986450"),dust)
-	game.land.atmosphere.ambient_light_color = game.land.fill.lerp(Color("e5b491"),dust)
+	game.land.atmosphere.fog_light_color = game.land.mist.lerp(Color("6a5350"),dust)
+	game.land.atmosphere.ambient_light_color = game.land.fill.lerp(Color("b8a7a2"),dust)
 	clock += dt
 	var here: Vector3 = game.hero.position
 	arch.rotation.y = clock

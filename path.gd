@@ -31,6 +31,7 @@ var origin := 0
 var job := 0
 var weapon := 0
 var ring := -1
+var ring2 := -1
 var curse := 0
 # Curses whose rite has been completed.
 var known := [true,false,false]
@@ -50,7 +51,7 @@ const BRANCHES := ["Lama","Velo","Guardia"]
 const NODES := [
 	["Affondo\nColpo +3","Fendente\nTerzo colpo +12","Duello\nRisposta +20"],
 	["Impulso\nEco +6","Onde\nRaggio Eco +1 m","Riflusso\nEco torna 0,5 s prima"],
-	["Respiro\nVittoria +6 vita","Sentinella\nParata torna 0,3 s prima","Prontezza\nTecnica torna 3 s prima"]
+	["Respiro\nVittoria +6 vita","Sentinella\nParata torna 0,3 s prima","Prontezza\nAbilità tornano 3 s prima"]
 ]
 var branches := [0,0,0]
 
@@ -90,12 +91,15 @@ static func reach(discipline: int, special: bool) -> float:
 		return 2.8
 	return 7.5 if discipline==3 else 5.5
 
+func bears(id: int) -> bool:
+	return id in [ring,ring2]
+
 func damage(special,ending):
 	var base := base_damage(job,special,ending)
 	if special:
-		base += 5 if ring==1 else (10 if ring==4 else (6 if ring==5 else 0))
+		base += (5 if bears(1) else 0)+(10 if bears(4) else 0)+(6 if bears(5) else 0)
 	else:
-		base += 2 if ring==0 else (3 if ring==5 else 0)
+		base += (2 if bears(0) else 0)+(3 if bears(5) else 0)
 	base += (6 if branches[1] else 0) if special else (3 if branches[0] else 0)
 	base += (6 if special and weapon==2 else 0)+(4 if not special and weapon==1 else 0)
 	if mastery==2:

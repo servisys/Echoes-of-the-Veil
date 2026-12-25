@@ -45,11 +45,19 @@ func restore(data: ConfigFile):
 func build(land):
 	leda = land.resident(GATE,2)
 	for pos in SITES:
-		var marker = land.shape(land,pos+Vector3.UP*1.6,Vector3.ONE*0.42,"79fff1")
-		marker.rotation_degrees = Vector3(45,0,45)
+		var marker = land.shape(land,pos+Vector3.UP*1.6,Vector3(.4,.72,.4),"79fff1","stone")
 		markers.append(marker)
-		var ring = land.shape(land,pos+Vector3.UP*0.09,Vector3(6,0.015,6),"ffcb78",1)
-		land.shape(ring,Vector3.UP*0.7,Vector3(0.96,1,0.96),"39414a",1)
+		# A ring of candles marks the shelter.
+		var ring := Node3D.new()
+		land.add_child(ring)
+		ring.position = pos
+		for i in 14:
+			var a := i*TAU/14.+.13*sin(i*5.)
+			var foot := Vector3(sin(a),0,cos(a))*2.9
+			var tall := .24+.1*sin(i*2.3)
+			land.shape(ring,foot+Vector3.UP*tall*.5,Vector3(.12,tall,.12),"e8dcc0",1)
+			preload("res://hearth.gd").flame(ring,foot+Vector3.UP*tall,Vector2(.22,.46),"warm",true)
+		land.scenery.settle(ring,false)
 		shelter.append(ring)
 	for i in 3:
 		var villager = land.resident(SITES[i],3+i)

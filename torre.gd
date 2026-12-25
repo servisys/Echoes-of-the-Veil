@@ -633,10 +633,7 @@ func plant(land,wilds,grain: Texture2D):
 	stage.add_child(spires)
 	cast(land)
 
-func cast(land):
-	bell = Node3D.new()
-	stage.add_child(bell)
-	bell.position.y = HIGH_BELL
+static func bronze_bell() -> ArrayMesh:
 	var smith = preload("res://wanderer.gd").new()
 	smith.surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	smith.loft([[.9,.04,.04,0,0],[.7,.95,.95,0,0,"140d0b"],
@@ -648,13 +645,26 @@ func cast(land):
 		[1.65,1.06,1.06,0,0,"57392a"],[2.4,.95,.95,0,0,"654a35"],
 		[2.5,.99,.99,0,0,"b98a52"],[2.6,.93,.93,0,0,"6d4429"],
 		[2.86,.7,.7,0,0,"8d6238"],[3.02,.3,.3,0,0,"7a5130"],[3.06,.01,.01,0,0,"5d3c24"]])
-	var bronze := StandardMaterial3D.new()
-	bronze.vertex_color_use_as_albedo = true
-	bronze.albedo_color = Color(1.5,1.35,1.2)
-	bronze.metallic = .82
-	bronze.metallic_specular = .7
-	bronze.roughness = .36
-	smith.finish(bell,"FirstBell",Vector3.ZERO).material_override = bronze
+	return smith.surface.commit()
+
+static func bronze() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.albedo_color = Color(1.5,1.35,1.2)
+	m.metallic = .82
+	m.metallic_specular = .7
+	m.roughness = .36
+	return m
+
+func cast(land):
+	bell = Node3D.new()
+	stage.add_child(bell)
+	bell.position.y = HIGH_BELL
+	var body := MeshInstance3D.new()
+	body.name = "FirstBell"
+	body.mesh = bronze_bell()
+	body.material_override = bronze()
+	bell.add_child(body)
 	land.shape(bell,Vector3(0,7.2,0),Vector3(.13,8.6,.13),"392b30",1)
 	land.shape(bell,Vector3(0,3.3,0),Vector3(.5,.7,.24),"9a7554",1)
 	# Names burn through the bronze.

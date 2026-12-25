@@ -6,12 +6,15 @@ static var shapes := {}
 static var coats := {}
 
 static func part(parent: Node3D,id: String,at:=Vector3.ZERO) -> MultiMeshInstance3D:
+	return fleece(parent,form(id),coat(id.begins_with("Fox")),at)
+
+static func form(id: String) -> Mesh:
 	if not shapes.has(id):
 		var scene: Node3D = load("res://assets/characters/beasts.glb").instantiate()
 		for mesh: MeshInstance3D in scene.find_children("*","MeshInstance3D",true,false):
 			shapes[String(mesh.name)] = mesh.mesh
 		scene.free()
-	return fleece(parent,shapes[id],coat(id.begins_with("Fox")),at)
+	return shapes[id]
 
 static func fleece(parent: Node3D,mesh: Mesh,fur: Material,at:=Vector3.ZERO) -> MultiMeshInstance3D:
 	var many := MultiMesh.new()

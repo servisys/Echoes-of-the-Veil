@@ -129,6 +129,19 @@ func plan():
 		trunk.multimesh.instance_count = 1
 		trunk.material_override = g.land.road.ash
 		stage.add_child(trunk))
+	acts.append(func():
+		# Gear of the six classes and the light of the arts.
+		var Arts = preload("res://arts.gd")
+		for id in ["Back0","Weapon2"]:
+			Look.Calling.put(stage,id,Color.WHITE)
+		var shade := MeshInstance3D.new()
+		shade.mesh = Look.Calling.shape("Weapon0")
+		shade.material_override = Arts.ghostly(Color.WHITE)
+		stage.add_child(shade)
+		g.arts.light(stage,Vector3.UP,Vector2.ONE,Color.WHITE,true,.5)
+		g.arts.ground(g,spot(1),2.,Color("ffce8d"))
+		preload("res://hearth.gd").flame(stage,Vector3(.8,1.2,0),Vector2.ONE,"warm",true)
+		g.Foley.take("howl"))
 	for kind in [0,1,2+maxi(0,g.path.job)]:
 		acts.append(func(): g.impact.sound(kind))
 	acts.append(func():

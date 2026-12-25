@@ -8,7 +8,28 @@ uniform float dyed = 0.;
 uniform float speed = 0.;
 // Colour of the embers or frost creeping up from the hem.
 uniform vec3 fringe : source_color = vec3(0.);
+// Class of the wearer: it decides the hem, the border and the sign. -1 is plain.
+uniform int cut = -1;
+uniform vec3 trim : source_color = vec3(1.);
+uniform sampler2D signs : filter_linear_mipmap;
+uniform vec4 patch_ = vec4(0.,0.,1.,1.);
 varying float height;
+
+// How far a point of the resting cloak lies above its hem.
+float room(vec2 p){
+	float x=abs(p.x);
+	if(cut==0) return p.y-.42;
+	if(cut==1) return p.y-.27-.05*abs(sin(p.x*18.));
+	// Short on one side, long on the other.
+	if(cut==2) return p.y-.72-.9*p.x-.05*abs(fract(p.x*9.)-.5);
+	// Rounded leaves.
+	if(cut==3) return p.y-.50-.12*(1.-sqrt(max(0.,1.-pow(2.*fract(p.x*6.+.5)-1.,2.))));
+	// Two straight tails.
+	if(cut==4) return min(p.y-.30,max(x-.055,p.y-.92));
+	// Rags.
+	if(cut==5) return p.y-.30-.42*pow(abs(fract(p.x*7.3+.31*sin(p.x*31.))-.5)*2.,2.)-.1*sin(p.x*47.);
+	return 1.;
+}
 
 void vertex(){
 	height=VERTEX.y;
@@ -22,9 +43,20 @@ void vertex(){
 	VERTEX.x+=hem*.014*sin(TIME*1.9+VERTEX.y*4.);
 }
 void fragment(){
+	float spare=room(UV2);
+	if(spare<0.) discard;
 	vec3 base=texture(color_map,UV).rgb;
 	float value=dot(base,vec3(.6,.3,.1));
-	ALBEDO=mix(base,value*tint*1.5,dyed);
+	ALBEDO=mix(base,cut<0 ? value*tint*1.5 : tint*(.22+2.6*value),dyed);
+	float thread=0.;
+	if(cut>=0){
+		thread=smoothstep(.012,.018,spare)*smoothstep(.052,.046,spare)*(cut==5 ? .35 : 1.);
+		vec2 q=(vec2(-UV2.x,.86-UV2.y)/vec2(.34)+.5);
+		if(cut==2) q=(vec2(-UV2.x+.03,1.02-UV2.y)/vec2(.26)+.5);
+		if(cut==4) q=(vec2(-UV2.x,1.10-UV2.y)/vec2(.26)+.5);
+		if(all(greaterThan(q,vec2(.08)))&&all(lessThan(q,vec2(.92)))) thread=max(thread,textureLod(signs,patch_.xy+q*patch_.zw,1.).a*.95);
+		ALBEDO=mix(ALBEDO,trim*(.55+.6*value),thread);
+	}
 	NORMAL_MAP=texture(normal_map,UV).rgb;
 	ROUGHNESS=texture(orm_map,UV).g;
 	BACKLIGHT=ALBEDO*.25;
@@ -34,5 +66,5 @@ void fragment(){
 	vec2 cell=vec2(UV.x*46.,height*52.-TIME*.8);
 	float seed=fract(sin(dot(floor(cell),vec2(12.9,78.2)))*43758.5);
 	float spark=step(.95,seed)*smoothstep(.45,.1,length(fract(cell)-.5))*(1.-smoothstep(.4,.85,torn));
-	EMISSION=fringe*(edge*edge*.55*(.8+.2*sin(TIME*2.+UV.x*25.))+spark*1.5);
+	EMISSION=trim*thread*.10+fringe*(edge*edge*.55*(.8+.2*sin(TIME*2.+UV.x*25.))+spark*1.5);
 }

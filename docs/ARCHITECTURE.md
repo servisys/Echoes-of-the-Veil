@@ -36,7 +36,19 @@ Each guardian owns a world-space warning plane with an independent shader materi
 ## Alise’s ridge
 The eastern branch starts at x=13 on the far bank between z=40 and z=60. Its terrain and movement use the same piecewise elevation function, including two plateaus and an eight-metre summit. The host resolves height from planar movement. The compass and Orienta use horizontal headings so a climb cannot tilt the hero. The journal tracks the lenses in either order and clears tracking on the permanent choice. Missing stars fields load as an undiscovered route.
 
+## Equipment and tonics
+`loot.gd` holds the finds and the seven places they fill: weapon, helm, armour, gloves, trousers, one earring on each side. A save keeps the first three under `loot/worn` and the later four under `loot/more`, so saves from before 25 December 2026 load unchanged. New finds go at the end of `FINDS`: saves store positions in that list. The second ring is `satchel/ring2`; the same ring or earring is never worn twice. `wardrobe.gd` draws thirteen slots, `TWIN` names the pairs. Rugo and Ada always sell `WARES`.
+
+`art/wear.py` cuts gloves and trousers from the finished hero, bakes them and draws their icons. `champion.gd` skins them to the hero's own skeleton (`clothe`), recomputing the binds because the exported axes may differ. Earrings hide under a helm.
+
+A tonic (key H, or its button on touch) also works in a fight, one every `THIRST` seconds while enemies are near.
+
 ## Characters
 `heroes.gd` keeps up to six characters in `user://heroes/0.json` to `5.json`. Inside the game a save is still a ConfigFile; `encode` and `decode` turn it into plain data and back. A ConfigFile read from outside can run code while it loads, so files from another device are accepted only as JSON: known kinds of value, the same entries and types the running game would write, finite numbers, at most 200 kB. Old saves are never read from outside. `user://bell.cfg`, the only save before, is copied once into the first free place and left as it was; `heroes/adopted` records it.
 
 `roster.gd` shows the characters when the game opens and from the options. The last character played is loaded behind the page, so choosing it costs nothing; another one rebuilds the scene. The browser page supplies real text and file fields (`veilDialog` in `scripts/public_web.py`), since a phone keyboard does not open for the canvas. Tests and `?prova` chapters set their own file and never show the page.
+
+## Classes and origins in play
+`calling.gd` dresses the hero by class: gear on back, head, hip and hand, colours of armour, skirt and cloak. `mantle.gdshader` cuts the cloak to the class and draws its sign, using a second set of coordinates taken from the resting pose. Found weapons and helms replace the ones of the class, the back never changes, so a class is recognised from behind. `kin.gd` gives each origin its build and traits that survive a helm.
+
+`arts.gd` holds the data and the rules of two arts per class and one per origin: keys 5, 6 and 7, `KEY_5` to `KEY_7` on the thumb controls. The first art keeps its recovery in `battle_bar.cooldown`. Damage goes through `world.resolve_contact` so bosses keep their rules. Nothing is saved, and `cancel_motion` clears whatever is at work. Co-op does not use the arts nor the class gear yet.

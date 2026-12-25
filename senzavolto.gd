@@ -66,7 +66,7 @@ func restore(data: ConfigFile):
 	read = whole(data,"read",7)
 	thanked = given()==3 and data.get_value("senzavolto","thanked",false)==true
 	var stock = data.get_value("senzavolto","wares",[])
-	if stock is Array and stock.size()==3 and stock.all(func(id): return id is int and id>=0 and id<15):
+	if stock is Array and stock.size()==3 and stock.all(func(id): return id is int and id>=0 and id<preload("res://loot.gd").FINDS.size()):
 		wares = stock
 
 func given() -> int:
@@ -251,6 +251,9 @@ func identify(g,s) -> bool:
 		s.verb = "Leggi"
 		return true
 	if not road.knocked:
+		if g.near(road.DOOR,3.6):
+			s.verb = "Bussa"
+			return true
 		return false
 	if g.near(ODA,2.6):
 		s.select(actors[3],"Oda","Parla")
@@ -435,7 +438,7 @@ func shop(g):
 		var facts: Dictionary = g.loot.amounts(id)
 		var line := "   ".join(facts.keys().map(func(k): return "%s +%d"%[g.CharacterSheet.Wardrobe.NAMES[k],facts[k]]))
 		goods.append([find[0]+"   •   "+g.loot.GRADES[find[2]],100+id,line,price(id),purchase.bind(g,slot),"+1" if g.loot.owned[id] else "",g.CharacterSheet.QUALITY_COLOR[find[2]]])
-	goods.append(["Tonico di achillea",11,"Ridà 35 vita, lontano dai nemici",TONIC,purchase.bind(g,3),"×%d"%g.satchel.tonics,"6f7a68"])
+	goods.append(["Tonico di achillea",11,"Ridà 35 vita, anche in battaglia",TONIC,purchase.bind(g,3),"×%d"%g.satchel.tonics,"6f7a68"])
 	preload("res://pages.gd").ragman(g,goods)
 
 func purchase(g,slot: int):
@@ -583,9 +586,8 @@ func climb(land):
 			for j in 2:
 				land.shape(land,Vector3(side*(6.3+i*3.1+j*1.5),9.6,-204.6),Vector3(.8,.95,.7),"49576c")
 		# Tall windows lit from the court.
-		land.shape(land,Vector3(side*8.4,5.,-204.14),Vector3(.95,3.3,.08),"232032")
-		land.shape(land,Vector3(side*8.4,5.,-204.08),Vector3(.62,2.9,.05),"ffcb78")
-		land.shape(land,Vector3(side*8.4,5.,-204.04),Vector3(.09,3.,.05),"232032")
+		land.shape(land,Vector3(side*8.4,5.,-204.14),Vector3(1.7,4.9,.08),"646072")
+		land.shape(land,Vector3(side*8.4,5.,-204.08),Vector3(1.2,4.23,.05),"ffcb78")
 	land.shape(land,Vector3(0,8.6,-206),Vector3(4.6,5.2,2.8),"515164")
 
 func graves(land):
