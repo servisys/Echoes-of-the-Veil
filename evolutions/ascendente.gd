@@ -4,7 +4,7 @@ func _init():
 	page = {"id":"ascendente","name":"Emomante Ascendente","icon":"heart","tint":"ff4a6a",
 		"line":"Il sangue non è più il prezzo. È diventato la strada.",
 		"whisper":"Dicono che il calice dei vampiri si possa rifiutare, bere, o capire. Pochi hanno provato la terza.",
-		"art":art("Inverti","Inversione","sync","ff6a80",0.,18.,0.,"sangue","Scambi la vita con la risorsa: se ne hai poca di una e molta dell’altra, il conto si ribalta. Lo scarto ferisce chi ti sta vicino.","Quando hai poca vita e molta risorsa."),
+		"art":art("Inverti","Inversione","sync","ff6a80",0.,18.,0.,"sangue","Scambi la vita con la risorsa: se ne hai poca di una e molta dell’altra, il conto si ribalta. Lo scarto ferisce chi ti sta vicino.","Quando hai poca vita e molta risorsa.","spende","scambia vita e risorsa"),
 		"gift":"Le cure in eccesso diventano risorsa. Sotto il 40% di vita colpisci un quinto più forte.","price":"Ogni abilità di classe costa 2 vita.",
 		"needs":[["lore","sangue",3],["deed","sacrificio",200],["any",["known",1],["fact","king"]],["level",5]],
 		"rite":{"place":"cripta","foe":"thief","name":"La Vena aperta","life":900,"harm":24,"text":"Il pavimento dell’abbazia è bagnato, e il battito che senti non è il tuo. Non ancora."}}

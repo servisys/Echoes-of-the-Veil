@@ -31,7 +31,7 @@ func walk(way: Vector3):
 func teach_all():
 	for step in g.duel.Lore.STEPS:
 		for key in step:
-			g.duel.seen[g.duel.label(g,key)] = true
+			g.duel.seen[g.duel.Lore.shown(g,key)] = true
 
 func press(key: int):
 	if key in [KEY_5,KEY_6,KEY_7]:
@@ -93,7 +93,7 @@ func run():
 	g.welcome()
 	assert(g.duel.on and g.panel and g.foes.size()==5)
 	var d = g.duel
-	d.choose(g,0)
+	d.choose(g,"guerriero")
 	# The first page presents the two main blows. The rest cannot be used yet.
 	assert(g.panel and g.path.job==0 and d.known(g,KEY_J) and d.known(g,KEY_K) and not d.known(g,KEY_V) and not d.known(g,KEY_5))
 	g.close()
@@ -181,7 +181,7 @@ func run():
 	pass_time(.2)
 	assert(not friend.alert and g.remaining[friend.key]==friend.vital)
 	# Who casts stands still: walking breaks the spell and costs nothing.
-	d.choose(g,1)
+	d.choose(g,"mago")
 	g.close()
 	teach_all()
 	foe = g.foes[d.FIRST]
@@ -216,7 +216,7 @@ func run():
 	# The advice: cracks first, then the burst, and patience is counted.
 	pass_time(1.,func(): return d.advised==KEY_6)
 	assert(d.advised==KEY_6 and "Globo" in d.label(g,KEY_6))
-	d.seen.erase(d.label(g,KEY_6))
+	d.seen.erase(d.Lore.shown(g,KEY_6))
 	pass_time(.1)
 	assert(d.advised==KEY_J and d.reason!="")
 	foe.cracks = 3
@@ -242,12 +242,12 @@ func run():
 	pass_time(.6)
 	assert(jar.broken)
 	# The tank suffers less than the thief from the same wound.
-	g.path.job = 0
+	g.path.choose("guerriero")
 	var held: int = d.soak(g,foe,30)
-	g.path.job = 2
+	g.path.choose("ladro")
 	assert(held<=23 and d.soak(g,foe,30)==30)
 	# The healer has a squire: he takes the blows, Grazia goes to who is worse.
-	d.choose(g,4)
+	d.choose(g,"chierico")
 	g.close()
 	teach_all()
 	var mate = d.mate
@@ -265,13 +265,13 @@ func run():
 	mate.wound(g,500)
 	assert(not mate.up() and d.prey(g)==g.hero.position)
 	# The whole road, read well and then badly.
-	d.choose(g,0)
+	d.choose(g,"guerriero")
 	g.close()
 	teach_all()
 	assert(d.mate==null)
 	var times := play(true)
 	assert(times.size()==4 and times[0]>7. and times[0]<25. and times[3]>45. and times[3]<130.)
-	d.choose(g,1)
+	d.choose(g,"mago")
 	g.close()
 	teach_all()
 	d.falls = 0

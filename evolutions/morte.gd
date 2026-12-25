@@ -4,7 +4,7 @@ func _init():
 	page = {"id":"morte","name":"Cavaliere della Morte","icon":"sword","tint":"9ad8ff",
 		"line":"Ha chiesto alla morte un cavallo. La morte gli ha dato anche una spada.",
 		"whisper":"Un maestro sepolto sull’isola serviva la morte con la spada. Il suo mestiere non è andato perso.",
-		"art":art("Caduto","Richiamo del caduto","coffin","a8e0ff",0.,22.,0.,"morte","L’ultimo nemico che hai abbattuto si rialza al tuo servizio per 18 secondi, con metà dei tuoi colpi e uno scudo per te.","All’inizio dello scontro seguente."),
+		"art":art("Caduto","Richiamo del caduto","coffin","a8e0ff",0.,22.,0.,"morte","L’ultimo nemico che hai abbattuto si rialza al tuo servizio per 18 secondi, con metà dei tuoi colpi e uno scudo per te.","All’inizio dello scontro seguente.","nutre","fai rialzare il caduto"),
 		"gift":"I tuoi colpi portano il gelo della tomba: rallentano i nemici e ti ridanno 2 vita.","price":"La luce non ti riconosce: le cure di luce valgono la metà.",
 		"needs":[["any",["master",0],["lore","morte",2]],["deed","ferite",600],["level",4]],
 		"rite":{"place":"strada","foe":"captain","name":"Il Cavaliere senza cavallo","life":850,"harm":24,"text":"Sulla strada delle lapidi un’armatura vuota ti saluta con la spada. Aspetta che tu risponda."}}

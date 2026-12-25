@@ -4,7 +4,7 @@ func _init():
 	page = {"id":"cronofranto","name":"Cronofranto","icon":"timer-sand","tint":"ffe6a8",
 		"line":"Un istante della sua vita si è rotto, e da allora può tornarci.",
 		"whisper":"Le campane segnano ore che non sono ancora passate. Chi ha visto cadere il re, e sa contare il tempo, può sentirne una di troppo.",
-		"art":art("Riavvolgi","Riavvolgere","timer-sand","ffe9b8",0.,24.,0.,"arcano","Torni a quattro secondi fa: posizione, vita se era più alta, risorsa. Le ferite che hai inflitto intanto accadono di nuovo, a metà.","Subito dopo una raffica di danni, o un colpo terribile."),
+		"art":art("Riavvolgi","Riavvolgere","timer-sand","ffe9b8",0.,24.,0.,"arcano","Torni a quattro secondi fa: posizione, vita se era più alta, risorsa. Le ferite che hai inflitto intanto accadono di nuovo, a metà.","Subito dopo una raffica di danni, o un colpo terribile.","spende","torna a prima del colpo"),
 		"gift":"Il tempo che hai già vissuto non pesa: ogni 10 secondi di lotta un’abilità torna pronta 3 secondi prima.","price":"Dopo aver riavvolto, per 5 secondi subisci un quarto di danni in più.",
 		"needs":[["fact","king"],["lore","tempo",2],["level",5]],
 		"rite":{"place":"campana","foe":"other","name":"Il te stesso di ieri","life":900,"harm":22,"text":"La campana suona un’ora sbagliata. Davanti a te ci sei tu, quattro secondi prima di decidere."}}

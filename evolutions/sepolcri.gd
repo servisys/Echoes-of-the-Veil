@@ -4,7 +4,7 @@ func _init():
 	page = {"id":"sepolcri","name":"Re dei Sepolcri","icon":"crown","tint":"c8f0b0",
 		"line":"Il re senza nome ha lasciato un trono. I morti hanno già scelto chi ci siederà.",
 		"whisper":"Sotto l’abbazia c’è una corte che aspetta. Ha avuto tre re, e li hai incontrati.",
-		"art":art("Corte","La corte si alza","crown","d8ffc0",0.,24.,0.,"morte","Ogni nemico caduto negli ultimi scontri (fino a 5) si alza come guardia del re per 14 secondi. Almeno uno risponde sempre.","Dopo alcune vittorie, contro un avversario forte."),
+		"art":art("Corte","La corte si alza","crown","d8ffc0",0.,24.,0.,"morte","Ogni nemico caduto negli ultimi scontri (fino a 5) si alza come guardia del re per 14 secondi. Almeno uno risponde sempre.","Dopo alcune vittorie, contro un avversario forte.","nutre","chiama la corte"),
 		"gift":"Ogni alleato evocato ti protegge del 5%.","price":"Un re senza corte: se combatti da solo colpisci il 10% in meno.",
 		"needs":[["fact","depths"],["lore","morte",2],["deed","evocazioni",40],["level",5]],
 		"rite":{"place":"cripta","foe":"herald","name":"Il Reggente","life":1150,"harm":24,"text":"La corte è in piedi. Uno solo resta seduto: il Reggente, che non ha intenzione di restituire la corona."}}

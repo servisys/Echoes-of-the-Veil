@@ -11,15 +11,18 @@ func _init():
 		"pool":{"name":"Resti","icon":"grave-stone","tint":"cf92ff","max":6.,"pips":true,"text":"Uno per ogni nemico ucciso, uno ogni quattro colpi, uno quando un’evocazione si spezza."},
 		"trait":{"name":"Niente va perso","text":"Le evocazioni che cadono lasciano Resti. Il Sifone con almeno 3 Resti ne spende uno e cura il doppio."},
 		"gear":"Falci e bastoni, vesti","blow":{"reach":8.,"tempo":.7,"power":1.3,"tag":"morte"},
+		"duel":{"role":"Caster","far":13.,"strength":1.,"soak":1.,"ease":8.,"rhythm":2.1,"weapon":"skull","how":"Maledici il nemico anche in cammino, e lasci che marcisca. Poi ti fermi a mietere.",
+			"open":["Maledizione","pentagram","cf92ff",30.,0.,"Apre una crepa, fino a tre, e il nemico marcisce per 6 secondi. Si lancia anche in cammino.","Ha meno di tre crepe. Le vedi sotto il suo nome.",{"rot":.22}],
+			"burst":["Mietitura","coffin","8fffc0",40.,1.,"Si lancia da fermo in un secondo. Fa esplodere le crepe, e ogni crepa ti dà 4 vita.","Le tre crepe sono accese e la terra sotto di te è sicura.",{"mend":4.}]},
 		"arts":[art("Sifone","Sifone","heart-pulse","cf92ff",10.,12.,0.,"morte","Strappi energia al nemico entro 10 metri. Recuperi 20 vita e 2 secondi di Eco.","Quando sei ferito e il nemico è a portata."),
 			art("Ossa","Evoca ossa","skull-crossbones","8fffc0",16.,18.,0.,"morte","Un morto si alza e combatte per te 14 secondi. I suoi colpi ti curano.","All’inizio: tiene il nemico lontano da te.")],
 		"growth":["Il Sifone dà anche un Resto","Il morto evocato ne porta un secondo"],
 		"strong":"Più nemici ci sono, più è forte; sempre accompagnato.","weak":"Contro un avversario solo parte piano; fragile da vicino.",
 		"bond":"Ogni uccisione dei compagni vicini gli lascia Resti; l’Architetto d’Ossa lavora sullo stesso materiale.",
 		"specs":{
-			"evocatore":{"name":"Evocatore","role":"Evocatore","icon":"account-group","text":"Un piccolo esercito.","art":art("Schiera","Schiera dei morti","account-group","8fffc0",0.,12.,1.,"morte","Spende fino a 4 Resti: ognuno diventa uno scheletro per 14 secondi.","Con 3 o più Resti."),"apex":"Gli scheletri che scadono scoppiano in schegge."},
-			"pestifero":{"name":"Pestifero","role":"Danno nel tempo","icon":"mushroom","text":"Una malattia che passa di corpo in corpo.","art":art("Peste","Peste","mushroom","a8d84a",14.,8.,0.,"natura","Il nemico si ammala per 8 secondi e contagia chi gli sta vicino. Premuta su un malato, scoppia.","Sul nemico al centro del gruppo."),"apex":"Chi muore malato esplode e contagia tutti."},
-			"mietitore":{"name":"Mietitore","role":"Mischia","icon":"skull","text":"Lascia le retrovie e prende la falce.","art":art("Falce","Falce","skull","e8d8ff",0.,7.,1.,"morte","Una falciata larga 4 metri che spende tutti i Resti. I nemici comuni sotto un quarto di vita muoiono.","In mezzo ai nemici feriti."),"apex":"Ogni vita presa dalla Falce ti restituisce 10 vita e un Resto."}}}
+			"evocatore":{"name":"Evocatore","role":"Evocatore","icon":"account-group","text":"Un piccolo esercito.","art":art("Schiera","Schiera dei morti","account-group","8fffc0",0.,12.,1.,"morte","Spende fino a 4 Resti: ognuno diventa uno scheletro per 14 secondi.","Con 3 o più Resti.","nutre","hai Resti da rianimare"),"apex":"Gli scheletri che scadono scoppiano in schegge."},
+			"pestifero":{"name":"Pestifero","role":"Danno nel tempo","icon":"mushroom","text":"Una malattia che passa di corpo in corpo.","art":art("Peste","Peste","mushroom","a8d84a",14.,8.,0.,"natura","Il nemico si ammala per 8 secondi e contagia chi gli sta vicino. Premuta su un malato, scoppia.","Sul nemico al centro del gruppo.","colpo","fallo ammalare"),"apex":"Chi muore malato esplode e contagia tutti."},
+			"mietitore":{"name":"Mietitore","role":"Mischia","icon":"skull","text":"Lascia le retrovie e prende la falce.","art":art("Falce","Falce","skull","e8d8ff",0.,7.,1.,"morte","Una falciata larga 4 metri che spende tutti i Resti. I nemici comuni sotto un quarto di vita muoiono.","In mezzo ai nemici feriti.","spende","mieti i feriti"),"apex":"Ogni vita presa dalla Falce ti restituisce 10 vita e un Resto."}}}
 
 func act(c,slot,k) -> bool:
 	match slot:

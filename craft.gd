@@ -355,8 +355,11 @@ func pay(n: float) -> float:
 	deed("sacrificio",given)
 	return given
 
+# In the slow fight of duel.gd blows are few, and each one gathers more.
+var slow := 1.
+var rate := 1.
 func gain(n: float):
-	pool = clampf(pool+n,0.,cap)
+	pool = clampf(pool+n*(rate if n>0. else 1.),0.,cap)
 
 func spend(n: float) -> bool:
 	if pool<n:
@@ -555,8 +558,10 @@ func slew(k: int,at: Vector3):
 func struck(k: int,heavy: bool):
 	calm = 0.
 	practise(blow().tag,a.force())
+	rate = slow
 	for r in rules:
 		r.strike(self,k,heavy)
+	rate = 1.
 
 func resound(k: int):
 	calm = 0.

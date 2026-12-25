@@ -16,7 +16,7 @@ const FULL := 100.
 const EASE := 26.
 const GAIN := 8.
 # Blows and arts have the prices of the class, in duel_lore.gd.
-const COST := {KEY_J:0.,KEY_K:0.,KEY_L:20.,KEY_V:0.,KEY_5:0.,KEY_6:0.,KEY_7:0.}
+const COST := {KEY_J:0.,KEY_K:0.,KEY_L:20.,KEY_V:0.,KEY_5:0.,KEY_6:0.,KEY_7:0.,KEY_8:0.,KEY_9:0.}
 # Pause that every deliberate blow imposes on the next one.
 const PACE := 1.4
 # After an art the next blow comes sooner, to profit from it.
@@ -94,8 +94,9 @@ var lasting := 0.
 # A spell being cast: key, seconds left, all of them, whether it was the moment.
 var casting := {}
 var shots := []
-# The squire of the healer.
+# The squire of the healer, and whether the hero is taking the blows for him.
 var mate: Mate
+var ahead := false
 # The weapon asked for by hand, and something to break within its reach.
 var wanted := 0.
 var near_ := false
@@ -150,18 +151,20 @@ func welcome(g):
 		return
 	offer(g,"SCONTRO DI PROVA","Tocca un nemico: l’arma lo colpisce da sola. Le abilità le scegli tu, e ognuna ha il suo momento.\n\nArma colpisce da vicino e rompe casse e giare. Con chi vuoi combattere?")
 
-# A page with the six classes, to begin or to begin again.
+# A page with the classes, to begin or to begin again.
 func offer(g,title: String,story: String):
 	var rows := []
-	for i in 6:
-		rows.append([g.Path.CLASSES[i]+"\n"+Lore.ROLES[i][0],choose.bind(g,i)])
+	for id in Lore.Vocations.ALL:
+		var p: Dictionary = Lore.Vocations.page(id)
+		rows.append([p.name+"\n"+p.duel.role,choose.bind(g,id)])
 	g.land.road.sheet(g,title,story,rows)
 	# Three in a row: the words need the height.
 	var grid: GridContainer = g.panel.find_children("*","GridContainer",true,false)[0]
 	grid.columns = 3
 
-func choose(g,job: int):
-	g.path.job = job
+func choose(g,id: String):
+	g.path.choose(id)
+	g.craft.sync(g)
 	g.close()
 	tally = {}
 	lessons = 0
@@ -179,27 +182,37 @@ func retry(g,done: int):
 func label(g,key: int) -> String:
 	return Lore.title(g,key)
 
-func role(g) -> Array:
-	return Lore.role(g)
+# The way the class fights now: role, reach, strength, rhythm (duel_lore.gd).
+func role(g) -> Dictionary:
+	return Lore.stance(g)
+
+# Seconds between two blows of the weapon.
+func rhythm(g) -> float:
+	return role(g).rhythm/(1.+.5*(g.craft.c.worth("haste") if g.craft.active else 0.))
 
 func far(g) -> bool:
-	return role(g)[1] and not g.forms.beast()
+	# A body changed by an art may bring a caster near.
+	return role(g).far>0. and not g.forms.beast() and not (g.craft.active and g.craft.length>0. and g.craft.length<4.5)
 
 # How near an enemy has to be for the second blow, and for Interrompi.
 func burst_reach(g) -> float:
-	return role(g)[2] if far(g) else g.echo_radius()
+	return role(g).far if far(g) else g.echo_radius()
 
 func reach_far(g) -> float:
-	return role(g)[2]
+	return role(g).far
 
 func voice(g) -> float:
-	return role(g)[2] if far(g) else BREAK_REACH
+	return role(g).far if far(g) else BREAK_REACH
 
 func known(g,key: int) -> bool:
+	if key in [KEY_8,KEY_9]:
+		# The arts of the path and of the evolution are explained where they are
+		# chosen, and wait only for the beginner's lessons to be over.
+		return trial or lessons>=PACKS.size()-1
 	if key==KEY_U or not (COST.has(key) or key==KEY_H):
 		return true
 	if trial:
-		return seen.has(label(g,key))
+		return seen.has(Lore.shown(g,key))
 	if worldly(g,key):
 		return true
 	for step in lessons:
@@ -216,9 +229,9 @@ func lesson(g):
 		for key in Lore.steps(g)[step]:
 			if not trial or not known(g,key):
 				fresh.append(key)
-				seen[label(g,key)] = true
+				seen[Lore.shown(g,key)] = true
 	if not fresh.is_empty():
-		hud.teach(Lore.heading(g,lessons-1),fresh,"%s • %s\n%s"%[g.Path.CLASSES[g.path.job],role(g)[0],role(g)[6]] if KEY_J in fresh else "")
+		hud.teach(Lore.heading(g,lessons-1),fresh,Lore.intro(g) if KEY_J in fresh else "")
 
 func learnt(g,key: int) -> bool:
 	return skill.get(label(g,key),0)>=LEARNT
@@ -272,7 +285,7 @@ func restart(g,done:=0):
 	g.hero.position = HOME if done==0 else Vector3(0,0,PACKS[done][0].z+13.)
 	if mate:
 		mate.leave()
-	mate = Mate.new(g) if g.path.job==4 else null
+	mate = Mate.new(g) if Lore.healer(g) else null
 	g.yaw = 0.
 	g.facing = Vector3.FORWARD
 	g.hero.rotation.y = 0.
@@ -504,7 +517,7 @@ func cost(key: int) -> float:
 
 # The class can change from one moment to the next, outside the trial.
 func price(g):
-	for key in [KEY_J,KEY_K,KEY_5,KEY_6,KEY_7]:
+	for key in [KEY_J,KEY_K]+Lore.CRAFTS:
 		prices[key] = Lore.price(g,key)
 
 func afford(key: int) -> bool:
@@ -543,6 +556,10 @@ func craft(g,key: int,apt: String):
 	gcd = BRIEF
 	judge(g,key,apt)
 	var f = g.battle_bar.current()
+	if Lore.own(g,key):
+		if f and g.craft.page(key-KEY_5).kind in ["apre","colpo"]:
+			crack(g,f)
+		return
 	match g.arts.spec(g,key-KEY_5)[0]:
 		"Fermezza": shielded = 1.7
 		"Gelo":
@@ -617,7 +634,7 @@ func press(g,key: int):
 			g.say("Troppo lontano • Avvicinati")
 			return
 	apt = apt if apt or fighting else "inizio"
-	var time: float = Lore.main_(g,key)[4]
+	var time: float = Lore.main_(g,key)[Lore.CAST]
 	if time>0.:
 		if g.travel().length()>.05:
 			# The spell starts as soon as the feet stop.
@@ -652,7 +669,7 @@ func arm(g):
 				close = foe.actor.position.distance_to(g.hero.position)
 				g.battle_bar.selected = foe.actor.get_instance_id()
 	if armed(g):
-		wanted = RHYTHM
+		wanted = rhythm(g)
 		g.battle_bar.auto = true
 		return
 	var prop := wreck(g,2.6)
@@ -743,7 +760,7 @@ func shoot(g,f,what: String):
 	if what=="heavy":
 		power += 20 if g.path.branches[0]>=2 else 8
 		# A spell that takes time is worth more than one thrown while walking.
-		power = int(power*(1.25 if main[4]>0. else 1.))
+		power = int(power*(1.25 if main[Lore.CAST]>0. else 1.))
 	if counter:
 		power += g.reprisal()
 		g.riposte = 0.
@@ -784,8 +801,9 @@ func fly(g,dt: float):
 		shots.erase(shot)
 		shot.node.queue_free()
 		var caught := [shot.key]
-		if shot.what=="echo" and g.path.job==1:
-			for key in g.arts.around(g,f.actor.position,5.):
+		var wide: float = Lore.main_(g,KEY_K)[Lore.FX].get("splash",0.) if shot.what=="echo" else 0.
+		if wide>0.:
+			for key in g.arts.around(g,f.actor.position,wide):
 				if key!=shot.key:
 					caught.append(key)
 		for key in caught:
@@ -804,8 +822,8 @@ func land(g,key: int,shot: Dictionary):
 
 # What the shield and the role leave of a wound.
 func soak(g,f,damage: int) -> int:
-	damage = maxi(1,int(damage*f.force_()*role(g)[4]))
-	if g.path.job==0:
+	damage = maxi(1,int(damage*f.force_()*role(g).soak))
+	if role(g).role=="Tank":
 		energy = minf(FULL,energy+(4. if f.get("light")==true else 10.))
 	var held := mini(damage,int(shell))
 	shell -= held
@@ -817,7 +835,7 @@ func cover(amount: float):
 
 func reach(g,f) -> float:
 	if far(g):
-		return role(g)[2]
+		return role(g).far
 	return touch(g,f)
 
 func launch(g,what: String,special: bool):
@@ -829,7 +847,7 @@ func launch(g,what: String,special: bool):
 
 # Called by world.attack once the blow has its strength.
 func weigh(g,power: int,counter: bool) -> int:
-	return int(power*role(g)[3]*WEIGHT.get(kind,1.)*(ANSWER if counter else 1.))
+	return int(power*role(g).strength*WEIGHT.get(kind,1.)*(role(g).rhythm/RHYTHM if kind=="auto" else 1.)*(ANSWER if counter else 1.))
 
 func wake(g,f):
 	if f.get("folk")!=null:
@@ -845,36 +863,31 @@ func struck(g,f,how: String,damage: int) -> int:
 		damage = int(damage*STILL)
 	match how:
 		"auto":
-			energy = minf(FULL,energy+GAIN)
+			energy = minf(FULL,energy+GAIN*role(g).rhythm/RHYTHM)
 		"heavy":
 			if f.cracks==CRACKS and f.root<=.15:
 				damage = int(damage*WASTE)
-			crack(g,f,2 if ambush or g.path.job==2 and f.root>.15 else 1)
+			var fx: Dictionary = Lore.main_(g,KEY_J)[Lore.FX]
+			crack(g,f,2 if ambush or f.root>.15 and fx.has("still") else 1)
 			ambush = false
-			match g.path.job:
-				3:
-					if f.actor.position.distance_to(g.hero.position)>7.:
-						damage = int(damage*1.2)
-				4: mate.heal(g,3.)
-				5:
-					# One rot at a time: the new one takes the place of the old.
-					g.arts.wounds = g.arts.wounds.filter(func(w): return w.key!=f.key or not w.has("rot"))
-					g.arts.bleed(f.key,damage*.22,4,1.5,Color("cf92ff"))
-					g.arts.wounds.back().rot = true
+			if fx.has("far") and f.actor.position.distance_to(g.hero.position)>7.:
+				damage = int(damage*fx.far)
+			if fx.has("rot"):
+				# One rot at a time: the new one takes the place of the old.
+				g.arts.wounds = g.arts.wounds.filter(func(w): return w.key!=f.key or not w.has("rot"))
+				g.arts.bleed(f.key,damage*fx.rot,4,1.5,Color(fx.get("tint","cf92ff")))
+				g.arts.wounds.back().rot = true
+			reward(g,fx,1)
 		"echo":
 			if f.cracks==0:
 				return maxi(1,int(damage*HOLLOW))
+			var fx: Dictionary = Lore.main_(g,KEY_K)[Lore.FX]
 			var burst: float = BURST[f.cracks]*(STILL if f.root>.15 else 1.)
-			match g.path.job:
-				0: cover(6.*f.cracks)
-				2:
-					if float(g.remaining[f.key])/g.encounter.full(g,f)<.33:
-						burst *= 1.6
-				3: energy = minf(FULL,energy+8.*f.cracks)
-				4:
-					g.heal(7*f.cracks)
-					mate.heal(g,7.*f.cracks)
-				5: g.heal(4*f.cracks)
+			if fx.has("execute") and float(g.remaining[f.key])/g.encounter.full(g,f)<.33:
+				burst *= fx.execute
+			if fx.has("hold"):
+				f.root = maxf(f.root,fx.hold)
+			reward(g,fx,f.cracks)
 			damage += int(burst)
 			g.impact.sparks(g.land,f.actor.position+Vector3.UP*.4,Color("ffb04a"))
 			g.heft.star(g.land,f.actor.position+Vector3.UP*1.2,Color("ffb04a"),1.6+.8*f.cracks)
@@ -883,6 +896,21 @@ func struck(g,f,how: String,damage: int) -> int:
 			Foley.at(g.land,f.actor.position,"deep",0.,.9)
 			f.cracks = 0
 	return damage
+
+# What a main blow gives back to the hero, once or for each crack burst.
+func reward(g,fx: Dictionary,times: int):
+	if fx.has("shell"):
+		cover(fx.shell*times)
+	if fx.has("mend"):
+		g.heal(int(fx.mend*times))
+	if fx.has("mate") and mate:
+		mate.heal(g,fx.mate*times)
+	if fx.has("energy"):
+		energy = minf(FULL,energy+fx.energy*times)
+	if fx.has("gain") and g.craft.active:
+		g.craft.c.gain(fx.gain*times)
+	if fx.has("dash"):
+		g.dash = 0.
 
 # The chant that Interrompi would break: the target's first, then the nearest.
 func singer(g):
@@ -925,14 +953,15 @@ func mended(foe,amount: int):
 
 # Whom an enemy goes for.
 func prey(g) -> Vector3:
-	return mate.body.position if mate and mate.up() else g.hero.position
+	return mate.body.position if guarded() else g.hero.position
 
 func guarded() -> bool:
-	return mate!=null and mate.up()
+	return mate!=null and mate.up() and not ahead
+
 
 # Grazia goes to whoever is worse off. False when nobody needs it.
 func grace(g) -> bool:
-	if guarded() and mate.life<Mate.FULL and mate.life<=g.health:
+	if mate and mate.up() and mate.life<Mate.FULL and mate.life<=g.health:
 		mate.heal(g,35.)
 		g.arts.light(mate.body,Vector3.UP*2.1,Vector2(1.7,4.4),Color("ffe08a"),true,1.1)
 		return true
@@ -977,6 +1006,8 @@ func tick(g,dt: float):
 	fighting = false
 	for foe in g.foes.values():
 		fighting = fighting or engaged(g,foe)
+	ahead = role(g).role=="Tank"
+	price(g)
 	if not trial:
 		story(g)
 	if fighting:
@@ -989,7 +1020,7 @@ func tick(g,dt: float):
 			if mending>=1.:
 				g.health = mini(100,g.health+int(mending))
 				mending = fmod(mending,1.)
-	energy = minf(FULL,energy+dt*(role(g)[5] if fighting else EASE))
+	energy = minf(FULL,energy+dt*(role(g).ease if fighting else EASE))
 	if early and patience>0. and gcd<=0. and g.strike<=0. and g.roll<=0.:
 		press(g,early)
 	elif patience<=0.:
@@ -1013,7 +1044,7 @@ func tick(g,dt: float):
 	if wanted>0. and not armed(g):
 		wanted = 0.
 	if (engaged(g,f) or g.battle_bar.auto) and not hushed(g) and swing<=0. and g.strike<=0. and g.roll<=0. and g.arts.leap<=0. and gcd<PACE-.55 and casting.is_empty() and g.near(f.actor.position,reach(g,f)):
-		swing = RHYTHM
+		swing = rhythm(g)
 		# From near the staff strikes like any weapon.
 		if far(g) and not armed(g):
 			shoot(g,f,"auto")
@@ -1022,7 +1053,6 @@ func tick(g,dt: float):
 
 # What the trial does with its packs, in the open game.
 func story(g):
-	price(g)
 	# Also when the first enemy is already upon the hero.
 	if not welcomed and within(g,17.):
 		welcomed = true
@@ -1030,12 +1060,12 @@ func story(g):
 		if lessons==0:
 			lesson(g)
 		else:
-			hud.teach("SI COMBATTE IN MODO NUOVO",[KEY_J,KEY_K,KEY_V],"%s • %s\n%s"%[g.Path.CLASSES[g.path.job],role(g)[0],role(g)[6]])
+			hud.teach("SI COMBATTE IN MODO NUOVO",[KEY_J,KEY_K,KEY_V],Lore.intro(g))
 		return
-	if g.path.job==4 and not mate:
+	if Lore.healer(g) and not mate:
 		mate = Mate.new(g)
 		mate.vanish(g)
-	elif mate and g.path.job!=4:
+	elif mate and not Lore.healer(g):
 		mate.leave()
 		mate = null
 	if fighting:

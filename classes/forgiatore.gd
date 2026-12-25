@@ -13,15 +13,18 @@ func _init():
 		"pool":{"name":"Calore","icon":"torch","tint":"ffa040","max":100.,"text":"Sale lavorando, cala da solo. Sopra 70 tutto è più forte; a 100 la forgia sfiata, ti ustiona e ferisce chi ti è vicino."},
 		"trait":{"name":"Runa sull’arma","text":"L’arma cambia natura per 12 secondi: Brace brucia, Brina blocca, Tuono salta sul vicino. Il colpo pesante la libera."},
 		"gear":"Martelli e asce, grembiali e piastre","blow":{"reach":2.9,"tempo":.55,"power":1.3,"tag":"ferro"},
-		"arts":[art("Torretta","Torretta runica","cog","ffc070",0.,9.,0.,"ferro","Monti una torretta che spara per 15 secondi (fino a 2). Calore +20.","Prima dello scontro, un po’ indietro."),
-			art("Runa","Runa sull’arma","hammer","ffb050",0.,7.,0.,"fuoco","Incidi la runa seguente sull’arma: Brace, Brina, Tuono. Calore +15.","Appena la runa si spegne, o per cambiare effetto.")],
+		"duel":{"role":"Tank","far":0.,"strength":.86,"soak":.82,"ease":8.5,"rhythm":2.5,"weapon":"anvil","how":"Lavori in prima linea: torrette alle spalle, rune sul martello, e una corazza fatta del tuo stesso Calore.",
+			"open":["Maglio","hammer","ffa040",28.,0.,"Un colpo di martello che apre una crepa, fino a tre, e libera la runa incisa sull’arma.","Ha meno di tre crepe. Meglio con una runa accesa.",{}],
+			"burst":["Colata","anvil","ff7a30",40.,0.,"Fa esplodere le crepe intorno a te. Ogni crepa diventa una piastra che assorbe 6 danni.","Le tre crepe sono accese.",{"shell":6.}]},
+		"arts":[art("Torretta","Torretta runica","cog","ffc070",0.,9.,0.,"ferro","Monti una torretta che spara per 15 secondi (fino a 2). Calore +20.","Prima dello scontro, un po’ indietro.","nutre","monta la torretta"),
+			art("Runa","Runa sull’arma","hammer","ffb050",0.,7.,0.,"fuoco","Incidi la runa seguente sull’arma: Brace, Brina, Tuono. Calore +15.","Appena la runa si spegne, o per cambiare effetto.","nutre","incidi la runa")],
 		"growth":["Le torrette sparano la runa che hai sull’arma","La Runa sull’arma ferisce già chi ti è vicino quando la incidi"],
 		"strong":"Prepara il terreno e regge la posizione.","weak":"Poco mobile; senza preparazione parte in svantaggio.",
 		"bond":"Le sue rune innescano le reazioni del Mago; le torrette coprono chi cura.",
 		"specs":{
-			"artificiere":{"name":"Artificiere","role":"Costrutti","icon":"cog","text":"Più torrette, più rumore.","art":art("Sovraccarico","Sovraccarico","flash","ffe080",0.,14.,0.,"fuoco","Per 5 secondi le torrette sparano al triplo della velocità, poi esplodono. Se non ne hai, ne monti due. Calore +25.","Quando i nemici sono vicini alle torrette."),"apex":"Puoi tenere 3 torrette."},
-			"runista":{"name":"Runista","role":"Magia","icon":"pentagram","text":"Scrive sul terreno ciò che gli altri scrivono sulle armi.","art":art("Cerchio","Cerchio runico","pentagram","c8a0ff",0.,13.,0.,"arcano","Fondi le ultime due rune in un cerchio di 5 metri per 7 secondi: ogni coppia fa una cosa diversa. Calore +20.","Dopo aver inciso due rune diverse."),"apex":"Dentro il cerchio la tua runa non si spegne e ferisce di più."},
-			"corazza":{"name":"Corazza viva","role":"Tank","icon":"shield","text":"Indossa le proprie reliquie, ancora calde.","art":art("Corazza","Corazza viva","shield","ff9060",0.,16.,0.,"ferro","Consumi tutto il Calore e le torrette: diventano uno scudo che restituisce i colpi.","Con molto Calore, prima di farti circondare."),"apex":"Quando la corazza si rompe una torretta si rimonta da sola."}}}
+			"artificiere":{"name":"Artificiere","role":"Costrutti","icon":"cog","text":"Più torrette, più rumore.","art":art("Sovraccarico","Sovraccarico","flash","ffe080",0.,14.,0.,"fuoco","Per 5 secondi le torrette sparano al triplo della velocità, poi esplodono. Se non ne hai, ne monti due. Calore +25.","Quando i nemici sono vicini alle torrette.","spende","le torrette sono vicine"),"apex":"Puoi tenere 3 torrette."},
+			"runista":{"name":"Runista","role":"Magia","icon":"pentagram","text":"Scrive sul terreno ciò che gli altri scrivono sulle armi.","art":art("Cerchio","Cerchio runico","pentagram","c8a0ff",0.,13.,0.,"arcano","Fondi le ultime due rune in un cerchio di 5 metri per 7 secondi: ogni coppia fa una cosa diversa. Calore +20.","Dopo aver inciso due rune diverse.","nutre","fondi le rune"),"apex":"Dentro il cerchio la tua runa non si spegne e ferisce di più."},
+			"corazza":{"name":"Corazza viva","role":"Tank","icon":"shield","text":"Indossa le proprie reliquie, ancora calde.","art":art("Corazza","Corazza viva","shield","ff9060",0.,16.,0.,"ferro","Consumi tutto il Calore e le torrette: diventano uno scudo che restituisce i colpi.","Con molto Calore, prima di farti circondare.","spende","indossa il Calore"),"apex":"Quando la corazza si rompe una torretta si rimonta da sola."}}}
 
 func start(_c):
 	rune = -1

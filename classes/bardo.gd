@@ -14,15 +14,18 @@ func _init():
 		"pool":{"name":"Ritmo","icon":"music-note","tint":"ffb0d8","max":5.,"pips":true,"text":"Agisci quando il cerchio si chiude, ogni 1,2 secondi: guadagni una Nota. Fuori tempo ne perdi una."},
 		"trait":{"name":"A tempo","text":"Ogni Nota alza di 7% i danni tuoi e di 3% quelli dei compagni vicini. Con 5 Note ogni gesto a tempo cura tutti."},
 		"gear":"Strumenti, bastoni e lame leggere","blow":{"reach":6.,"tempo":.55,"power":1.15,"tag":"anima"},
-		"arts":[art("Accordo","Accordo","music-note","ffc8e4",0.,6.,0.,"anima","Un’onda di suono ferisce i nemici entro 5 metri e cura i compagni. A tempo vale di più.","Sul battito, con nemici e amici vicini."),
-			art("Dissonanza","Dissonanza","bell-ring","d08aff",13.,8.,0.,"anima","Una nota sbagliata nel punto giusto: interrompe il nemico e lo ferisce di più per ogni Nota.","Quando il nemico prepara un colpo.")],
+		"duel":{"role":"Healer","far":10.,"strength":.8,"soak":.92,"ease":9.,"rhythm":2.4,"weapon":"music-note","how":"Suoni accanto a Oreste, lo scudiero, che tiene i nemici su di sé. I gesti sul battito valgono di più per tutti e due.",
+			"open":["Strale sonoro","music-note","ffb0d8",27.,0.,"Una nota tagliente, anche in cammino. Apre una crepa, fino a tre, e ridà 3 vita a Oreste.","Ha meno di tre crepe. Meglio sul battito.",{"mate":3.}],
+			"burst":["Crescendo","bell-ring","ffd08a",40.,0.,"Fa esplodere le crepe da lontano. Ogni crepa ridà 5 vita a te e a Oreste e 4 energia.","Le tre crepe sono accese.",{"mend":5.,"mate":5.,"energy":4.}]},
+		"arts":[art("Accordo","Accordo","music-note","ffc8e4",0.,6.,0.,"anima","Un’onda di suono ferisce i nemici entro 5 metri e cura i compagni. A tempo vale di più.","Sul battito, con nemici e amici vicini.","colpo","suona sul battito"),
+			art("Dissonanza","Dissonanza","bell-ring","d08aff",13.,8.,0.,"anima","Una nota sbagliata nel punto giusto: interrompe il nemico e lo ferisce di più per ogni Nota.","Quando il nemico prepara un colpo.","ferma","la nota che lo zittisce",13.)],
 		"growth":["L’Accordo a tempo dà due Note","La Dissonanza lascia il nemico più fiacco"],
 		"strong":"Migliora tutti e interrompe spesso.","weak":"Fuori tempo vale metà; da solo uccide piano.",
 		"bond":"Più compagni ha, più rende; adora chi colpisce veloce.",
 		"specs":{
-			"guerra":{"name":"Canto di guerra","role":"Supporto","icon":"bell","text":"Un inno che spinge avanti.","art":art("Inno","Inno della campana","bell","ffcf74",0.,18.,0.,"anima","Per 8 secondi la compagnia colpisce più forte e recupera prima le abilità. Più Note, più dura.","All’inizio della parte difficile."),"apex":"Ogni nemico abbattuto durante l’Inno lo allunga di 2 secondi."},
-			"ninnananna":{"name":"Ninna nanna","role":"Controllo","icon":"star-crescent","text":"Addormenta la battaglia.","art":art("Ninna","Ninna nanna","star-crescent","b8c0ff",0.,16.,0.,"sogno","I nemici entro 7 metri si addormentano. Il primo colpo su chi dorme fa il doppio.","Quando sono troppi, o per preparare un colpo grosso."),"apex":"Chi si sveglia resta esposto per 5 secondi."},
-			"virtuoso":{"name":"Virtuoso","role":"Danno","icon":"feather","text":"Un assolo dove ogni nota è una lama.","art":art("Assolo","Assolo","feather","ff9ac8",0.,15.,0.,"anima","Per 7 secondi il battito raddoppia e ogni gesto a tempo lancia una nota tagliente sul nemico.","Con 3 o più Note e il nemico vicino."),"apex":"A 5 Note durante l’Assolo le note tagliano anche i vicini."}}}
+			"guerra":{"name":"Canto di guerra","role":"Supporto","icon":"bell","text":"Un inno che spinge avanti.","art":art("Inno","Inno della campana","bell","ffcf74",0.,18.,0.,"anima","Per 8 secondi la compagnia colpisce più forte e recupera prima le abilità. Più Note, più dura.","All’inizio della parte difficile.","nutre","intona l’inno"),"apex":"Ogni nemico abbattuto durante l’Inno lo allunga di 2 secondi."},
+			"ninnananna":{"name":"Ninna nanna","role":"Controllo","icon":"star-crescent","text":"Addormenta la battaglia.","art":art("Ninna","Ninna nanna","star-crescent","b8c0ff",0.,16.,0.,"sogno","I nemici entro 7 metri si addormentano. Il primo colpo su chi dorme fa il doppio.","Quando sono troppi, o per preparare un colpo grosso.","ferma","addormentali",6.5),"apex":"Chi si sveglia resta esposto per 5 secondi."},
+			"virtuoso":{"name":"Virtuoso","role":"Danno","icon":"feather","text":"Un assolo dove ogni nota è una lama.","art":art("Assolo","Assolo","feather","ff9ac8",0.,15.,0.,"anima","Per 7 secondi il battito raddoppia e ogni gesto a tempo lancia una nota tagliente sul nemico.","Con 3 o più Note e il nemico vicino.","nutre","comincia l’assolo"),"apex":"A 5 Note durante l’Assolo le note tagliano anche i vicini."}}}
 
 func start(_c):
 	notes = 0

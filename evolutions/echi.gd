@@ -4,7 +4,7 @@ func _init():
 	page = {"id":"echi","name":"Mietitore di Echi","icon":"sync","tint":"8af0ff",
 		"line":"Ogni gesto lascia un’eco. Lui torna a raccoglierle.",
 		"whisper":"L’Archivio conserva i suoni, non le parole. Chi ci ha ascoltato a lungo ne porta fuori qualcuno.",
-		"art":art("Replica","Raccolta degli echi","sync","a0f4ff",16.,22.,0.,"anima","Le ultime tre abilità usate si ripetono da sole, una dopo l’altra, a due terzi della forza.","Subito dopo le tue tre abilità migliori."),
+		"art":art("Replica","Raccolta degli echi","sync","a0f4ff",16.,22.,0.,"anima","Le ultime tre abilità usate si ripetono da sole, una dopo l’altra, a due terzi della forza.","Subito dopo le tue tre abilità migliori.","spende","ripeti le tue tre abilità"),
 		"gift":"Quando Eco colpisce, avvicina di 2 secondi l’abilità che manca di più.","price":"Le abilità di classe, da sole, colpiscono il 12% in meno.",
 		"needs":[["fact","archive"],["lore","arcana",2],["deed","uso",150],["level",5]],
 		"rite":{"place":"archivio","foe":"voice","name":"L’Eco che non se ne va","life":900,"harm":18,"text":"Una voce ripete la tua ultima parola. Poi quella prima. Poi una che non hai ancora detto."}}

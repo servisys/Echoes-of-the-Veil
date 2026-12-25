@@ -174,7 +174,7 @@ func own():
 	letters(BOLD,at+Vector2(0,35),"%d"%int(g.duel.energy),wide,big(15,18),Color("fff6df"))
 	# Time to the next blow of the weapon.
 	if g.duel.fighting:
-		var part: float = 1.-g.duel.swing/g.duel.RHYTHM
+		var part: float = 1.-g.duel.swing/g.duel.rhythm(g)
 		draw_rect(Rect2(at+Vector2(0,40),Vector2(wide*part,3)),Color("e9dcc0"))
 
 # The sentence that explains the control which is glowing.
@@ -194,8 +194,9 @@ func counsel(at: Vector2,wide: float):
 func tint_of(key: int) -> Color:
 	if key in [KEY_J,KEY_K] and g.path.job>=0:
 		return Color(g.duel.Lore.main_(g,key)[2])
-	if key in [KEY_5,KEY_6,KEY_7]:
-		return Color(g.arts.spec(g,key-KEY_5)[3])
+	if key in g.duel.Lore.CRAFTS:
+		var art: Array = g.arts.spec(g,key-KEY_5)
+		return Color(art[3]) if art else Color("cbbfa8")
 	return Color(g.deck.RING[key][2]) if g.deck.RING.has(key) else Color("cbbfa8")
 
 # The page that presents new abilities: symbol, what it does, when to use it.

@@ -36,7 +36,7 @@ func sync(game):
 		if active:
 			stop()
 		return
-	var now := [p.vocation,p.spec,p.level(),p.rise,p.learnt(),p.curse,p.branches[2]==3]
+	var now := [p.vocation,p.spec,p.level(),p.rise,p.learnt(),p.curse,p.branches[2]==3,g.duel.on]
 	if active and now==known:
 		return
 	known = now
@@ -46,6 +46,7 @@ func sync(game):
 		c = Craft.new()
 		view = Show.new()
 	active = true
+	c.slow = 2. if g.duel.on else 1.
 	c.ease = .85 if p.branches[2]==3 else 1.
 	c.deeds = p.deeds
 	c.setup(self,p.vocation,p.spec,p.level(),p.rise,p.learnt(),p.curse)
@@ -90,6 +91,9 @@ func owns(slot: int) -> bool:
 func plan(slot: int) -> Array:
 	var p: Dictionary = c.plan(PLACE[slot])
 	return [p.cap,p.title,p.icon,p.tint,p.reach,p.wait,p.text] if p else []
+
+func page(slot: int) -> Dictionary:
+	return c.plan(PLACE[slot])
 
 # Whether a clock of the class is running.
 func busy() -> bool:
@@ -217,6 +221,9 @@ func dodged():
 func melee(usual: float) -> float:
 	if not active:
 		return usual
+	if g.duel.on:
+		# There whoever fights from afar has spells, and a weapon for who is near.
+		return clampf(length if length>0. else (c.blow().reach if c.blow().reach<4.5 else usual),usual,3.6)
 	return length if length>0. else maxf(usual,c.blow().reach)
 
 func far() -> bool:
@@ -368,7 +375,7 @@ func revive(n: float):
 	g.guard = maxf(g.guard,1.)
 
 func self_id() -> int: return 0
-func mates() -> Array: return [0,1] if g.duel.on and g.duel.guarded() else [0]
+func mates() -> Array: return [0,1] if g.duel.on and g.duel.mate and g.duel.mate.up() else [0]
 func mate_at(who: int) -> Vector3: return g.duel.mate.body.position if who==1 else me()
 func mate_life(who: int) -> float: return g.duel.mate.life if who==1 else life()
 

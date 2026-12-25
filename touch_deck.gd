@@ -398,7 +398,7 @@ func _draw():
 		wait[KEY_L][1] = g.duel.DODGE_REST
 		wait[KEY_V][1] = g.duel.BREAK_REST
 		wait[KEY_J] = [g.duel.gcd,g.duel.PACE]
-		wait[KEY_U] = [g.duel.swing if g.duel.armed(g) else 0.,g.duel.RHYTHM]
+		wait[KEY_U] = [g.duel.swing if g.duel.armed(g) else 0.,g.duel.rhythm(g)]
 	for key in wait:
 		if offered(key):
 			sweep(center(key),RING[key][1],wait[key][0],wait[key][1])

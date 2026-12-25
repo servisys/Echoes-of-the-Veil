@@ -9,9 +9,13 @@ func data() -> Dictionary: return page
 
 # caption on the button, title, symbol, colour, reach of the target (0 none),
 # seconds to come back, price in resource, school, what it does, when to use it.
-static func art(cap: String,title: String,icon: String,tint: String,reach: float,wait: float,cost: float,tag: String,text: String,when: String) -> Dictionary:
-	return {"cap":cap,"title":title,"icon":icon,"tint":tint,"reach":reach,"wait":wait,"cost":cost,"tag":tag,"text":text,"when":when}
+# For the slow fight (duel_lore.gd): what kind of answer it is, why to press it
+# now in a few words, and from how far it is of use when it needs no target.
+static func art(cap: String,title: String,icon: String,tint: String,reach: float,wait: float,cost: float,tag: String,text: String,when: String,kind:="",why:="",span:=0.) -> Dictionary:
+	return {"cap":cap,"title":title,"icon":icon,"tint":tint,"reach":reach,"wait":wait,"cost":cost,"tag":tag,"text":text,"when":when,"kind":kind,"why":why,"span":span}
 
+# Which of its bodies a class fights in: 0 is the one of its page.
+func stance(_c) -> int: return 0
 func start(_c): pass
 # An art was pressed. False when nothing could happen: nothing is spent.
 func act(_c,_slot: int,_k: int) -> bool: return false

@@ -4,7 +4,7 @@ func _init():
 	page = {"id":"spezza","name":"Spezzagiuramenti","icon":"handshake","tint":"ff9a5a",
 		"line":"Una promessa tradita ha un peso. Ha imparato a colpire con quello.",
 		"whisper":"Le tre compagnie chiedono di giurare. Prima o poi qualcuno chiederà di scegliere, e un giuramento cadrà.",
-		"art":art("Spezza","Spezzare il giuramento","sword-cross","ffb070",4.,13.,0.,"ferro","Rompi tutto ciò che ti sostiene: ogni dono, scudo o segno attivo diventa danno in un colpo solo.","Quando hai molti effetti addosso, un attimo prima che finiscano."),
+		"art":art("Spezza","Spezzare il giuramento","sword-cross","ffb070",4.,13.,0.,"ferro","Rompi tutto ciò che ti sostiene: ogni dono, scudo o segno attivo diventa danno in un colpo solo.","Quando hai molti effetti addosso, un attimo prima che finiscano.","spende","spezza ciò che ti sostiene"),
 		"gift":"Ogni effetto spezzato avvicina di 1 secondo le abilità di classe.","price":"Gli scudi su di te non superano mai 25.",
 		"needs":[["fact","oath"],["lore","marziale",2],["level",4]],
 		"rite":{"place":"mira","foe":"captain","name":"Chi ha creduto in te","life":820,"harm":22,"text":"Sulla strada di Mira ti aspetta un capitano. Porta il giuramento che gli avevi fatto, scritto e firmato."}}

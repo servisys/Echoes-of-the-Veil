@@ -11,32 +11,14 @@ extends RefCounted
 # the tank stands and takes it, the thief stays close, the warden shoots while
 # walking, and who casts has to stand still until the spell is ready.
 enum {NEED,HALT,LEAVE,SAVE,PREPARE,BURST,FEED,OPEN_}
-# name of the role, whether it fights from afar, how far, strength of its
-# blows, share of the wounds it suffers, energy a second, how it is played
-const ROLES := [
-	["Tank",false,0.,.9,.75,9.,"Combatti addosso al nemico e reggi più di tutti: ogni ferita che subisci ti dà energia."],
-	["Caster",true,14.,1.,1.,8.,"Colpisci da lontano, ma il Dardo si lancia da fermo: se cammini si interrompe. Scegli quando fermarti."],
-	["Melee",false,0.,1.1,1.,9.5,"Combatti addosso al nemico, veloce e fragile. Rendi al massimo quando lui è fermo."],
-	["Ranged",true,14.,.92,1.,8.,"Colpisci da lontano anche mentre cammini. Più sei distante, più fai male."],
-	["Healer",true,12.,.75,.9,8.5,"Con te combatte Oreste, lo scudiero. Lui tiene i nemici su di sé, tu lo tieni in vita. Se cade, vengono da te."],
-	["Caster",true,13.,1.,1.,8.,"Maledici il nemico anche in cammino, e lasci che marcisca. Poi ti fermi a mietere."]
-]
-# The two main blows of each class: name, symbol, colour, energy, seconds of
-# casting, what it does, when.
-const MAIN := [
-	[["Scudata","shield","eb984b",25.,0.,"Apre una crepa nel nemico, fino a tre. Costa poco, e le ferite ti ridanno energia.","Ha meno di tre crepe. Le vedi sotto il suo nome."],
-	 ["Terremoto","hammer","ff8a5a",40.,0.,"Fa esplodere le crepe di chi ti sta intorno. Ogni crepa ti dà uno scudo che assorbe 6 danni.","Le tre crepe sono accese."]],
-	[["Dardo","creation","9fb6ff",30.,1.3,"Si lancia da fermo in poco più di un secondo. Fa molto male e apre una crepa, fino a tre.","Ha meno di tre crepe e la terra sotto di te è sicura."],
-	 ["Nova","flare","50d2ef",40.,0.,"Fa esplodere le crepe da lontano, e investe chi è vicino al bersaglio.","Le tre crepe sono accese. È immediata: puoi usarla anche in corsa."]],
-	[["Stoccata","fencing","d5c2ff",25.,0.,"Apre una crepa nel nemico, fino a tre. Se è fermo ne apre due.","Ha meno di tre crepe. Le vedi sotto il suo nome."],
-	 ["Esecuzione","skull","ff6f8a",40.,0.,"Fa esplodere le crepe. Su chi ha meno di un terzo di vita vale molto di più.","Le tre crepe sono accese, oppure sono due e lui è quasi morto."]],
-	[["Spina","leaf","9be8b0",28.,0.,"Una spina scagliata da lontano, anche in cammino. Apre una crepa, e oltre 7 metri fa più male.","Ha meno di tre crepe. Meglio se resti distante."],
-	 ["Rovo","flower","ffb0c8",40.,0.,"Fa esplodere le crepe da lontano. Ogni crepa ti restituisce 8 energia.","Le tre crepe sono accese."]],
-	[["Raggio","star-four-points","ffe08a",30.,1.1,"Si lancia da fermo in un secondo. Apre una crepa, fino a tre, e ridà 3 vita a Oreste.","Ha meno di tre crepe e la terra sotto di te è sicura."],
-	 ["Alba","candelabra","ffd45a",40.,0.,"Fa esplodere le crepe da lontano. Ogni crepa ridà 7 vita a te e a Oreste.","Le tre crepe sono accese."]],
-	[["Maledizione","pentagram","cf92ff",30.,0.,"Apre una crepa, fino a tre, e il nemico marcisce per 6 secondi. Si lancia anche in cammino.","Ha meno di tre crepe. Le vedi sotto il suo nome."],
-	 ["Mietitura","coffin","8fffc0",40.,1.,"Si lancia da fermo in un secondo. Fa esplodere le crepe, e ogni crepa ti dà 4 vita.","Le tre crepe sono accese e la terra sotto di te è sicura."]]
-]
+# The role of a class, its weapon and its two main blows are on its page, in
+# classes/, under "duel": role, far (metres, 0 for who fights near), strength
+# of the blows, soak (share of the wounds suffered), ease (energy a second),
+# rhythm (seconds between two blows of the weapon) and how it is played. Each
+# blow is name, symbol, colour, energy, seconds of casting, what it does, when,
+# and its effects, which duel.gd reads. A class that changes body has "bodies".
+enum {NAME,SYMBOL,TINT,PRICE,CAST,WHAT,WHEN,FX}
+const Vocations = preload("res://vocations.gd")
 # energy, urgency, what it does, when
 const ARTS := {
 	"Fermezza":[15.,HALT,"Un colpo pesante o un canto si infrange su di te: recuperi 35 energia e la Risposta è pronta.","La barra del nemico è quasi piena e non puoi spostarti."],
@@ -57,8 +39,16 @@ const ARTS := {
 	"Ululato":[0.,HALT,"Spezza i canti e ferma tutti i nemici vicini.","Canta e Interrompi non è pronto, o i nemici sono due."],
 	"Soglia":[0.,SAVE,"Bruci chi è vicino, e un colpo mortale ti lascia in piedi.","La tua vita è sotto un terzo."]
 }
-# The weapon in the hand of each class, which every one of them can swing.
-const WEAPONS := ["sword","gesture-tap","knife","axe","hammer","skull"]
+# How each kind of art of a class (classes/base.gd) counts in the slow fight.
+# "apre" opens a crack and is good while there is room for one; "colpo" opens
+# one too, but only the class knows when; "ferma" breaks a chant and holds;
+# "regge" and "salva" keep alive; "muove" changes place; "nutre" prepares a
+# long fight; "spende" gives out what the class has gathered.
+const KINDS := {"apre":[20.,FEED],"colpo":[20.,FEED],"ferma":[15.,HALT],"regge":[15.,HALT],"salva":[20.,SAVE],"muove":[15.,PREPARE],"nutre":[20.,PREPARE],"spende":[20.,PREPARE]}
+# An art that comes back at once costs little, one paid with the resource of
+# the class costs no energy at all.
+const QUICK := 10.
+const CRAFTS := [KEY_5,KEY_6,KEY_7,KEY_8,KEY_9]
 const KEYS := {
 	KEY_V:["Interrompi","Spezza un canto e lascia il nemico fermo: ogni colpo gli fa metà danno in più.","La sua barra diventa d’oro."],
 	KEY_L:["Schiva","Ti porta fuori in un attimo.","La terra brucia sotto di te e a piedi non fai in tempo."],
@@ -68,29 +58,58 @@ const KEYS := {
 const STEPS := [[KEY_J,KEY_K],[KEY_V,KEY_L],[KEY_5,KEY_H],[KEY_6,KEY_7]]
 const TITLES := ["APRIRE E FAR ESPLODERE","FERMARE E SPOSTARSI","IL TUO MESTIERE","TUTTO INSIEME"]
 
+static func page(g) -> Dictionary:
+	return g.path.page()
+
+# The way of fighting of this moment: a class may have more than one body.
+static func stance(g) -> Dictionary:
+	var p := page(g)
+	var i: int = g.craft.c.trade.stance(g.craft.c) if p.has("bodies") and g.craft.active else 0
+	return p.bodies[i-1] if i else p.duel
+
+# The rules own the art behind this key, and not the table above.
+static func own(g,key: int) -> bool:
+	return g.craft.owns(key-KEY_5)
+
+# energy, urgency, what it does, when. Empty for a key with nothing behind it.
 static func art(g,key: int) -> Array:
-	return ARTS[g.arts.spec(g,key-KEY_5)[0]]
+	var spec: Array = g.arts.spec(g,key-KEY_5)
+	if spec.is_empty():
+		return []
+	if not own(g,key):
+		return ARTS[spec[0]]
+	var p: Dictionary = g.craft.page(key-KEY_5)
+	var kind: Array = KINDS[p.kind]
+	return [0. if p.cost>0. else (QUICK if p.wait<=4. else kind[0]),kind[1],p.text,p.when]
+
+static func healer(g) -> bool:
+	return page(g).duel.role=="Healer"
 
 # The healer learns to heal early, because the squire needs it.
 static func steps(g) -> Array:
-	return [[KEY_J,KEY_K],[KEY_5,KEY_V],[KEY_L,KEY_H],[KEY_6,KEY_7]] if g.path.job==4 else STEPS
+	return [[KEY_J,KEY_K],[KEY_5,KEY_V],[KEY_L,KEY_H],[KEY_6,KEY_7]] if healer(g) else STEPS
 
 static func heading(g,step: int) -> String:
-	return ["","CURARE E INTERROMPERE","SPOSTARSI E RESISTERE",""][step] if g.path.job==4 and step in [1,2] else TITLES[step]
-
-static func role(g) -> Array:
-	return ROLES[g.path.job]
+	return ["","CURARE E INTERROMPERE","SPOSTARSI E RESISTERE",""][step] if healer(g) and step in [1,2] else TITLES[step]
 
 static func weapon(g) -> String:
-	return "sword" if g.path.job<0 else WEAPONS[g.path.job]
+	return "sword" if g.path.job<0 else stance(g).weapon
 
 static func main_(g,key: int) -> Array:
-	return MAIN[g.path.job][0 if key==KEY_J else 1]
+	return stance(g).open if key==KEY_J else stance(g).burst
+
+# What a class is, over the first page that teaches it.
+static func intro(g) -> String:
+	return "%s • %s\n%s"%[g.path.trade(),stance(g).role,stance(g).how]
 
 static func title(g,key: int) -> String:
 	if key in [KEY_J,KEY_K]:
 		return main_(g,key)[0]
 	return KEYS[key][0] if KEYS.has(key) else g.arts.spec(g,key-KEY_5)[1]
+
+# The name an ability is taught by: a class that changes body learns it once.
+static func shown(g,key: int) -> String:
+	return page(g).duel.open[NAME] if key==KEY_J else (page(g).duel.burst[NAME] if key==KEY_K else title(g,key))
 
 static func what(g,key: int) -> String:
 	if key in [KEY_J,KEY_K]:
@@ -105,7 +124,10 @@ static func when(g,key: int) -> String:
 static func price(g,key: int) -> float:
 	if key in [KEY_J,KEY_K]:
 		return main_(g,key)[3]
-	return art(g,key)[0] if key in [KEY_5,KEY_6,KEY_7] else 0.
+	if not key in CRAFTS:
+		return 0.
+	var row := art(g,key)
+	return row[0] if row else 0.
 
 static func urgency(g,key: int) -> int:
 	match key:
@@ -143,21 +165,23 @@ static func moment(g,key: int) -> String:
 		KEY_H:
 			return "sei sotto metà vita" if g.health<50 else ""
 		KEY_K:
-			if gap>d.burst_reach(g) or main_(g,key)[4]>0. and threat(g,1.6):
+			if gap>d.burst_reach(g) or main_(g,key)[CAST]>0. and threat(g,1.6):
 				return ""
 			if f.cracks>=3:
 				return "tre crepe e nemico fermo" if f.root>.15 else "tre crepe aperte"
-			if g.path.job==2 and f.cracks==2 and share<.33:
+			if main_(g,key)[FX].has("execute") and f.cracks==2 and share<.33:
 				return "è quasi morto"
 			return "basta per finirlo" if f.cracks>0 and d.life(g,f)<d.BURST[f.cracks] else ""
 		KEY_J:
-			if not close or main_(g,key)[4]>0. and threat(g,1.6):
+			if not close or main_(g,key)[CAST]>0. and threat(g,1.6):
 				return ""
 			if g.riposte>0.:
 				return "la Risposta è pronta"
 			if f.cracks<3:
 				return "apri la crepa %d di 3"%(f.cracks+1)
 			return "è fermo, fa più male" if f.root>.3 else ""
+	if own(g,key):
+		return craft_moment(g,key,f,gap)
 	var id: String = g.arts.spec(g,key-KEY_5)[0]
 	var sings = d.singer(g)
 	# A chant that nothing else can break any more.
@@ -205,6 +229,41 @@ static func moment(g,key: int) -> String:
 			return "regge il colpo che arriva" if loose and sings.bites() and sings.wind<1.4 or threat(g,1.2) and g.dash>0. else ""
 	return ""
 
+# The same for the arts whose rules are in the class itself, which knows better
+# than anybody when to use them. The kind adds what every fighter can see.
+static func craft_moment(g,key: int,f,gap: float) -> String:
+	var c = g.craft.c
+	var slot: int = g.craft.PLACE[key-KEY_5]
+	var p: Dictionary = c.plan(slot)
+	if not c.ready(slot):
+		return ""
+	var why: String = p.why
+	var span: float = p.reach if p.reach>0. else p.span
+	var here := span<=0. or gap<=span
+	var sings = g.duel.singer(g)
+	var loose: bool = sings!=null and g.parry_wait>0.
+	match p.kind:
+		"apre":
+			return why if here and f.cracks<3 else ""
+		"ferma":
+			if here and loose:
+				return "spezza il canto"
+			if here and f.cracks>=3 and rest(g,KEY_K)<1.6 and f.root<=.3:
+				return "fermalo, poi "+title(g,KEY_K)
+		"regge":
+			if threat(g,1.4) or loose and sings.bites() and sings.wind<1.4:
+				return "regge il colpo che arriva"
+			return ""
+		"salva":
+			var mate = g.duel.mate
+			if mate and mate.up() and mate.life<=66.:
+				return mate.NAME+" è ferito"
+			return "sei ferito" if g.health<=66 else ""
+		"muove":
+			if p.reach>0. and gap>5. and gap<=p.reach:
+				return "raggiungilo"
+	return why if c.advise()==slot and (p.reach<=0. or gap<=p.reach) else ""
+
 # A blow about to fall where the hero stands.
 static func threat(g,seconds: float) -> bool:
 	for foe in g.foes.values():
@@ -233,7 +292,9 @@ static func advise(g) -> Array:
 	var best := 0
 	var why := ""
 	var rank := 99
-	for key in KEYS.keys()+[KEY_J,KEY_K,KEY_5,KEY_6,KEY_7]:
+	for key in KEYS.keys()+[KEY_J,KEY_K]+CRAFTS:
+		if key in CRAFTS and art(g,key).is_empty():
+			continue
 		if not d.known(g,key) or rest(g,key)>0. or not d.afford(key):
 			continue
 		var level := urgency(g,key)
@@ -248,7 +309,7 @@ static func advise(g) -> Array:
 	if rank>=BURST and f and f.cracks>=3 and d.fighting:
 		# Three cracks are worth a short wait.
 		for key in [KEY_5,KEY_6]:
-			if art(g,key)[1] in [PREPARE,HALT] and d.known(g,key) and rest(g,key)<=0. and rest(g,KEY_K)<1. and moment(g,key).begins_with("fermalo, poi") and not d.afford(key):
+			if not own(g,key) and art(g,key)[1] in [PREPARE,HALT] and d.known(g,key) and rest(g,key)<=0. and rest(g,KEY_K)<1. and moment(g,key).begins_with("fermalo, poi") and not d.afford(key):
 				return [0,"Conserva energia: %s, poi %s"%[title(g,key),title(g,KEY_K)]]
 		if best!=KEY_K and rest(g,KEY_K)<4. and d.energy<70.:
 			return [0,"Conserva energia per "+title(g,KEY_K)]

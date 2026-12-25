@@ -9,15 +9,18 @@ func _init():
 		"pool":{"name":"Mira","icon":"crosshairs","tint":"93d78b","max":100.,"text":"Cresce stando fermo e colpendo da oltre 6 metri. Un colpo subito la spezza."},
 		"trait":{"name":"Tiro perfetto","text":"Con la Mira piena il prossimo colpo raddoppia e trapassa chi sta dietro."},
 		"gear":"Archi e bastoni, cuoio","blow":{"reach":11.,"tempo":.7,"power":1.4,"tag":"natura"},
+		"duel":{"role":"Ranged","far":14.,"strength":.92,"soak":1.,"ease":8.,"rhythm":2.1,"weapon":"axe","how":"Colpisci da lontano anche mentre cammini. Più sei distante, più fai male.",
+			"open":["Spina","leaf","9be8b0",28.,0.,"Una spina scagliata da lontano, anche in cammino. Apre una crepa, e oltre 7 metri fa più male.","Ha meno di tre crepe. Meglio se resti distante.",{"far":1.2}],
+			"burst":["Rovo","flower","ffb0c8",40.,0.,"Fa esplodere le crepe da lontano. Ogni crepa ti restituisce 8 energia.","Le tre crepe sono accese.",{"energy":8.}]},
 		"arts":[art("Radici","Radici","tree","93d78b",0.,12.,0.,"natura","Radici dal terreno bloccano per 1,4 secondi chi è entro 6 metri.","Quando ti raggiungono: bloccali e allontanati."),
 			art("Lupo","Spirito del lupo","paw","9be8b0",16.,18.,0.,"natura","Un lupo spettrale combatte con te per 14 secondi.","All’inizio: il lupo tiene occupato il nemico.")],
 		"growth":["Le Radici danno 40 Mira","Finché il lupo combatte la Mira cresce più in fretta"],
 		"strong":"Colpisce da lontano senza pagare nulla; ottimo controllo.","weak":"In mischia la Mira si spezza di continuo.",
 		"bond":"Ogni nemico bloccato dai compagni è un bersaglio fermo per il Tiro perfetto.",
 		"specs":{
-			"cecchino":{"name":"Cecchino","role":"Distanza","icon":"crosshairs","text":"Fermo da un secondo si apposta: tira fino a 16 metri e ferisce di più.","art":art("Perfora","Colpo perforante","crosshairs","d8ffb0",24.,7.,50.,"natura","Un tiro fino a 24 metri che attraversa tutti. Più il bersaglio è lontano, più ferisce.","Da lontano, con metà Mira."),"apex":"Contro un nemico bloccato fa metà danno in più."},
-			"trappolista":{"name":"Trappolista","role":"Controllo","icon":"cog","text":"Prepara il terreno prima dello scontro.","art":art("Tagliola","Tagliola","cog","c8b070",0.,5.,0.,"ferro","Nascondi una trappola ai tuoi piedi (fino a 3). Il primo nemico che la calpesta è bloccato e ferito.","Prima che arrivino, sulla loro strada."),"apex":"Quando ne scatta una scattano anche le vicine."},
-			"guardaboschi":{"name":"Guardaboschi","role":"Compagno","icon":"paw","text":"Non è mai solo: un lupo vero resta sempre con lui.","art":art("Assalto","Assalto","paw","e8c890",16.,9.,0.,"natura","Il tuo lupo salta sul bersaglio, lo inchioda e lo espone ai tuoi tiri. Se è caduto, torna.","Appena scegli il bersaglio."),"apex":"Il lupo si prende un quarto dei danni al posto tuo."}}}
+			"cecchino":{"name":"Cecchino","role":"Distanza","icon":"crosshairs","text":"Fermo da un secondo si apposta: tira fino a 16 metri e ferisce di più.","art":art("Perfora","Colpo perforante","crosshairs","d8ffb0",24.,7.,50.,"natura","Un tiro fino a 24 metri che attraversa tutti. Più il bersaglio è lontano, più ferisce.","Da lontano, con metà Mira.","colpo","la mira è pronta"),"apex":"Contro un nemico bloccato fa metà danno in più."},
+			"trappolista":{"name":"Trappolista","role":"Controllo","icon":"cog","text":"Prepara il terreno prima dello scontro.","art":art("Tagliola","Tagliola","cog","c8b070",0.,5.,0.,"ferro","Nascondi una trappola ai tuoi piedi (fino a 3). Il primo nemico che la calpesta è bloccato e ferito.","Prima che arrivino, sulla loro strada.","nutre","prepara la trappola"),"apex":"Quando ne scatta una scattano anche le vicine."},
+			"guardaboschi":{"name":"Guardaboschi","role":"Compagno","icon":"paw","text":"Non è mai solo: un lupo vero resta sempre con lui.","art":art("Assalto","Assalto","paw","e8c890",16.,9.,0.,"natura","Il tuo lupo salta sul bersaglio, lo inchioda e lo espone ai tuoi tiri. Se è caduto, torna.","Appena scegli il bersaglio.","ferma","il lupo lo inchioda",16.),"apex":"Il lupo si prende un quarto dei danni al posto tuo."}}}
 
 func wolf(c):
 	return c.summon("compagno",{"look":"wolf","left":INF,"hp":90.,"power":.3,"every":1.3,"speed":7.5,"tint":"c9a878","size":1.1,"guard":.25 if c.level>=5 else 0.})

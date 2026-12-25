@@ -4,7 +4,7 @@ func _init():
 	page = {"id":"incubi","name":"Signore degli Incubi","icon":"eye","tint":"b07aff",
 		"line":"Ha smesso di svegliarsi. Ora sono i sogni degli altri a non poterlo fare.",
 		"whisper":"A Senzavolto si dorme male. Chi ha letto tutte le lettere sa anche il perché.",
-		"art":art("Paure","Corteo delle paure","ghost","c08aff",0.,20.,0.,"sogno","La paura di ogni nemico entro 9 metri prende corpo per 9 secondi e lo combatte. Finché dura, quel nemico ti colpisce molto meno.","Contro tre o più nemici, o contro un capo da solo."),
+		"art":art("Paure","Corteo delle paure","ghost","c08aff",0.,20.,0.,"sogno","La paura di ogni nemico entro 9 metri prende corpo per 9 secondi e lo combatte. Finché dura, quel nemico ti colpisce molto meno.","Contro tre o più nemici, o contro un capo da solo.","nutre","dai corpo alle loro paure"),
 		"gift":"Chi ti ferisce ti teme: per 6 secondi i suoi colpi valgono il 15% in meno.","price":"Sogni leggeri: subisci il 10% in più da chi non ha paura di te.",
 		"needs":[["fact","letters"],["lore","sogno",2],["deed","sogno",1200],["level",5]],
 		"rite":{"place":"senzavolto","foe":"shade","name":"Ciò che temi tu","life":950,"harm":24,"text":"La piazza è vuota. C’è un viso su ogni muro, ed è sempre lo stesso: il tuo, spaventato."}}

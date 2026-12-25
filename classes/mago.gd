@@ -11,15 +11,18 @@ func _init():
 		"pool":{"name":"Flusso","icon":"star-four-points","tint":"98dcff","max":100.,"text":"Cresce con ogni reazione. Pieno, la prossima abilità torna subito pronta."},
 		"trait":{"name":"Reazioni","text":"Fuoco sul gelo: Vapore, esplode intorno. Gelo sul fuoco: Schianto, danno e blocco. Il colpo arcano consuma un elemento e ferisce di più."},
 		"gear":"Bastoni e bacchette, vesti","blow":{"reach":9.,"tempo":.7,"power":1.4,"tag":"arcano"},
+		"duel":{"role":"Caster","far":14.,"strength":1.,"soak":1.,"ease":8.,"rhythm":2.1,"weapon":"gesture-tap","how":"Colpisci da lontano, ma il Dardo si lancia da fermo: se cammini si interrompe. Scegli quando fermarti.",
+			"open":["Dardo","creation","9fb6ff",30.,1.3,"Si lancia da fermo in poco più di un secondo. Fa molto male e apre una crepa, fino a tre.","Ha meno di tre crepe e la terra sotto di te è sicura.",{}],
+			"burst":["Nova","flare","50d2ef",40.,0.,"Fa esplodere le crepe da lontano, e investe chi è vicino al bersaglio.","Le tre crepe sono accese. È immediata: puoi usarla anche in corsa.",{"splash":5.}]},
 		"arts":[art("Gelo","Gelo","snowflake","98dcff",12.,12.,0.,"gelo","Blocca il bersaglio per 2 secondi entro 12 metri. Eco torna 2 secondi prima.","Prima del fuoco, o per fermare chi arriva."),
 			art("Fuoco","Globo di fuoco","flare","ff8a3a",18.,7.,0.,"fuoco","Scagli un globo che esplode fino a 18 metri e continua a bruciare.","Su un nemico gelato: scatena il Vapore.")],
 		"growth":["Il gelo passa anche a un nemico vicino","Il Vapore lascia i nemici esposti"],
 		"strong":"Grandi danni a gruppi; tiene lontani i nemici.","weak":"Fragile; senza l’ordine giusto rende la metà.",
 		"bond":"Qualunque gelo o fuoco di un compagno prepara una reazione.",
 		"specs":{
-			"piromante":{"name":"Piromante","role":"Danno ad area","icon":"flare","text":"Fa piovere fuoco dove i nemici si raccolgono.","art":art("Meteora","Meteora","flare","ff6a2a",18.,13.,0.,"fuoco","Dopo un secondo una meteora cade sul punto scelto. Chi già brucia prende un’altra fiammata.","Su un gruppo fermo o gelato."),"apex":"Ogni reazione sparge il fuoco ai vicini."},
-			"criomante":{"name":"Criomante","role":"Controllo","icon":"snowflake","text":"Congela, poi frantuma.","art":art("Cuspide","Cuspide di gelo","snowflake","c8f0ff",14.,8.,0.,"gelo","Una lancia di ghiaccio. Contro un nemico bloccato lo frantuma con danno più che doppio.","Subito dopo il Gelo."),"apex":"Ogni frantumazione ti copre con uno scudo di ghiaccio."},
-			"arcanista":{"name":"Arcanista","role":"Magia","icon":"sync","text":"Ripete ciò che ha appena fatto.","art":art("Ripeti","Eco arcana","sync","c8a8ff",16.,9.,0.,"arcano","Ripete l’ultima abilità usata, senza toccarne la ricarica.","Dopo la magia che ti serve di più."),"apex":"Ogni ripetizione rende la successiva più forte, fino a metà in più."}}}
+			"piromante":{"name":"Piromante","role":"Danno ad area","icon":"flare","text":"Fa piovere fuoco dove i nemici si raccolgono.","art":art("Meteora","Meteora","flare","ff6a2a",18.,13.,0.,"fuoco","Dopo un secondo una meteora cade sul punto scelto. Chi già brucia prende un’altra fiammata.","Su un gruppo fermo o gelato.","spende","cade su chi non si muove"),"apex":"Ogni reazione sparge il fuoco ai vicini."},
+			"criomante":{"name":"Criomante","role":"Controllo","icon":"snowflake","text":"Congela, poi frantuma.","art":art("Cuspide","Cuspide di gelo","snowflake","c8f0ff",14.,8.,0.,"gelo","Una lancia di ghiaccio. Contro un nemico bloccato lo frantuma con danno più che doppio.","Subito dopo il Gelo.","spende","è bloccato: frantumalo"),"apex":"Ogni frantumazione ti copre con uno scudo di ghiaccio."},
+			"arcanista":{"name":"Arcanista","role":"Magia","icon":"sync","text":"Ripete ciò che ha appena fatto.","art":art("Ripeti","Eco arcana","sync","c8a8ff",16.,9.,0.,"arcano","Ripete l’ultima abilità usata, senza toccarne la ricarica.","Dopo la magia che ti serve di più.","spende","ripeti l’ultima magia"),"apex":"Ogni ripetizione rende la successiva più forte, fino a metà in più."}}}
 
 func start(_c):
 	last = -1

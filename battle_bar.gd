@@ -264,7 +264,7 @@ func _draw():
 		var glow: bool = (i==0 and auto) or (i==2 and g.encounter.can_parry)
 		var art: Array = g.arts.spec(g,slot) if slot>=0 else []
 		var c := Color(art[3] if art else COLORS[i])
-		if g.duel.on and g.duel.advised and i<7 and g.duel.advised==[KEY_J,KEY_K,KEY_V,KEY_L,KEY_5,KEY_6,KEY_7][i]:
+		if g.duel.on and g.duel.advised and g.duel.advised==(i if i>7 else [KEY_J,KEY_K,KEY_V,KEY_L,KEY_5,KEY_6,KEY_7,0][i]):
 			glow = true
 		if slot>=0 and slot==g.pool.hint and not g.duel.on:
 			glow = true

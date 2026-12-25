@@ -4,7 +4,7 @@ func _init():
 	page = {"id":"teurgo","name":"Teurgo","icon":"pentagram","tint":"ffe8a0",
 		"line":"Non prega e non studia. Ordina alla luce, e la luce obbedisce.",
 		"whisper":"Le tre voci del Chiostro dicono un nome a chi sa già leggere. Gli altri devono prima imparare a pregare.",
-		"art":art("Miracolo","Miracolo","white-balance-sunny","fff0b8",0.,22.,0.,"luce","Per 6 secondi ogni danno che infliggi cura chi ne ha più bisogno, e ogni cura ferisce il nemico più vicino.","Quando devi curare e colpire nello stesso momento."),
+		"art":art("Miracolo","Miracolo","white-balance-sunny","fff0b8",0.,22.,0.,"luce","Per 6 secondi ogni danno che infliggi cura chi ne ha più bisogno, e ogni cura ferisce il nemico più vicino.","Quando devi curare e colpire nello stesso momento.","nutre","cura mentre colpisci"),
 		"gift":"Luce, arcano e anima colpiscono il 12% in più.","price":"Ferro, ombra e morte colpiscono il 15% in meno.",
 		"needs":[["any",["verses",1],["lore","sacra",2]],["fact","cloister"],["deed","cura",800],["level",4]],
 		"rite":{"place":"chiostro","foe":"voice","name":"La Voce che risponde","life":900,"harm":18,"text":"Hai chiamato la luce per nome. Risponde, e vuole sapere chi ti ha dato il permesso."}}
