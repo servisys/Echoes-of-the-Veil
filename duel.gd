@@ -619,7 +619,7 @@ func struck(g,f,how: String,damage: int) -> int:
 			g.heft.star(g.land,f.actor.position+Vector3.UP*1.2,Color("ffb04a"),1.6+.8*f.cracks)
 			if f.cracks==CRACKS:
 				g.heft.kick(g.camera,.7,g.facing)
-			Foley.at(g.land,f.actor.position,"fall",1.,1.3)
+			Foley.at(g.land,f.actor.position,"deep",0.,.9)
 			f.cracks = 0
 	return damage
 
