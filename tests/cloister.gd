@@ -75,7 +75,8 @@ func run():
 			1:
 				game.attack(true)
 				game.impact.advance(game,.72)
-				assert(game.health==99 and game.remaining[-5]==13)
+				# The way of the mage is the Teurgo of evolutions/: its Echo is an eighth stronger.
+				assert(game.path.rise=="teurgo" and game.health==99 and game.remaining[-5]==8)
 			2:
 				game.attack(true)
 				game.impact.advance(game,.72)

@@ -125,7 +125,7 @@ func run():
 	g.remaining.clear()
 	g.battle_bar.clear()
 	# Three common enemies never strike all together, and Oreste comes and goes.
-	g.path.job = 4
+	g.path.choose("chierico")
 	for i in 3:
 		put(Husk.new(g.land,7900+i,Husk.SOLDIER,g.hero.position+Vector3(i*2-2,0,-4),i),115)
 	pass_time(1.)

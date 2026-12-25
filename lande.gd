@@ -1038,6 +1038,8 @@ func follow(g,i: int):
 		return
 	if g.bane.want:
 		g.bane.end(g)
+	if g.rise.want:
+		g.rise.end(g)
 	g.isle.tracked = false
 	g.sides.tracked = false
 	g.sea.tracked = false

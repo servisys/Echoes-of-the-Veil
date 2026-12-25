@@ -11,6 +11,7 @@ func _initialize():
 		"hp":100,"dash":0.0,"echo":0.0,"strike":0.0,"rush":0.0,"face":Vector3.FORWARD}
 	Party.Sigils.restore(p,server.profile,"1")
 	server.players[1] = p
+	server.learn(1,"1")
 	server.inputs[1] = {"dir":Vector3.ZERO,"ttl":0.0}
 	for key in Party.Sigils.KEYS:
 		server.apply(1,key)

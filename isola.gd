@@ -110,6 +110,8 @@ func track(g):
 	if tracked:
 		if g.bane.want:
 			g.bane.end(g)
+		if g.rise.want:
+			g.rise.end(g)
 		g.seeking = 0
 		g.sides.tracked = false
 		g.land.ridge.tracked = false

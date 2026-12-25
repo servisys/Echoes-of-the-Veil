@@ -6,6 +6,7 @@ const Folio = preload("res://folio.gd")
 const Emblem = preload("res://emblem.gd")
 const Bag = preload("res://satchel.gd")
 const Gear = preload("res://relics.gd")
+const Vocations = preload("res://vocations.gd")
 const ORIGIN := ["human-male","leaf","pickaxe","cat","eye"]
 const JOB := ["sword-cross","wizard-hat","domino-mask","tree","cross-celtic","skull"]
 const JOB_TINT := ["b5532f","3f74c4","6f4a9c","4d8a3c","c79a3a","4f9a86"]
@@ -45,7 +46,7 @@ static func pact(g,main: Control):
 	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rows.add_theme_constant_override("separation",8)
 	sides.add_child(rows)
-	for spec in [["origin",p.ORIGINS,p.ROOTS,ORIGIN,editable,"human-male"],["job",p.CLASSES,p.GIFTS,JOB,editable,"sword-cross"],["curse",p.CURSES,p.PRICES,CURSE,editable or altar,"water"]]:
+	for spec in [["origin",p.ORIGINS,p.ROOTS,ORIGIN,editable,"human-male"],["job",p.CLASSES if p.vocation=="" else [],p.GIFTS,JOB,editable,"sword-cross"],["curse",p.CURSES,p.PRICES,CURSE,editable or altar,"water"]]:
 		var list := []
 		for i in spec[1].size():
 			var mine: bool = p.get(spec[0])==i
@@ -62,13 +63,16 @@ static func pact(g,main: Control):
 			if spec[0]=="curse" and not p.known[i]:
 				rite(g,entry,i)
 			list.append(entry)
-		Folio.shelf(g,5,rows,spec[5],list,84.,24)
+		if spec[0]=="job" and p.vocation:
+			list = trades(g,editable)
+		Folio.shelf(g,5,rows,spec[5],list,84. if list.size()<8 else 50.,24 if list.size()<8 else 8)
 	var ready: bool = altar and g.discovered and p.renown>=3
 	var need := "Incontra la Guida oltre il Velo, raggiungi 3 fama e torna alla campana."
 	var ways := [{"id":"Hybrid","icon":HYBRID[p.job],"tint":"7a3f86","title":p.HYBRIDS[p.job],"line":p.ARTS[p.job],"on":p.hybrid,"locked":not p.hybrid and not (altar and p.taught),
 		"verb":"Lascia" if p.hybrid else "Scegli","off":not altar,"why":"Si cambia alla campana dell’abbazia.","act":func():
 			p.hybrid = not p.hybrid
 			p.secret = false
+			p.align()
 			g.save()
 			g.menu(true)}]
 	if not p.taught:
@@ -78,6 +82,7 @@ static func pact(g,main: Control):
 		"verb":"Lascia" if p.secret else "Scegli","off":not (open and ready),"why":need if open else "","act":func():
 			p.secret = not p.secret
 			p.hybrid = false
+			p.align()
 			g.save()
 			g.menu(true)})
 	for branch in [2,3]:
@@ -86,7 +91,19 @@ static func pact(g,main: Control):
 		ways.append({"id":"Mastery%d"%branch,"icon":"white-balance-sunny" if branch==2 else "shield","tint":"c78a2a","title":art[0] if p.mastery else "Maestria del sole","line":art[1] if p.mastery else "Si apre vincendo la Meridiana nera.","on":chosen,"locked":not p.mastery,
 			"verb":"Lascia" if chosen else "Scegli","off":not p.mastery or not g.satchel.safe(g) or g.descent.level>0,"why":"Prima allontanati dai nemici." if p.mastery else "","act":g.specialize.bind(branch)})
 	Folio.shelf(g,5,rows,"star-four-points",ways,84.,24)
-	Folio.footer(g,5,main,"Job%d"%p.job)
+	Folio.footer(g,5,main,"Class_"+p.vocation if p.vocation else "Job%d"%p.job)
+
+# The class: all of them before the story begins, then only its own.
+static func trades(g,editable: bool) -> Array:
+	var list := []
+	for id in (Vocations.ALL.keys() if editable else [g.path.vocation]):
+		var page := Vocations.page(id)
+		var mine: bool = g.path.vocation==id
+		var entry := {"id":"Class_"+id,"icon":page.icon,"tint":Color(page.tint).darkened(.25).to_html(false),"title":"%s • %s"%[page.name," • ".join(page.roles)],"line":page.line,"more":page["trait"].name+": "+page["trait"].text,"on":mine}
+		entry.verb = "Apri" if mine else "Scegli"
+		entry.act = g.CharacterSheet.open.bind(g,10) if mine else g.pick.bind("vocation",id)
+		list.append(entry)
+	return list
 
 # The hybrid path is taught on the island of the Six.
 static func master(g,entry: Dictionary):
@@ -596,6 +613,14 @@ static func options(g,main: Control):
 			again.call()},
 		{"id":"Company","icon":"account-group","tint":"8a5a9c","title":"Compagnia privata","line":"Gioca con amici che ti hanno mandato un invito.","caption":"Amici","verb":"Entra","act":g.invite_menu,"off":g.descent.level>0,"why":"Prima torna in valle."},
 		{"id":"Heroes","icon":"drama-masks","tint":"a8752f","title":"Personaggi","line":"Cambia personaggio, creane uno nuovo o porta una partita su un altro dispositivo.","caption":"Personaggi","verb":"Apri","act":g.Roster.leave.bind(g),"off":not g.rostered,"why":"Questa è una prova: apri l’indirizzo normale del gioco."}]
+	var screen = Folio.Glass.page()
+	if screen and screen.can():
+		var full: bool = screen.on()
+		tools.insert(1,{"id":"Full","icon":"image-size-select-actual","tint":"5a6a8a","title":"Schermo intero   •   "+("Acceso" if full else "Spento"),"line":"Toglie le barre del telefono e del browser: il gioco è più grande.","caption":"Schermo","on":full,"verb":"Esci" if full else "Accendi","act":func():
+			screen.turn()
+			g.get_tree().create_timer(.6).timeout.connect(func():
+				if g.panel and g.panel.find_child("Full",true,false):
+					again.call())})
 	var moves := [
 		["door-open","T","Agisci","Parla, apre e raccoglie ciò che hai vicino."],["run-fast","L","Schiva","Una capriola. All’ultimo istante è una schivata perfetta."],
 		["compass-rose","N","Orienta","Gira la visuale verso la meta."],["sword","Clic","Attacca","Il sinistro sceglie un nemico, il destro lo attacca."],

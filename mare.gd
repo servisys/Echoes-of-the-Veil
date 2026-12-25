@@ -128,6 +128,8 @@ func track(g):
 	if tracked:
 		if g.bane.want:
 			g.bane.end(g)
+		if g.rise.want:
+			g.rise.end(g)
 		g.seeking = 0
 		g.isle.tracked = false
 		g.sides.tracked = false

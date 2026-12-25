@@ -438,13 +438,14 @@ func face(point: Vector3,dt: float):
 
 # True on the frame a blow lands on the player.
 func tick(g,dt: float) -> bool:
-	var gap: float = actor.position.distance_to(g.hero.position)
+	var mark: Vector3 = g.craft.decoy(self)
+	var gap: float = actor.position.distance_to(mark)
 	actor.visible = gap<46.
 	actor.threatened = alert
 	break_wait = maxf(0.,break_wait-dt)
 	age(dt)
 	# The squire of a healer draws the enemies on himself.
-	var aim: Vector3 = g.duel.prey(g)
+	var aim: Vector3 = g.duel.prey(g) if mark==g.hero.position else mark
 	var span: float = actor.position.distance_to(aim)
 	var pace: float = g.duel.pace(self)
 	if usual:

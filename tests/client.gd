@@ -10,6 +10,44 @@ func run():
 	var seat = party.slot
 	while not party.players.has(seat):
 		await process_frame
+	if "--classes" in OS.get_cmdline_user_args():
+		# Asked through the page, granted by the host, seen by the other.
+		var wish: String = ["negromante","druido"][seat-1]
+		await walk(game,game.land.MIRA+Vector3(-1,0,1))
+		game.action(KEY_G)
+		game.panel.find_child("Calling",true,false).pressed.emit()
+		game.panel.find_child("Shelf_"+["morte","natura"][seat-1],true,false).pressed.emit()
+		game.panel.find_child("Class_"+wish,true,false).pressed.emit()
+		var take = game.panel.find_child("Take",true,false)
+		assert(not take.disabled)
+		take.pressed.emit()
+		while party.players[seat].vocation!=wish or party.players.size()<2 or party.players[3-seat].get("vocation","")!=["druido","negromante"][seat-1]:
+			await process_frame
+		# What is not due is not given, whatever a client claims.
+		party.calling.rpc_id(1,"rise","lama")
+		party.calling.rpc_id(1,"spec",preload("res://vocations.gd").page(wish).specs.keys()[0])
+		party.calling.rpc_id(1,"vocation","drago")
+		party.players[seat].wins = 99
+		await create_timer(.6).timeout
+		assert(party.players[seat].wins<9 and party.players[seat].spec=="" and party.players[seat].rise=="" and party.players[seat].vocation==wish)
+		await walk(game,Vector3(-1.2+seat*.8,0,3.4))
+		var until := Time.get_ticks_msec()+14000
+		var pressed := false
+		var company := false
+		var changed := false
+		while Time.get_ticks_msec()<until and not (pressed and company and changed):
+			for key in [KEY_J,KEY_5,KEY_6]:
+				game.action(key)
+			pressed = pressed or game.buttons[KEY_5].disabled or game.buttons[KEY_6].disabled
+			company = company or not party.show.bodies.is_empty()
+			changed = changed or party.players[2].art.figure!="" and not party.show.forms.is_empty()
+			await create_timer(.12).timeout
+		assert(pressed and company and changed,"%s %s %s"%[pressed,company,changed])
+		assert(party.players[seat].art.cap>0 and game.buttons[KEY_5].visible and not game.buttons[KEY_8].visible)
+		await create_timer(1.5).timeout
+		print("PASS classes ",seat)
+		quit()
+		return
 	if "--sigils" in OS.get_cmdline_user_args():
 		assert(party.players[seat].sigil==seat+1)
 		game.action(KEY_G)

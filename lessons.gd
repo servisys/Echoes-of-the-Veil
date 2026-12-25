@@ -1,0 +1,76 @@
+extends RefCounted
+
+# Where each secondary discipline is learnt. One line of data per place: the
+# seven kinds of trial are played by rise.gd, so a new lesson is a new entry.
+# duel  a teacher who fights          vigil  stand still in the circle
+# book  a question with one answer    trace  follow the marks before they fade
+# offer give blood                    relic  bring what the road has taught
+# beat  strike when the ring closes
+const ALL := {
+	"marziale":{"kind":"duel","at":Vector3(-9,0,-14),"where":"il campo a ovest della strada per l’abbazia","who":"Sergente Orsa","sign":"sword-cross",
+		"rumor":"Un sergente morto da un secolo addestra ancora le reclute a ovest della strada per l’abbazia.",
+		"story":"«Reclute. Sempre in ritardo, sempre vive.»\n\nIl sergente Orsa non ha più un volto, ma ha ancora la voce. «Non ti spiego niente. Ti colpisco, e se resti in piedi avrai capito.»",
+		"act":"Accetta la lezione","foe":"captain","life":420,"harm":17,
+		"done":"«Ecco. Il colpo che prendi è metà di quello che dai.»"},
+	"arcana":{"kind":"book","at":Vector3(-5.5,0,-33),"where":"il leggio accanto all’abbazia","who":"Il libro incatenato","sign":"book-open-variant","needs":["fact","archive"],
+		"rumor":"Nell’abbazia c’è un libro incatenato. Si apre solo a chi ha già ascoltato l’Archivio.",
+		"story":"La catena cade da sola. Sulla prima pagina c’è una domanda, e l’inchiostro è ancora bagnato.\n\n«Un incantesimo è una frase. Dove sta la sua forza?»",
+		"answers":["Nella prima parola","Nel silenzio dopo l’ultima","Nella voce di chi la dice"],"right":1,
+		"wrong":"Il libro si chiude piano, come fanno i maestri delusi. Riprova quando ci avrai pensato.",
+		"done":"La pagina si riempie. La forza sta nel silenzio che segue: è lì che il colpo arriva."},
+	"sacra":{"kind":"vigil","at":Vector3(6.5,0,-29),"where":"la nicchia a est dell’abbazia","who":"La fiamma senza cera","sign":"candle","time":12.,
+		"rumor":"A est dell’abbazia arde una fiamma senza cera. Resta accesa solo per chi sa stare fermo.",
+		"story":"La fiamma si abbassa quando ti avvicini, come se aspettasse di conoscerti.\n\nVegliala. Resta fermo nel cerchio finché non torna alta, qualunque cosa passi intorno a te.",
+		"act":"Veglia","done":"La fiamma è alta. Quello che avanza di una cura non va perduto: resta addosso, e protegge."},
+	"ombra":{"kind":"trace","at":Vector3(-6,0,68),"where":"il muro in ombra davanti a Valbruma","who":"Il segno sul muro","sign":"domino-mask","time":26.,
+		"trail":[Vector3(-6,0,62),Vector3(0,0,58),Vector3(6,0,50),Vector3(0,0,44),Vector3(-6,0,46)],
+		"rumor":"Davanti a Valbruma qualcuno lascia segni che spariscono appena li guardi troppo a lungo.",
+		"story":"Una mano nera, dipinta da poco. Punta verso il ponte.\n\nI segni svaniscono in fretta: seguili tutti prima che la vernice si asciughi.",
+		"act":"Segui i segni","done":"L’ultimo segno è la tua ombra. Chi arriva per primo non aspetta mai."},
+	"selvatica":{"kind":"trace","at":Vector3(16,0,-20),"where":"il margine del bosco a est dell’abbazia","who":"L’orma che respira","sign":"paw","time":24.,
+		"trail":[Vector3(10,0,-24),Vector3(4,0,-20),Vector3(-4,0,-16),Vector3(-10,0,-14),Vector3(-16,0,-14)],
+		"rumor":"A est dell’abbazia una bestia lascia orme calde. Non vuole essere presa: vuole essere seguita.",
+		"story":"L’orma è ancora tiepida, e si muove appena, come un fianco che respira.\n\nQualcosa corre verso ovest. Stagli dietro.",
+		"act":"Corri","done":"La bestia si ferma, ti annusa, e ti accetta. Verrà quando colpisci."},
+	"sangue":{"kind":"offer","at":Vector3(-9,0,-9),"where":"la pietra rossa a ovest della strada","who":"La pietra che beve","sign":"water","cost":60,
+		"rumor":"A ovest della strada c’è una pietra che non si asciuga mai. Chi le dà da bere ne riceve qualcosa.",
+		"story":"La pietra è tiepida. C’è un solco nel mezzo, largo quanto un polso.\n\nChiede molto: quasi tutto quello che hai adesso. In cambio insegna a non averne bisogno.",
+		"act":"Offri 60 di vita","done":"La pietra beve, poi restituisce un battito. Quando sarai vicino alla fine, il sangue saprà tornare."},
+	"morte":{"kind":"relic","at":Vector3(3.2,0,-38.4),"where":"la fossa davanti al cancello delle lapidi","who":"Il teschio che conta","sign":"skull","needs":["deed","vittorie",20],
+		"rumor":"Davanti al cancello delle lapidi un teschio tiene il conto. Parla solo a chi ha già mandato venti anime dall’altra parte.",
+		"story":"«Venti. Le ho contate io.»\n\nIl teschio non muove la mascella, eppure ride. «Ti seguono, sai? Non sono arrabbiati. Si annoiano. Lascia che ti diano una mano.»",
+		"act":"Prendi il teschio","done":"Il teschio diventa polvere tra le dita. Chi abbatti, adesso, sa che può ancora servirti."},
+	"sogno":{"kind":"vigil","at":Vector3(-6,0,24),"where":"la riva a sud di Mira","who":"Il giaciglio d’erba","sign":"star-crescent","time":14.,
+		"rumor":"Sulla riva a sud di Mira c’è un giaciglio d’erba. Chi ci si ferma sogna da sveglio.",
+		"story":"L’erba ha la forma di qualcuno che si è alzato da poco. L’acqua fa un rumore regolare.\n\nFermati nel cerchio, e lascia che il sogno arrivi. Se ti muovi, scappa.",
+		"act":"Sdraiati","done":"Ti svegli in piedi. Chi ti toccherà, a volte, si addormenterà al posto tuo."},
+	"vuoto":{"kind":"trace","at":Vector3(7,0,50),"where":"il punto cieco sulla sponda oltre il ponte","who":"Il punto cieco","sign":"compass-rose","time":20.,
+		"trail":[Vector3(0,0,58),Vector3(-6,0,62),Vector3(0,0,66),Vector3(6,0,62),Vector3(7,0,52)],
+		"rumor":"Oltre il ponte c’è un punto che nessuna mappa riporta. Attorno, i passi non tornano mai uguali.",
+		"story":"Qui la bussola gira. Un cerchio nell’aria si apre e si chiude, sempre un poco più in là.\n\nPassa in ognuno prima che si richiuda. L’ultimo ti riporta dove hai cominciato.",
+		"act":"Entra","done":"Sei tornato al punto di partenza, ma un po’ prima di partire. Dove schivi, resta uno strappo."},
+	"forgia":{"kind":"beat","at":Vector3(6,0,24),"where":"l’incudine sulla riva di Mira","who":"L’incudine spenta","sign":"anvil","hits":4,"pace":1.5,
+		"rumor":"Sulla riva di Mira c’è un’incudine abbandonata. Di notte qualcuno la sente ancora battere.",
+		"story":"Il ferro sull’incudine è rosso, e il fabbro non c’è.\n\nBatti quando il cerchio si chiude sul metallo. Quattro colpi giusti di fila, e la lama prenderà forma.",
+		"act":"Prendi il martello","done":"Il ferro canta. Ogni quinto colpo si ricorderà del fuoco."},
+	"tempo":{"kind":"beat","at":Vector3(0,0,-14),"where":"la meridiana in mezzo alla strada per l’abbazia","who":"La meridiana di notte","sign":"timer-sand","hits":5,"pace":1.15,"needs":["fact","king"],
+		"rumor":"Sulla strada per l’abbazia una meridiana segna l’ora anche di notte. Da quando il re è caduto, sbaglia.",
+		"story":"L’ombra corre avanti, si ferma, torna. Sta aspettando che qualcuno le dia il tempo.\n\nTocca la pietra quando il cerchio si chiude. Cinque volte di fila.",
+		"act":"Dai il tempo","done":"L’ombra si mette al passo. La prima cosa che fai, ora, può succedere due volte."},
+	"abisso":{"kind":"offer","at":Vector3(12,0,24),"where":"l’acqua nera sotto la riva est","who":"L’acqua che chiama","sign":"waves","cost":45,"needs":["any",["fact","sea"],["fact","depths"]],
+		"rumor":"L’acqua sotto la riva est è più profonda di quanto dovrebbe. Risponde a chi è già stato sul fondo.",
+		"story":"Metti una mano nell’acqua, e l’acqua la stringe.\n\nChi è già stato sul fondo non ha paura: sa che basta lasciarsi portare giù, un poco, e poi tirare.",
+		"act":"Lasciati trascinare • 45 di vita","done":"Riemergi. L’acqua viene con te, e trascina quello che tocchi."}}
+
+# Where the rites of the evolutions are held: a point and how to reach it.
+const RITES := {
+	"abbazia":[Vector3(3.4,0,-30.5),"il cortile dell’abbazia"],
+	"campana":[Vector3(0,0,-20),"la strada sotto la campana"],
+	"riva":[Vector3(0,0,23),"il guado sotto il ponte"],
+	"strada":[Vector3(-3.2,0,-38.4),"il cancello delle lapidi"],
+	"chiostro":[Vector3(7,0,-24),"la riva a est dell’abbazia"],
+	"mira":[Vector3(0,0,-9),"la strada a nord di Mira"],
+	"archivio":[Vector3(-3.4,0,-30.5),"la porta dell’Archivio, all’abbazia"],
+	"selva":[Vector3(-16,0,-14),"la radura a ovest della strada"],
+	"cripta":[Vector3(0,0,-28),"la soglia dell’abbazia"],
+	"senzavolto":[Vector3(0,0,-181),"la piazza di Senzavolto"]}

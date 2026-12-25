@@ -39,6 +39,9 @@ var passage := Passage.new()
 var bane:
 	get:
 		return land.bane
+var rise:
+	get:
+		return land.rise
 var isle:
 	get:
 		return land.isle
@@ -78,12 +81,16 @@ var foes := {}
 var encounter := preload("res://encounter_bar.gd").new()
 var battle_bar := preload("res://battle_bar.gd").new()
 var arts := preload("res://arts.gd").new()
+# The rules of the class, its path and its evolution.
+var craft := preload("res://solo_arena.gd").new()
 # The slow fight, only in its own trial.
 var duel := preload("res://duel.gd").new()
 var atlas := preload("res://atlas.gd").new()
 var combat_zoom := 0.0
 var remaining := {}
 var strike := 0.0
+# Until the next blow may start: a class can be slower than the swing itself.
+var rest_left := 0.
 var echo := 0.0
 var dash := 0.0
 var guard := 0.0
@@ -369,6 +376,7 @@ func order():
 
 func refresh():
 	satchel.refresh(self)
+	craft.sync(self)
 	brina.refresh(self)
 	if feather:
 		Vesper.pin(hero)
@@ -422,7 +430,7 @@ func interact(alt:=false):
 			satchel.destination = -1
 		CharacterSheet.open(self,2,merchant)
 		return
-	if passage.interact(self,alt) or isle.interact(self,alt) or sea.interact(self,alt) or sides.interact(self,alt) or bane.interact(self,alt) or lands.interact(self,alt) or brina.interact(self,alt) or archive.interact(self,alt):
+	if passage.interact(self,alt) or isle.interact(self,alt) or sea.interact(self,alt) or sides.interact(self,alt) or bane.interact(self,alt) or rise.interact(self,alt) or lands.interact(self,alt) or brina.interact(self,alt) or archive.interact(self,alt):
 		refresh()
 		save()
 		return
@@ -510,7 +518,7 @@ func echo_radius() -> float:
 	return Path.reach(path.job,true)+(1 if path.origin==1 else 0)-(3 if path.secret and path.job==3 else 0)+(1 if path.branches[1]>=2 else 0)
 
 func melee_radius() -> float:
-	return Path.reach(path.job,false)+(1 if forms.beast() else 0)
+	return craft.melee(Path.reach(path.job,false))+(1 if forms.beast() else 0)
 
 func echo_available() -> bool:
 	return echo<=0 and not forms.beast() and not (path.secret and path.job==5 and health<=6)
@@ -565,7 +573,7 @@ func parry():
 func attack(special: bool):
 	if ride.busy(self):
 		return
-	if not special and not spirit and not archive.inside(self) and strike>0 and strike<=BUFFER:
+	if not special and not spirit and not archive.inside(self) and (strike>0 and strike<=BUFFER or strike<=0. and rest_left>0.):
 		queued_hit = true
 		return
 	if archive.inside(self) or spirit or (special and forms.beast()) or (echo if special else strike)>0:
@@ -584,6 +592,7 @@ func attack(special: bool):
 		power += resound()
 	else:
 		strike = 0.4
+		rest_left = craft.tempo() if craft.tempo()>.4 else 0.
 		queued_hit = false
 		hero.brace = 0.
 	var target: Node3D
@@ -627,7 +636,10 @@ func attack(special: bool):
 	if not special:
 		reach_left = 0.
 		if target and not party and roll<=0. and jump<=0.:
-			close_in(target)
+			if craft.far():
+				craft.loose(target)
+			else:
+				close_in(target)
 	var counter := not special and target!=null and riposte>0. and duel.kind!="auto"
 	var counter_bonus := reprisal()
 	if counter:
@@ -777,22 +789,31 @@ func resolve_contact(wave,z,distance: float):
 		else:
 			echo = maxf(0,echo-.75)
 		impact.sparks(land,brina.fox.position,Color("ffcb78" if brina.bond==1 else "79fff1"))
+	if not payload.has("art"):
+		damage = craft.temper(z,damage,special)
 	if descent.level==2 and z==-30 and not descent.invoked and not duel.on:
 		damage = mini(damage,remaining[z]-descent.HEALTH[z]/2)
-	damage = sea.struck(self,z,special,payload,damage)
-	damage = sides.struck(self,f,damage)
 	if duel.on:
 		damage = duel.struck(self,f,payload.get("duel",""),damage)
+	# What is lost in the measure of the saves. Who cannot be hurt now, or never
+	# falls by a blow, has the last word: nothing may be added after it.
+	var loss: int = duel.toll(self,f,damage) if duel.on else damage
+	var held: int = sides.struck(self,f,sea.struck(self,z,special,payload,loss))
+	if held!=loss and loss>0:
+		damage = damage*maxi(0,held)/loss
 	var strong: bool = payload.finisher or payload.charged or payload.counter or critical
 	impact.number(land,f.actor,damage,strong,critical)
-	remaining[z] -= duel.toll(self,f,damage) if duel.on else damage
+	remaining[z] -= held
 	if duel.on and descent.level==2 and z==-30 and not descent.invoked:
 		remaining[z] = maxi(remaining[z],descent.HEALTH[z]/2)
 	if z>=isle.FIRST and z<sides.FIRST:
 		isle.struck(self,z,special,distance,remaining[z]<=0)
 		if not foes.has(z):
+			craft.fell(z,f.actor.position if is_instance_valid(f.actor) else hero.position)
 			save()
 			return
+	if not payload.has("art") and remaining[z]>0:
+		craft.landed(z,payload.finisher,special)
 	heft.contact(self,f.actor,strong,special,Color(impact.COLORS[payload.job] if special else "ffbc67"),remaining[z]<=0)
 	if special:
 		impact.sigils.burst(land,f.actor.position,payload.job,Color(impact.COLORS[payload.job]),sqrt(f.actor.scale.y),payload.charged)
@@ -803,6 +824,7 @@ func resolve_contact(wave,z,distance: float):
 	elif remaining[z]<=0:
 		f.clear_ground(false)
 		f.warning.hide()
+		craft.fell(z,f.actor.position)
 		impact.defeat(f.actor)
 		foes.erase(z)
 		remaining.erase(z)
@@ -863,6 +885,7 @@ func cancel_motion():
 	ride.leave(self)
 	clear_attacks()
 	arts.clear(self)
+	craft.clear()
 	counter_target = 0
 	hero.brace = 0.
 	rush = 0.
@@ -903,6 +926,7 @@ func evade():
 	jump = 0.
 	roll = Motion.ROLL
 	rush = 0.26
+	craft.dodged()
 	for foe in foes.values():
 		if not spirit and foe.perfect_window(hero.position):
 			echo = 0. if (path.secret and path.job==0) or Relics.active(path)==Relics.REFLUX else maxf(0,echo-2)
@@ -924,6 +948,11 @@ func wardens() -> int:
 	return foes.keys().filter(func(key): return key<land.road.FIRST).size()
 
 func enemies(dt):
+	craft.lock(true)
+	assail(dt)
+	craft.lock(false)
+
+func assail(dt):
 	for z in foes:
 		var f = foes[z]
 		if not f.tick(self,dt):
@@ -944,6 +973,9 @@ func enemies(dt):
 		damage = arts.ward(damage)
 		if duel.on:
 			damage = duel.soak(self,f,damage)
+		damage = craft.suffer(z,damage)
+		if damage<=0:
+			continue
 		health -= damage
 		if duel.on and f.get("light")==true:
 			duel.graze(self)
@@ -954,7 +986,7 @@ func enemies(dt):
 			skin.wound = 1.
 			impact.play(land,1)
 			say("−%d vita"%damage)
-		if health<=0 and not isle.breath(self) and not arts.spare(self):
+		if health<=0 and not isle.breath(self) and not arts.spare(self) and not craft.spare():
 			if duel.trial:
 				duel.lost(self,f.title)
 				return
@@ -1061,11 +1093,12 @@ var ornaments := preload("res://ornaments.gd").new()
 var quality := preload("res://quality.gd").new()
 var gauge := preload("res://gauge.gd").new()
 var deck := preload("res://touch_deck.gd").new()
+var pool := preload("res://pool_bar.gd").new()
 var vitals := Trim.new()
 var cooldowns := {}
 
 # Key, caption, offset and anchor of every action button.
-const SEATS = [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"C  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1],[KEY_5,"Abilità",-380,-250,1,1],[KEY_6,"Abilità",-504,-250,1,1],[KEY_7,"Origine",-504,-169,1,1],[KEY_O,"Zaino",14,136,0,0],[KEY_U,"U   Arma",-628,-250,1,1],[KEY_H,"H   Tonico",-628,-88,1,1],[KEY_X,"X  Cavallo",-628,-169,1,1],[KEY_M,"M   Mappa",14,197,0,0]]
+const SEATS = [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"C  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1],[KEY_5,"Abilità",-380,-250,1,1],[KEY_6,"Abilità",-504,-250,1,1],[KEY_7,"Origine",-504,-169,1,1],[KEY_8,"Percorso",-752,-250,1,1],[KEY_9,"Evoluzione",-752,-169,1,1],[KEY_O,"Zaino",14,136,0,0],[KEY_U,"U   Arma",-628,-250,1,1],[KEY_H,"H   Tonico",-628,-88,1,1],[KEY_X,"X  Cavallo",-628,-169,1,1],[KEY_M,"M   Mappa",14,197,0,0]]
 
 func layout():
 	ornaments.lay(self)
@@ -1119,10 +1152,12 @@ func layout():
 	battle_bar.setup(self)
 	skin.setup(self)
 	deck.setup(self)
+	pool.setup(self)
 	quality.setup(self)
 	gauge.setup(self)
 
 func close():
+	CharacterSheet.Folio.Emblem.big = 1.
 	if panel:
 		panel.queue_free()
 		panel = null
@@ -1131,7 +1166,10 @@ func change(key, count):
 	pick(key,(path.get(key)+1)%count)
 
 func pick(key,index):
-	path.set(key,index)
+	if key=="vocation":
+		path.choose(index)
+	else:
+		path.set(key,index)
 	forms.choose(path.curse)
 	preload("res://wanderer.gd").dress_class(hero,path.job)
 	Relics.dress(self)
@@ -1224,6 +1262,7 @@ func action(key):
 			Relics.dress(self)
 			save()
 		KEY_5,KEY_6,KEY_7: battle_bar.activate(key-KEY_1)
+		KEY_8,KEY_9: battle_bar.activate(key)
 		KEY_H:
 			if not duel.on or duel.known(self,KEY_H):
 				satchel.sip(self)
@@ -1300,6 +1339,9 @@ func reset_touch():
 	stick = Vector2.ZERO
 	pad.release()
 
+func _exit_tree():
+	craft.release()
+
 func _notification(what):
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		reset_touch()
@@ -1316,6 +1358,10 @@ func _input(event):
 			battle_bar.clear()
 			clear_attacks()
 			stop_look()
+			get_viewport().set_input_as_handled()
+			return
+		if event.keycode in [KEY_8,KEY_9]:
+			battle_bar.activate(event.keycode)
 			get_viewport().set_input_as_handled()
 			return
 		if event.keycode>=KEY_1 and event.keycode<=KEY_7:
@@ -1593,12 +1639,26 @@ func view():
 	buttons[KEY_R].text = forms.caption()
 	for key in deck.ARTS:
 		buttons[key].visible = not party and not spirit and not archive.inside(self)
+	if party:
+		for key in Party.Arena.KEYS:
+			var art := party.plan(key)
+			buttons[key].visible = not art.is_empty()
+			if art:
+				var i: int = Party.Arena.KEYS.find(key)
+				var me: Dictionary = party.players[party.slot].get("art",{})
+				var left: float = me.wait[i] if me and me.window[i]<=0. else 0.
+				buttons[key].text = "%.0f s"%ceilf(left) if left>0. else "%s  %s"%[OS.get_keycode_string(key),art.cap]
+				buttons[key].disabled = left>0. or me.get("pool",0.)<art.cost
+				buttons[key].add_theme_color_override("font_color",Color("fff794") if me.get("advice",-1)==i else Color("ffdfaa"))
 	buttons[KEY_O].visible = not party
 	buttons[KEY_X].visible = ride.offered(self) and not duel.trial
 	buttons[KEY_X].text = "X  "+ride.caption()
 	buttons[KEY_M].visible = not party
-	buttons[KEY_H].visible = buttons[KEY_5].visible
+	buttons[KEY_H].visible = buttons[KEY_5].visible and not party
 	buttons[KEY_U].visible = buttons[KEY_5].visible and duel.on
+	if not party:
+		for i in [3,4]:
+			buttons[KEY_5+i].visible = buttons[KEY_5].visible and craft.offers(i)
 	buttons[KEY_H].text = "H  %.0f s"%satchel.wait if satchel.wait>0. else "H  Tonico ×%d"%satchel.tonics
 	if not party:
 		buttons[KEY_SPACE].visible = not ride.active()
@@ -1669,7 +1729,7 @@ func _physics_process(dt):
 	if panel:
 		return
 	var roll_step := Motion.roll_speed(roll,dt)
-	for key in ["echo","strike","dash","guard","rush","jump","roll","riposte","resonance","message_time","chain_left"]:
+	for key in ["rest_left","echo","strike","dash","guard","rush","jump","roll","riposte","resonance","message_time","chain_left"]:
 		set(key,maxf(0,get(key)-dt))
 	elapsed += dt
 	parry_wait = maxf(0.,parry_wait-dt)
@@ -1696,7 +1756,7 @@ func _physics_process(dt):
 	pace = move_toward(pace,1. if sprint and dir.length()>.05 else 0.,dt*5.)
 	var speed := lerpf(8.1,10.6,pace) if forms.beast() or passage.walking else 5.4*lerpf(1.,Motion.RUN,pace)
 	var velocity := facing*roll_step if roll_step>0. else dir*speed*(Motion.BACKPEDAL if backward else 1.)
-	velocity = arts.steer(velocity,dt)
+	velocity = arts.steer(velocity*(craft.speed() if roll_step<=0. else 1.),dt)
 	var previous := hero.position
 	if ride.active():
 		ride.carry(self,dt,dir)
@@ -1726,6 +1786,7 @@ func _physics_process(dt):
 	brina.tick(self,dt)
 	passage.tick(self,dt)
 	bane.tick(self,dt)
+	rise.tick(self,dt)
 	isle.tick(self,dt)
 	sides.tick(self,dt)
 	sea.tick(self,dt)
@@ -1755,12 +1816,13 @@ func _physics_process(dt):
 		battle_bar.tick(dt)
 		arts.land_leap(self,previous.distance_to(hero.position),dt)
 		arts.tick(self,dt)
+		craft.tick(dt)
 		land.debris.tick(self,dt)
 		loot.tick(self,dt)
 		# Start the next swing after resolving the previous frame's contacts.
 		if duel.on:
 			duel.tick(self,dt)
-		elif strike<=.00001 and roll<=0. and (queued_hit or key_attack or held_keys.values().has(KEY_J)):
+		elif strike<=.00001 and rest_left<=.00001 and roll<=0. and (queued_hit or key_attack or held_keys.values().has(KEY_J)):
 			strike = 0.
 			attack(false)
 		forms.tick(dt,velocity,self)
@@ -1794,12 +1856,14 @@ func waypoint() -> Vector3:
 		return cloister.target(self)
 	if isle.guiding(self):
 		return isle.target(self)
-	if sea.guiding(self) and (sea.within(hero.position) or not sides.guiding(self) and not bane.want):
+	if sea.guiding(self) and (sea.within(hero.position) or not sides.guiding(self) and not bane.want and not rise.want):
 		return sea.target(self)
 	if sides.guiding(self):
 		return sides.target(self)
 	if bane.want:
 		return bane.target(self)
+	if rise.guiding(self):
+		return rise.target(self)
 	if lands.guiding(self):
 		return lands.target(self)
 	if salt.complete and hero.position.z>118 and not land.ridge.tracked and chorus.remaining<=0:
@@ -1976,7 +2040,7 @@ func menu_party():
 	for seat in party.players:
 		var p = party.players[seat]
 		var label := Label.new()
-		label.text = "Viandante %d    •    %s    •    %s"%[seat,Path.CLASSES[p.job] if p.job>=0 else "Senza classe","Pronto" if p.ready else "In attesa"]
+		label.text = "Viandante %d    •    %s    •    %s"%[seat,Party.trade(p),"Pronto" if p.ready else "In attesa"]
 		list.add_child(label)
 	list.add_child(button("Cambia disponibilità",func():
 		party.command.rpc_id(1,KEY_G)
@@ -1995,6 +2059,8 @@ func menu_party():
 			item.name = "Sigil%d"%index
 			item.disabled = not Party.Sigils.can_choose(me,index)
 			list.add_child(item)
+	list.add_child(button("Classe, percorso ed evoluzione",preload("res://party_calling.gd").open.bind(self)))
+	list.get_child(-1).name = "Calling"
 	var guilds = party.guilds
 	var id = guilds.membership(party.slot)
 	var invite = guilds.invitations.get(party.slot,-1)

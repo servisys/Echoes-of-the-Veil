@@ -5,8 +5,10 @@ const RANGE := 28.
 const Emblem = preload("res://emblem.gd")
 const LABELS := ["Auto","Eco","Para","Schiva","","","","Punta"]
 const COLORS := ["eb984b","50d2ef","efc45c","85aeff","","","","f47c6d"]
-const WIDE := 480
 const WIDTH := 60
+# The cells shown: the path and the evolution add theirs once earned.
+var cells := [0,1,2,3,4,5,6,7]
+var wide := 480
 var selected := 0
 var auto := false
 var cooldown := 0.
@@ -40,7 +42,7 @@ func setup(game):
 	loot_button.name = "LootNotice"
 	loot_button.hide()
 	g.place(loot_button,14,259,268,67,0,0)
-	g.place(self,-WIDE/2,-88,WIDE,88,.5,1.)
+	g.place(self,-wide/2,-88,wide,88,.5,1.)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var mesh := TorusMesh.new()
 	mesh.inner_radius = .79
@@ -125,6 +127,7 @@ func activate(i: int):
 		3: g.action(KEY_L)
 		4,5,6: g.arts.use(g,i-4)
 		7: cycle()
+		KEY_8,KEY_9: g.arts.use(g,i-KEY_5)
 
 func tick(dt: float):
 	loot_time = maxf(0.,loot_time-dt)
@@ -132,7 +135,7 @@ func tick(dt: float):
 	cooldown = maxf(0.,cooldown-dt)
 	g.satchel.wait = maxf(0.,g.satchel.wait-dt)
 	var f = current()
-	if f and auto and not g.duel.on and g.strike<=.00001 and g.roll<=0 and g.hero.brace<=.12 and g.near(f.actor.position,g.melee_radius()):
+	if f and auto and not g.duel.on and g.strike<=.00001 and g.rest_left<=.00001 and g.roll<=0 and g.hero.brace<=.12 and g.near(f.actor.position,g.melee_radius()):
 		g.strike = 0.
 		g.attack(false)
 
@@ -146,6 +149,7 @@ func refresh():
 	last_xp = xp
 	var open: bool = not g.party and not g.spirit and not g.archive.inside(g) and not g.panel
 	visible = open and not g.skin.touch
+	measure()
 	loot_button.visible = open and loot_time>0
 	var f = current()
 	ring.visible = f!=null and open
@@ -160,14 +164,28 @@ func press(at: Vector2):
 	if at.y>=69:
 		g.CharacterSheet.open(g,3)
 	else:
-		activate(int(at.x/WIDTH))
+		activate(cell(at.x))
 
 func _gui_input(event):
 	if event is InputEventMouseMotion:
-		hovered = clampi(int(event.position.x/WIDTH),0,7)
+		hovered = cell(event.position.x)
 	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and event.device!=InputEvent.DEVICE_ID_EMULATION:
 		press(event.position)
 		accept_event()
+
+func cell(x: float) -> int:
+	return cells[clampi(int(x/WIDTH),0,cells.size()-1)]
+
+func measure():
+	var now := [0,1,2,3,4,5,6]
+	for key in [KEY_8,KEY_9]:
+		if g.craft.offers(key-KEY_5):
+			now.append(key)
+	now.append(7)
+	if now!=cells:
+		cells = now
+		wide = WIDTH*cells.size()
+		g.skin.widen(wide)
 
 func about(key: int) -> String:
 	var plan: Array = g.arts.spec(g,key-5)
@@ -183,7 +201,9 @@ func emblem(id: String,c: Color,on: CanvasItem=self):
 func _get_tooltip(at: Vector2) -> String:
 	if at.y>=69:
 		return "Apri i talenti • "+g.path.progress()
-	var i := clampi(int(at.x/WIDTH),0,7)
+	var i := cell(at.x)
+	if i>7:
+		return about(i-KEY_5+5)
 	return ["1 o clic destro • Attacco automatico sul bersaglio","2 • Seconda abilità della classe. Senza nemici, Eco" if g.duel.on else "2 • Eco ad area","3 • Interrompe il canto del nemico" if g.duel.on else "3 • Para al lampo dorato","4 • Schiva nella direzione di marcia",about(5),about(6),about(7),"Tab • Cambia bersaglio. Esc lo rimuove."][i]
 
 # Also drawn by the touch controls, on their own canvas.
@@ -210,6 +230,7 @@ func icon(i: int,c: Color,on: CanvasItem=self):
 			for x in [-10,1]:
 				on.draw_polyline(PackedVector2Array([Vector2(x,-11),Vector2(x+10,0),Vector2(x,11)]),c,4,true)
 		4,5,6: rune(i-4,c,on)
+		KEY_8,KEY_9: rune(i-KEY_5,c,on)
 		7:
 			on.draw_arc(Vector2.ZERO,11,0,TAU,32,c,2,true)
 			for j in 4:
@@ -224,24 +245,28 @@ func _draw():
 	var fill := 1.
 	if lv<thresholds.size():
 		fill = float(last_xp-thresholds[lv-1])/(thresholds[lv]-thresholds[lv-1])
-	draw_rect(Rect2(-6,-5,WIDE+12,79),Color("08070ad9"))
-	draw_rect(Rect2(-6,-5,WIDE+12,79),Color("6e5637"),false,1.)
-	draw_rect(Rect2(0,67,WIDE,4),Color("1a1420"))
-	draw_rect(Rect2(0,67,WIDE*fill,4),Color("a06be0"))
+	draw_rect(Rect2(-6,-5,wide+12,79),Color("08070ad9"))
+	draw_rect(Rect2(-6,-5,wide+12,79),Color("6e5637"),false,1.)
+	draw_rect(Rect2(0,67,wide,4),Color("1a1420"))
+	draw_rect(Rect2(0,67,wide*fill,4),Color("a06be0"))
 	for i in range(1,10):
-		draw_line(Vector2(WIDE*i/10.,67),Vector2(WIDE*i/10.,71),Color("08070a"),1.)
+		draw_line(Vector2(wide*i/10.,67),Vector2(wide*i/10.,71),Color("08070a"),1.)
 	var label: String = g.path.progress()
 	if g.path.available():
 		label += "    •    Talenti +%d"%g.path.available()
-	draw_string_outline(font,Vector2(0,85),notice if notice_time>0 else label,HORIZONTAL_ALIGNMENT_CENTER,WIDE,14,4,Color(0,0,0,.8))
-	draw_string(font,Vector2(0,85),notice if notice_time>0 else label,HORIZONTAL_ALIGNMENT_CENTER,WIDE,14,Color("ffe5a0" if notice_time>0 else "b9ab95"))
-	var timers := [g.strike,g.echo,g.parry_wait,g.dash,cooldown,g.arts.second,g.arts.blood,0.]
-	for i in 8:
-		var x := i*WIDTH
+	draw_string_outline(font,Vector2(0,85),notice if notice_time>0 else label,HORIZONTAL_ALIGNMENT_CENTER,wide,14,4,Color(0,0,0,.8))
+	draw_string(font,Vector2(0,85),notice if notice_time>0 else label,HORIZONTAL_ALIGNMENT_CENTER,wide,14,Color("ffe5a0" if notice_time>0 else "b9ab95"))
+	for n in cells.size():
+		var i: int = cells[n]
+		var x := n*WIDTH
+		var slot: int = i-KEY_5 if i>7 else (i-4 if i in [4,5,6] else -1)
+		var left: float = g.arts.wait(g,slot) if slot>=0 else [g.strike,g.echo,g.parry_wait,g.dash,0.,0.,0.,0.][i]
 		var glow: bool = (i==0 and auto) or (i==2 and g.encounter.can_parry)
-		var art: Array = g.arts.spec(g,i-4) if i>3 and i<7 else []
+		var art: Array = g.arts.spec(g,slot) if slot>=0 else []
 		var c := Color(art[3] if art else COLORS[i])
-		if g.duel.on and g.duel.advised and i<7 and g.duel.advised==[KEY_J,KEY_K,KEY_V,KEY_L,KEY_5,KEY_6,KEY_7][i]:
+		if g.duel.on and g.duel.advised and g.duel.advised==(i if i>7 else [KEY_J,KEY_K,KEY_V,KEY_L,KEY_5,KEY_6,KEY_7,0][i]):
+			glow = true
+		if slot>=0 and slot==g.pool.hint and not g.duel.on:
 			glow = true
 		if i==6 and g.arts.power>=0:
 			glow = true
@@ -262,11 +287,11 @@ func _draw():
 		draw_set_transform(Vector2(x+30,28),0.,Vector2.ONE*1.12)
 		mark(i,c)
 		draw_set_transform(Vector2.ZERO)
-		if timers[i]>.05:
+		if left>.05:
 			draw_rect(Rect2(x+3,1,54,62),Color("060508c4"))
-			draw_string(font,Vector2(x,38),"%.1f"%timers[i],HORIZONTAL_ALIGNMENT_CENTER,60,22)
+			draw_string(font,Vector2(x,38),"%.1f"%left,HORIZONTAL_ALIGNMENT_CENTER,60,22)
 		draw_rect(box,Color("ffe39a") if glow else (Color("e0b977") if hovered==i else Color("5a4730")),false,2. if glow else 1.)
-		var key := str(i+1) if i<7 else "Tab"
+		var key := str(i+1) if i<7 else ("Tab" if i==7 else str(i-KEY_0))
 		draw_string_outline(font,Vector2(x+6,14),key,HORIZONTAL_ALIGNMENT_LEFT,28,14,4,Color(0,0,0,.8))
 		draw_string(font,Vector2(x+6,14),key,HORIZONTAL_ALIGNMENT_LEFT,28,14,Color("fff1cb"))
 		draw_string_outline(font,Vector2(x,60),word,HORIZONTAL_ALIGNMENT_CENTER,60,13 if word.length()<9 else 10,4,Color(0,0,0,.8))
