@@ -478,3 +478,6 @@ Published b3e14c9 as gh-pages 8831568, Pages run 51707534728. `fazioni.gd` adds 
 
 ## Real fires • 2026-12-25
 Published 830b9c7 as gh-pages e4a8b4b, Pages run 51761919966. `hearth.gd` replaces every flame made of cones with one shader card (`flame.gdshader`), a bed of coals and burning wood; drifting cinders are round. The objective on phones starts clear of the life globe. All 51 release checks and both local clients passed. In Chromium with the phone pack the court links no new shader once loaded.
+
+## Merchants readable on the phone (25 December)
+The Mercanti page shows the goods of Rugo, Ada and (once met) the ragman from anywhere, with names and prices; "Mostra la via" points to the counter. At a counter two titled rows separate what is sold from what the hero can sell, and the first affordable good is selected. Tested by touch in the phone package: page, walk, "Commercia", purchase. 51 release checks PASS. Source 76f7f1f, site 587f67c.
