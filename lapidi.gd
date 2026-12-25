@@ -151,10 +151,10 @@ func rehearse(g,chapter:="strada"):
 		g.hero.rotation.y = -PI/2.
 		g.facing = Vector3.RIGHT
 	if chapter=="monte":
-		g.hero.position = g.land.terra.on(-336.,-5.)
-		g.yaw = PI/2.
-		g.hero.rotation.y = PI/2.
-		g.facing = Vector3.LEFT
+		g.hero.position = g.land.terra.on(-337.,-.4)
+		g.yaw = 1.05
+		g.hero.rotation.y = g.yaw
+		g.facing = Vector3.FORWARD.rotated(Vector3.UP,g.yaw)
 	if chapter=="archivio":
 		g.archive.notes = 0
 		g.archive.choice = 0
