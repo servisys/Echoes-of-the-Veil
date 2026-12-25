@@ -11,6 +11,10 @@ func _init():
 
 var on := false
 
+func start(c):
+	on = false
+	c.a.shape("")
+
 func act(c,_slot,_k) -> bool:
 	on = true
 	c.buff("primordio",9.)

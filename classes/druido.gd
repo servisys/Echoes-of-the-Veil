@@ -22,7 +22,9 @@ func _init():
 			"tempesta":{"name":"Corvo della tempesta","role":"Distanza","icon":"feather","text":"Resta in volo dentro il suo temporale.","art":art("Ciclone","Occhio del ciclone","feather","a8c8ff",0.,15.,20.,"fulmine","Diventi Corvo. Per 8 secondi un temporale ti segue e folgora i nemici entro 7 metri.","Muovendoti in mezzo ai nemici sparsi."),"apex":"Nel temporale ogni Istinto chiama un fulmine in più."},
 			"radici":{"name":"Guardiano delle radici","role":"Supporto","icon":"tree","text":"Resta umano e fa crescere un bosco armato.","art":art("Bosco","Bosco vivo","forest","7ac860",0.,18.,30.,"natura","Un albero si alza e combatte 14 secondi, mentre le radici rallentano i nemici intorno.","Dove vuoi tenere la posizione."),"apex":"L’albero cura i compagni a ogni colpo."}}}
 
-func start(_c): shape = 0
+func start(c):
+	shape = 0
+	c.a.shape("")
 
 func become(c,n: int):
 	shape = n

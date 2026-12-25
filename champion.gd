@@ -365,11 +365,11 @@ static func plated(tint: Color) -> StandardMaterial3D:
 # What the player wears decides what is visible. Called often, so an
 # unchanged outfit costs one comparison.
 func outfit(g):
-	dress([g.satchel.weapon,int(g.satchel.boots),g.satchel.charm,g.path.worn[0],g.path.worn[1],g.path.ring if g.path.ring>=0 else g.path.ring2,g.path.job])
+	dress([g.satchel.weapon,int(g.satchel.boots),g.satchel.charm,g.path.worn[0],g.path.worn[1],g.path.ring if g.path.ring>=0 else g.path.ring2,g.path.attire()])
 	bear(g.loot.worn)
 	pair(g.path.ring,g.path.ring2)
-	Kin.wear(self,g.path.origin,g.loot.worn[1]>=0,g.path.job)
-	Calling.wear(self,g.path.job,g.loot.worn[1]>=0,not plain_hand(),gear[0]==0)
+	Kin.wear(self,g.path.origin,g.loot.worn[1]>=0,Calling.hat(g.path.attire()))
+	Calling.wear(self,g.path.attire(),g.loot.worn[1]>=0,not plain_hand(),gear[0]==0)
 
 # The class puts its own weapon in a hand that holds nothing better.
 func plain_hand() -> bool:

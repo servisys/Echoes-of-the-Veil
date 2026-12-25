@@ -40,6 +40,8 @@ func sync(game):
 	if active and now==known:
 		return
 	known = now
+	if active and figure and c.vocation!=p.vocation:
+		shape("")
 	if not c:
 		c = Craft.new()
 		view = Show.new()
@@ -52,6 +54,8 @@ func stop():
 	if c:
 		c.clear()
 		view.clear()
+		if figure:
+			shape("")
 	active = false
 	known = []
 

@@ -66,6 +66,10 @@ var study := []
 func page() -> Dictionary:
 	return Vocations.page(vocation if vocation else Vocations.TRUNKS[clampi(job,0,5)])
 
+# Which clothes: the place of the class in the registry, the trunk without one.
+func attire() -> int:
+	return Vocations.ALL.keys().find(vocation) if vocation else job
+
 func trade() -> String:
 	return page().name if vocation else CLASSES[job]
 

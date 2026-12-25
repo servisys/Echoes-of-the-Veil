@@ -42,7 +42,7 @@ func draw(g,land: Node3D,row: Array,dt: float):
 			if not floors.has(key):
 				var hue := tint(z[4])
 				var quiet: bool = z[1] in QUIET
-				var fx: MeshInstance3D = g.impact.ground(land,z[2],z[3],hue.darkened(.45 if quiet else .1),hue)
+				var fx: MeshInstance3D = g.impact.ground(land,z[2],z[3],hue.darkened(.5 if quiet else .28),hue)
 				floors[key] = {"node":fx,"age":0.,"lamp":Glow.light(land,z[2],Vector2(.5,1.5) if quiet else Vector2(z[3]*.5,2.2),hue,true) if z[1] not in ["radici","rune","tela"] else null}
 			var f: Dictionary = floors[key]
 			f.age += dt
