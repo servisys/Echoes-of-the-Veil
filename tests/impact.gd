@@ -98,7 +98,11 @@ func run():
 		game._physics_process(1./60)
 		assert(game.remaining[-30]<hp and game.remaining[-5]==55 and boss.recoil>0)
 		assert(game.facing.is_equal_approx(Vector3.LEFT))
-		assert(game.hero.position==origin)
+		# The hero steps in until the blade reaches, never past the target.
+		assert(game.hero.position.distance_to(boss.position)<=origin.distance_to(boss.position))
+		assert(game.hero.position.distance_to(boss.position)>1.2)
+		game.hero.position = origin
+		game.reach_left = 0.
 		game.action(KEY_J)
 		assert(game.combo==hit+1)
 		for frame in 18:

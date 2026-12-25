@@ -32,3 +32,6 @@ their baked textures, the material layers in `materials/` (`art/tiles.py`) and t
 
 ## Brina and the wolf form
 `characters/beasts.glb` is original work made by `art/beast.py`, without third-party sources. The fur is drawn by `fur.gdshader`.
+
+## Wounds and remains
+`characters/combat.glb` (two killing blows and four falls), `characters/gore.glb` (heads, arms, legs, stumps and entrails cut from the models above), `materials/gore.webp` and the sounds `flesh_*`, `sever_*`, `gush_*` are original work made by `art/combat.py`, `art/gore.py` and `art/gore_maps.py`. The cut parts keep the sources of their models.

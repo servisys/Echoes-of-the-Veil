@@ -1,0 +1,44 @@
+# Noise for wounds and stains, and the wet sounds. python gore_maps.py
+import numpy as np,os,subprocess,tempfile,wave
+from PIL import Image
+D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','')
+rng=np.random.default_rng(12);N=256
+def octave(c):
+    g=rng.random((c,c));t=np.arange(N)/N*c;i=t.astype(int);f=t-i;f=f*f*(3-2*f);j=(i+1)%c
+    a=g[i][:,i]*(1-f)+g[i][:,j]*f;b=g[j][:,i]*(1-f)+g[j][:,j]*f
+    return a*(1-f[:,None])+b*f[:,None]
+def fbm(c):
+    v=sum(octave(c*2**k)*.55**k for k in range(5));v-=v.min();return v/v.max()
+R=fbm(4);B=fbm(11)
+# drops: bright at the centre, falling to zero at the rim
+Y,X=np.mgrid[0:N,0:N];G=np.zeros((N,N))
+for _ in range(150):
+    x,y=rng.random(2)*N;r=2.2+9*rng.random()**3.2
+    d=np.hypot((X-x+N/2)%N-N/2,(Y-y+N/2)%N-N/2)/r;G=np.maximum(G,np.clip(1-d,0,1))
+Image.fromarray((np.dstack([R,G,B])*255).astype('uint8')).save(D+'materials/gore.webp',quality=88)
+S=44100
+def save(name,v,vol=.8):
+    v=v/np.abs(v).max()*vol;t=tempfile.mktemp('.wav')
+    with wave.open(t,'wb') as w:w.setnchannels(1);w.setsampwidth(2);w.setframerate(S);w.writeframes((v*32767).astype('<i2').tobytes())
+    subprocess.run(['ffmpeg','-v','error','-y','-i',t,'-c:a','libvorbis','-q:a','4',D+'sounds/%s.ogg'%name],check=True);os.remove(t)
+def band(v,lo,hi):
+    f=np.fft.rfft(v);q=np.fft.rfftfreq(len(v),1/S);return np.fft.irfft(f*np.exp(-(np.maximum(0,lo-q)/(lo*.4))**2-(np.maximum(0,q-hi)/(hi*.35))**2),len(v))
+def squelch(L,n,lo,hi,first=0.):
+    v=np.zeros(int(L*S))
+    for k in range(n):
+        at=first+rng.random()**1.6*L*.62;d=.012+.035*rng.random();i=int(at*S);m=min(len(v)-i,int(d*6*S));t=np.arange(m)/S
+        f0=lo+(hi-lo)*rng.random();v[i:i+m]+=np.sin(2*np.pi*(f0*t+f0*.9*t*t/d*.3))*np.exp(-t/d)*(1-np.exp(-t/.002))*(.4+.6*rng.random())
+    return v
+def thud(L,f,d):
+    t=np.arange(int(L*S))/S;return np.sin(2*np.pi*(f*t+f*.05*(1-np.exp(-t*40))))*np.exp(-t/d)
+for i in range(3):
+    L=.34;t=np.arange(int(L*S))/S;cut=band(rng.standard_normal(len(t)),900,5200)*np.exp(-t/.035)*(1-np.exp(-t/.0015))
+    wet=band(rng.standard_normal(len(t)),250,1300)*np.exp(-t/.075)*(.6+.4*np.sin(2*np.pi*(31+7*i)*t));save('flesh_%d'%i,cut*.7+wet*.9+squelch(L,16,180,900)*.45+thud(L,92-9*i,.06)*1.3)
+for i in range(2):
+    L=.62;t=np.arange(int(L*S))/S;snap=np.zeros(len(t))
+    for at,a in((.0,1.),(.021,.7),(.047,.9),(.09,.4)):
+        q=int(at*S);m=len(t)-q;u=t[:m];snap[q:]+=band(rng.standard_normal(m),700,3600)*np.exp(-u/.007)*a
+    wet=band(rng.standard_normal(len(t)),200,1500)*np.exp(-t/.13)*(.55+.45*np.sin(2*np.pi*(23+6*i)*t));save('sever_%d'%i,snap*1.1+wet*.8+squelch(L,34,150,800,.04)*.5+thud(L,74,.09)*1.2)
+for i in range(2):
+    L=1.25;t=np.arange(int(L*S))/S;beat=np.maximum(0,np.sin(2*np.pi*2.4*t+.6))**2
+    save('gush_%d'%i,band(rng.standard_normal(len(t)),500,2600)*np.exp(-t/.5)*(.25+beat)*.7+squelch(L,60,200,1100)*.35*np.exp(-t/.6),.55)

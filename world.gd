@@ -9,6 +9,10 @@ const Overture = preload("res://overture.gd")
 const CharacterSheet = preload("res://character_sheet.gd")
 var satchel := preload("res://satchel.gd").new()
 var heft := preload("res://heft.gd").new()
+var gore := preload("res://gore.gd").new()
+# Metres left of the step that carries a blow to its target, and its way.
+var reach_left := 0.
+var reach_way := Vector3.ZERO
 var loot := preload("res://loot.gd").new()
 const Party = preload("res://party.gd")
 var party: Party
@@ -114,6 +118,7 @@ func _ready():
 	add_child(land)
 	hero = land.figure(Valley.START,"419855","79fff1")
 	hero.look = preload("res://champion.gd").attach(hero,"hero")
+	gore.setup(land)
 	add_child(camera)
 	camera.fov = 49
 	# Far enough for the citadel. Everything else hides in the fog.
@@ -554,6 +559,10 @@ func attack(special: bool):
 		hero.overhead = combo==3
 		if not target:
 			hero.hand = 1
+	if not special:
+		reach_left = 0.
+		if target and not party and roll<=0. and jump<=0.:
+			close_in(target)
 	var counter := not special and target!=null and riposte>0.
 	var counter_bonus := 32 if satchel.charm==2 else 14
 	if path.ring==3:
@@ -575,12 +584,37 @@ func attack(special: bool):
 	wave.payload = {"ring":path.ring,"charm":satchel.charm,"counter":counter,"counter_bonus":counter_bonus,"power":power,"vampire":forms.vampire(),"curse":path.curse,
 		"job":path.job,"pair":Relics.active(path),"root":path.worn[0]==1 or path.hybrid and path.job==3,
 		"secret":path.secret,"hybrid":path.hybrid,"charged":charged,"finisher":not special and combo==3}
+	if not special:
+		hero.look.move = ""
+		hero.look.ending = ""
+		if target and gore.bleeds(target) and not gore.blunt(self) and not forms.beast():
+			for z in foes:
+				if foes[z].actor==target and remaining[z]<=power:
+					hero.look.ending = gore.choose()
+			hero.look.move = {"Head":"Reap","Belly":"Thrust"}.get(hero.look.ending,"Thrust" if counter else "")
 	for z in foes:
 		var actor = foes[z].actor
 		if (special and near(actor.position,radius)) or (not special and actor==target):
 			wave.targets[z] = actor.get_instance_id()
 	if special:
 		save()
+
+# The blade has to arrive: step in until the target is in its reach, unless
+# that leads into a marked blow or away from where the player is walking.
+func close_in(target: Node3D):
+	var way: Vector3 = (target.position-hero.position).slide(Vector3.UP)
+	var gap := way.length()-clampf(1.38*target.scale.x,1.25,1.8)
+	if gap<.05:
+		return
+	way = way.normalized()
+	if travel().dot(way)<-.2:
+		return
+	var place := hero.position+way*gap
+	for foe in foes.values():
+		if foe.wind>0. and foe.contains(place) and not foe.contains(hero.position):
+			return
+	reach_left = gap
+	reach_way = way*gap/impact.CONTACT
 
 func resolve_contact(wave,z,distance: float):
 	var f = foes[z]
@@ -1261,7 +1295,7 @@ func view():
 		hero.look.outfit(self)
 	battle_bar.refresh()
 	encounter.update_target(self)
-	var distance := maxf(zoom,combat_zoom)
+	var distance := maxf(4.,maxf(zoom,combat_zoom)-3.4*smoothstep(0.,.45,gore.close))
 	var focus := hero.position+Vector3.UP*(lerpf(1.67,1.0,clampf((distance-5)/6,0,1))+.29*Motion.height(jump))
 	var pitch := 0.089+maxf(0,distance-5)*0.082
 	var offset := land.sightline.orbit(self,pitch,distance)
@@ -1410,6 +1444,7 @@ func _physics_process(dt):
 		party.tick(dt,Vector3.ZERO if panel else dir)
 		return
 	heft.tick(dt)
+	gore.tick(self,dt)
 	if panel:
 		return
 	var roll_step := Motion.roll_speed(roll,dt)
@@ -1454,6 +1489,10 @@ func _physics_process(dt):
 		descent.trail.trap(self,previous)
 	else:
 		var step: Vector3 = velocity*dt
+		if reach_left>0. and roll_step<=0.:
+			var stride: Vector3 = (reach_way*dt).limit_length(reach_left)
+			reach_left = maxf(0.,reach_left-stride.length())
+			step = stride
 		if not spirit and not descent.level and roll_step<=0. and jump<=0 and not step.is_zero_approx():
 			step = melee_step(previous,step)
 		hero.position = land.walkable(previous,previous+step)

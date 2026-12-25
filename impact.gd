@@ -142,7 +142,7 @@ func cast(land,actor,job: int,echo: bool,radius: float,charged:=false,hybrid:=fa
 	mat.set_shader_parameter("cracks",CRACKS)
 	mat.set_shader_parameter("echo",echo)
 	mat.set_shader_parameter("overhead",not echo and actor.overhead)
-	mat.set_shader_parameter("tint",Color(COLORS[maxi(0,job)] if echo else "ffce8d"))
+	mat.set_shader_parameter("tint",Color(COLORS[maxi(0,job)] if echo else "cfd8e2"))
 	fx.material_override = mat
 	land.add_child(fx)
 	fx.position = actor.position+Vector3.UP*(.03 if echo else 1.15)

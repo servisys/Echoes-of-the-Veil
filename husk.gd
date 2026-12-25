@@ -113,6 +113,7 @@ func _init(land,id: int,role: int,place: Vector3,seed_value: int):
 			for mesh: MeshInstance3D in look.find_children("*","MeshInstance3D",true,false):
 				mesh.material_overlay = veil
 			look.scale = Vector3.ONE*1.08
+			look.set_meta("ghost",true)
 			actor.scale *= 1.12
 		VOICE:
 			# The bell itself is scenery. This body only takes the blows.

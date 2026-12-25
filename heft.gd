@@ -47,12 +47,17 @@ static func flash(actor: Node3D,tint: Color,time:=.16):
 	var look = actor.get("look")
 	var source: Node = look if look else actor
 	var meshes := []
+	var bled: ShaderMaterial = look.get_meta("blood") if look and look.has_meta("blood") else null
 	for mesh: MeshInstance3D in source.find_children("*","MeshInstance3D",true,false):
 		if mesh.layers and mesh.is_visible_in_tree() and mesh.material_overlay==null and not mesh.top_level:
 			mesh.material_overlay = coat
 			meshes.append(mesh)
 	# The body can outlive its actor, so the fade belongs to what is drawn.
 	var tween := source.create_tween()
+	if bled:
+		# A wounded body already wears an overlay, which carries the flash too.
+		tween.tween_method(func(a: float): bled.set_shader_parameter("flare",Color(tint,a)),tint.a,0.,time)
+		return
 	tween.tween_property(coat,"albedo_color",Color(tint,0.),time).set_ease(Tween.EASE_IN)
 	tween.tween_callback(func():
 		for mesh in meshes:
@@ -143,11 +148,17 @@ func contact(g,actor: Node3D,strong: bool,echo: bool,tint: Color,slain: bool):
 	away = away.normalized() if away.length()>.01 else g.facing
 	var chest := actor.position+Vector3.UP*1.2*actor.scale.y-away*.35*actor.scale.x
 	kick(g.camera,.85 if slain else (.62 if strong else (.3 if echo else .24)),away)
-	var pause := .1 if strong or slain else .055
+	var pause := .15 if slain else (.12 if strong else .08)
 	if not echo:
 		freeze(g.hero,pause)
 	freeze(actor,pause)
 	shove(actor,away,.42 if strong else .2)
+	if g.gore.bleeds(actor):
+		if echo:
+			flash(actor,Color(tint,.6),.3)
+			spray(g.land,chest,away,tint,strong)
+		g.gore.hit(g,actor,away,strong,echo,slain)
+		return
 	flash(actor,Color(tint,.6) if echo else (Color(1.,.8,.55,.42) if strong else Color(1.,.76,.55,.24)),.3 if echo else .16)
 	spray(g.land,chest,away,tint,strong)
 	star(g.land,chest-away*.25,tint,2.5 if strong else 1.6)
@@ -159,3 +170,4 @@ func wound(g,from: Vector3):
 	kick(g.camera,.6,away.normalized() if away.length()>.01 else Vector3.RIGHT)
 	flash(g.hero,Color(1.,.12,.08,.5),.24)
 	freeze(g.hero,.06)
+	g.gore.hurt(g,from)

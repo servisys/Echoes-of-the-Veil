@@ -14,3 +14,6 @@ and the npm package `rigcheck` unpacked in `/tmp/chk/npm/rc`.
 5. `kin.py` reshapes the smith's head into the five origins and writes `kin.glb`.
 
 `tests/capture_sample.gd` takes the review screenshots.
+
+## Wounds
+`combat.py` poses the killing blows and falls on the hero's skeleton, `gore.py` cuts heads, arms and legs from the finished models and closes them with stumps, `gore_maps.py` draws the blood sheet and synthesises the wet sounds. Run all three from `art/`.

@@ -65,6 +65,19 @@ var waist := -1
 # Hit stop and push-back, in seconds and metres of the actor's own frame.
 var pause := 0.
 var shove := Vector3.ZERO
+# Finishing blow chosen for the hero, or the way this body falls.
+var move := ""
+var ending := ""
+# Bones that are no longer there.
+var lost := {}
+# The trunk gives way where it is struck and swings back.
+var sway := Vector3.ZERO
+var swing := Vector3.ZERO
+var ribs := Vector2i(-1,-1)
+var last_tip := Vector3.ZERO
+var stroke := Vector3.ZERO
+var bloody := 0.
+var smear: ShaderMaterial
 
 static func texture(name: String) -> Texture2D:
 	return load("res://assets/characters/%s.webp"%name)
@@ -113,6 +126,8 @@ func build():
 	scene.rotation.y = PI
 	skeleton = scene.find_children("*","Skeleton3D",true,false)[0]
 	player = scene.find_children("*","AnimationPlayer",true,false)[0] if not FOES.has(kind) else borrow(scene)
+	if (kind=="hero" or FOES.has(kind)) and not player.has_animation("Reap"):
+		school()
 	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for id in player.get_animation_list():
 		player.get_animation(id).loop_mode = Animation.LOOP_LINEAR if id in LOOPS else Animation.LOOP_NONE
@@ -195,9 +210,20 @@ func build():
 		dress(FULL)
 		bear([-1,-1,-1])
 	waist = skeleton.find_bone("spine_01")
+	ribs = Vector2i(skeleton.find_bone("spine_02"),skeleton.find_bone("neck_01"))
 	soles = Vector2i(skeleton.find_bone("foot_l"),skeleton.find_bone("foot_r"))
 	play("Wait" if kind in FOLK else "Idle",0.)
 	player.advance(0.)
+
+# Finishing blows and deaths, made in art/combat.py for the shared skeleton.
+func school():
+	var scene: Node3D = load("res://assets/characters/combat.glb").instantiate()
+	var source: AnimationPlayer = scene.find_children("*","AnimationPlayer",true,false)[0]
+	var shared := player.get_animation_library("")
+	for id in source.get_animation_list():
+		if not shared.has_animation(id):
+			shared.add_animation(id,source.get_animation(id))
+	scene.free()
 
 func skin() -> StandardMaterial3D:
 	if dye==Color.WHITE:
@@ -430,6 +456,44 @@ static func worn_steel() -> StandardMaterial3D:
 		materials.worn = m
 	return materials.worn
 
+# Grip, point and travel of the blade, in the world.
+func edge() -> Array:
+	var hand := skeleton.global_transform*skeleton.get_bone_global_pose(skeleton.find_bone("hand_r"))*Transform3D(Basis(Vector3.RIGHT,PI/2.),Vector3(-.03,.085,0.))
+	return [hand.origin,hand*Vector3(0,1.,0),stroke]
+
+# A push on the trunk, in world space.
+func jolt(direction: Vector3,strength: float):
+	var axis := Vector3.UP.cross(direction)
+	if axis.length()>.01:
+		swing += axis.normalized()*strength*13.
+
+func reel(dt: float):
+	# Slower than the hit stop, so the body is seen giving way.
+	swing += (-sway*150.-swing*15.)*dt
+	sway += swing*dt
+	if sway.length_squared()<.00002 or ribs.x<0:
+		return
+	var turn := skeleton.global_basis.orthonormalized().inverse()*sway
+	for spec in [[ribs.x,.62],[ribs.y,-.35]]:
+		var above := skeleton.get_bone_global_pose(skeleton.get_bone_parent(spec[0])).basis.orthonormalized()
+		var pose := skeleton.get_bone_global_pose(spec[0]).basis.orthonormalized()
+		skeleton.set_bone_pose_rotation(spec[0],(above.inverse()*Basis(turn.normalized(),turn.length()*spec[1])*pose).get_rotation_quaternion())
+
+func lose(bone: String):
+	lost[bone] = true
+	skeleton.set_bone_pose_scale(skeleton.find_bone(bone),Vector3.ONE*.001)
+
+# Blood on the hero's weapon. It dries off with time.
+func stain(amount: float):
+	bloody = clampf(bloody+amount,0.,1.)
+	if not smear:
+		smear = ShaderMaterial.new()
+		smear.shader = preload("res://blood.gdshader")
+		smear.set_shader_parameter("grain",preload("res://assets/materials/gore.webp"))
+	smear.set_shader_parameter("soak",bloody)
+	for mesh: MeshInstance3D in grip.find_children("*","MeshInstance3D",true,false):
+		mesh.material_overlay = smear
+
 func strike_rate(elapsed: float) -> float:
 	# Reach the contact frame exactly when the wave resolves its first hit.
 	return 7.5/FPS/CONTACT if elapsed<CONTACT else 8.5/FPS/(STRIKE-CONTACT)
@@ -463,10 +527,10 @@ func follow(actor,dt: float,travel: float,strike: float,jump: float,roll: float,
 		telegraph(dt)
 		return
 	elif strike>previous_strike+.05:
-		play("Slash3" if actor.overhead else ("Slash1" if actor.hand==1 else "Slash2"),.05,0.)
+		play(move if move else ("Slash3" if actor.overhead else ("Slash1" if actor.hand==1 else "Slash2")),.05,0.)
 		action = .5
 		rate = strike_rate(0.)
-	elif strike>0. and clip.begins_with("Slash"):
+	elif strike>0. and (clip.begins_with("Slash") or clip in ["Thrust","Reap"]):
 		rate = strike_rate(STRIKE-strike)
 	elif actor.cast>previous_cast+.2:
 		play("Cast",.06,3.)
@@ -537,6 +601,20 @@ func follow(actor,dt: float,travel: float,strike: float,jump: float,roll: float,
 		var pose := skeleton.get_bone_global_pose(waist).basis.orthonormalized()
 		var up := (skeleton.global_basis.inverse()*Vector3.UP).normalized()
 		skeleton.set_bone_pose_rotation(waist,(above.inverse()*Basis(up,-lean*.85)*pose).get_rotation_quaternion())
+	reel(dt)
+	if kind=="hero" and is_inside_tree():
+		if strike>0. or action>0.:
+			var tip: Vector3 = edge()[1]
+			stroke = (tip-last_tip)/maxf(dt,.001) if last_tip!=Vector3.ZERO else Vector3.ZERO
+			last_tip = tip
+		else:
+			last_tip = Vector3.ZERO
+		if bloody>0.:
+			bloody = maxf(0.,bloody-dt*.03)
+			smear.set_shader_parameter("soak",bloody)
+			if bloody<=0.:
+				for mesh: MeshInstance3D in grip.find_children("*","MeshInstance3D",true,false):
+					mesh.material_overlay = null
 	if speed>.4 and jump<=0. and roll<=0. and not Foley.silent:
 		plant(actor,speed)
 
@@ -578,7 +656,7 @@ func kindle(heat: float):
 			mesh.material_overlay = null
 
 # Hold the wind-up until the ground marker fills, then release on the hit.
-func telegraph(_dt: float):
+func telegraph(dt: float):
 	kindle(smoothstep(.1,.85,casting))
 	if kind in CASTERS:
 		# Gather below the chest, then throw the hand forward on the hit.
@@ -587,6 +665,7 @@ func telegraph(_dt: float):
 		var beat := 5.*smoothstep(0.,.5,casting)+.3*sin(casting*30.)*smoothstep(.4,.7,casting) if casting<.86 else lerpf(5.,9.,(casting-.86)/.14)
 		player.advance(0.)
 		player.seek(maxf(0.,beat)/FPS,true)
+		reel(dt)
 		action = .55
 		return
 	var id := "Slash1" if sweeping else "Slash3"
@@ -595,6 +674,7 @@ func telegraph(_dt: float):
 	var frame := 4.*smoothstep(0.,.42,casting)+.35*sin(casting*26.)*smoothstep(.42,.7,casting) if casting<.86 else lerpf(4.,8.5,(casting-.86)/.14)
 	player.advance(0.)
 	player.seek(maxf(0.,frame)/FPS,true)
+	reel(dt)
 	action = .55
 	previous_strike = 0.
 
@@ -618,8 +698,11 @@ func fall(land: Node3D):
 	land.add_child(self)
 	global_transform = at
 	set_meta("fallen",true)
-	play("Death",.12,0.)
+	play(ending if ending else "Death",.07 if ending else .12,0.)
 	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+	if ending:
+		# This body stays: gore.gd decides when the ground takes it.
+		return
 	var tween := create_tween()
 	tween.tween_interval(3.4)
 	tween.tween_property(self,"position:y",position.y-1.1,1.6).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)

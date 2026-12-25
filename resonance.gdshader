@@ -43,8 +43,12 @@ void fragment(){
 		strength*=smoothstep(0.,.15,UV.x)*(1.-smoothstep(.85,1.,UV.x));
 		ALBEDO=mix(tint,vec3(1.),center*center*.22);
 		if(overhead){
-			ALBEDO=mix(vec3(1.,.24,.035),vec3(1.,.94,.63),center);
-			strength*=1.6;
+			ALBEDO=mix(vec3(.62,.66,.72),vec3(.95,.95,.92),center);
+			strength*=.42;
+		}
+		else{
+			// A thin line of steel, brightest where the point has just passed.
+			strength=pow(center,6.)*.34*smoothstep(head-.42,head-.05,UV.x)*(1.-smoothstep(head-.05,head,UV.x))*smoothstep(0.,.1,UV.x)*(1.-smoothstep(.9,1.,UV.x));
 		}
 		ALPHA=.78*strength*(1.-smoothstep(.45,1.,age));
 	}

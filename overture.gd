@@ -59,6 +59,22 @@ func plan():
 		for role in [Husk.MOURNER,Husk.THIEF]:
 			Husk.new(g.land,-900001,role,spot(1),1).actor.reparent(stage))
 	acts.append(func():
+		var foe = Husk.new(g.land,-900002,Husk.HUSK,spot(1),0)
+		foe.actor.reparent(stage)
+		var mark: Dictionary = g.gore.touch(foe.actor.look,spot(1)+Vector3(-.5,1.2,.2),spot(1)+Vector3(.5,1.2,.2),Vector3.BACK)
+		g.gore.cut(foe.actor.look,mark,Vector3.RIGHT,.15)
+		g.gore.spray(spot(0)+Vector3.UP,Vector3.UP,20,3.,spot(0).y)
+		g.gore.splash(spot(0)+Vector3.UP,Vector3.UP,1.)
+		for id in ["husk_Head","Stump","Entrails"]:
+			var part := MeshInstance3D.new()
+			part.mesh = g.gore.shape(id)
+			for i in part.mesh.get_surface_count():
+				part.set_surface_override_material(i,g.gore.meat() if i or not id.begins_with("husk") else foe.actor.look.skin())
+			stage.add_child(part)
+		for id in ["flesh","sever","gush"]:
+			g.Foley.take(id)
+		g.hero.look.stain(.01))
+	acts.append(func():
 		var beasts := Node3D.new()
 		stage.add_child(beasts)
 		for id in ["FoxBody","WolfBody"]:
@@ -138,6 +154,8 @@ func run():
 		await get_tree().process_frame
 		await get_tree().process_frame
 	g.impact.clear()
+	g.gore.clear()
+	g.hero.look.stain(-1.)
 	g.battle_bar.ring.hide()
 	stage.queue_free()
 	g.set_physics_process(true)

@@ -24,6 +24,47 @@ PROBE = '''window.veil = (() => {
 	} };
 })();
 '''
+# Asked once for each browser, above the game while it loads.
+GATE = '''<div id="veil-age" role="dialog" aria-modal="true" aria-labelledby="veil-age-title">
+<style>
+#veil-age{position:fixed;inset:0;z-index:99;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 38%,#2a1416,#0b090c 72%);color:#e9dcc6;font:17px/1.5 Georgia,'Times New Roman',serif;text-align:center;padding:max(12px,env(safe-area-inset-top)) 24px}
+#veil-age>div{max-width:520px}
+#veil-age .mark{display:inline-block;width:74px;height:74px;line-height:70px;border:3px solid #b3202a;border-radius:50%;color:#f3d9b0;font-size:31px;font-weight:bold;box-shadow:0 0 34px #7a0f1688}
+#veil-age h1{font-size:23px;font-weight:normal;letter-spacing:.06em;margin:12px 0 6px;color:#ffdfaa}
+#veil-age p{margin:0 0 18px}
+#veil-age button{font:inherit;min-height:46px;padding:0 24px;margin:4px 6px;border-radius:4px;border:1px solid #8d6a3c;background:#1c1418;color:#e9dcc6;cursor:pointer}
+#veil-age button.yes{background:#7c1620;border-color:#d08a58;color:#fff1da}
+#veil-age button:focus-visible{outline:3px solid #ffdfaa;outline-offset:2px}
+</style>
+<div><span class="mark" aria-hidden="true">18+</span><h1 id="veil-age-title">Vietato ai minori di 18 anni</h1>
+<p id="veil-age-text">Questo gioco mostra violenza esplicita, sangue e mutilazioni.</p>
+<div id="veil-age-choice"><button class="yes" type="button">Ho almeno 18 anni</button><button class="no" type="button">Esci</button></div></div>
+</div>
+<script>
+(() => {
+	const gate = document.getElementById('veil-age'), key = 'veil-adult';
+	let known = false;
+	try { known = localStorage.getItem(key)==='1'; } catch (e) {}
+	if (known) { gate.remove(); return; }
+	gate.style.display = 'flex';
+	// The keyboard must not reach the game underneath.
+	const hold = e => { if (gate.isConnected && !gate.contains(e.target)) { e.stopPropagation(); e.preventDefault(); } };
+	for (const kind of ['keydown','keyup']) window.addEventListener(kind,hold,true);
+	gate.querySelector('.yes').onclick = () => {
+		try { localStorage.setItem(key,'1'); } catch (e) {}
+		for (const kind of ['keydown','keyup']) window.removeEventListener(kind,hold,true);
+		gate.remove();
+		document.getElementById('canvas')?.focus();
+	};
+	gate.querySelector('.no').onclick = () => {
+		window.veilLeft = true;
+		document.getElementById('canvas')?.remove();
+		document.getElementById('veil-age-text').textContent = 'Il gioco è stato chiuso. Puoi chiudere questa pagina.';
+		document.getElementById('veil-age-choice').remove();
+	};
+})();
+</script>
+'''
 build = Path(__file__).resolve().parents[1] / 'build'
 out = Path(sys.argv[1])
 out.mkdir(parents=True,exist_ok=True)
@@ -79,5 +120,7 @@ html = html.replace('lang="en"','lang="it"').replace('</head>', '''<meta name="r
  color:#ffdfaa;font:22px/1.5 Georgia,serif;z-index:5}
 }
 </style></head>''')
+assert html.count('</body>')==1
+html = html.replace('</body>',GATE+'</body>')
 (out/'index.html').write_text(html)
 (out/'.nojekyll').touch()
