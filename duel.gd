@@ -61,6 +61,8 @@ var hud: Hud
 func open(g):
 	on = true
 	g.path.owned[0] = true
+	# No horse in a fight.
+	g.ride.told = true
 	# The weapon of the class, not one found on the way.
 	g.loot.worn[0] = -1
 	g.encounter.modulate.a = 0.
