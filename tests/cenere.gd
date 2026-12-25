@@ -117,6 +117,17 @@ func run():
 	stand(Vector2(-43.6,12.))
 	assert(walk(terra.on(l.HOMES[10].x,l.HOMES[10].y)))
 	assert(walk(Vector3(0,0,10)))
+	# With the whole game running nobody on this side is sent away and made
+	# again at every step: that alone would halve the pace of a phone.
+	stand(Vector2(-40,-66))
+	for i in 3:
+		g._physics_process(.016)
+	assert(g.foes.has(7260))
+	var body = g.foes[7260].actor
+	for i in 10:
+		g._physics_process(.016)
+	assert(g.foes.has(7260) and g.foes[7260].actor==body)
+	l.sweep(g)
 	# Whoever burns bursts after falling: it hurts who stays, friend or foe,
 	# spares who steps back, and never kills.
 	stand(Vector2(-111,-74))

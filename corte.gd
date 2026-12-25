@@ -72,7 +72,8 @@ func tick(g):
 	var gap: float = g.hero.position.distance_to(CENTER)
 	if not opened or gap>road.FORGET:
 		for key in g.foes.keys():
-			if key>=GUARD:
+			# Only its own: hunters and the enemies of other lands stay.
+			if key>=GUARD and key<g.bane.HUNTER:
 				road.remove(g,key)
 		return
 	if silenced or gap>road.NEAR:
