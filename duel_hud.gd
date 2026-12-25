@@ -26,13 +26,17 @@ func _process(dt):
 	clock += dt
 	visible = not g.panel and not g.spirit
 	# Sentences stand over the two bars, clear of the plates of the enemies.
-	var rise := -146. if g.skin.arranged==1 else -196.
+	var rise := -154. if g.skin.arranged==1 else -196.
 	if g.note.anchor_top!=1. or g.note.offset_top!=rise:
 		var tall: float = g.note.size.y
 		g.note.anchor_top = 1.
 		g.note.anchor_bottom = 1.
 		g.note.offset_top = rise
 		g.note.offset_bottom = rise+tall
+		if g.skin.arranged==1:
+			# Two short lines, left of the thumb controls.
+			g.note.offset_left = -300.
+			g.note.offset_right = 220.
 	if visible:
 		queue_redraw()
 
