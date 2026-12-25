@@ -66,7 +66,7 @@ func restore(data: ConfigFile):
 	read = whole(data,"read",7)
 	thanked = given()==3 and data.get_value("senzavolto","thanked",false)==true
 	var stock = data.get_value("senzavolto","wares",[])
-	if stock is Array and stock.size()==3 and stock.all(func(id): return id is int and id>=0 and id<15):
+	if stock is Array and stock.size()==3 and stock.all(func(id): return id is int and id>=0 and id<preload("res://loot.gd").FINDS.size()):
 		wares = stock
 
 func given() -> int:
