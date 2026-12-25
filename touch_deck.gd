@@ -22,12 +22,13 @@ const RING := {
 	KEY_5:[Vector2(-164,-232),SIZE,"",""],
 	KEY_6:[Vector2(-261,-232),SIZE,"",""],
 	KEY_7:[Vector2(-310,-148),SIZE,"",""],
+	KEY_8:[Vector2(-358,-232),SIZE,"",""],
+	KEY_9:[Vector2(-407,-148),SIZE,"",""],
 	KEY_R:[Vector2(-213,-316),SIZE,"d25a74","Muta"],
 	KEY_X:[Vector2(-116,-316),SIZE,"c89a62",""]}
-# Free places in the same rows, for abilities still to come.
-const SPARE := {KEY_8:Vector2(-358,-232),KEY_9:Vector2(-407,-148)}
-# Two arts of the class and one of the origin: arts.gd names and paints them.
-const ARTS := [KEY_5,KEY_6,KEY_7]
+# Two arts of the class, one of the origin, one of the path and one of the
+# evolution: arts.gd names and paints them. The last two appear once earned.
+const ARTS := [KEY_5,KEY_6,KEY_7,KEY_8,KEY_9]
 # Centre from the top right corner.
 const MENU := {KEY_O:[Vector2(-190,46),31.],KEY_B:[Vector2(-262,46),31.],KEY_P:[Vector2(-334,46),31.],KEY_M:[Vector2(-80,184),31.]}
 const PILLS := {KEY_E:Vector2(-316,-330),KEY_F:Vector2(-316,-404)}
@@ -154,9 +155,9 @@ func follow(dt: float):
 			b.size = box.size
 		laid_at[key] = b.position
 	# Redraw on a change, and fifteen times a second while something moves.
-	var moving: bool = not g.quest.keys.is_empty() or g.encounter.can_parry or g.echo>0. or g.dash>0. or g.parry_wait>0. or g.battle_bar.cooldown>0. or g.arts.second>0. or g.arts.blood>0. or g.satchel.wait>0.
+	var moving: bool = not g.quest.keys.is_empty() or g.encounter.can_parry or g.echo>0. or g.dash>0. or g.parry_wait>0. or g.battle_bar.cooldown>0. or g.arts.second>0. or g.pool.hint>=0 or g.craft.busy() or g.arts.blood>0. or g.satchel.wait>0.
 	due -= dt
-	var now := [size,g.held_keys.values(),g.battle_bar.auto,g.riposte>0,g.resonance>0,g.forms.charge,ceili(g.forms.left),g.path.job,g.path.origin,g.arts.power,g.path.available(),g.quest.keys.duplicate(),g.encounter.can_parry,margin,g.satchel.tonics,g.health<100]
+	var now := [size,g.held_keys.values(),g.battle_bar.auto,g.riposte>0,g.resonance>0,g.forms.charge,ceili(g.forms.left),g.path.job,g.path.origin,g.path.vocation,g.path.spec,g.path.rise,g.craft.active and g.craft.c.pool>=1.,g.arts.power,g.path.available(),g.quest.keys.duplicate(),g.encounter.can_parry,margin,g.satchel.tonics,g.health<100]
 	if g.duel.on:
 		moving = true
 		now.append(g.duel.near_)
@@ -223,7 +224,7 @@ func symbol(key: int,c: Color):
 				bar.icon(0 if key==KEY_J else 1,c,on)
 		KEY_V: bar.icon(2,c,on)
 		KEY_L: bar.icon(3,c,on)
-		KEY_5,KEY_6,KEY_7: bar.rune(key-KEY_5,c,on)
+		KEY_5,KEY_6,KEY_7,KEY_8,KEY_9: bar.rune(key-KEY_5,c,on)
 		KEY_U: bar.emblem(g.duel.Lore.weapon(g),c,on)
 		KEY_H:
 			# A corked flask, half full.
@@ -388,7 +389,10 @@ func _draw():
 	if not g:
 		return
 	var pulse := .5+.5*sin(clock*7.)
-	var wait := {KEY_K:[g.echo,g.skin.peak],KEY_L:[g.dash,1.3],KEY_V:[g.parry_wait,1.],KEY_5:[g.battle_bar.cooldown,12.],KEY_6:[g.arts.second,g.arts.full(g,1)],KEY_7:[g.arts.blood,g.arts.full(g,2)],KEY_H:[g.satchel.wait,g.satchel.THIRST]}
+	var wait := {KEY_K:[g.echo,g.skin.peak],KEY_L:[g.dash,1.3],KEY_V:[g.parry_wait,1.],KEY_7:[g.arts.blood,g.arts.full(g,2)],KEY_H:[g.satchel.wait,g.satchel.THIRST]}
+	for key in ARTS:
+		if key!=KEY_7 and offered(key):
+			wait[key] = [g.arts.wait(g,key-KEY_5),g.arts.full(g,key-KEY_5)]
 	if g.duel.on:
 		wait[KEY_K][1] = g.duel.ECHO_REST
 		wait[KEY_L][1] = g.duel.DODGE_REST
@@ -403,6 +407,9 @@ func _draw():
 		var tint: Color = g.duel.hud.tint_of(g.duel.advised).lightened(.3)
 		var bold: bool = g.duel.reason!=""
 		draw_arc(center(g.duel.advised),reach(g.duel.advised)+5.+3.*pulse,0,TAU,40,Color(tint,.55+.45*pulse),6. if bold else 3.,true)
+	if not g.duel.on and g.pool.hint>=0 and offered(KEY_5+g.pool.hint):
+		var key: int = KEY_5+g.pool.hint
+		draw_arc(center(key),reach(key)+5.+3.*pulse,0,TAU,40,Color(Color(g.arts.spec(g,g.pool.hint)[3]).lightened(.3),.55+.45*pulse),4.,true)
 	for key in g.quest.keys:
 		if (RING.has(key) or MENU.has(key)) and offered(key):
 			draw_arc(center(key),reach(key)+5.+2.*pulse,0,TAU,40,Color("ffda78"),3.5,true)

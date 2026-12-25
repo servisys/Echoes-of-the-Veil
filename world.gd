@@ -1076,11 +1076,12 @@ var ornaments := preload("res://ornaments.gd").new()
 var quality := preload("res://quality.gd").new()
 var gauge := preload("res://gauge.gd").new()
 var deck := preload("res://touch_deck.gd").new()
+var pool := preload("res://pool_bar.gd").new()
 var vitals := Trim.new()
 var cooldowns := {}
 
 # Key, caption, offset and anchor of every action button.
-const SEATS = [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"C  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1],[KEY_5,"Abilità",-380,-250,1,1],[KEY_6,"Abilità",-504,-250,1,1],[KEY_7,"Origine",-504,-169,1,1],[KEY_O,"Zaino",14,136,0,0],[KEY_U,"U   Arma",-628,-250,1,1],[KEY_H,"H   Tonico",-628,-88,1,1],[KEY_X,"X  Cavallo",-628,-169,1,1],[KEY_M,"M   Mappa",14,197,0,0]]
+const SEATS = [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"C  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1],[KEY_5,"Abilità",-380,-250,1,1],[KEY_6,"Abilità",-504,-250,1,1],[KEY_7,"Origine",-504,-169,1,1],[KEY_8,"Percorso",-752,-250,1,1],[KEY_9,"Evoluzione",-752,-169,1,1],[KEY_O,"Zaino",14,136,0,0],[KEY_U,"U   Arma",-628,-250,1,1],[KEY_H,"H   Tonico",-628,-88,1,1],[KEY_X,"X  Cavallo",-628,-169,1,1],[KEY_M,"M   Mappa",14,197,0,0]]
 
 func layout():
 	ornaments.lay(self)
@@ -1134,6 +1135,7 @@ func layout():
 	battle_bar.setup(self)
 	skin.setup(self)
 	deck.setup(self)
+	pool.setup(self)
 	quality.setup(self)
 	gauge.setup(self)
 
@@ -1146,7 +1148,10 @@ func change(key, count):
 	pick(key,(path.get(key)+1)%count)
 
 func pick(key,index):
-	path.set(key,index)
+	if key=="vocation":
+		path.choose(index)
+	else:
+		path.set(key,index)
 	forms.choose(path.curse)
 	preload("res://wanderer.gd").dress_class(hero,path.job)
 	Relics.dress(self)
@@ -1335,6 +1340,10 @@ func _input(event):
 			battle_bar.clear()
 			clear_attacks()
 			stop_look()
+			get_viewport().set_input_as_handled()
+			return
+		if event.keycode in [KEY_8,KEY_9]:
+			battle_bar.activate(event.keycode)
 			get_viewport().set_input_as_handled()
 			return
 		if event.keycode>=KEY_1 and event.keycode<=KEY_7:
@@ -1618,6 +1627,8 @@ func view():
 	buttons[KEY_M].visible = not party
 	buttons[KEY_H].visible = buttons[KEY_5].visible
 	buttons[KEY_U].visible = buttons[KEY_5].visible and duel.on
+	for i in [3,4]:
+		buttons[KEY_5+i].visible = buttons[KEY_5].visible and craft.offers(i)
 	buttons[KEY_H].text = "H  %.0f s"%satchel.wait if satchel.wait>0. else "H  Tonico ×%d"%satchel.tonics
 	if not party:
 		buttons[KEY_SPACE].visible = not ride.active()

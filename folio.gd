@@ -3,7 +3,7 @@ extends RefCounted
 # The shared frame of every menu: symbols along the top, medallions on the
 # page and one card below that explains the medallion just touched.
 const Emblem = preload("res://emblem.gd")
-const TABS := [[0,"treasure-chest","Zaino","SheetTab0"],[3,"star-four-points","Talenti","Talents"],[5,"human-male","Patto","SheetTab5"],[6,"book-open-variant","Diario","SheetTab6"],[9,"compass-rose","Mappa","SheetTab9"],[2,"sack","Mercanti","SheetTab2"],[7,"cog","Opzioni","SheetTab7"]]
+const TABS := [[0,"treasure-chest","Zaino","SheetTab0"],[3,"star-four-points","Talenti","Talents"],[10,"map-marker-path","Classe","SheetTab10"],[11,"ghost","Velo","SheetTab11"],[5,"human-male","Patto","SheetTab5"],[6,"book-open-variant","Diario","SheetTab6"],[9,"compass-rose","Mappa","SheetTab9"],[2,"sack","Mercanti","SheetTab2"],[7,"cog","Opzioni","SheetTab7"]]
 # Last medallion touched on each page.
 static var picked := {}
 
@@ -41,21 +41,23 @@ static func shell(g,tab: int) -> VBoxContainer:
 	main.add_theme_constant_override("separation",8)
 	g.panel.add_child(main)
 	var nav := HBoxContainer.new()
-	nav.add_theme_constant_override("separation",10)
+	nav.add_theme_constant_override("separation",7)
 	main.add_child(nav)
 	for page in TABS:
 		var b := Emblem.new()
 		b.name = page[3]
 		b.symbol = page[1]
-		b.side = 58.
+		b.side = 54.
 		b.tint = Color("a8752f") if page[0]==tab else Color("4d4038")
 		b.lit = page[0]==tab
 		b.tooltip_text = page[2]
 		if page[0]==3 and g.path.available():
 			b.badge = str(g.path.available())
+		if page[0]==10 and g.path.vocation and not g.path.spec and g.path.level()>=3:
+			b.badge = "!"
 		b.pressed.connect(func(): g.CharacterSheet.open(g,page[0]))
 		nav.add_child(b)
-	var heading := words({0:"Zaino",3:"Talenti",5:"Patto",6:"Diario",2:"Mercanti",7:"Opzioni",8:"Legami"}[tab],27,"f0d6a0")
+	var heading := words({0:"Zaino",3:"Talenti",5:"Patto",6:"Diario",2:"Mercanti",7:"Opzioni",8:"Legami",10:"Classe",11:"Velo"}[tab],27,"f0d6a0")
 	heading.add_theme_font_override("font",g.skin.TITLE)
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.size_flags_vertical = Control.SIZE_SHRINK_CENTER

@@ -6,6 +6,7 @@ const Field = preload("res://loot.gd")
 const Wardrobe = preload("res://wardrobe.gd")
 const Folio = preload("res://folio.gd")
 const Pages = preload("res://pages.gd")
+const Calls = preload("res://calling_pages.gd")
 
 static func text(value: String,size:=20,color:="d2c9b8") -> Label:
 	var l := Label.new()
@@ -16,7 +17,7 @@ static func text(value: String,size:=20,color:="d2c9b8") -> Label:
 	return l
 
 # 0 hero and bag, 2 merchants, 3 talents, 5 pact, 6 journal, 7 options,
-# 8 bonds. 1 and 4 are older addresses of the bag.
+# 8 bonds, 10 class and paths, 11 disciplines and evolutions. 1 and 4 are older addresses of the bag.
 static func open(g,tab:=0,merchant:=-1):
 	if g.party:
 		return
@@ -42,6 +43,8 @@ static func open(g,tab:=0,merchant:=-1):
 		3: Pages.talents(g,main)
 		5: Pages.pact(g,main)
 		6: Pages.journal(g,main)
+		10: Calls.vocation(g,main)
+		11: Calls.veil(g,main)
 		7: Pages.options(g,main)
 		8: Pages.bonds(g,main)
 

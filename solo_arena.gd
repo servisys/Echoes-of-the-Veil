@@ -91,6 +91,10 @@ func plan(slot: int) -> Array:
 	var p: Dictionary = c.plan(PLACE[slot])
 	return [p.cap,p.title,p.icon,p.tint,p.reach,p.wait,p.text] if p else []
 
+# Whether a clock of the class is running.
+func busy() -> bool:
+	return active and Array(c.wait).any(func(w): return w>.05)
+
 func offers(slot: int) -> bool:
 	return active and not c.plan(PLACE[slot]).is_empty()
 

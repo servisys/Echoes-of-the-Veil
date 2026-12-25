@@ -109,6 +109,11 @@ func remember():
 	elif hybrid or secret:
 		rise = ""
 
+# After one of those older ways was taken up or left by hand.
+func align():
+	rise = ""
+	remember()
+
 func earn(id: String):
 	if Evolutions.known(id) and not id in risen:
 		risen.append(id)

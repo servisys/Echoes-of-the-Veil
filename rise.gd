@@ -32,7 +32,7 @@ var want := ""
 var trial := ""
 var clock := 0.
 var count := 0
-var rest := 0.
+var rest := 1.5
 var still := Vector3.ZERO
 var mark: Node3D
 var ring: MeshInstance3D
@@ -112,12 +112,12 @@ func listen(g):
 		if not e in g.path.clues and near_to(g,e):
 			g.path.clues.append(e)
 			if not e in g.path.risen:
-				g.say("Una voce dal Velo • Leggila nel Patto")
+				g.say("Una voce dal Velo • Leggila nella pagina Velo")
 				Foley.play(g.land,"echo",-10.,.6)
 	for e in g.path.clues:
 		if not e in g.path.risen and ready(g,e) and not told.has(e):
 			told[e] = true
-			g.say("Il Velo si apre • "+Evolutions.page(e).name+" • Seguilo dal Patto")
+			g.say("Il Velo si apre • "+Evolutions.page(e).name+" • Seguilo dalla pagina Velo")
 var told := {}
 
 # What the character sheet lists: known things only.
@@ -321,7 +321,7 @@ func fell(g,key: int,at: Vector3) -> bool:
 
 func offer(g,e: String):
 	var p: Dictionary = Evolutions.page(e)
-	g.land.road.sheet(g,p.name.to_upper(),p.line+"\n\nDono • "+p.gift+"\n\nPrezzo • "+p.price+"\n\nResti %s: cambia ciò che porti dentro, e puoi lasciarlo dal Patto quando non combatti."%g.path.trade(),
+	g.land.road.sheet(g,p.name.to_upper(),p.line+"\n\nDono • "+p.gift+"\n\nPrezzo • "+p.price+"\n\nResti %s: cambia ciò che porti dentro, e puoi lasciarlo dalla pagina Velo quando non combatti."%g.path.trade(),
 		[["Accogli l’evoluzione",take.bind(g,e)],["Non adesso",leave.bind(g)]])
 
 func leave(g):
@@ -356,7 +356,7 @@ func learn(g):
 	g.path.renown += 1
 	Foley.play(g.land,"echo",0.,.8)
 	end(g)
-	g.land.road.sheet(g,Disciplines.title(d).to_upper(),l.done+"\n\n"+Disciplines.tell(d,1)+"\n\n"+("È già attiva." if active else "Ne hai già due attive: scegli quali usare dal Patto.")+" Cresce usandola.",[["Chiudi",g.close]])
+	g.land.road.sheet(g,Disciplines.title(d).to_upper(),l.done+"\n\n"+Disciplines.tell(d,1)+"\n\n"+("È già attiva." if active else "Ne hai già due attive: scegli quali usare nella pagina Velo.")+" Cresce usandola.",[["Chiudi",g.close]])
 	g.refresh()
 	g.save()
 
@@ -472,7 +472,7 @@ func target(_g) -> Vector3:
 	return spot()[0]
 
 func guide(g,q):
-	var stop := " Per smettere, tocca di nuovo la voce nel Patto."
+	var stop := " Per smettere, tocca di nuovo la voce nella pagina Velo."
 	if trial in ["rite","duel"]:
 		var foe = g.foes.get(FIRST if trial=="rite" else TEACHER)
 		if foe:

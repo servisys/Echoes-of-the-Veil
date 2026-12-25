@@ -106,13 +106,13 @@ func arrange():
 		return
 	seat(life,-356,-120,112,112,.5,1.)
 	seat(veil,244,-120,112,112,.5,1.)
-	for key in [KEY_5,KEY_6,KEY_7,KEY_O]:
+	for key in [KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_O]:
 		g.buttons[key].modulate.a = 0.
 		g.buttons[key].mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for key in CLUSTER:
 		g.buttons[key].modulate.a = 0.
 		g.buttons[key].mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for key in [KEY_E,KEY_F,KEY_R,KEY_H,KEY_U]:
+	for key in [KEY_E,KEY_F,KEY_R,KEY_H,KEY_U,KEY_X]:
 		dress(g.buttons[key],4,19)
 	seat(g.buttons[KEY_P],14,14,92,34,0.,0.)
 	seat(g.buttons[KEY_B],112,14,92,34,0.,0.)
@@ -125,10 +125,26 @@ func arrange():
 	seat(g.buttons[KEY_R],370,-60,114,44,.5,1.)
 	seat(g.buttons[KEY_H],-496,-60,126,44,.5,1.)
 	seat(g.buttons[KEY_U],494,-60,114,44,.5,1.)
-	for key in [KEY_R,KEY_H,KEY_U]:
+	widen(g.battle_bar.wide)
+	for key in [KEY_R,KEY_H,KEY_U,KEY_X]:
 		g.buttons[key].custom_minimum_size.y = 0.
 	for key in [KEY_E,KEY_F]:
 		g.buttons[key].custom_minimum_size.y = 0.
+
+# The desktop bar grows with the arts of the path and of the evolution: the
+# globes and the keys beside it step aside.
+func widen(wide: int):
+	if arranged!=0:
+		return
+	var half := wide*.5
+	seat(g.battle_bar,-half,-88,wide,88,.5,1.)
+	seat(life,-half-116,-120,112,112,.5,1.)
+	seat(veil,half+4,-120,112,112,.5,1.)
+	seat(g.buttons[KEY_R],half+130,-60,114,44,.5,1.)
+	seat(g.buttons[KEY_X],half+130,-112,114,44,.5,1.)
+	seat(g.buttons[KEY_H],-half-256,-60,126,44,.5,1.)
+	seat(g.buttons[KEY_U],half+254,-60,114,44,.5,1.)
+	drawn = []
 
 # A finger on the glass brings the thumb controls.
 func fingers():
@@ -190,8 +206,8 @@ func context():
 	for pair in [[use,a],[other,b]]:
 		pair[0].modulate.a = 1. if pair[1] else 0.
 		pair[0].mouse_filter = Control.MOUSE_FILTER_STOP if pair[1] else Control.MOUSE_FILTER_IGNORE
-	seat(use,-120 if b else -57,-150,114,42,.5,1.)
-	seat(other,6 if a else -57,-150,114,42,.5,1.)
+	seat(use,-120 if b else -57,-164,114,42,.5,1.)
+	seat(other,6 if a else -57,-164,114,42,.5,1.)
 
 func letters(font: Font,at: Vector2,text: String,align: int,width: float,size_px: int,color: Color):
 	draw_string_outline(font,at,text,align,width,size_px,6,Color(0,0,0,.75))
@@ -227,7 +243,7 @@ func growth(orb: Vector2):
 	draw_arc(badge,17,0,TAU,28,GOLD,2.,true)
 	letters(BOLD,badge+Vector2(-20,7),str(lv),HORIZONTAL_ALIGNMENT_CENTER,40,20,BONE)
 	if bar.notice_time>0:
-		letters(BOLD,Vector2(size.x*.5-220,size.y-26),bar.notice,HORIZONTAL_ALIGNMENT_CENTER,440,20,Color("ffe5a0"))
+		letters(BOLD,Vector2(size.x*.5-260,size.y-(50 if g.pool.visible else 26)),bar.notice,HORIZONTAL_ALIGNMENT_CENTER,440,20,Color("ffe5a0"))
 
 func tracker():
 	var q = g.quest
@@ -269,4 +285,4 @@ func boons():
 	list.remove_at(0)
 	if list.is_empty():
 		return
-	letters(BOLD,Vector2(size.x*.5-200,size.y-98 if arranged==0 else size.y-52),"   ".join(list),HORIZONTAL_ALIGNMENT_CENTER,400,18,Color("9fe8ff"))
+	letters(BOLD,Vector2(size.x*.5-200,size.y-(160 if g.pool.visible else 98) if arranged==0 else size.y-(76 if g.pool.visible else 52)),"   ".join(list),HORIZONTAL_ALIGNMENT_CENTER,400,18,Color("9fe8ff"))

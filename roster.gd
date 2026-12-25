@@ -7,12 +7,13 @@ const Folio = preload("res://folio.gd")
 const Emblem = preload("res://emblem.gd")
 const Pages = preload("res://pages.gd")
 const Path = preload("res://path.gd")
+const Calls = preload("res://calling_pages.gd")
 const PAGE := 9
 const GOLD := "f0d6a0"
 # The character touched last, -1 for none.
 static var picked := -1
 # The one being created.
-static var draft := {"name":"","origin":0,"job":0}
+static var draft := {"name":"","origin":0,"vocation":"guerriero"}
 # What a browser calls back must stay alive until it answers.
 static var answer: JavaScriptObject
 
@@ -140,8 +141,8 @@ static func card(g,seat: int) -> Button:
 		lines.add_child(Folio.words("Salvataggio illeggibile",19,"ff9f7c"))
 		return b
 	var hero := Heroes.portrait(data)
-	medal.symbol = Pages.JOB[hero.path.job]
-	medal.tint = Color(Pages.JOB_TINT[hero.path.job])
+	medal.symbol = hero.path.page().icon
+	medal.tint = Color(hero.path.page().tint).darkened(.25)
 	medal.on = lit
 	lines.add_child(Folio.words(Heroes.called(data),23,"ffe7b8"))
 	lines.add_child(Folio.words("Livello %d • %s"%[hero.path.level(),hero.path.title()],17,"e9dcc2"))
@@ -233,7 +234,7 @@ static func play(g,seat: int):
 # ---------------------------------------------------------------- create
 
 static func create(g):
-	draft = {"name":Heroes.NAMES.pick_random(),"origin":0,"job":0}
+	draft = {"name":Heroes.NAMES.pick_random(),"origin":0,"vocation":"guerriero"}
 	if Heroes.exists(picked) or picked<0:
 		picked = Heroes.vacant()
 	forge(g)
@@ -250,9 +251,10 @@ static func forge(g):
 	body.add_child(side)
 	var hero := Heroes.Portrait.new()
 	hero.path.origin = draft.origin
-	hero.path.job = draft.job
-	g.CharacterSheet.portrait(hero,side,Vector2(330,400))
+	hero.path.choose(draft.vocation)
+	g.CharacterSheet.portrait(hero,side,Vector2(330,250))
 	side.get_child(-1).size_flags_vertical = Control.SIZE_EXPAND_FILL
+	origins(g,side)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation",10)
 	side.add_child(row)
@@ -272,37 +274,7 @@ static func forge(g):
 	choices.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	choices.add_theme_constant_override("separation",6)
 	body.add_child(choices)
-	for spec in [["origin","Origine",Path.ORIGINS,Path.ROOTS,Pages.ORIGIN],["job","Classe",Path.CLASSES,Path.GIFTS,Pages.JOB]]:
-		Folio.heading(choices,spec[1])
-		var line := HBoxContainer.new()
-		line.add_theme_constant_override("separation",16)
-		choices.add_child(line)
-		for i in spec[2].size():
-			var mine: bool = draft[spec[0]]==i
-			var b := seal("%s%d"%[spec[0].capitalize(),i],spec[4][i],Pages.JOB_TINT[i] if spec[0]=="job" else "8c6a3c",74.,spec[2][i],func():
-				draft[spec[0]] = i
-				forge(g),spec[2][i].get_slice(" ",0))
-			b.on = mine
-			b.lit = mine
-			line.add_child(b)
-		var gift := Folio.words("%s   •   %s"%[spec[2][draft[spec[0]]],spec[3][draft[spec[0]]]],19,"e9dcc2")
-		gift.name = "Gift"+spec[0].capitalize()
-		choices.add_child(gift)
-		# What only this hero can do, by name.
-		var arts: Array = [g.arts.ORIGIN[draft.origin]] if spec[0]=="origin" else g.arts.CLASS[draft.job]
-		var powers := HBoxContainer.new()
-		powers.name = "Arts"+spec[0].capitalize()
-		powers.add_theme_constant_override("separation",8)
-		choices.add_child(powers)
-		for plan in arts:
-			powers.add_child(Emblem.glyph(plan[2],26,Color(plan[3])))
-			var line_ := Folio.words(plan[1]+". "+plan[6],16,"c9bda6")
-			line_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			powers.add_child(line_)
-	var space := Control.new()
-	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	choices.add_child(space)
-	choices.add_child(Folio.words("Vampiri, licantropi e classi ibride si conquistano giocando.",16,"a99c88"))
+	Calls.choose(g,choices,draft,forge.bind(g))
 	var ends := HBoxContainer.new()
 	ends.add_theme_constant_override("separation",14)
 	choices.add_child(ends)
@@ -317,7 +289,7 @@ static func forge(g):
 		back.custom_minimum_size = Vector2(230,66)
 		ends.add_child(back)
 	var go: Button = g.button("Inizia l’avventura",func():
-		if Heroes.create(picked,draft.name,draft.origin,draft.job):
+		if Heroes.create(picked,draft.name,draft.origin,Calls.Vocations.page(draft.vocation).trunk,draft.vocation):
 			play(g,picked)
 		else:
 			open(g,"Non riesco a salvare su questo dispositivo."))
@@ -327,6 +299,25 @@ static func forge(g):
 	go.add_theme_font_size_override("font_size",24)
 	go.add_theme_stylebox_override("normal",slab(g,true,"6a2b1a"))
 	ends.add_child(go)
+
+# Where the hero comes from, under the figure that shows it.
+static func origins(g,side: Control):
+	var line := HBoxContainer.new()
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.add_theme_constant_override("separation",6)
+	side.add_child(line)
+	for i in Path.ORIGINS.size():
+		var b := seal("Origin%d"%i,Pages.ORIGIN[i],"8c6a3c",56.,Path.ORIGINS[i],func():
+			draft.origin = i
+			forge(g),Path.ORIGINS[i].get_slice(" ",0))
+		b.on = draft.origin==i
+		b.lit = b.on
+		line.add_child(b)
+	var plan: Array = g.arts.ORIGIN[draft.origin]
+	var gift := Folio.words("%s. %s: %s"%[Path.ROOTS[draft.origin],plan[1],plan[6]],16,"d2c9b8")
+	gift.name = "GiftOrigin"
+	gift.custom_minimum_size.y = 66
+	side.add_child(gift)
 
 static func erase(g,seat: int,word: String):
 	ask(g,"Per eliminarlo per sempre scrivi: "+word,"",func(value: String):
