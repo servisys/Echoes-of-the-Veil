@@ -18,6 +18,7 @@ var north_limit := -39.
 var road := preload("res://lapidi.gd").new()
 var bane := preload("res://bane.gd").new()
 var isle := preload("res://isola.gd").new()
+var sides := preload("res://fazioni.gd").new()
 var pines := []
 var peaks: Array[MeshInstance3D] = []
 var wind := ShaderMaterial.new()

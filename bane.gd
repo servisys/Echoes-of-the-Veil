@@ -72,6 +72,7 @@ func track(g,kind: int):
 		want = kind
 		g.seeking = 0
 		g.isle.tracked = false
+		g.sides.tracked = false
 		g.land.ridge.tracked = false
 		g.land.ridge.leaving = g.hero.position.x>13
 		g.satchel.destination = -1

@@ -111,6 +111,7 @@ func track(g):
 		if g.bane.want:
 			g.bane.end(g)
 		g.seeking = 0
+		g.sides.tracked = false
 		g.land.ridge.tracked = false
 		g.satchel.destination = -1
 		g.say("Sei rintocchi, dal lago • Uno non risponde.")
@@ -139,7 +140,7 @@ func sail(g,out: bool):
 
 func clear(g):
 	for key in g.foes.keys():
-		if key>=FIRST:
+		if key>=FIRST and key<g.sides.FIRST:
 			g.land.road.remove(g,key)
 	tally = 0
 	spawned = 0
@@ -288,7 +289,7 @@ func roots(g) -> bool:
 	return step==LESSON and g.path.job==3
 
 func fell(g,key: int,at: Vector3) -> bool:
-	if key<FIRST:
+	if key<FIRST or key>=g.sides.FIRST:
 		return false
 	if key==MASTER+g.path.job and step==DUEL:
 		step = CHOICE

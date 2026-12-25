@@ -74,7 +74,7 @@ func danger() -> int:
 		if foe is Husk:
 			if not foe.alert:
 				continue
-			great = great or foe.kind in [Husk.HERALD,Husk.KING,Husk.SHADE,Husk.VOICE,Husk.MASTER,Husk.OTHER]
+			great = great or foe.kind in [Husk.HERALD,Husk.KING,Husk.SHADE,Husk.VOICE,Husk.MASTER,Husk.OTHER,Husk.CAPTAIN]
 		else:
 			var gap: Vector3 = foe.actor.global_position-g.hero.global_position
 			if Vector2(gap.x,gap.z).length()>CLOSE:

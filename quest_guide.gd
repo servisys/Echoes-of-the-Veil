@@ -59,6 +59,8 @@ func describe(g):
 		return g.passage.guide(g,self)
 	if g.isle.guiding(g):
 		return g.isle.guide(g,self)
+	if g.sides.guiding(g):
+		return g.sides.guide(g,self)
 	if g.bane.want and not g.spirit:
 		return g.bane.guide(g,self)
 	if g.spirit:

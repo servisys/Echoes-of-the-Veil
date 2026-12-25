@@ -510,11 +510,12 @@ static func bonds(g,main: Control):
 	var room := Control.new()
 	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	main.add_child(room)
-	Folio.shelf(g,8,main,"necklace",items,124.,50)
-	var space := Control.new()
-	space.custom_minimum_size.y = 16
-	main.add_child(space)
-	Folio.shelf(g,8,main,"link-variant",pairs,124.,50)
+	Folio.shelf(g,8,main,"account-group",g.sides.entries(g),96.,60)
+	for shelf in [["necklace",items],["link-variant",pairs]]:
+		var space := Control.new()
+		space.custom_minimum_size.y = 8
+		main.add_child(space)
+		Folio.shelf(g,8,main,shelf[0],shelf[1],88.,50)
 	Folio.footer(g,8,main,"Item0")
 
 # --------------------------------------------------------------- options

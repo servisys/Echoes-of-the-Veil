@@ -42,6 +42,9 @@ var bane:
 var isle:
 	get:
 		return land.isle
+var sides:
+	get:
+		return land.sides
 var archive := preload("res://archive.gd").new()
 var salt := preload("res://salt_pass.gd").new()
 var chorus := preload("res://chorus.gd").new()
@@ -197,6 +200,7 @@ func _ready():
 		if stage>=3:
 			bane.restore(data)
 			isle.restore(data)
+			sides.restore(data)
 		archive.restore(self,data)
 		feather = archive.choice!=0 and data.get_value("battle","feather",false)==true
 		loot.restore(self,data)
@@ -244,6 +248,7 @@ func save():
 	passage.store(data)
 	bane.store(data)
 	isle.store(data)
+	sides.store(data)
 	path.store(data)
 	data.set_value("progress","seeking",seeking)
 	forms.store(data)
@@ -320,6 +325,7 @@ func refresh():
 	passage.refresh(self)
 	bane.refresh(self)
 	isle.refresh(self)
+	sides.refresh(self)
 	if spirit or archive.inside(self):
 		clear_attacks()
 		impact.clear()
@@ -351,7 +357,7 @@ func interact(alt:=false):
 			satchel.destination = -1
 		CharacterSheet.open(self,2,merchant)
 		return
-	if passage.interact(self,alt) or isle.interact(self,alt) or bane.interact(self,alt) or brina.interact(self,alt) or archive.interact(self,alt):
+	if passage.interact(self,alt) or isle.interact(self,alt) or sides.interact(self,alt) or bane.interact(self,alt) or brina.interact(self,alt) or archive.interact(self,alt):
 		refresh()
 		save()
 		return
@@ -686,10 +692,11 @@ func resolve_contact(wave,z,distance: float):
 		impact.sparks(land,brina.fox.position,Color("ffcb78" if brina.bond==1 else "79fff1"))
 	if descent.level==2 and z==-30 and not descent.invoked:
 		damage = mini(damage,remaining[z]-descent.HEALTH[z]/2)
+	damage = sides.struck(self,f,damage)
 	var strong: bool = payload.finisher or payload.charged or payload.counter or critical
 	impact.number(land,f.actor,damage,strong,critical)
 	remaining[z] -= damage
-	if z>=isle.FIRST:
+	if z>=isle.FIRST and z<sides.FIRST:
 		isle.struck(self,z,special,distance,remaining[z]<=0)
 		if not foes.has(z):
 			save()
@@ -707,6 +714,7 @@ func resolve_contact(wave,z,distance: float):
 		impact.defeat(f.actor)
 		foes.erase(z)
 		remaining.erase(z)
+		sides.slain(self,f.actor.position)
 		if z>=land.road.FIRST:
 			land.road.fell(self,z,f)
 		elif descent.level==descent.CROSSING:
@@ -856,6 +864,8 @@ func enemies(dt):
 					back = land.road.GATE+Vector3.FORWARD*1.5
 					if land.road.town.stones:
 						back = land.road.town.WAYS[3][1]+Vector3(2.2,0,-1.2)
+				if z>=sides.FIRST and hero.position.z<-47.:
+					back = land.road.GATE+Vector3.FORWARD*1.5
 				if isle.within(hero.position):
 					back = isle.LAND
 				passage.begin(self,back)
@@ -1535,6 +1545,7 @@ func _physics_process(dt):
 	passage.tick(self,dt)
 	bane.tick(self,dt)
 	isle.tick(self,dt)
+	sides.tick(self,dt)
 	for resident in [land.mira,land.ivo,village.leda]+village.people+satchel.actors+land.road.town.people():
 		if not resident.visible or not near(resident.position,16):
 			continue
@@ -1594,6 +1605,8 @@ func waypoint() -> Vector3:
 		return cloister.target(self)
 	if isle.guiding(self):
 		return isle.target(self)
+	if sides.guiding(self):
+		return sides.target(self)
 	if bane.want:
 		return bane.target(self)
 	if salt.complete and hero.position.z>118 and not land.ridge.tracked and chorus.remaining<=0:

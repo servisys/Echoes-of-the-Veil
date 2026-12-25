@@ -3,16 +3,16 @@ extends RefCounted
 # Common enemies of the grave road. They answer to the same questions as a
 # guardian, so target, parry, dodge and danger marker need no special case.
 const Look = preload("res://champion.gd")
-enum {HUSK,MOURNER,DIGGER,THIEF,HERALD,KING,SHADE,VOICE,MASTER,OTHER}
-const TITLES := ["Svuotato","Prefica senza voce","Becchino","Ladro di volti","Araldo del Re","Il Re Senza Nome","Ombra","La voce del re","Maestro","Il Settimo"]
+enum {HUSK,MOURNER,DIGGER,THIEF,HERALD,KING,SHADE,VOICE,MASTER,OTHER,CAPTAIN,SOLDIER}
+const TITLES := ["Svuotato","Prefica senza voce","Becchino","Ladro di volti","Araldo del Re","Il Re Senza Nome","Ombra","La voce del re","Maestro","Il Settimo","Capo","Soldato"]
 # The guardians the king calls back, in the order of their keys.
 const SHADES := [["Ombra della Guardia dei pini","pine"],["Ombra della Tessitrice","rune"],["Ombra del Campanaro","bell"]]
 # The king kneels with a quarter of his life left.
-const LIFE := [130,95,1250,720,3400,5000,620,3000,900,1500]
-const HARM := [13,15,24,18,25,27,17,26,18,20]
-const SPEED := [2.9,2.2,2.6,4.1,3.1,3.3,2.7,0.,3.5,3.8]
+const LIFE := [130,95,1250,720,3400,5000,620,3000,900,1500,560,115]
+const HARM := [13,15,24,18,25,27,17,26,18,20,19,13]
+const SPEED := [2.9,2.2,2.6,4.1,3.1,3.3,2.7,0.,3.5,3.8,3.4,3.3]
 # Distance at which the figure starts to prepare a blow.
-const REACH := [1.95,8.,2.9,2.6,3.3,3.4,2.4,30.,3.,3.]
+const REACH := [1.95,8.,2.9,2.6,3.3,3.4,2.4,30.,3.,3.,3.1,2.2]
 # The six trades: shape (0 around, 1 on the target, 2 ring, 3 fan), reach,
 # hollow, warning and breath of each blow, always in the same order.
 const SCHOOLS := [
@@ -64,6 +64,9 @@ var slack := 1.
 var shade := 0
 # The old wolf of the rite: faster, and it bites.
 var haste := 1.
+# How far it sees, and the length of its round when it keeps watch.
+var notice := NOTICE
+var walk := 0.
 var bite := false
 var idle := 0.
 var school := 0
@@ -146,6 +149,19 @@ func _init(land,id: int,role: int,place: Vector3,seed_value: int):
 				for mesh: MeshInstance3D in look.find_children("*","MeshInstance3D",true,false):
 					mesh.material_overlay = glow
 				look.set_meta("ghost",true)
+		CAPTAIN,SOLDIER:
+			# Three sides: the bell, the wax and the black shore.
+			var side := (id-5000)/100%6%3
+			var chief := kind==CAPTAIN
+			look = Look.attach(actor,[["pine","husk","husk"],["bell","rune","name"]][int(chief)][side],[Color(1.15,.95,.7),Color(1.25,1.1,.85),Color(.5,.9,.92)][side])
+			look.scale = Vector3.ONE*(1.12 if chief else 1.05)
+			if side==1:
+				preload("res://senzavolto.gd").wax(look,false,chief)
+			elif side==2 and not chief:
+				look.arm("Spade")
+			if chief:
+				actor.scale *= 1.2
+			school = [[0,1,2],[3,4,5]][int(chief)][side]
 		VOICE:
 			# The bell itself is scenery. This body only takes the blows.
 			look = Look.attach(actor,"husk")
@@ -397,18 +413,18 @@ func tick(g,dt: float) -> bool:
 			preload("res://foley.gd").at(g.land,actor.global_position,"bell",-1.,.5)
 		if kind>=MASTER:
 			var plan: Array = SCHOOLS[school]
-			wait = plan[(sequence-1)%plan.size()][4]*slack
+			wait = plan[(sequence-1)%plan.size()][4]*slack+(.75 if kind==SOLDIER else 0.)
 			# The seventh was all six of them, one after the other.
 			if kind==OTHER and sequence>=plan.size():
 				sequence = 0
 				school = (school+1)%6
-		if kind in [DIGGER,HERALD,KING,VOICE,MASTER,OTHER] and not fan:
+		if kind in [DIGGER,HERALD,KING,VOICE,MASTER,OTHER,CAPTAIN] and not fan:
 			g.impact.sparks(g.land,center,Color("cfe4ff"))
 		return contains(g.hero.position)
 	var leash := LEASH if kind<HERALD else COURT
 	if not alert:
-		alert = gap<NOTICE and actor.position.distance_to(post)<leash
-	elif actor.position.distance_to(post)>leash or gap>maxf(NOTICE*2.,leash-6.):
+		alert = gap<notice*g.land.sides.veil() and actor.position.distance_to(post)<leash
+	elif actor.position.distance_to(post)>leash or gap>maxf(NOTICE*2.,leash-6.) and kind!=SOLDIER:
 		# Too far from the grave: walk back and forget the wounds.
 		alert = false
 		g.remaining[key] = vital
@@ -432,7 +448,10 @@ func tick(g,dt: float) -> bool:
 		idle += dt
 		goal = post+Vector3(sin(idle*.31),0,cos(idle*.23))*1.9
 		speed = .8
-		if actor.position.distance_to(post)>4.:
+		if walk:
+			goal = post+Vector3.RIGHT*walk*sin(idle*.24)
+			speed = 2.
+		elif actor.position.distance_to(post)>4.:
 			speed = 3.4
 	var step := (goal-actor.position).slide(Vector3.UP)
 	if step.length()>(.12 if not alert else .05):

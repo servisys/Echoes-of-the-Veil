@@ -58,6 +58,9 @@ func identify(game):
 	if game.isle.verb(game):
 		verb = game.isle.verb(game)
 		return
+	if game.sides.verb(game):
+		verb = game.sides.verb(game)
+		return
 	if game.bane.verb(game):
 		verb = game.bane.verb(game)
 		return
