@@ -463,3 +463,6 @@ Published 27bfb3c as gh-pages 78a7b99, Pages run 51683061768. The Echo is now a 
 
 ## Origins with a face • 2026-12-25
 Published 290c82c as gh-pages 3a99cf6, Pages run 51690391129. `kin.gd` gives each origin a build, a head and a trait that survives a helm; `art/kin.py` reshapes the heads. Without a found helm the hero's face is visible. `?prova=origini` opens a fresh start with its own save. Co-op figures keep the closed helm. All 44 release checks and both local clients passed.
+
+## Steel in flesh, adults only • 2026-12-25
+Published 900b1a3 as gh-pages 714d98c, Pages run 51696776980. `gore.gd` shows melee contact, wounds, blood and severed parts; `sightline.gd` lowers the camera to the flank at sword distance and adds one lamp without shadows; `scripts/public_web.py` asks for 18 years once per browser, and leaving stops the page before the game starts. `overture.gd` keeps the short-lived shaders alive. All 45 release checks and both local clients passed. Checked in Chromium with the phone pack; fluency on a real phone is not yet measured.
