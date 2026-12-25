@@ -7,6 +7,9 @@ const Husk = preload("res://husk.gd")
 const Look = preload("res://champion.gd")
 var g
 var stage := Node3D.new()
+# The engine forgets a shader as soon as no material uses it. One material of
+# each short-lived effect stays, so that the first blow finds it ready.
+static var kept := []
 var bar := ColorRect.new()
 var acts: Array[Callable] = []
 var done := 0
@@ -63,8 +66,28 @@ func plan():
 		foe.actor.reparent(stage)
 		var mark: Dictionary = g.gore.touch(foe.actor.look,spot(1)+Vector3(-.5,1.2,.2),spot(1)+Vector3(.5,1.2,.2),Vector3.BACK)
 		g.gore.cut(foe.actor.look,mark,Vector3.RIGHT,.15)
-		g.gore.spray(spot(0)+Vector3.UP,Vector3.UP,20,3.,spot(0).y)
-		g.gore.splash(spot(0)+Vector3.UP,Vector3.UP,1.)
+		foe.actor.look.kindle(.9)
+		# Kept still here: in play drops and sheets are gone in a blink, which on
+		# a slow device is before the lamps below are lit.
+		var drops := MultiMeshInstance3D.new()
+		drops.multimesh = MultiMesh.new()
+		drops.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		drops.multimesh.use_colors = true
+		drops.multimesh.use_custom_data = true
+		drops.multimesh.mesh = g.gore.drop()
+		drops.multimesh.instance_count = 1
+		drops.multimesh.set_instance_transform(0,Transform3D(Basis(),Vector3.UP))
+		stage.add_child(drops)
+		var motes := drops.duplicate()
+		motes.multimesh = drops.multimesh.duplicate()
+		motes.multimesh.mesh = g.land.road.embers.mesh
+		stage.add_child(motes)
+		var veil := MeshInstance3D.new()
+		veil.mesh = g.gore.sheet()
+		veil.material_override = g.gore.veil()
+		veil.material_override.set_shader_parameter("age",.3)
+		stage.add_child(veil)
+		veil.position = Vector3.UP
 		for id in ["husk_Head","Stump","Entrails"]:
 			var part := MeshInstance3D.new()
 			part.mesh = g.gore.shape(id)
@@ -73,7 +96,8 @@ func plan():
 			stage.add_child(part)
 		for id in ["flesh","sever","gush"]:
 			g.Foley.take(id)
-		g.hero.look.stain(.01))
+		g.hero.look.stain(.05)
+		g.gore.stain(spot(0),1.))
 	acts.append(func():
 		var beasts := Node3D.new()
 		stage.add_child(beasts)
@@ -108,6 +132,7 @@ func plan():
 		for echo in [false,true]:
 			g.impact.cast(g.land,g.hero,maxi(0,g.path.job),echo,3.)
 		g.impact.sigils.burst(g.land,at,maxi(0,g.path.job),Color("ffce8d"),1.,false)
+		g.skin.peril.show()
 		g.battle_bar.ring.show())
 	acts.append(func():
 		for i in 2:
@@ -116,6 +141,7 @@ func plan():
 			lamp.position = Vector3(i*2-1,2,0)
 			stage.add_child(lamp)
 			lamps.append(lamp))
+	acts.append(keep)
 	# A few frames with the lamps, then without.
 	for i in 4:
 		acts.append(func(): play(1./30))
@@ -129,6 +155,22 @@ func plan():
 	acts.append(func(): g.CharacterSheet.open(g))
 	acts.append(func(): pass)
 	acts.append(func(): g.close())
+
+func keep():
+	for thing: GeometryInstance3D in g.land.find_children("*","GeometryInstance3D",true,false):
+		if not stage.is_ancestor_of(thing) and not thing is CPUParticles3D:
+			continue
+		var worn := [thing.material_override,thing.material_overlay]
+		if thing is CPUParticles3D and thing.mesh:
+			worn.append(thing.mesh.surface_get_material(0))
+		if thing is MeshInstance3D and thing.mesh:
+			for i in thing.mesh.get_surface_count():
+				worn.append(thing.get_active_material(i))
+		for m in worn:
+			if m is StandardMaterial3D and not m.albedo_texture and not kept.has(m):
+				kept.append(m)
+			elif m is ShaderMaterial and not kept.has(m.shader):
+				kept.append(m.shader)
 
 func play(dt: float):
 	for wave in g.impact.waves:
@@ -156,6 +198,7 @@ func run():
 	g.impact.clear()
 	g.gore.clear()
 	g.hero.look.stain(-1.)
+	g.skin.peril.hide()
 	g.battle_bar.ring.hide()
 	stage.queue_free()
 	g.set_physics_process(true)

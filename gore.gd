@@ -135,14 +135,18 @@ func spray(point: Vector3,direction: Vector3,amount: int,force: float,floor_: fl
 		var time := (v.y+sqrt(maxf(0.,v.y*v.y+22.*high)))/11.
 		stain(Vector3(point.x+v.x*time,floor_,point.z+v.z*time),randf_range(.22,.6),randf_range(.4,1.),time,0.,Vector3(v.x,0,v.z))
 
+static func veil() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://splash.gdshader")
+	m.set_shader_parameter("grain",GRAIN)
+	m.set_shader_parameter("seed",randf())
+	return m
+
 func splash(point: Vector3,direction: Vector3,size: float):
 	for i in 2:
 		var fx := MeshInstance3D.new()
 		fx.mesh = sheet()
-		var m := ShaderMaterial.new()
-		m.shader = preload("res://splash.gdshader")
-		m.set_shader_parameter("grain",GRAIN)
-		m.set_shader_parameter("seed",randf())
+		var m := veil()
 		fx.material_override = m
 		fx.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		land.add_child(fx)

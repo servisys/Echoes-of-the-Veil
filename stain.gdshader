@@ -21,8 +21,8 @@ void fragment(){
 	if(a<.02) discard;
 	float dry=smoothstep(8.,45.,age);
 	float rim=1.-smoothstep(0.,.10,body);
-	ALBEDO=mix(vec3(.21,.003,.005),vec3(.075,.004,.004),clamp(.55*rim+.4*b+.35*dry,0.,1.));
-	EMISSION=ALBEDO*.10;
+	ALBEDO=mix(vec3(.52,.008,.010),vec3(.20,.006,.006),clamp(.55*rim+.4*b+.35*dry,0.,1.));
+	EMISSION=ALBEDO*.26;
 	NORMAL=normalize(NORMAL+(b-.5)*.22*(1.-dry)*vec3(1.,1.,0.));
 	ROUGHNESS=mix(.10,.62,dry);
 	SPECULAR=.7;

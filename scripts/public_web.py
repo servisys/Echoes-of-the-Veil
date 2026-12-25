@@ -47,6 +47,15 @@ GATE = '''<div id="veil-age" role="dialog" aria-modal="true" aria-labelledby="ve
 	try { known = localStorage.getItem(key)==='1'; } catch (e) {}
 	if (known) { gate.remove(); return; }
 	gate.style.display = 'flex';
+	let left = false;
+	try { left = sessionStorage.getItem('veil-left')==='1'; sessionStorage.removeItem('veil-left'); } catch (e) {}
+	if (left) {
+		document.getElementById('veil-age-text').textContent = 'Il gioco è stato chiuso. Puoi chiudere questa pagina.';
+		document.getElementById('veil-age-choice').remove();
+		// Nothing below this point is read: the game never starts.
+		window.stop();
+		return;
+	}
 	// The keyboard must not reach the game underneath.
 	const hold = e => { if (gate.isConnected && !gate.contains(e.target)) { e.stopPropagation(); e.preventDefault(); } };
 	for (const kind of ['keydown','keyup']) window.addEventListener(kind,hold,true);
@@ -57,10 +66,7 @@ GATE = '''<div id="veil-age" role="dialog" aria-modal="true" aria-labelledby="ve
 		document.getElementById('canvas')?.focus();
 	};
 	gate.querySelector('.no').onclick = () => {
-		window.veilLeft = true;
-		document.getElementById('canvas')?.remove();
-		document.getElementById('veil-age-text').textContent = 'Il gioco è stato chiuso. Puoi chiudere questa pagina.';
-		document.getElementById('veil-age-choice').remove();
+		try { sessionStorage.setItem('veil-left','1'); location.reload(); } catch (e) { location.replace('about:blank'); }
 	};
 })();
 </script>
@@ -120,7 +126,7 @@ html = html.replace('lang="en"','lang="it"').replace('</head>', '''<meta name="r
  color:#ffdfaa;font:22px/1.5 Georgia,serif;z-index:5}
 }
 </style></head>''')
-assert html.count('</body>')==1
-html = html.replace('</body>',GATE+'</body>')
+assert html.count('<body>')==1
+html = html.replace('<body>','<body>'+GATE)
 (out/'index.html').write_text(html)
 (out/'.nojekyll').touch()

@@ -801,7 +801,6 @@ func enemies(dt):
 			damage = maxi(mini(damage,4),damage-shield)
 		health -= damage
 		hero.recoil = .3
-		impact.sparks(land,hero.position,Color("ff715b"))
 		heft.wound(self,f.actor.position)
 		skin.wound = 1.
 		impact.play(land,1)
@@ -1531,7 +1530,7 @@ func _physics_process(dt):
 		enemies(dt)
 		village.tick(self,dt)
 	var fighting: bool = encounter.visible and preload("res://combat_guide.gd").focus(self)!=null
-	combat_zoom = move_toward(maxf(zoom,combat_zoom),9.2 if fighting and is_inf(look_pitch) and zoom<9.2 else zoom,dt*7)
+	combat_zoom = move_toward(maxf(zoom,combat_zoom),6.2 if fighting and is_inf(look_pitch) and zoom<6.2 else zoom,dt*7)
 	# Leaving the page saves too, so a steady rhythm can stay slow.
 	if elapsed>=20:
 		save()

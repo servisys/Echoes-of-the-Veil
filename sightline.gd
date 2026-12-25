@@ -3,6 +3,9 @@ extends RefCounted
 var residents := []
 var approach := 0.
 var combat_lift := 0.
+# At sword distance the camera steps aside, low, so that both bodies and the
+# steel between them are seen from the flank.
+var beside := 0.
 
 func register(actor: Node3D):
 	var mesh: MeshInstance3D = actor.get_node("Resident")
@@ -50,6 +53,7 @@ func update(eye: Vector3,feet: Vector3):
 func advance(dt: float,g):
 	approach = move_toward(approach,0.,dt*2.7)
 	var target := 0.
+	var flank := 0.
 	if is_inf(g.look_pitch) and not g.descent.level and not g.foes.is_empty():
 		# Measure the unadjusted boom so the correction never cancels itself.
 		var length := maxf(g.zoom,g.combat_zoom)
@@ -61,10 +65,9 @@ func advance(dt: float,g):
 			var actor: Node3D = foe.actor
 			if actor.is_visible_in_tree() and not actor.is_queued_for_deletion():
 				target = maxf(target,obstruction(eye,feet,actor.global_position))
-				# At sword distance show the ground between both silhouettes.
-				var close := 1.-smoothstep(1.65,3.1,feet.distance_to(actor.global_position))
-				target = maxf(target,.64*close)
+				flank = maxf(flank,1.-smoothstep(2.4,4.2,feet.distance_to(actor.global_position)))
 	combat_lift = move_toward(combat_lift,target,dt*(4.5 if target>combat_lift else 2.4))
+	beside = move_toward(beside,flank,dt*(2.6 if flank>beside else .9))
 
 func orbit(g,base: float,distance: float) -> Vector3:
 	# Leave yaw and zoom untouched. Ease back after pickup or cancellation.
@@ -73,6 +76,9 @@ func orbit(g,base: float,distance: float) -> Vector3:
 		approach = maxf(approach,1.-smoothstep(2.4,8.,delta.length()))
 	var pitch := lerpf(base,maxf(base,.68),approach)
 	if is_inf(g.look_pitch):
-		pitch = lerpf(pitch,maxf(pitch,.89),combat_lift)
+		pitch = lerpf(pitch,maxf(pitch,.38),smoothstep(0.,1.,beside))
+		pitch = lerpf(pitch,maxf(pitch,.60),combat_lift)
 	var shoulder := -.51*approach*(1.-smoothstep(6.,11.,distance))
+	if is_inf(g.look_pitch):
+		shoulder += .46*smoothstep(0.,1.,beside)*(1.-approach)
 	return Vector3(0,sin(pitch),cos(pitch)).rotated(Vector3.UP,g.yaw+shoulder)*distance

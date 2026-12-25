@@ -78,8 +78,10 @@ func run():
 	g.look_pitch = INF
 	sight.advance(.3,g)
 	assert(sight.combat_lift>.99)
-	guard.position.x = 3.
-	sight.advance(.5,g)
+	# Beside the foe the camera stands at the flank, then returns.
+	assert(sight.beside>.9)
+	guard.position.x = 6.
+	sight.advance(1.2,g)
 	g.view()
 	assert(sight.combat_lift==0. and is_equal_approx(low,g.camera.position.y))
 	DirAccess.remove_absolute(g.file)
