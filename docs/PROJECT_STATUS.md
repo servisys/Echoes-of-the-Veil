@@ -472,3 +472,6 @@ Published 46afc65 as gh-pages 9fccedc, Pages run 51701369967. Bodies can be torn
 
 ## The island of the Six and the music • 2026-12-25
 Published e2c37c7 as gh-pages f849666, Pages run 51704773847. The black boat opens the chapter of the six masters (`isola.gd`), which now teaches the hybrid paths. Six original pieces (`art/score.py`) follow places and fights (`score.gd`); the page streams them from `music/`, outside the packs. All 50 release checks passed; both local clients passed before the release. In Chromium with the phone pack the first arrival on the island links 38 shaders, hidden behind a dark crossing since the next release. The music was checked by measurement, not by ear.
+
+## Three sides and an oath • 2026-12-25
+Published b3e14c9 as gh-pages 8831568, Pages run 51707534728. `fazioni.gd` adds the Keepers of the Bell, the people of wax and the Black Shore: esteem fed by earlier choices, nine errands, one oath with its power, hunters on the road and the night of the three banners. All 51 release checks and both local clients passed. In Chromium with the phone pack the battle links eight shaders at its start and none afterwards. Fluency on a real phone is not yet measured. `tests/senzavolto.gd` failed once in eleven runs, because its automatic player depends on chance.
