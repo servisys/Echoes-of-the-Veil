@@ -56,7 +56,8 @@ func run():
 		for sex in 2:
 			Roster.draft = {"name":"Prova","origin":2,"vocation":"ladro","visage":[sex]}
 			Roster.features(g)
-			for i in 5:
+			assert(g.panel.find_child("Shelf5",true,false).disabled==(sex==1))
+			for i in 6-sex:
 				g.panel.find_child("Shelf%d"%i,true,false).pressed.emit()
 				await process_frame
 				await process_frame
