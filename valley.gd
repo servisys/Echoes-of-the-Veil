@@ -18,6 +18,7 @@ var north_limit := -39.
 var road := preload("res://lapidi.gd").new()
 var bane := preload("res://bane.gd").new()
 var isle := preload("res://isola.gd").new()
+var sea := preload("res://mare.gd").new()
 var sides := preload("res://fazioni.gd").new()
 var pines := []
 var peaks: Array[MeshInstance3D] = []
@@ -204,6 +205,8 @@ func walkable(previous: Vector3, target: Vector3) -> Vector3:
 		return road.tower.hold(target)
 	if isle.within(previous):
 		return isle.hold(target)
+	if sea.within(previous):
+		return sea.hold(target)
 	if previous.z< -300:
 		return CRYPT+(target-CRYPT).clamp(Vector3(-7,0,-7),Vector3(7,0,7))
 	if previous.x>13:
@@ -327,6 +330,7 @@ func _ready():
 	road.build(self)
 	bane.build(self)
 	isle.build(self)
+	sea.build(self)
 	var ashes: MeshInstance3D = get_node("AshGround")
 	ridge.build(self)
 	scenery.collect(self)

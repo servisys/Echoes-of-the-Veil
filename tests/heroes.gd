@@ -145,6 +145,12 @@ func run():
 	var many := {"type":"Dictionary","args":["s:a",true]}
 	for i in 12:
 		many = {"type":"Dictionary","args":["s:a",many]}
+	# A journey left on the shore of the sea without water travels too.
+	var shore := good.duplicate(true)
+	shore.data["hero"]["position"] = {"type":"Vector3","args":[-9.5,0.,-1757.]}
+	shore.data["mare"] = {"step":"i:2","lit":"i:7","tracked":true,"greeted":true}
+	var salted := Heroes.inspect(JSON.stringify(shore),g.snapshot())
+	assert(salted and Heroes.where(salted)=="Mare senza acqua" and salted.get_value("mare","lit")==7)
 	for bad in ["","{","[]","[a]\nk=1",text.left(900),text.replace(Heroes.KIND,"altro"),text.replace("\"version\":1","\"version\":9"),
 		"x".repeat(Heroes.LIMIT+1),
 		spoil.call("path","job",{"type":"Object","class":"GDScript","props":["source_code","s:x"]}),

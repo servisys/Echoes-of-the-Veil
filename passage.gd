@@ -85,6 +85,7 @@ func interact(g,alt: bool) -> bool:
 		g.bane.fallback(g)
 		g.isle.fallback(g)
 		g.sides.fallback(g)
+		g.sea.fallback(g)
 		g.say("Di nuovo in vita • I nemici si sono ripresi")
 		return true
 	if not ready(g):
