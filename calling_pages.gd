@@ -168,6 +168,9 @@ static func about(g,parent: Control,view: Dictionary,again: Callable):
 	words.add_child(Folio.words(p.line+" "+p.story,18,"e9dcc2"))
 	line(words,p.pool.icon,p.pool.tint,"Risorsa • "+p.pool.name,p.pool.text)
 	line(words,p.icon,p.tint,"Solo sua • "+p["trait"].name,p["trait"].text)
+	line(words,p.duel.weapon,"e9dcc0","%s • %s"%[p.duel.role,"da lontano" if p.duel.far else "corpo a corpo"],p.duel.how)
+	for blow in [p.duel.open,p.duel.burst]:
+		line(words,blow[1],blow[2],blow[0],blow[5])
 	for a in p.arts:
 		line(words,a.icon,a.tint,a.title,a.text)
 	line(words,"check-bold","9be08a","Forte",p.strong)
@@ -200,6 +203,10 @@ static func vocation(g,main: Control):
 	var known := [
 		{"id":"Pool","icon":page.pool.icon,"tint":page.pool.tint,"title":"Risorsa • "+page.pool.name,"line":page.pool.text,"on":true,"caption":page.pool.name},
 		{"id":"Trait","icon":page.icon,"tint":page.tint,"title":"Solo tua • "+page["trait"].name,"line":page["trait"].text,"more":page.strong+" "+page.weak,"on":true,"caption":page["trait"].name}]
+	var fight: Dictionary = g.duel.Lore.stance(g)
+	for i in 2:
+		var blow: Array = [fight.open,fight.burst][i]
+		known.append({"id":"Blow%d"%i,"icon":blow[1],"tint":blow[2],"title":blow[0]+" • Quando: "+blow[6],"line":blow[5],"on":true,"caption":blow[0]})
 	for i in 2:
 		known.append(skill("Art%d"%i,page.arts[i],true))
 	if p.spec:

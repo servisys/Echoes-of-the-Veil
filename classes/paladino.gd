@@ -10,7 +10,7 @@ func _init():
 		"pool":{"name":"Luce","icon":"white-balance-sunny","tint":"ffe08a","max":5.,"pips":true,"text":"Fino a 5 cariche: una per ogni colpo pesante, una per ogni colpo subito, due con il Sigillo."},
 		"trait":{"name":"Verdetto","text":"Il Verdetto spende tutta la Luce: ogni carica aggiunge danno e ti cura."},
 		"gear":"Spada o martello e scudo, corazze pesanti","blow":{"reach":2.8,"tempo":.46,"power":1.1,"tag":"ferro"},
-		"duel":{"role":"Tank","far":0.,"strength":.88,"soak":.78,"ease":8.5,"rhythm":2.2,"weapon":"shield-sun","how":"Combatti addosso al nemico e reggi per tutti. Ogni colpo pesante accende una Luce, e la Luce diventa giudizio o riparo.",
+		"duel":{"role":"Tank","far":0.,"strength":.88,"soak":.78,"ease":8.5,"rhythm":2.2,"weapon":"sword","how":"Combatti addosso al nemico e reggi per tutti. Ogni colpo pesante accende una Luce, e la Luce diventa giudizio o riparo.",
 			"open":["Martellata","hammer","f0c878",26.,0.,"Apre una crepa, fino a tre, e ti copre con uno scudo che assorbe 4 danni.","Ha meno di tre crepe. Le vedi sotto il suo nome.",{"shell":4.}],
 			"burst":["Consacrazione","shield-sun","ffe08a",40.,0.,"Fa esplodere le crepe intorno a te. Ogni crepa ti ridà 4 vita e una Luce.","Le tre crepe sono accese e la Luce non è piena.",{"mend":4.,"gain":1.}]},
 		"arts":[art("Sigillo","Sigillo di luce","creation","ffe9a8",9.,8.,0.,"luce","Marchi un nemico per 8 secondi: chi lo colpisce recupera vita. Dà 2 Luce.","Subito, sul nemico più duro.","apre","marchialo",9.),

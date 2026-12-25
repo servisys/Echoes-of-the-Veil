@@ -13,7 +13,7 @@ func _init():
 		"pool":{"name":"Sequenza","icon":"sync","tint":"8fe0d0","max":3.,"pips":true,"text":"Gli ultimi gesti: Pugno, Vento, Palmo. Al terzo parte la Forma."},
 		"trait":{"name":"Forme","text":"Tre Pugni: Tigre, un colpo in più. Con un Vento: Gru, ti cura e ricarica la Schivata. Con un Palmo: Serpente, blocca. Con entrambi: Drago, colpisce tutto intorno."},
 		"gear":"Mani, bastoni e lame corte, vesti leggere","blow":{"reach":2.7,"tempo":.34,"power":.85,"tag":"ferro"},
-		"duel":{"role":"Melee","far":0.,"strength":.95,"soak":1.,"ease":10.5,"rhythm":1.6,"weapon":"run-fast","how":"Colpi rapidi e leggeri. Ogni gesto conta: al terzo parte una Forma, e quale dipende da te.",
+		"duel":{"role":"Melee","far":0.,"strength":.95,"soak":1.,"ease":10.5,"rhythm":1.6,"weapon":"gesture-tap","how":"Colpi rapidi e leggeri. Ogni gesto conta: al terzo parte una Forma, e quale dipende da te.",
 			"open":["Pugno","gesture-tap","8fe0d0",20.,0.,"Un pugno rapido che costa poco. Apre una crepa, fino a tre. Se il nemico è fermo ne apre due.","Ha meno di tre crepe. Le vedi sotto il suo nome.",{"still":2}],
 			"burst":["Onda","waves","5fd0e8",36.,0.,"Fa esplodere le crepe. Ogni crepa ti ridà 5 energia, e la Schivata torna pronta.","Le tre crepe sono accese.",{"energy":5.,"dash":true}]},
 		"arts":[art("Vento","Passo del vento","run-fast","a8f0e0",0.,4.,0.,"ferro","Scivoli in avanti di 6 metri colpendo chi attraversi. Gesto: Vento.","Per attraversare i nemici e comporre Gru o Drago.","muove","attraversalo"),

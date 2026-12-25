@@ -44,7 +44,7 @@ func _process(dt):
 		for i in 4:
 			home.append(g.note.get_offset(i))
 	# Sentences stand over the two bars, clear of the plates of the enemies.
-	var rise := -204. if g.skin.arranged==1 else -236.
+	var rise := -204. if g.skin.arranged==1 else -250.
 	if g.note.anchor_top!=1. or g.note.offset_top!=rise:
 		var tall: float = g.note.size.y
 		g.note.anchor_top = 1.
@@ -163,7 +163,7 @@ func plate(f):
 
 func own():
 	var wide := 270.
-	var at := Vector2((size.x-wide)*.5-(40. if g.skin.arranged==1 else 0.),size.y-(66. if g.skin.arranged==1 else 146.))
+	var at := Vector2((size.x-wide)*.5-(40. if g.skin.arranged==1 else 0.),size.y-(66. if g.skin.arranged==1 else 160.))
 	counsel(at,wide)
 	bar(Rect2(at,Vector2(wide,16)),g.skin.shown_life,Color("d0352c"))
 	if g.duel.shell>=1.:

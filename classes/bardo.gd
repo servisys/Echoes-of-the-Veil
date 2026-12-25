@@ -14,7 +14,7 @@ func _init():
 		"pool":{"name":"Ritmo","icon":"music-note","tint":"ffb0d8","max":5.,"pips":true,"text":"Agisci quando il cerchio si chiude, ogni 1,2 secondi: guadagni una Nota. Fuori tempo ne perdi una."},
 		"trait":{"name":"A tempo","text":"Ogni Nota alza di 7% i danni tuoi e di 3% quelli dei compagni vicini. Con 5 Note ogni gesto a tempo cura tutti."},
 		"gear":"Strumenti, bastoni e lame leggere","blow":{"reach":6.,"tempo":.55,"power":1.15,"tag":"anima"},
-		"duel":{"role":"Healer","far":10.,"strength":.8,"soak":.92,"ease":9.,"rhythm":2.4,"weapon":"music-note","how":"Suoni accanto a Oreste, lo scudiero, che tiene i nemici su di sé. I gesti sul battito valgono di più per tutti e due.",
+		"duel":{"role":"Healer","far":10.,"strength":.8,"soak":.92,"ease":9.,"rhythm":2.4,"weapon":"fencing","how":"Suoni accanto a Oreste, lo scudiero, che tiene i nemici su di sé. I gesti sul battito valgono di più per tutti e due.",
 			"open":["Strale sonoro","music-note","ffb0d8",27.,0.,"Una nota tagliente, anche in cammino. Apre una crepa, fino a tre, e ridà 3 vita a Oreste.","Ha meno di tre crepe. Meglio sul battito.",{"mate":3.}],
 			"burst":["Crescendo","bell-ring","ffd08a",40.,0.,"Fa esplodere le crepe da lontano. Ogni crepa ridà 5 vita a te e a Oreste e 4 energia.","Le tre crepe sono accese.",{"mend":5.,"mate":5.,"energy":4.}]},
 		"arts":[art("Accordo","Accordo","music-note","ffc8e4",0.,6.,0.,"anima","Un’onda di suono ferisce i nemici entro 5 metri e cura i compagni. A tempo vale di più.","Sul battito, con nemici e amici vicini.","colpo","suona sul battito"),

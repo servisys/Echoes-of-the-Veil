@@ -13,7 +13,7 @@ func _init():
 		"pool":{"name":"Calore","icon":"torch","tint":"ffa040","max":100.,"text":"Sale lavorando, cala da solo. Sopra 70 tutto è più forte; a 100 la forgia sfiata, ti ustiona e ferisce chi ti è vicino."},
 		"trait":{"name":"Runa sull’arma","text":"L’arma cambia natura per 12 secondi: Brace brucia, Brina blocca, Tuono salta sul vicino. Il colpo pesante la libera."},
 		"gear":"Martelli e asce, grembiali e piastre","blow":{"reach":2.9,"tempo":.55,"power":1.3,"tag":"ferro"},
-		"duel":{"role":"Tank","far":0.,"strength":.86,"soak":.82,"ease":8.5,"rhythm":2.5,"weapon":"anvil","how":"Lavori in prima linea: torrette alle spalle, rune sul martello, e una corazza fatta del tuo stesso Calore.",
+		"duel":{"role":"Tank","far":0.,"strength":.86,"soak":.82,"ease":8.5,"rhythm":2.5,"weapon":"hammer","how":"Lavori in prima linea: torrette alle spalle, rune sul martello, e una corazza fatta del tuo stesso Calore.",
 			"open":["Maglio","hammer","ffa040",28.,0.,"Un colpo di martello che apre una crepa, fino a tre, e libera la runa incisa sull’arma.","Ha meno di tre crepe. Meglio con una runa accesa.",{}],
 			"burst":["Colata","anvil","ff7a30",40.,0.,"Fa esplodere le crepe intorno a te. Ogni crepa diventa una piastra che assorbe 6 danni.","Le tre crepe sono accese.",{"shell":6.}]},
 		"arts":[art("Torretta","Torretta runica","cog","ffc070",0.,9.,0.,"ferro","Monti una torretta che spara per 15 secondi (fino a 2). Calore +20.","Prima dello scontro, un po’ indietro.","nutre","monta la torretta"),

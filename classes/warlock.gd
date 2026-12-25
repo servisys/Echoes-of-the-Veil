@@ -12,7 +12,7 @@ func _init():
 		"pool":{"name":"Debito","icon":"script-text","tint":"8dff6a","max":100.,"debt":true,"text":"Sale con ogni magia. A 100 il patrono riscuote 22 vita. Ogni nemico ucciso ne cancella 45, ogni maledizione che ferisce ne cancella un po’."},
 		"trait":{"name":"Il patto","text":"Le magie tornano in pochi secondi, ma ogni magia è un prestito. Uccidi prima che scada."},
 		"gear":"Libri, bacchette e lame rituali, vesti","blow":{"reach":8.5,"tempo":.7,"power":1.2,"tag":"ombra"},
-		"duel":{"role":"Caster","far":13.,"strength":1.02,"soak":1.,"ease":8.,"rhythm":2.2,"weapon":"script-text","how":"Colpisci a credito: ogni magia forte alza il Debito. Tienilo basso, o sarà il patrono a riscuotere.",
+		"duel":{"role":"Caster","far":13.,"strength":1.02,"soak":1.,"ease":8.,"rhythm":2.2,"weapon":"knife","how":"Colpisci a credito: ogni magia forte alza il Debito. Tienilo basso, o sarà il patrono a riscuotere.",
 			"open":["Dardo oscuro","ghost","9dff8a",30.,1.1,"Si lancia da fermo in un secondo. Apre una crepa, fino a tre, e cancella 4 Debito.","Ha meno di tre crepe e la terra sotto di te è sicura.",{"gain":-4.}],
 			"burst":["Riscossione","hand-coin","6dff6a",40.,0.,"Fa esplodere le crepe da lontano. Ogni crepa cancella 8 Debito e ti dà 2 vita.","Le tre crepe sono accese, meglio con il Debito alto.",{"gain":-8.,"mend":2.}]},
 		"arts":[art("Maledici","Maledizione","eye","a0ff80",15.,2.,0.,"ombra","Marchi un nemico: per 9 secondi si consuma e ripaga il tuo Debito. Debito +8.","Su ogni nemico, prima di tutto il resto.","nutre","maledicilo"),

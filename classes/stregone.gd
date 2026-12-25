@@ -11,7 +11,7 @@ func _init():
 		"pool":{"name":"Instabilità","icon":"flash","tint":"ff7ad0","max":100.,"text":"Sale con ogni magia e aumenta i danni fino a due quinti in più. A 100 scoppia un’Ondata."},
 		"trait":{"name":"Ondata","text":"A Instabilità piena succede una cosa a caso tra quattro: esplosione, cura, balzo o ritorno di fiamma. Poi si riparte da zero."},
 		"gear":"Bacchette e bastoni, vesti","blow":{"reach":9.,"tempo":.6,"power":1.15,"tag":"arcano"},
-		"duel":{"role":"Caster","far":13.,"strength":1.02,"soak":1.,"ease":8.5,"rhythm":2.,"weapon":"flash","how":"Ogni magia ti rende più forte e più instabile. Decidi fin dove salire prima che scoppi un’Ondata.",
+		"duel":{"role":"Caster","far":13.,"strength":1.02,"soak":1.,"ease":8.5,"rhythm":2.,"weapon":"gesture-tap","how":"Ogni magia ti rende più forte e più instabile. Decidi fin dove salire prima che scoppi un’Ondata.",
 			"open":["Scintilla","flash","ff9ae0",26.,.9,"Si lancia da fermo in meno di un secondo. Apre una crepa, fino a tre. Instabilità +5.","Ha meno di tre crepe e la terra sotto di te è sicura.",{"gain":5.}],
 			"burst":["Detonazione","flare","ff5ac0",40.,0.,"Fa esplodere le crepe da lontano e investe chi è vicino. Ogni crepa alza l’Instabilità di 6.","Le tre crepe sono accese. È immediata: puoi usarla anche in corsa.",{"splash":4.5,"gain":6.}]},
 		"arts":[art("Caos","Dardo del caos","star-four-points","ff8ae0",15.,3.5,0.,"arcano","Un dardo che nasce fuoco, gelo o fulmine: brucia, blocca o salta sul vicino. Instabilità +20.","Sempre: è il modo per salire.","apre","lancia il caos",15.),

@@ -15,7 +15,7 @@ func _init():
 		"pool":{"name":"Anime","icon":"creation","tint":"9ad0ff","max":3.,"pips":true,"text":"Fino a 3: Ira da chi sta attaccando, Quiete da chi è bloccato, Fame da tutti gli altri. Ogni quattro colpi ne strappi una."},
 		"trait":{"name":"Intreccio","text":"La prima anima decide la forma: Ira esplode, Quiete protegge e blocca, Fame divora. Le altre aggiungono forza e il loro effetto."},
 		"gear":"Bastoni e lanterne, vesti","blow":{"reach":8.5,"tempo":.7,"power":1.25,"tag":"anima"},
-		"duel":{"role":"Caster","far":13.,"strength":1.,"soak":1.,"ease":8.5,"rhythm":2.2,"weapon":"creation","how":"Raccogli anime diverse secondo quello che il nemico sta facendo, e le intrecci nell’ordine che scegli.",
+		"duel":{"role":"Caster","far":13.,"strength":1.,"soak":1.,"ease":8.5,"rhythm":2.2,"weapon":"gesture-tap","how":"Raccogli anime diverse secondo quello che il nemico sta facendo, e le intrecci nell’ordine che scegli.",
 			"open":["Lamento","ghost","9ad0ff",30.,1.,"Si lancia da fermo in un secondo. Apre una crepa, fino a tre. Se il nemico è fermo ne apre due.","Ha meno di tre crepe e la terra sotto di te è sicura.",{"still":2}],
 			"burst":["Dissolvenza","circle-double","c8e8ff",40.,0.,"Fa esplodere le crepe da lontano. Ogni crepa ti dà 7 energia per l’Intreccio.","Le tre crepe sono accese.",{"energy":7.}]},
 		"arts":[art("Strappo","Strappo","link-variant","b8e0ff",12.,4.,0.,"anima","Strappi un’anima al nemico. Quale, dipende da cosa sta facendo.","Mentre attacca per l’Ira, mentre è bloccato per la Quiete.","colpo","strappagli un’anima"),

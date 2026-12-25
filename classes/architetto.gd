@@ -15,7 +15,7 @@ func _init():
 		"pool":{"name":"Ossa","icon":"bone","tint":"e8e0c8","max":10.,"pips":true,"text":"Una ogni due colpi, tre per ogni nemico ucciso. Servono per costruire."},
 		"trait":{"name":"Cantiere","text":"Ogni Innesto aggiunge un pezzo alla creatura: Artigli per ferire, Costole per proteggerti, Ali per la rapidità. Fino a 5 pezzi."},
 		"gear":"Seghe, scalpelli e bastoni, vesti da lavoro","blow":{"reach":7.,"tempo":.65,"power":1.15,"tag":"morte"},
-		"duel":{"role":"Caster","far":12.,"strength":.95,"soak":1.,"ease":8.5,"rhythm":2.1,"weapon":"bone","how":"Costruisci una creatura pezzo per pezzo mentre combatti, e decidi quando mandarla avanti.",
+		"duel":{"role":"Caster","far":12.,"strength":.95,"soak":1.,"ease":8.5,"rhythm":2.1,"weapon":"pickaxe","how":"Costruisci una creatura pezzo per pezzo mentre combatti, e decidi quando mandarla avanti.",
 			"open":["Scheggia","bone","e8e0c8",27.,0.,"Una scheggia d’osso, anche in cammino. Apre una crepa, fino a tre.","Ha meno di tre crepe. Le vedi sotto il suo nome.",{}],
 			"burst":["Crollo","grave-stone","d8c8a0",40.,.9,"Si lancia da fermo in meno di un secondo. Fa esplodere le crepe, e ogni crepa ti lascia un Osso.","Le tre crepe sono accese e la terra sotto di te è sicura.",{"gain":1.}]},
 		"arts":[art("Innesto","Innesto","bone","f0e8d0",0.,1.5,2.,"morte","Aggiungi il pezzo seguente del progetto. Se non c’è creatura, nasce ora.","Ogni volta che hai 2 Ossa, all’inizio.","nutre","aggiungi un pezzo"),

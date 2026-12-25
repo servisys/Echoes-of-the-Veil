@@ -8,7 +8,7 @@ func _init():
 		"pool":{"name":"Sangue","icon":"water","tint":"ff3a52","max":100.,"text":"Lo ottieni ferendoti o facendo sanguinare i nemici."},
 		"trait":{"name":"Pressione","text":"Meno vita hai, più le magie di sangue feriscono: fino a due quinti in più."},
 		"gear":"Lame rituali, vesti scure","blow":{"reach":7.5,"tempo":.65,"power":1.15,"tag":"sangue"},
-		"duel":{"role":"Caster","far":12.,"strength":1.,"soak":1.,"ease":8.5,"rhythm":2.1,"weapon":"water","how":"La tua vita è la tua moneta. La spendi per far sanguinare il nemico, e te la riprendi quando le crepe scoppiano.",
+		"duel":{"role":"Caster","far":12.,"strength":1.,"soak":1.,"ease":8.5,"rhythm":2.1,"weapon":"knife","how":"La tua vita è la tua moneta. La spendi per far sanguinare il nemico, e te la riprendi quando le crepe scoppiano.",
 			"open":["Taglio vivo","water","ff5a6a",24.,0.,"Si lancia anche in cammino. Apre una crepa, fino a tre, e il nemico sanguina per 6 secondi.","Ha meno di tre crepe. Le vedi sotto il suo nome.",{"rot":.22,"tint":"ff3a52"}],
 			"burst":["Emorragia","heart-pulse","ff3a52",38.,.9,"Si lancia da fermo in meno di un secondo. Fa esplodere le crepe: ognuna ti dà 5 vita e 6 Sangue.","Le tre crepe sono accese e la terra sotto di te è sicura.",{"mend":5.,"gain":6.}]},
 		"arts":[art("Incisione","Incisione","knife","ff5a6a",12.,4.,0.,"sangue","Rinunci a 8 vita: il nemico sanguina a lungo e guadagni 30 Sangue.","Quando hai vita da spendere e poco Sangue.","colpo","fallo sanguinare"),

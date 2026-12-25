@@ -151,13 +151,21 @@ func welcome(g):
 		return
 	offer(g,"SCONTRO DI PROVA","Tocca un nemico: l’arma lo colpisce da sola. Le abilità le scegli tu, e ognuna ha il suo momento.\n\nArma colpisce da vicino e rompe casse e giare. Con chi vuoi combattere?")
 
-# A page with the classes, to begin or to begin again.
+# A page with the groups of classes, and then the classes of one, to begin or
+# to begin again.
 func offer(g,title: String,story: String):
 	var rows := []
-	for id in Lore.Vocations.ALL:
+	for id in Lore.Vocations.GROUPS:
+		rows.append([Lore.Vocations.GROUPS[id][0]+"\n"+", ".join(Lore.Vocations.group(id).map(func(v): return Lore.Vocations.page(v).name.trim_prefix("Signore del ").get_slice(" ",0))),offer_group.bind(g,id,title,story)])
+	g.land.road.sheet(g,title,story,rows)
+
+func offer_group(g,group: String,title: String,story: String):
+	var rows := []
+	for id in Lore.Vocations.group(group):
 		var p: Dictionary = Lore.Vocations.page(id)
 		rows.append([p.name+"\n"+p.duel.role,choose.bind(g,id)])
-	g.land.road.sheet(g,title,story,rows)
+	rows.append(["Altri mestieri",offer.bind(g,title,story)])
+	g.land.road.sheet(g,Lore.Vocations.GROUPS[group][0].to_upper(),"Con chi vuoi combattere?",rows)
 	# Three in a row: the words need the height.
 	var grid: GridContainer = g.panel.find_children("*","GridContainer",true,false)[0]
 	grid.columns = 3

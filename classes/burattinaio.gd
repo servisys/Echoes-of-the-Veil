@@ -11,7 +11,7 @@ func _init():
 		"pool":{"name":"Fili","icon":"link-variant","tint":"f0c8a0","max":4.,"pips":true,"text":"I nemici legati in questo momento, fino a 4."},
 		"trait":{"name":"Un corpo solo","text":"Un terzo di ogni danno a un nemico legato arriva a tutti gli altri. Se ne hai legato uno solo, la marionetta lo colpisce due volte."},
 		"gear":"Fili, aghi e lame corte, abiti di scena","blow":{"reach":7.,"tempo":.6,"power":1.05,"tag":"ombra"},
-		"duel":{"role":"Ranged","far":11.,"strength":.95,"soak":1.,"ease":8.5,"rhythm":1.9,"weapon":"link-variant","how":"Tieni i nemici sui fili e li fai pagare l’uno per l’altro, sempre in movimento.",
+		"duel":{"role":"Ranged","far":11.,"strength":.95,"soak":1.,"ease":8.5,"rhythm":1.9,"weapon":"knife","how":"Tieni i nemici sui fili e li fai pagare l’uno per l’altro, sempre in movimento.",
 			"open":["Ago","fencing","f0c8a0",25.,0.,"Un ago tirato da lontano, anche in cammino. Apre una crepa, fino a tre.","Ha meno di tre crepe. Le vedi sotto il suo nome.",{"far":1.12}],
 			"burst":["Taglio dei fili","link-variant","ffa07a",40.,0.,"Fa esplodere le crepe da lontano e ferisce chi è vicino al bersaglio. Ogni crepa ti ridà 4 energia.","Le tre crepe sono accese.",{"splash":5.,"energy":4.}]},
 		"arts":[art("Filo","Filo","link-variant","ffe0c0",14.,2.5,0.,"ombra","Leghi il nemico scelto e quello a lui più vicino per 12 secondi.","Su due o più nemici, prima di colpire.","colpo","legalo"),

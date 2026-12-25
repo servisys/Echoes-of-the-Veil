@@ -14,7 +14,7 @@ func _init():
 		"pool":{"name":"Rotta","icon":"compass-rose","tint":"6ae0ff","max":100.,"text":"Cresce con la strada che fai, a piedi o attraverso le ancore. Rende più forti Piega e abilità del vuoto."},
 		"trait":{"name":"Ancore","text":"Puoi avere due ancore. Con due piantate, l’Ancora ti porta alla più lontana e ferisce chi sta ai due capi."},
 		"gear":"Bastoni, compassi e lame sottili, vesti","blow":{"reach":8.5,"tempo":.7,"power":1.25,"tag":"vuoto"},
-		"duel":{"role":"Ranged","far":12.,"strength":.95,"soak":1.,"ease":9.,"rhythm":2.1,"weapon":"compass-rose","how":"Combatti spostandoti: ogni passo riempie la Rotta, e le ancore decidono dove il nemico andrà a finire.",
+		"duel":{"role":"Ranged","far":12.,"strength":.95,"soak":1.,"ease":9.,"rhythm":2.1,"weapon":"knife","how":"Combatti spostandoti: ogni passo riempie la Rotta, e le ancore decidono dove il nemico andrà a finire.",
 			"open":["Linea","map-marker-path","6ae0ff",26.,0.,"Una riga tracciata nell’aria, anche in cammino. Apre una crepa, fino a tre, e oltre 7 metri fa più male.","Ha meno di tre crepe. Meglio se resti distante.",{"far":1.15}],
 			"burst":["Collasso","radar","3ab8ff",40.,0.,"Fa esplodere le crepe da lontano. Ogni crepa dà 6 Rotta, e la Schivata torna pronta.","Le tre crepe sono accese.",{"gain":6.,"dash":true}]},
 		"arts":[art("Ancora","Ancora","map-marker-path","8ae8ff",0.,4.,0.,"vuoto","Pianti un’ancora dove sei. Con due ancore attraversi fino alla più lontana: entrambe scoppiano.","Una vicino ai nemici, una al sicuro.","nutre","pianta un’ancora"),

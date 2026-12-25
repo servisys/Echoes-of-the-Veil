@@ -15,7 +15,7 @@ func _init():
 		"pool":{"name":"Legame","icon":"link-variant","tint":"e0a860","max":100.,"text":"Cresce quando tu e una bestia colpite lo stesso nemico. Gli ordini lo spendono."},
 		"trait":{"name":"Capobranco","text":"L’ultima bestia chiamata guida: il Lupo dà forza, il Cinghiale difesa, il Falco rapidità, a te e ai compagni vicini."},
 		"gear":"Lance, asce e bastoni, pelli","blow":{"reach":3.,"tempo":.48,"power":1.05,"tag":"natura"},
-		"duel":{"role":"Melee","far":0.,"strength":1.,"soak":.95,"ease":9.,"rhythm":2.1,"weapon":"paw","how":"Combatti insieme alle bestie. Quando tu e loro colpite lo stesso nemico il Legame cresce, e il Legame diventa ordini.",
+		"duel":{"role":"Melee","far":0.,"strength":1.,"soak":.95,"ease":9.,"rhythm":2.1,"weapon":"axe","how":"Combatti insieme alle bestie. Quando tu e loro colpite lo stesso nemico il Legame cresce, e il Legame diventa ordini.",
 			"open":["Zanna","paw","e0a860",26.,0.,"Apre una crepa nel nemico, fino a tre. Il Legame cresce di 6.","Ha meno di tre crepe. Le vedi sotto il suo nome.",{"gain":6.}],
 			"burst":["Morsa","sword-cross","ffb45a",40.,0.,"Fa esplodere le crepe intorno a te. Ogni crepa dà 6 Legame e 3 vita.","Le tre crepe sono accese.",{"gain":6.,"mend":3.}]},
 		"arts":[art("Richiamo","Richiamo","paw","e8b870",0.,5.,0.,"natura","Chiami la bestia seguente: Lupo, Cinghiale, Falco. Diventa la guida. Due possono restare insieme.","Per avere accanto la bestia giusta e il suo dono.","nutre","chiama una bestia"),

@@ -11,7 +11,7 @@ func _init():
 		"pool":{"name":"Sogno","icon":"star-crescent","tint":"b89aff","max":100.,"text":"Cresce quando un nemico si addormenta o un’illusione viene spezzata. Rafforza gli incubi."},
 		"trait":{"name":"Torpore","text":"Ogni magia lascia Torpore. A 5 il nemico dorme; il primo colpo lo sveglia in un Incubo che ferisce tre volte tanto."},
 		"gear":"Lanterne e bastoni, vesti","blow":{"reach":9.,"tempo":.75,"power":1.2,"tag":"sogno"},
-		"duel":{"role":"Caster","far":13.,"strength":.95,"soak":1.,"ease":8.5,"rhythm":2.2,"weapon":"star-crescent","how":"Riempi il nemico di Torpore finché dorme, poi lo svegli nel modo peggiore.",
+		"duel":{"role":"Caster","far":13.,"strength":.95,"soak":1.,"ease":8.5,"rhythm":2.2,"weapon":"gesture-tap","how":"Riempi il nemico di Torpore finché dorme, poi lo svegli nel modo peggiore.",
 			"open":["Sussurro","star-crescent","b89aff",28.,0.,"Si lancia anche in cammino. Apre una crepa, fino a tre, e lascia Torpore.","Ha meno di tre crepe. Le vedi sotto il suo nome.",{}],
 			"burst":["Risveglio","eye","d8b8ff",40.,1.,"Si lancia da fermo in un secondo. Fa esplodere le crepe e lascia il nemico fermo per un attimo.","Le tre crepe sono accese e la terra sotto di te è sicura.",{"hold":1.6}]},
 		"arts":[art("Polvere","Polvere di sogno","creation","cbb4ff",0.,4.5,0.,"sogno","Una nube davanti a te fino a 8 metri: ferisce poco e lascia 2 Torpore a tutti.","Appena vedi i nemici, più volte.","apre","riempilo di Torpore",7.5),

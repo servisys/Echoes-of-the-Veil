@@ -12,7 +12,7 @@ func _init():
 		"pool":{"name":"Linfa","icon":"leaf","tint":"b8d86a","max":100.,"text":"Cresce agendo in una forma. Cambiare forma ne spende 30 e la trasforma in cura."},
 		"trait":{"name":"Tre forme","text":"Umano cura e pianta, Orso regge e blocca, Corvo colpisce da lontano. La seconda abilità cambia con la forma."},
 		"gear":"Bastoni e falcetti, pelli e foglie","blow":{"reach":2.9,"tempo":.5,"power":1.15,"tag":"natura"},
-		"duel":{"role":"Healer","far":10.,"strength":.8,"soak":.9,"ease":8.5,"rhythm":2.1,"weapon":"leaf","how":"Tre corpi, tre mestieri. Da umano curi te e Oreste, da orso reggi i colpi, da corvo colpisci da lontano.",
+		"duel":{"role":"Healer","far":10.,"strength":.8,"soak":.9,"ease":8.5,"rhythm":2.1,"weapon":"axe","how":"Tre corpi, tre mestieri. Da umano curi te e Oreste, da orso reggi i colpi, da corvo colpisci da lontano.",
 			"open":["Rovo vivo","leaf","b8d86a",28.,0.,"Una spina da lontano, anche in cammino. Apre una crepa, fino a tre, e ridà 3 vita a Oreste.","Ha meno di tre crepe. Le vedi sotto il suo nome.",{"mate":3.}],
 			"burst":["Germoglio","flower","d8f08a",40.,0.,"Fa esplodere le crepe da lontano. Ogni crepa ridà 5 vita a te e a Oreste.","Le tre crepe sono accese.",{"mend":5.,"mate":5.}]},
 		"bodies":[{"role":"Tank","far":0.,"strength":.92,"soak":.75,"ease":9.,"rhythm":2.3,"weapon":"paw","how":"Da orso i nemici vengono da te: reggi i colpi, e ogni ferita ti dà energia.",
