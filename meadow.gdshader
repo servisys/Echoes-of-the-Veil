@@ -59,7 +59,7 @@ void fragment(){
 	float paved=trail*worn;
 	float shade=smoothstep(.29,.76,texture(grain,uv*.051+vec2(.51,.28)).r);
 	// Far from the road nobody laid stones: bare earth, trodden by feet.
-	float wild=smoothstep(13.,19.,abs(p.x))*step(land.r,1.);
+	float wild=smoothstep(13.,19.,abs(p.x));
 	vec3 trodden=mix(vec3(.105,.078,.055),vec3(.205,.158,.112),speck*.6+grit*.4)*(.7+.6*moss);
 	slate=mix(slate,trodden,wild);
 	vec3 relief=mix(low,high,paved*(1.-wild));
