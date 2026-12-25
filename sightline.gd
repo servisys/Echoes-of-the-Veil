@@ -6,6 +6,9 @@ var combat_lift := 0.
 # At sword distance the camera steps aside, low, so that both bodies and the
 # steel between them are seen from the flank.
 var beside := 0.
+# Where the picture leans, eased so that turning to another foe never jolts.
+var lean := Vector3.ZERO
+var lamp: OmniLight3D
 
 func register(actor: Node3D):
 	var mesh: MeshInstance3D = actor.get_node("Resident")
@@ -67,7 +70,28 @@ func advance(dt: float,g):
 				target = maxf(target,obstruction(eye,feet,actor.global_position))
 				flank = maxf(flank,1.-smoothstep(2.4,4.2,feet.distance_to(actor.global_position)))
 	combat_lift = move_toward(combat_lift,target,dt*(4.5 if target>combat_lift else 2.4))
-	beside = move_toward(beside,flank,dt*(2.6 if flank>beside else .9))
+	if is_inf(g.look_pitch) and g.gore.close>0.:
+		# Stay for the end of the blow, even when nobody is left standing.
+		flank = 1.
+	beside = move_toward(beside,flank,dt*(3.2 if flank>beside else .9))
+	lean = lean.move_toward(g.facing.slide(Vector3.UP)*.9*beside,dt*3.)
+	light(g)
+
+# A cold glow follows the fight, so that dark cloth and blood stand out from
+# the dark ground. One lamp without shadows, and none on the weakest phones.
+func light(g):
+	if not lamp:
+		lamp = OmniLight3D.new()
+		lamp.light_color = Color("c9d4ee")
+		lamp.omni_range = 6.5
+		lamp.omni_attenuation = .8
+		lamp.light_specular = .7
+		lamp.shadow_enabled = false
+		g.land.add_child(lamp)
+	lamp.visible = beside>.02 and not g.spirit and g.quality.step<3
+	if lamp.visible:
+		lamp.light_energy = 1.5*beside
+		lamp.position = g.hero.position+Vector3(2.2,2.7,.9).rotated(Vector3.UP,g.yaw)
 
 func orbit(g,base: float,distance: float) -> Vector3:
 	# Leave yaw and zoom untouched. Ease back after pickup or cancellation.
@@ -80,5 +104,5 @@ func orbit(g,base: float,distance: float) -> Vector3:
 		pitch = lerpf(pitch,maxf(pitch,.60),combat_lift)
 	var shoulder := -.51*approach*(1.-smoothstep(6.,11.,distance))
 	if is_inf(g.look_pitch):
-		shoulder += .46*smoothstep(0.,1.,beside)*(1.-approach)
+		shoulder += .66*smoothstep(0.,1.,beside)*(1.-approach)
 	return Vector3(0,sin(pitch),cos(pitch)).rotated(Vector3.UP,g.yaw+shoulder)*distance

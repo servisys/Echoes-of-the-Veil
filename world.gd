@@ -1294,8 +1294,11 @@ func view():
 		hero.look.outfit(self)
 	battle_bar.refresh()
 	encounter.update_target(self)
-	var distance := maxf(4.,maxf(zoom,combat_zoom)-3.4*smoothstep(0.,.45,gore.close))
+	var distance := maxf(4.,maxf(zoom,combat_zoom)-3.4*smoothstep(0.,.35,gore.close))
 	var focus := hero.position+Vector3.UP*(lerpf(1.67,1.0,clampf((distance-5)/6,0,1))+.29*Motion.height(jump))
+	if is_inf(look_pitch) and not descent.level:
+		# Hold both bodies in the picture, not only the hero's back.
+		focus += land.sightline.lean
 	var pitch := 0.089+maxf(0,distance-5)*0.082
 	var offset := land.sightline.orbit(self,pitch,distance)
 	if descent.level:
