@@ -139,7 +139,7 @@ func unmask(g,at: Vector3):
 		tasks[2] = FOUND
 		g.path.renown += 1
 		g.say("Il volto rubato cade a terra • Dietro c’è inciso un nome: Vieri.")
-	road.spoils(g,at,1,1.,14)
+	road.spoils(g,at,1,g.loot.SOME,14)
 
 func grave(g) -> int:
 	if tasks[1]!=ASKED or not road.here(g):

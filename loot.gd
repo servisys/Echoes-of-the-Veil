@@ -58,9 +58,13 @@ const PEAK := 5
 enum {COMMON,CHOSEN,BOSS,BENCH}
 # Out of a thousand things left by each of them, how many of every quality.
 # Epic and legendary things wait for the raids: nobody leaves them yet.
-const ODDS := [[620,300,80,0,0],[250,450,300,0,0],[0,0,1000,0,0],[400,400,200,0,0]]
-# How often a common enemy leaves a thing at all.
-const CHANCE := .2
+const ODDS := [[680,280,40,0,0],[250,450,300,0,0],[0,0,1000,0,0],[400,400,200,0,0]]
+# How often an enemy leaves a thing at all. Measured in World of Warcraft: about
+# 4 in a hundred for a common one, 19 for an elite. Here enemies are far fewer,
+# so the odds are a little higher. Those who come in numbers use SCANT.
+const CHANCE := .07
+const SCANT := .03
+const SOME := .35
 # A boss leaves one of four rare things, with these odds out of a hundred.
 const SHARES := [40,30,20,10]
 # The bosses of the valley and of the three descents. Those of the road and of
@@ -212,7 +216,8 @@ func spoils(g,rank: int,at: Vector3,coins: int,chance:=1.,pool:=[],kinds:=[]):
 	var id := -1
 	if rank==BOSS and pool:
 		id = pick(pool)
-	elif randf()<chance:
+	elif randf()<chance or (rank==CHOSEN and not count()):
+		# Whoever has nothing yet learns from the first guardian what falls.
 		id = choose(rank,kinds)
 	var side: Vector3 = (at-g.hero.position).slide(Vector3.UP).normalized().rotated(Vector3.UP,PI/2.)
 	if side==Vector3.ZERO:
@@ -237,7 +242,7 @@ func drop(g,key: int,at: Vector3):
 		pool = DEPTHS[level]
 	elif key in [-51,-52]:
 		rank = CHOSEN
-	spoils(g,rank,at,3+randi()%6+rank*6,1. if rank else .5,pool)
+	spoils(g,rank,at,3+randi()%6+rank*6,[.15,SOME,1.][rank],pool)
 
 func clear(g,at: Vector3,step: Vector3) -> Vector3:
 	var origin: Vector3 = at

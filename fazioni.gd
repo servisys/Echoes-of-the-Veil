@@ -409,7 +409,7 @@ func fell(g,key: int,at: Vector3) -> bool:
 		return false
 	if key>=HUNT:
 		change((key-HUNT)/100,-2)
-		g.land.road.spoils(g,at,0,.3,5+randi()%5)
+		g.land.road.spoils(g,at,0,g.loot.CHANCE,5+randi()%5)
 		return true
 	if war==2:
 		if key%100==CAPTAIN:
@@ -421,7 +421,7 @@ func fell(g,key: int,at: Vector3) -> bool:
 		g.say("Il volto è intatto • Riportalo a "+PEOPLE[WAX])
 		g.refresh.call_deferred()
 	elif job==SHORE:
-		g.land.road.spoils(g,at,0,.12,4)
+		g.land.road.spoils(g,at,0,g.loot.SCANT,4)
 	return true
 
 # -------------------------------------------------- the night of the banners

@@ -75,6 +75,15 @@ func chances(g):
 	for rank in loot.ODDS.size():
 		for i in 300:
 			assert(loot.FINDS[loot.choose(rank)][2]<=2)
+	# Few things fall: common enemies almost never, chosen ones one time in three.
+	for case in [[loot.COMMON,loot.CHANCE,70.],[loot.CHOSEN,loot.SOME,350.]]:
+		var fallen := 0
+		for i in 1000:
+			loot.ground.map(func(item): item.node.free())
+			loot.ground.clear()
+			loot.spoils(g,case[0],Vector3(0,0,4),0,case[1])
+			fallen += loot.ground.size()
+		assert(absf(fallen-case[2])<50.)
 	# A family carries its own kinds more often than the others.
 	var apt := 0
 	for i in 2000:

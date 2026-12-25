@@ -307,7 +307,7 @@ func fell(g,key: int,at: Vector3) -> bool:
 		var i := (key-FIRST)/10
 		if not range(3).any(func(j): return g.foes.has(FIRST+i*10+j)):
 			g.say("La campana è libera • Suonala")
-		g.land.road.spoils(g,at,0,.12,2+randi()%4)
+		g.land.road.spoils(g,at,0,g.loot.SCANT,2+randi()%4)
 	g.refresh()
 	g.save()
 	return true

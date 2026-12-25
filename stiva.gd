@@ -281,9 +281,9 @@ func fell(g,key: int,at: Vector3):
 		cleared |= 4
 		g.path.renown += 2
 		g.say("Il riflesso si scioglie • Spezza l’ultimo specchio")
-		g.land.road.spoils(g,at,1,1.,18)
+		g.land.road.spoils(g,at,1,g.loot.SOME,18)
 	elif key>=HELPER:
-		g.land.road.spoils(g,at,0,.1,3)
+		g.land.road.spoils(g,at,0,g.loot.SCANT,3)
 	else:
 		var room := (key-FIRST)/10
 		if not dead.has(room):

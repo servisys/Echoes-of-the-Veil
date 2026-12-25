@@ -265,7 +265,7 @@ func fell(g,key: int,foe):
 		keeper = true
 		g.path.renown += 6 if first else 2
 		g.say("Becchino • Tobia. Mi chiamavo Tobia.   Fama +%d"%(6 if first else 2))
-		spoils(g,at,2 if first else 1,1.,22)
+		spoils(g,at,2,1.,22)
 		return
 	if court.fell(g,key,at):
 		return
