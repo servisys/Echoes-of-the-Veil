@@ -25,6 +25,7 @@ static func open(g,tab:=0,merchant:=-1):
 	if not g.panel:
 		Wardrobe.chosen = -1
 		Wardrobe.place = -1
+		Wardrobe.aim = -1
 	g.satchel.settle(g)
 	g.satchel.apply(g)
 	var main: VBoxContainer = Folio.shell(g,tab)

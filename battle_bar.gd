@@ -127,6 +127,7 @@ func tick(dt: float):
 	loot_time = maxf(0.,loot_time-dt)
 	notice_time = maxf(0.,notice_time-dt)
 	cooldown = maxf(0.,cooldown-dt)
+	g.satchel.wait = maxf(0.,g.satchel.wait-dt)
 	var f = current()
 	if f and auto and g.strike<=.00001 and g.roll<=0 and g.hero.brace<=.12 and g.near(f.actor.position,g.melee_radius()):
 		g.strike = 0.

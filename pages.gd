@@ -341,8 +341,14 @@ static func market(g,main: Control):
 		for id in Bag.OFFERS[i]:
 			var item = Bag.STOCK[id]
 			var sold: bool = id>0 and bag.owned[id]
-			var ware := {"id":"See%d"%id,"item":11 if id==0 else id,"tint":"5c4a34","title":item[0],"line":"+35 vita, lontano dai nemici" if id==0 else item[1],"more":"Già tuo." if sold else "%d corone, da %s."%[item[2],["Rugo","Ada"][i]],"on":sold,"price":item[2],"caption":brief(item[0])}
+			var ware := {"id":"See%d"%id,"item":11 if id==0 else id,"tint":"5c4a34","title":item[0],"line":"+35 vita, anche in battaglia" if id==0 else item[1],"more":"Già tuo." if sold else "%d corone, da %s."%[item[2],["Rugo","Ada"][i]],"on":sold,"price":item[2],"caption":brief(item[0])}
 			if not sold:
+				ware.merge(follow)
+			list.append(ware)
+		for id in Bag.WARES[i]:
+			var ware := find_ware(g,"SeeFind%d"%id,id)
+			ware.more = "Già tuo." if ware.on else "%d corone, da %s."%[ware.price,["Rugo","Ada"][i]]
+			if not ware.on:
 				ware.merge(follow)
 			list.append(ware)
 		var done: bool = bag.delivered & (1<<i)
@@ -370,7 +376,7 @@ static func market(g,main: Control):
 		part.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ground.add_child(part)
 		Folio.heading(part,Bag.NAMES[i]+", sulla strada per il ponte")
-		Folio.shelf(g,2,part,["anvil","mortar-pestle"][i],list,side,22 if ground!=main else 34)
+		Folio.shelf(g,2,part,["anvil","mortar-pestle"][i],list,88. if ground!=main else side,14 if ground!=main else 20)
 	if town.met:
 		town.fill(g)
 		var list := []
@@ -382,10 +388,16 @@ static func market(g,main: Control):
 		var part := VBoxContainer.new()
 		part.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ground.add_child(part)
-		part.size_flags_stretch_ratio = .75
+		part.size_flags_stretch_ratio = .52
 		Folio.heading(part,"Il rigattiere, a Senzavolto")
-		Folio.shelf(g,2,part,"sack",list,side,22)
+		Folio.shelf(g,2,part,"sack",list,88.,14)
 	Folio.footer(g,2,main,"Trader%d"%maxi(0,at))
+
+# A find on a counter of the village.
+static func find_ware(g,name_: String,id: int) -> Dictionary:
+	var find: Array = g.loot.FINDS[id]
+	var facts: Dictionary = find[3]
+	return {"id":name_,"item":100+id,"tint":g.CharacterSheet.QUALITY_COLOR[find[2]],"title":find[0],"line":"   ".join(facts.keys().map(func(k): return "%s +%d"%[g.CharacterSheet.Wardrobe.NAMES[k],facts[k]])),"on":g.loot.owned[id]>0,"price":Bag.COST[find[2]],"caption":brief(find[0])}
 
 # The first word is enough under a picture.
 static func brief(title: String) -> String:
@@ -402,13 +414,24 @@ static func shop(g,main: Control,merchant: int):
 	for i in Bag.OFFERS[merchant]:
 		var item = Bag.STOCK[i]
 		var sold: bool = bag.tonics>=9 if i==0 else bag.owned[i]
-		var entry := {"id":"Buy%d"%i,"item":11 if i==0 else i,"tint":"5c4a34","title":item[0],"line":"+35 vita, lontano dai nemici" if i==0 else item[1],"on":sold,"price":item[2],"caption":brief(item[0])}
+		var entry := {"id":"Buy%d"%i,"item":11 if i==0 else i,"tint":"5c4a34","title":item[0],"line":"+35 vita, anche in battaglia" if i==0 else item[1],"on":sold,"price":item[2],"caption":brief(item[0])}
 		if not sold:
 			entry.verb = "Compra"
 			entry.off = bag.coins<item[2] or not safe
 			entry.why = "Prima allontanati dai nemici." if not safe else "Non hai abbastanza corone."
 			entry.act = func():
 				if bag.buy(g,merchant,i):
+					g.Foley.play(g.land,"coins",-6.,1.)
+				again.call()
+		goods.append(entry)
+	for id in Bag.WARES[merchant]:
+		var entry := find_ware(g,"BuyFind%d"%id,id)
+		if not entry.on:
+			entry.verb = "Compra"
+			entry.off = bag.coins<entry.price or not safe
+			entry.why = "Prima allontanati dai nemici." if not safe else "Non hai abbastanza corone."
+			entry.act = func():
+				if bag.acquire(g,merchant,id):
 					g.Foley.play(g.land,"coins",-6.,1.)
 				again.call()
 		goods.append(entry)
@@ -425,7 +448,7 @@ static func shop(g,main: Control,merchant: int):
 	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	main.add_child(room)
 	Folio.heading(main,"%s vende   •   Tocca un oggetto, poi Compra"%["Rugo","Ada"][merchant])
-	Folio.shelf(g,page,main,["anvil","mortar-pestle"][merchant],goods,92.,40)
+	Folio.shelf(g,page,main,["anvil","mortar-pestle"][merchant],goods,92.,28)
 	var sell := func(id):
 		if bag.sell(g,merchant,id):
 			g.Foley.play(g.land,"coins",-6.,1.)

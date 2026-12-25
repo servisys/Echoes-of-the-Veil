@@ -160,7 +160,17 @@ func run():
 	g.remaining = {-5:55}
 	g.spawn()
 	g.hero.position = Vector3(0,0,-5)
-	assert(not bag.drink(g))
+	# Close to an enemy one sip at a time, from the button on the field.
+	bag.tonics = 3
+	g.health = 40
+	g.action(KEY_H)
+	assert(g.health==75 and bag.tonics==2 and bag.wait==bag.THIRST)
+	g.action(KEY_H)
+	assert(g.health==75 and bag.tonics==2)
+	g.battle_bar.tick(bag.THIRST)
+	assert(bag.drink(g) and g.health==100 and bag.tonics==1)
+	g.battle_bar.tick(bag.THIRST)
+	assert(not bag.drink(g) and "massimo" in bag.refusal(g))
 	g.free()
 	var old := ConfigFile.new()
 	var legacy = preload("res://satchel.gd").new()
@@ -182,7 +192,11 @@ func run():
 	g.action(KEY_O)
 	assert(g.panel.find_child("Ring3",true,false)==null)
 	act(g,"Ring1")
-	assert(g.path.damage(true,2)==47 and g.path.damage(false,2)==28)
+	# The free hand takes the second ring. The same ring cannot be worn twice.
+	assert(bag.ring==0 and bag.ring2==1)
+	assert(g.path.damage(true,2)==47 and g.path.damage(false,2)==30)
+	assert(bag.wear_ring(g,1) and bag.ring==1 and bag.ring2==0)
+	assert(bag.wear_ring(g,-1,true) and bag.ring==1 and g.path.bears(1) and not g.path.bears(0))
 	g.close()
 	assert(g.satchel.actors[0].get_node("QuestSign").text=="?")
 	assert(not bag.deliver(g,0))
@@ -211,7 +225,21 @@ func run():
 	g.CharacterSheet.open(g,2)
 	assert(g.CharacterSheet.Folio.use(g,"Forge"))
 	assert(bag.forged and bag.fragments==2 and not bag.forge(g))
+	# Gloves, trousers and earrings are always on the two counters.
+	bag.coins = 200
+	assert(not bag.acquire(g,0,15) and bag.acquire(g,1,23) and bag.coins==186 and g.loot.worn[5]==23)
+	assert(not bag.acquire(g,1,23))
+	g.hero.position = bag.SITES[0]
+	g.CharacterSheet.open(g,2,0)
+	assert(g.CharacterSheet.Folio.use(g,"BuyFind19") and g.loot.worn[4]==19 and bag.coins==172)
+	g.loot.wear(g,23)
+	# The free hand takes the new ring, unless a hand was touched first.
 	g.CharacterSheet.open(g)
+	act(g,"Ring5")
+	assert(bag.ring==1 and bag.ring2==5 and g.path.damage(false,2)==31 and g.path.damage(true,2)==53)
+	act(g,"DropSlot5")
+	assert(bag.ring==-1 and bag.ring2==5)
+	act(g,"DropSlot12")
 	act(g,"Ring5")
 	assert(g.path.damage(false,2)==31 and g.path.damage(true,2)==48)
 	g.free()

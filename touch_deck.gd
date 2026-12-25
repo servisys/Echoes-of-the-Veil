@@ -17,7 +17,8 @@ const RING := {
 	KEY_6:[Vector2(-298,-222),32.,"",""],
 	KEY_7:[Vector2(-424,-150),34.,"",""],
 	KEY_SPACE:[Vector2(-346,-56),36.,"d8cdb8","Salta"],
-	KEY_R:[Vector2(-222,-298),37.,"d25a74","Muta"]}
+	KEY_R:[Vector2(-222,-298),37.,"d25a74","Muta"],
+	KEY_H:[Vector2(-434,-60),36.,"e0503c",""]}
 # Two arts of the class and one of the origin: arts.gd names and paints them.
 const ARTS := [KEY_5,KEY_6,KEY_7]
 # Centre from the top right corner.
@@ -145,9 +146,9 @@ func follow(dt: float):
 			b.size = box.size
 		laid_at[key] = b.position
 	# Redraw on a change, and fifteen times a second while something moves.
-	var moving: bool = not g.quest.keys.is_empty() or g.encounter.can_parry or g.echo>0. or g.dash>0. or g.parry_wait>0. or g.battle_bar.cooldown>0. or g.arts.second>0. or g.arts.blood>0.
+	var moving: bool = not g.quest.keys.is_empty() or g.encounter.can_parry or g.echo>0. or g.dash>0. or g.parry_wait>0. or g.battle_bar.cooldown>0. or g.arts.second>0. or g.arts.blood>0. or g.satchel.wait>0.
 	due -= dt
-	var now := [size,g.held_keys.values(),g.battle_bar.auto,g.riposte>0,g.resonance>0,g.forms.charge,ceili(g.forms.left),g.path.job,g.path.origin,g.arts.power,g.path.available(),g.quest.keys.duplicate(),g.encounter.can_parry,margin]
+	var now := [size,g.held_keys.values(),g.battle_bar.auto,g.riposte>0,g.resonance>0,g.forms.charge,ceili(g.forms.left),g.path.job,g.path.origin,g.arts.power,g.path.available(),g.quest.keys.duplicate(),g.encounter.can_parry,margin,g.satchel.tonics,g.health<100]
 	for key in RING.keys()+MENU.keys()+PILLS.keys():
 		var b: Button = g.buttons[key]
 		now.append([offered(key),b.disabled,b.text if PILLS.has(key) else ""])
@@ -207,6 +208,12 @@ func symbol(key: int,c: Color):
 		KEY_V: bar.icon(2,c,on)
 		KEY_L: bar.icon(3,c,on)
 		KEY_5,KEY_6,KEY_7: bar.rune(key-KEY_5,c,on)
+		KEY_H:
+			# A corked flask, half full.
+			on.draw_colored_polygon(PackedVector2Array([Vector2(-3.6,-7),Vector2(3.6,-7),Vector2(4.4,-2),Vector2(10,4),Vector2(10.6,10),Vector2(6.5,14),Vector2(-6.5,14),Vector2(-10.6,10),Vector2(-10,4),Vector2(-4.4,-2)]),Color(c,.95))
+			on.draw_line(Vector2(-5.6,-8),Vector2(5.6,-8),c.lightened(.45),3.,true)
+			on.draw_line(Vector2(0,-9),Vector2(0,-13),c.lerp(Color("8a6238"),.7),5.,true)
+			on.draw_line(Vector2(-6.4,5),Vector2(-6,10),Color(1,1,1,.55),2.,true)
 		KEY_SPACE:
 			on.draw_polyline(PackedVector2Array([Vector2(-10,-3),Vector2(0,-13),Vector2(10,-3)]),c,3.6,true)
 			on.draw_line(Vector2(0,-12),Vector2(0,5),c,3.6,true)
@@ -237,6 +244,12 @@ func symbol(key: int,c: Color):
 				var d := Vector2.UP.rotated(i*PI/2.)
 				on.draw_colored_polygon(PackedVector2Array([d*9,d.orthogonal()*2.8,-d.orthogonal()*2.8]),c)
 
+# A number on the rim of a control.
+func tally(at_: Vector2,count: int):
+	on.draw_circle(at_,11,Color("8e2f22") if count else Color("2c2523"),true,-1,true)
+	on.draw_arc(at_,11,0,TAU,24,GOLD,1.6,true)
+	letters(at_+Vector2(0,6),str(count),16,BONE,on)
+
 # Everything that stands still, painted once on the plate.
 func paint(canvas: CanvasItem):
 	on = canvas
@@ -258,6 +271,8 @@ func paint(canvas: CanvasItem):
 		if key in held:
 			lit = maxf(lit,.45)
 		var idle: bool = g.buttons[key].disabled and key!=KEY_J
+		if key==KEY_H:
+			idle = g.satchel.tonics<=0 or g.health>=100
 		round_plate(where,spot[1],c,lit,key in held)
 		var grow: float = spot[1]/30.
 		for shade in [true,false]:
@@ -269,6 +284,9 @@ func paint(canvas: CanvasItem):
 			caption = "Risposta" if g.riposte>0 else ("Auto" if g.battle_bar.auto else "Colpo")
 		elif key==KEY_R:
 			caption = "%.0f s"%g.forms.left if g.forms.left>0 else ("Muta" if g.forms.charge==3 else "%d/3"%g.forms.charge)
+		elif key==KEY_H:
+			caption = "Tonico"
+			tally(where+Vector2(25,-24),g.satchel.tonics)
 		letters(where+Vector2(0,spot[1]-6.),caption,17 if spot[1]>40. else 15,Color(BONE,.92),on)
 	for key in MENU:
 		if not offered(key):
@@ -279,9 +297,7 @@ func paint(canvas: CanvasItem):
 		symbol(key,GOLD)
 		on.draw_set_transform(Vector2.ZERO)
 		if key==KEY_O and g.path.available():
-			on.draw_circle(where+Vector2(22,-20),11,Color("8e2f22"),true,-1,true)
-			on.draw_arc(where+Vector2(22,-20),11,0,TAU,24,GOLD,1.6,true)
-			letters(where+Vector2(22,-14),str(g.path.available()),16,BONE,on)
+			tally(where+Vector2(22,-20),g.path.available())
 	for key in PILLS:
 		if not offered(key):
 			continue
@@ -315,7 +331,7 @@ func _draw():
 	if not g:
 		return
 	var pulse := .5+.5*sin(clock*7.)
-	var wait := {KEY_K:[g.echo,g.skin.peak],KEY_L:[g.dash,1.3],KEY_V:[g.parry_wait,1.],KEY_5:[g.battle_bar.cooldown,12.],KEY_6:[g.arts.second,g.arts.full(g,1)],KEY_7:[g.arts.blood,g.arts.full(g,2)]}
+	var wait := {KEY_K:[g.echo,g.skin.peak],KEY_L:[g.dash,1.3],KEY_V:[g.parry_wait,1.],KEY_5:[g.battle_bar.cooldown,12.],KEY_6:[g.arts.second,g.arts.full(g,1)],KEY_7:[g.arts.blood,g.arts.full(g,2)],KEY_H:[g.satchel.wait,g.satchel.THIRST]}
 	for key in wait:
 		if offered(key):
 			sweep(center(key),RING[key][1],wait[key][0],wait[key][1])

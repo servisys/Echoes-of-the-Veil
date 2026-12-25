@@ -72,12 +72,20 @@ func hollow():
 		4:
 			draw_arc(Vector2(0,-10),13,.2,PI-.2,20,c,2.2,true)
 			draw_polyline([Vector2(0,2),Vector2(6,9),Vector2(0,16),Vector2(-6,9),Vector2(0,2)],c,2.2,true)
-		5:
+		5,12:
 			draw_arc(Vector2(0,4),10,0,TAU,28,c,3.,true)
 			draw_polyline([Vector2(0,-15),Vector2(5,-10),Vector2(0,-5),Vector2(-5,-10),Vector2(0,-15)],c,2.2,true)
 		6:
 			draw_arc(Vector2(0,0),13,PI,TAU,20,c,2.4,true)
 			draw_polyline([Vector2(-13,0),Vector2(-11,14),Vector2(-3,14),Vector2(-3,2),Vector2(3,2),Vector2(3,14),Vector2(11,14),Vector2(13,0)],c,2.4,true)
+		8:
+			# A glove: four fingers, a thumb and a cuff.
+			draw_polyline([Vector2(-9,15),Vector2(-9,3),Vector2(-15,-4),Vector2(-12,-7),Vector2(-7,-3),Vector2(-7,-13),Vector2(-3,-13),Vector2(-3,-4),Vector2(-3,-16),Vector2(1,-16),Vector2(1,-4),Vector2(1,-15),Vector2(5,-15),Vector2(5,-4),Vector2(5,-12),Vector2(9,-12),Vector2(9,15),Vector2(-9,15)],c,2.2,true)
+			draw_line(Vector2(-9,8),Vector2(9,8),c,2.,true)
+		9: draw_polyline([Vector2(-10,-15),Vector2(10,-15),Vector2(12,15),Vector2(4,15),Vector2(0,-4),Vector2(-4,15),Vector2(-12,15),Vector2(-10,-15)],c,2.4,true)
+		10,11:
+			draw_arc(Vector2(0,-8),6,0,TAU,24,c,2.2,true)
+			draw_polyline([Vector2(0,-1),Vector2(5,8),Vector2(0,15),Vector2(-5,8),Vector2(0,-1)],c,2.2,true)
 		7: draw_polyline([Vector2(-15,-11),Vector2(-6,-14),Vector2(0,-9),Vector2(6,-14),Vector2(15,-11),Vector2(11,-1),Vector2(10,14),Vector2(-10,14),Vector2(-11,-1),Vector2(-15,-11)],c,2.4,true)
 	draw_set_transform(Vector2.ZERO)
 

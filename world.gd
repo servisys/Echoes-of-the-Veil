@@ -219,6 +219,8 @@ func _ready():
 		loot.restore(self,data)
 		if not satchel.unlocked(self,satchel.ring):
 			satchel.ring = -1
+		if not satchel.unlocked(self,satchel.ring2):
+			satchel.ring2 = -1
 		satchel.apply(self)
 		if not data.has_section_key("satchel","fragments"):
 			for i in satchel.HUNTS.size():
@@ -620,7 +622,7 @@ func attack(special: bool):
 			close_in(target)
 	var counter := not special and target!=null and riposte>0.
 	var counter_bonus := 32 if satchel.charm==2 else 14
-	if path.ring==3:
+	if path.bears(3):
 		counter_bonus += 18
 	if path.branches[0]==3:
 		counter_bonus += 20
@@ -636,7 +638,7 @@ func attack(special: bool):
 		resonance = 0.
 	var wave = impact.cast(land,hero,path.job,special,radius,charged,path.hybrid)
 	# Capture offensive modifiers at launch. A menu change cannot rewrite a cast.
-	wave.payload = {"ring":path.ring,"charm":satchel.charm,"counter":counter,"counter_bonus":counter_bonus,"power":power,"vampire":forms.vampire(),"curse":path.curse,
+	wave.payload = {"mend":path.bears(2),"charm":satchel.charm,"counter":counter,"counter_bonus":counter_bonus,"power":power,"vampire":forms.vampire(),"curse":path.curse,
 		"job":path.job,"pair":Relics.active(path),"root":path.worn[0]==1 or path.hybrid and path.job==3 or isle.roots(self),
 		"secret":path.secret,"hybrid":path.hybrid,"charged":charged,"finisher":not special and combo==3}
 	if not special:
@@ -685,7 +687,7 @@ func resolve_contact(wave,z,distance: float):
 	if payload.finisher and payload.get("charm",0)==1:
 		heal(4)
 		impact.sparks(land,hero.position,Color("75d1b3"))
-	if payload.finisher and payload.get("ring",-1)==2:
+	if payload.finisher and payload.get("mend",false):
 		heal(5)
 	f.actor.recoil = .3
 	if special and payload.get("charm",0)==3:
@@ -967,7 +969,7 @@ var vitals := Trim.new()
 var cooldowns := {}
 
 # Key, caption, offset and anchor of every action button.
-const SEATS = [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"C  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1],[KEY_5,"Abilità",-380,-250,1,1],[KEY_6,"Abilità",-504,-250,1,1],[KEY_7,"Origine",-504,-169,1,1],[KEY_O,"Zaino",14,136,0,0]]
+const SEATS = [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"C  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1],[KEY_5,"Abilità",-380,-250,1,1],[KEY_6,"Abilità",-504,-250,1,1],[KEY_7,"Origine",-504,-169,1,1],[KEY_O,"Zaino",14,136,0,0],[KEY_H,"H   Tonico",-628,-88,1,1]]
 
 func layout():
 	ornaments.lay(self)
@@ -1119,6 +1121,7 @@ func action(key):
 			Relics.dress(self)
 			save()
 		KEY_5,KEY_6,KEY_7: battle_bar.activate(key-KEY_1)
+		KEY_H: satchel.sip(self)
 		KEY_Z: zoom = 12 if zoom<10 else 7.4
 
 func stop_look():
@@ -1467,6 +1470,8 @@ func view():
 	for key in deck.ARTS:
 		buttons[key].visible = not party and not spirit and not archive.inside(self)
 	buttons[KEY_O].visible = not party
+	buttons[KEY_H].visible = buttons[KEY_5].visible
+	buttons[KEY_H].text = "H  %.0f s"%satchel.wait if satchel.wait>0. else "H  Tonico ×%d"%satchel.tonics
 	buttons[KEY_J].disabled = strike>(0. if party else BUFFER)
 	if not party:
 		buttons[KEY_K].text = "K Eco +12" if resonance>0 else "K   Eco"

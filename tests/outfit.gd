@@ -33,6 +33,30 @@ func run():
 	assert(g.satchel.wear_ring(g,0))
 	g.view()
 	assert(seen(look)==["ArmGem","Arms","Shoes"])
+	# Two rings show one stone on each arm.
+	assert(g.satchel.wear_ring(g,1,true))
+	g.view()
+	assert(seen(look)==["Arms","Shoes"] and look.gems[0].visible and look.gems[1].visible)
+	assert(g.satchel.wear_ring(g,-1,true))
+	g.view()
+	assert(seen(look)==["ArmGem","Arms","Shoes"] and not look.gems[0].visible)
+	# Gloves and trousers are skinned to the hero, earrings hide under a helm.
+	for id in g.loot.FINDS.size():
+		if g.loot.FINDS[id][1]<3:
+			continue
+		g.loot.worn.fill(-1)
+		g.loot.worn[g.loot.FINDS[id][1]] = id
+		g.view()
+		assert(not look.extras.is_empty())
+		for piece in look.garb:
+			assert(piece.mesh and piece.layers!=0 and piece.skin.get_bind_count()>0)
+			for i in piece.skin.get_bind_count():
+				assert(look.skeleton.find_bone(piece.skin.get_bind_name(i))>=0)
+		g.loot.worn[1] = 7
+		g.view()
+		if g.loot.FINDS[id][1]==g.loot.EAR:
+			assert(look.extras.size()==1)
+	g.loot.worn.fill(-1)
 	g.satchel.wear(g,3)
 	g.view()
 	assert(seen(look)==["ArmGem","Arms","Boots"])
