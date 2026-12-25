@@ -110,7 +110,52 @@ body {
  color:#ffdfaa;font:22px/1.5 Georgia,serif;z-index:5}
 }
 </style></head>
-	<body>
+	<body><div id="veil-age" role="dialog" aria-modal="true" aria-labelledby="veil-age-title">
+<style>
+#veil-age{position:fixed;inset:0;z-index:99;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 38%,#2a1416,#0b090c 72%);color:#e9dcc6;font:17px/1.5 Georgia,'Times New Roman',serif;text-align:center;padding:max(12px,env(safe-area-inset-top)) 24px}
+#veil-age>div{max-width:520px}
+#veil-age .mark{display:inline-block;width:74px;height:74px;line-height:70px;border:3px solid #b3202a;border-radius:50%;color:#f3d9b0;font-size:31px;font-weight:bold;box-shadow:0 0 34px #7a0f1688}
+#veil-age h1{font-size:23px;font-weight:normal;letter-spacing:.06em;margin:12px 0 6px;color:#ffdfaa}
+#veil-age p{margin:0 0 18px}
+#veil-age button{font:inherit;min-height:46px;padding:0 24px;margin:4px 6px;border-radius:4px;border:1px solid #8d6a3c;background:#1c1418;color:#e9dcc6;cursor:pointer}
+#veil-age button.yes{background:#7c1620;border-color:#d08a58;color:#fff1da}
+#veil-age button:focus-visible{outline:3px solid #ffdfaa;outline-offset:2px}
+</style>
+<div><span class="mark" aria-hidden="true">18+</span><h1 id="veil-age-title">Vietato ai minori di 18 anni</h1>
+<p id="veil-age-text">Questo gioco mostra violenza esplicita, sangue e mutilazioni.</p>
+<div id="veil-age-choice"><button class="yes" type="button">Ho almeno 18 anni</button><button class="no" type="button">Esci</button></div></div>
+</div>
+<script>
+(() => {
+	const gate = document.getElementById('veil-age'), key = 'veil-adult';
+	let known = false;
+	try { known = localStorage.getItem(key)==='1'; } catch (e) {}
+	if (known) { gate.remove(); return; }
+	gate.style.display = 'flex';
+	let left = false;
+	try { left = sessionStorage.getItem('veil-left')==='1'; sessionStorage.removeItem('veil-left'); } catch (e) {}
+	if (left) {
+		document.getElementById('veil-age-text').textContent = 'Il gioco è stato chiuso. Puoi chiudere questa pagina.';
+		document.getElementById('veil-age-choice').remove();
+		// Nothing below this point is read: the game never starts.
+		window.stop();
+		return;
+	}
+	// The keyboard must not reach the game underneath.
+	const hold = e => { if (gate.isConnected && !gate.contains(e.target)) { e.stopPropagation(); e.preventDefault(); } };
+	for (const kind of ['keydown','keyup']) window.addEventListener(kind,hold,true);
+	gate.querySelector('.yes').onclick = () => {
+		try { localStorage.setItem(key,'1'); } catch (e) {}
+		for (const kind of ['keydown','keyup']) window.removeEventListener(kind,hold,true);
+		gate.remove();
+		document.getElementById('canvas')?.focus();
+	};
+	gate.querySelector('.no').onclick = () => {
+		try { sessionStorage.setItem('veil-left','1'); location.reload(); } catch (e) { location.replace('about:blank'); }
+	};
+})();
+</script>
+
 		<canvas id="canvas">
 			Your browser does not support the canvas tag.
 		</canvas>
@@ -127,7 +172,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","mainPack":"veil-98b6d12402b4d53b.pck","experimentalVK":false,"fileSizes":{"veil-98b6d12402b4d53b.pck":33928208,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","mainPack":"veil-bab9495ae335ea37.pck","experimentalVK":false,"fileSizes":{"veil-bab9495ae335ea37.pck":35055816,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 window.veil = (() => {
 	const next = window.requestAnimationFrame.bind(window), log = [];
@@ -140,7 +185,7 @@ window.veil = (() => {
 	});
 	return { report() {
 		const now = performance.now(), os = (navigator.userAgent.match(/OS (\d+[_\d]*)|Android \d+/)||['?'])[0];
-		const text = `Lavoro ${(sum/Math.max(1,n)).toFixed(1)} ms, massimo ${top.toFixed(0)} ms   •   versione 98b6d1, ${os.replace(/_/g,'.')}, ${innerWidth}x${innerHeight}x${devicePixelRatio}\nScatti: `
+		const text = `Lavoro ${(sum/Math.max(1,n)).toFixed(1)} ms, massimo ${top.toFixed(0)} ms   •   versione bab949, ${os.replace(/_/g,'.')}, ${innerWidth}x${innerHeight}x${devicePixelRatio}\nScatti: `
 			+ (log.map(([t,gap,w]) => `${((now-t)/1000).toFixed(0)} s fa ${gap.toFixed(0)} ms (lavoro ${w.toFixed(0)})`).join(', ')||'nessuno');
 		sum = top = n = 0;
 		return text;
@@ -152,8 +197,8 @@ window.veil = (() => {
 	const pocket = /iPhone|iPad|Android/.test(navigator.userAgent) || (gl && !gl.getExtension('WEBGL_compressed_texture_s3tc'));
 	if (gl) { gl.getExtension('WEBGL_lose_context')?.loseContext(); }
 	if (etc && pocket) {
-		GODOT_CONFIG.mainPack = 'veil-phone-6f27af122cf4b584.pck';
-		GODOT_CONFIG.fileSizes['veil-phone-6f27af122cf4b584.pck'] = 45552332;
+		GODOT_CONFIG.mainPack = 'veil-phone-345fd19e44a28982.pck';
+		GODOT_CONFIG.fileSizes['veil-phone-345fd19e44a28982.pck'] = 46703000;
 	}
 })();
 const engine = new Engine(GODOT_CONFIG);
