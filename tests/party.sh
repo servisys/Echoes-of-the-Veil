@@ -34,3 +34,4 @@ run_test() {
 run_test battle
 run_test restore
 run_test sigils
+run_test classes

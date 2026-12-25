@@ -38,6 +38,19 @@ var pulse := 3.0
 var respawn := 0.0
 var contributors := {}
 var clock := 0.0
+# The rules of the classes, one for each member, and what each has practised.
+# Only the host fills them.
+const Arena = preload("res://party_arena.gd")
+const Vocations = preload("res://vocations.gd")
+const Evolutions = preload("res://evolutions.gd")
+const LIFE := 240
+var arenas := {}
+var deeds := {}
+var patience := Arena.PATIENCE
+var held := 0.
+var spill := 0.
+var ripening := 0.
+var show = null
 var monster: Node3D
 const Omen = preload("res://omen.gd")
 var danger: MeshInstance3D
@@ -104,6 +117,7 @@ func begin(game, seat, invitation: PrivateSession = null):
 			return
 		print("HOST READY")
 	else:
+		show = preload("res://craft_view.gd").new()
 		world.buttons[KEY_P].text = "P  Classe"
 		world.buttons[KEY_B].text = "G  Gruppo"
 		world.land.crypt_room()
@@ -231,6 +245,9 @@ func depart(id):
 	paused[seat] = {"time":GRACE_SECONDS,"player":players[seat]}
 	players.erase(seat)
 	inputs.erase(seat)
+	if arenas.has(seat):
+		arenas[seat].release()
+		arenas.erase(seat)
 	guilds.invitations.erase(identity(seat))
 	event.carriers.erase(seat)
 	helpers.erase(seat)
@@ -265,6 +282,7 @@ func reserve(seat: int, proof: String):
 		"relic":profile.get_value(key,"relic",false),"oath":profile.get_value(key,"oath",false),"ready":false,
 		"echo":0.0,"strike":0.0,"dash":0.0,"rush":0.0,"jump":0.,"roll":0.,"run":false,"face":Vector3.FORWARD}
 	Sigils.restore(players[seat],profile,key)
+	learn(seat,key)
 	if paused.has(seat):
 		var saved = paused[seat].player
 		for field in ["pos","hp","face","strike","echo","dash"]:
@@ -285,11 +303,141 @@ func reject():
 	socket.close()
 
 func persist(seat):
-	for key in ["job","wins","oath","relic","ferry","sigil"]:
+	for key in ["job","wins","oath","relic","ferry","sigil","vocation","spec","rise","risen"]:
 		profile.set_value(str(identity(seat)),key,players[seat][key])
+	profile.set_value(str(identity(seat)),"deeds",deeds[seat])
 	profile.set_value("social","charters",guilds.charters)
 	if profile.save(save_file+".tmp")!=OK or DirAccess.rename_absolute(save_file+".tmp",save_file)!=OK:
 		push_error("Cannot persist party")
+
+# Class, path and evolutions of a member, each checked against what exists.
+func learn(seat: int,key: String):
+	var p = players[seat]
+	var id = profile.get_value(key,"vocation","")
+	p.vocation = id if Vocations.known(id) else (Vocations.TRUNKS[p.job] if p.job>=0 else "")
+	if p.vocation:
+		p.job = Vocations.page(p.vocation).trunk
+	var spec = profile.get_value(key,"spec","")
+	p.spec = spec if p.vocation and spec is String and Vocations.has_spec(p.vocation,spec) and Arena.level(p.wins)>=Vocations.PATH_LEVEL else ""
+	p.risen = Path.names(profile.get_value(key,"risen",[]),Evolutions.ALL)
+	var rise = profile.get_value(key,"rise","")
+	p.rise = rise if rise is String and rise in p.risen else ""
+	p.vow = ""
+	deeds[seat] = Path.tally(profile.get_value(key,"deeds",{}),[])
+	settle(seat)
+
+# The rules wake with the class and change with it.
+func settle(seat: int):
+	if players[seat].vocation=="":
+		return
+	if not arenas.has(seat):
+		arenas[seat] = Arena.new(self,seat)
+	arenas[seat].sync()
+
+# What an evolution asks in a group. The host knows only what happened here:
+# the Prism, the oath, four victories and what the member has practised.
+static func owed(p: Dictionary,done: Dictionary,id: String) -> Array:
+	var list := []
+	if p.wins<4:
+		list.append("Vittorie %d/4"%p.wins)
+	if not p.oath:
+		list.append("Presta il giuramento all’abbazia")
+	if not p.relic:
+		list.append("Conquista il Prisma nella cripta")
+	for need in Evolutions.page(id).needs:
+		if need[0]=="deed" and done.get(need[1],0.)<need[2]*.25:
+			list.append("%s %d/%d"%[preload("res://rise.gd").DEEDS[need[1]],int(done.get(need[1],0.)),ceili(need[2]*.25)])
+	return list
+
+@rpc("any_peer","reliable")
+func calling(kind: String,id: String):
+	var peer := multiplayer.get_remote_sender_id()
+	if server and seats.has(peer) and id.length()<32:
+		become(seats[peer],kind,id)
+
+# A member asks for a class, a path or an evolution. Nothing is taken on trust.
+func become(seat: int,kind: String,id: String) -> bool:
+	var p = players[seat]
+	if p.pos.distance_to(Valley.MIRA)>4.:
+		return false
+	match kind:
+		"vocation":
+			if not Vocations.known(id) or p.vocation==id:
+				return false
+			p.vocation = id
+			p.job = Vocations.page(id).trunk
+			p.spec = ""
+		"spec":
+			if p.vocation=="" or not Vocations.has_spec(p.vocation,id) or Arena.level(p.wins)<Vocations.PATH_LEVEL:
+				return false
+			p.spec = id
+		"rise":
+			if id and not Evolutions.known(id):
+				return false
+			if id and not id in p.risen:
+				# The rite of a group: a vow, kept by beating the Sentinel.
+				if owed(p,deeds[seat],id):
+					return false
+				p.vow = id
+				return true
+			p.rise = id
+		_:
+			return false
+	settle(seat)
+	persist(seat)
+	return true
+
+# Every wound to the Sentinel passes here, whoever or whatever deals it.
+func wound(seat: int,n: float) -> bool:
+	if boss<=0:
+		return true
+	contributors[seat] = guilds.membership(identity(seat))
+	spill += n
+	var whole := floori(spill)
+	spill -= whole
+	boss = maxi(0,boss-whole)
+	if boss>0:
+		return false
+	respawn = 12
+	profile_award(contributors,1)
+	for winner in contributors.keys():
+		var ally = players[winner]
+		ally.wins += 1
+		if ally.job==5:
+			ally.hp = mini(100,ally.hp+12)
+		if ally.vow:
+			if not ally.vow in ally.risen:
+				ally.risen.append(ally.vow)
+			ally.rise = ally.vow
+			ally.vow = ""
+		if arenas.has(winner):
+			arenas[winner].c.slew(Arena.FOE,SENTINEL)
+		persist(winner)
+	contributors.clear()
+	return true
+
+# More members with a class, more life: 240 for the first, 160 for each other.
+func fullness() -> int:
+	return LIFE+160*maxi(0,arenas.size()-1)
+
+# The same for a client, who has no rules but sees the members.
+func fullness_seen() -> int:
+	return LIFE+160*maxi(0,players.values().filter(func(p): return p.get("vocation","")!="").size()-1)
+
+# A blow of the enemy on a member, softened by what protects them.
+func hurt(seat: int,n: float,home: Vector3):
+	var p = players[seat]
+	if arenas.has(seat):
+		n = arenas[seat].c.suffer(Arena.FOE,n)
+	p.hp -= roundi(n)
+	if p.hp<=0:
+		if arenas.has(seat):
+			if arenas[seat].c.spare():
+				p.hp = maxi(1,p.hp)
+				return
+			arenas[seat].c.clear()
+		p.hp = 100
+		p.pos = home
 
 @rpc("any_peer","unreliable_ordered")
 func steer(axis: Vector3,sprint: bool=false):
@@ -311,6 +459,9 @@ func apply(seat, key):
 		rally = (rally+1)%POINTS.size()
 	elif key==KEY_P and p.pos.distance_to(Valley.MIRA)<=4:
 		p.job = (p.job+1)%6
+		p.vocation = Vocations.TRUNKS[p.job]
+		p.spec = ""
+		settle(seat)
 		persist(seat)
 	elif p.job<0:
 		return
@@ -348,12 +499,17 @@ func apply(seat, key):
 		p.roll = Motion.ROLL
 		p.dash = 0.85 if p.job==2 else 1.3
 		p.rush = 0.26
+		arenas[seat].c.dodged()
+	elif key in Arena.KEYS:
+		if p.get("roll",0.)<=0. and arenas[seat].use(key):
+			p.cast = p.get("cast",0)+1
 	elif key in [KEY_J,KEY_K]:
 		var special = key==KEY_K
 		var cd := "echo" if special else "strike"
 		if p[cd]>0:
 			return
-		p[cd] = (3.0 if p.sigil==Sigils.PRISM else 4.0) if special else 0.4
+		var arena: Arena = arenas[seat]
+		p[cd] = (3.0 if p.sigil==Sigils.PRISM else 4.0) if special else maxf(.4,arena.c.blow().tempo)
 		if special:
 			if chorus.answer(p.pos,identity(seat)):
 				var credit := {}
@@ -364,24 +520,17 @@ func apply(seat, key):
 				persist(seat)
 			if chorus.blessing>0:
 				p.hp = mini(100,p.hp+10)
-		var radius := Path.reach(p.job,special)
+		var radius: float = Path.reach(p.job,true) if special else arena.radius()
 		if special and p.job==4:
 			for ally in players.values():
 				if p.pos.distance_to(ally.pos)<=radius:
 					ally.hp = mini(100,ally.hp+14)
 		if boss>0 and p.pos.distance_to(SENTINEL)<=radius:
-			contributors[seat] = guilds.membership(identity(seat))
-			boss = maxi(0,boss-Path.base_damage(p.job,special,0)-(5 if p.relic else 0))
-			if boss==0:
-				respawn = 12
-				profile_award(contributors,1)
-				for winner in contributors:
-					var ally = players[winner]
-					ally.wins += 1
-					if ally.job==5:
-						ally.hp = mini(100,ally.hp+12)
-					persist(winner)
-				contributors.clear()
+			if special:
+				if not wound(seat,Path.base_damage(p.job,true,0)+(5 if p.relic else 0)):
+					arena.c.resound(Arena.FOE)
+			else:
+				arena.strike()
 
 func simulate(dt):
 	for seat in players:
@@ -400,25 +549,34 @@ func simulate(dt):
 			if p.get("run",false) or input.get("sprint",false):
 				dir *= Motion.RUN
 			dir *= 6.21 if p.sigil==Sigils.CURRENT else 5.4
+			if arenas.has(seat):
+				dir *= arenas[seat].c.speed()
 		p.pos = world.land.walkable(p.pos,p.pos+dir*dt)
+	patience = minf(Arena.PATIENCE,patience+dt*.16)
+	held = maxf(0.,held-dt)
+	for seat in arenas:
+		arenas[seat].tick(dt)
+		players[seat].art = arenas[seat].picture()
+		if ripening<=0.:
+			players[seat].ripe = Evolutions.ALL.keys().filter(func(e): return owed(players[seat],deeds[seat],e).is_empty())
+	ripening = 2. if ripening<=0. else ripening-dt
 	event.advance(dt)
 	chorus.advance(dt)
 	crypt_step(dt)
 	if boss==0:
 		respawn -= dt
 		if respawn<=0:
-			boss = 240
+			boss = fullness()
+			spill = 0.
 			pulse = 3
-	else:
+	elif held<=0.:
 		pulse -= dt
 		if pulse<=0:
 			pulse = 3
-			for p in players.values():
+			for seat in players:
+				var p = players[seat]
 				if p.pos.distance_to(SENTINEL)<=4 and p.rush<=0:
-					p.hp -= (15 if event.blessing>0 else 25)-(5 if p.sigil==Sigils.BASTION else 0)
-					if p.hp<=0:
-						p.hp = 100
-						p.pos = Valley.START
+					hurt(seat,(15 if event.blessing>0 else 25)-(5 if p.sigil==Sigils.BASTION else 0),Valley.START)
 
 func refresh_access():
 	var previous := session.profiles
@@ -452,6 +610,7 @@ func tick(dt,dir):
 				var p = players[seat]
 				var actor = actors[seat]
 				actor.network_pose(dt,p)
+		draw(dt)
 	if clock<0.05:
 		return
 	clock = fmod(clock,0.05)
@@ -463,6 +622,28 @@ func tick(dt,dir):
 			snapshot.rpc_id(id,players,boss,pulse,respawn,leader,rally,phase,hold,beat,projected,guilds.invitations.get(identity(seats[id]),-1),region)
 	elif players.has(slot):
 		steer.rpc_id(1,dir,Input.is_key_pressed(KEY_SHIFT))
+
+# Company, circles and effects of every member, as the host pictured them.
+func draw(dt: float):
+	var row := []
+	for seat in range(1,5):
+		var here: bool = players.has(seat) and actors.has(seat) and actors[seat].visible and players[seat].has("art")
+		row.append([players[seat].art if here else {"minions":[],"zones":[],"events":[]},actors[seat] if here else world.hero])
+		if here:
+			show.shape(world,actors[seat],players[seat].art.figure)
+	show.draw(world,world.land,row,dt)
+
+# Letters of the two pages the keys of the class need, for the client.
+func plan(key: int) -> Dictionary:
+	var me = players.get(slot,{})
+	if me.get("vocation","")=="" or not key in Arena.KEYS:
+		return {}
+	var page := Vocations.page(me.vocation)
+	match key:
+		KEY_5: return page.arts[0]
+		KEY_6: return page.arts[1]
+		KEY_8: return page.specs[me.spec].art if me.spec else {}
+	return Evolutions.page(me.rise).get("art",{}) if me.rise else {}
 
 @rpc("authority","unreliable_ordered")
 func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int,point: int,step: int,progress: float,wave: float,roster: Dictionary,invite: int,region: Array):
@@ -528,7 +709,11 @@ func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int
 	if region.size()>5:
 		chorus.receive(region[5])
 	world.view()
-	world.status.text = "Viandante %d   •   %s   •   Vita %d   •   Vittorie %d"%[slot,Path.CLASSES[me.job] if me.job>=0 else "Senza classe",me.hp,me.wins]
+	world.status.text = "Viandante %d   •   %s   •   Vita %d   •   Vittorie %d"%[slot,trade(me),me.hp,me.wins]
+	if me.has("art"):
+		var a: Dictionary = me.art
+		var pool: Dictionary = Vocations.page(me.vocation).pool
+		world.status.text += "   •   %s %d/%d"%[pool.name,int(a.pool),int(a.cap)]
 	if me.relic:
 		world.status.text += "   •   Prisma +5"
 	if me.get("sigil",0):
@@ -568,6 +753,8 @@ func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int
 		world.note.text += "   •   Coro %d s"%ceili(chorus.blessing)
 	chorus.display(world.land,true)
 	q.follow(world,world.next_point())
+	if me.get("art",{}).get("words",""):
+		world.note.text = me.art.words
 	if invite>=0:
 		world.note.text = "G   Invito alla gilda "+guilds.NAMES[invite]
 
@@ -592,6 +779,11 @@ func guild_command(action_name: String, target: int):
 				if group.has(seat):
 					group[seat] = -1
 		persist(seat)
+
+static func trade(p: Dictionary) -> String:
+	if p.get("rise",""):
+		return Evolutions.page(p.rise).name
+	return Vocations.page(p.vocation).name if p.get("vocation","") else "Senza classe"
 
 func action(key):
 	if joined_from_menu and not players.has(slot) and key in [KEY_G,KEY_B,KEY_ESCAPE]:
@@ -630,10 +822,7 @@ func crypt_step(dt):
 		for seat in inside:
 			var p = players[seat]
 			if p.rush<=0 and not Motion.over_ring(p.get("jump",0.)):
-				p.hp -= 19 if p.sigil==Sigils.BASTION else 24
-				if p.hp<=0:
-					p.hp = 100
-					p.pos = Valley.CRYPT
+				hurt(seat,19 if p.sigil==Sigils.BASTION else 24,Valley.CRYPT)
 	var occupied := {}
 	for seat in inside:
 		for pos in Valley.PAIRS[phase]:

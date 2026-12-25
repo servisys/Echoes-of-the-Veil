@@ -1621,14 +1621,26 @@ func view():
 	buttons[KEY_R].text = forms.caption()
 	for key in deck.ARTS:
 		buttons[key].visible = not party and not spirit and not archive.inside(self)
+	if party:
+		for key in Party.Arena.KEYS:
+			var art := party.plan(key)
+			buttons[key].visible = not art.is_empty()
+			if art:
+				var i: int = Party.Arena.KEYS.find(key)
+				var me: Dictionary = party.players[party.slot].get("art",{})
+				var left: float = me.wait[i] if me and me.window[i]<=0. else 0.
+				buttons[key].text = "%.0f s"%ceilf(left) if left>0. else "%s  %s"%[OS.get_keycode_string(key),art.cap]
+				buttons[key].disabled = left>0. or me.get("pool",0.)<art.cost
+				buttons[key].add_theme_color_override("font_color",Color("fff794") if me.get("advice",-1)==i else Color("ffdfaa"))
 	buttons[KEY_O].visible = not party
 	buttons[KEY_X].visible = ride.offered(self) and not duel.on
 	buttons[KEY_X].text = "X  "+ride.caption()
 	buttons[KEY_M].visible = not party
-	buttons[KEY_H].visible = buttons[KEY_5].visible
+	buttons[KEY_H].visible = buttons[KEY_5].visible and not party
 	buttons[KEY_U].visible = buttons[KEY_5].visible and duel.on
-	for i in [3,4]:
-		buttons[KEY_5+i].visible = buttons[KEY_5].visible and craft.offers(i)
+	if not party:
+		for i in [3,4]:
+			buttons[KEY_5+i].visible = buttons[KEY_5].visible and craft.offers(i)
 	buttons[KEY_H].text = "H  %.0f s"%satchel.wait if satchel.wait>0. else "H  Tonico ×%d"%satchel.tonics
 	if not party:
 		buttons[KEY_SPACE].visible = not ride.active()
@@ -2010,7 +2022,7 @@ func menu_party():
 	for seat in party.players:
 		var p = party.players[seat]
 		var label := Label.new()
-		label.text = "Viandante %d    •    %s    •    %s"%[seat,Path.CLASSES[p.job] if p.job>=0 else "Senza classe","Pronto" if p.ready else "In attesa"]
+		label.text = "Viandante %d    •    %s    •    %s"%[seat,Party.trade(p),"Pronto" if p.ready else "In attesa"]
 		list.add_child(label)
 	list.add_child(button("Cambia disponibilità",func():
 		party.command.rpc_id(1,KEY_G)
@@ -2029,6 +2041,8 @@ func menu_party():
 			item.name = "Sigil%d"%index
 			item.disabled = not Party.Sigils.can_choose(me,index)
 			list.add_child(item)
+	list.add_child(button("Classe, percorso ed evoluzione",preload("res://party_calling.gd").open.bind(self)))
+	list.get_child(-1).name = "Calling"
 	var guilds = party.guilds
 	var id = guilds.membership(party.slot)
 	var invite = guilds.invitations.get(party.slot,-1)

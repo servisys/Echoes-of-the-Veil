@@ -102,7 +102,7 @@ func advise(c) -> int:
 		return 2
 	if c.spec=="avvelenatore" and c.ready(2) and (not c.has("intinto") or c.marked(c.a.chosen(),"veleno")>=5.):
 		return 2
-	if c.spec=="ombra" and c.ready(2) and c.near(c.a.me(),4.):
+	if c.spec=="ombra" and c.ready(2) and c.near(c.a.me(),4.) and (not double in c.minions or c.a.menaced()):
 		return 2
 	if c.ready(1) and c.ahead(8.,.8):
 		return 1
