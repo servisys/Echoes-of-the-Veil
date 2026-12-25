@@ -488,3 +488,6 @@ Published c1539c9 as gh-pages 957dd78. `heroes.gd` keeps up to six characters as
 ## A button for the door of Senzavolto • 2026-12-25
 Published 7bbe6d9 as gh-pages e2a6b05, together with f2cebd3 (wider view while travelling). The thumb controls hide an action key still called "Agisci", and the door of Senzavolto never gave it a name, so on phones nobody could knock. `senzavolto.gd` names it, and `speaker.gd` now takes the word from the quest whenever a quest asks for a key that no place names. Saves made at the door need no change. `tests/road.gd` reloads such a save and knocks with a finger. All 52 release checks passed.
 
+
+## Classes and origins told apart, and their arts • 2026-12-25
+Published fed9b19 as gh-pages 025ba5c, Pages run 51780765621. `calling.gd` and `art/calling.py` give each class gear, cloak and weapon seen from behind, `kin.gd` stronger builds per origin, `arts.gd` two arts per class and one per origin (keys 5, 6, 7). All 53 release checks and both local clients passed. In Chromium with the phone pack: a character created, its art of the origin used, no console errors. Balance and fluency on a real phone are not yet measured.
