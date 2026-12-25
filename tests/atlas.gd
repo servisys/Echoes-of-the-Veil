@@ -53,7 +53,7 @@ func run():
 	a.tick(g,.1)
 	assert(a.known(Vector3(0,0,70)) and not a.known(Vector3(0,0,110)))
 	# What was seen survives a save, a damaged entry does not break it.
-	var kept: PackedInt32Array = a.seen.duplicate()
+	var kept: PackedInt64Array = a.seen.duplicate()
 	a.pin(Vector3(2,0,40))
 	assert(g.save())
 	var data = g.Heroes.read(g.file)
@@ -65,6 +65,23 @@ func run():
 		data.set_value("map","seen",bad)
 		a.restore(g,data)
 		assert(a.known(Vector3(0,0,8)))
+	# A map from before the open lands had eighteen columns: it moves aside.
+	var old := []
+	old.resize(Atlas.ROWS)
+	old.fill(0)
+	old[29] = 1<<9|1<<10
+	data.set_value("map","seen",old)
+	data.erase_section_key("map","breadth")
+	a.restore(g,data)
+	assert(a.known(Vector3(5,0,9)) and a.known(Vector3(15,0,9)) and not a.known(Vector3(-105,0,9)))
+	# A tower that burns opens the land around it.
+	a.reveal(Vector3(-140,0,14),72.)
+	assert(a.known(Vector3(-165,0,40)) and a.known(Vector3(-90,0,0)) and a.known(Vector3(5,0,9)))
+	g.hero.position = Vector3(-60,0,0)
+	assert(Atlas.title(a.area_of(g))[0]=="Pineta Vecchia")
+	g.hero.position = Vector3(90,0,95)
+	assert(Atlas.title(a.area_of(g))[0]=="Vigne di Valbruma")
+	g.hero.position = Vector3(0,0,60)
 	data.erase_section("map")
 	a.restore(g,data)
 	assert(a.known(Vector3(0,0,8)) and not a.marked)

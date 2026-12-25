@@ -46,20 +46,34 @@ func _draw():
 			dot(site,Color("79fff1"),3.5)
 		dot(game.cloister.CENTER,GOLD,4)
 	elif not crypt:
+		var terra = game.land.terra
+		for x in range(floori(center.x/2.)*2-18,ceili(center.x)+19,2):
+			var bed: float = terra.river(x)
+			if absf(bed-center.z)<24.:
+				for z in range(-6,7,2):
+					dot(Vector3(x,0,bed+z),Color("266082"),4)
+		if absf(center.x)>2.:
+			# Tracks and trunks of the open lands.
+			for x in range(floori(center.x/2.)*2-18,ceili(center.x)+19,2):
+				for z in range(floori(center.z/2.)*2-18,ceili(center.z)+19,2):
+					if absf(x)>13 and terra.track(x,z)>.5:
+						dot(Vector3(x,0,z),Color("997a4a"),4)
+			for i in range(floori(center.x/6.)-3,floori(center.x/6.)+4):
+				for j in range(floori(center.z/6.)-3,floori(center.z/6.)+4):
+					for p in terra.walls.get(Vector2i(i,j),[]):
+						dot(Vector3(p.x,0,p.z),Color("201f21" if p.y>1.3 else "162c25"),clampf(p.y*3.25,2.,8.))
 		for z in range(floori(center.z)-18,ceili(center.z)+19):
-			if z>25 and z<38:
-				for x in range(-18,19,2):
-					dot(Vector3(x,0,z),Color("266082"),4)
-			if z>-300:
+			if z>-300 and absf(center.x)<19.:
 				dot(Vector3(.62*sin(z*.27),0,z),Color("997a4a"),4)
-		if center.z>22 and center.z<78:
+		if center.z>22 and center.z<78 and absf(center.x-28.)<46.:
 			for x in range(2,55,2):
 				dot(game.land.Ridge.ground(x,50+.58*sin(x*.43)),Color("aa8658"),4)
 			for p in game.land.ridge.LENSES:
 				dot(p,Color("79fff1"),3)
 			dot(game.land.ridge.ORRERY,GOLD,4)
 		for p in game.land.blockers:
-			dot(Vector3(p.x,0,p.z),Color("201f21" if p.y>2 else "162c25"),minf(8,p.y*3.25))
+			if absf(p.x-center.x)<18. and absf(p.z-center.z)<18.:
+				dot(Vector3(p.x,0,p.z),Color("201f21" if p.y>2 else "162c25"),minf(8,p.y*3.25))
 		for p in game.foes.values():
 			dot(p.actor.position,Color("ff5845"),3.4)
 	if not game.party and game.village.choice and not game.spirit:

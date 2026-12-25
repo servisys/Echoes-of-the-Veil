@@ -65,7 +65,7 @@ static func describe(p,carrying):
 		var title := "Cripta %d/3"%(p.phase+1)
 		var travel := "Vai al centro" if goal==v.CRYPT else "Entra nel cerchio dorato"
 		return q.step(g,title,goal,1.35,title+" • "+travel,hold,[],"Due alleati devono occupare due cerchi diversi per 1,5 secondi. Schiva l’onda con Schiva. T per uscire.")
-	if p.rally==5 or pos.x>13:
+	if p.rally==5 or v.Ridge.upon(pos):
 		if p.rally==5:
 			return q.step(g,"Osservatorio",v.Ridge.ORRERY,3,"Sali all’Osservatorio","Raduno raggiunto • G Gruppo",[KEY_B],"Segui la salita a est del guado. Il capo può cambiare raduno nel menu Gruppo.")
 		return q.step(g,"Guado",v.Ridge.RETURN,-1,"Scendi al guado","",[],"Scendi dal sentiero per raggiungere il gruppo.")

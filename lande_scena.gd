@@ -128,7 +128,7 @@ func wheat(x: float,z: float) -> float:
 func tint(x: float,z: float) -> Vector2:
 	var mid: float = Terra.river(x)
 	if x<0. and z>mid:
-		return Vector2(smoothstep(1.6,-.1,terra.at(x,z)),0.)*smoothstep(14.,24.,absf(x))
+		return Vector2(smoothstep(1.6,-.1,terra.at(x,z)),0.)*smoothstep(14.,42.,absf(x))
 	if x>0. and z<mid:
 		return Vector2(0.,.45+.55*wheat(x,z))*smoothstep(14.,30.,absf(x))
 	if x>0.:
@@ -141,7 +141,7 @@ func carpet(chart: ImageTexture):
 		var many := MultiMesh.new()
 		many.transform_format = MultiMesh.TRANSFORM_3D
 		many.mesh = [land.scenery.near_grass,land.scenery.far_grass][layer]
-		many.instance_count = [1350,4300][layer]
+		many.instance_count = [2500,6200][layer]
 		for i in many.instance_count:
 			many.set_instance_transform(i,Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*rng.randf_range(.75,1.75)),Vector3(rng.randf()*side,0,rng.randf()*side)))
 		var node := MultiMeshInstance3D.new()
@@ -242,7 +242,7 @@ func tent(p: Vector2,turn: float):
 		for s in [-1,1]:
 			for i in 5:
 				var a := Vector3(s*1.55,.05,-1.7+i*.7)
-				j.box("sack",Vector3(s*.8,1.02,-1.7+i*.72+.3),Vector3(.05,2.48,.76),Vector3(0,.02*sin(i*3.),s*(.68+.02*sin(i*2.))))
+				j.box("straw" if i==2 else "sack",Vector3(s*.8,1.02,-1.7+i*.72+.3),Vector3(.05,2.48,.76),Vector3(0,.02*sin(i*3.),s*(.68+.02*sin(i*2.))))
 				if i%2==0:
 					j.bar("dark",a,Vector3(-s*.16,2.25,a.z),.045)
 		j.bar("dark",Vector3(0,2.05,-1.95),Vector3(0,2.05,1.9),.05)
@@ -289,7 +289,7 @@ func hunters():
 	fence(d,Vector3(-5.5,0,-5),Vector3(5.5,0,-5),2.2)
 	seal(d)
 	# The chapel nobody serves any more.
-	var c := root(CHAPEL,PI)
+	var c := root(CHAPEL)
 	for s in [-1,1]:
 		for i in 5:
 			var tall: float = [4.4,3.1,4.6,1.7,3.8][(i+int(s>0))%5]
@@ -312,7 +312,7 @@ func hunters():
 	fence(c,Vector3(-3.4,0,4.4),Vector3(-2.,0,4.4),.65)
 	light(c,Vector3(0,2.4,-3.6),Color("7fe8e0"),1.6,8.)
 	seal(c)
-	chest(CHAPEL+Vector2(0,2.),0)
+	chest(CHAPEL+Vector2(1.7,-2.4),0)
 	chest(DEN+Vector2(-2.4,2.6),1)
 
 # ------------------------------------------------------ the open fields
@@ -348,7 +348,7 @@ func fields():
 	put(ring,Vector3(0,.12,0),Vector3(2.2,.3,2.2),"515164",.9)
 	put(ring,Vector3(0,.5,0),Vector3(.7,.9,.5),"646072","stone")
 	seal(ring)
-	chest(CIRCLE+Vector2(3.4,-9.2),3)
+	chest(CIRCLE+Vector2(7.6,2.6),3)
 	# Dry walls between one field and the next.
 	for line in [[Vector2(26,-10),Vector2(26,-34)],[Vector2(70,-10),Vector2(70,-34)],[Vector2(103,20.5),Vector2(103,8.6)],[Vector2(120,-6),Vector2(120,-32)],[Vector2(28,-34.5),Vector2(66,-34.5)],[Vector2(139,20),Vector2(139,15)]]:
 		drystone(line[0],line[1])
@@ -712,7 +712,7 @@ func roomy(p: Vector2,margin: float,path:=.02) -> bool:
 	if Terra.TABLE.grow(3.).has_point(p) or absf(p.y-Terra.river(p.x))<8.6+margin or terra.track(p.x,p.y)>path:
 		return false
 	for pad in Terra.PADS:
-		if Vector2(pad.x,pad.y).distance_to(p)<pad.z+margin*.6:
+		if Vector2(pad.x,pad.y).distance_to(p)<pad.z+margin*3.:
 			return false
 	return true
 
@@ -729,7 +729,7 @@ func forest(wilds):
 			chosen[slot] = []
 		chosen[slot].append(p)
 		return false
-	for i in 5200:
+	for i in 6400:
 		var p := Vector2(rng.randf_range(-172,172),rng.randf_range(Terra.NORTH,Terra.SOUTH))
 		if not roomy(p,1.):
 			continue
@@ -739,7 +739,7 @@ func forest(wilds):
 		var chance := rng.randf()
 		if p.x<0. and not south:
 			# Glades open in the wood.
-			if n>-.16 and chance<.62:
+			if n>-.3 and chance<.7:
 				kind = "pine"
 			elif chance<.04:
 				kind = "snag"

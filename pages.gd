@@ -266,7 +266,7 @@ static func places(g) -> Array:
 		elif entry.on:
 			entry.pips = [0,0]
 	if not ridge.choice and not g.spirit and not g.archive.inside(g):
-		var tracked: bool = ridge.tracked or (g.hero.position.x>13 and not ridge.leaving)
+		var tracked: bool = ridge.tracked or (g.land.Ridge.upon(g.hero.position) and not ridge.leaving)
 		list[0].verb = "Lascia" if tracked else "Segui"
 		list[0].act = g.track_ridge
 	if g.isle.open(g) and g.isle.step<g.isle.DONE and not g.spirit and not g.archive.inside(g) and not g.isle.within(g.hero.position):
@@ -275,7 +275,7 @@ static func places(g) -> Array:
 	if g.sea.open(g) and g.sea.step<g.sea.DONE and not g.spirit and not g.archive.inside(g) and not g.sea.within(g.hero.position):
 		list[-1].verb = "Lascia" if g.sea.tracked else "Segui"
 		list[-1].act = g.sea.track.bind(g)
-	return list
+	return g.lands.entries(g)+list if g.lands.scene else list
 
 static func count(bits: int) -> int:
 	return (bits&1)+((bits>>1)&1)+((bits>>2)&1)

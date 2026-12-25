@@ -48,6 +48,7 @@ var sea:
 var sides:
 	get:
 		return land.sides
+var lands := preload("res://lande.gd").new()
 var archive := preload("res://archive.gd").new()
 var salt := preload("res://salt_pass.gd").new()
 # Horse, cart and boat.
@@ -173,6 +174,7 @@ func _ready():
 	village.build(land)
 	salt.build(land)
 	satchel.build(self)
+	lands.build(self)
 	land.debris = preload("res://breakage.gd").new()
 	land.debris.build(self)
 	# A separate save lets the owner try a chapter without finishing the story.
@@ -201,6 +203,7 @@ func _ready():
 			path.mastery = mastery
 		satchel.restore(data,descent.completed)
 		land.ridge.restore(data)
+		lands.restore(data)
 		forms.restore(data,path.curse)
 		if phase==4:
 			village.restore(data)
@@ -304,6 +307,7 @@ func snapshot() -> ConfigFile:
 	land.road.store(data)
 	archive.store(data)
 	land.ridge.store(data)
+	lands.store(data)
 	atlas.store(data)
 	return data
 
@@ -372,6 +376,7 @@ func refresh():
 	isle.refresh(self)
 	sides.refresh(self)
 	sea.refresh(self)
+	lands.refresh(self)
 	if spirit or archive.inside(self):
 		clear_attacks()
 		impact.clear()
@@ -405,7 +410,7 @@ func interact(alt:=false):
 			satchel.destination = -1
 		CharacterSheet.open(self,2,merchant)
 		return
-	if passage.interact(self,alt) or isle.interact(self,alt) or sea.interact(self,alt) or sides.interact(self,alt) or bane.interact(self,alt) or brina.interact(self,alt) or archive.interact(self,alt):
+	if passage.interact(self,alt) or isle.interact(self,alt) or sea.interact(self,alt) or sides.interact(self,alt) or bane.interact(self,alt) or lands.interact(self,alt) or brina.interact(self,alt) or archive.interact(self,alt):
 		refresh()
 		save()
 		return
@@ -576,6 +581,7 @@ func attack(special: bool):
 		village.listen(self)
 		salt.listen(self)
 		land.ridge.listen(self)
+		lands.listen(self)
 		if chorus.answer(hero.position):
 			say("Coro di Valbruma • Eco cura 10 per due minuti")
 		if chorus.blessing>0:
@@ -800,7 +806,7 @@ func resolve_contact(wave,z,distance: float):
 			recovery += 6
 		recovery += loot.bonus(self,"cura")
 		heal(recovery+(5 if path.origin==0 else 0)+(12 if path.job==5 else 0)+path.ranks[2]*5+(25 if special and payload.hybrid and payload.job==4 else 0))
-		if not descent.level and foes.is_empty() and stage==1:
+		if not descent.level and wardens()==0 and stage==1:
 			stage = 2
 			path.owned[0] = true
 			say("Sigillo di bronzo • Tre colpi caricano Eco • B Diario")
@@ -877,6 +883,10 @@ func evade():
 	if path.worn[1]==3:
 		echo = maxf(0,echo-1)
 
+# The guardians of the story, without the common enemies met on the way.
+func wardens() -> int:
+	return foes.keys().filter(func(key): return key<land.road.FIRST).size()
+
 func enemies(dt):
 	for z in foes:
 		var f = foes[z]
@@ -931,6 +941,8 @@ func enemies(dt):
 					back = isle.LAND
 				if sea.within(hero.position):
 					back = sea.landing(hero.position)
+				if lands.outside(hero.position):
+					back = lands.refuge(hero.position)
 				passage.begin(self,back)
 			refresh()
 			save()
@@ -1641,6 +1653,7 @@ func _physics_process(dt):
 	isle.tick(self,dt)
 	sides.tick(self,dt)
 	sea.tick(self,dt)
+	lands.tick(self,dt)
 	atlas.tick(self,dt)
 	for resident in [land.mira,land.ivo,village.leda]+village.people+satchel.actors+land.road.town.people():
 		if not resident.visible or not near(resident.position,16):
@@ -1709,6 +1722,8 @@ func waypoint() -> Vector3:
 		return sides.target(self)
 	if bane.want:
 		return bane.target(self)
+	if lands.guiding(self):
+		return lands.target(self)
 	if salt.complete and hero.position.z>118 and not land.ridge.tracked and chorus.remaining<=0:
 		return salt.ALTAR
 	if land.road.guiding(self) and hero.position.z<-47. and chorus.remaining<=0:
@@ -1726,11 +1741,11 @@ func waypoint() -> Vector3:
 	if stage==1:
 		var target := Vector3.ZERO
 		var distance := INF
-		for enemy in foes.values():
-			var d := hero.position.distance_to(enemy.actor.position)
-			if d<distance:
+		for key in foes:
+			var d := hero.position.distance_to(foes[key].actor.position)
+			if d<distance and key<land.road.FIRST:
 				distance = d
-				target = enemy.actor.position
+				target = foes[key].actor.position
 		return target
 	if phase==4:
 		return salt.target(self) if village.choice else village.target(self)
@@ -1766,7 +1781,9 @@ func next_point() -> Vector3:
 
 func route_over_land(target: Vector3,allow_ridge:=true) -> Vector3:
 	var here := hero.position
-	if here.x>13:
+	if lands.outside(here) or lands.outside(target):
+		return cross_country(target,allow_ridge)
+	if land.Ridge.upon(here):
 		if not party and not spirit:
 			return land.ridge.target(here)
 		if target!=land.ridge.ORRERY:
@@ -1799,6 +1816,20 @@ func route_over_land(target: Vector3,allow_ridge:=true) -> Vector3:
 	if target.z< -41. or here.z< -41.:
 		return land.road.steer(here,target)
 	return target
+
+# From the road into the open lands, across them and back.
+func cross_country(target: Vector3,allow_ridge: bool) -> Vector3:
+	var here := hero.position
+	if land.Ridge.upon(here):
+		return land.ridge.RETURN
+	if allow_ridge and not party and not spirit and land.ridge.tracked or land.Ridge.upon(target):
+		target = Vector3(0,0,47)
+	if here.z< -41.:
+		return land.road.steer(here,Vector3(0,0,-38))
+	if here.z>116.:
+		return Vector3(0,0,115) if absf(here.x)<2. else Vector3(0,0,here.z)
+	target.z = clampf(target.z,-38.,112.)
+	return land.terra.way(here,target)
 
 func route():
 	var delta := (next_point()-hero.position).rotated(Vector3.UP,-yaw)

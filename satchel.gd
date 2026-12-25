@@ -144,7 +144,7 @@ func deliver(g,id: int) -> bool:
 func can_guide(g) -> bool:
 	if g.party or g.descent.level or g.spirit or g.archive.inside(g) or g.chorus.remaining>0:
 		return false
-	if g.hero.position.x>13 or g.hero.position.z>118:
+	if g.land.Ridge.upon(g.hero.position) or g.hero.position.z>118:
 		return false
 	for foe in g.foes.values():
 		if g.near(foe.actor.position,12.):
@@ -164,7 +164,7 @@ func waypoint(g) -> Vector3:
 	# Approach on the road to avoid the house corners and the bridge rails.
 	var p: Vector3 = g.hero.position
 	var site: Vector3 = SITES[destination]
-	if p.z>25:
+	if p.z>25 or g.lands.outside(p):
 		return g.route_over_land(site,false)
 	if p.z<16.5 and absf(p.x)>2.6:
 		return Vector3(0,0,p.z)

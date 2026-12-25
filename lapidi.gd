@@ -255,7 +255,7 @@ func tick(g,dt: float):
 func fell(g,key: int,foe):
 	var at: Vector3 = foe.actor.position
 	fallen = foe.kind
-	if g.sea.fell(g,key,at) or g.sides.fell(g,key,at) or g.isle.fell(g,key,at) or g.bane.fell(g,key,at):
+	if g.lands.fell(g,key,foe) or g.sea.fell(g,key,at) or g.sides.fell(g,key,at) or g.isle.fell(g,key,at) or g.bane.fell(g,key,at):
 		return
 	if tower.fell(g,key,at):
 		return

@@ -273,8 +273,10 @@ static func where(data: ConfigFile) -> String:
 	for spot in [[-203.,"Corte della Cittadella"],[-155.,"Senzavolto"],[-46.,"Strada delle lapidi"],[-22.,"Abbazia"]]:
 		if at.z<spot[0]:
 			return spot[1]
-	if at.x>13. and at.z>30.:
+	if Valley.Ridge.upon(at):
 		return "Osservatorio"
+	if absf(at.x)>13.:
+		return ("Pineta Vecchia" if at.x<0. else "Campi di Mira") if at.z<Valley.Terra.river(at.x) else ("Acquitrini" if at.x<0. else "Vigne di Valbruma")
 	for spot in [[118.,"Passo del sale"],[68.,"Valbruma"],[30.,"Riva del guado"]]:
 		if at.z>spot[0]:
 			return spot[1]

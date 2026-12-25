@@ -14,7 +14,8 @@ const Ridge = preload("res://observatory.gd")
 const Court = preload("res://corte.gd")
 var ridge := Ridge.new()
 # The open lands on both sides of the road: their ground and what stands there.
-var terra := preload("res://lande_terra.gd").new()
+const Terra = preload("res://lande_terra.gd")
+var terra := Terra.new()
 var open := preload("res://lande_scena.gd").new()
 var soil: ShaderMaterial
 var wild_leaves: Material

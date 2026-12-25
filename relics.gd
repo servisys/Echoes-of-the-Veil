@@ -39,7 +39,7 @@ static func open(g):
 static func available(g,i: int) -> bool:
 	if i<1 or i>3 or g.path.owned[i] or g.archive.inside(g) or g.cloister.inside(g):
 		return false
-	if g.hero.position.x>13 or g.chorus.remaining>0 or g.hero.position.z>118:
+	if g.land.Ridge.upon(g.hero.position) or g.chorus.remaining>0 or g.hero.position.z>118:
 		return false
 	if i==1:
 		return g.stage>=3 or g.spirit

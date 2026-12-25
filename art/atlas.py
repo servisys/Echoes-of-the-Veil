@@ -40,10 +40,10 @@ def painted(img,ink=.8,warm=.42,dark=.8):
     paper=noise(*lum.shape,7,3)-.5
     return np.clip(out*(1+.22*paper[...,None]),0,1)
 
-def load(name):
+def load(name,HALF=HALF,D=D,dots=12):
     im=Image.open(f'{SRC}/{name}.png').convert('RGBA')
-    w,h=im.size;m=int(HALF*2*12);im=im.crop(((w-m)//2,0,(w+m)//2,h))
-    im=im.resize((HALF*2*D,round(h*D/12)),Image.LANCZOS)
+    w,h=im.size;m=int(HALF*2*dots);im=im.crop(((w-m)//2,0,(w+m)//2,h))
+    im=im.resize((round(HALF*2*D),round(h*D/dots)),Image.LANCZOS)
     a=np.asarray(im,np.float32)/255;return a[...,:3],a[...,3]
 
 def save(name,img,q=82):
@@ -54,24 +54,22 @@ def crags(h,w,cell,tint,strength):
     return tint*(.22+.95*s)[...,None]*(.6+.7*r)[...,None]
 
 def mainland():
-    parts=[load(f'terra{i}') for i in range(4)]
+    HALF,D=180,6.4
+    parts=[load(f'terra{i}',HALF,D,8) for i in range(4)]
     img=np.concatenate([p[0] for p in parts]);alpha=np.concatenate([p[1] for p in parts])
     h,w=alpha.shape;z=-285+np.arange(h)/D;x=-HALF+(np.arange(w)+.5)/D
     X,Z=np.meshgrid(x,z)
     # The game stops behind the first rocks. The map goes on.
     wob=6*(noise(h,w,120,3)-.5)
-    east=np.where((Z>33)&(Z<67),76.,34.)
-    east=gaussian_filter(east,(14,1))
-    rim=np.maximum(smooth(-29,-37,X+wob),smooth(east-4,east+4,X+wob))
+    # Wide where the open lands lie, a corridor elsewhere.
+    side=np.where((Z>-39)&(Z<115),170.,34.)
+    side=gaussian_filter(side,(5,1))
+    rim=smooth(side-4,side+4,np.abs(X)+wob)
     rim=np.maximum(rim,smooth(-252,-262,Z+wob)*1.)
     rim=np.maximum(rim,1-alpha)
     valley,ash,salt=rgb('7d7a78'),rgb('4f4247'),rgb('b08c7e')
     tint=mix(np.broadcast_to(ash,(h,w,3)),valley,smooth(-62,-34,Z+wob));tint=mix(tint,salt,smooth(112,134,Z+wob))
     rock=crags(h,w,190,tint,1.9)
-    # The river runs west to east, all the way to the lake.
-    bed=31.5+7*np.sin((np.abs(X)-20)/17.)*smooth(34,60,np.abs(X))
-    water=smooth(8.,6.4,np.abs(Z-bed))*smooth(27,31,np.abs(X)) 
-    river=np.ones((h,w,3),np.float32)*rgb('1d4650')*(.8+.5*noise(h,w,14,3))[...,None]
     img=np.clip(img*1.04,0,1)
     # Bare ash around the citadel: its grain is too coarse from above.
     bare=(Z<-196)&((np.abs(X)>20.5)|(Z<-250)|((Z>-207)&(np.abs(X)>3.5)&((np.abs(X)<6)|(np.abs(X)>13))))
@@ -79,7 +77,6 @@ def mainland():
     calm=np.stack([gaussian_filter(img[...,i],8) for i in range(3)],-1)
     img=mix(img,calm+.3*(img-calm),bare)
     out=mix(img,rock,gaussian_filter(rim,5))
-    out=mix(out,river,water*smooth(31,38,np.abs(X)+0*Z)*(1-smooth(62,64,Z)))
     out=painted(out)
     for i in range(4):
         n=h//4;save(f'terra{i}',out[i*n:(i+1)*n])
@@ -129,7 +126,9 @@ def world():
     isle=smooth(1.06,.94,np.hypot((wx-LAKE[0])/46,(wy-LAKE[1])/58))
     pool=pool*(1-isle)
     ridge=noise(H,W,150,7,True,.55)
-    lift=smooth(34,150,near)*(1-sea)*smooth(1.0,1.5,lake)
+    # The valley opens around Mira and Valbruma.
+    open_=smooth(392,432,wy)*smooth(712,668,wy)
+    lift=smooth(34+130*open_,150+120*open_,near)*(1-sea)*smooth(1.0,1.5,lake)
     spur=np.exp(-((X-1165)/62)**2-((Y-560)/34)**2)            # Alise's ridge
     lift=np.maximum(lift*(1-.75*spur),.35*spur)
     height=ridge*(.12+.95*lift)+.35*lift

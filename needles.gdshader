@@ -23,6 +23,8 @@ void fragment(){
 	float t=clamp(dot(offset,ray)/max(dot(ray,ray),.001),0.,1.);
 	float radius=mix(.36,1.04,t);
 	float cover=1.-smoothstep(.48*radius,radius,length(offset-ray*t));
+	// In a wood the camera stands inside a tree: what touches the lens gives way.
+	cover=max(cover,1.-smoothstep(mix(2.,3.6,living),mix(4.6,6.6,living),length(offset)));
 	float dither=fract(52.982*fract(dot(floor(FRAGCOORD.xy),vec2(.06711,.00584))));
 	if(living>.5){
 		vec4 leaf=texture(bough,UV);

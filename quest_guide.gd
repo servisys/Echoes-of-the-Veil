@@ -65,6 +65,8 @@ func describe(g):
 		return g.sides.guide(g,self)
 	if g.bane.want and not g.spirit:
 		return g.bane.guide(g,self)
+	if g.lands.guiding(g):
+		return g.lands.guide(g,self)
 	if g.spirit:
 		if g.path.verses==4:
 			return step(g,"Chiostro • Disciplina ritrovata",here,0,"","F Torna alla campana, poi apri Patto",[KEY_F],"Alla campana apri Patto e scegli la nuova disciplina. Servono 3 Fama.")
@@ -74,9 +76,10 @@ func describe(g):
 		if not g.discovered:
 			return step(g,"Oltre il Velo",v.GUIDE,4,"Raggiungi la Guida tra le colonne","T Parla alla Guida",[KEY_E],"La Guida sblocca il cammino ibrido. Poi segui il rombo verso est fino al forziere.")
 		return step(g,"Il sigillo lunare",v.CHESTS[0],2.5,"Vai al varco a est" if g.path.owned[1] else "Cerca il forziere a est","T Entra nel Chiostro" if g.path.owned[1] else "T Apri il forziere",[KEY_E],"Dopo aver raccolto il sigillo, premi di nuovo T sul varco. F ti riporta alla campana.")
-	if here.x>13 or r.tracked:
-		if here.x<=13 or r.leaving or r.choice:
-			return step(g,"Osservatorio",r.RETURN,-1,"Scendi al guado" if here.x>13 else "Segui il sentiero a est del guado","",[],"Segui il rombo lungo il sentiero. Puoi riprendere la storia dal Diario.")
+	var high: bool = g.land.Ridge.upon(here)
+	if high or r.tracked:
+		if not high or r.leaving or r.choice:
+			return step(g,"Osservatorio",r.RETURN,-1,"Scendi al guado" if high else "Segui il sentiero a est del guado","",[],"Segui il rombo lungo il sentiero. Puoi riprendere la storia dal Diario.")
 		if r.found==3:
 			return step(g,"Il faro di Alise",r.ORRERY,3,"Raggiungi l’astrolabio in cima",r.objective(g),both,"Scegli chi guiderà il faro. Vivi cura 5 vita per schivata perfetta. Morti riduce il recupero di Schiva di 0,25 s.")
 		return step(g,"Le lenti di Alise",r.target(here),2.65,"Raggiungi la lente luminosa • %d/2"%int(r.found!=0),"K Usa Eco accanto alla lente",[KEY_K],"Attiva entrambe le lenti con Eco, poi prosegui verso il meccanismo in cima.")
@@ -92,7 +95,7 @@ func describe(g):
 	if g.foes.has(g.Vesper.KEY) or g.stage==1:
 		var target = g.waypoint()
 		var boss: bool = g.foes.has(g.Vesper.KEY)
-		return Combat.describe(self,g,"Serafide del Vespro" if boss else "Custodi • %d rimasti"%g.foes.size(),target,"Raggiungi la Serafide" if boss else "Raggiungi il custode • %d rimasti"%g.foes.size(),"Tieni premuto Colpo da vicino. Eco colpisce anche a distanza. Esci dal terreno che si spacca. Per l’anello, raggiungi il centro vuoto o esci dal bordo.")
+		return Combat.describe(self,g,"Serafide del Vespro" if boss else "Custodi • %d rimasti"%g.wardens(),target,"Raggiungi la Serafide" if boss else "Raggiungi il custode • %d rimasti"%g.wardens(),"Tieni premuto Colpo da vicino. Eco colpisce anche a distanza. Esci dal terreno che si spacca. Per l’anello, raggiungi il centro vuoto o esci dal bordo.")
 	if g.stage==0:
 		return step(g,"Il risveglio",v.MIRA,4,"Vai da Mira al borgo","T Parla a Mira • Fino ad allora puoi cambiare classe in Patto",[KEY_E],"Apri Patto per scegliere origine, classe e maledizione prima di parlare con Mira. Poi premi Parla per iniziare.")
 	if g.stage==2:

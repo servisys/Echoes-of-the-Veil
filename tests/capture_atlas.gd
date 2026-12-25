@@ -2,7 +2,9 @@ extends SceneTree
 
 # Aerial pictures of every place, from which art/atlas.py paints the map.
 # xvfb-run godot --rendering-driver opengl3 --resolution 2760x1425 --script res://tests/capture_atlas.gd -- /tmp/out
-# Twelve dots a metre. The mainland is cut in four strips of 118.75 m.
+# Twelve dots a metre. The mainland is cut in four strips of 118.75 m; being
+# wider, it is taken apart, eight dots a metre: --resolution 2944x950 and the
+# names terra0 terra1 terra2 terra3 after the folder.
 const VIEWS := {
 	"terra0":Vector3(0,0,-225.625),"terra1":Vector3(0,0,-106.875),"terra2":Vector3(0,0,11.875),"terra3":Vector3(0,0,130.625),
 	"isola":Vector3(0,0,-1250),"riva":Vector3(0,0,-1700),"secca":Vector3(0,0,-2000),"stiva":Vector3(0,0,-2300),
@@ -33,7 +35,7 @@ func run():
 func shoot(view: String,out: String):
 	var land = g.land
 	var middle: Vector3 = VIEWS[view]
-	var wide := 230.
+	var wide := 368. if view.begins_with("terra") else 230.
 	g.hero.position = middle
 	g.refresh()
 	# What lies far away is asleep until the hero is there.
@@ -45,6 +47,11 @@ func shoot(view: String,out: String):
 	for index in land.scenery.groups:
 		if absf((index+.5)*16.-middle.z)<wide and not land.scenery.active.has(index):
 			land.scenery.load_sector(land,index)
+	for index in land.scenery.active:
+		land.scenery.active[index].visible = true
+	# The carpet of grass that follows the eye would be a square on the map.
+	for carpet in land.open.grass:
+		carpet.hide()
 	for batch in land.scenery.meadows:
 		batch.visible = true
 	for node: GeometryInstance3D in land.find_children("*","GeometryInstance3D",true,false):

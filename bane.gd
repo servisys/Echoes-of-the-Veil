@@ -74,7 +74,7 @@ func track(g,kind: int):
 		g.isle.tracked = false
 		g.sides.tracked = false
 		g.land.ridge.tracked = false
-		g.land.ridge.leaving = g.hero.position.x>13
+		g.land.ridge.leaving = g.land.Ridge.upon(g.hero.position)
 		g.satchel.destination = -1
 		g.say("Una voce fredda • «Vieni dove la terra è smossa.»" if kind==VAMPIRE else "Un ululato lontano, a est del sentiero.")
 		Foley.play(g.land,"heart" if kind==VAMPIRE else "howl",-6.)

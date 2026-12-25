@@ -158,7 +158,7 @@ func follow(g,on: bool):
 		g.isle.tracked = false
 		g.seeking = 0
 		g.land.ridge.tracked = false
-		g.land.ridge.leaving = g.hero.position.x>13
+		g.land.ridge.leaving = g.land.Ridge.upon(g.hero.position)
 		g.satchel.destination = -1
 
 func finish(g):
@@ -187,7 +187,7 @@ func drop(g):
 func fallback(g):
 	drop(g)
 	for key in g.foes.keys():
-		if key>=HUNT:
+		if key>=HUNT and key<g.lands.FIRST:
 			g.land.road.remove(g,key)
 	prowl = maxf(prowl,120.)
 
@@ -221,7 +221,7 @@ func nearest(g,fallback_: Vector3) -> Vector3:
 	var least := 30.
 	for key in g.foes:
 		var gap: float = g.hero.position.distance_to(g.foes[key].actor.position)
-		if key>=FIRST and gap<least:
+		if key>=FIRST and key<g.lands.FIRST and gap<least:
 			least = gap
 			goal = g.foes[key].actor.position
 	return goal
@@ -357,13 +357,13 @@ func rival(g) -> int:
 
 func ambush(g,dt: float):
 	for key in g.foes.keys():
-		if key>=HUNT and not g.foes[key].alert:
+		if key>=HUNT and key<g.lands.FIRST and not g.foes[key].alert:
 			g.land.road.remove(g,key)
 	var side := rival(g)
 	if side<0 or war in [1,2] or phase==1 or g.bane.want or g.panel:
 		return
 	var at: Vector3 = g.hero.position
-	if at.x>13. or at.z< -140. or at.z>112. or not g.foes.values().all(func(f): return f.actor.position.distance_to(at)>24.):
+	if absf(at.x)>13. or at.z< -140. or at.z>112. or not g.foes.values().all(func(f): return f.actor.position.distance_to(at)>24.):
 		return
 	if g.land.MIRA.distance_to(at)<16. or PLACES.any(func(p): return p.distance_to(at)<9.):
 		return

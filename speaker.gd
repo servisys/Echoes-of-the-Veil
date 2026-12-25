@@ -67,6 +67,9 @@ func identify(game):
 	if game.bane.verb(game):
 		verb = game.bane.verb(game)
 		return
+	if game.lands.verb(game):
+		verb = game.lands.verb(game)
+		return
 	if game.spirit:
 		if game.cloister.inside(game):
 			verb = "Ascolta" if game.path.verses<3 else "Nome"

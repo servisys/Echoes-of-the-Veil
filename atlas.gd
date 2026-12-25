@@ -13,6 +13,9 @@ const Valley = preload("res://valley.gd")
 const Bag = preload("res://satchel.gd")
 const Page = preload("res://atlas_page.gd")
 const Herald = preload("res://herald.gd")
+const Lande = preload("res://lande.gd")
+const Ground = preload("res://lande_terra.gd")
+const Ridge = preload("res://observatory.gd")
 const TERRA := 0
 const ISOLA := 1
 const RIVA := 2
@@ -22,9 +25,13 @@ const STIVA := 4
 # edge, and how many rows of ten metres it takes.
 const SPACES := [[["terra0","terra1","terra2","terra3"],-285.,48],[["isola"],-1309.375,12],[["riva"],-1759.375,12],[["secca"],-2059.375,12],[["stiva"],-2359.375,12]]
 const STRIP := 118.75
-const HALF := 90.
+# Metres each side of the road, for the mainland and for the other lands.
+const HALF := 180.
+const SMALL := 90.
 const CELL := 10.
-const COLUMNS := 18
+const COLUMNS := 36
+# The columns that the smaller lands use begin here.
+const ASIDE := 9
 const ROWS := 96
 const SIGHT := 26.
 # Regions: name, stretch, northern and southern edge, symbol, where to look first,
@@ -55,7 +62,9 @@ const AREAS := [
 const RIDGE := 13
 const ARCHIVE := RIDGE+1
 const CLOISTER := RIDGE+2
-const EXTRA := [["Osservatorio di Alise",0,0.,0.,"Valle di Mira"],["Archivio delle campane",0,0.,0.,"Sotto l’abbazia"],["Chiostro sommerso",0,0.,0.,"Oltre il Velo"]]
+const LANDS := RIDGE+3
+const EXTRA := [["Osservatorio di Alise",0,0.,0.,"Valle di Mira"],["Archivio delle campane",0,0.,0.,"Sotto l’abbazia"],["Chiostro sommerso",0,0.,0.,"Oltre il Velo"],
+	["Pineta Vecchia",0,0.,0.,"A ovest del borgo di Mira"],["Campi di Mira",0,0.,0.,"A est del borgo di Mira"],["Acquitrini",0,0.,0.,"A ovest di Valbruma"],["Vigne di Valbruma",0,0.,0.,"A est di Valbruma"]]
 # Name, stretch, point, symbol, colour, what one finds, weight when names collide.
 const PLACES := [
 	["Prima campana",TERRA,Vector3(0,0,-239),"bell","c79a3a","La torre in cima alla Cittadella.",7],
@@ -68,6 +77,22 @@ const PLACES := [
 	["Rugo",TERRA,Vector3(-3,0,19),"anvil","b5532f","Fabbro. Compra, vende e migliora l’equipaggiamento.",4],
 	["Ada",TERRA,Vector3(3,0,21.5),"mortar-pestle","4d8f55","Speziale. Vende tonici e altri rimedi.",4],
 	["Osservatorio",TERRA,Vector3(51,0,50),"star-crescent","4f86b4","L’astrolabio di Alise, in cima al crinale.",6],
+	["Casa di Bastiano",TERRA,Vector3(-46,0,7),"axe","7a5a3a","Il carbonaio della Pineta Vecchia.",5],
+	["Tana del branco",TERRA,Vector3(-104,0,-18),"paw","6a5a5a","Ossa davanti all’ingresso. I lupi cacciano insieme.",5],
+	["Cappella dei pini",TERRA,Vector3(-62,0,-26),"church","6f7f95","Nessuno ci prega più. Qualcuno ci resta.",4],
+	["Vedetta dei pini",TERRA,Vector3(-140,0,14),"torch","c07a2a","Da accesa, mostra tutta la pineta.",6],
+	["Mulino di Berta",TERRA,Vector3(62,0,1),"candelabra","b08a3a","Gira anche quando non c’è niente da macinare.",6],
+	["Campo dei Gabellieri",TERRA,Vector3(112,0,-14),"hand-coin","8c4a3a","Rubano corone e le chiamano decima.",5],
+	["Pietre antiche",TERRA,Vector3(92,0,-31),"cross-celtic","8f7bff","Più vecchie dell’abbazia. Ascoltano.",4],
+	["Vedetta dei campi",TERRA,Vector3(148,0,12),"torch","c07a2a","Da accesa, mostra tutti i campi.",6],
+	["Palafitta di Neri",TERRA,Vector3(-46,0,57),"candelabra","3a7f86","Il pescatore degli Acquitrini.",5],
+	["Barche perdute",TERRA,Vector3(-98,0,72),"waves","3f7f8a","Scendevano al lago. Non ci sono arrivate.",5],
+	["Campanile sommerso",TERRA,Vector3(-130,0,60),"bell","5f74a8","Il resto della chiesa è sotto.",5],
+	["Vedetta delle acque",TERRA,Vector3(-150,0,100),"torch","c07a2a","Da accesa, mostra tutta la palude.",6],
+	["Cantina di Ottavia",TERRA,Vector3(50,0,88),"candelabra","7a3f5a","La vignaiola che vendemmia da sola.",5],
+	["Vigna dei morti",TERRA,Vector3(102,0,94),"grave-stone","77707f","Di notte qualcuno lavora ancora i filari.",5],
+	["Cascina bruciata",TERRA,Vector3(126,0,50),"torch","a0503a","Il tetto non c’è più, il focolare sì.",4],
+	["Vedetta delle vigne",TERRA,Vector3(150,0,76),"torch","c07a2a","Da accesa, mostra tutte le vigne.",6],
 	["Valbruma",TERRA,Vector3(0,0,89),"candelabra","8f7a5a","Il villaggio della bruma.",7],
 	["Pozzo dei nomi",TERRA,Vector3(0,0,111),"water-well","4f8aa0","Qui l’acqua ricorda i nomi.",5],
 	["Pietra di Nera",TERRA,Vector3(-7,0,139),"candle","a0705f","Una voce chiusa nel sale.",2],
@@ -91,7 +116,7 @@ const PLACES := [
 ]
 # Where carts and boats stop. ride.gd owns the list once it is there.
 const STOPS := [["Molo",Vector3(9.4,0,23.6),"barca"]]
-var seen := PackedInt32Array()
+var seen := PackedInt64Array()
 # Areas already announced for the first time, one bit each.
 var found := 0
 var marked := false
@@ -136,7 +161,8 @@ static func base(space: int) -> int:
 	return 0 if space==TERRA else 48+12*(space-1)
 
 static func bounds(space: int) -> Rect2:
-	return Rect2(-HALF,SPACES[space][1],HALF*2.,STRIP*SPACES[space][0].size())
+	var half := HALF if space==TERRA else SMALL
+	return Rect2(-half,SPACES[space][1],half*2.,STRIP*SPACES[space][0].size())
 
 static func region_of(space: int,z: float) -> int:
 	for i in REGIONS.size():
@@ -151,8 +177,10 @@ func area_of(g) -> int:
 		return CLOISTER
 	var at := spot(g)
 	var space := space_at(at)
-	if space==TERRA and at.x>13. and at.z>38. and at.z<62.:
+	if space==TERRA and Ridge.upon(at):
 		return RIDGE
+	if space==TERRA and Ground.within(at) and absf(at.x)>16.:
+		return LANDS+int(at.x>0.)+2*int(at.z>Ground.river(at.x))
 	for i in AREAS.size():
 		if AREAS[i][1]==space and at.z<AREAS[i][3]:
 			return i
@@ -255,6 +283,7 @@ func recall(g):
 
 func store(data: ConfigFile):
 	data.set_value("map","seen",Array(seen))
+	data.set_value("map","breadth",COLUMNS)
 	data.set_value("map","found",found)
 	data.set_value("map","marked",marked)
 	data.set_value("map","mark",mark)
@@ -263,9 +292,13 @@ func restore(g,data: ConfigFile):
 	recall(g)
 	var rows = data.get_value("map","seen",[])
 	if rows is Array and rows.size()==ROWS and rows.all(func(n): return n is int and n>=0 and n<1<<COLUMNS):
-		seen = PackedInt32Array(rows)
+		seen = PackedInt64Array(rows)
+		# Before the open lands the map was eighteen columns wide.
+		if data.get_value("map","breadth",0)!=COLUMNS:
+			for i in ROWS:
+				seen[i] = (seen[i]&((1<<18)-1))<<ASIDE
 		var f = data.get_value("map","found",0)
-		found = f&((1<<(CLOISTER+1))-1) if f is int and f>=0 else 0
+		found = f&((1<<(LANDS+4))-1) if f is int and f>=0 else 0
 	reveal(spot(g))
 	var point = data.get_value("map","mark",Vector3.ZERO)
 	marked = data.get_value("map","marked",false)==true and point is Vector3 and point.is_finite() and bounds(space_at(point)).has_point(Vector2(point.x,point.z))
@@ -305,10 +338,10 @@ static func globe(at: Vector3) -> Vector2:
 		STIVA:
 			return Vector2(384,490).lerp(Vector2(372,440),clampf((43.-at.z+Stiva.C.z)/77.,0.,1.))
 	var way := along(at.z)
-	if at.x>13. and at.z>20. and at.z<39.:
+	if at.x>13. and absf(at.z-Ground.river(at.x))<6.:
 		# Down the river, toward the lake.
 		return way.lerp(Vector2(1400,540),clampf((at.x-13.)/77.,0.,1.))
-	if at.x>13.:
+	if Ridge.upon(at):
 		return Vector2(1018,556).lerp(Vector2(1172,560),clampf((at.x-5.)/46.,0.,1.))
 	return way+Vector2(at.x*1.2,0)
 

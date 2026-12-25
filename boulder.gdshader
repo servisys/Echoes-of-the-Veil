@@ -13,7 +13,7 @@ void fragment(){
 	float broad=texture(grain,uv*.16).r;
 	float fine=texture(grain,uv*vec2(.7,1.1)).r;
 	float pit=texture(grain,uv*3.1).r;
-	vec3 stone=mix(vec3(.075,.07,.085),vec3(.31,.31,.34),broad*.6+fine*.4)*(.7+.6*pit);
+	vec3 stone=mix(vec3(.13,.125,.145),vec3(.42,.42,.46),broad*.6+fine*.4)*(.7+.6*pit);
 	float moss=smoothstep(.45,.85,up.y+.5*(fine-.5))*smoothstep(.35,.6,broad+.2*pit);
 	ALBEDO=mix(stone,vec3(.085,.105,.05)*(.6+.9*pit),moss*.85);
 	ROUGHNESS=.93;
