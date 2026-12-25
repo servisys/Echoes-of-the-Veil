@@ -27,7 +27,20 @@ func touch(at: Vector2,down: bool):
 func walk(way: Vector3):
 	g.stick = Vector2(way.x,way.z).normalized().rotated(g.yaw)
 
-# Plays until the packs are beaten or the hero falls. Returns seconds for each.
+# Every ability already presented, so that no page stops the fight.
+func teach_all():
+	for step in g.duel.Lore.STEPS:
+		for key in step:
+			g.duel.seen[g.duel.label(g,key)] = true
+
+func press(key: int):
+	if key in [KEY_5,KEY_6,KEY_7]:
+		g.battle_bar.activate(4+key-KEY_5)
+	elif key:
+		g.action(key)
+
+# Plays until the packs are beaten or the hero falls. Who is careful leaves the
+# marked ground and follows the advice on the screen. Returns seconds for each.
 func play(careful: bool) -> Array:
 	var times := []
 	var clock := 0.
@@ -39,7 +52,7 @@ func play(careful: bool) -> Array:
 		g.stick = Vector2.ZERO
 		if not g.duel.fighting:
 			start = clock
-			if g.health>=100 and g.duel.energy>=100.:
+			if g.health>=100 and g.duel.energy>=100. and g.duel.due<=0.:
 				walk(g.duel.target(g)-here)
 		else:
 			if careful and Guide.exposed(g,here):
@@ -50,15 +63,10 @@ func play(careful: bool) -> Array:
 				var to: Vector3 = f.actor.position-here
 				if not careful or not Guide.exposed(g,here+to.normalized()*.5):
 					walk(to)
-			if careful:
-				var singer = g.duel.singer(g)
-				if singer and singer.duration-singer.wind>.7 and g.parry_wait<=0.:
-					g.action(KEY_V)
-				if g.health<45:
-					g.action(KEY_H)
-				if f and f.cracks>1 and g.echo<=0.:
-					g.action(KEY_K)
-			g.action(KEY_J)
+			if not careful:
+				g.action(KEY_J)
+			elif g.duel.casting.is_empty():
+				press(g.duel.advised)
 		var before: int = g.duel.beaten.size()
 		g._physics_process(STEP)
 		clock += STEP
@@ -86,7 +94,10 @@ func run():
 	assert(g.duel.on and g.panel and g.foes.size()==5)
 	var d = g.duel
 	d.choose(g,0)
-	assert(not g.panel and g.path.job==0)
+	# The first page presents the two main blows. The rest cannot be used yet.
+	assert(g.panel and g.path.job==0 and d.known(g,KEY_J) and d.known(g,KEY_K) and not d.known(g,KEY_V) and not d.known(g,KEY_5))
+	g.close()
+	teach_all()
 	# A tap on the enemy chooses it and wakes nobody. The weapon does the rest.
 	g.skin.fingers()
 	var foe = g.foes[d.FIRST]
@@ -101,9 +112,9 @@ func run():
 	d.energy = 100.
 	pass_time(1.,func(): return g.strike<=0.)
 	g.action(KEY_J)
-	assert(d.energy==70. and d.gcd==d.PACE)
+	assert(d.energy==75. and d.gcd==d.PACE)
 	g.action(KEY_J)
-	assert(d.energy==70.)
+	assert(d.energy==75.)
 	pass_time(.4)
 	assert(foe.cracks==1)
 	# Eco bursts the cracks: it wounds more than without them.
@@ -148,11 +159,12 @@ func run():
 	assert(g.deck.at(spot)==KEY_V and d.ready(g,KEY_V) and not foe.contains(g.hero.position))
 	touch(spot,true)
 	touch(spot,false)
-	assert(foe.wind==0. and foe.root>2. and g.parry_wait==d.BREAK_REST and g.riposte>0.)
+	assert(foe.wind==0. and foe.root>2. and g.parry_wait==d.BREAK_REST)
 	# A chant left alone wounds, wherever one stands.
 	foe.root = 0.
 	g.health = 100
 	g.guard = 0.
+	d.shell = 0.
 	foe.begin("rintocco",g.hero.position)
 	pass_time(3.)
 	assert(g.health<85)
@@ -168,12 +180,55 @@ func run():
 	friend.actor.position = Vector3(0,0,-80)
 	pass_time(.2)
 	assert(not friend.alert and g.remaining[friend.key]==friend.vital)
-	# The whole road, read well and then badly.
-	d.restart(g)
-	var times := play(true)
-	assert(times.size()==4 and times[0]>9. and times[0]<25. and times[3]>50. and times[3]<130.)
+	# Who casts stands still: walking breaks the spell and costs nothing.
 	d.choose(g,1)
-
+	g.close()
+	teach_all()
+	foe = g.foes[d.FIRST]
+	g.hero.position = foe.actor.position+Vector3(0,0,9.)
+	d.rouse(g,0)
+	foe.root = 9.
+	g.battle_bar.selected = foe.actor.get_instance_id()
+	d.swing = 99.
+	g.action(KEY_J)
+	assert(not d.casting.is_empty() and d.energy==100.)
+	walk(Vector3.RIGHT)
+	pass_time(.1)
+	assert(d.casting.is_empty() and d.energy==100. and foe.cracks==0)
+	g.stick = Vector2.ZERO
+	pass_time(.5)
+	life = g.remaining[foe.key]
+	g.action(KEY_J)
+	pass_time(2.2)
+	assert(foe.cracks==1 and g.remaining[foe.key]<life)
+	# The advice: cracks first, then the burst, and patience is counted.
+	pass_time(1.,func(): return d.advised==KEY_6)
+	assert(d.advised==KEY_6 and "Globo" in d.label(g,KEY_6))
+	d.seen.erase(d.label(g,KEY_6))
+	pass_time(.1)
+	assert(d.advised==KEY_J and d.reason!="")
+	foe.cracks = 3
+	foe.fading = 9.
+	g.echo = 0.
+	d.gcd = 0.
+	d.energy = 100.
+	pass_time(.1)
+	assert(d.advised==KEY_K)
+	# The tank suffers less than the thief from the same wound.
+	g.path.job = 0
+	var held: int = d.soak(g,foe,30)
+	g.path.job = 2
+	assert(held<=23 and d.soak(g,foe,30)==30)
+	# The whole road, read well and then badly.
+	d.choose(g,0)
+	g.close()
+	teach_all()
+	var times := play(true)
+	assert(times.size()==4 and times[0]>9. and times[0]<25. and times[3]>45. and times[3]<130.)
+	d.choose(g,1)
+	g.close()
+	teach_all()
+	d.falls = 0
 	assert(d.beaten.is_empty() and g.health==100)
 	times = play(false)
 	assert(times.size()<4 and d.falls==1 and g.panel)

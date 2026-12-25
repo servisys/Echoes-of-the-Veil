@@ -677,7 +677,7 @@ func attack(special: bool):
 		riposte = 0.
 		counter_target = 0
 	if duel.on:
-		power = duel.weigh(power,counter)
+		power = duel.weigh(self,power,counter)
 	var charged := special and resonance>0
 	if charged:
 		power += 12
@@ -864,6 +864,7 @@ func evade():
 	if duel.on:
 		if duel.refuse(self,KEY_L):
 			return
+		duel.judge(self,KEY_L,duel.Lore.moment(self,KEY_L))
 		duel.pay(KEY_L,false)
 	queued_hit = false
 	hero.brace = 0.
@@ -916,6 +917,8 @@ func enemies(dt):
 		var f = foes[z]
 		if not f.tick(self,dt):
 			continue
+		if duel.on and guard>0:
+			duel.absorbed(self,f)
 		if guard>0 or (f.inner>0 and Motion.over_ring(jump)):
 			continue
 		var damage := (30 if z==Vesper.KEY else (28 if z in [-40,-30,Collector.KEY] else 16))+(6 if path.curse==1 else 0)-(4 if path.origin==2 else 0)-(4 if path.worn[1]==2 else 0)
@@ -928,6 +931,8 @@ func enemies(dt):
 		if shield:
 			damage = maxi(mini(damage,ceili(damage*(1.-loot.HOLD))),damage-shield)
 		damage = arts.ward(damage)
+		if duel.on:
+			damage = duel.soak(self,f,damage)
 		health -= damage
 		if duel.on and f.get("light")==true:
 			duel.graze(self)
@@ -1205,7 +1210,9 @@ func action(key):
 			Relics.dress(self)
 			save()
 		KEY_5,KEY_6,KEY_7: battle_bar.activate(key-KEY_1)
-		KEY_H: satchel.sip(self)
+		KEY_H:
+			if not duel.on or duel.known(self,KEY_H):
+				satchel.sip(self)
 		KEY_X: ride.whistle(self)
 		KEY_Z: zoom = 12 if zoom<10 else 7.4
 

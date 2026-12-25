@@ -175,7 +175,10 @@ func about(key: int) -> String:
 
 # The symbol of an art, from the sheet of the menus.
 func rune(slot: int,c: Color,on: CanvasItem=self):
-	on.draw_texture_rect_region(Emblem.SHEET,Rect2(-17,-17,34,34),Emblem.piece(g.arts.spec(g,slot)[2]),c)
+	emblem(g.arts.spec(g,slot)[2],c,on)
+
+func emblem(id: String,c: Color,on: CanvasItem=self):
+	on.draw_texture_rect_region(Emblem.SHEET,Rect2(-17,-17,34,34),Emblem.piece(id),c)
 
 func _get_tooltip(at: Vector2) -> String:
 	if at.y>=69:
@@ -184,6 +187,13 @@ func _get_tooltip(at: Vector2) -> String:
 	return ["1 o clic destro • Attacco automatico sul bersaglio","2 • Eco ad area","3 • Para al lampo dorato","4 • Schiva nella direzione di marcia",about(5),about(6),about(7),"Tab • Cambia bersaglio. Esc lo rimuove."][i]
 
 # Also drawn by the touch controls, on their own canvas.
+# In the slow fight the first two symbols belong to the class.
+func mark(i: int,c: Color):
+	if g.duel.on and i<2 and g.path.job>=0:
+		emblem(g.duel.Lore.MAIN[g.path.job][i][1],c)
+	else:
+		icon(i,c)
+
 func icon(i: int,c: Color,on: CanvasItem=self):
 	match i:
 		0:
@@ -231,8 +241,16 @@ func _draw():
 		var glow: bool = (i==0 and auto) or (i==2 and g.encounter.can_parry)
 		var art: Array = g.arts.spec(g,i-4) if i>3 and i<7 else []
 		var c := Color(art[3] if art else COLORS[i])
+		if g.duel.on and g.duel.advised and i<7 and g.duel.advised==[KEY_J,KEY_K,KEY_V,KEY_L,KEY_5,KEY_6,KEY_7][i]:
+			glow = true
 		if i==6 and g.arts.power>=0:
 			glow = true
+		var word: String = art[0] if art else LABELS[i]
+		if g.duel.on and i<2 and g.path.job>=0:
+			c = g.duel.hud.tint_of([KEY_J,KEY_K][i])
+			word = g.duel.label(g,[KEY_J,KEY_K][i])
+		elif g.duel.on and i==2:
+			word = "Interrompi"
 		var box := Rect2(x+2,0,56,64)
 		var top := Color("17141a").lerp(c,.46 if glow else (.34 if hovered==i else .2))
 		var low := Color("070608").lerp(c,.12 if glow else .04)
@@ -240,9 +258,9 @@ func _draw():
 		draw_line(box.position+Vector2(2,2),box.position+Vector2(box.size.x-2,2),Color(1,1,1,.13),1.)
 		draw_set_transform(Vector2(x+30,28),0.,Vector2.ONE*1.12)
 		draw_set_transform(Vector2(x+31,30),0.,Vector2.ONE*1.12)
-		icon(i,Color(0,0,0,.6))
+		mark(i,Color(0,0,0,.6))
 		draw_set_transform(Vector2(x+30,28),0.,Vector2.ONE*1.12)
-		icon(i,c)
+		mark(i,c)
 		draw_set_transform(Vector2.ZERO)
 		if timers[i]>.05:
 			draw_rect(Rect2(x+3,1,54,62),Color("060508c4"))
@@ -251,5 +269,5 @@ func _draw():
 		var key := str(i+1) if i<7 else "Tab"
 		draw_string_outline(font,Vector2(x+6,14),key,HORIZONTAL_ALIGNMENT_LEFT,28,14,4,Color(0,0,0,.8))
 		draw_string(font,Vector2(x+6,14),key,HORIZONTAL_ALIGNMENT_LEFT,28,14,Color("fff1cb"))
-		draw_string_outline(font,Vector2(x,60),art[0] if art else LABELS[i],HORIZONTAL_ALIGNMENT_CENTER,60,13,4,Color(0,0,0,.8))
-		draw_string(font,Vector2(x,60),art[0] if art else LABELS[i],HORIZONTAL_ALIGNMENT_CENTER,60,13,Color("e8dcc4"))
+		draw_string_outline(font,Vector2(x,60),word,HORIZONTAL_ALIGNMENT_CENTER,60,13 if word.length()<9 else 10,4,Color(0,0,0,.8))
+		draw_string(font,Vector2(x,60),word,HORIZONTAL_ALIGNMENT_CENTER,60,13 if word.length()<9 else 10,Color("e8dcc4"))

@@ -84,17 +84,20 @@ func use(g,slot: int):
 		return
 	if g.duel.on and (g.duel.gcd>0. or g.duel.refuse(g,KEY_5+slot)):
 		return
+	var apt: String = g.duel.Lore.moment(g,KEY_5+slot) if g.duel.on else ""
 	var plan := spec(g,slot)
 	var done: bool = [first,other,origin][slot].call(g,plan)
 	if not done:
 		return
 	rest(g,slot)
 	if g.duel.on:
-		g.duel.pay(KEY_5+slot)
+		g.duel.craft(g,KEY_5+slot,apt)
 	if leap<=0.:
 		g.hero.look.play("Cast",.06,3.)
 		g.hero.look.action = .55
 	# The effect is explained the first times only.
+	if g.duel.on:
+		return
 	told[plan[0]] = told.get(plan[0],0)+1
 	if told[plan[0]]<=2:
 		g.say(plan[1]+" • "+plan[6])

@@ -138,6 +138,11 @@ func choose(g) -> String:
 	step_ += 1
 	return plan[7][(step_-1)%plan[7].size()]
 
+# Whether the next heavy blow also reaches who stays far away.
+func afar() -> bool:
+	var next: Array = BOOK[plan[7][step_%plan[7].size()]]
+	return next[1]==CHANT or next[2]==UNDER
+
 # The companion, or herself, who has lost most.
 func wounded(g):
 	var found = null
@@ -195,6 +200,9 @@ func tick(g,dt: float) -> bool:
 	var goal := actor.position
 	var speed: float = SPEED[kind]*(1.35 if gap>5. else 1.)
 	if alert:
+		if g.duel.far(g) and gap>plan[5]+1.:
+			# Whoever fights from afar must not be able to run in circles for ever.
+			speed = maxf(speed,4.7)
 		face(g.hero.position,dt)
 		wait -= dt
 		beat -= dt
@@ -202,7 +210,7 @@ func tick(g,dt: float) -> bool:
 			goal = g.hero.position
 		elif folk=="prefica" and gap<4.:
 			goal = actor.position+g.hero.position.direction_to(actor.position)*3.
-		if gap<=plan[5]+.6 and wait<=0. and g.duel.turn(g,self):
+		if (gap<=plan[5]+.6 or gap<=15. and g.duel.far(g) and afar()) and wait<=0. and g.duel.turn(g,self):
 			begin(choose(g),g.hero.position)
 			return false
 		if gap<=plan[5]+.4 and beat<=0.:

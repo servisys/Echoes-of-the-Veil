@@ -104,7 +104,7 @@ func area(key: int) -> Rect2:
 func offered(key: int) -> bool:
 	if key==KEY_N:
 		return true
-	if not g.buttons[key].visible:
+	if not g.buttons[key].visible or g.duel.on and not g.duel.known(g,key):
 		return false
 	var text: String = g.buttons[key].text
 	if key==KEY_E:
@@ -209,8 +209,11 @@ func letters(at_: Vector2,text: String,pixels: int,color: Color,on: CanvasItem=s
 func symbol(key: int,c: Color):
 	var bar = g.battle_bar
 	match key:
-		KEY_J: bar.icon(0,c,on)
-		KEY_K: bar.icon(1,c,on)
+		KEY_J,KEY_K:
+			if g.duel.on and g.path.job>=0:
+				bar.emblem(g.duel.Lore.main_(g,key)[1],c,on)
+			else:
+				bar.icon(0 if key==KEY_J else 1,c,on)
 		KEY_V: bar.icon(2,c,on)
 		KEY_L: bar.icon(3,c,on)
 		KEY_5,KEY_6,KEY_7: bar.rune(key-KEY_5,c,on)
@@ -287,6 +290,8 @@ func paint(canvas: CanvasItem):
 		var spot: Array = RING[key]
 		var art: Array = g.arts.spec(g,key-KEY_5) if key in ARTS else []
 		var c := Color(art[3] if art else spot[2])
+		if g.duel.on:
+			c = g.duel.hud.tint_of(key)
 		var where := spot_of(key)
 		var lit := 0.
 		if (key==KEY_J and (g.battle_bar.auto or g.riposte>0)) or (key==KEY_K and g.resonance>0) or (key==KEY_R and (g.forms.charge==3 or g.forms.left>0)):
@@ -323,8 +328,8 @@ func paint(canvas: CanvasItem):
 		elif key==KEY_X:
 			caption = g.ride.caption()
 		if g.duel.on:
-			if key==KEY_J:
-				caption = "Risposta" if g.riposte>0 else "Colpo"
+			if key in [KEY_J,KEY_K]:
+				caption = "Risposta" if key==KEY_J and g.riposte>0 else g.duel.label(g,key)
 			elif key==KEY_V:
 				caption = "Interrompi"
 			if g.duel.cost(key)>0.:
@@ -382,6 +387,11 @@ func _draw():
 	for key in wait:
 		if offered(key):
 			sweep(center(key),RING[key][1],wait[key][0],wait[key][1])
+	if g.duel.on and g.duel.advised and offered(g.duel.advised):
+		# The control whose moment has come. Bold while it is being learnt.
+		var tint: Color = g.duel.hud.tint_of(g.duel.advised).lightened(.3)
+		var bold: bool = g.duel.reason!=""
+		draw_arc(center(g.duel.advised),reach(g.duel.advised)+5.+3.*pulse,0,TAU,40,Color(tint,.55+.45*pulse),6. if bold else 3.,true)
 	for key in g.quest.keys:
 		if (RING.has(key) or MENU.has(key)) and offered(key):
 			draw_arc(center(key),reach(key)+5.+2.*pulse,0,TAU,40,Color("ffda78"),3.5,true)

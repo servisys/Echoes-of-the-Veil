@@ -26,7 +26,7 @@ func _process(dt):
 	clock += dt
 	visible = not g.panel and not g.spirit
 	# Sentences stand over the two bars, clear of the plates of the enemies.
-	var rise := -154. if g.skin.arranged==1 else -196.
+	var rise := -204. if g.skin.arranged==1 else -236.
 	if g.note.anchor_top!=1. or g.note.offset_top!=rise:
 		var tall: float = g.note.size.y
 		g.note.anchor_top = 1.
@@ -114,7 +114,7 @@ func crown(f):
 	if f.wind>0.:
 		chant(Rect2(left+40,73,WIDE-80,26),f,true)
 	elif f.root>0.:
-		letters(BOLD,Vector2(left,96),"Scoperto • %.1f s"%f.root,WIDE,big(20,26),Color("9fe8ff"))
+		letters(BOLD,Vector2(left,96),"Fermo • colpi più forti • %.1f s"%f.root,WIDE,big(20,26),Color("9fe8ff"))
 
 func plate(f):
 	var top: Vector3 = f.actor.global_position+Vector3.UP*2.25*f.actor.scale.y
@@ -132,14 +132,112 @@ func plate(f):
 func own():
 	var wide := 270.
 	var at := Vector2((size.x-wide)*.5-(40. if g.skin.arranged==1 else 0.),size.y-(66. if g.skin.arranged==1 else 146.))
+	counsel(at,wide)
 	bar(Rect2(at,Vector2(wide,16)),g.skin.shown_life,Color("d0352c"))
-	letters(BOLD,at+Vector2(0,14),"%d"%g.health,wide,big(16,19),Color("ffeede"))
+	if g.duel.shell>=1.:
+		# What a shield still takes, in white over the life.
+		draw_rect(Rect2(at,Vector2(wide*minf(1.,g.duel.shell/100.),16)),Color(.85,.93,1.,.6))
+	letters(BOLD,at+Vector2(0,14),"%d"%g.health+("  +%d"%int(g.duel.shell) if g.duel.shell>=1. else ""),wide,big(16,19),Color("ffeede"))
 	bar(Rect2(at+Vector2(0,22),Vector2(wide,14)),g.duel.energy/g.duel.FULL,AMBER)
 	letters(BOLD,at+Vector2(0,35),"%d"%int(g.duel.energy),wide,big(15,18),Color("fff6df"))
 	# Time to the next blow of the weapon.
 	if g.duel.fighting:
 		var part: float = 1.-g.duel.swing/g.duel.RHYTHM
 		draw_rect(Rect2(at+Vector2(0,40),Vector2(wide*part,3)),Color("e9dcc0"))
+
+# The sentence that explains the control which is glowing.
+func counsel(at: Vector2,wide: float):
+	var d = g.duel
+	if not d.casting.is_empty():
+		var part: float = 1.-d.casting.left/d.casting.time
+		var tint := tint_of(d.casting.key)
+		bar(Rect2(at+Vector2(0,-36),Vector2(wide,24)),part,tint)
+		letters(BOLD,at+Vector2(0,-17),d.Lore.title(g,d.casting.key),wide,big(18,22),Color("fff3d8"))
+		return
+	if not d.reason:
+		return
+	var text: String = "%s: %s"%[d.Lore.title(g,d.advised),d.reason] if d.advised else d.reason
+	letters(BOLD,at+Vector2(-130,-14),text,wide+260.,big(21,29),tint_of(d.advised).lightened(.35))
+
+func tint_of(key: int) -> Color:
+	if key in [KEY_J,KEY_K] and g.path.job>=0:
+		return Color(g.duel.Lore.main_(g,key)[2])
+	if key in [KEY_5,KEY_6,KEY_7]:
+		return Color(g.arts.spec(g,key-KEY_5)[3])
+	return Color(g.deck.RING[key][2]) if g.deck.RING.has(key) else Color("cbbfa8")
+
+# The page that presents new abilities: symbol, what it does, when to use it.
+func teach(title: String,keys: Array,intro:=""):
+	var Tale = preload("res://tale.gd")
+	g.close()
+	g.reset_touch()
+	var k: Dictionary = Tale.scale_of(g)
+	g.panel = PanelContainer.new()
+	g.panel.name = "Tale"
+	var page = g.style("120f10fa")
+	page.set_content_margin_all(16.)
+	page.border_color = Color("8a6a3f")
+	g.panel.add_theme_stylebox_override("panel",page)
+	var tall: float = minf(k.tall,150.+keys.size()*160.+(110. if intro else 0.))
+	g.place(g.panel,-k.width*.5,-tall*.5,k.width,tall,.5,.5)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation",6)
+	g.panel.add_child(list)
+	list.add_child(line(title,TITLE,k.title,Color("f0d6a0"),true))
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	list.add_child(scroll)
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation",10)
+	scroll.add_child(body)
+	if intro:
+		body.add_child(line(intro,BOLD,k.story-5,Color("cfc3ad"),true))
+	for key in keys:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation",18)
+		body.add_child(row)
+		var medal := Control.new()
+		medal.custom_minimum_size = Vector2(104,104)
+		medal.draw.connect(paint_medal.bind(medal,key))
+		row.add_child(medal)
+		var words := VBoxContainer.new()
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		words.add_theme_constant_override("separation",0)
+		row.add_child(words)
+		var price: int = int(g.duel.cost(key))
+		words.add_child(line(g.duel.Lore.title(g,key)+("   •   %d energia"%price if price else ""),TITLE,k.story-5,tint_of(key).lightened(.2)))
+		words.add_child(line(g.duel.Lore.what(g,key),BOLD,k.story-5,Color("efe3cb")))
+		words.add_child(line("Quando: "+g.duel.Lore.when(g,key),BOLD,k.story-5,Color("ffcf74")))
+	var shut: Button = g.button("Ho capito",g.close)
+	shut.add_theme_font_size_override("font_size",k.answer)
+	shut.custom_minimum_size.y = k.row
+	list.add_child(shut)
+
+func line(text: String,font: Font,pixels: int,tint: Color,middle:=false) -> Label:
+	var words := Label.new()
+	words.text = text
+	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if middle:
+		words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	words.add_theme_font_override("font",font)
+	words.add_theme_font_size_override("font_size",pixels)
+	words.add_theme_color_override("font_color",tint)
+	return words
+
+# The same medallion as on the glass, so that it is recognised in the fight.
+func paint_medal(medal: Control,key: int):
+	var deck = g.deck
+	var before: CanvasItem = deck.on
+	deck.on = medal
+	deck.round_plate(Vector2(52,52),46.,tint_of(key),.35,false)
+	medal.draw_set_transform(Vector2(52,50),0.,Vector2.ONE*1.6)
+	deck.symbol(key,tint_of(key).lightened(.12))
+	medal.draw_set_transform(Vector2.ZERO)
+	deck.on = before
 
 func float_text(actor: Node3D,text: String,tint: Color):
 	var label := Label3D.new()
