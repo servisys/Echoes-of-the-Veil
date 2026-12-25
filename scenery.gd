@@ -1,6 +1,7 @@
 extends RefCounted
 
 # Static geometry is generated once. Only nearby sectors own render instances.
+const CRYSTAL = preload("res://crystal.gdshader")
 const WIDTH := 16
 const FAR := 56.0
 const PRELOAD := FAR+9
@@ -26,7 +27,7 @@ static func dress(material: ShaderMaterial):
 
 func finish(tint: Color) -> float:
 	match tint.to_html(false):
-		"6b6878","5a5868","74707e","625c68":
+		"6b6878","5a5868","74707e","625c68","5a3f3c","6e4c44","8a6a5c","a08f84","77594f":
 			return .06
 		"2f2a2c":
 			return .04
@@ -62,30 +63,71 @@ func collect(land):
 		node.free()
 		total += 1
 
+# Knobs, crystals and rings that glow stop being flat patches of colour.
+func kindle(land):
+	for tint in ["ffcb78","79fff1","ff554d"]:
+		var old = land.materials.get(tint)
+		if old is ShaderMaterial:
+			continue
+		var m := ShaderMaterial.new()
+		m.shader = CRYSTAL
+		m.set_shader_parameter("tint",Color(tint))
+		land.materials[tint] = m
+		if not old:
+			continue
+		for node: GeometryInstance3D in land.find_children("*","GeometryInstance3D",true,false):
+			if node.material_override==old:
+				node.material_override = m
+
+# Merge the plain pieces of a room and give them stone, wood and slate, as in
+# the valley. The room is cut in quarters: a phone lights each batch with four
+# lamps at most.
+func settle(root: Node3D,quarters:=true):
+	var batches := {}
+	for node in root.get_children():
+		if not node is MeshInstance3D or node.get_child_count() or node.has_meta("apart"):
+			continue
+		var paint = node.material_override
+		var emissive: bool = paint is ShaderMaterial and paint.shader==CRYSTAL
+		if not emissive and (not paint is StandardMaterial3D or paint.albedo_texture):
+			continue
+		var tint: Color = paint.get_shader_parameter("tint") if emissive else paint.albedo_color
+		var shadow: bool = not emissive and node.scale.y>.08
+		var place: int = int(node.position.x>0)+2*int(node.position.z>0) if quarters else 0
+		var key := [node.mesh,emissive,shadow,place]
+		if not batches.has(key):
+			batches[key] = []
+		batches[key].append([node.transform,tint,finish(tint)])
+		node.free()
+	for key in batches:
+		draw_batch(root,key,batches[key])
+
 func load_sector(land,index):
 	var root := Node3D.new()
 	root.name = "Sector_%d"%index
 	land.add_child(root)
 	active[index] = root
 	for key in groups[index]:
-		var pieces: Array = groups[index][key]
-		var draw := MultiMeshInstance3D.new()
-		var instances := MultiMesh.new()
-		instances.transform_format = MultiMesh.TRANSFORM_3D
-		instances.use_colors = true
-		instances.use_custom_data = not key[1]
-		instances.mesh = key[0]
-		instances.instance_count = pieces.size()
-		for i in pieces.size():
-			instances.set_instance_transform(i,pieces[i][0])
-			instances.set_instance_color(i,pieces[i][1])
-			if not key[1]:
-				instances.set_instance_custom_data(i,Color(pieces[i][2],0,0))
-		draw.multimesh = instances
-		draw.material_override = glow if key[1] else lit
-		if not key[2]:
-			draw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(draw)
+		draw_batch(root,key,groups[index][key])
+
+func draw_batch(root: Node3D,key: Array,pieces: Array):
+	var draw := MultiMeshInstance3D.new()
+	var instances := MultiMesh.new()
+	instances.transform_format = MultiMesh.TRANSFORM_3D
+	instances.use_colors = true
+	instances.use_custom_data = not key[1]
+	instances.mesh = key[0]
+	instances.instance_count = pieces.size()
+	for i in pieces.size():
+		instances.set_instance_transform(i,pieces[i][0])
+		instances.set_instance_color(i,pieces[i][1])
+		if not key[1]:
+			instances.set_instance_custom_data(i,Color(pieces[i][2],0,0))
+	draw.multimesh = instances
+	draw.material_override = glow if key[1] else lit
+	if not key[2]:
+		draw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(draw)
 
 func follow(land,z: float):
 	if absf(last_z-z)<1:

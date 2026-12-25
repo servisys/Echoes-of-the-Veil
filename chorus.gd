@@ -76,8 +76,8 @@ func build(land):
 	for pos in [Village.WELL]+Village.SITES:
 		var ring := MeshInstance3D.new()
 		var torus := TorusMesh.new()
-		torus.inner_radius = 2.8
-		torus.outer_radius = 3.0
+		torus.inner_radius = 2.87
+		torus.outer_radius = 2.97
 		torus.rings = 36
 		torus.ring_segments = 6
 		ring.mesh = torus

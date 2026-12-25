@@ -484,3 +484,7 @@ The Mercanti page shows the goods of Rugo, Ada and (once met) the ragman from an
 
 ## Several characters on one device • 2026-12-25
 Published c1539c9 as gh-pages 957dd78. `heroes.gd` keeps up to six characters as plain JSON, `roster.gd` chooses, creates, renames, deletes, exports and imports them; see ARCHITECTURE. The earlier single save becomes the first character, called Viandante, and its file is left untouched. All 52 release checks and both local clients passed. In Chromium with the phone pack: an old save adopted, renamed, exported, imported, a new character created and one deleted, all still right after reloading. Sharing the file and the keyboard on a real iPhone are not yet tried.
+
+## A button for the door of Senzavolto • 2026-12-25
+Published 7bbe6d9 as gh-pages e2a6b05, together with f2cebd3 (wider view while travelling). The thumb controls hide an action key still called "Agisci", and the door of Senzavolto never gave it a name, so on phones nobody could knock. `senzavolto.gd` names it, and `speaker.gd` now takes the word from the quest whenever a quest asks for a key that no place names. Saves made at the door need no change. `tests/road.gd` reloads such a save and knocks with a finger. All 52 release checks passed.
+

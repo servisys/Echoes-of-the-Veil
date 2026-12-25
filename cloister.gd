@@ -41,15 +41,7 @@ func ring(parent,pos,r,tint):
 	return hoop
 
 func arcade(land):
-	var blocks := MultiMesh.new()
-	blocks.transform_format = MultiMesh.TRANSFORM_3D
-	blocks.use_colors = true
-	blocks.mesh = BoxMesh.new()
-	var stone := StandardMaterial3D.new()
-	stone.vertex_color_use_as_albedo = true
-	blocks.mesh.material = stone
-	blocks.instance_count = 16*2*7
-	var index := 0
+	var blocks := []
 	for i in 16:
 		var frame := Basis(Vector3.UP,(i+.5)*TAU/16)
 		for side in [-1,1]:
@@ -59,13 +51,9 @@ func arcade(land):
 				var next := Vector3(side*3.9*(1.-t*t),3.8+4.8*t-t*t,-19.62)
 				var delta := next-last
 				var basis := Basis(Vector3.BACK,-atan2(delta.x,delta.y)).scaled_local(Vector3(.61,delta.length()*.99,.88))
-				blocks.set_instance_transform(index,Transform3D(frame*basis,CENTER+frame*((last+next)*.5)))
-				blocks.set_instance_color(index,Color("daa570" if j==7 else ("525886" if j%2 else "424975")))
+				blocks.append([Transform3D(frame*basis,CENTER+frame*((last+next)*.5)),Color("8c8fd0" if j==7 else ("5a62b0" if j%2 else "4a5296")),.12])
 				last = next
-				index += 1
-	var arches := MultiMeshInstance3D.new()
-	arches.multimesh = blocks
-	chamber.add_child(arches)
+	land.scenery.draw_batch(chamber,[land.primitives["box"],false,false],blocks)
 	var motes := CPUParticles3D.new()
 	motes.amount = 190
 	motes.lifetime = 7.
@@ -114,14 +102,14 @@ func build(land):
 		var angle := i*TAU/16
 		var point := CENTER+Vector3.FORWARD.rotated(Vector3.UP,angle)*20
 		var height := 6.8+1.6*cos(i*2.7)
-		land.shape(chamber,point+Vector3.UP*height*.5,Vector3(1.3,height,1.3),"313657",.79)
+		land.shape(chamber,point+Vector3.UP*height*.5,Vector3(1.3,height,1.3),"354458",.79)
 		for y in [.45,height]:
-			land.shape(chamber,point+Vector3.UP*y,Vector3(1.6,.24,1.6),"a87c55",1)
+			land.shape(chamber,point+Vector3.UP*y,Vector3(1.6,.24,1.6),"646072",1)
 		land.shape(chamber,point+Vector3.UP*(height+1.),Vector3(.34,1.39,.34),"79fff1","stone")
 		for j in 3:
 			var peak := point-CENTER
 			peak = peak.rotated(Vector3.UP,j*.12)*2.1
-			var rock = land.shape(chamber,CENTER+peak+Vector3.DOWN*3,Vector3(11,10+sin(i*6.8+j)*6,12),"28304b","stone")
+			var rock = land.shape(chamber,CENTER+peak+Vector3.DOWN*3,Vector3(11,10+sin(i*6.8+j)*6,12),"282939","stone")
 			rock.rotation.z = .56*cos(i+j)
 	arcade(land)
 	for i in 4:
