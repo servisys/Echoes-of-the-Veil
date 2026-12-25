@@ -165,7 +165,7 @@ func tick(g,dt: float) -> bool:
 		if had>0. and wind<=0.:
 			turn = false
 			wait = .4
-	if hit and g.guard<=0.:
+	if hit and not light and g.guard<=0.:
 		if family in [DROWNED,FERRYMAN]:
 			drag(g)
 		elif family==TOLL and g.satchel.coins>0:

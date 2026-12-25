@@ -1,8 +1,12 @@
-extends RefCounted
+extends "res://foe.gd"
 
 # Common enemies of the grave road. They answer to the same questions as a
 # guardian, so target, parry, dodge and danger marker need no special case.
 const Look = preload("res://champion.gd")
+# The chant that takes the place of a heavy blow in the slow fight, and every
+# how many blows. The Herald and the voice of the king have their roll call.
+const CHANTS := {MOURNER:["Lamento funebre",2],DIGGER:["Nome sepolto",3],KING:["Decreto del Re",5],SHADE:["Canto d’ombra",3],MASTER:["Parola del maestro",4],
+	OTHER:["Settima parola",4],CAPTAIN:["Ordine di guerra",3],BOATSWAIN:["Richiamo della ciurma",3],TWIN:["Il tuo nome",4],HELM:["Canto della marea",4]}
 enum {HUSK,MOURNER,DIGGER,THIEF,HERALD,KING,SHADE,VOICE,MASTER,OTHER,CAPTAIN,SOLDIER,STATUE,HARPOONER,BOATSWAIN,REFLECTION,TWIN,HELM}
 const TITLES := ["Svuotato","Prefica senza voce","Becchino","Ladro di volti","Araldo del Re","Il Re Senza Nome","Ombra","La voce del re","Maestro","Il Settimo","Capo","Soldato","Statua di sale","Arpioniere","Il Nostromo","Riflesso","Il tuo riflesso","Saverna, la Nocchiera"]
 # The guardians the king calls back, in the order of their keys.
@@ -45,7 +49,6 @@ const LEASH := 19.
 const COURT := 34.
 var key: int
 var kind: int
-var actor: Node3D
 var post := Vector3.ZERO
 var title: String
 var vital: int
@@ -53,10 +56,6 @@ var harm: int
 const Omen = preload("res://omen.gd")
 var warning := MeshInstance3D.new()
 var paint := ShaderMaterial.new()
-var wait := .15
-var break_wait := 0.
-var root := 0.
-var wind := 0.
 var duration := 1.
 var radius := 0.
 var inner := 0.
@@ -221,6 +220,8 @@ func _init(land,id: int,role: int,place: Vector3,seed_value: int):
 
 func stagger():
 	wind = 0.
+	swing = 0.
+	chant = ""
 	calling = false
 	actor.look.casting = -1.
 	warning.hide()
@@ -232,6 +233,8 @@ func clear_ground(_active: bool):
 	pass
 
 func contains(point: Vector3) -> bool:
+	if chant:
+		return false
 	if calling:
 		return answered
 	var v := Vector2(point.x-center.x,point.z-center.z)
@@ -405,6 +408,17 @@ func attend(g):
 		wind = minf(wind,.05)
 	voice = now
 
+func sing(id: String):
+	chant = id
+	fan = false
+	inner = 0.
+	calling = false
+	radius = .1
+	duration = SONG
+	wind = SONG
+	center = actor.position
+	warning.hide()
+
 func dismiss(g):
 	calling = false
 	if resume and not g.battle_bar.auto and g.battle_bar.current():
@@ -429,6 +443,11 @@ func tick(g,dt: float) -> bool:
 	actor.visible = gap<46.
 	actor.threatened = alert
 	break_wait = maxf(0.,break_wait-dt)
+	age(dt)
+	# The squire of a healer draws the enemies on himself.
+	var aim: Vector3 = g.duel.prey(g) if mark==g.hero.position else mark
+	var span: float = actor.position.distance_to(aim)
+	var pace: float = g.duel.pace(self)
 	if usual:
 		harm = usual
 		usual = 0
@@ -453,11 +472,13 @@ func tick(g,dt: float) -> bool:
 			actor.look.follow(actor,paused,0.,0.,0.,0.,0.)
 			actor.recoil = maxf(0.,actor.recoil-paused)
 			return false
-	wait -= dt
+	wait -= dt*pace
+	if swing>0. and wind<=0.:
+		return g.duel.swinging(g,self,dt)
 	if wind>0.:
 		if calling:
 			attend(g)
-		wind = maxf(0.,wind-dt)
+		wind = maxf(0.,wind-dt*(1. if chant else pace))
 		var progress := 1.-wind/duration
 		actor.look.sweeping = fan
 		actor.look.casting = progress if wind>0. else -1.
@@ -496,7 +517,7 @@ func tick(g,dt: float) -> bool:
 			g.sea.hurl(g,self)
 			if contains(g.hero.position) and g.guard<=0.:
 				g.sea.hook(self)
-		return contains(g.hero.position)
+		return g.duel.landed(g,self,contains(g.hero.position))
 	var stray := leash if leash else (LEASH if kind<HERALD else COURT)
 	if not alert:
 		alert = gap<notice*g.land.sides.veil()*g.ride.hush() and actor.position.distance_to(post)<stray
@@ -509,16 +530,20 @@ func tick(g,dt: float) -> bool:
 	var speed: float = SPEED[kind]*haste
 	if kind==VOICE:
 		if wait<=0.:
-			prepare(g.hero.position)
+			g.duel.compose(g,self,g.hero.position)
 	elif alert:
-		face(mark,dt)
-		if gap<=(REACH[kind] if kind!=SHADE or shade!=1 else 8.):
-			if wait<=0.:
-				prepare(mark)
-			elif (kind==MOURNER or kind==SHADE and shade==1) and gap<4.:
-				goal = actor.position+mark.direction_to(actor.position)*3.
+		face(aim,dt)
+		if g.duel.far(g) and span>REACH[kind]+1.:
+			speed = maxf(speed,4.7)
+		if span<=(REACH[kind] if kind!=SHADE or shade!=1 else 8.):
+			if wait<=0. and g.duel.turn(g,self):
+				g.duel.compose(g,self,aim)
+			elif g.duel.jab(g,self,span):
+				return true
+			elif (kind==MOURNER or kind==SHADE and shade==1) and span<4.:
+				goal = actor.position+aim.direction_to(actor.position)*3.
 		else:
-			goal = mark
+			goal = aim
 	else:
 		# Wander slowly around the grave.
 		idle += dt

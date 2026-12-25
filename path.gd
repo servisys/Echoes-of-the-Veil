@@ -19,7 +19,7 @@ const ITEMS = [
 const TALENTS = ["Vigore   +3 al colpo","Risonanza   +5 a Eco","Sollievo   +5 vita per vittoria"]
 # 0 locked, 1 discovered, 2 offensive branch, 3 utility branch.
 const MASTERIES = [
-	["Spaccaterra • Terzo colpo +24","Baluardo • Eco concede 0,8 s di guardia"],
+	["Spaccaterra • Crepe +24 danni","Baluardo • Eco concede 0,8 s di guardia"],
 	["Supernova • Eco +15","Flusso • Eco si ricarica 0,7 s prima"],
 	["Agguato • Risposta +28","Passo lieve • Schiva si ricarica 0,18 s prima"],
 	["Rovo • Colpo +6","Corteccia • Danni subiti −3"],
@@ -140,9 +140,9 @@ func examine(id: String) -> bool:
 const THRESHOLDS := [0,100,250,500,850,1300,1900]
 const BRANCHES := ["Lama","Velo","Guardia"]
 const NODES := [
-	["Affondo\nColpo +3","Fendente\nTerzo colpo +12","Duello\nRisposta +20"],
+	["Affondo\nColpo +3","Fendente\nCrepe +12 danni","Duello\nRisposta +20"],
 	["Impulso\nEco +6","Onde\nRaggio Eco +1 m","Riflusso\nEco torna 0,5 s prima"],
-	["Respiro\nVittoria +6 vita","Sentinella\nParata torna 0,3 s prima","Prontezza\nAbilità tornano 3 s prima"]
+	["Respiro\nVittoria +6 vita","Sentinella\nInterrompi torna 1 s prima","Prontezza\nAbilità tornano 3 s prima"]
 ]
 var branches := [0,0,0]
 

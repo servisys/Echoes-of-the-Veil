@@ -130,11 +130,11 @@ static func rest(g,key: int) -> float:
 static func moment(g,key: int) -> String:
 	var d = g.duel
 	var f = g.battle_bar.current()
-	if not f or f.get("folk")==null or not d.fighting:
+	if not f or not d.fighting:
 		return ""
 	var gap: float = f.actor.position.distance_to(g.hero.position)
 	var close: bool = gap<=d.reach(g,f)
-	var share: float = float(g.remaining[f.key])/f.vital
+	var share: float = float(g.remaining[f.key])/g.encounter.full(g,f)
 	match key:
 		KEY_V:
 			return "sta cantando" if d.singer(g) else ""
@@ -149,7 +149,7 @@ static func moment(g,key: int) -> String:
 				return "tre crepe e nemico fermo" if f.root>.15 else "tre crepe aperte"
 			if g.path.job==2 and f.cracks==2 and share<.33:
 				return "è quasi morto"
-			return "basta per finirlo" if f.cracks>0 and g.remaining[f.key]<d.BURST[f.cracks] else ""
+			return "basta per finirlo" if f.cracks>0 and d.life(g,f)<d.BURST[f.cracks] else ""
 		KEY_J:
 			if not close or main_(g,key)[4]>0. and threat(g,1.6):
 				return ""
@@ -165,7 +165,7 @@ static func moment(g,key: int) -> String:
 	var ripe: bool = f.cracks>=3 and rest(g,KEY_K)<1.6 and f.root<=.3
 	match id:
 		"Fermezza":
-			return "regge il colpo che arriva" if loose and sings.move[6]>0 and sings.wind<1.4 or threat(g,1.4) else ""
+			return "regge il colpo che arriva" if loose and sings.bites() and sings.wind<1.4 or threat(g,1.4) else ""
 		"Carica":
 			if loose:
 				return "spezza il canto"
@@ -202,20 +202,20 @@ static func moment(g,key: int) -> String:
 		"Soglia":
 			return "sei in pericolo" if g.health<=33 else ""
 		"Luna","Pietra":
-			return "regge il colpo che arriva" if loose and sings.move[6]>0 and sings.wind<1.4 or threat(g,1.2) and g.dash>0. else ""
+			return "regge il colpo che arriva" if loose and sings.bites() and sings.wind<1.4 or threat(g,1.2) and g.dash>0. else ""
 	return ""
 
 # A blow about to fall where the hero stands.
 static func threat(g,seconds: float) -> bool:
 	for foe in g.foes.values():
-		if foe.wind>0. and foe.wind<seconds and foe.contains(g.hero.position):
+		if foe.wind>0. and g.duel.left(foe)<seconds and foe.contains(g.hero.position):
 			return true
 	return false
 
 static func crowd(g,reach: float) -> int:
 	var count := 0
 	for foe in g.foes.values():
-		if foe.get("folk")!=null and foe.alert and g.near(foe.actor.position,reach):
+		if g.duel.engaged(g,foe) and g.near(foe.actor.position,reach):
 			count += 1
 	return count
 
@@ -228,6 +228,8 @@ static func bleeding(g,f) -> bool:
 # The one thing to do now: key, reason. Key 0 is a reason to wait.
 static func advise(g) -> Array:
 	var d = g.duel
+	if d.hushed(g):
+		return [0,"Non rispondere: resta fermo finché chiama"]
 	var best := 0
 	var why := ""
 	var rank := 99
@@ -243,7 +245,7 @@ static func advise(g) -> Array:
 			why = reason
 			rank = level
 	var f = g.battle_bar.current()
-	if rank>=BURST and f and f.get("folk")!=null and f.cracks>=3 and d.fighting:
+	if rank>=BURST and f and f.cracks>=3 and d.fighting:
 		# Three cracks are worth a short wait.
 		for key in [KEY_5,KEY_6]:
 			if art(g,key)[1] in [PREPARE,HALT] and d.known(g,key) and rest(g,key)<=0. and rest(g,KEY_K)<1. and moment(g,key).begins_with("fermalo, poi") and not d.afford(key):

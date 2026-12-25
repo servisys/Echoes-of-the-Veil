@@ -242,7 +242,7 @@ func tick(g,dt: float):
 				if key>=FIRST and key<g.bane.HUNTER:
 					remove(g,key)
 		return
-	if g.duel.on:
+	if g.duel.trial:
 		return
 	town.tick(g,dt)
 	court.tick(g)
@@ -280,7 +280,7 @@ func tick(g,dt: float):
 
 # Called once for each fallen enemy of the road.
 func fell(g,key: int,foe):
-	if g.duel.on:
+	if g.duel.trial:
 		g.duel.fell(g,foe)
 		return
 	var at: Vector3 = foe.actor.position

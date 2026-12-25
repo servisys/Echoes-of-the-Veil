@@ -32,20 +32,10 @@ const FOLK := {
 # Below this share of life the last one swears again, and then hurries.
 const OATH := .6
 const HURRY := .3
-const SWING := .4
-const LANDING := .27
-# How long a chant that has been broken leaves its singer open.
-const OPEN := 2.6
 var folk := ""
 var plan := []
 var pack := 0
 var move := []
-var cracks := 0
-var fading := 0.
-# Time before the next light blow, and the light blow on its way.
-var beat := 1.2
-var swing := 0.
-var light := false
 var step_ := 0
 var sworn := false
 var strong := false
@@ -75,6 +65,15 @@ func contains(point: Vector3) -> bool:
 func perfect_window(point: Vector3) -> bool:
 	return root<=0. and wind>0. and wind<=.42 and contains(point)
 
+func verse() -> String:
+	return move[0]
+
+func bites() -> bool:
+	return move[6]>0
+
+func force_() -> float:
+	return 1.
+
 func cue() -> String:
 	if singing():
 		return move[0]+" • Interrompi"
@@ -94,10 +93,6 @@ func stagger():
 	root = maxf(root,.45)
 	if broken:
 		wait = maxf(wait,plan[6]*.7)
-
-func open_up():
-	stagger()
-	root = maxf(root,OPEN)
 
 func begin(id: String,target: Vector3):
 	move = BOOK[id]

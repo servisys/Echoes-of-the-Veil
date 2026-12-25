@@ -1,4 +1,4 @@
-extends RefCounted
+extends "res://foe.gd"
 
 const Vesper = preload("res://vesper.gd")
 var vesper: Vesper
@@ -6,14 +6,9 @@ const Collector = preload("res://collector.gd")
 var collector: Collector
 const TITLES = {90:"Esattore dei Nomi",-23:"Serafide del Vespro",-5:"Guardia dei pini",-16:"Tessitrice di rune",-30:"Campanaro del Velo"}
 const TINT = {-51:"963820",-52:"346e87",-40:"263f64",90:"682546",-23:"482463",-5:"983533",-16:"6437aa",-30:"88224a"}
-var actor: Node3D
 const Omen = preload("res://omen.gd")
 var warning := MeshInstance3D.new()
 var paint := ShaderMaterial.new()
-var wait := 0.0
-var break_wait := 0.
-var root := 0.0
-var wind := 0.0
 var duration := 0.0
 var radius := 0.0
 var inner := 0.0
@@ -31,6 +26,7 @@ var furious := false
 const Passage = preload("res://transept.gd")
 var cut := Vector2.ZERO
 const REAPER := -40
+const CHANTS := {-16:["Runa che lega",3],-30:["Rintocco del Velo",3],90:["Nome reclamato",3],-23:["Canto del Vespro",3],-40:["Canto delle falci",4],-52:["Canto del gelo",3]}
 var wings := []
 var lane := 0.
 var launch := Vector3.ZERO
@@ -41,6 +37,8 @@ func stagger():
 	if underworld and key in [-5,-16] and wind>0.:
 		actor.animate(0.,0.,0.)
 	wind = 0.
+	swing = 0.
+	chant = ""
 	if actor.get("look"):
 		actor.look.casting = -1.
 	warning.hide()
@@ -51,6 +49,7 @@ func stagger():
 func _init(land,z,dungeon:=false):
 	key = z
 	grass = land.wind
+	wait = 0.
 	underworld = dungeon
 	if dungeon and z in [-5,-16]:
 		actor = preload("res://ash_hound.gd").new() if z==-5 else preload("res://blind_cantor.gd").new()
@@ -231,6 +230,8 @@ func dress_reaper(land):
 	plume(wings)
 
 func contains(point: Vector3) -> bool:
+	if chant:
+		return false
 	var d := point.distance_to(center)
 	if d<inner or d>radius:
 		return false
@@ -366,6 +367,14 @@ func prepare(target: Vector3):
 	warning.show()
 	clear_ground(true)
 
+func sing(id: String):
+	chant = id
+	duration = SONG
+	wind = SONG
+	inner = 0.
+	clear_ground(false)
+	warning.hide()
+
 func clear_ground(active: bool):
 	if key not in ZONES:
 		return
@@ -434,6 +443,7 @@ func tick(game,dt: float) -> bool:
 	if not (underworld and key in [-5,-16]):
 		actor.threatened = wind>0. or game.near(actor.position,9.)
 	break_wait = maxf(0.,break_wait-dt)
+	age(dt)
 	if root>0:
 		var paused := minf(root,dt)
 		root -= paused
@@ -447,7 +457,8 @@ func tick(game,dt: float) -> bool:
 			return false
 	if underworld and key in [-30,REAPER]:
 		furious = game.remaining[key]<=game.descent.HEALTH[key]/2
-	wait -= dt
+	var pace: float = game.duel.pace(self)
+	wait -= dt*pace
 	clock += dt
 	if collector:
 		collector.angry = game.remaining[key]<=Collector.HEALTH/2
@@ -456,10 +467,12 @@ func tick(game,dt: float) -> bool:
 	if vesper:
 		vesper.enraged = game.remaining[key]<=Vesper.HEALTH/2
 		vesper.pose(clock,sin(PI*wind/duration) if wind>0 else 0.)
+	if swing>0. and wind<=0.:
+		return game.duel.swinging(game,self,dt)
 	if wind>0:
-		wind = maxf(0,wind-dt)
+		wind = maxf(0,wind-dt*(1. if chant else pace))
 		var progress := 1.0-wind/duration
-		if underworld and key==-5:
+		if underworld and key==-5 and not chant:
 			var p := smoothstep(.49,1.,progress)
 			actor.position = launch.lerp(center,p)
 		if underworld and key in [-5,-16]:
@@ -468,7 +481,8 @@ func tick(game,dt: float) -> bool:
 			actor.pose(dt,0.,0.,0.,0.)
 		animate_cast(progress)
 		if wind==0:
-			Omen.strike(game.land,warning)
+			if not chant:
+				Omen.strike(game.land,warning)
 			warning.hide()
 			clear_ground(false)
 			wait = (.56 if vesper.enraged else .91) if vesper else (1.45 if key==-16 else 1.05)
@@ -482,11 +496,11 @@ func tick(game,dt: float) -> bool:
 				actor.position = center
 				recover_space(game)
 				game.impact.sparks(game.land,center,Color("ff9645"))
-			if key==REAPER and sequence==3:
+			if key==REAPER and sequence==3 and not chant:
 				game.impact.sparks(game.land,actor.position,Color("79fff1"))
 				actor.position = game.descent.CENTER+Vector3(4 if actor.position.x<=game.descent.CENTER.x else -4,0,2)
 				game.impact.sparks(game.land,actor.position,Color("ffcb78"))
-			return contains(game.hero.position)
+			return game.duel.landed(game,self,contains(game.hero.position))
 		return false
 	if recovery>0.:
 		recovery = maxf(0.,recovery-dt)
@@ -510,7 +524,9 @@ func tick(game,dt: float) -> bool:
 		if wait<=0:
 			if actor.position.distance_squared_to(game.hero.position)>.0001:
 				actor.look_at(game.hero.position)
-			prepare(game.hero.position)
+			game.duel.compose(game,self,game.hero.position)
+		elif game.duel.jab(game,self,actor.position.distance_to(game.hero.position)):
+			return true
 	elif key not in [Passage.WEST,Passage.EAST] and not collector and game.near(actor.position,20 if underworld else 10):
 		actor.look_at(game.hero.position)
 		actor.position = game.land.walkable(actor.position,actor.position.move_toward(game.hero.position,dt*2.35))

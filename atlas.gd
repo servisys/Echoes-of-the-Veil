@@ -503,7 +503,8 @@ func tick(g,dt: float):
 	if not herald:
 		herald = Herald.new()
 		# In the slow fight sentences stand at the bottom, out of its way.
-		herald.note = null if g.duel.on else g.note
+		herald.note = null if g.duel.trial else g.note
+		herald.duel = g.duel
 		g.hud.add_child(herald)
 	herald.proclaim(title(now)[0],"Luogo scoperto" if fresh else title(now)[4])
 	if fresh and not first:

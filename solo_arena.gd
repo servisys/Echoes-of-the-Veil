@@ -32,7 +32,7 @@ var hush := 0.
 func sync(game):
 	g = game
 	var p = g.path
-	if p.vocation=="" or g.party or g.duel.on and not p.vocation:
+	if p.vocation=="" or g.party:
 		if active:
 			stop()
 		return

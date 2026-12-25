@@ -13,6 +13,8 @@ const AMBER := Color("f0b13c")
 const WIDE := 430.
 var g
 var clock := 0.
+# Where the sentences of the world stand outside a fight.
+var home := []
 
 func setup(game):
 	g = game
@@ -24,7 +26,23 @@ func setup(game):
 
 func _process(dt):
 	clock += dt
-	visible = not g.panel and not g.spirit
+	visible = g.duel.on and not g.panel and not g.spirit and not g.archive.inside(g)
+	if not g.duel.trial and not g.duel.fighting:
+		# Away from a fight the sentences go back where the story has them.
+		if home:
+			for i in 4:
+				g.note.set_anchor(i,home[i],false,false)
+			for i in 4:
+				g.note.set_offset(i,home[4+i])
+			home = []
+		if visible:
+			queue_redraw()
+		return
+	if home.is_empty():
+		for i in 4:
+			home.append(g.note.get_anchor(i))
+		for i in 4:
+			home.append(g.note.get_offset(i))
 	# Sentences stand over the two bars, clear of the plates of the enemies.
 	var rise := -204. if g.skin.arranged==1 else -236.
 	if g.note.anchor_top!=1. or g.note.offset_top!=rise:
@@ -70,11 +88,14 @@ func chant(box: Rect2,f,wide: bool):
 		draw_rect(box,Color(.5,.8,1.,.45))
 	if not wide:
 		return
-	letters(BOLD,Vector2(box.position.x+10,box.end.y-5),f.move[0],box.size.x-20.,big(18,23),Color("fff3d8"),HORIZONTAL_ALIGNMENT_LEFT)
-	letters(BOLD,Vector2(box.position.x+10,box.end.y-5),"%.1f"%f.wind,box.size.x-20.,big(18,23),Color("fff3d8"),HORIZONTAL_ALIGNMENT_RIGHT)
+	letters(BOLD,Vector2(box.position.x+10,box.end.y-5),f.verse(),box.size.x-20.,big(18,23),Color("fff3d8"),HORIZONTAL_ALIGNMENT_LEFT)
+	letters(BOLD,Vector2(box.position.x+10,box.end.y-5),"%.1f"%g.duel.left(f),box.size.x-20.,big(18,23),Color("fff3d8"),HORIZONTAL_ALIGNMENT_RIGHT)
 	var advice: String
-	if gold:
-		advice = "Interrompi!" if g.parry_wait<=0. else ("Stordiscilo, o schiva all’ultimo" if f.move[6] else "Stordiscilo con un’abilità")
+	if f.get("calling")==true:
+		advice = f.cue().get_slice(" • ",1)
+		tint = GOLD
+	elif gold:
+		advice = "Interrompi!" if g.parry_wait<=0. else ("Stordiscilo, o schiva all’ultimo" if f.bites() else "Stordiscilo con un’abilità")
 	elif here:
 		advice = f.cue().get_slice(" • ",1)
 	else:
@@ -85,15 +106,14 @@ func _draw():
 	if not g:
 		return
 	var chosen = g.battle_bar.current()
-	if chosen and chosen.get("folk")==null:
-		chosen = null
 	if chosen:
 		crown(chosen)
 	for foe in g.foes.values():
-		if foe!=chosen and foe.get("folk")!=null and foe.alert and foe.actor.visible:
+		if foe!=chosen and g.duel.engaged(g,foe) and foe.actor.visible:
 			plate(foe)
-	own()
-	if g.duel.mate:
+	if g.duel.trial or g.duel.fighting or g.duel.energy<g.duel.FULL or g.health<100:
+		own()
+	if g.duel.mate and g.duel.mate.here:
 		squire(g.duel.mate)
 
 # The companion the healer watches, at the left like in a party.
@@ -114,8 +134,8 @@ func crown(f):
 	var tall := 136. if f.wind>0. else 78.
 	for side in [-1.,1.]:
 		draw_polygon([Vector2(middle,0),Vector2(middle+side*WIDE*.62,0),Vector2(middle+side*WIDE*.62,tall),Vector2(middle,tall)],[shade,clear,clear,shade])
-	letters(TITLE,Vector2(left,22),f.title,WIDE,big(19,23),Color("e3bd7c"))
-	var life: float = float(g.remaining[f.key])/f.vital
+	letters(TITLE,Vector2(left,22),g.encounter.known(g,f),WIDE,big(19,23),Color("e3bd7c"))
+	var life: float = float(g.remaining[f.key])/g.encounter.full(g,f)
 	bar(Rect2(left+20,31,WIDE-40,15),life,Color("d0352c"))
 	letters(BOLD,Vector2(left,46),"%d%%"%ceili(life*100.),WIDE,big(15,19),Color("ffeede"))
 	# The three cracks, which Eco bursts.
@@ -134,12 +154,12 @@ func plate(f):
 		return
 	var at: Vector2 = g.camera.unproject_position(top)
 	at.y = maxf(at.y,160.)
-	letters(BOLD,at+Vector2(-90,-6),f.title,180,big(15,20),Color("e8d3ab"))
-	bar(Rect2(at.x-46,at.y,92,8),float(g.remaining[f.key])/f.vital,Color("c23a30"))
+	letters(BOLD,at+Vector2(-90,-6),g.encounter.known(g,f),180,big(15,20),Color("e8d3ab"))
+	bar(Rect2(at.x-46,at.y,92,8),float(g.remaining[f.key])/g.encounter.full(g,f),Color("c23a30"))
 	if f.wind>0.:
 		chant(Rect2(at.x-46,at.y+13,92,9),f,false)
 		if f.singing():
-			letters(BOLD,at+Vector2(-90,46),"Interrompi!" if g.parry_wait<=0. else f.move[0],180,big(17,25),GOLD)
+			letters(BOLD,at+Vector2(-90,46),"Interrompi!" if g.parry_wait<=0. else f.verse(),180,big(17,25),GOLD)
 
 func own():
 	var wide := 270.

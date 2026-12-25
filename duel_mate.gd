@@ -17,6 +17,8 @@ var life := FULL
 var wait := 1.
 var strike := 0.
 var hurt := 0.
+# At the side of the healer. In the open game only while there is a fight.
+var here := true
 
 func _init(g):
 	body = g.land.body(g.hero.position+Vector3(1.6,0,.6))
@@ -29,7 +31,20 @@ func leave():
 		body.queue_free()
 
 func up() -> bool:
-	return life>0.
+	return here and life>0.
+
+func appear(g):
+	here = true
+	life = maxf(life,60.)
+	body.visible = true
+	body.position = g.land.walkable(g.hero.position,g.hero.position+Vector3(1.6,0,.6))
+	g.heft.release(g.land,body.position,Color("ffe08a"),1.)
+
+func vanish(g):
+	if here and body.visible:
+		g.heft.release(g.land,body.position,Color("ffe08a"),1.)
+	here = false
+	body.visible = false
 
 func heal(g,amount: float):
 	if not up():
@@ -54,6 +69,9 @@ func wound(g,amount: int):
 
 func tick(g,dt: float):
 	hurt = maxf(0.,hurt-dt*1.6)
+	if not here:
+		life = FULL
+		return
 	if not g.duel.fighting:
 		if not up():
 			body.visible = true
@@ -65,11 +83,11 @@ func tick(g,dt: float):
 	wait -= dt
 	strike = maxf(0.,strike-dt)
 	var prey = g.battle_bar.current()
-	if not g.duel.fighting or not prey or prey.get("folk")==null or not prey.alert:
+	if not g.duel.fighting or not prey or not g.duel.engaged(g,prey):
 		prey = null
 		var gap := 16.
 		for foe in g.foes.values():
-			if foe.get("folk")!=null and foe.alert and foe.actor.position.distance_to(body.position)<gap:
+			if g.duel.engaged(g,foe) and foe.actor.position.distance_to(body.position)<gap:
 				prey = foe
 				gap = foe.actor.position.distance_to(body.position)
 	var goal: Vector3 = g.hero.position+Vector3(1.6,0,.6).rotated(Vector3.UP,g.hero.rotation.y)

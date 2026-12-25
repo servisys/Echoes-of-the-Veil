@@ -339,7 +339,7 @@ func struck(g,z: int,special: bool,payload: Dictionary,damage: int) -> int:
 		return maxi(1,damage/2)
 	if warned<=0.:
 		warned = 6.
-		g.say("Crosta di sale • Eco o il terzo colpo la spezzano")
+		g.say("Crosta di sale • Le tue due abilità principali la spezzano")
 	return maxi(1,damage/5)
 
 func hurl(g,f):
@@ -695,7 +695,7 @@ func guide(g,q):
 		LAMPS:
 			if not greeted and goal==C+Scene.TULLIO:
 				return q.step(g,chapter,goal,2.8,"Raggiungi l’uomo accanto al fuoco","T Parla",[KEY_E],"Qualcuno vive sotto una barca rovesciata, vicino all’arco.")
-			return combat.describe(q,g,"Lanterne di via • %d/3"%count(),goal,"Libera una lanterna e accendila","Le statue camminano quando dai loro le spalle: tienile davanti a te. Eco o il terzo colpo spezzano la crosta. L’arpione arriva dritto: un passo di lato.")
+			return combat.describe(q,g,"Lanterne di via • %d/3"%count(),goal,"Libera una lanterna e accendila","Le statue camminano quando dai loro le spalle: tienile davanti a te. Le tue due abilità principali spezzano la crosta. L’arpione arriva dritto: un passo di lato.")
 		DUEL:
 			return combat.describe(q,g,"Il Nostromo",goal,"Segui il rumore dell’ancora, vicino al faro","Ancora intorno a sé, arpione, onda ad anello, colpo a terra: sempre in quest’ordine. A metà vita sveglia le statue. Non dare loro le spalle.")
 		WAKE:

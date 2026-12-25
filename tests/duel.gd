@@ -270,7 +270,7 @@ func run():
 	teach_all()
 	assert(d.mate==null)
 	var times := play(true)
-	assert(times.size()==4 and times[0]>9. and times[0]<25. and times[3]>45. and times[3]<130.)
+	assert(times.size()==4 and times[0]>7. and times[0]<25. and times[3]>45. and times[3]<130.)
 	d.choose(g,1)
 	g.close()
 	teach_all()

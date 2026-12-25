@@ -21,7 +21,7 @@ var owned := [true,false,false,false]
 var weapon := 0
 const CHARMS = ["Nessun amuleto","Dente di cenere","Cuore di spine","Sole sepolto"]
 const RARITY = ["","Raro","Epico","Leggendario"]
-const EFFECTS = ["","Terzo colpo • +4 vita","Risposta • +18 danni","Eco blocca per 1,4 s"]
+const EFFECTS = ["","Aprire una crepa • +4 vita","Risposta • +18 danni","Eco blocca per 1,4 s"]
 var charm := 0
 var boots := false
 var paid := 0
@@ -41,7 +41,7 @@ const HUNTS := [-5,-16,-30,90,-23]
 const RINGS := [
 	["Pino d’ambra","Colpo +2","Guardia dei pini",1],
 	["Runa d’inverno","Eco +5","Tessitrice di rune",1],
-	["Bronzo vivo","Terzo colpo cura 5","Campanaro del Velo",2],
+	["Bronzo vivo","Crepa aperta cura 5","Campanaro del Velo",2],
 	["Debito di sangue","Risposta +18","Esattore dei Nomi",3],
 	["Stella del vespro","Eco +10","Serafide del Vespro",3],
 	["Patto delle botteghe","Colpo +3 ed Eco +6","Rugo e Ada",2]

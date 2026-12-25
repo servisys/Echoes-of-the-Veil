@@ -204,12 +204,12 @@ func _get_tooltip(at: Vector2) -> String:
 	var i := cell(at.x)
 	if i>7:
 		return about(i-KEY_5+5)
-	return ["1 o clic destro • Attacco automatico sul bersaglio","2 • Eco ad area","3 • Para al lampo dorato","4 • Schiva nella direzione di marcia",about(5),about(6),about(7),"Tab • Cambia bersaglio. Esc lo rimuove."][i]
+	return ["1 o clic destro • Attacco automatico sul bersaglio","2 • Seconda abilità della classe. Senza nemici, Eco" if g.duel.on else "2 • Eco ad area","3 • Interrompe il canto del nemico" if g.duel.on else "3 • Para al lampo dorato","4 • Schiva nella direzione di marcia",about(5),about(6),about(7),"Tab • Cambia bersaglio. Esc lo rimuove."][i]
 
 # Also drawn by the touch controls, on their own canvas.
 # In the slow fight the first two symbols belong to the class.
 func mark(i: int,c: Color):
-	if g.duel.on and i<2 and g.path.job>=0:
+	if g.duel.on and i<2 and g.path.job>=0 and not g.duel.worldly(g,[KEY_J,KEY_K][i]):
 		emblem(g.duel.Lore.main_(g,[KEY_J,KEY_K][i])[1],c)
 	else:
 		icon(i,c)
@@ -271,7 +271,7 @@ func _draw():
 		if i==6 and g.arts.power>=0:
 			glow = true
 		var word: String = art[0] if art else LABELS[i]
-		if g.duel.on and i<2 and g.path.job>=0:
+		if g.duel.on and i<2 and g.path.job>=0 and not g.duel.worldly(g,[KEY_J,KEY_K][i]):
 			c = g.duel.hud.tint_of([KEY_J,KEY_K][i])
 			word = g.duel.label(g,[KEY_J,KEY_K][i])
 		elif g.duel.on and i==2:
