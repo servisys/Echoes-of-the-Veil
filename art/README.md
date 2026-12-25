@@ -13,6 +13,8 @@ and the npm package `rigcheck` unpacked in `/tmp/chk/npm/rc`.
 
 5. `kin.py` reshapes the smith's head into the five origins and writes `kin.glb`.
 
+5b. `visage.py <makehuman-data-v1 package> <targets.npz> <visage.json>` makes the faces of man and woman for the five origins with their noses, mouths and eyes, and ten hairstyles; then `godot --headless --path . -s art/visage_pack.gd -- <visage.json>` writes `visage.res`. It takes the shapes of the origins from `kin.py`. `tests/capture_visage.gd` shows them all.
+
 6. `calling.py` models and bakes the gear of the six classes and the bedroll of the human, and writes `calling.glb`. `calling.py preview` only renders them from behind.
 
 `tests/capture_sample.gd` takes the review screenshots.

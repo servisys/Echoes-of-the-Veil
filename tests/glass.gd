@@ -52,6 +52,16 @@ func run():
 			inside("creation "+id)
 			assert(least()*unit>=10.4,"%s: letters of %.1f"%[id,least()*unit])
 			assert(g.panel.find_child("About",true,false).size.x>400)
+		# The second step, on every shelf, for who has a beard and who has not.
+		for sex in 2:
+			Roster.draft = {"name":"Prova","origin":2,"vocation":"ladro","visage":[sex]}
+			Roster.features(g)
+			for i in 5:
+				g.panel.find_child("Shelf%d"%i,true,false).pressed.emit()
+				await process_frame
+				await process_frame
+				inside("looks %d"%i)
+				assert(least()*unit>=10.4)
 		g.choosing = false
 		g.path.renown = 38
 		g.path.choose("tessitore")
@@ -67,7 +77,7 @@ func run():
 	Roster.forge(g)
 	var before = g.panel
 	await glass(Vector2i(1480,648),[0,0,0,448])
-	assert(g.panel!=before and g.panel.find_child("Begin",true,false))
+	assert(g.panel!=before and g.panel.find_child("Next",true,false))
 	inside("after a turn")
 	g.close()
 	assert(Glass.Emblem.big==1.)

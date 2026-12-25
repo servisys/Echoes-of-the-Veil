@@ -1,14 +1,11 @@
 extends RefCounted
 
-# What each origin looks like: build, head, and the traits that still show
-# under a helm. The heads are reshaped in art/kin.py.
+# What each origin looks like: head and the traits that still show under a
+# helm. The body is in figure.gd, what the player chooses in visage.gd. The
+# heads are reshaped in art/kin.py and art/visage.py.
+const Visage = preload("res://visage.gd")
 const Beasts = preload("res://beasts.gd")
 enum {HUMAN,ELF,DWARF,BEAST,DEAD}
-# Told apart at a glance even from behind: tall and thin, squat, massive.
-const BUILD := [Vector3(1.12,1.12,1.12),Vector3(1.0,1.235,1.0),Vector3(1.32,.90,1.30),Vector3(1.29,1.19,1.27),Vector3(1.03,1.17,1.03)]
-const SKIN := [Color(1.,1.,1.),Color(.70,.84,1.42),Color(1.,.87,.8),Color.WHITE,Color(.62,.86,1.02)]
-const HAIR := [Color("8a5230"),Color(1.35,1.9,2.6),Color("c04a1a"),Color.BLACK,Color.BLACK]
-const IRIS := ["","9fd0ff","","ffb030","62ffd8"]
 static var shapes := {}
 static var paints := {}
 
@@ -32,12 +29,13 @@ static func flesh(tint: Color) -> Material:
 	m.emission = Color(m.emission.r*minf(1.,tint.r),m.emission.g*minf(1.,tint.g),m.emission.b*minf(1.,tint.b))
 	return m
 
-static func coat() -> Material:
+static func coat(tint: Color) -> Material:
 	var fur: ShaderMaterial = Beasts.coat(true).duplicate()
 	fur.set_shader_parameter("reach",.017)
 	fur.set_shader_parameter("grain",210.)
 	fur.set_shader_parameter("ghost",0.)
 	fur.set_shader_parameter("comb",Vector3(0.,-.7,-.5))
+	fur.set_shader_parameter("dye",Vector3(tint.r,tint.g,tint.b))
 	return fur
 
 static func metal(tint: Color) -> Material:
@@ -53,54 +51,75 @@ static func plain(tint: Color) -> Material:
 	m.roughness = .75
 	return m
 
-static func put(seat: Node3D,id: String,look: Material) -> Node3D:
+static func put(seat: Node3D,id: String,look: Material,form: Mesh=null) -> Node3D:
 	var mesh := MeshInstance3D.new()
 	mesh.name = id
-	mesh.mesh = shape(id)
+	mesh.mesh = form if form else shape(id)
 	mesh.material_override = look
 	mesh.extra_cull_margin = 1.
 	seat.add_child(mesh)
 	return mesh
 
 # A head of its own shows whenever no helm covers it.
-static func wear(look: Node3D,origin: int,helm: bool,job:=-1):
-	var state := (job+1)*16+origin*2+int(helm)
+static func wear(look: Node3D,origin: int,helm: bool,job:=-1,list:=[]):
+	if list.is_empty():
+		list = Visage.plain()
+	var state := [job,origin,helm,list]
 	if look.kin==state:
 		return
-	look.kin = state
+	look.kin = state.duplicate(true)
 	for node in look.traits:
 		node.free()
 	look.traits.clear()
 	look.tail = null
-	look.scale = BUILD[origin]
 	look.pieces.Helm.visible = false
 	var Look = look.get_script()
 	var seat: Node3D = look.strap("Head")
 	look.traits.append(look.extras.pop_back())
-	var tone := paint("skin%d"%origin,flesh.bind(SKIN[origin]))
+	var woman: bool = list[Visage.SEX]==1
+	var tone := Visage.skin(list,origin)
+	var dye := Visage.dye(list,origin)
+	var style := Visage.style(list,origin)
+	var pelt: Color = Visage.FLESH[BEAST][list[Visage.SKIN]]
+	var fur := paint("coat"+pelt.to_html(),coat.bind(pelt)) if origin==BEAST else null
 	if not helm:
 		put(seat,"Wrap",paint("wrap",plain.bind(Color("3a2a20"))))
+		var face := Visage.part("Skin",origin,list)
 		if origin==BEAST:
-			var fur := paint("coat",coat)
-			Beasts.fleece(seat,shape("Skin3"),fur)
+			Beasts.fleece(seat,face,fur)
 		else:
-			put(seat,"Skin%d"%origin,tone)
-			put(seat,"Brows%d"%origin,paint("brows%d"%origin,func(): return Look.strands("man_brows",(HAIR[origin] if origin!=ELF else Color("c8cee0")).darkened(.35))))
-		put(seat,"Eyes%d"%origin,paint("eyes%d"%origin,func():
+			put(seat,"Skin",tone,face)
+			put(seat,"Brows",paint("brows%d%s"%[int(woman),dye.to_html()],func():
+				var hairs: StandardMaterial3D = Look.strands("mira_brows" if woman else "man_brows",dye.darkened(.35))
+				if woman:
+					hairs.alpha_scissor_threshold = .12
+				return hairs),Visage.part("Brows",origin,list))
+		var iris_: String = Visage.IRISES[origin][list[Visage.IRIS]]
+		# The eyes of the living take a colour, those of the other origins shine.
+		var living := origin in [HUMAN,DWARF]
+		put(seat,"Eyes",paint("eyes%s%s"%[living,iris_ if not living or list[Visage.IRIS]>0 else ""],func():
 			var iris := StandardMaterial3D.new()
 			iris.albedo_texture = Look.texture("mira_eyes")
 			iris.roughness = .2
-			if IRIS[origin]:
-				iris.albedo_color = Color(IRIS[origin])
+			if living and list[Visage.IRIS]>0:
+				iris.albedo_texture = stained(Color(iris_))
+			elif not living:
+				iris.albedo_color = Color(iris_)
 				iris.emission_enabled = true
-				iris.emission = Color(IRIS[origin])
+				iris.emission = Color(iris_)
 				iris.emission_texture = iris.albedo_texture
 				iris.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 				iris.emission_energy_multiplier = 1.6
-			return iris))
+			return iris),Visage.part("Eyes",origin,list))
 		# A hood hides the hair, a hat only its top.
-		if HAIR[origin]!=Color.BLACK and job!=2:
-			put(seat,"Hair%d"%origin,paint("hair%d"%origin,func(): return Look.strands("mira_hair" if origin==ELF else "man_hair",HAIR[origin])))
+		if style!=Visage.BALD and job!=2:
+			put(seat,"Hair",Visage.locks(style,dye),Visage.hair(style,list[Visage.SEX])).transform = Visage.crown(origin)
+	if (helm or job==2) and style in [7,8,9]:
+		# Long hair falls out from under the helm.
+		var fall := put(seat,"Mane",Visage.locks(style,dye),Visage.hair(style,list[Visage.SEX]))
+		fall.transform = Transform3D(Basis.from_scale(Vector3(.96,.93,1.)),Vector3(0.,.02,-.045))*Visage.crown(origin)
+	if not woman:
+		bristle(seat,origin,helm,list,dye)
 	match origin:
 		HUMAN:
 			# The road on their back: a bedroll and a flask.
@@ -108,32 +127,20 @@ static func wear(look: Node3D,origin: int,helm: bool,job:=-1):
 			look.traits.append(look.extras.pop_back())
 			Look.Calling.put(belt,"Road",Color.WHITE)
 		ELF:
-			var ears := put(seat,"Ears1",tone)
-			ears.scale = Vector3(1.32,1.,1.)
+			# Under a helm or a hood the ears stand out of it.
 			if helm or job==2:
-				# Long hair falls out from under the helm.
-				var mane := put(seat,"Hair1",paint("hair1",func(): return Look.strands("mira_hair",HAIR[ELF])))
-				mane.scale = Vector3(.96,.93,1.)
-				mane.position = Vector3(0.,.02,-.045)
+				put(seat,"Ears1",flesh_(list)).scale = Vector3(1.32,1.,1.)
 		DWARF:
-			# Under a helm the beard hangs from the chin guard.
-			var chin := Node3D.new()
-			seat.add_child(chin)
-			chin.position = Vector3(0.,-.075,.05) if helm else Vector3.ZERO
-			put(chin,"Beard2",paint("beard",flesh.bind(Color(1.45,.62,.32))))
-			put(chin,"Braid2",paint("braid",plain.bind(Color("7a3214"))))
-			put(chin,"Ring2",paint("ring",metal.bind(Color("d9a04a"))))
 			# The same braids, long, down the back.
 			var nape := Node3D.new()
 			seat.add_child(nape)
 			nape.scale = Vector3(1.5,1.7,1.4)
 			nape.position = Vector3(0.,-1.08,.015)
 			nape.rotation.y = PI
-			put(nape,"Braid2",paint("braid",plain.bind(Color("7a3214"))))
-			put(nape,"Ring2",paint("ring",metal.bind(Color("d9a04a"))))
+			braids(nape,dye)
 		BEAST:
 			# Ears stand through the helm rather than vanish in it.
-			var ears := Beasts.fleece(seat,shape("Tuft3"),paint("coat",coat))
+			var ears := Beasts.fleece(seat,shape("Tuft3"),fur)
 			if helm:
 				ears.scale = Vector3(1.55,1.35,1.2)
 				ears.position = Vector3(0.,-.56,-.01)
@@ -147,7 +154,7 @@ static func wear(look: Node3D,origin: int,helm: bool,job:=-1):
 			look.tail.position = Vector3(0.,1.,-.17)
 			look.tail.rotation = Vector3(-.25,PI,0.)
 			look.tail.scale = Vector3.ONE*.72
-			Beasts.fleece(look.tail,Beasts.form("WolfTail"),paint("coat",coat))
+			Beasts.fleece(look.tail,Beasts.form("WolfTail"),fur)
 		DEAD:
 			# The keepers of the border carry a light for those who cross it.
 			var hip: Node3D = look.strap("pelvis")
@@ -170,3 +177,47 @@ static func wear(look: Node3D,origin: int,helm: bool,job:=-1):
 	for node in look.traits:
 		for part in node.find_children("*","GeometryInstance3D",true,false):
 			part.set_meta("shown",true)
+
+# Beards hang from the chin guard under a helm.
+static func bristle(seat: Node3D,origin: int,helm: bool,list: Array,dye: Color):
+	if Visage.BEARDS[origin].is_empty():
+		return
+	var kind: String = Visage.BEARDS[origin][list[Visage.BEARD]]
+	if kind=="Nessuna" or helm and kind=="Corta":
+		return
+	var chin := Node3D.new()
+	seat.add_child(chin)
+	chin.position = Vector3(0.,-.075,.05) if helm else Vector3.ZERO
+	# The picture of the beard is dark: the colour has to lift it.
+	var look := paint("beard"+dye.to_html(),func(): return flesh(Color(dye.r*2.35,dye.g*2.35,dye.b*2.35)))
+	if kind=="Corta":
+		put(chin,"Beard",look,Visage.beard()).scale = Vector3([1.,1.,1.10,1.,.985][origin],1.,1.)
+		return
+	put(chin,"Beard2",look).scale = Vector3(1. if origin==DWARF else .90,1.,1.)
+	if kind=="Intrecciata":
+		braids(chin,dye)
+
+static func braids(seat: Node3D,dye: Color):
+	put(seat,"Braid2",paint("braid"+dye.to_html(),plain.bind(dye.darkened(.35))))
+	put(seat,"Ring2",paint("ring",metal.bind(Color("d9a04a"))))
+
+# The ears of the elf come from the smith's head, whatever the face.
+static func flesh_(list: Array) -> Material:
+	return paint("ears%d"%list[Visage.SKIN],flesh.bind(Visage.FLESH[ELF][list[Visage.SKIN]]))
+
+# The picture of the eye with an iris of another colour. The white and the
+# pupil have no colour of their own, so they stay as they are.
+static func stained(tint: Color) -> Texture2D:
+	var image: Image = load("res://champion.gd").texture("mira_eyes").get_image()
+	if image.is_compressed() and image.decompress()!=OK:
+		return load("res://champion.gd").texture("mira_eyes")
+	image.convert(Image.FORMAT_RGB8)
+	image.clear_mipmaps()
+	for y in image.get_height():
+		for x in image.get_width():
+			var c := image.get_pixel(x,y)
+			var much := smoothstep(.18,.42,c.s)*smoothstep(.04,.14,c.v)
+			if much>0.:
+				image.set_pixel(x,y,c.lerp(tint*clampf(c.v*2.1,0.,1.5),much))
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)

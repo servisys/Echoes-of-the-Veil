@@ -63,7 +63,7 @@ static func invest(g,branch: int,tier: int):
 		g.path.ranks = drills
 	open(g,3)
 
-static func portrait(g,parent,frame: Vector2):
+static func portrait(g,parent,frame: Vector2,bare:=false):
 	var container := SubViewportContainer.new()
 	container.name = "Portrait"
 	container.custom_minimum_size = frame
@@ -93,6 +93,7 @@ static func portrait(g,parent,frame: Vector2):
 	viewport.add_child(scene)
 	var actor = preload("res://wanderer.gd").new().build(scene,Vector3.ZERO,"79232a","879ba0")
 	actor.look = preload("res://champion.gd").attach(actor,"hero")
+	actor.look.bare = bare
 	actor.look.outfit(g)
 	preload("res://wanderer.gd").dress_class(actor,g.path.job)
 	var fabric = actor.get_node("Cloak").material_override
@@ -136,6 +137,25 @@ static func portrait(g,parent,frame: Vector2):
 	camera.position = focus+Vector3(0,.18,-height*1.78)
 	camera.look_at(focus)
 	camera.fov = 35
+
+# The camera of a portrait on the face, or back on the whole figure.
+static func approach(container: Control,near:=true):
+	var actor: Node3D = container.find_child("Preview",true,false)
+	var camera: Camera3D = actor.get_viewport().get_camera_3d() if actor.is_inside_tree() else null
+	if not camera:
+		return
+	if not camera.has_meta("far"):
+		camera.set_meta("far",[camera.transform,camera.fov])
+	if not near:
+		camera.transform = camera.get_meta("far")[0]
+		camera.fov = camera.get_meta("far")[1]
+		return
+	var bones: Skeleton3D = actor.look.skeleton
+	var head: Vector3 = (bones.global_transform*bones.get_bone_global_pose(bones.find_bone("Head"))).origin
+	var size: float = actor.look.stature
+	camera.position = head+Vector3(0.,.10*size,-1.6*size)
+	camera.look_at(head+Vector3(0.,.062*size,0.))
+	camera.fov = 14.5
 
 static func equipped(g) -> Array:
 	return Wardrobe.equipped(g)

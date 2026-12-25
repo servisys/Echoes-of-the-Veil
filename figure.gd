@@ -1,0 +1,124 @@
+extends RefCounted
+
+# The body of the hero: every origin has proportions of its own, a woman is
+# not a smaller man, and the player chooses height and build. Nothing is
+# modelled again: bones become longer or shorter, and what they carry grows
+# around them, so armour, gloves and cloaks found later fit any body.
+const Visage = preload("res://visage.gd")
+# Size of the whole figure. Legs, trunk, neck and arms: length of the bones.
+# Shoulders: their width. The rest is thickness.
+const RACE := [
+	{"size":1.12},
+	{"size":1.13,"legs":1.09,"trunk":1.02,"neck":1.22,"arms":1.05,"shoulders":.95,"chest":.90,"waist":.86,"hips":.92,"limb":.86,"head":.98},
+	{"size":1.09,"legs":.74,"trunk":.93,"neck":.72,"arms":.92,"shoulders":1.16,"chest":1.24,"waist":1.30,"hips":1.16,"limb":1.30,"head":1.14},
+	{"size":1.21,"legs":.97,"trunk":1.04,"neck":.92,"arms":1.05,"shoulders":1.17,"chest":1.17,"waist":1.02,"hips":1.02,"limb":1.20,"head":1.04},
+	{"size":1.11,"legs":1.06,"trunk":1.04,"neck":1.12,"arms":1.10,"shoulders":.98,"chest":.94,"waist":.84,"hips":.92,"limb":.86,"head":1.}]
+const WOMAN := {"size":.955,"legs":1.02,"trunk":.98,"neck":1.03,"arms":.96,"shoulders":.87,"chest":.90,"waist":.84,"hips":1.03,"limb":.86,"head":.97}
+const KEYS := ["size","legs","trunk","neck","arms","shoulders","chest","waist","hips","limb","head"]
+# How much one step of build adds to each part.
+const HEAVY := {"shoulders":.03,"chest":.07,"waist":.10,"hips":.06,"limb":.09}
+static var skins := {}
+static var breasts := {}
+
+static func plan(origin: int,list: Array) -> Dictionary:
+	var p := {}
+	var bulk: float = Visage.BULK[list[Visage.BUILD]]
+	for key in KEYS:
+		p[key] = RACE[origin].get(key,1.)*(WOMAN[key] if list[Visage.SEX]==1 else 1.)*(1.+HEAVY.get(key,0.)*bulk)
+	p.size *= Visage.TALL[list[Visage.HEIGHT]]
+	return p
+
+# Length of each bone, as the place of the next one, and thickness: x and z
+# across the bone, y along it.
+static func measure(p: Dictionary) -> Array:
+	var long := {"spine_01":p.trunk,"spine_02":p.trunk,"spine_03":p.trunk,"neck_01":p.trunk,"Head":p.neck}
+	var thick := {"pelvis":Vector3(p.hips,1.,p.hips),"spine_01":Vector3(p.waist,p.trunk,p.waist),"spine_02":Vector3(lerpf(p.waist,p.chest,.5),p.trunk,lerpf(p.waist,p.chest,.5)),
+		"spine_03":Vector3(p.chest,p.trunk,p.chest),"neck_01":Vector3(sqrt(p.limb),p.neck,sqrt(p.limb))}
+	for side in ["_l","_r"]:
+		long["upperarm"+side] = p.shoulders
+		long["lowerarm"+side] = p.arms
+		long["hand"+side] = p.arms
+		long["calf"+side] = p.legs
+		long["foot"+side] = p.legs
+		var arm := Vector3(p.limb,p.arms,p.limb)
+		thick["clavicle"+side] = Vector3(sqrt(p.chest),p.shoulders,sqrt(p.chest))
+		thick["upperarm"+side] = arm
+		thick["lowerarm"+side] = arm
+		thick["thigh"+side] = Vector3(lerpf(p.limb,p.hips,.4),p.legs,lerpf(p.limb,p.hips,.4))
+		thick["calf"+side] = Vector3(p.limb,p.legs,p.limb)
+	return [long,thick]
+
+# Called whenever the outfit is drawn: new clothes have to fit as well.
+static func wear(look: Node3D,origin: int,list: Array):
+	var key := "%d%d%d%d"%[origin,list[Visage.SEX],list[Visage.BUILD],list[Visage.HEIGHT]]
+	var p := {}
+	if look.get_meta("figure","")!=key:
+		look.set_meta("figure",key)
+		p = plan(origin,list)
+		look.stature = p.size
+		look.scale = Vector3.ONE*p.size
+		stand(look.skeleton,p)
+	for mesh in look.skeleton.get_children():
+		if mesh is MeshInstance3D and mesh.skin and mesh.get_meta("cut","")!=key:
+			if not p:
+				p = plan(origin,list)
+			mesh.set_meta("cut",key)
+			if not mesh.has_meta("pattern"):
+				mesh.set_meta("pattern",mesh.skin)
+				mesh.set_meta("flat",mesh.mesh)
+			mesh.skin = fit(mesh.get_meta("pattern"),look.skeleton,p,key)
+			if mesh==look.pieces.get("Hero"):
+				mesh.mesh = bust(mesh.get_meta("flat")) if list[Visage.SEX]==1 else mesh.get_meta("flat")
+
+static func stand(bones: Skeleton3D,p: Dictionary):
+	var long: Dictionary = measure(p)[0]
+	for id in long:
+		var bone := bones.find_bone(id)
+		bones.set_bone_pose_position(bone,bones.get_bone_rest(bone).origin*long[id])
+	# The clips move the hips by the length of the old legs: the root carries
+	# them at the new height and the hips undo the change for the rest.
+	var root := bones.find_bone("root")
+	bones.set_bone_pose_scale(root,Vector3.ONE*p.legs)
+	bones.set_bone_pose_scale(bones.find_bone("pelvis"),Vector3.ONE/p.legs)
+	bones.set_bone_pose_scale(bones.find_bone("Head"),Vector3.ONE*p.head)
+
+static func fit(pattern: Skin,bones: Skeleton3D,p: Dictionary,key: String) -> Skin:
+	var id := "%d/%s"%[pattern.get_instance_id(),key]
+	if skins.has(id):
+		return skins[id]
+	if skins.size()>120:
+		skins.clear()
+	var thick: Dictionary = measure(p)[1]
+	var cut: Skin = pattern.duplicate()
+	for i in cut.get_bind_count():
+		var bone := String(cut.get_bind_name(i))
+		if bone=="" and cut.get_bind_bone(i)>=0:
+			bone = bones.get_bone_name(cut.get_bind_bone(i))
+		if thick.has(bone):
+			cut.set_bind_pose(i,Transform3D(Basis.from_scale(thick[bone]),Vector3.ZERO)*pattern.get_bind_pose(i))
+	skins[id] = cut
+	return cut
+
+# A breastplate made for a woman.
+static func bust(mesh: Mesh) -> Mesh:
+	if not breasts.has(mesh):
+		var arrays := mesh.surface_get_arrays(0)
+		var before: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var after := before.duplicate()
+		var touched := PackedByteArray()
+		touched.resize(before.size())
+		for i in before.size():
+			var v := before[i]
+			if v.z<.02 or v.y<1.1 or v.y>1.46 or absf(v.x)>.17:
+				continue
+			var d := Vector2((absf(v.x)-.072)/.062,(v.y-1.285)/(.085 if v.y>1.285 else .058))
+			var rise := exp(-d.length_squared())*.034
+			if rise>.0004:
+				after[i] = v+Vector3(signf(v.x)*rise*.16,0.,rise)
+				touched[i] = 1
+		arrays[Mesh.ARRAY_VERTEX] = after
+		arrays[Mesh.ARRAY_NORMAL] = Visage.bend(arrays[Mesh.ARRAY_NORMAL],before,after,arrays[Mesh.ARRAY_INDEX],touched)
+		var made := ArrayMesh.new()
+		made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},mesh.surface_get_format(0) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		breasts[mesh] = made
+	return breasts[mesh]

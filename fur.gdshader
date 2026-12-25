@@ -7,6 +7,7 @@ uniform float layers = 8.;
 uniform vec3 comb = vec3(0.,-.35,.75);
 uniform float ghost = 0.;
 uniform float lift = 1.;
+uniform vec3 dye = vec3(1.);
 varying vec3 root;
 varying float layer;
 varying float fleece;
@@ -29,10 +30,11 @@ void fragment() {
 	if (layer>0. && (fleece<.05 || tall<layer*.92 || wide>.72-.5*layer)) {
 		discard;
 	}
-	vec3 tint = COLOR.rgb*lift*mix(.42,1.12,layer)*(.82+.36*tall);
-	ALBEDO = mix(tint,COLOR.rgb,step(fleece,.05));
+	vec3 skin = COLOR.rgb*dye;
+	vec3 tint = skin*lift*mix(.42,1.12,layer)*(.82+.36*tall);
+	ALBEDO = mix(tint,skin,step(fleece,.05));
 	ROUGHNESS = .82;
 	SPECULAR = .25;
 	float rim = pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),2.5);
-	EMISSION = COLOR.rgb*UV.x*1.6+vec3(.25,.75,.85)*ghost*rim;
+	EMISSION = skin*UV.x*1.6+vec3(.25,.75,.85)*ghost*rim;
 }

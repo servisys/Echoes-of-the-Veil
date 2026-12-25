@@ -8,7 +8,8 @@ cd "$1"
 rm -rf .godot
 for file in $(find assets -name '*.webp.import' -o -name '*.png.import'); do
     # The map is read closely and one page at a time.
-    case "$file" in assets/atlas/*) continue ;; esac
+    # The eye is read again to colour the iris, see kin.gd stained().
+    case "$file" in assets/atlas/*|*/mira_eyes.webp.import) continue ;; esac
     limit=512
     # Colour of characters keeps a little more than their relief.
     case "$file" in

@@ -1,0 +1,239 @@
+extends RefCounted
+
+# The looks a player chooses for the character: sex, height, build, colours,
+# eyes, nose, mouth, hair and beard. A look is a list of small numbers, one for
+# each entry of FIELDS; zero is always what the origin had before there was a
+# choice, so characters made earlier stay as they were. Shapes come from
+# art/visage.py.
+enum {SEX,HEIGHT,BUILD,SKIN,EYES,IRIS,NOSE,MOUTH,HAIR,DYE,BEARD}
+enum {HUMAN,ELF,DWARF,BEAST,DEAD}
+const FIELDS := ["sex","height","build","skin","eyes","iris","nose","mouth","hair","dye","beard"]
+const SEXES := ["Maschio","Femmina"]
+const HEIGHTS := ["Media","Molto bassa","Bassa","Alta","Molto alta"]
+const TALL := [1.,.92,.96,1.04,1.08]
+const BUILDS := ["Media","Esile","Snella","Robusta","Massiccia"]
+const BULK := [0.,-2.,-1.,1.,2.]
+const EYE := ["Naturali","A mandorla","Grandi","Stretti","Malinconici","Infossati","Allungati"]
+const NOSE_ := ["Naturale","Aquilino","Dritto","Largo","All’insù","Sottile","Tondo"]
+const MOUTH_ := ["Naturale","Sottile","Carnosa","Larga","Piccola","Severa","Sorridente"]
+# Pictures and meshes are numbered as in STYLES of art/visage.py.
+const STYLE := ["Della stirpe","Corti","Folti","Ciuffo","Rasati ai lati","Caschetto","Caschetto e ciuffo","Lunghi","Coda","Treccia","Ricci","Nessuno"]
+const BALD := 11
+const OWN_STYLE := [1,7,1,BALD,BALD]
+const BEARDS := [["Nessuna","Corta","Lunga"],[],["Intrecciata","Corta","Lunga","Nessuna"],[],["Nessuna","Corta","Lunga"]]
+# Colours, the first is the one of the origin.
+const SKINS := [
+	["f2d2b8","e0b08c","c08a62","8f5f42","5e3d2c"],
+	["b3d6ff","9fb0e8","cfe0f4","7f86c8","a9c4c0"],
+	["ffdecc","e6b48e","b98560","8a5a40","ffc0a4"],
+	["b8743a","8a8a90","e2d6c0","5a3a28","3a363c"],
+	["9edbff","b8c4c8","7fa8b8","a8b49c","8890b0"]]
+# Picture and tint of the skin. The fur of the beast folk takes only the tint.
+const FLESH := [
+	[Color(1.,1.,1.),Color(.90,.81,.74),Color(.72,.58,.47),Color(1.3,1.22,1.16),Color(.82,.80,.84)],
+	[Color(.60,.66,1.),Color(.52,.52,.88),Color(.86,.92,1.),Color(.40,.42,.72),Color(.62,.80,.78)],
+	[Color(1.,.90,.85),Color(.86,.72,.62),Color(.68,.53,.43),Color(1.2,1.08,1.),Color(1.,.76,.68)],
+	[Color(1.,1.,1.),Color(.75,1.05,1.75),Color(1.9,2.3,3.0),Color(.62,.55,.55),Color(.36,.44,.66)],
+	[Color(.52,.70,.80),Color(.74,.80,.80),Color(.38,.54,.62),Color(.62,.70,.56),Color(.50,.52,.70)]]
+const FACE := [[0,0,0,1,1],[0,0,0,0,0],[2,2,2,1,2],[0,0,0,0,0],[3,3,3,3,3]]
+const IRISES := [
+	["7a5a3a","3f78c0","4f9a4a","8a8f98","b8862a","2c2420"],
+	["9fd0ff","62ffd8","c79bff","ffe08a","ff9ab0","ffffff"],
+	["7a5a3a","3f78c0","4f9a4a","8a8f98","b8862a","2c2420"],
+	["ffb030","9ae04a","62b8ff","ff6a30","e8e8e8","c79bff"],
+	["62ffd8","62b4ff","c79bff","ff6a4a","e8f0ff","b8ff62"]]
+const DYES := [
+	["8a5230","1e1916","4a2f20","b88548","e0c48a","c04a1a","8c8c90","ece8e0"],
+	["dfe6f4","1e1c2a","5a5f9a","e0c48a","8fd0d8","b27ac8","8c8c98","c86a5a"],
+	["c04a1a","1e1916","5a3420","b88548","e0c48a","8a5230","8c8c90","ece8e0"],
+	["4a2c18","1e1916","8a5230","c07a34","e0c48a","c04a1a","8c8c90","ece8e0"],
+	["2a2c38","ece8e0","6a7480","3a5a60","5a3a5c","62b8a8","8a2a30","c8b890"]]
+static var store: Resource
+static var heads := {}
+static var paints := {}
+
+# How many choices an entry has, for an origin and a sex.
+static func count(field: int,origin: int,sex:=0) -> int:
+	match field:
+		SEX: return SEXES.size()
+		HEIGHT: return HEIGHTS.size()
+		BUILD: return BUILDS.size()
+		SKIN: return SKINS[origin].size()
+		EYES: return EYE.size()
+		IRIS: return IRISES[origin].size()
+		NOSE: return NOSE_.size()
+		MOUTH: return MOUTH_.size()
+		HAIR: return STYLE.size()
+		DYE: return DYES[origin].size()
+		BEARD: return maxi(1,BEARDS[origin].size()) if sex==0 else 1
+	return 1
+
+static func plain() -> Array:
+	var list := []
+	list.resize(FIELDS.size())
+	list.fill(0)
+	return list
+
+# Anything read from a save becomes a look that exists.
+static func tidy(list,origin: int) -> Array:
+	var good := plain()
+	if list is Array:
+		for i in mini(list.size(),good.size()):
+			if list[i] is int and list[i]>=0 and list[i]<count(i,origin,good[SEX]):
+				good[i] = list[i]
+	return good
+
+static func any(origin: int) -> Array:
+	var list := plain()
+	for i in list.size():
+		list[i] = randi()%count(i,origin,list[SEX])
+	return list
+
+# The number of the style really worn, BALD for none.
+static func style(list: Array,origin: int) -> int:
+	return list[HAIR] if list[HAIR]>0 else OWN_STYLE[origin]
+
+# ------------------------------------------------------------------ meshes
+
+static func shelf(id: String) -> Dictionary:
+	if not store:
+		store = load("res://assets/characters/visage.res")
+	return store.get_meta(id)
+
+# A part of the head ("Skin", "Eyes", "Brows") with the features chosen.
+static func part(id: String,origin: int,list: Array) -> Mesh:
+	var features := [["eyes",list[EYES]],["nose",list[NOSE]],["mouth",list[MOUTH]]]
+	var row: Dictionary = shelf("heads")["%s%d%d"%[id,list[SEX],origin]]
+	var key := "%s%d%d"%[id,list[SEX],origin]
+	for f in features:
+		if row.shapes.has("%s%d"%f):
+			key += "%s%d"%f
+	if heads.has(key):
+		return heads[key]
+	# Trying many faces must not fill the memory of a phone.
+	if heads.size()>40:
+		heads.clear()
+	var arrays: Array = row.arrays.duplicate()
+	var before: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var after := before.duplicate()
+	var touched := PackedByteArray()
+	touched.resize(before.size())
+	var moved := false
+	for f in features:
+		var shape: Array = row.shapes.get("%s%d"%f,[])
+		if shape.is_empty():
+			continue
+		moved = true
+		var moves: PackedVector3Array = shape[1]
+		var at := 0
+		for i in shape[0]:
+			after[i] += moves[at]
+			touched[i] = 1
+			at += 1
+	if moved:
+		arrays[Mesh.ARRAY_VERTEX] = after
+		arrays[Mesh.ARRAY_NORMAL] = bend(arrays[Mesh.ARRAY_NORMAL],before,after,arrays[Mesh.ARRAY_INDEX],touched)
+	heads[key] = solid(arrays,false)
+	return heads[key]
+
+# Normals turn as much as the faces around them, so that the seams of the
+# picture stay invisible.
+static func bend(normals: PackedVector3Array,before: PackedVector3Array,after: PackedVector3Array,index: PackedInt32Array,touched: PackedByteArray) -> PackedVector3Array:
+	var old := PackedVector3Array()
+	var new := PackedVector3Array()
+	old.resize(before.size())
+	new.resize(before.size())
+	for t in range(0,index.size(),3):
+		var a := index[t]
+		var b := index[t+1]
+		var c := index[t+2]
+		if touched[a]+touched[b]+touched[c]==0:
+			continue
+		var was := (before[c]-before[a]).cross(before[b]-before[a])
+		var is_ := (after[c]-after[a]).cross(after[b]-after[a])
+		for i in [a,b,c]:
+			old[i] += was
+			new[i] += is_
+	var out := normals.duplicate()
+	for i in out.size():
+		if old[i]!=Vector3.ZERO and new[i]!=Vector3.ZERO:
+			out[i] = (Quaternion(old[i].normalized(),new[i].normalized())*out[i]).normalized()
+	return out
+
+static func solid(arrays: Array,mapped: bool) -> Mesh:
+	if mapped:
+		var tool := SurfaceTool.new()
+		tool.create_from_arrays(arrays)
+		tool.generate_tangents()
+		return tool.commit()
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	return mesh
+
+static func hair(number: int,sex: int) -> Mesh:
+	var key := "hair%d%d"%[number,sex]
+	if not heads.has(key):
+		var row: Dictionary = shelf("styles")[str(number)]
+		var arrays: Array = row.arrays.duplicate()
+		if sex==1:
+			var after: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX].duplicate()
+			var moves: PackedVector3Array = row.shapes.woman[1]
+			for i in after.size():
+				after[i] += moves[i]
+			arrays[Mesh.ARRAY_VERTEX] = after
+		heads[key] = solid(arrays,false)
+	return heads[key]
+
+static func beard() -> Mesh:
+	if not heads.has("beard"):
+		heads.beard = solid(shelf("heads").Beard.arrays,true)
+	return heads.beard
+
+# Some origins have a wider or a narrower skull, or fur under the hair.
+static func crown(origin: int) -> Transform3D:
+	if origin==BEAST:
+		var middle := Vector3(0.,1.64,-.03)
+		return Transform3D(Basis.from_scale(Vector3(1.09,1.07,1.09)),middle-middle*Vector3(1.09,1.07,1.09))
+	if origin==ELF:
+		return Transform3D(Basis.from_scale(Vector3(1.,1.05,1.03)),Vector3(0.,-1.62*.05,0.))
+	return Transform3D(Basis.from_scale(Vector3([1.,1.,1.10,1.,.985][origin],1.,1.)),Vector3.ZERO)
+
+# ---------------------------------------------------------------- materials
+
+static func paint(id: String,make: Callable) -> Material:
+	if not paints.has(id):
+		paints[id] = make.call()
+	return paints[id]
+
+static func dye(list: Array,origin: int) -> Color:
+	return Color(DYES[origin][list[DYE]])
+
+# The pictures of the hair hold only light and shade, half way up.
+static func locks(number: int,tint: Color) -> Material:
+	return paint("locks%d%s"%[number,tint.to_html()],func():
+		var m: StandardMaterial3D = load("res://champion.gd").strands("locks_%d"%number,Color(tint.r*1.6,tint.g*1.6,tint.b*1.6))
+		m.roughness = .68
+		m.metallic_specular = .32
+		# Brows and curls are drawn thin.
+		if number==10:
+			m.alpha_scissor_threshold = .2
+		return m)
+
+static func skin(list: Array,origin: int) -> Material:
+	return paint("skin%d%d%d"%[origin,list[SEX],list[SKIN]],func():
+		var tint: Color = FLESH[origin][list[SKIN]]
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = load("res://champion.gd").texture("face_%d%d_color"%[FACE[origin][list[SKIN]],list[SEX]])
+		m.albedo_color = tint
+		m.vertex_color_use_as_albedo = true
+		m.roughness = .62
+		m.metallic_specular = .38
+		m.rim_enabled = true
+		m.rim = .22
+		m.rim_tint = .6
+		# The same faint light of its own as the rest of the figure.
+		m.emission_enabled = true
+		m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		m.emission_texture = m.albedo_texture
+		m.emission = Color(.2*minf(1.,tint.r),.21*minf(1.,tint.g),.25*minf(1.,tint.b))
+		return m)

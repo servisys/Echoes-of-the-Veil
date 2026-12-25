@@ -98,12 +98,13 @@ static func tidy(value: String) -> String:
 	clean = clean.strip_edges().left(LONGEST).strip_edges()
 	return clean if clean else NAMELESS
 
-static func create(seat: int,name_: String,origin: int,job: int,vocation:="") -> bool:
+static func create(seat: int,name_: String,origin: int,job: int,vocation:="",look:=[]) -> bool:
 	if exists(seat) or seat not in range(SEATS):
 		return false
 	var data := ConfigFile.new()
 	christen(data,name_)
 	data.set_value("path","origin",clampi(origin,0,Path.ORIGINS.size()-1))
+	data.set_value("path","visage",Path.Visage.tidy(look,clampi(origin,0,Path.ORIGINS.size()-1)))
 	data.set_value("path","job",clampi(job,0,Path.CLASSES.size()-1))
 	if Path.Vocations.known(vocation):
 		data.set_value("path","job",Path.Vocations.page(vocation).trunk)
@@ -115,6 +116,15 @@ static func rename(seat: int,name_: String) -> bool:
 	if not data:
 		return false
 	data.set_value("who","name",tidy(name_))
+	return write(path(seat),data)
+
+# Another look for a character that exists already.
+static func reshape(seat: int,look: Array) -> bool:
+	var data := read(path(seat))
+	if not data:
+		return false
+	var origin = data.get_value("path","origin",0)
+	data.set_value("path","visage",Path.Visage.tidy(look,clampi(origin,0,4) if origin is int else 0))
 	return write(path(seat),data)
 
 static func erase(seat: int) -> bool:
