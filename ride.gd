@@ -19,7 +19,7 @@ const STOPS := [
 	["Riva del guado",Shore.BOAT,"barca","",""],
 	["Isola dei Sei",Shore.LAND,"barca","",""]]
 # Where the axle of the cart rests at each stop.
-const REST := [Vector3(-1.25,0,18.6),Vector3(-1.3,0,-23.4),Vector3(-1.3,0,76.),Vector3(-1.3,0,-161.6),Vector3(-1.6,0,164.)]
+const REST := [Vector3(-1.25,0,18.6),Vector3(-1.3,0,-23.4),Vector3(-1.3,0,76.),Vector3(-1.3,0,-161.6),Vector3(-3.3,0,163.6)]
 const TOWN := 3
 const PASS := 4
 const TROT := 6.

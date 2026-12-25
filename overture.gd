@@ -142,6 +142,18 @@ func plan():
 		g.arts.ground(g,spot(1),2.,Color("ffce8d"))
 		preload("res://hearth.gd").flame(stage,Vector3(.8,1.2,0),Vector2.ONE,"warm",true)
 		g.Foley.take("howl"))
+	acts.append(func():
+		# The horse and the two paints of the cart.
+		var steed = preload("res://steed.gd").new()
+		stage.add_child(steed)
+		steed.build()
+		steed.position = spot(2)-stage.position
+		var Cart = preload("res://cart.gd")
+		var planks = Cart.Joiner.new()
+		planks.box("wood",Vector3.UP,Vector3.ONE*.2)
+		planks.box("iron",Vector3(.3,1,0),Vector3.ONE*.2)
+		planks.finish(stage)
+		g.Foley.take("whistle"))
 	for kind in [0,1,2+maxi(0,g.path.job)]:
 		acts.append(func(): g.impact.sound(kind))
 	acts.append(func():
