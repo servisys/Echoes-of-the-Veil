@@ -337,7 +337,7 @@ func speak(g):
 			thanked = true
 			g.path.renown += 5
 			g.health = 100
-			var prize: int = g.loot.choose(2)
+			var prize: int = g.loot.choose(g.loot.BOSS)
 			g.say("Dono di Oda • %s • %s"%[g.loot.FINDS[prize][0],g.loot.gain(g,prize)])
 			g.impact.sparks(g.land,ODA+Vector3.UP*1.6,Color("ffe2a8"))
 		var hint := "«Toma, Ari e Nilo hanno già raccontato la loro parte. Chi presta un nome senza perderlo può fare molto, lassù.»"

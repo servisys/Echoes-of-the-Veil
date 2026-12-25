@@ -286,13 +286,15 @@ const WHISPERS := ["Un sussurro • Agnese","Un sussurro • Bruno, figlio di Br
 	"Un sussurro • Ilario, come il nonno","Un sussurro • Avevo una barca","Un sussurro • Grazie"]
 
 # What each family is likely to carry: weapon, helm, armour, gloves, trousers
-# and earrings are 0 to 5. The named ones also have a thing of their own.
+# and earrings are 0 to 5.
 const CARRIES := {Husk.HUSK:[1,2,4],Husk.MOURNER:[1,3,5],Husk.SOLDIER:[0,2,3],Husk.CAPTAIN:[0,1,2],Husk.STATUE:[1,2],Husk.HARPOONER:[0,4],Husk.REFLECTION:[3,5]}
-const KEEPSAKE := {Husk.DIGGER:26,Husk.THIEF:17,Husk.HERALD:22,Husk.VOICE:27,Husk.OTHER:14,Husk.BOATSWAIN:28,Husk.HELM:29}
+# What each boss can leave, from the likeliest to the least likely thing.
+const POOLS := {Husk.DIGGER:[37,30,21,7],Husk.HERALD:[36,31,2,38],Husk.VOICE:[38,36,31,25],Husk.OTHER:[17,2,34,12],
+	Husk.CAPTAIN:[21,7,2,31],Husk.BOATSWAIN:[28,21,32,39],Husk.HELM:[35,39,32,12]}
 var fallen := -1
 
 func spoils(g,at: Vector3,rank: int,chance: float,coins: int):
-	g.loot.spoils(g,rank,at,coins if rank or randf()<.75 else 0,chance,KEEPSAKE.get(fallen,-1),CARRIES.get(fallen,[]))
+	g.loot.spoils(g,rank,at,coins if rank or randf()<.75 else 0,chance,POOLS.get(fallen,[]),CARRIES.get(fallen,[]))
 
 func nearest(g) -> Vector3:
 	var best := INF

@@ -71,39 +71,43 @@ func chances(g):
 			assert(absf(seen[level]/20.-loot.ODDS[rank][level])<16.)
 			assert(loot.ODDS[rank][level]>0 or not seen[level])
 		assert(sum==1000)
-	# Bad luck ends: an epic thing at least every eleven from a chosen enemy.
-	var wait := 0
-	for i in 3000:
-		wait = 0 if loot.FINDS[loot.choose(loot.CHOSEN)][2]>=3 else wait+1
-		assert(wait<=loot.LONG)
+	# Epic and legendary things wait for the raids.
+	for rank in loot.ODDS.size():
+		for i in 300:
+			assert(loot.FINDS[loot.choose(rank)][2]<=2)
 	# A family carries its own kinds more often than the others.
 	var apt := 0
 	for i in 2000:
 		apt += int(loot.FINDS[loot.choose(loot.COMMON,[0])][1]==0)
 	assert(apt>1100 and apt<1700)
-	# A boss leaves its own thing to whoever lacks it, and never a common one.
+	# Every boss has four different rare things, each with its own odds.
+	var road = g.land.road
+	var pools: Array = loot.VALLEY.values()+loot.DEPTHS.values()+road.POOLS.values()
+	assert(loot.SHARES.reduce(func(a,b): return a+b)==100)
+	for pool in pools:
+		assert(pool.size()==4)
+		for id in pool:
+			assert(loot.FINDS[id][2]==2 and pool.count(id)==1)
+	for id in loot.FINDS.size():
+		assert(loot.FINDS[id][2]!=2 or pools.any(func(pool): return id in pool))
 	for f in g.foes.keys():
 		g.foes[f].actor.queue_free()
 	g.foes.clear()
 	g.descent.level = 0
-	loot.owned.fill(0)
-	var road = g.land.road
-	var pairs := 0
-	for i in 200:
-		loot.ground.map(func(item): item.node.free())
-		loot.ground.clear()
-		road.fallen = road.Husk.VOICE
-		road.spoils(g,Vector3(0,0,4),loot.BOSS,1.,40)
-		var things: Array = loot.ground.filter(func(item): return item.id>=0)
-		assert(things[0].id==27 and things.size() in [1,2] and loot.ground.size()==things.size()+1)
-		pairs += things.size()-1
-	assert(pairs>90 and pairs<150)
-	loot.owned[27] = 1
-	road.fallen = -1
-	for i in 60:
-		assert(loot.FINDS[loot.choose(loot.BOSS)][2]>=1)
+	road.fallen = road.Husk.VOICE
+	var left := {}
 	loot.ground.map(func(item): item.node.free())
 	loot.ground.clear()
+	for i in 1000:
+		road.spoils(g,Vector3(0,0,4),loot.BOSS,1.,40)
+		assert(loot.ground.size()==2)
+		var id: int = loot.ground[1].id
+		left[id] = left.get(id,0)+1
+		loot.ground.map(func(item): item.node.free())
+		loot.ground.clear()
+	for i in 4:
+		assert(absf(left[road.POOLS[road.Husk.VOICE][i]]/10.-loot.SHARES[i])<6.)
+	road.fallen = -1
 	# Armour stops part of a blow, never most of it, and plain clothes at
 	# their best stay behind a legend.
 	loot.owned.fill(loot.PEAK)
@@ -118,7 +122,7 @@ func run():
 	g.stage = 1
 	g.remaining = g.wave()
 	g.spawn()
-	# The first guardian always leaves the horned helm and some coins.
+	# A guardian always leaves a thing and some coins.
 	var foe = g.foes[-5].actor
 	g.hero.position = foe.position+Vector3(0,0,2.2)
 	g.remaining[-5] = 1
@@ -127,7 +131,9 @@ func run():
 		g.impact.advance(g,.02)
 	assert(not g.foes.has(-5))
 	assert(g.heft.trauma>.8 and g.hero.look.pause>0.)
-	assert(loot.ground.size()==2 and loot.ground[1].id==7)
+	assert(loot.ground.size()==2 and loot.ground[1].id>=0 and loot.FINDS[loot.ground[1].id][2]<=2)
+	loot.ground[1].id = 7
+	g.save()
 	var place: Vector3 = loot.ground[1].at
 	for item in loot.ground:
 		assert(item.at.distance_to(foe.position)<2.)

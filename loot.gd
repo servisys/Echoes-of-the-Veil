@@ -36,27 +36,37 @@ const FINDS := [
 	["Lacrima di luna",5,2,{"eco":4,"critico":4},"EarDrop","9fd0ff"],
 	["Dente di corvo",5,3,{"critico":8,"colpo":2},"EarFang",""],
 	["Goccia del Re",5,4,{"colpo":3,"critico":6,"sangue":1},"EarDrop","ff1c28"],
-	["Guanti del Nostromo",3,3,{"colpo":4,"difesa":2},"GloveClaw","4fe8c8"],
-	["Gambali dell’abisso",4,4,{"eco":7,"colpo":4,"difesa":3},"LegPlate",""]
+	["Guanti del Nostromo",3,2,{"colpo":3,"difesa":1},"GloveClaw","4fe8c8"],
+	["Gambali dell’abisso",4,4,{"eco":7,"colpo":4,"difesa":3},"LegPlate",""],
+	["Ascia del Becchino",0,2,{"colpo":8,"cura":4},"Axe",""],
+	["Mazza dell’Araldo",0,2,{"colpo":7,"critico":9},"Mace",""],
+	["Falce di marea",0,2,{"colpo":7,"eco":6},"Scimitar",""],
+	["Bastone del Collezionista",0,2,{"eco":11,"critico":5},"Astral","ffb040"],
+	["Cappuccio del Vespro",1,2,{"eco":5,"difesa":2},"Hood","b48cff"],
+	["Elmo di Saverna",1,2,{"eco":3,"difesa":2},"Horned","4fe8c8"],
+	["Corazza dell’Araldo",2,2,{"difesa":3,"colpo":3},"",""],
+	["Manopole del Becchino",3,2,{"colpo":3,"cura":4},"GlovePlate",""],
+	["Gambali del Re",4,2,{"difesa":2,"critico":5},"LegPlate",""],
+	["Zanna di sale",5,2,{"colpo":2,"critico":5},"EarFang",""]
 ]
 # What can be worn at once: weapon, helm, armour, gloves, trousers and an
 # earring on each side. The kind of an item is its first place in this list.
 const EAR := 5
 const SEATS := 7
 const PEAK := 5
-# The first victory over a named enemy always leaves its own item.
-const FIRST := {-5:7,-16:12,-30:4,90:8,-23:3}
-const REWARD := {1:13,2:5,3:9}
 # Who leaves a thing: a common enemy, a chosen one, a boss, or a merchant's bench.
 enum {COMMON,CHOSEN,BOSS,BENCH}
 # Out of a thousand things left by each of them, how many of every quality.
-const ODDS := [[600,290,90,18,2],[250,400,250,85,15],[0,250,430,250,70],[380,380,190,50,0]]
-# How often a common enemy leaves a thing at all, and a boss a second one.
+# Epic and legendary things wait for the raids: nobody leaves them yet.
+const ODDS := [[620,300,80,0,0],[250,450,300,0,0],[0,0,1000,0,0],[400,400,200,0,0]]
+# How often a common enemy leaves a thing at all.
 const CHANCE := .2
-const SECOND := .6
-# After this many things from chosen enemies and bosses without an epic or
-# better one, the next is epic.
-const LONG := 10
+# A boss leaves one of four rare things, with these odds out of a hundred.
+const SHARES := [40,30,20,10]
+# The bosses of the valley and of the three descents. Those of the road and of
+# the sea are in lapidi.gd.
+const VALLEY := {90:[33,25,7,17],-23:[34,17,25,33]}
+const DEPTHS := {1:[7,2,21,12],2:[38,2,25,36],3:[21,33,39,34]}
 # What a copy is worth once the thing has its full temper.
 const WORTH := [5,10,20,45,90]
 # Armour never stops more than this part of a blow.
@@ -69,7 +79,6 @@ const SETTLE := .85
 var owned := []
 var worn := [-1,-1,-1,-1,-1,-1,-1]
 var ground := []
-var dry := 0
 static var atlas: Texture2D
 
 func _init():
@@ -180,11 +189,6 @@ static func grade(rank: int) -> int:
 # The kinds are what this enemy is likely to carry. Any other can still fall.
 func choose(rank: int,kinds:=[]) -> int:
 	var level := grade(rank)
-	if rank in [CHOSEN,BOSS]:
-		dry = 0 if level>=3 else dry+1
-		if dry>LONG:
-			level = 3
-			dry = 0
 	var all := range(FINDS.size()).filter(func(id): return FINDS[id][2]==level)
 	var apt := all.filter(func(id): return FINDS[id][1] in kinds)
 	if not apt.is_empty() and randf()<.6:
@@ -195,40 +199,45 @@ func choose(rank: int,kinds:=[]) -> int:
 	var useful := all.filter(func(id): return owned[id]<PEAK)
 	return (all if useful.is_empty() else useful).pick_random()
 
-# Everything a fallen enemy leaves. A boss leaves its own thing to whoever does
-# not have it yet, and often a second one.
-func spoils(g,rank: int,at: Vector3,coins: int,chance:=1.,own:=-1,kinds:=[]):
-	var things := []
-	if own>=0 and not owned[own]:
-		things.append(own)
+static func pick(pool: Array) -> int:
+	var roll := randi()%100
+	for i in SHARES.size():
+		roll -= SHARES[i]
+		if roll<0:
+			return pool[i]
+	return pool[0]
+
+# Everything a fallen enemy leaves. A boss always leaves one thing of its pool.
+func spoils(g,rank: int,at: Vector3,coins: int,chance:=1.,pool:=[],kinds:=[]):
+	var id := -1
+	if rank==BOSS and pool:
+		id = pick(pool)
 	elif randf()<chance:
-		things.append(choose(rank,kinds))
-	if rank==BOSS and randf()<SECOND:
-		things.append(choose(CHOSEN,kinds))
+		id = choose(rank,kinds)
 	var side: Vector3 = (at-g.hero.position).slide(Vector3.UP).normalized().rotated(Vector3.UP,PI/2.)
 	if side==Vector3.ZERO:
 		side = Vector3.RIGHT
 	var level: int = g.descent.level
 	if coins:
 		lay(g,{"id":-1,"coins":coins,"at":clear(g,at,-side*1.5),"level":level},at)
-	for i in things.size():
-		lay(g,{"id":things[i],"coins":0,"at":clear(g,at,side.rotated(Vector3.UP,-1.2*i)*1.7),"level":level},at)
+	if id>=0:
+		lay(g,{"id":id,"coins":0,"at":clear(g,at,side*1.7),"level":level},at)
 
 func drop(g,key: int,at: Vector3):
 	if g.party:
 		return
 	var level: int = g.descent.level
 	var rank := COMMON
-	var own := -1
+	var pool := []
 	if not level:
-		rank = BOSS if key in [90,-23] else CHOSEN
-		own = FIRST.get(key,-1)
+		pool = VALLEY.get(key,[])
+		rank = BOSS if pool else CHOSEN
 	elif level<=3 and g.foes.is_empty():
 		rank = BOSS
-		own = REWARD[level]
+		pool = DEPTHS[level]
 	elif key in [-51,-52]:
 		rank = CHOSEN
-	spoils(g,rank,at,3+randi()%6+rank*6,1. if rank else .5,own)
+	spoils(g,rank,at,3+randi()%6+rank*6,1. if rank else .5,pool)
 
 func clear(g,at: Vector3,step: Vector3) -> Vector3:
 	var origin: Vector3 = at
@@ -388,7 +397,6 @@ func store(data: ConfigFile):
 	# Two entries, so that saves from before the later places keep their shape.
 	data.set_value("loot","worn",worn.slice(0,3))
 	data.set_value("loot","more",worn.slice(3))
-	data.set_value("loot","dry",dry)
 	data.set_value("loot","ground",ground.filter(func(item): return item.id!=DROP).map(func(item): return [item.id,item.coins,item.at,item.level]))
 
 func restore(g,data: ConfigFile):
@@ -396,8 +404,6 @@ func restore(g,data: ConfigFile):
 	if bag is Array:
 		for i in mini(bag.size(),FINDS.size()):
 			owned[i] = clampi(bag[i],0,PEAK) if bag[i] is int else 0
-	var count = data.get_value("loot","dry",0)
-	dry = clampi(count,0,LONG) if count is int else 0
 	for part in [["worn",0,3],["more",3,SEATS-3]]:
 		var slots = data.get_value("loot",part[0],[])
 		if not slots is Array or slots.size()!=part[2]:

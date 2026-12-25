@@ -2,7 +2,7 @@ extends SceneTree
 
 # Screenshots of gloves, trousers, jewels, the bag and the tonic button.
 # godot --script res://tests/capture_gear.gd -- /tmp/out soft hide plate dusk ember bag market field
-const SETS := {"soft":[-1,-1,-1,15,19,23,-1],"hide":[-1,-1,-1,16,20,24,25],"plate":[-1,-1,11,16,21,25,26],"dusk":[-1,-1,12,17,22,26,25],"ember":[-1,-1,14,18,22,27,24],"abyss":[-1,-1,12,28,29,25,26]}
+const SETS := {"soft":[-1,-1,-1,15,19,23,-1],"hide":[-1,-1,-1,16,20,24,25],"plate":[-1,-1,11,16,21,25,26],"dusk":[-1,-1,12,17,22,26,25],"ember":[-1,-1,14,18,22,27,24],"abyss":[-1,-1,12,28,29,25,26],"herald":[31,-1,36,37,38,39,25],"tide":[32,35,-1,28,21,25,39],"vesper":[33,34,12,17,21,39,25]}
 var g
 
 func _initialize():

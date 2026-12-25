@@ -54,10 +54,10 @@ const Kin = preload("res://kin.gd")
 const Calling = preload("res://calling.gd")
 const Loot = preload("res://loot.gd")
 # Cuirass tint and skirt colour of each found armour.
-const PLATE := {10:["e6a672","4a3524"],11:["b08a6c","35302c"],12:["bfe2ff","1c3350"],13:["767078","2b2622"],14:["4a4044","1b1214"]}
+const PLATE := {10:["e6a672","4a3524"],11:["b08a6c","35302c"],12:["bfe2ff","1c3350"],13:["767078","2b2622"],14:["4a4044","1b1214"],36:["e0b45a","2a1c10"]}
 static var finds := {}
 # Cast of the gloves, trousers and earrings that share a model.
-const DYE := {16:"d8d4d0",17:"6f9cff",18:"6a5450",22:"8f8cff",23:"ff9f70",25:"d8e8ff",26:"6f6a78",27:"5a4a4a",28:"7fb8b0",29:"4fd8c4"}
+const DYE := {16:"d8d4d0",17:"6f9cff",18:"6a5450",22:"8f8cff",23:"ff9f70",25:"d8e8ff",26:"6f6a78",27:"5a4a4a",28:"7fb8b0",29:"4fd8c4",30:"b98d6a",31:"ffc860",32:"6fe0d0",33:"ffd9a0",34:"9a7fd8",35:"5fc8b8",37:"b98d6a",38:"ff9a80",39:"e8f4ff"}
 # Lobes of the ears in the rest pose, left and right.
 const LOBE := Vector3(.081,1.588,.026)
 # Shown in co-op, where the solo equipment does not apply.
@@ -430,12 +430,12 @@ func clothe(id: String,look: Material) -> MeshInstance3D:
 	mesh.skeleton = NodePath("..")
 	return mesh
 
-static func dyed(id: int) -> StandardMaterial3D:
+static func dyed(id: int,cloth_:="wear") -> StandardMaterial3D:
 	if not DYE.has(id):
-		return surface("wear")
+		return surface(cloth_)
 	var key := "wear%d"%id
 	if not materials.has(key):
-		var m: StandardMaterial3D = surface("wear").duplicate()
+		var m: StandardMaterial3D = surface(cloth_).duplicate()
 		m.albedo_color = Color(DYE[id])
 		materials[key] = m
 	return materials[key]
@@ -498,7 +498,7 @@ func bear(list: Array):
 			var mesh := MeshInstance3D.new()
 			mesh.mesh = shape
 			mesh.extra_cull_margin = 1.
-			mesh.material_override = surface("finds") if part=="" else ember(Color(find[5]))
+			mesh.material_override = dyed(next[slot],"finds") if part=="" else ember(Color(find[5]))
 			seat.add_child(mesh)
 	for slot in [3,4]:
 		if next[slot]<0:
