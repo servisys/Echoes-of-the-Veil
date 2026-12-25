@@ -264,6 +264,8 @@ func _ready():
 
 # The first thing seen after opening the game are the characters.
 func welcome():
+	if duel.on:
+		duel.welcome(self)
 	if rostered and not Heroes.greeted:
 		Roster.open(self)
 

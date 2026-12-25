@@ -82,7 +82,7 @@ func run():
 	pass_time(1.)
 	g.land.road.rehearse(g,"scontro")
 	g.file = ""
-	await process_frame
+	g.welcome()
 	assert(g.duel.on and g.panel and g.foes.size()==5)
 	var d = g.duel
 	d.choose(g,0)

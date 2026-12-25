@@ -69,7 +69,10 @@ func open(g):
 	hud = Hud.new()
 	hud.setup(g)
 	restart(g)
-	offer.call_deferred(g,"SCONTRO DI PROVA","Tocca un nemico: l’arma lo colpisce da sola. Il resto lo decidi tu, e costa energia.\nColpo apre fino a tre crepe, Eco le fa esplodere.\nBarra d’oro: un canto, premi Interrompi. Terra che brucia: spostati.\n\nCon chi vuoi combattere?")
+
+# Once the opening curtain is gone, which closes every page behind it.
+func welcome(g):
+	offer(g,"SCONTRO DI PROVA","Tocca un nemico: l’arma lo colpisce da sola. Il resto lo decidi tu, e costa energia.\nColpo apre fino a tre crepe, Eco le fa esplodere.\nBarra d’oro: un canto, premi Interrompi. Terra che brucia: spostati.\n\nCon chi vuoi combattere?")
 
 # A page with the six classes, to begin or to begin again.
 func offer(g,title: String,story: String):
