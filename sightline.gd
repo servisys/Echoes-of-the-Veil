@@ -60,7 +60,7 @@ func advance(dt: float,g):
 	if is_inf(g.look_pitch) and not g.descent.level and not g.foes.is_empty():
 		# Measure the unadjusted boom so the correction never cancels itself.
 		var length := maxf(g.zoom,g.combat_zoom)
-		var pitch := .089+maxf(0.,length-5.)*.082
+		var pitch := tilt(length)
 		var feet: Vector3 = g.hero.global_position
 		var eye := feet+Vector3.UP*lerpf(1.67,1.,clampf((length-5.)/6.,0.,1.))
 		eye += Vector3(0,sin(pitch),cos(pitch)).rotated(Vector3.UP,g.yaw)*length
@@ -92,6 +92,10 @@ func light(g):
 	if lamp.visible:
 		lamp.light_energy = 1.5*beside
 		lamp.position = g.hero.position+Vector3(2.2,2.7,.9).rotated(Vector3.UP,g.yaw)
+
+# The horizon stays in the picture at travelling distance.
+static func tilt(length: float) -> float:
+	return .089+maxf(0.,minf(length,8.)-5.)*.045+maxf(0.,length-8.)*.114
 
 func orbit(g,base: float,distance: float) -> Vector3:
 	# Leave yaw and zoom untouched. Ease back after pickup or cancellation.

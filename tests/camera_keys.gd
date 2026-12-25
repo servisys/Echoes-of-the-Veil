@@ -77,7 +77,7 @@ func free_look(g):
 	g.zoom = 14.
 	g.view()
 	assert(is_equal_approx(-g.camera.rotation.x,g.look_pitch))
-	g.zoom = 5.55
+	g.zoom = 7.4
 	g.yaw = 0.
 	g.look_pitch = INF
 	g.descent.enter(g,1)
