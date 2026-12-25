@@ -37,7 +37,7 @@ func run():
 	touch(0,skill,false)
 	# Round controls never overlap and stay on the glass.
 	for a in deck.RING:
-		assert(Rect2(Vector2.ZERO,deck.size).encloses(deck.area(a)))
+		assert(Rect2(Vector2.ZERO,deck.size).encloses(deck.area(a)) and deck.reach(a)==deck.SIZE)
 		for b in deck.RING:
 			assert(a==b or deck.center(a).distance_to(deck.center(b))>deck.reach(a)+deck.reach(b))
 		for b in deck.PILLS:

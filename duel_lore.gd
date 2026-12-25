@@ -57,6 +57,8 @@ const ARTS := {
 	"Ululato":[0.,HALT,"Spezza i canti e ferma tutti i nemici vicini.","Canta e Interrompi non è pronto, o i nemici sono due."],
 	"Soglia":[0.,SAVE,"Bruci chi è vicino, e un colpo mortale ti lascia in piedi.","La tua vita è sotto un terzo."]
 }
+# The weapon in the hand of each class, which every one of them can swing.
+const WEAPONS := ["sword","gesture-tap","knife","axe","hammer","skull"]
 const KEYS := {
 	KEY_V:["Interrompi","Spezza un canto e lascia il nemico fermo: ogni colpo gli fa metà danno in più.","La sua barra diventa d’oro."],
 	KEY_L:["Schiva","Ti porta fuori in un attimo.","La terra brucia sotto di te e a piedi non fai in tempo."],
@@ -75,6 +77,12 @@ static func steps(g) -> Array:
 
 static func heading(g,step: int) -> String:
 	return ["","CURARE E INTERROMPERE","SPOSTARSI E RESISTERE",""][step] if g.path.job==4 and step in [1,2] else TITLES[step]
+
+static func role(g) -> Array:
+	return ROLES[g.path.job]
+
+static func weapon(g) -> String:
+	return "sword" if g.path.job<0 else WEAPONS[g.path.job]
 
 static func main_(g,key: int) -> Array:
 	return MAIN[g.path.job][0 if key==KEY_J else 1]

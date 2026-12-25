@@ -191,7 +191,7 @@ func _get_tooltip(at: Vector2) -> String:
 # In the slow fight the first two symbols belong to the class.
 func mark(i: int,c: Color):
 	if g.duel.on and i<2 and g.path.job>=0:
-		emblem(g.duel.Lore.MAIN[g.path.job][i][1],c)
+		emblem(g.duel.Lore.main_(g,[KEY_J,KEY_K][i])[1],c)
 	else:
 		icon(i,c)
 

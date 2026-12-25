@@ -7,24 +7,30 @@ extends Control
 const BOLD = preload("res://assets/fonts/alegreya-latin-700-normal.woff2")
 const GOLD := Color("e3bd7c")
 const BONE := Color("f3e9d6")
+# Every control is as large as the others: the glow says which one to press,
+# not its size. They lie in staggered rows, so that neighbours never touch.
+const SIZE := 44.
 # Key: centre from the bottom right corner, radius, colour, caption.
 const RING := {
-	KEY_J:[Vector2(-108,-114),64.,"eb984b","Colpo"],
-	KEY_L:[Vector2(-242,-74),45.,"85aeff","Schiva"],
-	KEY_K:[Vector2(-226,-186),47.,"50d2ef","Eco"],
-	KEY_V:[Vector2(-116,-246),43.,"efc45c","Para"],
-	KEY_5:[Vector2(-334,-150),38.,"",""],
-	KEY_6:[Vector2(-298,-222),32.,"",""],
-	KEY_7:[Vector2(-424,-150),34.,"",""],
-	KEY_SPACE:[Vector2(-346,-56),36.,"d8cdb8","Salta"],
-	KEY_R:[Vector2(-222,-298),37.,"d25a74","Muta"],
-	KEY_H:[Vector2(-434,-60),36.,"e0503c",""],
-	KEY_X:[Vector2(-116,-344),39.,"c89a62",""]}
+	KEY_J:[Vector2(-116,-148),SIZE,"eb984b","Colpo"],
+	KEY_K:[Vector2(-213,-148),SIZE,"50d2ef","Eco"],
+	KEY_U:[Vector2(-67,-64),SIZE,"d9c7a4","Arma"],
+	KEY_L:[Vector2(-164,-64),SIZE,"85aeff","Schiva"],
+	KEY_SPACE:[Vector2(-261,-64),SIZE,"d8cdb8","Salta"],
+	KEY_H:[Vector2(-358,-64),SIZE,"e0503c",""],
+	KEY_V:[Vector2(-67,-232),SIZE,"efc45c","Para"],
+	KEY_5:[Vector2(-164,-232),SIZE,"",""],
+	KEY_6:[Vector2(-261,-232),SIZE,"",""],
+	KEY_7:[Vector2(-310,-148),SIZE,"",""],
+	KEY_R:[Vector2(-213,-316),SIZE,"d25a74","Muta"],
+	KEY_X:[Vector2(-116,-316),SIZE,"c89a62",""]}
+# Free places in the same rows, for abilities still to come.
+const SPARE := {KEY_8:Vector2(-358,-232),KEY_9:Vector2(-407,-148)}
 # Two arts of the class and one of the origin: arts.gd names and paints them.
 const ARTS := [KEY_5,KEY_6,KEY_7]
 # Centre from the top right corner.
 const MENU := {KEY_O:[Vector2(-190,46),31.],KEY_B:[Vector2(-262,46),31.],KEY_P:[Vector2(-334,46),31.],KEY_M:[Vector2(-80,184),31.]}
-const PILLS := {KEY_E:Vector2(-300,-292),KEY_F:Vector2(-300,-366)}
+const PILLS := {KEY_E:Vector2(-316,-330),KEY_F:Vector2(-316,-404)}
 const PILL := Vector2(204,62)
 # These open a page or change the scene, so they answer when the finger lifts.
 const LATE := [KEY_O,KEY_B,KEY_P,KEY_M,KEY_E,KEY_F,KEY_N]
@@ -153,6 +159,7 @@ func follow(dt: float):
 	var now := [size,g.held_keys.values(),g.battle_bar.auto,g.riposte>0,g.resonance>0,g.forms.charge,ceili(g.forms.left),g.path.job,g.path.origin,g.arts.power,g.path.available(),g.quest.keys.duplicate(),g.encounter.can_parry,margin,g.satchel.tonics,g.health<100]
 	if g.duel.on:
 		moving = true
+		now.append(g.duel.near_)
 		for key in g.duel.COST:
 			now.append(g.duel.ready(g,key))
 	for key in RING.keys()+MENU.keys()+PILLS.keys():
@@ -217,6 +224,7 @@ func symbol(key: int,c: Color):
 		KEY_V: bar.icon(2,c,on)
 		KEY_L: bar.icon(3,c,on)
 		KEY_5,KEY_6,KEY_7: bar.rune(key-KEY_5,c,on)
+		KEY_U: bar.emblem(g.duel.Lore.weapon(g),c,on)
 		KEY_H:
 			# A corked flask, half full.
 			on.draw_colored_polygon(PackedVector2Array([Vector2(-3.6,-7),Vector2(3.6,-7),Vector2(4.4,-2),Vector2(10,4),Vector2(10.6,10),Vector2(6.5,14),Vector2(-6.5,14),Vector2(-10.6,10),Vector2(-10,4),Vector2(-4.4,-2)]),Color(c,.95))
@@ -300,6 +308,8 @@ func paint(canvas: CanvasItem):
 			lit = .7
 		if key==KEY_V and g.encounter.can_parry:
 			lit = .9
+		if key==KEY_U and g.duel.near_:
+			lit = .9
 		if key==KEY_X and g.ride.active():
 			lit = .45
 		if key in held:
@@ -324,7 +334,7 @@ func paint(canvas: CanvasItem):
 			caption = "%.0f s"%g.forms.left if g.forms.left>0 else ("Muta" if g.forms.charge==3 else "%d/3"%g.forms.charge)
 		elif key==KEY_H:
 			caption = "Tonico"
-			tally(where+Vector2(25,-24),g.satchel.tonics)
+			tally(where+Vector2(31,-31),g.satchel.tonics)
 		elif key==KEY_X:
 			caption = g.ride.caption()
 		if g.duel.on:
@@ -333,8 +343,8 @@ func paint(canvas: CanvasItem):
 			elif key==KEY_V:
 				caption = "Interrompi"
 			if g.duel.cost(key)>0.:
-				price(where+Vector2(0,-spot[1]),int(g.duel.cost(key)),g.duel.afford(key))
-		letters(where+Vector2(0,spot[1]-6.),caption,17 if spot[1]>40. else 15,Color(BONE,.92),on)
+				price(where+Vector2(-31,-31),int(g.duel.cost(key)),g.duel.afford(key))
+		letters(where+Vector2(0,spot[1]-6.),caption,17 if caption.length()<9 else 14,Color(BONE,.92),on)
 	for key in MENU:
 		if not offered(key):
 			continue
@@ -384,6 +394,7 @@ func _draw():
 		wait[KEY_L][1] = g.duel.DODGE_REST
 		wait[KEY_V][1] = g.duel.BREAK_REST
 		wait[KEY_J] = [g.duel.gcd,g.duel.PACE]
+		wait[KEY_U] = [g.duel.swing if g.duel.armed(g) else 0.,g.duel.RHYTHM]
 	for key in wait:
 		if offered(key):
 			sweep(center(key),RING[key][1],wait[key][0],wait[key][1])

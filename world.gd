@@ -1077,7 +1077,7 @@ var vitals := Trim.new()
 var cooldowns := {}
 
 # Key, caption, offset and anchor of every action button.
-const SEATS = [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"C  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1],[KEY_5,"Abilità",-380,-250,1,1],[KEY_6,"Abilità",-504,-250,1,1],[KEY_7,"Origine",-504,-169,1,1],[KEY_O,"Zaino",14,136,0,0],[KEY_H,"H   Tonico",-628,-88,1,1],[KEY_X,"X  Cavallo",-628,-169,1,1],[KEY_M,"M   Mappa",14,197,0,0]]
+const SEATS = [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"C  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1],[KEY_5,"Abilità",-380,-250,1,1],[KEY_6,"Abilità",-504,-250,1,1],[KEY_7,"Origine",-504,-169,1,1],[KEY_O,"Zaino",14,136,0,0],[KEY_U,"U   Arma",-628,-250,1,1],[KEY_H,"H   Tonico",-628,-88,1,1],[KEY_X,"X  Cavallo",-628,-169,1,1],[KEY_M,"M   Mappa",14,197,0,0]]
 
 func layout():
 	ornaments.lay(self)
@@ -1222,6 +1222,9 @@ func action(key):
 				duel.press(self,key)
 			else:
 				attack(key==KEY_K)
+		KEY_U:
+			if duel.on:
+				duel.arm(self)
 		KEY_L: evade()
 		KEY_SPACE:
 			if jump<=0 and roll<=0 and not ride.active():
@@ -1611,13 +1614,14 @@ func view():
 	buttons[KEY_X].text = "X  "+ride.caption()
 	buttons[KEY_M].visible = not party
 	buttons[KEY_H].visible = buttons[KEY_5].visible
+	buttons[KEY_U].visible = buttons[KEY_5].visible and duel.on
 	buttons[KEY_H].text = "H  %.0f s"%satchel.wait if satchel.wait>0. else "H  Tonico ×%d"%satchel.tonics
 	if not party:
 		buttons[KEY_SPACE].visible = not ride.active()
 		buttons[KEY_L].visible = not ride.passive()
 		if ride.passive():
 			# Hands in the lap: nothing to fight with while carried.
-			for key in [KEY_J,KEY_K,KEY_R,KEY_H]+deck.ARTS:
+			for key in [KEY_J,KEY_K,KEY_U,KEY_R,KEY_H]+deck.ARTS:
 				buttons[key].visible = false
 	buttons[KEY_J].disabled = strike>(0. if party else BUFFER) and not duel.on
 	if not party:

@@ -201,6 +201,18 @@ func run():
 	g.action(KEY_J)
 	pass_time(2.2)
 	assert(foe.cracks==1 and g.remaining[foe.key]<life)
+	# Near, the staff strikes by itself and on request, never faster than that.
+	g.hero.position = foe.actor.position+Vector3(0,0,2.)
+	d.swing = 1.
+	life = g.remaining[foe.key]
+	var before: float = d.energy
+	g.action(KEY_U)
+	pass_time(.6)
+	assert(g.remaining[foe.key]==life and d.shots.is_empty())
+	pass_time(1.)
+	assert(g.remaining[foe.key]<life and d.shots.is_empty() and d.energy>=before and d.swing>1.)
+	d.swing = 99.
+	g.hero.position = foe.actor.position+Vector3(0,0,9.)
 	# The advice: cracks first, then the burst, and patience is counted.
 	pass_time(1.,func(): return d.advised==KEY_6)
 	assert(d.advised==KEY_6 and "Globo" in d.label(g,KEY_6))
@@ -214,6 +226,21 @@ func run():
 	d.energy = 100.
 	pass_time(.1)
 	assert(d.advised==KEY_K)
+	# Away from the enemies the same weapon breaks what stands in the world.
+	d.forget(g,0)
+	var jar: Dictionary = g.land.debris.props.filter(func(p): return not p.broken and g.foes.values().all(func(f): return f.actor.position.distance_to(p.at)>14.))[0]
+	g.battle_bar.clear()
+	g.hero.position = jar.at+Vector3(0,0,1.4)
+	g.facing = Vector3.BACK
+	pass_time(.1)
+	g.view()
+	assert(not d.fighting)
+	assert(d.near_ and g.deck.offered(KEY_U))
+	pass_time(1.,func(): return g.strike<=0.)
+	touch(g.deck.center(KEY_U),true)
+	touch(g.deck.center(KEY_U),false)
+	pass_time(.6)
+	assert(jar.broken)
 	# The tank suffers less than the thief from the same wound.
 	g.path.job = 0
 	var held: int = d.soak(g,foe,30)
