@@ -4,7 +4,7 @@ The source brief is [Echoes of the Veil GDD](Echoes_of_the_Veil_GDD_Astra.md). S
 
 ## Route through the valley
 
-The player starts near Mira. Before accepting the first quest, Patto selects an origin, a class and an optional curse. The first road leads north past three guardians. Telegraphed circles announce incoming damage. Colpo deals close-range damage, Eco affects a larger area and Scatto grants brief protection. The last guardian can send a defeated player into the spirit world. The guide there teaches the second path. With enough renown a player can switch between a base class and its hybrid at the abbey after deciding the bell’s fate.
+The player starts near Mira. Before accepting the first quest, Patto selects an origin and a class. The first road leads north past three guardians. Telegraphed circles announce incoming damage. Colpo deals close-range damage, Eco affects a larger area and Scatto grants brief protection. The last guardian can send a defeated player into the spirit world. The guide there teaches the second path. With enough renown a player can switch between a base class and its hybrid at the abbey after deciding the bell’s fate.
 
 Freeing the souls restores health on Eco. Binding them instead strengthens its damage. The first victory also unlocks the bronze seal. The journal tracks equipment and redistributable talents. Three more relics are hidden across both worlds.
 
@@ -20,7 +20,7 @@ The estuary event lasts 38 seconds from the first pickup. Deliveries to all thre
 
 ## Active transformations
 
-Origin, profession, hybrid path and curse remain independent. Solo players may commit to vampirism or lycanthropy at creation and switch conditions at the abbey after resolving the bell. Three damaging attacks charge the transformation. A single area attack awards at most one charge. A miss or an attack during a transformation awards none. Both forms last up to ten seconds. Changing condition, death and crossing into the spirit world clear the resource. Solo saves retain charge or remaining duration.
+Origin, profession, hybrid path and curse remain independent. Vampirism and lycanthropy are earned in solo play through two rites tracked from Patto after the three trials (`bane.gd`): the chalice of Ysolde, carried away from lamps to the altar, and the hunt for Old Bite along trails of blood. Each ends with a choice to accept or refuse. Conditions already known can be switched at the abbey after resolving the bell. A defeat outside descents and the king's hall makes the hero a spirit who walks back to the body (`passage.gd`) or revives at once at the last refuge. Three damaging attacks charge the transformation. A single area attack awards at most one charge. A miss or an attack during a transformation awards none. Both forms last up to ten seconds. Changing condition, death and crossing into the spirit world clear the resource. Solo saves retain charge or remaining duration.
 
 Vampire wings strengthen Echo and add healing per target. Lamp proximity accelerates expiry. The wolf runs 50 percent faster, increases melee radius and damage, and loses access to Echo. Players can cancel either state early. Origins and jobs continue to affect base actions. Each origin has a build and a head of its own (`kin.gd`), and one trait that shows under a helm: ears, beard, or the Morvano's lantern. Without a helm the face is visible.
 

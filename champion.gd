@@ -78,6 +78,9 @@ var last_tip := Vector3.ZERO
 var stroke := Vector3.ZERO
 var bloody := 0.
 var smear: ShaderMaterial
+var gory := 0.
+var grime: ShaderMaterial
+var soiled := false
 
 static func texture(name: String) -> Texture2D:
 	return load("res://assets/characters/%s.webp"%name)
@@ -493,6 +496,25 @@ func stain(amount: float):
 	smear.set_shader_parameter("soak",bloody)
 	for mesh: MeshInstance3D in grip.find_children("*","MeshInstance3D",true,false):
 		mesh.material_overlay = smear
+
+# What the hero carries away from a fight, all over the clothes.
+func soil(amount: float):
+	gory = clampf(gory+amount,0.,.62)
+	if not grime:
+		grime = ShaderMaterial.new()
+		grime.shader = preload("res://blood.gdshader")
+		grime.set_shader_parameter("grain",preload("res://assets/materials/gore.webp"))
+		set_meta("blood",grime)
+	grime.set_shader_parameter("soak",.02+gory)
+	if soiled!=(gory>.03):
+		soiled = gory>.03
+		for id in ["Hero","Arms","Boots","Skirt","Shoulders","Mantle"]:
+			if pieces.has(id) and pieces[id].material_overlay in [null,grime]:
+				pieces[id].material_overlay = grime if soiled else null
+
+func dry(dt: float):
+	if gory>0.:
+		soil(-dt*.0045)
 
 func strike_rate(elapsed: float) -> float:
 	# Reach the contact frame exactly when the wave resolves its first hit.

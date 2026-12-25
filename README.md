@@ -39,7 +39,7 @@ Quando la barra diventa dorata, premi **V** o tocca **Para** negli ultimi 240 ms
 
 Versione di sviluppo in italiano. Apri project.godot in Godot 4.7.2 e premi F5. Per il pacchetto Web estrai l’archivio, avvia `python3 -m http.server 8000 --bind 127.0.0.1` nella cartella estratta e apri http://127.0.0.1:8000. Usa sempre lo stesso browser e indirizzo per conservare i progressi.
 
-Prima di parlare con Mira premi P per scegliere origine, classe e maledizione. Per muoverti usa i comandi descritti sopra o trascina a sinistra sul touch. Su touch trascina sulla metà destra dello schermo per ruotare. Usa Z o la rotella per lo zoom. All’inizio il nord è davanti al personaggio.
+Prima di parlare con Mira premi P per scegliere origine e classe. Per muoverti usa i comandi descritti sopra o trascina a sinistra sul touch. Su touch trascina sulla metà destra dello schermo per ruotare. Usa Z o la rotella per lo zoom. All’inizio il nord è davanti al personaggio.
 
 Apri **B Diario** per leggere il passaggio attivo e gli indizi. Usa **Orienta** e procedi in avanti verso il rombo dorato. La distanza indica la prossima tappa del percorso. Al tuo arrivo premi il comando con il bordo dorato. Nelle scelte con T e F puoi leggere le conseguenze nel Diario. Dopo il Passo del Sale usa **T Entra** alla campana dell’abbazia per raggiungere l’Archivio.
 
@@ -179,10 +179,12 @@ Omettendo ECHOES_BIND, l’host resta accessibile solo sul computer locale. Ogni
 
 ## Trasformazioni nella campagna di sviluppo
 
-Prima di parlare con Mira, apri Patto e tocca Mortale per scegliere Vampiro o Licantropo. Dopo la decisione sulla campana puoi cambiare condizione all’abbazia. Ogni attacco che raggiunge almeno un nemico carica una tacca. Dopo tre attacchi, premi **Muta** o R. La forma dura dieci secondi e puoi interromperla con lo stesso comando.
+Dopo le tre prove apri Patto, scegli Vampiro o Licantropo e tocca **Cerca**: ogni maledizione ha la sua missione. «Il calice di Ysolde» va portato all’altare lontano dalle lanterne; «La caccia al Vecchio Morso» segue tracce di sangue fra tre tane. Alla fine puoi accettare o rifiutare. Dopo la decisione sulla campana puoi cambiare all’abbazia fra le condizioni già conosciute. Ogni attacco che raggiunge almeno un nemico carica una tacca. Dopo tre attacchi, premi **Muta** o R. La forma dura dieci secondi e puoi interromperla con lo stesso comando.
 
 - Il vampiro apre le ali. Eco infligge 24 danni aggiuntivi e restituisce 8 vita per bersaglio. Entro tre metri da una lanterna la trasformazione si consuma tre volte più rapidamente.
 - Il licantropo assume forma di lupo. Corre il 50% più veloce e Colpo guadagna 16 danni e un metro di portata. Per usare Eco torna in forma umana.
+
+Quando cadi diventi uno spirito: raggiungi il tuo corpo e premi **Rialzati**, oppure **Rivivi** subito all’ultimo rifugio.
 
 Le trasformazioni attive sono disponibili nei pacchetti di sviluppo in solitaria. L’anteprima pubblica precedente conserva gli effetti passivi delle maledizioni.
 

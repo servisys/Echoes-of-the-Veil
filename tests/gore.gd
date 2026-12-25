@@ -16,7 +16,7 @@ func run():
 	g.close()
 	g.loot.worn[0] = 2
 	var key := 1500
-	var ends := {"Head":"Head","Arm":"upperarm_r","Arml":"upperarm_l","Leg":"calf_r","Belly":"","Echo":"Head"}
+	var ends := {"Head":"Head","Arm":"upperarm_r","Arml":"upperarm_l","Leg":"calf_r","Belly":"","Half":"spine_01","Echo":"Head"}
 	for end_ in ends:
 		for z in g.foes.keys():
 			g.foes[z].actor.free()
@@ -47,6 +47,9 @@ func run():
 			foe.wait = 99.
 		g.remaining[key] = 5
 		var before: int = g.gore.bodies.size()
+		# Echo bodies burst or are torn apart, one after the other.
+		if end_=="Echo":
+			g.gore.turn = 0
 		g.attack(end_=="Echo")
 		if end_!="Echo":
 			assert(g.hero.look.ending==end_)
@@ -54,7 +57,7 @@ func run():
 		for i in 40:
 			g._physics_process(1./60.)
 		assert(not g.foes.has(key) and look.get_parent()==g.land)
-		assert(g.gore.bodies.size()==before+1)
+		assert(g.gore.bodies.size()==mini(before+1,g.gore.BODIES))
 		if ends[end_]:
 			assert(look.lost.has(ends[end_]))
 			assert(look.skeleton.get_bone_pose_scale(look.skeleton.find_bone(ends[end_])).x<.01)
@@ -62,6 +65,7 @@ func run():
 			assert(look.has_meta("belly"))
 		if end_=="Echo":
 			assert(look.lost.size()==3)
+			assert(g.gore.loose.size()>=10)
 	# Parts come to rest on the ground, and old remains leave.
 	for i in 240:
 		g.gore.tick(g,1./60.)
@@ -73,7 +77,19 @@ func run():
 		g.impact.defeat(foe.actor)
 		g.foes.erase(1600+i)
 		g.gore.tick(g,1./60.)
-	assert(g.gore.bodies.size()<=g.gore.BODIES and g.gore.loose.size()<=17)
+	assert(g.gore.bodies.size()<=g.gore.BODIES and g.gore.loose.size()<=g.gore.PIECES+8)
+	# The hero is soiled, prints follow the pools, and all of it goes away.
+	assert(g.hero.look.gory>.03 and g.hero.look.soiled)
+	g.gore.soles = 1.
+	g.gore.pools.clear()
+	var print_: int = g.gore.next
+	for i in 20:
+		g.hero.position.x += .1
+		g.gore.walk(g,1./60.)
+	assert(g.gore.next!=print_ and g.gore.soles<1.)
+	g.gore.clear()
+	g.hero.look.soil(-1.)
+	assert(not g.hero.look.soiled and Engine.time_scale==1.)
 	# Ghosts and the bell do not bleed.
 	var ghost = g.land.road.add(g,2001,Husk.SHADE,g.hero.position+Vector3(3,0,0))
 	var bell = g.land.road.add(g,1700,Husk.VOICE,g.hero.position+Vector3(4,0,0))

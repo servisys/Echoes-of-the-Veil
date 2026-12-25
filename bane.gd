@@ -13,10 +13,10 @@ const BEAST := 3010
 const GLARE := 4.2
 const BOIL := 1.3
 # Where the wolf stands, and the ways it runs between them.
-const LAIRS := [Vector3(10,0,-15),Vector3(-9.5,0,-2.5),Vector3(9.8,0,-37)]
+const LAIRS := [Vector3(7.6,0,-27.4),Vector3(0,0,-5),Vector3(-8.6,0,-30.6)]
 const RUNS := [
-	[Vector3(10,0,-15),Vector3(9.4,0,-5),Vector3(0,0,-4.6),Vector3(-9.5,0,-2.5)],
-	[Vector3(-9.5,0,-2.5),Vector3(-9.6,0,-14),Vector3(-9.8,0,-27.6),Vector3(0,0,-28.4),Vector3(8.6,0,-32),Vector3(9.8,0,-37)]
+	[Vector3(7.6,0,-27.4),Vector3(2,0,-28),Vector3(.4,0,-19),Vector3(0,0,-5)],
+	[Vector3(0,0,-5),Vector3(-.8,0,-13),Vector3(.3,0,-21),Vector3(-3.6,0,-28.2),Vector3(-8.6,0,-30.6)]
 ]
 const PACE := 10.5
 enum {VAMPIRE=1,WOLF=2}
@@ -366,6 +366,8 @@ func paint(g):
 	freshen(g)
 
 func freshen(g):
+	if not drops:
+		return
 	beat = 20.
 	for i in 60:
 		drops.multimesh.set_instance_custom_data(i,Color(fmod(i*.37,1.),g.gore.clock-3. if not running or i*1.7<dash else 1e6,0.,.45))
@@ -403,7 +405,9 @@ func carry(g,dt: float):
 	if glare and beat<=0.:
 		beat = .35
 		Foley.play(g.land,"heart",-3.,1.7)
-		g.impact.sparks(g.land,g.hero.position,Color("c22a2a"))
+		var brim: Vector3 = cup.global_position if cup else g.hero.position+Vector3.UP
+		g.gore.mist(brim+Vector3.UP*.15,.5)
+		g.gore.spray(brim,Vector3.UP,5,1.6,g.hero.position.y)
 	if heat>=BOIL:
 		heat = 0.
 		hot = false

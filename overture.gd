@@ -88,6 +88,14 @@ func plan():
 		veil.material_override.set_shader_parameter("age",.3)
 		stage.add_child(veil)
 		veil.position = Vector3.UP
+		var puff := MeshInstance3D.new()
+		puff.mesh = QuadMesh.new()
+		puff.material_override = g.gore.haze()
+		puff.material_override.set_shader_parameter("age",.3)
+		stage.add_child(puff)
+		puff.position = Vector3(.5,1.,0)
+		g.hero.look.soil(.3)
+		g.Passage.light(stage,Vector3(-.5,1.,0),Vector2.ONE,Color.WHITE,false)
 		for id in ["husk_Head","Stump","Entrails"]:
 			var part := MeshInstance3D.new()
 			part.mesh = g.gore.shape(id)
@@ -198,6 +206,7 @@ func run():
 	g.impact.clear()
 	g.gore.clear()
 	g.hero.look.stain(-1.)
+	g.hero.look.soil(-1.)
 	g.skin.peril.hide()
 	g.battle_bar.ring.hide()
 	stage.queue_free()

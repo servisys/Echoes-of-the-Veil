@@ -14,10 +14,10 @@ void fragment(){
 	float strand=texture(grain,at*vec2(2.6,1.9)).b*.85+texture(grain,at*vec2(3.4,2.6)).g*.55;
 	float edge=smoothstep(0.,.18,UV.y)*(1.-smoothstep(.82,1.,UV.y))*(1.-smoothstep(.7,1.,UV.x));
 	float cut=mix(.26,1.0,pow(age,.8));
-	float a=smoothstep(cut,cut+.05,strand*(.35+.75*edge));
+	float a=smoothstep(cut,cut+.05,strand*(.42+.78*edge));
 	if(a<.02) discard;
-	ALBEDO=mix(vec3(.34,.004,.008),vec3(.13,.0,.004),strand);
-	EMISSION=ALBEDO*.28;
+	ALBEDO=mix(vec3(.56,.006,.012),vec3(.22,.002,.006),strand);
+	EMISSION=ALBEDO*.34;
 	ROUGHNESS=.16;
 	SPECULAR=.7;
 	ALPHA=a;

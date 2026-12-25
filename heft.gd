@@ -56,10 +56,10 @@ static func flash(actor: Node3D,tint: Color,time:=.16):
 	var tween := source.create_tween()
 	if bled:
 		# A wounded body already wears an overlay, which carries the flash too.
+		tween.set_parallel()
 		tween.tween_method(func(a: float): bled.set_shader_parameter("flare",Color(tint,a)),tint.a,0.,time)
-		return
 	tween.tween_property(coat,"albedo_color",Color(tint,0.),time).set_ease(Tween.EASE_IN)
-	tween.tween_callback(func():
+	tween.chain().tween_callback(func():
 		for mesh in meshes:
 			if is_instance_valid(mesh):
 				mesh.material_overlay = null)

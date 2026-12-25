@@ -57,3 +57,30 @@ for at in(.05,.95,1.85):
     for o,a,hz in((0,1.,52),(.23,.7,61)):
         q=int((at+o)*S);b=thud(.4,hz,.085);m=min(len(b),len(v)-q);v[q:q+m]+=b[:m]*a
 save('heart_0',v,.8)
+# Blood thrown on the glass: six bursts that fly outward (+x), cells of 192 px.
+rng=np.random.default_rng(31);C=192;R=C*2;sheet=np.zeros((C,C*6,4))
+Y,X=np.mgrid[0:R,0:R]/(R/2.)-1.
+def bead(at,long,wide,way):
+    # Signed distance to a drop that tapers behind its flight.
+    x=(X-at[0])*np.cos(way)+(Y-at[1])*np.sin(way);y=(Y-at[1])*np.cos(way)-(X-at[0])*np.sin(way)
+    u=np.clip((x+long)/(2*long),0,1);return np.hypot(x-(u*2-1)*long,y)-wide*(.12+.88*u**1.6)
+def join(a,b,k):
+    h=np.clip(.5+.5*(b-a)/k,0,1);return b+(a-b)*h-k*h*(1-h)
+for k in range(6):
+    wob=sum(np.sin(X*f+rng.random()*6.3)*np.cos(Y*f*1.3+rng.random()*6.3)/f for f in(9,17,31))*.11
+    d=np.full((R,R),9.)
+    for _ in range(5):
+        d=join(d,bead((-.42+rng.normal(0,.10),rng.normal(0,.13)),.05+.06*rng.random(),.05+.09*rng.random(),rng.normal(0,.5)),.09)
+    for _ in range(46):
+        way=rng.normal(0,.42);far=.10+1.15*rng.random()**1.2;w=(.008+.045*rng.random()**3)*(1.25-.6*far)
+        at=(-.5+np.cos(way)*far,np.sin(way)*far)
+        if max(abs(at[0]),abs(at[1]))>.86: continue
+        d=join(d,bead(at,w*(1.+3.5*rng.random()),w,way),.02)
+    d+=wob*np.clip(.12-np.abs(d),0,.12)/.12
+    f=np.clip(-d/.012+.5,0,1);h=np.sqrt(np.clip(-d/.10,0,1))
+    gy,gx=np.gradient(h);glint=np.clip((-gx*.5-gy)*9-.55,0,1)**2*.35*f
+    tone=.20+.16*h;alpha=f*(.80+.16*(1-h))
+    out=np.dstack([tone+glint,.004+glint*.6,.008+glint*.6])*alpha[...,None]
+    small=np.dstack([out,alpha]).reshape(C,2,C,2,4).mean((1,3))
+    small[...,:3]/=np.maximum(small[...,3:],1e-3);sheet[:,k*C:(k+1)*C]=np.clip(small,0,1)
+Image.fromarray((sheet*255).astype('uint8'),'RGBA').save(D+'materials/lens.webp',quality=92)

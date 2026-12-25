@@ -16,4 +16,4 @@ and the npm package `rigcheck` unpacked in `/tmp/chk/npm/rc`.
 `tests/capture_sample.gd` takes the review screenshots.
 
 ## Wounds
-`combat.py` poses the killing blows and falls on the hero's skeleton, `gore.py` cuts heads, arms and legs from the finished models and closes them with stumps, `gore_maps.py` draws the blood sheet and synthesises the wet sounds. Run all three from `art/`.
+`combat.py` poses the killing blows and falls on the hero's skeleton, `gore.py` cuts heads, arms and legs from the finished models and closes them with stumps, `gore_maps.py` draws the blood sheets and synthesises the wet sounds, the howl and the heartbeat. Run all three from `art/`.

@@ -34,7 +34,8 @@ var quest := preload("res://quest_guide.gd").new()
 var seeking := 0
 var feather := false
 var brina := preload("res://brina.gd").new()
-var passage := preload("res://passage.gd").new()
+const Passage = preload("res://passage.gd")
+var passage := Passage.new()
 var bane:
 	get:
 		return land.bane
@@ -1309,7 +1310,7 @@ func view():
 		hero.look.outfit(self)
 	battle_bar.refresh()
 	encounter.update_target(self)
-	var distance := maxf(4.,maxf(zoom,combat_zoom)-3.4*smoothstep(0.,.35,gore.close))
+	var distance := maxf(3.2,maxf(zoom,combat_zoom)-3.6*smoothstep(0.,.35,gore.close))
 	var focus := hero.position+Vector3.UP*(lerpf(1.67,1.0,clampf((distance-5)/6,0,1))+.29*Motion.height(jump))
 	if is_inf(look_pitch) and not descent.level:
 		# Hold both bodies in the picture, not only the hero's back.

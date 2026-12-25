@@ -16,7 +16,7 @@ var clock := 0.
 var husk: Node3D
 var beacon: Node3D
 var motes := []
-var veil: StandardMaterial3D
+var veil: ShaderMaterial
 var veiled := false
 
 func store(data):
@@ -44,6 +44,7 @@ func begin(g,back: Vector3):
 	g.spirit = true
 	g.hero.position = back
 	g.seeking = 0
+	g.hero.look.soil(-1.)
 	# The strongest of the road start again. The others stay where they fell.
 	for key in g.foes:
 		var foe = g.foes[key]
@@ -119,16 +120,29 @@ func build(g):
 	husk.set_meta("look",look)
 	beacon = Node3D.new()
 	g.land.add_child(beacon)
-	for i in 5:
-		g.land.shape(beacon,Vector3(0,1.6+i*1.5,0),Vector3(.11-.015*i,1.35,.11-.015*i),"79fff1",1).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	light(beacon,Vector3(0,4.5,0),Vector2(2.6,9.),Color("6fe9ff"),true)
 	for i in 3:
 		var mote := Node3D.new()
 		g.land.add_child(mote)
-		g.land.shape(mote,Vector3.UP*1.25,Vector3(.24,.5,.24),"ffcb78","stone").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		for j in 3:
-			var a := TAU*j/3.
-			g.land.shape(mote,Vector3(sin(a)*.42,1.25,cos(a)*.42),Vector3.ONE*.09,"79fff1","sphere").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		light(mote,Vector3.UP*1.3,Vector2(1.3,1.7),Color("ffc060"),false)
 		motes.append(mote)
+
+static func light(parent: Node3D,at: Vector3,size: Vector2,tint: Color,ray: bool) -> MeshInstance3D:
+	var glow := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE
+	quad.custom_aabb = AABB(Vector3.ONE*-.8,Vector3.ONE*1.6)
+	glow.mesh = quad
+	glow.scale = Vector3(size.x,size.y,size.x)
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://wisp.gdshader")
+	m.set_shader_parameter("tint",tint)
+	m.set_shader_parameter("ray",ray)
+	glow.material_override = m
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glow.position = at
+	parent.add_child(glow)
+	return glow
 
 func refresh(g):
 	shroud(g)
@@ -160,11 +174,8 @@ func shroud(g):
 		return
 	veiled = walking
 	if not veil:
-		veil = StandardMaterial3D.new()
-		veil.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		veil.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		veil.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		veil.albedo_color = Color(.3,.85,1.,.42)
+		veil = ShaderMaterial.new()
+		veil.shader = preload("res://ghost.gdshader")
 	for mesh: MeshInstance3D in g.hero.look.find_children("*","MeshInstance3D",true,false):
 		if walking and mesh.material_overlay==null:
 			mesh.material_overlay = veil
@@ -175,12 +186,10 @@ func tick(g,dt: float):
 	if not walking:
 		return
 	clock += dt
-	beacon.rotation.y += dt*.6
 	for i in count:
 		if (taken>>i)&1:
 			continue
 		var mote: Node3D = motes[i]
-		mote.rotation.y += dt*1.7
 		mote.position.y = place(g,i).y+.12*sin(clock*2.+i)
 		if Vector2(g.hero.position.x-mote.position.x,g.hero.position.z-mote.position.z).length()<MEMORY:
 			taken |= 1<<i
