@@ -70,6 +70,7 @@ func track(g,kind: int):
 		if not can_start(g):
 			return
 		want = kind
+		g.rise.end(g)
 		g.seeking = 0
 		g.isle.tracked = false
 		g.sides.tracked = false

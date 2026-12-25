@@ -67,6 +67,9 @@ func identify(game):
 	if game.bane.verb(game):
 		verb = game.bane.verb(game)
 		return
+	if game.rise.verb(game):
+		verb = game.rise.verb(game)
+		return
 	if game.lands.verb(game):
 		verb = game.lands.verb(game)
 		return

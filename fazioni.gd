@@ -155,6 +155,8 @@ func follow(g,on: bool):
 	if on:
 		if g.bane.want:
 			g.bane.end(g)
+		if g.rise.want:
+			g.rise.end(g)
 		g.isle.tracked = false
 		g.seeking = 0
 		g.land.ridge.tracked = false

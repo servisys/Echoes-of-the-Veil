@@ -23,6 +23,7 @@ var south_limit := 118
 var north_limit := -39.
 var road := preload("res://lapidi.gd").new()
 var bane := preload("res://bane.gd").new()
+var rise := preload("res://rise.gd").new()
 var isle := preload("res://isola.gd").new()
 var sea := preload("res://mare.gd").new()
 var sides := preload("res://fazioni.gd").new()
@@ -382,6 +383,7 @@ func _ready():
 	west_front()
 	road.build(self)
 	bane.build(self)
+	rise.build(self)
 	isle.build(self)
 	sea.build(self)
 	var ashes: Array = [get_node("AshGround"),get_node("AshRoad")]

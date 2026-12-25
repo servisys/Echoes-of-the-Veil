@@ -39,6 +39,9 @@ var passage := Passage.new()
 var bane:
 	get:
 		return land.bane
+var rise:
+	get:
+		return land.rise
 var isle:
 	get:
 		return land.isle
@@ -423,7 +426,7 @@ func interact(alt:=false):
 			satchel.destination = -1
 		CharacterSheet.open(self,2,merchant)
 		return
-	if passage.interact(self,alt) or isle.interact(self,alt) or sea.interact(self,alt) or sides.interact(self,alt) or bane.interact(self,alt) or lands.interact(self,alt) or brina.interact(self,alt) or archive.interact(self,alt):
+	if passage.interact(self,alt) or isle.interact(self,alt) or sea.interact(self,alt) or sides.interact(self,alt) or bane.interact(self,alt) or rise.interact(self,alt) or lands.interact(self,alt) or brina.interact(self,alt) or archive.interact(self,alt):
 		refresh()
 		save()
 		return
@@ -1742,6 +1745,7 @@ func _physics_process(dt):
 	brina.tick(self,dt)
 	passage.tick(self,dt)
 	bane.tick(self,dt)
+	rise.tick(self,dt)
 	isle.tick(self,dt)
 	sides.tick(self,dt)
 	sea.tick(self,dt)
@@ -1811,12 +1815,14 @@ func waypoint() -> Vector3:
 		return cloister.target(self)
 	if isle.guiding(self):
 		return isle.target(self)
-	if sea.guiding(self) and (sea.within(hero.position) or not sides.guiding(self) and not bane.want):
+	if sea.guiding(self) and (sea.within(hero.position) or not sides.guiding(self) and not bane.want and not rise.want):
 		return sea.target(self)
 	if sides.guiding(self):
 		return sides.target(self)
 	if bane.want:
 		return bane.target(self)
+	if rise.guiding(self):
+		return rise.target(self)
 	if lands.guiding(self):
 		return lands.target(self)
 	if salt.complete and hero.position.z>118 and not land.ridge.tracked and chorus.remaining<=0:
