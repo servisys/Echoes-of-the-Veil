@@ -226,9 +226,11 @@ func gather():
 		for p in atlas.PLACES:
 			if p[1]==space and atlas.known(p[2]):
 				pins.append({"at":place_of(p[2]),"icon":p[3],"tint":p[4],"title":p[0],"line":p[5],"side":46.,"weight":p[6],"spot":p[2]})
-		for s in atlas.stops():
+		var stops: Array = atlas.stops()
+		for i in stops.size():
+			var s: Array = stops[i]
 			var boat: bool = s[2]=="barca"
-			if atlas.space_at(s[1])==space and atlas.known(s[1]) and (not boat or g.isle.open(g)):
+			if atlas.space_at(s[1])==space and atlas.known(s[1]) and g.ride.open(g,i):
 				pins.append({"at":place_of(s[1]),"icon":s[2],"tint":"3f7f8a" if boat else "8a6236","title":"Barca" if boat else "Carro","line":"%s • Da qui parte %s."%[s[0],"la barca" if boat else "il carro"],"side":36.,"weight":5,"spot":s[1]})
 	pins.sort_custom(func(a,b): return a.weight>b.weight)
 	var taken := []
