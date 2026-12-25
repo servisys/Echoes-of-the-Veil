@@ -239,6 +239,7 @@ func tick(g,dt: float):
 # Called once for each fallen enemy of the road.
 func fell(g,key: int,foe):
 	var at: Vector3 = foe.actor.position
+	fallen = foe.kind
 	if g.sides.fell(g,key,at) or g.isle.fell(g,key,at) or g.bane.fell(g,key,at):
 		return
 	if tower.fell(g,key,at):
@@ -263,20 +264,20 @@ func fell(g,key: int,foe):
 	if names<NEED:
 		names += 1
 		g.say(WHISPERS[names-1]+"   •   Nomi liberati %d/%d"%[names,NEED])
-	spoils(g,at,0,.16,1+randi()%4)
+	spoils(g,at,0,g.loot.CHANCE,1+randi()%4)
 
 const WHISPERS := ["Un sussurro • Agnese","Un sussurro • Bruno, figlio di Bruno","Un sussurro • Non ricordo","Un sussurro • Caterina del mulino",
 	"Un sussurro • Io ero il fornaio","Un sussurro • Ditelo a mia madre",
 	"Un sussurro • Ilario, come il nonno","Un sussurro • Avevo una barca","Un sussurro • Grazie"]
 
+# What each family is likely to carry: weapon, helm, armour, gloves, trousers
+# and earrings are 0 to 5. The named ones also have a thing of their own.
+const CARRIES := {Husk.HUSK:[1,2,4],Husk.MOURNER:[1,3,5],Husk.SOLDIER:[0,2,3],Husk.CAPTAIN:[0,1,2]}
+const KEEPSAKE := {Husk.DIGGER:26,Husk.THIEF:17,Husk.HERALD:22,Husk.VOICE:27,Husk.OTHER:14}
+var fallen := -1
+
 func spoils(g,at: Vector3,rank: int,chance: float,coins: int):
-	var side: Vector3 = (at-g.hero.position).slide(Vector3.UP).normalized().rotated(Vector3.UP,PI/2.)
-	if side==Vector3.ZERO:
-		side = Vector3.RIGHT
-	if rank or randf()<.75:
-		g.loot.lay(g,{"id":-1,"coins":coins,"at":g.loot.clear(g,at,-side*1.2),"level":0},at)
-	if randf()<chance:
-		g.loot.lay(g,{"id":g.loot.choose(rank),"coins":0,"at":g.loot.clear(g,at,side*1.4),"level":0},at)
+	g.loot.spoils(g,rank,at,coins if rank or randf()<.75 else 0,chance,KEEPSAKE.get(fallen,-1),CARRIES.get(fallen,[]))
 
 func nearest(g) -> Vector3:
 	var best := INF

@@ -57,6 +57,59 @@ func places(file: String):
 	assert(g.loot.worn==kept)
 	g.free()
 
+# Many things from each kind of enemy, counted by quality.
+func chances(g):
+	var loot = g.loot
+	seed(7)
+	for rank in loot.ODDS.size():
+		var sum := 0
+		var seen := [0,0,0,0,0]
+		for i in 20000:
+			seen[loot.grade(rank)] += 1
+		for level in 5:
+			sum += loot.ODDS[rank][level]
+			assert(absf(seen[level]/20.-loot.ODDS[rank][level])<16.)
+			assert(loot.ODDS[rank][level]>0 or not seen[level])
+		assert(sum==1000)
+	# Bad luck ends: an epic thing at least every eleven from a chosen enemy.
+	var wait := 0
+	for i in 3000:
+		wait = 0 if loot.FINDS[loot.choose(loot.CHOSEN)][2]>=3 else wait+1
+		assert(wait<=loot.LONG)
+	# A family carries its own kinds more often than the others.
+	var apt := 0
+	for i in 2000:
+		apt += int(loot.FINDS[loot.choose(loot.COMMON,[0])][1]==0)
+	assert(apt>1100 and apt<1700)
+	# A boss leaves its own thing to whoever lacks it, and never a common one.
+	for f in g.foes.keys():
+		g.foes[f].actor.queue_free()
+	g.foes.clear()
+	g.descent.level = 0
+	loot.owned.fill(0)
+	var road = g.land.road
+	var pairs := 0
+	for i in 200:
+		loot.ground.map(func(item): item.node.free())
+		loot.ground.clear()
+		road.fallen = road.Husk.VOICE
+		road.spoils(g,Vector3(0,0,4),loot.BOSS,1.,40)
+		var things: Array = loot.ground.filter(func(item): return item.id>=0)
+		assert(things[0].id==27 and things.size() in [1,2] and loot.ground.size()==things.size()+1)
+		pairs += things.size()-1
+	assert(pairs>90 and pairs<150)
+	loot.owned[27] = 1
+	road.fallen = -1
+	for i in 60:
+		assert(loot.FINDS[loot.choose(loot.BOSS)][2]>=1)
+	loot.ground.map(func(item): item.node.free())
+	loot.ground.clear()
+	# Armour stops part of a blow, never most of it, and plain clothes at
+	# their best stay behind a legend.
+	loot.owned.fill(loot.PEAK)
+	assert(loot.amounts(10).difesa==4 and loot.amounts(14).difesa==5 and loot.amounts(5).colpo==17)
+	loot.owned.fill(1)
+
 func run():
 	var file := "user://loot-%d.cfg"%Time.get_ticks_usec()
 	var g = start(file)
@@ -100,7 +153,7 @@ func run():
 	loot.owned[7] = loot.PEAK
 	var purse: int = g.satchel.coins
 	loot.gain(g,7)
-	assert(loot.owned[7]==loot.PEAK and g.satchel.coins==purse+15)
+	assert(loot.owned[7]==loot.PEAK and g.satchel.coins==purse+loot.WORTH[2])
 	# A found weapon and a merchant's weapon exclude each other.
 	for f in g.foes.values():
 		f.actor.position = Vector3(0,0,-200)
@@ -133,8 +186,7 @@ func run():
 		g.loot.worn[g.loot.FINDS[id][1]] = id
 		g.view()
 		assert(g.loot.describe(id)!="")
-	for i in 200:
-		assert(g.loot.FINDS[g.loot.choose(2)][2]>=1)
+	chances(g)
 	g.free()
 	places(file)
 	# Damaged saves fall back to safe values. Arena spoils come along.

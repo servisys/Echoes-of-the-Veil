@@ -7,7 +7,7 @@ const Gear = preload("res://relics.gd")
 const Field = preload("res://loot.gd")
 const Tile = preload("res://item_tile.gd")
 const Folio = preload("res://folio.gd")
-const NAMES := {"colpo":"Colpo","eco":"Eco","critico":"Critico","difesa":"Difesa","sangue":"Vita a ogni colpo","cura":"Vita a ogni vittoria"}
+const NAMES := {"colpo":"Colpo","eco":"Eco","critico":"Critico","difesa":"Difesa","sangue":"Vita al terzo colpo","cura":"Vita a ogni vittoria"}
 const TITLES := ["ARMA","SIGILLO","SPALLE","PIEDI","COLLO","ANELLO","ELMO","ARMATURA","GUANTI","PANTALONI","ORECCHINO","ORECCHINO","ANELLO"]
 # Two columns on the left of the hero, two on the right.
 const DOLL := [[6,7,9,3],[2,8,0],[10,5,4],[11,12,1]]
@@ -163,6 +163,7 @@ static func tile(g,id: int,slot: int,side: float) -> Button:
 	t.focus_mode = Control.FOCUS_ALL
 	if id>=0:
 		t.tint = Color(g.CharacterSheet.QUALITY_COLOR[g.CharacterSheet.rank(id)])
+		t.grade = g.CharacterSheet.rank(id) if id!=11 else -1
 		t.tooltip_text = title(g,id)
 		if id==11:
 			t.count = "×%d"%g.satchel.tonics
@@ -361,6 +362,7 @@ static func card(g):
 	picture.id = id
 	picture.side = 96.
 	picture.tint = tint
+	picture.grade = g.CharacterSheet.rank(id) if id!=11 else -1
 	picture.disabled = true
 	picture.custom_minimum_size = Vector2(96,96)
 	picture.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -371,7 +373,7 @@ static func card(g):
 	var slot := worn.find(id) if on else goal(g,id)
 	words.add_child(g.CharacterSheet.text(title(g,id),22,tint.lightened(.15).to_html(false)))
 	var grade: String = Field.GRADES[g.CharacterSheet.rank(id)]
-	words.add_child(g.CharacterSheet.text("%s  •  %s%s"%[grade,TITLES[slot].capitalize() if slot>=0 else "Pozione","  •  Indossato" if on else ""],15,"a8967a"))
+	words.add_child(g.CharacterSheet.text("%s  •  %s%s"%[grade.to_upper() if id!=11 else "Tonico",TITLES[slot].capitalize() if slot>=0 else "Pozione","  •  Indossato" if on else ""],15,tint.to_html(false) if id!=11 else "a8967a"))
 	var mine := numbers(g,id)
 	var rival: int = worn[slot] if slot>=0 and not on else -1
 	var theirs := numbers(g,rival) if rival>=0 else {}

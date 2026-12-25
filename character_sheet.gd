@@ -138,7 +138,7 @@ static func accepts(g,item,slot: int) -> bool:
 	return Wardrobe.accepts(g,item,slot)
 
 const QUALITY := [0,1,1,1,2,2,2,2,2,3,4,0]
-const QUALITY_COLOR := ["bbb6aa","79d497","58b8ef","be85fa","ffac42"]
+const QUALITY_COLOR := Field.COLORS
 
 static func rank(id: int) -> int:
 	if id>=100:

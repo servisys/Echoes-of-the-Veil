@@ -2,6 +2,7 @@ extends Button
 
 # A bronze medallion with a symbol. The symbol says what it is, the card of
 # the page tells the rest when it is touched.
+const Loot = preload("res://loot.gd")
 const Names = preload("res://emblem_names.gd")
 const SHEET = preload("res://assets/icons/emblems_icons.webp")
 const BOLD = preload("res://assets/fonts/alegreya-latin-700-normal.woff2")
@@ -91,6 +92,8 @@ func marks(over: Control):
 		over.draw_arc(low,s,0,TAU,24,Color("9a7a48") if locked else Color("7fe08a"),1.6,true)
 		var g := s*.95
 		over.draw_texture_rect_region(SHEET,Rect2(low-Vector2(g,g),Vector2(g,g)*2.),piece("lock" if locked else "check-bold"),Color("c9b48c") if locked else Color("a6f5ae"))
+	if item>=100:
+		Loot.stones(over,mid+Vector2(0,side*.47),Loot.FINDS[item-100][2],side*.05)
 	if pips[1]:
 		for i in pips[1]:
 			var at := mid+Vector2.DOWN.rotated((float(pips[1]-1)*.5-i)*.34)*side*.46

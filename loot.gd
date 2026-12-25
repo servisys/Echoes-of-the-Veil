@@ -5,7 +5,7 @@ extends RefCounted
 const Foley = preload("res://foley.gd")
 const GRADES := ["Comune","Non comune","Raro","Epico","Leggendario"]
 const COLORS := ["d6d0c4","79d497","58b8ef","be85fa","ffac42"]
-const EFFECTS := {"colpo":"Colpo +%d","eco":"Eco +%d","critico":"Critico %d%%","difesa":"Difesa %d","sangue":"Vita +%d","cura":"Vittoria +%d vita"}
+const EFFECTS := {"colpo":"Colpo +%d","eco":"Eco +%d","critico":"Critico %d%%","difesa":"Difesa %d","sangue":"Terzo colpo +%d vita","cura":"Vittoria +%d vita"}
 # name, slot, quality, bonuses, model, glow. The first bonus grows with temper.
 const FINDS := [
 	["Ascia del taglialegna",0,0,{"colpo":5},"Axe",""],
@@ -19,23 +19,25 @@ const FINDS := [
 	["Maschera d’ossa",1,3,{"eco":7,"critico":8},"Skull","54e4ff"],
 	["Corona di spine",1,4,{"colpo":5,"eco":6,"sangue":2},"Crown","ff2430"],
 	["Giaco di cuoio",2,0,{"difesa":2},"Strap",""],
-	["Corazza brunita",2,1,{"difesa":3},"",""],
+	["Corazza brunita",2,1,{"difesa":3,"cura":2},"",""],
 	["Piastre del gelo",2,2,{"eco":6,"difesa":3},"Frost",""],
 	["Costato d’ossa",2,3,{"cura":8,"difesa":4},"Ribs",""],
 	["Armatura di brace",2,4,{"colpo":6,"difesa":5,"sangue":2},"Ember","ff4a18"],
 	["Guanti di cuoio",3,0,{"difesa":1},"GloveSoft",""],
 	["Manopole ferrate",3,1,{"colpo":2,"difesa":1},"GlovePlate",""],
-	["Guanti del tessitore",3,2,{"eco":5},"GloveSoft",""],
-	["Artigli di brace",3,4,{"colpo":5,"critico":6},"GloveClaw","ff3a10"],
+	["Guanti del tessitore",3,2,{"eco":5,"critico":3},"GloveSoft",""],
+	["Artigli di brace",3,4,{"colpo":5,"critico":6,"sangue":1},"GloveClaw","ff3a10"],
 	["Brache di lana",4,0,{"difesa":1},"LegWool",""],
-	["Gambali di cuoio",4,1,{"difesa":2},"LegHide",""],
+	["Gambali di cuoio",4,1,{"difesa":2,"cura":2},"LegHide",""],
 	["Gambali di piastre",4,2,{"difesa":2,"colpo":2},"LegPlate",""],
 	["Gambali del vespro",4,3,{"eco":5,"difesa":3},"LegPlate",""],
 	["Cerchio di rame",5,0,{"eco":2},"EarHoop",""],
-	["Goccia d’ambra",5,1,{"cura":4},"EarDrop","ff9a24"],
+	["Goccia d’ambra",5,1,{"cura":4,"eco":1},"EarDrop","ff9a24"],
 	["Lacrima di luna",5,2,{"eco":4,"critico":4},"EarDrop","9fd0ff"],
 	["Dente di corvo",5,3,{"critico":8,"colpo":2},"EarFang",""],
-	["Goccia del Re",5,4,{"colpo":3,"critico":6,"sangue":1},"EarDrop","ff1c28"]
+	["Goccia del Re",5,4,{"colpo":3,"critico":6,"sangue":1},"EarDrop","ff1c28"],
+	["Guanti del Nostromo",3,3,{"colpo":4,"difesa":2},"GloveClaw","4fe8c8"],
+	["Gambali dell’abisso",4,4,{"eco":7,"colpo":4,"difesa":3},"LegPlate",""]
 ]
 # What can be worn at once: weapon, helm, armour, gloves, trousers and an
 # earring on each side. The kind of an item is its first place in this list.
@@ -45,8 +47,20 @@ const PEAK := 5
 # The first victory over a named enemy always leaves its own item.
 const FIRST := {-5:7,-16:12,-30:4,90:8,-23:3}
 const REWARD := {1:13,2:5,3:9}
-# Quality odds for minor foes, guardians and masters.
-const ODDS := [[50,32,14,4,0],[20,38,28,12,2],[0,10,38,36,16]]
+# Who leaves a thing: a common enemy, a chosen one, a boss, or a merchant's bench.
+enum {COMMON,CHOSEN,BOSS,BENCH}
+# Out of a thousand things left by each of them, how many of every quality.
+const ODDS := [[600,290,90,18,2],[250,400,250,85,15],[0,250,430,250,70],[380,380,190,50,0]]
+# How often a common enemy leaves a thing at all, and a boss a second one.
+const CHANCE := .2
+const SECOND := .6
+# After this many things from chosen enemies and bosses without an epic or
+# better one, the next is epic.
+const LONG := 10
+# What a copy is worth once the thing has its full temper.
+const WORTH := [5,10,20,45,90]
+# Armour never stops more than this part of a blow.
+const HOLD := .6
 const REACH := 1.35
 # A drop of life, left by broken things. Never saved.
 const DROP := -2
@@ -55,6 +69,7 @@ const SETTLE := .85
 var owned := []
 var worn := [-1,-1,-1,-1,-1,-1,-1]
 var ground := []
+var dry := 0
 static var atlas: Texture2D
 
 func _init():
@@ -71,13 +86,23 @@ static func icon(id: int) -> AtlasTexture:
 	cell.region = Rect2(id%5*128+trim,id/5*128+trim,128-2*trim,128-2*trim)
 	return cell
 
+# One stone for a common thing, five for a legendary one, so that the quality
+# can be read without telling the colours apart.
+static func stones(on: CanvasItem,mid: Vector2,level: int,size: float):
+	for i in level+1:
+		var at := mid+Vector2((i-level*.5)*size*2.1,0)
+		for r in [size*1.5,size]:
+			on.draw_colored_polygon([at+Vector2(0,-r),at+Vector2(r,0),at+Vector2(0,r),at+Vector2(-r,0)],Color("0a080a") if r>size else Color(COLORS[level]).lightened(.15))
+
 func count() -> int:
 	return owned.size()-owned.count(0)
 
 func amounts(id: int) -> Dictionary:
 	var values: Dictionary = FINDS[id][3].duplicate()
 	var main: String = values.keys()[0]
-	values[main] += maxi(0,owned[id]-1)
+	# Defence grows once every two copies, or plain clothes would beat a legend.
+	var more := maxi(0,owned[id]-1)
+	values[main] += more/2 if main=="difesa" else more
 	return values
 
 func describe(id: int) -> String:
@@ -131,8 +156,9 @@ func wear(g,id: int,place:=-1) -> bool:
 # Returns the line shown to the player.
 func gain(g,id: int) -> String:
 	if owned[id]>=PEAK:
-		g.satchel.coins = mini(9999,g.satchel.coins+15)
-		return "Già al massimo • +15 corone"
+		var worth: int = WORTH[FINDS[id][2]]
+		g.satchel.coins = mini(9999,g.satchel.coins+worth)
+		return "Già al massimo • +%d corone"%worth
 	owned[id] += 1
 	if owned[id]>1:
 		return "Tempra %d • %s"%[owned[id],describe(id)]
@@ -143,44 +169,66 @@ func gain(g,id: int) -> String:
 		return "Indossato • "+describe(id)
 	return describe(id)
 
-func choose(rank: int) -> int:
-	var odds: Array = ODDS[rank]
-	var roll := randi()%100
-	var grade := 0
-	while roll>=odds[grade]:
-		roll -= odds[grade]
-		grade += 1
-	var all := []
-	var fresh := []
-	for id in FINDS.size():
-		if FINDS[id][2]==grade:
-			all.append(id)
-			if not owned[id]:
-				fresh.append(id)
-	return fresh.pick_random() if not fresh.is_empty() and randf()<.75 else all.pick_random()
+static func grade(rank: int) -> int:
+	var roll := randi()%1000
+	var level := 0
+	while roll>=ODDS[rank][level]:
+		roll -= ODDS[rank][level]
+		level += 1
+	return level
+
+# The kinds are what this enemy is likely to carry. Any other can still fall.
+func choose(rank: int,kinds:=[]) -> int:
+	var level := grade(rank)
+	if rank in [CHOSEN,BOSS]:
+		dry = 0 if level>=3 else dry+1
+		if dry>LONG:
+			level = 3
+			dry = 0
+	var all := range(FINDS.size()).filter(func(id): return FINDS[id][2]==level)
+	var apt := all.filter(func(id): return FINDS[id][1] in kinds)
+	if not apt.is_empty() and randf()<.6:
+		all = apt
+	var fresh := all.filter(func(id): return not owned[id])
+	if not fresh.is_empty() and randf()<.75:
+		return fresh.pick_random()
+	var useful := all.filter(func(id): return owned[id]<PEAK)
+	return (all if useful.is_empty() else useful).pick_random()
+
+# Everything a fallen enemy leaves. A boss leaves its own thing to whoever does
+# not have it yet, and often a second one.
+func spoils(g,rank: int,at: Vector3,coins: int,chance:=1.,own:=-1,kinds:=[]):
+	var things := []
+	if own>=0 and not owned[own]:
+		things.append(own)
+	elif randf()<chance:
+		things.append(choose(rank,kinds))
+	if rank==BOSS and randf()<SECOND:
+		things.append(choose(CHOSEN,kinds))
+	var side: Vector3 = (at-g.hero.position).slide(Vector3.UP).normalized().rotated(Vector3.UP,PI/2.)
+	if side==Vector3.ZERO:
+		side = Vector3.RIGHT
+	var level: int = g.descent.level
+	if coins:
+		lay(g,{"id":-1,"coins":coins,"at":clear(g,at,-side*1.5),"level":level},at)
+	for i in things.size():
+		lay(g,{"id":things[i],"coins":0,"at":clear(g,at,side.rotated(Vector3.UP,-1.2*i)*1.7),"level":level},at)
 
 func drop(g,key: int,at: Vector3):
 	if g.party:
 		return
 	var level: int = g.descent.level
-	var rank := 0
-	var prize := -1
+	var rank := COMMON
+	var own := -1
 	if not level:
-		rank = 2 if key in [90,-23] else 1
-		prize = FIRST.get(key,-1)
+		rank = BOSS if key in [90,-23] else CHOSEN
+		own = FIRST.get(key,-1)
 	elif level<=3 and g.foes.is_empty():
-		rank = 2
-		prize = REWARD[level]
+		rank = BOSS
+		own = REWARD[level]
 	elif key in [-51,-52]:
-		rank = 1
-	if prize<0 or owned[prize]:
-		prize = choose(rank) if rank or randf()<.5 else -1
-	var side: Vector3 = (at-g.hero.position).slide(Vector3.UP).normalized().rotated(Vector3.UP,PI/2.)
-	if side==Vector3.ZERO:
-		side = Vector3.RIGHT
-	lay(g,{"id":-1,"coins":3+randi()%6+rank*5,"at":clear(g,at,-side*1.5),"level":level},at)
-	if prize>=0:
-		lay(g,{"id":prize,"coins":0,"at":clear(g,at,side*1.7),"level":level},at)
+		rank = CHOSEN
+	spoils(g,rank,at,3+randi()%6+rank*6,1. if rank else .5,own)
 
 func clear(g,at: Vector3,step: Vector3) -> Vector3:
 	var origin: Vector3 = at
@@ -270,7 +318,7 @@ func figure(g,item: Dictionary) -> Node3D:
 		node.add_child(light)
 	var label := Label3D.new()
 	label.name = "Title"
-	label.text = find[0]
+	label.text = find[0]+"\n"+GRADES[find[2]].to_upper()
 	label.font = preload("res://assets/fonts/alegreya-latin-700-normal.woff2")
 	label.font_size = 40
 	label.outline_size = 12
@@ -328,8 +376,8 @@ func take(g,index: int):
 		Foley.play(g.land,["draw","latch","cloth","cloth","cloth","latch"][find[1]],-3.,.95)
 		if find[2]>=3:
 			Foley.play(g.land,"bell",-9.,1.5)
-		g.battle_bar.found(find[0],line,find[2])
-		g.say("%s • %s"%[find[0],line])
+		g.battle_bar.found(find[0],GRADES[find[2]]+"  •  "+line,find[2])
+		g.say("%s • %s • %s"%[GRADES[find[2]],find[0],line])
 	g.save()
 
 func clean(item) -> bool:
@@ -340,6 +388,7 @@ func store(data: ConfigFile):
 	# Two entries, so that saves from before the later places keep their shape.
 	data.set_value("loot","worn",worn.slice(0,3))
 	data.set_value("loot","more",worn.slice(3))
+	data.set_value("loot","dry",dry)
 	data.set_value("loot","ground",ground.filter(func(item): return item.id!=DROP).map(func(item): return [item.id,item.coins,item.at,item.level]))
 
 func restore(g,data: ConfigFile):
@@ -347,6 +396,8 @@ func restore(g,data: ConfigFile):
 	if bag is Array:
 		for i in mini(bag.size(),FINDS.size()):
 			owned[i] = clampi(bag[i],0,PEAK) if bag[i] is int else 0
+	var count = data.get_value("loot","dry",0)
+	dry = clampi(count,0,LONG) if count is int else 0
 	for part in [["worn",0,3],["more",3,SEATS-3]]:
 		var slots = data.get_value("loot",part[0],[])
 		if not slots is Array or slots.size()!=part[2]:

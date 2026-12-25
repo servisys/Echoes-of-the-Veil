@@ -415,7 +415,7 @@ func fell(g,key: int,at: Vector3) -> bool:
 		if key%100==CAPTAIN:
 			g.path.renown += 3
 			g.say(CHIEFS[(key-FIRST)/100]+" cade   •   Fama +3")
-			g.land.road.spoils(g,at,2,.8,30)
+			g.land.road.spoils(g,at,2,1.,30)
 	elif job==WAX and phase==1:
 		phase = 2
 		g.say("Il volto è intatto • Riportalo a "+PEOPLE[WAX])

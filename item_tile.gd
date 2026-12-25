@@ -8,6 +8,8 @@ var id := -1
 var slot := -1
 var side := 72.
 var tint := Color("5a4c3c")
+# Quality from 0 to 4, none for what has no quality.
+var grade := -1
 var count := ""
 var up := false
 var lit := false
@@ -55,7 +57,16 @@ func _draw():
 		draw_rect(box.grow(-3),Color("17141a"))
 	draw_rect(box.grow(-1),Color("050406"),false,2.)
 	var edge := tint if id>=0 else Color("3b322a")
-	draw_rect(box.grow(-2.5),edge.lightened(.25) if is_hovered() else edge,false,2.)
+	draw_rect(box.grow(-2.5),edge.lightened(.25) if is_hovered() else edge,false,2.+maxi(0,grade-1)*.6)
+	# Epic and legendary frames have iron corners, the legendary one also a second line.
+	if grade>=3:
+		var r := side*.15
+		for corner in 4:
+			var way := Vector2(1 if corner%2==0 else -1,1 if corner<2 else -1)
+			var at := Vector2(side*(corner%2),side*(corner/2))+way*2.
+			draw_colored_polygon([at,at+Vector2(way.x*r,0),at+Vector2(0,way.y*r)],edge.lightened(.2))
+	if grade==4:
+		draw_rect(box.grow(-side*.085),Color(edge,.75),false,1.4)
 	if id<0 and slot>=0:
 		hollow()
 
@@ -96,6 +107,8 @@ func marks(on: Control):
 		var at := Vector2(side-15,15)
 		on.draw_circle(at,10,Color("0c130c"),true,-1,true)
 		on.draw_colored_polygon([at+Vector2(0,-6.5),at+Vector2(6.5,4.5),at+Vector2(-6.5,4.5)],Color("7fe08a"))
+	if grade>=0:
+		Field.stones(on,Vector2(side*.5,side-6.),grade,side*.042)
 	if count:
-		on.draw_string_outline(BOLD,Vector2(0,side-7),count,HORIZONTAL_ALIGNMENT_RIGHT,side-8,17,6,Color("0a080a"))
-		on.draw_string(BOLD,Vector2(0,side-7),count,HORIZONTAL_ALIGNMENT_RIGHT,side-8,17,Color("fff0cf"))
+		on.draw_string_outline(BOLD,Vector2(0,side-14),count,HORIZONTAL_ALIGNMENT_RIGHT,side-8,17,6,Color("0a080a"))
+		on.draw_string(BOLD,Vector2(0,side-14),count,HORIZONTAL_ALIGNMENT_RIGHT,side-8,17,Color("fff0cf"))

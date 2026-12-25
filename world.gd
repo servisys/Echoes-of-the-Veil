@@ -704,7 +704,8 @@ func resolve_contact(wave,z,distance: float):
 	var critical := randf()*100.<loot.bonus(self,"critico")
 	if critical:
 		damage = int(damage*1.75)
-	heal(loot.bonus(self,"sangue"))
+	if payload.finisher:
+		heal(loot.bonus(self,"sangue"))
 	if payload.finisher and path.owned[0] and not forms.beast():
 		resonance = 5.
 		say("Sigillo di bronzo • Eco +12 per 5 s")
@@ -865,7 +866,7 @@ func enemies(dt):
 			damage = maxi(1,damage-3)
 		var shield := loot.bonus(self,"difesa")
 		if shield:
-			damage = maxi(mini(damage,4),damage-shield)
+			damage = maxi(mini(damage,ceili(damage*(1.-loot.HOLD))),damage-shield)
 		damage = arts.ward(damage)
 		health -= damage
 		hero.recoil = .3

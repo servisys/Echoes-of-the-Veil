@@ -425,8 +425,8 @@ func price(id: int) -> int:
 
 func fill(g):
 	while wares.size()<3:
-		var id: int = g.loot.choose(1)
-		if id not in wares and g.loot.FINDS[id][2]<4:
+		var id: int = g.loot.choose(g.loot.BENCH)
+		if id not in wares:
 			wares.append(id)
 
 func shop(g):
