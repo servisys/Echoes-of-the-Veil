@@ -488,3 +488,6 @@ Published c1539c9 as gh-pages 957dd78. `heroes.gd` keeps up to six characters as
 ## A button for the door of Senzavolto • 2026-12-25
 Published 7bbe6d9 as gh-pages e2a6b05, together with f2cebd3 (wider view while travelling). The thumb controls hide an action key still called "Agisci", and the door of Senzavolto never gave it a name, so on phones nobody could knock. `senzavolto.gd` names it, and `speaker.gd` now takes the word from the quest whenever a quest asks for a key that no place names. Saves made at the door need no change. `tests/road.gd` reloads such a save and knocks with a finger. All 52 release checks passed.
 
+
+## Tonics in the field, more places for equipment • 2026-12-25
+Published 5082e73 as gh-pages 3028d8d, together with fae9187. A button (key H) drinks a tonic without opening the bag, also in a fight: one every 20 seconds while enemies are near. New places for gloves, trousers, two earrings and a second ring, with thirteen new finds left by enemies; Rugo and Ada always sell five of them. `art/wear.py` makes the models, which show on the hero. Saves from before load unchanged and travel through export and import. The ragman's stock check no longer assumes fifteen finds. All 53 release checks and the co-op battle passed. The strength added by the new places is not yet judged in play.
