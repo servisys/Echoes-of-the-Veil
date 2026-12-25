@@ -1,0 +1,420 @@
+extends RefCounted
+
+# The characters of this device: choose one, create one, carry one to another
+# device. Shown when the game opens and from the options.
+const Heroes = preload("res://heroes.gd")
+const Folio = preload("res://folio.gd")
+const Emblem = preload("res://emblem.gd")
+const Pages = preload("res://pages.gd")
+const Path = preload("res://path.gd")
+const PAGE := 9
+const GOLD := "f0d6a0"
+# The character touched last, -1 for none.
+static var picked := -1
+# The one being created.
+static var draft := {"name":"","origin":0,"job":0}
+# What a browser calls back must stay alive until it answers.
+static var answer: JavaScriptObject
+
+# From the options: the journey is saved first.
+static func leave(g):
+	if g.rostered and g.save():
+		open(g)
+
+static func open(g,message:=""):
+	Heroes.greeted = true
+	var seats := Heroes.seats()
+	if seats.is_empty() and not message:
+		create(g)
+		return
+	if picked not in range(Heroes.SEATS):
+		picked = Heroes.current if Heroes.current>=0 else (seats[0] if seats else 0)
+	var main := frame(g,"I tuoi personaggi")
+	if Heroes.exists(Heroes.current) and g.file==Heroes.path(Heroes.current):
+		var back := seal("BackToGame","close-thick","8a2c20",58.,"Torna al gioco",play.bind(g,Heroes.current))
+		main.get_child(0).add_child(back)
+	var body := HBoxContainer.new()
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation",20)
+	main.add_child(body)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation",12)
+	grid.add_theme_constant_override("v_separation",12)
+	body.add_child(grid)
+	for seat in Heroes.SEATS:
+		grid.add_child(card(g,seat))
+	var side := VBoxContainer.new()
+	side.name = "Side"
+	side.custom_minimum_size.x = 350
+	side.add_theme_constant_override("separation",8)
+	body.add_child(side)
+	if Heroes.exists(picked):
+		chosen(g,side,message)
+	else:
+		empty(g,side,message)
+
+# A dark page over everything. The world stands still behind it.
+static func frame(g,title: String) -> VBoxContainer:
+	g.close()
+	g.reset_touch()
+	g.choosing = true
+	g.set_physics_process(false)
+	g.panel = PanelContainer.new()
+	g.panel.name = "Roster"
+	var night := StyleBoxFlat.new()
+	night.bg_color = Color("0d0a0d")
+	g.panel.add_theme_stylebox_override("panel",night)
+	g.hud.add_child(g.panel)
+	g.panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var middle := CenterContainer.new()
+	g.panel.add_child(middle)
+	var main := VBoxContainer.new()
+	main.custom_minimum_size = Vector2(1060,604)
+	main.add_theme_constant_override("separation",12)
+	middle.add_child(main)
+	var top := HBoxContainer.new()
+	top.custom_minimum_size.y = 58
+	main.add_child(top)
+	var heading := Folio.words(title,30,GOLD)
+	heading.add_theme_font_override("font",g.skin.TITLE)
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(heading)
+	return main
+
+static func seal(id: String,symbol: String,tint: String,side: float,title: String,call: Callable,caption:="") -> Emblem:
+	var b := Emblem.new()
+	b.name = id
+	b.symbol = symbol
+	b.tint = Color(tint)
+	b.side = side
+	b.caption = caption
+	b.tooltip_text = title
+	b.pressed.connect(call)
+	return b
+
+static func slab(g,lit: bool,color:="1a1513") -> StyleBoxFlat:
+	var box: StyleBoxFlat = g.style(color)
+	box.set_content_margin_all(12)
+	box.border_color = Color("f0c878") if lit else Color("5d4629")
+	box.set_border_width_all(2 if lit else 1)
+	return box
+
+static func card(g,seat: int) -> Button:
+	var b: Button = g.button("",select.bind(g,seat))
+	b.name = "Seat%d"%seat
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var lit := seat==picked
+	b.add_theme_stylebox_override("normal",slab(g,lit,"2b1d17" if lit else "1a1513"))
+	b.add_theme_stylebox_override("hover",slab(g,lit,"33231b"))
+	var row := HBoxContainer.new()
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT,Control.PRESET_MODE_MINSIZE,12)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation",14)
+	b.add_child(row)
+	var medal := Emblem.new()
+	medal.side = 84.
+	medal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	medal.focus_mode = Control.FOCUS_NONE
+	medal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(medal)
+	var lines := VBoxContainer.new()
+	lines.alignment = BoxContainer.ALIGNMENT_CENTER
+	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lines.add_theme_constant_override("separation",0)
+	row.add_child(lines)
+	if not Heroes.exists(seat):
+		medal.symbol = "creation"
+		medal.tint = Color("4d4038")
+		lines.add_child(Folio.words("Posto libero",20,"8f8371"))
+		return b
+	var data := Heroes.read(Heroes.path(seat))
+	if not data:
+		medal.symbol = "help-circle"
+		medal.locked = true
+		lines.add_child(Folio.words("Salvataggio illeggibile",19,"ff9f7c"))
+		return b
+	var hero := Heroes.portrait(data)
+	medal.symbol = Pages.JOB[hero.path.job]
+	medal.tint = Color(Pages.JOB_TINT[hero.path.job])
+	medal.on = lit
+	lines.add_child(Folio.words(Heroes.called(data),23,"ffe7b8"))
+	lines.add_child(Folio.words("Livello %d • %s"%[hero.path.level(),hero.path.title()],17,"e9dcc2"))
+	lines.add_child(Folio.words("%s • %s"%[Heroes.where(data),Heroes.ago(data)],15,"a99c88"))
+	return b
+
+static func select(g,seat: int):
+	picked = seat
+	open(g)
+
+static func notice(side: Control,message: String):
+	if message:
+		var line := Folio.words(message,17,"ffb98a")
+		line.name = "Notice"
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		side.add_child(line)
+
+static func chosen(g,side: Control,message: String):
+	var seat := picked
+	var data := Heroes.read(Heroes.path(seat))
+	if not data:
+		notice(side,message)
+		var gap := Control.new()
+		gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		side.add_child(gap)
+		side.add_child(Folio.words("Questo file non si legge più. Resta sul dispositivo finché non lo elimini.",18))
+		side.add_child(seal("Erase","close-thick","8a2c20",74.,"Elimina",erase.bind(g,seat,"ELIMINA"),"Elimina"))
+		return
+	var hero := Heroes.portrait(data)
+	g.CharacterSheet.portrait(hero,side,Vector2(350,300))
+	side.get_child(-1).size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var origin := Folio.words("%s • %s"%[Path.ORIGINS[hero.path.origin],hero.path.title()],18,GOLD)
+	origin.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	side.add_child(origin)
+	notice(side,message)
+	var go: Button = g.button("Gioca",play.bind(g,seat))
+	go.name = "Play"
+	go.custom_minimum_size.y = 66
+	go.add_theme_font_size_override("font_size",25)
+	go.add_theme_stylebox_override("normal",slab(g,true,"6a2b1a"))
+	side.add_child(go)
+	var tools := HBoxContainer.new()
+	tools.alignment = BoxContainer.ALIGNMENT_CENTER
+	tools.add_theme_constant_override("separation",26)
+	side.add_child(tools)
+	var name_ := Heroes.called(data)
+	tools.add_child(seal("Rename","feather","6a5236",60.,"Cambia nome",func():
+		ask(g,"Come si chiama?",name_,func(value: String):
+			if Heroes.rename(seat,value) and seat==Heroes.current:
+				g.who = Heroes.tidy(value)
+			open(g)),"Nome"))
+	tools.add_child(seal("Export","undo-variant","3f74a4",60.,"Salva una copia da portare altrove",export.bind(g,seat),"Esporta"))
+	tools.add_child(seal("Erase","close-thick","8a2c20",60.,"Elimina",erase.bind(g,seat,name_),"Elimina"))
+
+static func empty(g,side: Control,message: String):
+	var space := Control.new()
+	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side.add_child(space)
+	notice(side,message)
+	var fresh: Button = g.button("Crea un personaggio",create.bind(g))
+	fresh.name = "Create"
+	fresh.custom_minimum_size.y = 66
+	fresh.add_theme_font_size_override("font_size",23)
+	fresh.add_theme_stylebox_override("normal",slab(g,true,"6a2b1a"))
+	side.add_child(fresh)
+	var from: Button = g.button("Importa da un file",import.bind(g))
+	from.name = "Import"
+	side.add_child(from)
+	var hint := Folio.words("Un file esportato da un altro dispositivo diventa un nuovo personaggio. Quelli che hai già restano come sono.",16,"a99c88")
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	side.add_child(hint)
+	var below := space.duplicate()
+	side.add_child(below)
+
+static func play(g,seat: int):
+	if not Heroes.exists(seat):
+		return
+	if seat==Heroes.current and g.file==Heroes.path(seat):
+		g.close()
+		g.choosing = false
+		g.set_physics_process(true)
+		g.view()
+		return
+	Heroes.current = seat
+	# What is left of the old world must not write anything any more.
+	g.file = ""
+	g.get_tree().reload_current_scene()
+
+# ---------------------------------------------------------------- create
+
+static func create(g):
+	draft = {"name":Heroes.NAMES.pick_random(),"origin":0,"job":0}
+	if Heroes.exists(picked) or picked<0:
+		picked = Heroes.vacant()
+	forge(g)
+
+static func forge(g):
+	var main := frame(g,"Un nuovo personaggio")
+	var body := HBoxContainer.new()
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation",26)
+	main.add_child(body)
+	var side := VBoxContainer.new()
+	side.custom_minimum_size.x = 330
+	side.add_theme_constant_override("separation",10)
+	body.add_child(side)
+	var hero := Heroes.Portrait.new()
+	hero.path.origin = draft.origin
+	hero.path.job = draft.job
+	g.CharacterSheet.portrait(hero,side,Vector2(330,400))
+	side.get_child(-1).size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation",10)
+	side.add_child(row)
+	var name_: Button = g.button(draft.name,func():
+		ask(g,"Come si chiama?",draft.name,func(value: String):
+			draft.name = Heroes.tidy(value)
+			forge(g)))
+	name_.name = "Name"
+	name_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_.add_theme_font_size_override("font_size",24)
+	name_.tooltip_text = "Tocca per cambiare nome"
+	row.add_child(name_)
+	row.add_child(seal("Dice","sync","6a5236",56.,"Un altro nome",func():
+		draft.name = Heroes.NAMES.filter(func(n): return n!=draft.name).pick_random()
+		forge(g)))
+	var choices := VBoxContainer.new()
+	choices.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	choices.add_theme_constant_override("separation",10)
+	body.add_child(choices)
+	for spec in [["origin","Origine",Path.ORIGINS,Path.ROOTS,Pages.ORIGIN],["job","Classe",Path.CLASSES,Path.GIFTS,Pages.JOB]]:
+		Folio.heading(choices,spec[1])
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation",16)
+		choices.add_child(line)
+		for i in spec[2].size():
+			var mine: bool = draft[spec[0]]==i
+			var b := seal("%s%d"%[spec[0].capitalize(),i],spec[4][i],Pages.JOB_TINT[i] if spec[0]=="job" else "8c6a3c",84.,spec[2][i],func():
+				draft[spec[0]] = i
+				forge(g),spec[2][i].get_slice(" ",0))
+			b.on = mine
+			b.lit = mine
+			line.add_child(b)
+		var gift := Folio.words("%s   •   %s"%[spec[2][draft[spec[0]]],spec[3][draft[spec[0]]]],19,"e9dcc2")
+		gift.name = "Gift"+spec[0].capitalize()
+		choices.add_child(gift)
+	var space := Control.new()
+	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	choices.add_child(space)
+	choices.add_child(Folio.words("Vampiri, licantropi e classi ibride si conquistano giocando.",16,"a99c88"))
+	var ends := HBoxContainer.new()
+	ends.add_theme_constant_override("separation",14)
+	choices.add_child(ends)
+	if Heroes.seats().is_empty():
+		var from: Button = g.button("Importa da un file",import.bind(g))
+		from.name = "Import"
+		from.custom_minimum_size = Vector2(230,66)
+		ends.add_child(from)
+	else:
+		var back: Button = g.button("Indietro",open.bind(g))
+		back.name = "Back"
+		back.custom_minimum_size = Vector2(230,66)
+		ends.add_child(back)
+	var go: Button = g.button("Inizia l’avventura",func():
+		if Heroes.create(picked,draft.name,draft.origin,draft.job):
+			play(g,picked)
+		else:
+			open(g,"Non riesco a salvare su questo dispositivo."))
+	go.name = "Begin"
+	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	go.custom_minimum_size.y = 66
+	go.add_theme_font_size_override("font_size",24)
+	go.add_theme_stylebox_override("normal",slab(g,true,"6a2b1a"))
+	ends.add_child(go)
+
+static func erase(g,seat: int,word: String):
+	ask(g,"Per eliminarlo per sempre scrivi: "+word,"",func(value: String):
+		if value.strip_edges().to_lower()!=word.to_lower():
+			open(g,"Il nome non corrisponde. Nulla è stato eliminato.")
+			return
+		if seat==Heroes.current:
+			# The world behind still holds the deleted character.
+			g.file = ""
+			g.who = ""
+		Heroes.erase(seat)
+		picked = -1
+		open(g))
+
+# -------------------------------------------------------- other devices
+
+static func export(g,seat: int):
+	var data := Heroes.read(Heroes.path(seat))
+	if not data:
+		return
+	var text := Heroes.encode(data)
+	var file := "echoes-%s.json"%Heroes.called(data).to_lower().replace(" ","-").uri_encode().replace("%","")
+	var page = browser()
+	if page:
+		page.save(file,text)
+		return
+	pick_file(g,FileDialog.FILE_MODE_SAVE_FILE,file,func(where: String):
+		var f := FileAccess.open(where,FileAccess.WRITE)
+		var kept := f!=null and f.store_string(text)
+		open(g,"Copia salvata." if kept else "Copia non riuscita."))
+
+static func import(g):
+	var page = browser()
+	if page:
+		answer = JavaScriptBridge.create_callback(func(args):
+			if args[0]!=null:
+				receive(g,str(args[0])))
+		page.open(answer)
+		return
+	pick_file(g,FileDialog.FILE_MODE_OPEN_FILE,"",func(where: String):
+		var f := FileAccess.open(where,FileAccess.READ)
+		receive(g,f.get_as_text() if f and f.get_length()<=Heroes.LIMIT else ""))
+
+static func receive(g,text: String) -> bool:
+	var data := Heroes.inspect(text,g.snapshot())
+	var seat := Heroes.vacant()
+	if not data or seat<0 or not Heroes.write(Heroes.path(seat),data):
+		if picked<0 or Heroes.exists(picked):
+			picked = maxi(seat,0)
+		open(g,"Tutti i posti sono occupati." if seat<0 else "Questo file non è un personaggio di Echoes of the Veil, oppure è rovinato.")
+		return false
+	picked = seat
+	open(g,"%s è qui."%Heroes.called(data))
+	return true
+
+# ---------------------------------------------------------------- dialogs
+
+# The page around the game offers real text and file fields, which a phone
+# keyboard needs. See scripts/public_web.py.
+static func browser():
+	return JavaScriptBridge.get_interface("veilDialog") if OS.has_feature("web") else null
+
+static func ask(g,title: String,value: String,then: Callable):
+	var page = browser()
+	if page:
+		answer = JavaScriptBridge.create_callback(func(args):
+			if args[0]!=null:
+				then.call(str(args[0])))
+		page.ask(title,value,Heroes.LONGEST,answer)
+		return
+	var box := ConfirmationDialog.new()
+	box.name = "Ask"
+	box.title = title
+	box.ok_button_text = "Conferma"
+	box.cancel_button_text = "Annulla"
+	var field := LineEdit.new()
+	field.name = "Field"
+	field.text = value
+	field.max_length = Heroes.LONGEST
+	field.custom_minimum_size.x = 420
+	box.add_child(field)
+	box.register_text_enter(field)
+	box.confirmed.connect(func(): then.call(field.text))
+	box.visibility_changed.connect(func():
+		if not box.visible:
+			box.queue_free())
+	g.hud.add_child(box)
+	box.popup_centered()
+	field.grab_focus()
+
+static func pick_file(g,mode: int,file: String,then: Callable):
+	var box := FileDialog.new()
+	box.access = FileDialog.ACCESS_FILESYSTEM
+	box.file_mode = mode
+	box.filters = ["*.json"]
+	box.current_file = file
+	box.file_selected.connect(then)
+	box.visibility_changed.connect(func():
+		if not box.visible:
+			box.queue_free())
+	g.hud.add_child(box)
+	box.popup_centered(Vector2i(900,560))

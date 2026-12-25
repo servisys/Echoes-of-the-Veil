@@ -51,7 +51,15 @@ var chorus := preload("res://chorus.gd").new()
 var village := preload("res://valbruma.gd").new()
 var path := Path.new()
 var forms := preload("res://forms.gd").new()
-var file := "user://bell.cfg"
+const Heroes = preload("res://heroes.gd")
+const Roster = preload("res://roster.gd")
+# Empty: one of the characters of this device, see heroes.gd.
+var file := ""
+var who := ""
+# Whether the character can be changed from the menus.
+var rostered := false
+# The characters are on screen and the world waits.
+var choosing := false
 var stage := 0
 var health := 100
 var discovered := false
@@ -164,14 +172,18 @@ func _ready():
 	var trial: String = land.road.trial()
 	if trial:
 		file = "user://prova-%s.cfg"%trial
-	var data := ConfigFile.new()
-	if data.load(file)==OK:
+	elif not file:
+		rostered = true
+		file = Heroes.begin()
+	var data := Heroes.read(file) if file else null
+	if data:
+		who = Heroes.called(data) if rostered else ""
 		stage = clampi(data.get_value("hero","stage",0),0,4)
 		health = clampi(data.get_value("hero","health",100),1,100)
 		hero.position = data.get_value("hero","position",Valley.START)
 		discovered = data.get_value("hero","discovered",false)
 		phase = clampi(data.get_value("ferry","phase",0),0,4)
-		fate = data.get_value("ferry","fate",0)
+		fate = clampi(data.get_value("ferry","fate",0),0,2)
 		solved = clampi(data.get_value("ferry","solved",0),0,3)
 		path.restore(data,stage)
 		var cleared = data.get_value("descent","completed",0)
@@ -223,10 +235,28 @@ func _ready():
 	view()
 	if Overture.wanted():
 		Overture.new().setup(self)
+	else:
+		welcome()
 
-func save():
+# The first thing seen after opening the game are the characters.
+func welcome():
+	if rostered and not Heroes.greeted:
+		Roster.open(self)
+
+func save() -> bool:
+	# Nobody has been created yet, or the character was just deleted.
+	if not file:
+		return true
+	if not Heroes.write(file,snapshot()):
+		say("Salvataggio non riuscito")
+		return false
+	return true
+
+func snapshot() -> ConfigFile:
 	satchel.settle(self)
 	var data := ConfigFile.new()
+	if who:
+		Heroes.christen(data,who)
 	satchel.store(data)
 	loot.store(data)
 	for key in ["stage","health","discovered","spirit"]:
@@ -257,10 +287,7 @@ func save():
 	land.road.store(data)
 	archive.store(data)
 	land.ridge.store(data)
-	if data.save(file+".tmp")!=OK or DirAccess.rename_absolute(file+".tmp",file)!=OK:
-		say("Salvataggio non riuscito")
-		return false
-	return true
+	return data
 
 func wave():
 	return {-5:55,-16:55,-30:150}
@@ -1044,6 +1071,8 @@ func menu(profile):
 	CharacterSheet.open(self,5 if profile else 6)
 
 func action(key):
+	if choosing:
+		return
 	if key==KEY_V:
 		if not panel and encounter.visible:
 			parry()

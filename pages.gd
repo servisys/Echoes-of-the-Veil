@@ -29,7 +29,7 @@ static func pact(g,main: Control):
 	figure.add_theme_constant_override("separation",4)
 	sides.add_child(figure)
 	g.CharacterSheet.portrait(g,figure,Vector2(240,300))
-	var name_ := Folio.words(p.title(),20,"f0d6a0")
+	var name_ := Folio.words("%s • %s"%[g.who,p.title()] if g.who else p.title(),20,"f0d6a0")
 	name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	figure.add_child(name_)
 	var powers := HBoxContainer.new()
@@ -565,7 +565,8 @@ static func options(g,main: Control):
 		{"id":"Gauge","icon":"speedometer","tint":"5a8a4a","title":"Diagnosi","line":"Mostra a schermo quanto lavora il telefono.","caption":"Accesa" if g.gauge.visible else "Spenta","on":g.gauge.visible,"verb":"Spegni" if g.gauge.visible else "Accendi","act":func():
 			g.gauge.turn(not g.gauge.visible)
 			again.call()},
-		{"id":"Company","icon":"account-group","tint":"8a5a9c","title":"Compagnia privata","line":"Gioca con amici che ti hanno mandato un invito.","caption":"Amici","verb":"Entra","act":g.invite_menu,"off":g.descent.level>0,"why":"Prima torna in valle."}]
+		{"id":"Company","icon":"account-group","tint":"8a5a9c","title":"Compagnia privata","line":"Gioca con amici che ti hanno mandato un invito.","caption":"Amici","verb":"Entra","act":g.invite_menu,"off":g.descent.level>0,"why":"Prima torna in valle."},
+		{"id":"Heroes","icon":"drama-masks","tint":"a8752f","title":"Personaggi","line":"Cambia personaggio, creane uno nuovo o porta una partita su un altro dispositivo.","caption":"Personaggi","verb":"Apri","act":g.Roster.leave.bind(g),"off":not g.rostered,"why":"Questa è una prova: apri l’indirizzo normale del gioco."}]
 	var moves := [
 		["door-open","T","Agisci","Parla, apre e raccoglie ciò che hai vicino."],["run-fast","L","Schiva","Una capriola. All’ultimo istante è una schivata perfetta."],
 		["compass-rose","N","Orienta","Gira la visuale verso la meta."],["sword","Clic","Attacca","Il sinistro sceglie un nemico, il destro lo attacca."],
