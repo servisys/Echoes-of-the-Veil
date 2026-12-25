@@ -586,9 +586,8 @@ func climb(land):
 			for j in 2:
 				land.shape(land,Vector3(side*(6.3+i*3.1+j*1.5),9.6,-204.6),Vector3(.8,.95,.7),"49576c")
 		# Tall windows lit from the court.
-		land.shape(land,Vector3(side*8.4,5.,-204.14),Vector3(.95,3.3,.08),"232032")
-		land.shape(land,Vector3(side*8.4,5.,-204.08),Vector3(.62,2.9,.05),"ffcb78")
-		land.shape(land,Vector3(side*8.4,5.,-204.04),Vector3(.09,3.,.05),"232032")
+		land.shape(land,Vector3(side*8.4,5.,-204.14),Vector3(1.7,4.9,.08),"646072")
+		land.shape(land,Vector3(side*8.4,5.,-204.08),Vector3(1.2,4.23,.05),"ffcb78")
 	land.shape(land,Vector3(0,8.6,-206),Vector3(4.6,5.2,2.8),"515164")
 
 func graves(land):

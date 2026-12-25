@@ -85,7 +85,13 @@ func mount(land):
 		circle.rings = 48
 		circle.ring_segments = 6
 		frame.mesh = circle
-		frame.material_override = land.materials["ffcb78" if i!=1 else "c5954c"]
+		var brass := StandardMaterial3D.new()
+		brass.albedo_color = Color("c5954c")
+		brass.metallic = .75
+		brass.roughness = .34
+		brass.emission_enabled = true
+		brass.emission = Color("5a3410")
+		frame.material_override = brass
 		frame.position = ORRERY+Vector3.UP*3.05
 		land.add_child(frame)
 		rings.append(frame)

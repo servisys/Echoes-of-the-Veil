@@ -256,33 +256,35 @@ func build(land):
 		bay.rotation.y = a
 		var depth := 10.8
 		land.shape(bay,Vector3(0,4,-depth-.65),Vector3(4.7,9,1),"29232b").material_override = stone
-		land.shape(bay,Vector3(2.,3,-depth),Vector3(.93,6,1.1),"58515a",1)
+		land.shape(bay,Vector3(2.,3,-depth),Vector3(.93,6,1.1),"74707e",1)
 		for y in [.3,1.,4.6,5.]:
-			land.shape(bay,Vector3(2.,y,-depth),Vector3(1.2,.23,1.28),"756254",1)
+			land.shape(bay,Vector3(2.,y,-depth),Vector3(1.2,.23,1.28),"625c68",1)
 		for side in [-1,1]:
-			land.shape(bay,Vector3(side*.99,5.8,-depth),Vector3(.51,3.2,.66),"51474a").rotation.z = side*.73
+			land.shape(bay,Vector3(side*.99,5.8,-depth),Vector3(.51,3.2,.66),"454256").rotation.z = side*.73
 			if level==2:
-				land.shape(bay,Vector3(side*1.35,2.3,-9.9),Vector3(.22,4.7,.28),"34262c",0).rotation.z = side*.24
+				land.shape(bay,Vector3(side*1.35,2.3,-9.9),Vector3(.22,4.7,.28),"372b32",0).rotation.z = side*.24
 			elif level==3:
-				land.shape(bay,Vector3(side*.92,2.4,-10.2),Vector3(.1,4.6,.1),"987447",1)
-				if i!=0:
-					land.shape(bay,Vector3(side*.73,2.4,-10.),Vector3(.13,2.2,.1),"79fff1").rotation.z = side*.37
-					land.shape(bay,Vector3(side*.73,1.3,-10.),Vector3(.13,1.18,.1),"b99854").rotation.z = -side*.74
+				land.shape(bay,Vector3(side*.86,3.2,-10.12),Vector3(.3,5.4,.34),"625c68")
+				if side>0 and i!=0:
+					# The black sun shines through the lancets.
+					land.shape(bay,Vector3(0,.5,-10.06),Vector3(2.,.24,.5),"6b6878")
+					land.shape(bay,Vector3(0,3.2,-10.1),Vector3(1.2,4.23,.05),"79fff1")
 		if level==1 and i!=0:
 			ossuary.dress(land,bay,i)
 		if i==0:
 			portcullis = Node3D.new()
 			bay.add_child(portcullis)
 			for j in 9:
-				land.shape(portcullis,Vector3((j-4)*.36,2,-10),Vector3(.1,4.8,.1),"4a3435")
+				land.shape(portcullis,Vector3((j-4)*.36,2,-10),Vector3(.1,4.8,.1),"353038")
 			threshold = land.shape(bay,Vector3(0,.026,-7),Vector3(2.4,.04,.32),"6b5344")
+			threshold.set_meta("apart",true)
+			land.scenery.settle(portcullis,false)
 			land.shape(bay,Vector3(0,2.4,-10.65),Vector3(3.35,5.,.04),"100c11")
 		elif level==2:
-			land.shape(bay,Vector3(0,4.1,-10),Vector3(1.34,4.3,.12),"78192a")
-			land.shape(bay,Vector3(0,4.2,-9.9),Vector3(.62,.62,.08),"bf8445").rotation.z = PI/4
+			banner(land,bay,Vector3(0,3.7,-9.95),Vector2(1.5,4.5))
 		if (i%4==0 or i in [2,14]) and (level!=1 or i!=0):
-			land.shape(bay,Vector3(0,.6,-9),Vector3(.52,1.2,.52),"46363a",1)
-			land.shape(bay,Vector3(0,1.25,-9),Vector3(.52,.46,.52),"875239",1.94)
+			land.shape(bay,Vector3(0,.6,-9),Vector3(.52,1.2,.52),"5a5868",1)
+			land.shape(bay,Vector3(0,1.25,-9),Vector3(.52,.46,.52),"353038",1.94)
 			preload("res://hearth.gd").bed(land,bay,Vector3(0,1.48,-9),.25,1.25,["warm","red","cold"][level-1])
 			var fire := OmniLight3D.new()
 			bay.add_child(fire)
@@ -290,3 +292,41 @@ func build(land):
 			fire.light_color = Color(hue)
 			fire.omni_range = 8.
 			lamps.append(fire)
+		land.scenery.settle(bay,false)
+
+static func banner(land,parent: Node3D,at: Vector3,size: Vector2):
+	var fabric := QuadMesh.new()
+	fabric.size = size
+	fabric.subdivide_width = 10
+	fabric.subdivide_depth = 10
+	var flag := MeshInstance3D.new()
+	flag.mesh = fabric
+	if not land.materials.has("banner"):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://procession.gdshader")
+		m.set_shader_parameter("grain",land.scenery.lit.get_shader_parameter("grain"))
+		land.materials["banner"] = m
+	flag.material_override = land.materials["banner"]
+	flag.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(flag)
+	flag.position = at
+
+# The halls beyond the ossuary stand on piers above a sea of clouds.
+static func abyss(land,room: Node3D,slabs: Array):
+	var sea := MeshInstance3D.new()
+	var sheet := PlaneMesh.new()
+	sheet.size = Vector2(620,620)
+	sheet.subdivide_width = 26
+	sheet.subdivide_depth = 26
+	sea.mesh = sheet
+	var cloud := ShaderMaterial.new()
+	cloud.shader = preload("res://cloudsea.gdshader")
+	cloud.set_shader_parameter("grain",land.scenery.lit.get_shader_parameter("grain"))
+	sea.material_override = cloud
+	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sea.position.y = -11.
+	room.add_child(sea)
+	for slab: Rect2 in slabs:
+		var c := slab.get_center()
+		land.shape(room,Vector3(c.x,-9.,c.y),Vector3(slab.size.x*.62,14.,slab.size.y*.62),"515164")
+		land.shape(room,Vector3(c.x,-3.6,c.y),Vector3(slab.size.x*.84,1.6,slab.size.y*.84),"454256")

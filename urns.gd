@@ -128,8 +128,8 @@ func build(land,room,stone):
 	land.shape(vault,Vector3(16.2,-1.5,1),Vector3(4.4,3,5),"393037").material_override = stone
 	for z in [-1.6,3.6]:
 		for x in [14.2,16.2,18.2]:
-			land.shape(vault,Vector3(x,.9,z),Vector3(.58,2,.58),"5a4854",1)
-			land.shape(vault,Vector3(x,1.9,z),Vector3(.7,.12,.7),"b6904d",1)
+			land.shape(vault,Vector3(x,.9,z),Vector3(.58,2,.58),"74707e",1)
+			land.shape(vault,Vector3(x,1.9,z),Vector3(.7,.12,.7),"625c68",1)
 	land.shape(vault,Vector3(12,.01,1),Vector3(1,.02,2.7),"ff554d")
 	for i in 9:
 		for x in [11.7,12.3]:
@@ -137,16 +137,16 @@ func build(land,room,stone):
 	var coffer := Node3D.new()
 	vault.add_child(coffer)
 	coffer.position = Vector3(16.8,.4,1)
-	land.shape(coffer,Vector3.ZERO,Vector3(1.1,.8,1.6),"774434")
+	land.shape(coffer,Vector3.ZERO,Vector3(1.1,.8,1.6),"633e32")
 	for z in [-.63,0.,.63]:
-		land.shape(coffer,Vector3(0,.01,z),Vector3(1.14,.86,.12),"d4a554")
+		land.shape(coffer,Vector3(0,.01,z),Vector3(1.14,.86,.12),"9a7554")
 	land.shape(coffer,Vector3(-.6,.02,0),Vector3(.18,.32,.32),"ffcb78","stone")
 	light(vault,Vector3(16,2,1),"ffbd67")
 	light(vault,Vector3(12,2,1),"ff554d")
 	for slab in SLABS:
 		var c: Vector2 = slab.get_center()
 		land.shape(room,Vector3(c.x,-1.5,c.y),Vector3(slab.size.x,3,slab.size.y),"393037").material_override = stone
-	land.shape(room,Vector3(0,-3.1,-1),Vector3(60,.2,60),"100d15")
+	preload("res://descent.gd").abyss(land,room,SLABS)
 	for side in [-1,1]:
 		var color := "ffcb78" if side<0 else "79fff1"
 		for i in 5:
@@ -154,9 +154,9 @@ func build(land,room,stone):
 				if i==0 and edge==9:
 					continue
 				var at := Vector3(side*edge,0,1-i*2)
-				land.shape(room,at,Vector3(.58,.94,.58),"56494b",1)
-				land.shape(room,at+Vector3.UP*.48,Vector3(.68,.1,.68),"967348",1)
-				land.shape(room,at+Vector3.UP*.57,Vector3(.2,.2,.2),color,"stone")
+				land.shape(room,at,Vector3(.58,.94,.58),"5a5868",1)
+				land.shape(room,at+Vector3.UP*.48,Vector3(.68,.1,.68),"353038",1)
+				preload("res://hearth.gd").flame(room,at+Vector3.UP*.52,Vector2(.34,.72),"warm" if side<0 else "cold",true)
 		for i in 4:
 			land.shape(room,Vector3(side*(i+1),.01,1),Vector3(.36,.02,.08),color).rotation.y = side*.6
 		var base := Vector3(side*8.74,0,1)
@@ -175,12 +175,14 @@ func build(land,room,stone):
 		light(fire,Vector3.UP,color)
 		light(room,Vector3(side*7,2,-6),color)
 		for x in [1.6,4.,7.]:
-			land.shape(room,Vector3(side*x,1.8,-9),Vector3(1,4,1),"675454",1)
-			land.shape(room,Vector3(side*x,3.8,-9),Vector3(1.3,.46,1.3),"98724c")
+			land.shape(room,Vector3(side*x,1.8,-9),Vector3(1,4,1),"74707e",1)
+			land.shape(room,Vector3(side*x,3.8,-9),Vector3(1.3,.46,1.3),"625c68")
 		land.shape(room,Vector3(side*1.6,2,-8.45),Vector3(.11,4,.11),"ff554d")
-	land.shape(room,Vector3(0,4,-9),Vector3(16,.4,1),"493a42")
+	land.shape(room,Vector3(0,4,-9),Vector3(16,.4,1),"454256")
 	light(room,Vector3(0,2,-8),"ff554d")
 	light(room,Vector3(0,3,3),"c7daff")
+	land.scenery.settle(room)
+	land.scenery.settle(vault,false)
 
 func light(parent,at,color):
 	var lamp := OmniLight3D.new()
