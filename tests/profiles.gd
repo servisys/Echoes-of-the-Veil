@@ -11,6 +11,7 @@ func _initialize():
 	server.guilds.charters = {0:{"members":[82,33],"glory":0}}
 	var p = {"job":2,"oath":true,"wins":5,"relic":true,"ferry":false,"sigil":1,"pos":Valley.PORT}
 	server.players[1] = p
+	server.learn(1,"82")
 	server.persist(1)
 	server.profile_award({1:0,2:0},1)
 	assert(server.guilds.charters[0].glory==1)
@@ -22,6 +23,7 @@ func _initialize():
 	server.session.profiles[1] = 94
 	var next = {"job":3,"wins":0,"oath":false,"relic":false,"ferry":false,"sigil":0,"pos":Valley.PORT}
 	server.players[1] = next
+	server.learn(1,"94")
 	assert(server.public_charters()[0].members==[0,2])
 	server.profile_award({1:0,2:0},1)
 	assert(server.guilds.charters[0].glory==1)

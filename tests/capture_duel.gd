@@ -27,6 +27,10 @@ func run():
 		await shot("duello_scelta")
 		g.duel.offer_group(g,"natura","","")
 		await shot("duello_scelta2")
+		g.duel.paths(g,"architetto")
+		await shot("duello_scelta3")
+		g.duel.evolutions(g,"architetto","colosso")
+		await shot("duello_scelta4")
 		g.close()
 	var d = g.duel
 	for row in args.slice(1):

@@ -188,6 +188,10 @@ func nearby(g) -> String:
 		return ""
 	if want and g.near(spot()[0],TOUCH):
 		return want
+	# A relic to be taken comes first: its chest answers to the same key.
+	for i in 3:
+		if g.seeking==i+1 and g.near(g.land.CHESTS[i],2.6):
+			return ""
 	for d in Lessons.ALL:
 		if g.near(Lessons.ALL[d].at,TOUCH) and can_track(g,"disc:"+d):
 			return "disc:"+d

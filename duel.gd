@@ -55,6 +55,9 @@ const HOME := Vector3(0,0,-52)
 var on := false
 # The trial of ?prova=scontro, with its own road and nothing to save.
 var trial := false
+# ?prova=classi: the same road with a grown character, its path and, if one
+# wants, an evolution.
+var whole := false
 # How many times abilities have been presented to this character, and the
 # enemies fallen since the last time.
 var lessons := 0
@@ -163,12 +166,35 @@ func offer_group(g,group: String,title: String,story: String):
 	var rows := []
 	for id in Lore.Vocations.group(group):
 		var p: Dictionary = Lore.Vocations.page(id)
-		rows.append([p.name+"\n"+p.duel.role,choose.bind(g,id)])
+		rows.append([p.name+"\n"+p.duel.role,(paths if whole else choose).bind(g,id)])
 	rows.append(["Altri mestieri",offer.bind(g,title,story)])
 	g.land.road.sheet(g,Lore.Vocations.GROUPS[group][0].to_upper(),"Con chi vuoi combattere?",rows)
 	# Three in a row: the words need the height.
 	var grid: GridContainer = g.panel.find_children("*","GridContainer",true,false)[0]
 	grid.columns = 3
+
+func paths(g,id: String):
+	var rows := []
+	var p: Dictionary = Lore.Vocations.page(id)
+	for spec in p.specs:
+		rows.append([p.specs[spec].name+"\n"+p.specs[spec].role,evolutions.bind(g,id,spec)])
+	g.land.road.sheet(g,p.name.to_upper(),"\n".join(p.specs.values().map(func(s): return "%s: %s"%[s.name,s.text])),rows)
+
+func evolutions(g,id: String,spec: String):
+	var rows := [["Nessuna",grown.bind(g,id,spec,"")]]
+	for rise in g.Path.Evolutions.ALL:
+		rows.append([g.Path.Evolutions.page(rise).name.replace("zagiu","za-\ngiu"),grown.bind(g,id,spec,rise)])
+	g.land.road.sheet(g,"UN’EVOLUZIONE?","Nel gioco si scoprono viaggiando. Qui le puoi provare.",rows)
+	var grid: GridContainer = g.panel.find_children("*","GridContainer",true,false)[0]
+	grid.columns = 4
+
+func grown(g,id: String,spec: String,rise: String):
+	g.path.renown = 38
+	g.path.choose(id)
+	g.path.follow(spec)
+	g.path.risen = [rise] if rise else []
+	g.path.evolve(rise)
+	choose(g,id)
 
 func choose(g,id: String):
 	g.path.choose(id)

@@ -31,6 +31,7 @@ func slay(g,key: int):
 	g.cancel_motion()
 	g.strike = 0.
 	g.echo = 0.
+	g.rest_left = 0.
 	g.remaining[key] = 1
 	g.hero.position = g.land.walkable(g.foes[key].actor.position,g.foes[key].actor.position+Vector3(0,0,1.5))
 	g.attack(false)

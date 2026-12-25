@@ -38,6 +38,11 @@ func inside():
 	var frame: Rect2 = root.get_visible_rect()
 	for b in g.panel.find_children("*","Control",true,false):
 		if b is Button or b is Label:
+			# Words that a finger scrolls count as the window they scroll in.
+			var up: Node = b.get_parent()
+			while up!=g.panel and not up is ScrollContainer:
+				up = up.get_parent()
+			b = up if up is ScrollContainer else b
 			assert(frame.encloses(b.get_global_rect()),"%s %s"%[b.name,b.get_global_rect()])
 
 func same(a: ConfigFile,b: ConfigFile):

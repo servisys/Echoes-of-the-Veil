@@ -302,6 +302,11 @@ func reject():
 	fail("Posto occupato o riservato",true)
 	socket.close()
 
+func _notification(what):
+	if what==NOTIFICATION_PREDELETE:
+		for seat in arenas:
+			arenas[seat].release()
+
 func persist(seat):
 	for key in ["job","wins","oath","relic","ferry","sigil","vocation","spec","rise","risen"]:
 		profile.set_value(str(identity(seat)),key,players[seat][key])

@@ -789,17 +789,21 @@ func resolve_contact(wave,z,distance: float):
 		else:
 			echo = maxf(0,echo-.75)
 		impact.sparks(land,brina.fox.position,Color("ffcb78" if brina.bond==1 else "79fff1"))
-	if descent.level==2 and z==-30 and not descent.invoked and not duel.on:
-		damage = mini(damage,remaining[z]-descent.HEALTH[z]/2)
-	damage = sea.struck(self,z,special,payload,damage)
-	damage = sides.struck(self,f,damage)
 	if not payload.has("art"):
 		damage = craft.temper(z,damage,special)
+	if descent.level==2 and z==-30 and not descent.invoked and not duel.on:
+		damage = mini(damage,remaining[z]-descent.HEALTH[z]/2)
 	if duel.on:
 		damage = duel.struck(self,f,payload.get("duel",""),damage)
+	# What is lost in the measure of the saves. Who cannot be hurt now, or never
+	# falls by a blow, has the last word: nothing may be added after it.
+	var loss: int = duel.toll(self,f,damage) if duel.on else damage
+	var held: int = sides.struck(self,f,sea.struck(self,z,special,payload,loss))
+	if held!=loss and loss>0:
+		damage = damage*maxi(0,held)/loss
 	var strong: bool = payload.finisher or payload.charged or payload.counter or critical
 	impact.number(land,f.actor,damage,strong,critical)
-	remaining[z] -= duel.toll(self,f,damage) if duel.on else damage
+	remaining[z] -= held
 	if duel.on and descent.level==2 and z==-30 and not descent.invoked:
 		remaining[z] = maxi(remaining[z],descent.HEALTH[z]/2)
 	if z>=isle.FIRST and z<sides.FIRST:

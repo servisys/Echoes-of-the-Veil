@@ -3,8 +3,8 @@ extends SceneTree
 # Every path of every class against the Giurato of the slow fight, played as
 # the advice on the screen says. Each must win in a reasonable time, use its
 # own arts and never be told to press something that does nothing.
-# "-- --part=1/4" runs a share of them, "--table" prints the measures,
-# "--rise" fights with the evolutions, "--only=id" one class.
+# Alone it fights with one path for each class; "-- --all" takes the sixty-three,
+# "--part=1/4" a share of them, "--table" prints the measures, "--rise" fights with the evolutions, "--only=id" one class.
 const Guide = preload("res://combat_guide.gd")
 const Vocations = preload("res://vocations.gd")
 const Evolutions = preload("res://evolutions.gd")
@@ -105,6 +105,8 @@ func run():
 			break
 		for spec in Vocations.page(id).specs:
 			list.append([id,spec,""])
+	if not ("--all" in OS.get_cmdline_user_args() or option("only") or list.is_empty()):
+		list = range(21).map(func(n): return list[n*3+n%3])
 	if list.is_empty():
 		var i := 0
 		for rise in Evolutions.ALL:
