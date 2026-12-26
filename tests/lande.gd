@@ -51,6 +51,16 @@ func walk(goal: Vector3,limit:=150.) -> bool:
 	print("not reached ",goal," from ",g.hero.position)
 	return false
 
+# A phone offers the key of an errand only where the key does something.
+func honest(i: int):
+	g.lands.follow(g,i)
+	var goal: Vector3 = g.lands.target(g)
+	for d in 17:
+		g.hero.position = g.land.terra.on(goal.x+d*.5,goal.z)
+		g.quest.describe(g)
+		g.speaker.follow(g)
+		assert(g.deck.offered(KEY_E)==(g.lands.verb(g)!=""),"%d at %.1f"%[i,d*.5])
+
 func run():
 	g = preload("res://world.tscn").instantiate()
 	g.file = "user://lande-%d.cfg"%Time.get_ticks_usec()
@@ -237,6 +247,7 @@ func run():
 		l.sweep(g)
 	assert(l.tasks[6]==2)
 	l.take(g,7)
+	honest(7)
 	stand(l.Scene.tomb(1)+Vector2(0,1.2))
 	assert(l.verb(g)=="Tocca")
 	g.interact()
@@ -249,6 +260,7 @@ func run():
 	assert(l.tasks[7]==2)
 	# The mountain: heaps of stones to put up again, a lamp to win back.
 	l.take(g,8)
+	honest(8)
 	for i in 3:
 		var p: Vector2 = l.scene.monte.CAIRNS[i]
 		stand(p+Vector2(1.4,0))

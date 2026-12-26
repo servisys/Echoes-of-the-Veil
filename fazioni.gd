@@ -26,6 +26,8 @@ const TASKS := [["Una fiamma per i dimenticati","La fossa sul fiume","La tomba s
 const VIGILS := [Vector3(-8.4,0,-13.5),Vector3(8.8,0,71),Vector3(-7.4,0,-68)]
 const VIGIL := 26.
 const RING := 5.2
+# How far the voice of one of the three carries.
+const EARSHOT := 2.8
 const LINE := [Vector3(-2.7,0,-143.4),Vector3(0,0,-144.4),Vector3(2.7,0,-143.4)]
 const STASH := Vector3(5.6,0,101)
 const WATCH := [Vector3(0,0,90),Vector3(0,0,74),Vector3(0,0,56)]
@@ -216,7 +218,7 @@ func target(g) -> Vector3:
 		return PLACES[job]
 	if phase==1:
 		return post() if job==BELL else nearest(g,post())
-	return post()
+	return unheard(g) if job==WAX else post()
 
 func nearest(g,fallback_: Vector3) -> Vector3:
 	var goal := fallback_
@@ -514,12 +516,28 @@ func at(g) -> int:
 			return i
 	return -1
 
+# The closest of the three, when close enough to be heard.
 func suspect(g) -> int:
+	var best := -1
 	if job==WAX and phase==0:
+		var least := EARSHOT
 		for i in 3:
-			if g.near(LINE[i],1.65):
-				return i
-	return -1
+			var gap: float = g.hero.position.distance_to(LINE[i])
+			if gap<=least:
+				least = gap
+				best = i
+	return best
+
+# Whom to hear next: the closest who has not spoken yet, then anyone.
+func unheard(g) -> Vector3:
+	var goal: Vector3 = LINE[1]
+	var least := INF
+	for i in 3:
+		var gap: float = g.hero.position.distance_to(LINE[i])
+		if (heard==7 or not heard&(1<<i)) and gap<least:
+			least = gap
+			goal = LINE[i]
+	return goal
 
 func verb(g) -> String:
 	if not calm(g):
@@ -731,7 +749,7 @@ func guide(g,q):
 			return combat.describe(q,g,name+" • %d%%"%mini(99,int(100.*time/VIGIL)),goal,"La fiamma si spegne • Torna nella luce!" if gone else "Resta nella luce della lampada","La fiamma cresce solo se le stai vicino. Se ti allontani si spegne in pochi secondi."+stop)
 		WAX:
 			if phase==0:
-				return q.step(g,name,goal,4.6,"Raggiungi i tre davanti alla porta di Senzavolto","Avvicinati a ognuno • T Ascolta",[KEY_E],"Uno dei tre è un ladro di volti. Ascoltali tutti, poi smaschera quello che parla senza ricordare. Se sbagli, il ladro sarà più forte."+stop)
+				return q.step(g,name+" • %d/3"%[0,1,1,2,1,2,2,3][heard],goal,EARSHOT,"Raggiungi i tre davanti alla porta di Senzavolto" if not heard else ("Avvicinati a chi non hai ancora ascoltato" if heard!=7 else "Torna da chi vuoi smascherare"),"T Ascolta" if heard!=7 else "T Ascolta e smaschera il ladro",[KEY_E],"Uno dei tre è un ladro di volti. Ascoltali tutti, poi smaschera quello che parla senza ricordare. Se sbagli, il ladro sarà più forte."+stop)
 			return combat.describe(q,g,name,goal,"Raggiungi il ladro di volti","Tre colpi di fila, poi un lungo respiro."+stop)
 	return q.step(g,name,STASH,2.4,"Raggiungi le bottiglie in fondo a Valbruma","T Prendi le bottiglie",[KEY_E],"Tre bottiglie piene di anime, a sud del pozzo."+stop)
 
