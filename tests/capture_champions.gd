@@ -70,6 +70,8 @@ func run():
 	for c in g.lands.CAMPS.size()+g.lands.LAIRS.size():
 		for i in 10:
 			g.lands.rests[g.lands.base(c)+i] = 9999.
+	if "telefono" in OS.get_cmdline_user_args():
+		preload("res://glass.gd").trial = PackedFloat64Array([62.,62.,21.,440.])
 	g.zoom = 7.4
 	if wanted("strigi"):
 		var list = stage(Vector2(132,-102),0.,[Foe.STRIGE,Foe.STRIGE,Foe.STRIGE],5.)

@@ -196,7 +196,7 @@ static func about(g,parent: Control,view: Dictionary,again: Callable):
 	line(words,"sack","d9b26a","Equipaggiamento",p.gear)
 
 # On a phone a page shows one of its parts at a time, chosen on top.
-static var leaf := {CLASS:0,VEIL:0}
+static var leaf := {0:0,3:0,6:0,CLASS:0,VEIL:0}
 
 static func leaves(g,main: Control,page: int,names: Array) -> int:
 	if not g.panel.find_child("Halves",true,false):
@@ -209,7 +209,7 @@ static func leaves(g,main: Control,page: int,names: Array) -> int:
 			leaf[page] = i
 			g.CharacterSheet.open(g,page),Emblem.big)
 		b.name = "Leaf%d"%i
-		b.custom_minimum_size.y = 60
+		b.custom_minimum_size.y = 66
 		Look.dress(g,b,leaf[page]==i)
 		row.add_child(b)
 	return leaf[page]
@@ -236,8 +236,8 @@ static func vocation(g,main: Control):
 		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	else:
 		top.add_child(role)
-		top.add_child(Folio.amount(page.pool.icon,page.pool.name,page.pool.tint,18))
-	top.add_child(Folio.amount("crown",str(lv),"ffcf70",20))
+		top.add_child(Folio.amount(page.pool.icon,page.pool.name,page.pool.tint,roundi(18*Folio.Emblem.big)))
+	top.add_child(Folio.amount("crown",str(lv),"ffcf70",roundi(20*Folio.Emblem.big)))
 	var at := leaves(g,main,CLASS,["Abilità","Percorsi","Crescita"])
 	var side := 62. if at<0 else 72.*Emblem.big
 	# What the hands know now.

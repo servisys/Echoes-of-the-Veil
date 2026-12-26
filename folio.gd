@@ -4,8 +4,8 @@ extends RefCounted
 # page and one card below that explains the medallion just touched.
 const Emblem = preload("res://emblem.gd")
 const Glass = preload("res://glass.gd")
-# Pages that stand in two columns on a long phone: medallions and their card.
-const PAIRED := [10,11]
+# Pages that stand in two columns on a phone: medallions and their card.
+const PAIRED := [0,3,6,10,11]
 const TABS := [[0,"treasure-chest","Zaino","SheetTab0"],[3,"star-four-points","Talenti","Talents"],[10,"map-marker-path","Classe","SheetTab10"],[11,"ghost","Velo","SheetTab11"],[5,"human-male","Patto","SheetTab5"],[6,"book-open-variant","Diario","SheetTab6"],[9,"compass-rose","Mappa","SheetTab9"],[2,"sack","Mercanti","SheetTab2"],[7,"cog","Opzioni","SheetTab7"]]
 # Last medallion touched on each page.
 static var picked := {}
@@ -85,9 +85,11 @@ static func shell(g,tab: int) -> VBoxContainer:
 	purse.add_theme_constant_override("separation",14)
 	purse.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	nav.add_child(purse)
-	purse.add_child(amount("circle-multiple",str(g.satchel.coins),"ffc659"))
-	purse.add_child(amount("diamond-stone",str(g.satchel.fragments),"cfe0ee"))
-	purse.add_child(amount("star",str(g.path.renown),"e5a3ff"))
+	# Letters one can read on the smallest phone too.
+	var coin := 24 if Glass.wide(g) else 20
+	purse.add_child(amount("circle-multiple",str(g.satchel.coins),"ffc659",coin))
+	purse.add_child(amount("diamond-stone",str(g.satchel.fragments),"cfe0ee",coin))
+	purse.add_child(amount("star",str(g.path.renown),"e5a3ff",coin))
 	var leave := Emblem.new()
 	leave.name = "CloseSheet"
 	leave.symbol = "close-thick"
@@ -112,6 +114,7 @@ static func shell(g,tab: int) -> VBoxContainer:
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_stretch_ratio = 1.3
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.scroll_deadzone = 14
 	halves.add_child(scroll)
 	var left := VBoxContainer.new()
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -137,6 +140,9 @@ static func medal(g,page: int,entry: Dictionary,side:=78.) -> Emblem:
 	b.price = entry.get("price",0)
 	b.tooltip_text = entry.title
 	b.set_meta("entry",entry)
+	if paired(g):
+		# A finger that moves scrolls the page instead.
+		b.mouse_filter = Control.MOUSE_FILTER_PASS
 	b.pressed.connect(func(): show(g,page,b))
 	# Twice in a row does what the card offers.
 	b.gui_input.connect(func(event):
@@ -155,6 +161,24 @@ static func use(g,id: String) -> bool:
 		return false
 	act.pressed.emit()
 	return true
+
+static func paired(g) -> bool:
+	return g.panel!=null and g.panel.find_child("Halves",true,false)!=null
+
+# The same entries with their names under them, on two lines when long.
+static func named(entries: Array) -> Array:
+	for entry in entries:
+		var name_: String = entry.get("caption",entry.title.get_slice("   •   ",0))
+		if name_=="Non ancora scoperto":
+			name_ = "Da scoprire"
+		if name_.length()>11 and " " in name_ and not "\n" in name_:
+			var best := -1
+			for i in name_.length():
+				if name_[i]==" " and (best<0 or absi(i*2-name_.length())<absi(best*2-name_.length())):
+					best = i
+			name_ = name_.left(best)+"\n"+name_.substr(best+1)
+		entry.caption = name_
+	return entries
 
 static func row(g,page: int,parent: Control,entries: Array,side:=78.,gap:=12) -> HFlowContainer:
 	var flow := HFlowContainer.new()
@@ -272,7 +296,7 @@ static func show(g,page: int,b: Emblem):
 		var act = g.button(e.get("verb","Scegli"),e.act)
 		act.name = "Act"
 		act.disabled = e.get("off",false)
-		act.custom_minimum_size = Vector2(150,62)
+		act.custom_minimum_size = Vector2(150,72 if paired(g) else 62)
 		act.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		act.add_theme_font_size_override("font_size",roundi(19*Emblem.big))
 		var hot = g.style("6a2b1a")
