@@ -170,6 +170,9 @@ func connect_client():
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	socket.close()
 	socket = WebSocketMultiplayerPeer.new()
+	# Pictures of the fight wait here while a slow device draws or loads: with
+	# the common 64 KB a pause of a second would lose some.
+	socket.inbound_buffer_size = 1<<20
 	socket.handshake_timeout = 20
 	var endpoint := session.endpoint if session else "ws://127.0.0.1:%d"%PORT
 	if socket.create_client(endpoint,session.tls if session else null)!=OK:
