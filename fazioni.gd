@@ -236,6 +236,7 @@ func foe(g,key: int,kind: int,at: Vector3,vital:=0,awake:=true):
 	if vital:
 		f.vital = vital
 		g.remaining[key] = vital
+	f.rank = g.isle.Ranks.level(g,"isola")
 	f.alert = awake
 	f.wait = .5+.45*(key%3)
 	return f

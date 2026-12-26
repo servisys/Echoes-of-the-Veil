@@ -3,6 +3,7 @@ extends "res://foe.gd"
 # Common enemies of the grave road. They answer to the same questions as a
 # guardian, so target, parry, dodge and danger marker need no special case.
 const Look = preload("res://champion.gd")
+const Ranks = preload("res://ranks.gd")
 # The chant that takes the place of a heavy blow in the slow fight, and every
 # how many blows. The Herald and the voice of the king have their roll call.
 const CHANTS := {MOURNER:["Lamento funebre",2],DIGGER:["Nome sepolto",3],KING:["Decreto del Re",5],SHADE:["Canto d’ombra",3],MASTER:["Parola del maestro",4],
@@ -74,6 +75,8 @@ var haste := 1.
 var notice := NOTICE
 var walk := 0.
 var bite := false
+# Whether a long thin blow is something thrown, as a harpoon.
+var throws := true
 var idle := 0.
 var school := 0
 # Half the opening of a frontal blow, as a cosine. A line is almost closed.
@@ -438,6 +441,8 @@ func face(point: Vector3,dt: float):
 
 # True on the frame a blow lands on the player.
 func tick(g,dt: float) -> bool:
+	if gifts:
+		Ranks.tick(g,self,dt)
 	var mark: Vector3 = g.craft.decoy(self)
 	var gap: float = actor.position.distance_to(mark)
 	actor.visible = gap<46.
@@ -513,11 +518,14 @@ func tick(g,dt: float) -> bool:
 				school = (school+1)%6
 		if kind in [DIGGER,HERALD,KING,VOICE,MASTER,OTHER,CAPTAIN,BOATSWAIN,REFLECTION,TWIN,HELM] and not fan:
 			g.impact.sparks(g.land,center,Color("cfe4ff"))
-		if fan and edge>.9:
+		if fan and edge>.9 and throws:
 			g.sea.hurl(g,self)
 			if contains(g.hero.position) and g.guard<=0.:
 				g.sea.hook(self)
-		return g.duel.landed(g,self,contains(g.hero.position))
+		var hit: bool = g.duel.landed(g,self,contains(g.hero.position))
+		if hit and gifts:
+			Ranks.landed(g,self)
+		return hit
 	var stray := leash if leash else (LEASH if kind<HERALD else COURT)
 	if not alert:
 		alert = gap<notice*g.land.sides.veil()*g.ride.hush() and actor.position.distance_to(post)<stray
@@ -527,7 +535,7 @@ func tick(g,dt: float) -> bool:
 		g.remaining[key] = vital
 	var before := actor.position
 	var goal := actor.position
-	var speed: float = SPEED[kind]*haste
+	var speed: float = SPEED[kind]*haste*(1.3 if hurry else 1.)
 	if kind==VOICE:
 		if wait<=0.:
 			g.duel.compose(g,self,g.hero.position)

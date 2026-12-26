@@ -13,7 +13,7 @@ const JOB_TINT := ["b5532f","3f74c4","6f4a9c","4d8a3c","c79a3a","4f9a86"]
 const CURSE := ["heart","bat","paw"]
 const SECRET := ["shield","flare","waves","star-crescent","music-note","skull-crossbones"]
 const HYBRID := ["coffin","fencing","knife","mushroom","ghost","water"]
-const BRANCH := [["sword","axe-battle","fencing"],["circle-double","waves","timer-sand"],["heart-pulse","shield","flash"]]
+const BRANCH := [["sword","axe-battle","fencing","skull","flare"],["circle-double","waves","timer-sand","sync","creation"],["heart-pulse","shield","flash","shield-sun","candle"]]
 const BRANCH_TINT := ["b5532f","2f8fa8","4d8f55"]
 const TRAIN := ["hammer","creation","heart-plus"]
 
@@ -159,25 +159,29 @@ static func talents(g,main: Control):
 		"act":g.CharacterSheet.invest.bind(g,-1,0),"off":not safe or (p.available()==lv-1 and p.ranks==[0,0,0]),"why":"" if safe else "Torna in valle e allontanati dai nemici."},46.))
 	var tree := HBoxContainer.new()
 	tree.alignment = BoxContainer.ALIGNMENT_CENTER
-	tree.add_theme_constant_override("separation",120)
+	tree.add_theme_constant_override("separation",64)
 	main.add_child(tree)
+	# One branch a row, from left to right.
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation",18)
+	tree.add_child(rows)
 	for i in 3:
-		var column := VBoxContainer.new()
-		column.add_theme_constant_override("separation",0)
-		tree.add_child(column)
-		for tier in 3:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation",0)
+		rows.add_child(row)
+		for tier in p.TIERS:
 			var known: bool = p.branches[i]>tier
 			var next: bool = p.branches[i]==tier
 			if tier:
-				link(column,Color(BRANCH_TINT[i]).lightened(.35) if known else Color("3b332c"))
+				link(row,Color(BRANCH_TINT[i]).lightened(.35) if known else Color("3b332c"))
 			var art: PackedStringArray = p.NODES[i][tier].split("\n")
 			var entry := {"id":"Node%d%d"%[i,tier],"icon":BRANCH[i][tier],"tint":BRANCH_TINT[i],"title":"%s   •   %s"%[art[0],p.BRANCHES[i]],"line":art[1],"on":known,"locked":not known and not next}
 			if not known:
 				entry.verb = "Impara"
 				entry.act = g.CharacterSheet.invest.bind(g,i,tier)
 				entry.off = not safe or not p.available() or not next
-				entry.why = "Prima impara il talento qui sopra." if not next else ("Torna in valle e allontanati dai nemici." if not safe else "Serve un punto: arriva con il prossimo livello.")
-			column.add_child(Folio.medal(g,3,entry,92.))
+				entry.why = "Prima impara il talento che viene prima." if not next else ("Torna in valle e allontanati dai nemici." if not safe else "Serve un punto: arriva con il prossimo livello.")
+			row.add_child(Folio.medal(g,3,entry,92.))
 	var bar_ := ColorRect.new()
 	bar_.color = Color("4a3a26")
 	bar_.custom_minimum_size.x = 1
@@ -192,17 +196,17 @@ static func talents(g,main: Control):
 			"verb":"Allena","act":g.spend.bind(i),"off":full or p.points()<=0 or not safe,"why":"Grado massimo." if full else ("Torna in valle e allontanati dai nemici." if not safe else "Nessun punto da spendere.")},92.))
 	var first := "Node00"
 	for i in 3:
-		if p.branches[i]<3:
+		if p.branches[i]<p.TIERS:
 			first = "Node%d%d"%[i,p.branches[i]]
 			break
 	Folio.footer(g,3,main,first)
 
-static func link(column: Control,color: Color):
+static func link(row: Control,color: Color):
 	var line := ColorRect.new()
 	line.color = color
-	line.custom_minimum_size = Vector2(5,16)
-	line.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	column.add_child(line)
+	line.custom_minimum_size = Vector2(26,5)
+	line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(line)
 
 # --------------------------------------------------------------- journal
 
