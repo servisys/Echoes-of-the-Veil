@@ -748,7 +748,9 @@ func snapshot(state: Dictionary,hp: int,foe: Array,delay: float,captain: int,poi
 				sign_.font = preload("res://assets/fonts/alegreya-latin-700-normal.woff2")
 				sign_.font_size = 44
 				sign_.outline_size = 12
-				sign_.pixel_size = .006
+				# As large far away as near.
+				sign_.fixed_size = true
+				sign_.pixel_size = .0007
 				sign_.modulate = Color(COLORS[seat-1]).lightened(.5)
 				sign_.position = Vector3.UP*2.35
 				actors[seat].add_child(sign_)

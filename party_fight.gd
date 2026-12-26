@@ -491,6 +491,7 @@ func tick(dt: float):
 	for seat in party.arenas:
 		member(seat,enlist(seat),party.players[seat],dt)
 	watch()
+	foe.vital = party.fullness()
 	if party.boss>0:
 		sentinel(dt)
 

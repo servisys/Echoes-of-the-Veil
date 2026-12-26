@@ -223,12 +223,12 @@ func combat(game):
 							dir = (game.hero.position-spot).slide(Vector3.UP).normalized()
 			if foe.wind<.5:
 				game.action(KEY_L)
-		elif way.length()>2.6:
+		elif way.length()>game.duel.reach(game,foe)*.85:
 			dir = -out
 		game.stick = Vector2(dir.x,dir.z)
 		if foe.singing():
 			game.action(KEY_V)
-		elif way.length()<4.:
+		elif way.length()<=game.duel.reach(game,foe):
 			game.action(game.duel.advised if game.duel.advised else KEY_J)
 		opened = opened or foe.cracks>0
 		await create_timer(.08).timeout

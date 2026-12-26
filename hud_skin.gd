@@ -147,10 +147,11 @@ func widen(wide: int):
 	seat(g.battle_bar,-half,-88,wide,88,.5,1.)
 	seat(life,-half-116,-120,112,112,.5,1.)
 	seat(veil,half+4,-120,112,112,.5,1.)
-	seat(g.buttons[KEY_R],half+130,-60,114,44,.5,1.)
+	seat(g.buttons[KEY_R],half+122,-60,100,44,.5,1.)
 	seat(g.buttons[KEY_X],half+130,-112,114,44,.5,1.)
 	seat(g.buttons[KEY_H],-half-256,-60,126,44,.5,1.)
-	seat(g.buttons[KEY_U],half+254,-60,114,44,.5,1.)
+	# With a long bar the weapon would leave a screen of common shape.
+	seat(g.buttons[KEY_U],minf(half+230,g.get_viewport().get_visible_rect().size.x*.5-108),-60,100,44,.5,1.)
 	drawn = []
 
 # A finger on the glass brings the thumb controls.
