@@ -42,7 +42,7 @@ static func shell(g,tab: int) -> VBoxContainer:
 	var room := Glass.room(g)
 	var paired: bool = tab in PAIRED and Glass.wide(g)
 	if paired:
-		Emblem.big = Glass.letters(g)
+		Emblem.big = Glass.bold(g)
 		var free := room.grow(-6)
 		g.place(g.panel,free.position.x,free.position.y,free.size.x,free.size.y,0.,0.)
 	else:
@@ -64,7 +64,7 @@ static func shell(g,tab: int) -> VBoxContainer:
 		var b := Emblem.new()
 		b.name = page[3]
 		b.symbol = page[1]
-		b.side = 54.
+		b.side = 66. if paired else 54.
 		b.tint = Color("a8752f") if page[0]==tab else Color("4d4038")
 		b.lit = page[0]==tab
 		b.tooltip_text = page[2]
@@ -110,7 +110,7 @@ static func shell(g,tab: int) -> VBoxContainer:
 	var scroll := ScrollContainer.new()
 	scroll.name = "Medals"
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_stretch_ratio = 1.45
+	scroll.size_flags_stretch_ratio = 1.3
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	halves.add_child(scroll)
 	var left := VBoxContainer.new()

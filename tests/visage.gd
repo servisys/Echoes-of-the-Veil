@@ -99,29 +99,32 @@ func run():
 	data.erase_section_key("path","visage")
 	assert(Heroes.write(Heroes.path(0),data) and Heroes.portrait(Heroes.read(Heroes.path(0))).path.visage==Visage.plain())
 	Roster.picked = 1
-	Roster.draft = {"name":"Vesna","origin":2,"vocation":"ladro"}
+	Roster.draft = {"name":"Vesna","origin":2,"vocation":"ladro","step":1}
 	Roster.forge(g)
 	g.panel.find_child("Next",true,false).pressed.emit()
 	var figure := actor()
 	pick(Visage.SEX,1)
 	pick(Visage.HEIGHT,4)
+	shelf(1)
 	pick(Visage.SKIN,2)
-	assert(actor()==figure and g.panel.find_child("Shelf5",true,false).disabled)
+	shelf(0)
+	assert(actor()==figure and g.panel.find_child("Shelf6",true,false).disabled)
 	pick(Visage.SEX,0)
-	shelf(5)
+	shelf(6)
 	pick(Visage.BEARD,1)
-	shelf(4)
+	shelf(5)
 	pick(Visage.HAIR,8)
 	pick(Visage.DYE,3)
 	assert(figure.look.find_child("Hair",true,false).mesh==Visage.hair(8,0))
-	shelf(1)
-	pick(Visage.EYES,2)
 	shelf(2)
-	pick(Visage.NOSE,4)
+	pick(Visage.EYES,2)
 	shelf(3)
+	pick(Visage.NOSE,4)
+	shelf(4)
 	pick(Visage.MOUTH,6)
 	# Going back to the class and on again loses nothing.
 	g.panel.find_child("Back",true,false).pressed.emit()
+	g.panel.find_child("Next",true,false).pressed.emit()
 	g.panel.find_child("Next",true,false).pressed.emit()
 	g.panel.find_child("Begin",true,false).pressed.emit()
 	var wanted := [0,4,0,2,2,0,4,6,8,3,1]
@@ -133,7 +136,7 @@ func run():
 	assert(g.path.visage==wanted and g.save())
 	# The same page changes who already travels, in the file and in the world.
 	Roster.reshape(g,1)
-	shelf(5)
+	shelf(6)
 	pick(Visage.BEARD,0)
 	g.panel.find_child("Begin",true,false).pressed.emit()
 	wanted[Visage.BEARD] = 0
