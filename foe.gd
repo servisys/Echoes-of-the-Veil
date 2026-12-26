@@ -25,6 +25,17 @@ var swing := 0.
 # Name of the chant being sung.
 var chant := ""
 var blows := 0
+# Level, gifts of a champion and what they remember: see ranks.gd. "burst" is
+# how many cracks the blow of this moment has made explode.
+var rank := 0
+var gifts := []
+var bare := 0.
+var greeted := false
+var burst := 0
+var hurry := false
+var aloft := false
+# A chant of its own, in place of the one of its kind.
+var song := []
 
 func singing() -> bool:
 	return wind>0. and chant!=""

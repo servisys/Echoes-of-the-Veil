@@ -447,7 +447,7 @@ const BELOW := {-5:700,-16:600,-30:2300,-51:950,-52:880,-40:2600}
 
 # How fast an enemy prepares and breathes. One outside the slow fight.
 func pace(foe) -> float:
-	return TEMPO if on and foe.get("calling")!=true else 1.
+	return TEMPO*(1.4 if foe.hurry else 1.) if on and foe.get("calling")!=true else 1.
 
 # Seconds before the blow, as the player lives them.
 func left(foe) -> float:
@@ -481,7 +481,7 @@ func compose(_g,foe,at: Vector3):
 	foe.swing = 0.
 	foe.blows += 1
 	var id = foe.kind if foe.get("kind")!=null else foe.key
-	var song: Array = foe.CHANTS.get(id,[])
+	var song: Array = foe.song if foe.song else foe.CHANTS.get(id,[])
 	if song and foe.blows%song[1]==0:
 		foe.sing(song[0])
 
@@ -930,6 +930,7 @@ func struck(g,f,how: String,damage: int) -> int:
 				f.root = maxf(f.root,fx.hold)
 			reward(g,fx,f.cracks)
 			damage += int(burst)
+			f.burst = f.cracks
 			g.impact.sparks(g.land,f.actor.position+Vector3.UP*.4,Color("ffb04a"))
 			g.heft.star(g.land,f.actor.position+Vector3.UP*1.2,Color("ffb04a"),1.6+.8*f.cracks)
 			if f.cracks==CRACKS:

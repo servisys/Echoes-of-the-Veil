@@ -4,6 +4,7 @@ extends RefCounted
 # answered. Six masters of two trades lie there: the one who shares the hero's
 # calling teaches the hybrid path. The seventh grave carries the hero's name.
 const Husk = preload("res://husk.gd")
+const Ranks = preload("res://ranks.gd")
 const Foley = preload("res://foley.gd")
 const Scene = preload("res://isola_scena.gd")
 const C := Scene.C
@@ -159,6 +160,7 @@ func foe(g,key: int,kind: int,at: Vector3,title: String,vital: int):
 	var f = g.land.road.add(g,key,kind,C+at)
 	f.title = title
 	f.vital = vital
+	f.rank = Ranks.level(g,"isola")
 	g.remaining[key] = vital
 	g.impact.sparks(g.land,C+at+Vector3.UP,Color("79e8ff"))
 	return f
@@ -171,7 +173,7 @@ func drowned(g,key: int,at: Vector3,awake:=false):
 	return f
 
 func strength(g) -> float:
-	return .82+.13*g.path.level()
+	return Ranks.force(Ranks.level(g,"isola"))
 
 func tick(g,dt: float):
 	var now: bool = within(g.hero.position) and not g.descent.level

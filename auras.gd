@@ -206,6 +206,13 @@ func on_foe(f,still:=true) -> Array:
 	var k: int = f.key
 	if still and f.root>.15:
 		put(list,["Fermo","lock","9fe8ff"],f.root,true)
+	# What the gifts of a champion are doing now: ranks.gd.
+	if f.gifts and g.Ranks.has(f,g.Ranks.ARMOUR) and f.bare>0.:
+		put(list,["Corazza aperta","shield","ffb04a"],f.bare,true)
+	if f.hurry:
+		put(list,["Furia","flash","ff5a34"],-1.,false)
+	if f.gifts and g.Ranks.has(f,g.Ranks.SHIELDED) and g.Ranks.escorted(g,f):
+		put(list,["Scorta","account-group","f0c860"],-1.,false)
 	for w in g.arts.wounds:
 		if w.key!=k or not w.has("id"):
 			continue
