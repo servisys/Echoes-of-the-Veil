@@ -36,7 +36,7 @@ func sync(game):
 		if active:
 			stop()
 		return
-	var now := [p.vocation,p.spec,p.level(),p.rise,p.learnt(),p.curse,p.branches[2]==3,g.duel.on]
+	var now := [p.vocation,p.spec,p.level(),p.rise,p.learnt(),p.curse,p.branches[2]>=3,g.duel.on]
 	if active and now==known:
 		return
 	known = now
@@ -47,7 +47,7 @@ func sync(game):
 		view = Show.new()
 	active = true
 	c.slow = 2. if g.duel.on else 1.
-	c.ease = .85 if p.branches[2]==3 else 1.
+	c.ease = .85 if p.branches[2]>=3 else 1.
 	c.deeds = p.deeds
 	c.setup(self,p.vocation,p.spec,p.level(),p.rise,p.learnt(),p.curse)
 

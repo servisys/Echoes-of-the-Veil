@@ -93,6 +93,17 @@ New enemies must not stop the picture. `valley.gd` `body` copies one hidden rig 
 
 To widen another stretch: move the range of z in `lande_terra.gd` or give the class another range, move the peaks of that stretch outward, add tracks and pads, repaint `terra*` as described in `tests/capture_atlas.gd`.
 
+## Levels, champions, strigi and copies of wax
+`ranks.gd` holds the level of the enemies and what the hero gains after the seventh. `RANGES` gives each land its lowest and highest level; in between an enemy has the level of the hero. A new land is one line there and `Ranks.fit(g, foe, "name")` after making an enemy with the plain life and wound of its kind: it sets `rank`, life (`force`) and wound (`edge`, 6% for each level of difference). `lande.gd` does the same through `zone` and `add`. Do not multiply by `isle.strength` as well. Enemies with a life written by hand (guardians, Descents, grave road) only show a number, from `GUARDS`, `BELOW` and `ROAD`.
+
+`path.gd` `THRESHOLDS` is the only place that says how many levels there are: 54, 72, 94, 120 and 150 fame for the last five, fifty points each. The branches of talents have `TIERS` steps. `Ranks.deal` weighs every wound of the hero once, in `world.resolve_contact`, after the slow fight and before those who cannot be hurt; `Ranks.take` does the same for the wounds received. What a class gains from the eighth level on is in `craft.gd` (`full`, `rest`, `gain`, `aid`) and `Ranks.MASTERY`, told by `Vocations.growth`. Groups still end at the seventh level.
+
+`Ranks.crown(g, foe, gifts, name)` makes a champion of any `husk.gd` and must come after `fit`. The rules of the gifts are in `ranks.gd`, except Richiamo, which needs somebody to call: `lande.gd` `rally`. The camps in `LAIRS` have keys from 7820; the first six belong to the champions of `NAMED`, kept in `beaten`. Elsewhere the first of a camp is a champion once in seven, drawn when it comes into sight and kept in `drawn` until it falls.
+
+`strige.gd` models the bird from formulas, once, while the game loads. `branco.gd` `soar` flies it: `lande.gd` `hunt` gives the turn, the dive is a long strip, and whoever steps aside finds it on the ground for `DOWN` seconds. In the air (`aloft`) it suffers half. `lande.gd` `melt` divides a copy of wax at half of its life, unless a burst of two cracks or a blow while it stood still brought it there (`solid`, set by `Ranks.deal`). Both need `lande.gd` around them, for the turn and for the division.
+
+`tests/champions.gd` checks the rules, `tests/champions_fight.gd` how long the new enemies last (`-- --table --level=10 --group=calco`), `tests/capture_champions.gd` takes the pictures. `?prova=campioni` starts at level twelve in the Dune di Cenere.
+
 ## Sounds of a fight
 `foley.gd` plays them, `art/strikes.py` makes them. A blow is one file with its layers already mixed. `impact.play` gives the weapon through the air, a blow taken and the Echo; `gore.hit` what an edge or a mace does to a body that bleeds; `heft.contact` what it does to one that does not (`Foley.hide`). `Omen.strike` sounds every enemy blow that arrives, a sweep or a slam. `Foley.after` lets blood and then the body reach the ground later than the blow.
 
@@ -130,7 +141,7 @@ He changes at the lives in `TURNS`, and `struck`, last word in `world.resolve_co
 
 Spoils: `SPOILS` is the pool, epic 84 and legendary 16 in a hundred, one thing for each victory. Whoever leaves with something on the ground takes it along, and a save made inside keeps the door as the place and gives the thing back. The other legendary things are kept for raids to come.
 
-`?prova=raid` starts with a grown character, without a save. `tests/raid.gd` plays it whole with a tank, a healer, a melee and a caster who follow the advice, and tries walls, changes, bells, defeat, spoils and saves; `--table` prints the measures, `--slip=30` misses three marks in ten, `--careless` all of them. `tests/capture_raid.gd` takes the pictures. When enemies get a level of their own, Ferrante must be given the highest and measured again.
+`?prova=raid` starts with a grown character, without a save. `tests/raid.gd` plays it whole with a tank, a healer, a melee and a caster who follow the advice, and tries walls, changes, bells, defeat, spoils and saves; `--table` prints the measures, `--slip=30` misses three marks in ten, `--careless` all of them. `tests/capture_raid.gd` takes the pictures. Ferrante and his slag are always of level 12 (`RANGES.raid` in `ranks.gd`): his wounds follow the difference from the level of the hero, his life is written by hand and must not go through `Ranks.fit`. `--fame=200` measures a hero of level 12.
 
 `auras.gd` lists what stands on the hero and on an enemy, with the time left: buffs, circles, shields, marks, wounds over time. It only reads `craft.gd`, `arts.gd` and `duel.gd`. `duel_hud.gd` draws the lists: below the life globe for the hero (what weakens has a red frame and comes first), below the cracks for the chosen enemy, symbol and time only over the others. Effects without an end show no time. A new buff, mark, wound or circle needs a name in the tables of `auras.gd`: `tests/auras.gd` reads the sources and stops at the first one missing. `tests/capture_auras.gd` takes the pictures. Co-op keeps its own screen and does not show them.
 

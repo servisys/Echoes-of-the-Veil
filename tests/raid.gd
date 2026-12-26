@@ -119,6 +119,8 @@ func trial():
 	await world("user://raid-%d.cfg"%Time.get_ticks_usec())
 	g.land.road.rehearse(g,"raid")
 	g.file = ""
+	if option("fame"):
+		g.path.renown = int(option("fame"))
 	g.duel.begin(g,null)
 
 func roles():

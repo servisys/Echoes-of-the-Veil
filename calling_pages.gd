@@ -278,7 +278,7 @@ static func vocation(g,main: Control):
 		Folio.row(g,CLASS,main,ways,side,14)
 	var steps := []
 	var growth := Vocations.growth(p.vocation if p.vocation else Vocations.TRUNKS[p.job],p.spec)
-	var signs := [page.icon,page.arts[0].icon,"map-marker-path",page.arts[1].icon,"crown",page.pool.icon,"timer-sand"]
+	var signs := [page.icon,page.arts[0].icon,"map-marker-path",page.arts[1].icon,"crown",page.pool.icon,"timer-sand","sword","map-marker-path","shield",page.pool.icon,"star-four-points"]
 	for i in growth.size():
 		steps.append({"id":"Level%d"%(i+1),"icon":signs[i],"tint":page.tint,"title":"Livello %d"%(i+1),"line":growth[i],"on":lv>i,"locked":lv<=i,"caption":"Liv. %d"%(i+1)})
 	if at<0:

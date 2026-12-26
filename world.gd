@@ -1,6 +1,7 @@
 extends Node3D
 const Valley = preload("res://valley.gd")
 const Path = preload("res://path.gd")
+const Ranks = preload("res://ranks.gd")
 var land := Valley.new()
 var hero: Node3D
 var camera := Camera3D.new()
@@ -682,7 +683,7 @@ func attack(special: bool):
 
 # What a counter adds to the blow.
 func reprisal() -> int:
-	return (32 if satchel.charm==2 else 14)+(18 if path.bears(3) else 0)+(20 if path.branches[0]==3 else 0)+(28 if path.mastery==2 and path.job==2 else 0)
+	return (32 if satchel.charm==2 else 14)+(18 if path.bears(3) else 0)+(20 if path.branches[0]>=3 else 0)+(28 if path.mastery==2 and path.job==2 else 0)
 
 func payload(power: int,counter: bool,counter_bonus: int,charged: bool,finisher: bool,how: String) -> Dictionary:
 	return {"mend":path.bears(2),"charm":satchel.charm,"counter":counter,"counter_bonus":counter_bonus,"power":power,"vampire":forms.vampire(),"curse":path.curse,
@@ -713,7 +714,7 @@ func resound() -> int:
 	if village.choice==2:
 		heal(10)
 	echo = (6.0 if path.curse==2 else 4.0)-(1 if fate==2 and phase==4 else 0)
-	if path.branches[1]==3:
+	if path.branches[1]>=3:
 		echo -= .5
 	if path.secret and path.job==2:
 		echo -= 1.5
@@ -805,6 +806,7 @@ func resolve_contact(wave,z,distance: float):
 		damage = mini(damage,remaining[z]-descent.HEALTH[z]/2)
 	if duel.on:
 		damage = duel.struck(self,f,payload.get("duel",""),damage)
+	damage = Ranks.deal(self,f,payload,damage)
 	# What is lost in the measure of the saves. Who cannot be hurt now, or never
 	# falls by a blow, has the last word: nothing may be added after it.
 	var loss: int = duel.toll(self,f,damage) if duel.on else damage
@@ -933,6 +935,9 @@ func evade():
 	elif stick.length()<=.05 and align:
 		facing = Vector3.FORWARD.rotated(Vector3.UP,travel_yaw)
 	align = stick.length()<=.05
+	if facing.is_zero_approx():
+		# A blow at an enemy on the very same spot leaves no direction.
+		facing = Vector3.FORWARD.rotated(Vector3.UP,hero.rotation.y)
 	hero.look_at(hero.position+facing)
 	jump = 0.
 	roll = Motion.ROLL
@@ -984,6 +989,7 @@ func assail(dt):
 		damage = arts.ward(damage)
 		if duel.on:
 			damage = duel.soak(self,f,damage)
+		damage = int(Ranks.take(self,damage))
 		damage = craft.suffer(z,damage)
 		if damage<=0:
 			continue
@@ -997,7 +1003,7 @@ func assail(dt):
 			skin.wound = 1.
 			impact.play(land,1)
 			say("−%d vita"%damage)
-		if health<=0 and not isle.breath(self) and not arts.spare(self) and not craft.spare():
+		if health<=0 and not isle.breath(self) and not arts.spare(self) and not craft.spare() and not last_breath():
 			if duel.trial:
 				duel.lost(self,f.title)
 				return
@@ -1041,6 +1047,17 @@ func assail(dt):
 			refresh()
 			save()
 			return
+
+# The last gift of the branch Guardia.
+var breath_wait := 0.
+func last_breath() -> bool:
+	if party or path.branches[2]<5 or breath_wait>0.:
+		return false
+	breath_wait = 120.
+	health = 30
+	guard = maxf(guard,1.)
+	say("Ultimo respiro • Resti in piedi con 30 vita")
+	return true
 
 func objective():
 	if raid.on():
@@ -1753,6 +1770,7 @@ func _physics_process(dt):
 		set(key,maxf(0,get(key)-dt))
 	elapsed += dt
 	parry_wait = maxf(0.,parry_wait-dt)
+	breath_wait = maxf(0.,breath_wait-dt)
 	gesture_time = fmod(gesture_time+dt,TAU*100.)
 	if descent.level:
 		descent.tick(elapsed)

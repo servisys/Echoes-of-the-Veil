@@ -101,6 +101,7 @@ func stagger():
 
 func strike(g,victim,amount: int) -> bool:
 	if victim==null:
+		harm = roundi(harm*g.Ranks.edge(g,rank))
 		return true
 	victim.wound(g,amount)
 	return false

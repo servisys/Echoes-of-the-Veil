@@ -13,7 +13,7 @@ const JOB_TINT := ["b5532f","3f74c4","6f4a9c","4d8a3c","c79a3a","4f9a86"]
 const CURSE := ["heart","bat","paw"]
 const SECRET := ["shield","flare","waves","star-crescent","music-note","skull-crossbones"]
 const HYBRID := ["coffin","fencing","knife","mushroom","ghost","water"]
-const BRANCH := [["sword","axe-battle","fencing"],["circle-double","waves","timer-sand"],["heart-pulse","shield","flash"]]
+const BRANCH := [["sword","axe-battle","fencing","skull","flare"],["circle-double","waves","timer-sand","sync","creation"],["heart-pulse","shield","flash","shield-sun","candle"]]
 const BRANCH_TINT := ["b5532f","2f8fa8","4d8f55"]
 const TRAIN := ["hammer","creation","heart-plus"]
 
@@ -165,39 +165,34 @@ static func talents(g,main: Control):
 		main.add_theme_constant_override("separation",10)
 	var tree := HBoxContainer.new()
 	tree.alignment = BoxContainer.ALIGNMENT_CENTER
-	tree.add_theme_constant_override("separation",120 if at<0 else 40)
+	tree.add_theme_constant_override("separation",64 if at<0 else 40)
 	main.add_child(tree)
-	# On a phone each branch is a row, read from left to right.
+	# Each branch is a row, read from left to right.
 	var rows := GridContainer.new()
 	rows.columns = p.NODES[0].size()*2-1
-	rows.add_theme_constant_override("h_separation",16 if rows.columns<6 else 4)
-	rows.add_theme_constant_override("v_separation",6)
-	rows.visible = at==0
+	rows.add_theme_constant_override("h_separation",4)
+	rows.add_theme_constant_override("v_separation",18 if at<0 else 6)
+	rows.visible = at<1
 	tree.add_child(rows)
 	for i in (3 if at<1 else 0):
-		var column: Container = rows
-		if at<0:
-			column = VBoxContainer.new()
-			column.add_theme_constant_override("separation",0)
-			tree.add_child(column)
 		for tier in p.NODES[i].size():
 			var known: bool = p.branches[i]>tier
 			var next: bool = p.branches[i]==tier
 			if tier:
-				link(column,Color(BRANCH_TINT[i]).lightened(.35) if known else Color("3b332c"),0. if at<0 else side)
+				link(rows,Color(BRANCH_TINT[i]).lightened(.35) if known else Color("3b332c"),side)
 			var art: PackedStringArray = p.NODES[i][tier].split("\n")
 			var entry := {"id":"Node%d%d"%[i,tier],"icon":BRANCH[i][tier],"tint":BRANCH_TINT[i],"title":"%s   •   %s"%[art[0],p.BRANCHES[i]],"line":art[1],"on":known,"locked":not known and not next}
 			if not known:
 				entry.verb = "Impara"
 				entry.act = g.CharacterSheet.invest.bind(g,i,tier)
 				entry.off = not safe or not p.available() or not next
-				entry.why = ("Prima impara il talento qui sopra." if at<0 else "Prima impara il talento che viene prima.") if not next else ("Torna in valle e allontanati dai nemici." if not safe else "Serve un punto: arriva con il prossimo livello.")
+				entry.why = "Prima impara il talento che viene prima." if not next else ("Torna in valle e allontanati dai nemici." if not safe else "Serve un punto: arriva con il prossimo livello.")
 			if at==0:
 				Folio.named([entry])
 				entry.caption = entry.caption.replace("\n"," ")
 			var coin: Control = Folio.medal(g,3,entry,side)
 			coin.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			column.add_child(coin)
+			rows.add_child(coin)
 	var bar_ := ColorRect.new()
 	bar_.color = Color("4a3a26")
 	bar_.custom_minimum_size.x = 1
@@ -219,21 +214,16 @@ static func talents(g,main: Control):
 			break
 	Folio.footer(g,3,main,first if at<1 else "Train0")
 
-static func link(column: Control,color: Color,side:=0.):
+# Between two medallions, at the height of their middle.
+static func link(rows: Control,color: Color,side: float):
 	var line := ColorRect.new()
 	line.color = color
-	if side:
-		# Beside a medallion, at the height of its middle.
-		var gap := Control.new()
-		gap.custom_minimum_size = Vector2(22,side)
-		line.position = Vector2(0,side/2.-2.)
-		line.size = Vector2(22,5)
-		gap.add_child(line)
-		column.add_child(gap)
-		return
-	line.custom_minimum_size = Vector2(5,16)
-	line.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	column.add_child(line)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(22,side)
+	line.position = Vector2(0,side/2.-2.)
+	line.size = Vector2(22,5)
+	gap.add_child(line)
+	rows.add_child(gap)
 
 # --------------------------------------------------------------- journal
 

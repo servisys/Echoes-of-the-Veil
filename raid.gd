@@ -211,6 +211,8 @@ func sweep(g):
 func add(g,key: int,who: String,at: Vector3):
 	var f := Foe.new(g.land,key,who,at,key)
 	f.hall = self
+	# Life is written by hand for the raid: only the wounds of the hero follow the level.
+	f.rank = g.Ranks.RANGES.raid[1]
 	g.foes[key] = f
 	g.remaining[key] = f.vital
 	return f
