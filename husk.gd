@@ -228,6 +228,11 @@ func stagger():
 	wait = maxf(wait,.85)
 	root = maxf(root,.45)
 
+# Whether it notices a companion struck at that point. Salt and those under the
+# water sleep on, and the great ones do not come for the others.
+func heeds(g,at: Vector3) -> bool:
+	return not crust and not sunk and kind not in [HERALD,KING,VOICE,HELM] and actor.position.distance_to(at)<notice*g.land.sides.veil()
+
 # The burnt ground has no tall grass to flatten.
 func clear_ground(_active: bool):
 	pass
