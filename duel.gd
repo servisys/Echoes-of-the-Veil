@@ -99,6 +99,8 @@ var casting := {}
 var shots := []
 # The squire of the healer, and whether the hero is taking the blows for him.
 # In a group it is the member who is worse off, see party_duel.gd.
+# Height on the screen from which the list of effects may start.
+var below := 0.
 var mate
 var ahead := false
 # The weapon asked for by hand, and something to break within its reach.

@@ -60,6 +60,7 @@ func _draw():
 		draw_rect(Rect2(box.position,Vector2(WIDE*clampf(shown[seat],0.,1.),box.size.y)),tint)
 		letters(at+Vector2(WIDE+8.,18.),group.trade(p),170.,15 if phone else 13,Color("a99c88"))
 		at.y += step
+	g.duel.below = at.y-4.
 	if g.duel.fighting and g.duel.foe.prey==group.slot and group.players.size()>1:
 		letters(Vector2(size.x*.5-200.,142. if g.duel.foe.wind<=0. else 168.),"La Sentinella guarda te",400.,20 if phone else 16,Color("ffb59a"),HORIZONTAL_ALIGNMENT_CENTER)
 	if line and not g.duel.fighting:

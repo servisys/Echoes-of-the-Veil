@@ -6,9 +6,10 @@ const Valley = preload("res://valley.gd")
 func _initialize():
 	var server = Party.new()
 	server.save_file = "user://sigils-%s.cfg"%Time.get_ticks_usec()
+	server.fight = Party.Fight.new(server)
 	server.world = {"land":Valley.new()}
 	var p = {"job":0,"wins":0,"relic":false,"oath":false,"pos":Valley.MIRA,
-		"hp":100,"dash":0.0,"echo":0.0,"strike":0.0,"rush":0.0,"face":Vector3.FORWARD}
+		"hp":100,"dash":0.0,"echo":0.0,"strike":0.0,"rush":0.0,"jump":0.0,"roll":0.0,"face":Vector3.FORWARD}
 	Party.Sigils.restore(p,server.profile,"1")
 	server.players[1] = p
 	server.learn(1,"1")
@@ -22,10 +23,14 @@ func _initialize():
 	p.wins = 1
 	server.apply(1,KEY_1)
 	assert(p.sigil==1)
-	p.pos = Party.SENTINEL
-	server.pulse = .05
-	server.simulate(.1)
-	assert(p.hp==80)
+	server.fight.wounded(1,30.,false)
+	var kept: int = p.hp
+	p.hp = 100
+	p.sigil = 0
+	server.fight.wounded(1,30.,false)
+	assert(kept>p.hp and p.hp<100)
+	p.sigil = 1
+	p.hp = 80
 	p.pos = Valley.CRYPT
 	server.beat = .05
 	server.simulate(.1)

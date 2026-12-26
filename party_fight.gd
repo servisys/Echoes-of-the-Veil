@@ -696,9 +696,22 @@ func won():
 		m.flights.clear()
 		m.tonics = TONICS
 
+# What stands on a member and what they have put on the Sentinel, with the
+# seconds left: auras.gd reads it on their screen as in the journey alone.
+func auras(seat: int) -> Array:
+	var c = party.arenas[seat].c
+	var gifts := {}
+	for id in c.buffs:
+		gifts[id] = c.buffs[id].left
+	var marks := {}
+	var own: Dictionary = c.marks.get(party.arenas[seat].FOE,{})
+	for id in own:
+		marks[id] = [own[id].n,own[id].left]
+	return [gifts,c.shield_left,marks,c.dots.map(func(d): return [d.id,d.wait+(d.times-1)*d.every])]
+
 # What a client needs of one member: their own bars, and what others see.
 func picture(seat: int) -> Dictionary:
 	var m := enlist(seat)
 	return {"energy":m.energy,"gcd":m.gcd,"swing":m.swing,"cracks":m.cracks,"shell":m.shell,"riposte":m.riposte,"tonics":m.tonics,"thirst":m.thirst,
-		"parry":m.parry,"blood":m.blood,"power":m.power,"left":m.left,"war":fighting(seat),
+		"parry":m.parry,"fading":m.fading,"lasting":m.lasting,"auras":auras(seat),"blood":m.blood,"power":m.power,"left":m.left,"war":fighting(seat),
 		"casting":[m.casting.key,m.casting.left,m.casting.time] if m.casting else [],"body":party.arenas[seat].c.trade.stance(party.arenas[seat].c),"reach":party.arenas[seat].reach_}

@@ -65,6 +65,8 @@ func read(g,group,me: Dictionary,row: Array):
 	gcd = d.gcd
 	swing = d.swing
 	shell = d.shell
+	lasting = d.lasting
+	foe.fading = d.fading
 	g.riposte = d.riposte
 	g.parry_wait = d.parry
 	g.satchel.tonics = d.tonics

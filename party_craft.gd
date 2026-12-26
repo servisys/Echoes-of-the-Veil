@@ -44,6 +44,24 @@ func read(game,me: Dictionary):
 	c.window = art.window.duplicate()
 	c.shield = art.shield
 	c.hint = art.advice
+	var told: Array = me.duel.auras
+	c.buffs = {}
+	for id in told[0]:
+		c.buffs[id] = {"left":told[0][id],"value":0.}
+	c.shield_left = told[1]
+	var foe: int = game.duel.foe.key
+	c.marks = {foe:{}}
+	for id in told[2]:
+		c.marks[foe][id] = {"n":told[2][id][0],"left":told[2][id][1]}
+	c.dots = []
+	game.arts.wounds.clear()
+	for wound in told[3]:
+		if wound[0]=="marcio":
+			# The one left by the first blow of some classes.
+			game.arts.wounds.append({"key":foe,"id":"rot","wait":wound[1],"times":1,"every":0.,"rot":true,"tint":Color("cf92ff")})
+		else:
+			c.dots.append({"k":foe,"id":wound[0],"wait":wound[1],"times":1,"every":0.})
+	c.zones = art.zones.map(func(z): return {"id":z[1],"pos":z[2],"r":z[3],"left":z[5]})
 	c.trade.say = art.say
 	c.trade.body = me.duel.body
 	c.calm = 0. if me.duel.war else 99.

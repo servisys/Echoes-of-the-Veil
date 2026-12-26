@@ -163,6 +163,8 @@ func boons():
 	var y := 134. if phone else 62.
 	if g.duel.mate and g.duel.mate.here:
 		y = 142. if phone else 188.
+	# In a group the companions stand there first.
+	y = maxf(y,g.duel.below)
 	var notice: Button = g.battle_bar.loot_button
 	var pixels := big(18,23)
 	for i in mini(list.size(),OWN):

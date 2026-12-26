@@ -35,25 +35,28 @@ func run():
 		await create_timer(.6).timeout
 		assert(party.players[seat].wins<9 and party.players[seat].spec=="" and party.players[seat].rise=="" and party.players[seat].vocation==wish)
 		await walk(game,Vector3(-1.2+seat*.8,0,3.4))
-		var until := Time.get_ticks_msec()+14000
-		var pressed := false
-		var company := false
-		var changed := false
-		while Time.get_ticks_msec()<until and not (pressed and company and changed):
-			for key in [KEY_J,KEY_5,KEY_6]:
-				game.action(key)
-			pressed = pressed or game.buttons[KEY_5].disabled or game.buttons[KEY_6].disabled
-			company = company or not party.show.bodies.is_empty()
-			changed = changed or party.players[2].art.figure!="" and not party.show.forms.is_empty()
-			await create_timer(.12).timeout
-		assert(pressed and company and changed,"%s %s %s"%[pressed,company,changed])
-		assert(party.players[seat].art.cap>0 and game.buttons[KEY_5].visible and not game.buttons[KEY_8].visible)
 		# The screen of the slow fight, on both sides of the socket.
 		while not game.duel.fighting or not game.foes.has(game.duel.foe.key):
 			await process_frame
 		assert(game.duel.on and game.battle_bar.current()==game.duel.foe and game.craft.active)
 		assert(game.path.vocation==wish and game.buttons[KEY_V].visible and game.buttons[KEY_7].visible)
 		assert(is_instance_valid(game.duel.foe.actor) and game.duel.mate!=null)
+		var until := Time.get_ticks_msec()+14000
+		var pressed := false
+		var company := false
+		var changed := false
+		var timed := false
+		while Time.get_ticks_msec()<until and not (pressed and company and changed and timed):
+			for key in [KEY_J,KEY_5,KEY_6]:
+				game.action(key)
+			pressed = pressed or game.buttons[KEY_5].disabled or game.buttons[KEY_6].disabled
+			company = company or not party.show.bodies.is_empty()
+			changed = changed or party.players[2].art.figure!="" and not party.show.forms.is_empty()
+			# What stands on the Sentinel and on the hero, with the time left.
+			timed = timed or game.foes.has(game.duel.foe.key) and (game.duel.hud.auras.on_foe(game.duel.foe,false)+game.duel.hud.auras.on_hero()).any(func(e): return e.left>0.)
+			await create_timer(.12).timeout
+		assert(pressed and company and changed and timed,"%s %s %s %s"%[pressed,company,changed,timed])
+		assert(party.players[seat].art.cap>0 and game.buttons[KEY_5].visible and not game.buttons[KEY_8].visible)
 		await create_timer(1.5).timeout
 		print("PASS classes ",seat)
 		quit()
