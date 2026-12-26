@@ -14,10 +14,7 @@ window.veilDesk = (() => {
 	const FAR = 'DISABLE_LIGHT_OMNI ', REST = 'DISABLE_LIGHT_SPOT DISABLE_LIGHT_AREA ', PASS = 'DISABLE_REFLECTION_PROBE USE_RADIANCE_MAP ';
 	const near = names => [FAR,''].map(omni => lean(omni+REST+PASS+names));
 	const FLAT = near('BASE_PASS APPLY_TONEMAPPING');
-	// The moon draws its shadow in two parts, or in one from the second step of
-	// quality.gd down: that change comes while playing, for everything at once.
-	const LIT = near('SHADOW_MODE_PCF_5 LIGHT_USE_PSSM2 BASE_PASS USE_ADDITIVE_LIGHTING APPLY_TONEMAPPING');
-	const LOW = near('SHADOW_MODE_PCF_5 BASE_PASS USE_ADDITIVE_LIGHTING APPLY_TONEMAPPING');
+	const LIT = near('SHADOW_MODE_PCF_5 BASE_PASS USE_ADDITIVE_LIGHTING APPLY_TONEMAPPING');
 	const DEPTH = [lean(FAR+REST+'DISABLE_FOG')];
 
 	function tune(gl) {
@@ -50,17 +47,15 @@ window.veilDesk = (() => {
 		const text = new WeakMap(), parts = new WeakMap(), idle = new WeakSet(), twins = new WeakMap(), waiting = new WeakSet();
 		const spare = source => source.includes('#define MAX_FORWARD_LIGHTS') && !source.includes('#define DISABLE_LIGHTMAP\n');
 		const parallel = gl.getExtension('KHR_parallel_shader_compile');
-		const pool = new Map(), known = new Set(), first = [], later = [];
+		const pool = new Map(), known = new Set(), queue = [];
 		const most = Math.max(2,Math.min(12,(navigator.hardwareConcurrency || 4)-2));
 		let busy = [], timer = 0, current = null;
 
 		function foresee(vertex,fragment) {
 			if (!parallel || !vertex.startsWith(FULL) || !fragment.startsWith(FULL)) return;
 			const v = vertex.slice(FULL.length), f = fragment.slice(FULL.length);
-			const put = (line,heads) => { for (const head of heads) line.push([head+v,head+f]); };
-			if (f.includes('#define MODE_RENDER_DEPTH')) put(first,DEPTH);
-			else if (f.includes('#define MODE_UNSHADED\n')) put(first,FLAT);
-			else { put(first,LIT); put(later,LOW); }
+			const heads = f.includes('#define MODE_RENDER_DEPTH') ? DEPTH : f.includes('#define MODE_UNSHADED\n') ? FLAT : [...FLAT,...LIT];
+			for (const head of heads) queue.push([head+v,head+f]);
 			work();
 		}
 		function build(vertex,fragment) {
@@ -85,11 +80,11 @@ window.veilDesk = (() => {
 			timer = 0;
 			if (gl.isContextLost()) return;
 			busy = busy.filter(p => !plain.getProgramParameter.call(gl,p,parallel.COMPLETION_STATUS_KHR));
-			while (busy.length<most && first.length+later.length) {
-				const [vertex,fragment] = first.shift() || later.shift();
+			while (busy.length<most && queue.length) {
+				const [vertex,fragment] = queue.shift();
 				if (!pool.get(fragment)?.has(vertex)) busy.push(build(vertex,fragment));
 			}
-			report.queue = first.length+later.length+busy.length;
+			report.queue = queue.length+busy.length;
 			if (report.queue) timer = setTimeout(work,30);
 		}
 		// Each program is given once. The place stays taken, also when the engine
