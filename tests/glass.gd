@@ -62,7 +62,7 @@ func bag():
 	sheet.Calls.leaf[3] = 0
 	sheet.open(g,3)
 	await process_frame
-	assert(g.panel.find_children("Node*","Button",true,false).size()==9)
+	assert(g.panel.find_children("Node*","Button",true,false).size()==3*g.path.TIERS)
 	assert(g.panel.find_child("Refund",true,false))
 
 func run():

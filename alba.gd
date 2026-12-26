@@ -13,6 +13,7 @@ const Foe = preload("res://alba_foe.gd")
 const T = preload("res://alba_testi.gd")
 const Look = preload("res://champion.gd")
 const Omen = preload("res://omen.gd")
+const Ranks = preload("res://ranks.gd")
 const Foley = preload("res://foley.gd")
 const Combat = preload("res://combat_guide.gd")
 const C := Ground.C
@@ -214,6 +215,7 @@ func track(g,what:=MAIN):
 		g.seeking = 0
 		g.isle.tracked = false
 		g.sea.tracked = false
+		g.raid.tracked = false
 		g.sides.tracked = false
 		g.lands.tracked = -1
 		g.land.ridge.tracked = false
@@ -276,15 +278,11 @@ func fallback(g):
 
 # ------------------------------------------------------------- fighting
 
-# The only place where an enemy of this shore gets its strength.
-func force(g) -> float:
-	return g.isle.strength(g)
-
 func add(g,key: int,sort: int,at: Vector3,awake:=false,again:=0):
 	var p: Vector3 = hold(at,at)
-	var foe = Foe.new(g.land,key,sort,p,key,force(g))
+	var foe = Foe.new(g.land,key,sort,p,key)
 	g.foes[key] = foe
-	g.remaining[key] = foe.vital
+	Ranks.fit(g,foe,"lago")
 	if awake:
 		foe.alert = true
 		foe.rising = 1.
@@ -1061,7 +1059,7 @@ func unlock(g,i: int):
 # ------------------------------------------------------------- guidance
 
 func guiding(g) -> bool:
-	if g.spirit or g.descent.level or not open(g):
+	if g.spirit or g.descent.level or g.raid.on() or not open(g):
 		return false
 	return within(g.hero.position) or tracked==MAIN or tracked>=0
 

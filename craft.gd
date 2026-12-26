@@ -116,7 +116,7 @@ func plan(slot: int) -> Dictionary:
 # Shorter rests from the talents of the character.
 var ease := 1.
 func full(slot: int) -> float:
-	return plan(slot).get("wait",10.)*(.85 if level>=7 else 1.)*ease
+	return plan(slot).get("wait",10.)*(.85 if level>=7 else 1.)*(.75 if level>=9 and slot==PATH else 1.)*ease
 
 func ready(slot: int) -> bool:
 	var p := plan(slot)
@@ -150,6 +150,9 @@ func rest(slot: int,k:=0):
 		wait[slot] = full(slot)
 	for r in rules:
 		r.used(self,slot,k)
+	if level>=12 and slot==PATH:
+		for i in [FIRST,SECOND]:
+			wait[i] *= .5
 	last_slot = slot
 	deed(plan(slot).get("tag","ferro"),1.,"uso")
 
@@ -312,6 +315,8 @@ func aid(who: int,n: float,tag:="") -> float:
 	var good: float = n*(CONDITION[condition].get(tag,1.) if tag else 1.)
 	for r in rules:
 		good = r.care(self,good,tag)
+	if level>=10 and trade.data().duel.role=="Healer":
+		good *= 1.2
 	var over: float = a.mend(who,good)
 	deed("cura",good-over)
 	for r in rules:
@@ -359,7 +364,7 @@ func pay(n: float) -> float:
 var slow := 1.
 var rate := 1.
 func gain(n: float):
-	pool = clampf(pool+n*(rate if n>0. else 1.),0.,cap)
+	pool = clampf(pool+n*(rate*(1.2 if level>=11 else 1.) if n>0. else 1.),0.,cap)
 
 func spend(n: float) -> bool:
 	if pool<n:

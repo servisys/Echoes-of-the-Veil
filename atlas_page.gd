@@ -102,7 +102,7 @@ func _exit_tree():
 	get_viewport().disable_3d = false
 
 func find_goal() -> Vector3:
-	if g.descent.level or g.archive.inside(g) or g.cloister.inside(g):
+	if g.descent.level or g.archive.inside(g) or g.cloister.inside(g) or g.raid.on():
 		return Vector3.INF
 	var at: Vector3 = g.satchel.SITES[g.satchel.destination] if g.satchel.destination>=0 else g.waypoint()
 	return Vector3.INF if at.distance_to(g.hero.position)<1. else atlas.surface(g,at)

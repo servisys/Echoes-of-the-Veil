@@ -70,6 +70,40 @@ const CAMPS := [
 	[Vector2(292,149),[Foe.CHIEF,Foe.TOLL,Foe.TOLL],false],
 	[Vector2(216,160),[Foe.SALT,Foe.SALT],false],
 ]
+# Camps added later, with keys of their own (base): the first six belong to a
+# champion with a name.
+const LAIRS := [
+	[Vector2(-138,-6),[Foe.ALPHA,Foe.WOLF,Foe.WOLF],false],
+	[Vector2(312,78),[Foe.CHIEF,Foe.TOLL,Foe.TOLL],false],
+	[Vector2(216,-132),[Foe.MOULD,Foe.WAX,Foe.WAX],false],
+	[Vector2(-306,-108),[Foe.FOUNDER,Foe.BURNER,Foe.BURNER],false],
+	[Vector2(-390,-12),[Foe.MOTHER,Foe.STRIGE,Foe.STRIGE],false],
+	[Vector2(276,174),[Foe.FERRYMAN,Foe.DROWNED,Foe.DROWNED],false],
+	[Vector2(-276,-6),[Foe.STRIGE,Foe.STRIGE],false],
+	[Vector2(-324,36),[Foe.STRIGE,Foe.STRIGE,Foe.STRIGE],false],
+	[Vector2(294,-18),[Foe.STRIGE,Foe.STRIGE],false],
+	[Vector2(132,-102),[Foe.STRIGE,Foe.STRIGE],false],
+	[Vector2(60,-132),[Foe.WAX,Foe.WAX,Foe.WAX],false],
+	[Vector2(-54,-138),[Foe.WAX,Foe.WAX],false],
+	[Vector2(-126,-132),[Foe.WAX,Foe.WAX,Foe.WAX],false],
+	[Vector2(90,144),[Foe.WAX,Foe.WAX],false],
+]
+const Ranks = preload("res://ranks.gd")
+# Name, gifts and where the diary says they are.
+const NAMED := [
+	["Morsonero",[Ranks.FURY,Ranks.BLOOD],"Pineta Vecchia"],
+	["Il Decimatore",[Ranks.SHIELDED,Ranks.CALLER],"Colli dei Cipressi"],
+	["Il Calco",[Ranks.ARMOUR],"Terre Spaccate"],
+	["Madre Brace",[Ranks.FURY,Ranks.ARMOUR],"Dune di Cenere"],
+	["Nonna Civetta",[Ranks.BLOOD,Ranks.CALLER],"Monte Corvo"],
+	["Il Barcaiolo senza mare",[Ranks.SHIELDED,Ranks.BLOOD],"Calanchi"],
+]
+const PLAIN := 49
+# One camp in so many is led by a champion without a name, from this level on.
+const LUCK := .14
+const TRIED := 3
+# Whom a champion calls.
+const KIN := {Foe.ALPHA:Foe.WOLF,Foe.CHIEF:Foe.TOLL,Foe.FERRYMAN:Foe.DROWNED,Foe.WEEPER:Foe.FALLEN,Foe.FOUNDER:Foe.BURNER,Foe.TURNED:Foe.SALT,Foe.MOTHER:Foe.STRIGE,Foe.MOULD:Foe.WAX}
 const PACK := 0
 const CHURCH := 6
 const CHOIR := 8
@@ -145,6 +179,10 @@ const LATER := ["«I pini ricrescono. Anche gli uomini, se li lasci stare.»","�
 const FIELDS := [Vector3(34,0,2),Vector3(70,0,-18),Vector3(130,0,14),Vector3(-34,0,6),Vector3(-52,0,74),Vector3(-112,0,46),Vector3(28,0,92),Vector3(122,0,74),Vector3(-120,0,-4),Vector3(226,0,-20),Vector3(284,0,16),Vector3(-186,0,12),Vector3(-222,0,86),Vector3(256,0,80),Vector3(172,0,84)]
 var scene
 var terra
+# Champions with a name already beaten once, and the gifts drawn for the camps
+# in sight.
+var beaten := 0
+var drawn := {}
 # One bit for each tower and each chest.
 var lit := 0
 var opened := 0
@@ -181,11 +219,11 @@ var bags := []
 var flocks := []
 
 func store(data):
-	for key in ["lit","opened","tasks","carried","tracked","herd","steps","cairns","marks"]:
+	for key in ["lit","opened","tasks","carried","tracked","herd","steps","cairns","marks","beaten"]:
 		data.set_value("lande",key,get(key))
 
 func restore(data):
-	for spec in [["lit",(1<<17)-1],["opened",(1<<34)-1],["carried",7],["herd",7],["steps",3],["cairns",7],["marks",(1<<18)-1]]:
+	for spec in [["lit",(1<<17)-1],["opened",(1<<34)-1],["carried",7],["herd",7],["steps",3],["cairns",7],["marks",(1<<18)-1],["beaten",(1<<6)-1]]:
 		var v = data.get_value("lande",spec[0],0)
 		set(spec[0],clampi(v,0,spec[1]) if v is int else 0)
 	var list = data.get_value("lande","tasks",[])
@@ -216,7 +254,7 @@ static func outside(at: Vector3) -> bool:
 	return Terra.within(at) and not Ridge.upon(at)
 
 func calm(g) -> bool:
-	return not g.party and not g.spirit and not g.descent.level and not g.archive.inside(g) and not g.cloister.inside(g) and not g.isle.within(g.hero.position) and not g.sea.within(g.hero.position) and not g.alba.within(g.hero.position)
+	return not g.party and not g.spirit and not g.descent.level and not g.archive.inside(g) and not g.cloister.inside(g) and not g.isle.within(g.hero.position) and not g.sea.within(g.hero.position) and not g.alba.within(g.hero.position) and not g.raid.on()
 
 # -------------------------------------------------------------- the place
 
@@ -228,6 +266,7 @@ func build(g):
 		preload("res://champion.gd").read(id)
 		preload("res://champion.gd").surface(id)
 	preload("res://beasts.gd").form("WolfBody")
+	Foe.Strige.ready_shapes()
 	for i in PEOPLE.size():
 		var plan: Array = [["smith",Color(.62,.55,.5),Color(.5,.45,.42)],["mira",Color(1.2,1.12,1.),Color("8a7a6a")],["ferry",Color(.7,.9,.95),Color(1.5,1.5,1.5)],["mira",Color(.95,.55,.62),Color("2a2024")],["smith",Color(.5,.62,.5),Color(.8,.8,.82)],["mira",Color(.8,.95,.8),Color("b08a5a")],["ferry",Color(.75,.72,.95),Color(1.8,1.8,1.8)],["mira",Color(.55,.55,.7),Color("c8c4c0")],["smith",Color(.62,.72,.95),Color(.55,.42,.3)],["ferry",Color(.95,.85,.7),Color(1.1,1.,.9)],["mira",Color(.72,.7,.74),Color(1.5,1.5,1.55)],["smith",Color(.5,.66,.8),Color(.3,.26,.24)],["mira",Color(.6,.45,.75),Color("1c1618")],["ferry",Color(.7,.5,.42),Color(1.7,1.7,1.7)],["ferry",Color(1.05,1.05,1.05),Color(1.6,1.6,1.6)],["mira",Color(1.05,.8,.45),Color("3a2a24")],["smith",Color(.8,.7,.55),Color(1.4,1.4,1.4)],["mira",Color(.42,.42,.5),Color("6a6468")]][i]
 		var actor: Node3D = g.land.figure(terra.on(HOMES[i].x,HOMES[i].y),"3a4450","79e8ff")
@@ -336,6 +375,8 @@ func tick(g,dt: float):
 		return
 	settle_camps(g)
 	hunt(g,dt)
+	rally(g)
+	melt(g)
 	choir(g,dt)
 	drip(g,dt)
 	tumble(g,dt)
@@ -378,26 +419,107 @@ func sweep(g,beyond:=0.):
 
 func add(g,key: int,sort: int,at: Vector3):
 	var spot: Vector3 = g.land.walkable(at,at)
-	var foe = Foe.new(g.land,key,sort,spot,key,g.isle.strength(g))
+	var rank: int = Ranks.level(g,zone(at))
+	var foe = Foe.new(g.land,key,sort,spot,key,Ranks.force(rank))
 	g.foes[key] = foe
+	Ranks.weigh_in(g,foe,rank)
 	g.remaining[key] = foe.vital
 	if sort in [Foe.SALT,Foe.TURNED]:
 		g.sea.petrify(g,foe)
 	return foe
 
+# Which land a point belongs to, for the level of its enemies.
+static func zone(at: Vector3) -> String:
+	if at.z<Terra.Cenere.MIDDLE:
+		return "cenere"
+	if at.z>Terra.Sale.MIDDLE:
+		return "sale"
+	if at.x<Terra.Monte.EDGE:
+		return "monte"
+	return "alta" if absf(at.x)>170. else "valle"
+
+static func base(c: int) -> int:
+	return FIRST+c*10 if c<PLAIN else FIRST+820+(c-PLAIN)*10
+
+static func camp_of(key: int) -> int:
+	var n := (key-FIRST)/10
+	return n if n<PLAIN else (n-82+PLAIN if n>=82 else -1)
+
+# The first of a camp may be a champion. The lot is drawn once, until it falls.
+func anoint(g,c: int,foe):
+	if c>=PLAIN and c<PLAIN+NAMED.size():
+		var one: Array = NAMED[c-PLAIN]
+		Ranks.crown(g,foe,one[1],one[0],1.35)
+		return
+	if g.path.level()<TRIED or foe.family in [Foe.ALPHA,Foe.CHIEF,Foe.FERRYMAN,Foe.WEEPER,Foe.FOUNDER,Foe.TURNED,Foe.SALT]:
+		return
+	if not drawn.has(c):
+		drawn[c] = randi()%Ranks.GIFTS.size() if randf()<LUCK else -1
+	if drawn[c]>=0:
+		Ranks.crown(g,foe,[drawn[c]])
+
+# At half of its life a champion with that gift calls two of its own.
+func rally(g):
+	for key in g.foes.keys():
+		var foe = g.foes[key]
+		if key<FIRST or key>LAST or not foe.gifts or not Ranks.has(foe,Ranks.CALLER):
+			continue
+		if not foe.alert:
+			foe.called = false
+		elif not foe.called and g.remaining[key]<=foe.vital/2:
+			foe.called = true
+			g.say(foe.title+" chiama i suoi")
+			divide(g,foe,KIN.get(foe.family,foe.family),1.)
+
+# A copy of wax brought to half becomes two smaller ones, unless a burst of
+# cracks or a blow while it stood still brought it there.
+func melt(g):
+	for key in g.foes.keys():
+		if key<FIRST or key>LAST or g.foes[key].family!=Foe.WAX or g.foes[key].whole or g.remaining[key]>g.foes[key].vital/2:
+			continue
+		var foe = g.foes[key]
+		foe.whole = true
+		if foe.solid:
+			g.say("La cera si crepa • Non si divide")
+			continue
+		g.say("La copia si divide • Falla scoppiare con le crepe, o colpiscila da ferma")
+		Foley.at(g.land,foe.actor.position,"gush",-3.,.7)
+		foe.actor.scale *= .82
+		divide(g,foe,Foe.WAX,.42,1)
+
+# New enemies beside another, with the free keys of its camp.
+func divide(g,foe,sort: int,part: float,many:=2):
+	var first: int = foe.key/10*10
+	for i in range(5,10):
+		if many<=0:
+			return
+		if g.foes.has(first+i):
+			continue
+		many -= 1
+		var side := Vector3(sin(i*2.4),0,cos(i*2.4))*2.2
+		var new = add(g,first+i,sort,foe.actor.position+side)
+		new.vital = maxi(1,int(new.vital*part))
+		g.remaining[first+i] = new.vital
+		new.alert = true
+		new.whole = true
+		new.set_meta("raised",true)
+		if part<1.:
+			new.actor.scale *= .82
+		g.impact.sparks(g.land,new.actor.position+Vector3.UP*.6,Color("e8cf94") if sort==Foe.WAX else Color("d8e8ff"))
+
 func settle_camps(g):
 	# One newcomer at a time, or the picture stops for a moment.
 	var came := false
-	for c in CAMPS.size():
-		var plan: Array = CAMPS[c]
+	for c in CAMPS.size()+LAIRS.size():
+		var plan: Array = CAMPS[c] if c<PLAIN else LAIRS[c-PLAIN]
 		var gap: float = Vector2(g.hero.position.x,g.hero.position.z).distance_to(plan[0])
 		if gap>FORGET+20.:
 			continue
-		var base := FIRST+c*10
+		var first := base(c)
 		var reach := 9.5 if plan[2] else NEAR
 		var rose := false
 		for i in plan[1].size():
-			var key: int = base+i
+			var key: int = first+i
 			if g.foes.has(key):
 				if gap>FORGET and not g.foes[key].alert:
 					g.land.road.remove(g,key)
@@ -408,6 +530,8 @@ func settle_camps(g):
 				came = true
 				var turn: float = i*TAU/plan[1].size()+c
 				var foe = add(g,key,plan[1][i],terra.on(plan[0].x+sin(turn)*2.8,plan[0].y+cos(turn)*2.8))
+				if i==0:
+					anoint(g,c,foe)
 				if plan[2]:
 					foe.alert = true
 					rose = i==0
@@ -421,14 +545,14 @@ func hunt(g,dt: float):
 	var ring := []
 	for key in g.foes:
 		var foe = g.foes[key]
-		if key<FIRST or key>LAST or not foe.wolf or not foe.alert or foe.fled:
+		if key<FIRST or key>LAST or not (foe.wolf or foe.bird) or not foe.alert or foe.fled or foe.root>0. or foe.dart>0.:
 			continue
 		if foe.turn:
 			return
 		ring.append(foe)
 	if ring.is_empty() or pack_wait>0.:
 		return
-	pack_wait = 1.15 if ring.size()>2 else .7
+	pack_wait = (1.6 if ring[0].bird else 1.15) if ring.size()>2 else (1.3 if ring[0].bird else .7)
 	var best = ring[0]
 	var least := INF
 	for foe in ring:
@@ -475,7 +599,10 @@ func fell(g,key: int,foe) -> bool:
 		g.satchel.coins = mini(9999,g.satchel.coins+foe.purse)
 		g.say("Ripreso il maltolto • +%d corone"%foe.purse)
 		Foley.play(g.land,"coins",-5.)
-	var chief: bool = foe.family in [Foe.ALPHA,Foe.CHIEF,Foe.FERRYMAN,Foe.WEEPER,Foe.FOUNDER,Foe.TURNED]
+	var chief: bool = foe.family in [Foe.ALPHA,Foe.CHIEF,Foe.FERRYMAN,Foe.WEEPER,Foe.FOUNDER,Foe.TURNED,Foe.MOTHER,Foe.MOULD]
+	var camp := camp_of(key)
+	if foe.gifts:
+		return hail(g,foe,camp,at)
 	if key==FIRST+MINERS*10:
 		finish_task(g,9)
 	if key==FIRST+FORGE*10:
@@ -483,9 +610,7 @@ func fell(g,key: int,foe) -> bool:
 	if key==FIRST+WEDDING*10:
 		finish_task(g,17)
 	if foe.family==Foe.BURNER:
-		var mark: MeshInstance3D = Omen.field(g.land,terra.on(at.x,at.z),2.7,Omen.FIRE)
-		mark.show()
-		bursts.append([FUSE,at,mark])
+		ember(g,at)
 	if chief:
 		g.path.renown += 1
 		g.say(foe.title+" cade   •   Fama +1")
@@ -513,6 +638,29 @@ func fell(g,key: int,foe) -> bool:
 		finish_task(g,2)
 	return true
 
+# A champion falls. Those with a name are worth more the first time.
+func hail(g,foe,camp: int,at: Vector3) -> bool:
+	drawn.erase(camp)
+	Foley.at(g.land,at,"bell",0.,.8)
+	var n := camp-PLAIN
+	var named := n>=0 and n<NAMED.size()
+	var first := named and not beaten&(1<<n)
+	if first:
+		beaten |= 1<<n
+	var fame := 3 if first else 1
+	g.path.renown += fame
+	g.say(foe.title+" cade   •   Fama +%d"%fame)
+	g.loot.spoils(g,g.loot.CHOSEN,at,14+randi()%8+foe.rank*2,1. if first else g.loot.SOME)
+	if foe.family==Foe.ALPHA:
+		for other in g.foes.values():
+			if other is Foe and other.wolf:
+				other.fled = true
+				other.flight = 0.
+	if foe.family==Foe.BURNER:
+		ember(g,at)
+	g.save.call_deferred()
+	return true
+
 func finish_task(g,i: int):
 	if tasks[i]!=1:
 		return
@@ -525,6 +673,11 @@ func finish_task(g,i: int):
 # Whoever burnt in life burns a moment more: then the fire leaves all at once.
 const Omen = preload("res://omen.gd")
 const FUSE := 1.15
+
+func ember(g,at: Vector3):
+	var mark: MeshInstance3D = Omen.field(g.land,terra.on(at.x,at.z),2.7,Omen.FIRE)
+	mark.show()
+	bursts.append([FUSE,at,mark])
 
 func smoulder(g,dt: float):
 	for one in bursts.duplicate():
@@ -1133,6 +1286,8 @@ static func bits(n: int) -> int:
 func entries(g) -> Array:
 	var whole := bits(lit)==17 and bits(opened)==34 and tasks.all(func(t): return t==3)
 	var list := [{"id":"Lande","icon":"forest","tint":"5a7a46","title":"Terre aperte","line":"Vedette %d/17 • Forzieri %d/34 • Incarichi %d/18"%[bits(lit),bits(opened),tasks.count(3)],"more":"A ovest la pineta e le paludi, a est i campi e le vigne. Più lontano la Selva Alta, la piana, il delta e i colli. A ponente il Monte Corvo, che si sale girandogli intorno. A nord dell’abbazia, ai lati della Strada delle lapidi, le dune di cenere e le terre spaccate. A sud, quando il vento del Passo cala, le saline e i calanchi. Dalle vedette accese si vede lontano: la mappa si apre tutto intorno.","on":whole,"pips":[0 if whole else bits(lit),0 if whole else 17]}]
+	var hunted := range(NAMED.size()).map(func(i): return ("✓ " if beaten&(1<<i) else "")+NAMED[i][0]+", "+NAMED[i][2])
+	list.append({"id":"Champions","icon":"crown","tint":"b8862f","title":"Campioni","line":"Con un nome: %d su %d"%[bits(beaten),NAMED.size()],"more":"; ".join(hunted)+". Altri campioni, senza nome, guidano ogni tanto un gruppo di nemici.","on":beaten==(1<<NAMED.size())-1,"badge":"","pips":[bits(beaten),NAMED.size()]})
 	for i in PEOPLE.size():
 		if tasks[i] in [1,2]:
 			var entry := {"id":"Lande%d"%i,"icon":ICONS[i],"tint":TINTS[i],"title":TASKS[i],"line":"Torna da "+PEOPLE[i] if tasks[i]==2 else HINTS[i].get_slice(". ",0).trim_suffix(".")+".","on":false,"badge":"!","pips":[0,0]}

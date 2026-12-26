@@ -59,6 +59,8 @@ func describe(g):
 		return g.passage.guide(g,self)
 	if g.alba.guiding(g):
 		return g.alba.guide(g,self)
+	if g.raid.guiding(g):
+		return g.raid.guide(g,self)
 	if g.isle.guiding(g):
 		return g.isle.guide(g,self)
 	if g.sea.guiding(g) and (g.sea.within(here) or not g.sides.guiding(g) and not g.bane.want and not g.rise.want):

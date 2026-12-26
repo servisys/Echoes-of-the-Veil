@@ -217,7 +217,7 @@ static func moment(g,key: int) -> String:
 		"Grazia":
 			var mate = d.mate
 			if mate and mate.up() and mate.life<=66. and mate.life<=g.health:
-				return mate.NAME+" è ferito"
+				return mate.name_+" è ferito"
 			return "sei ferito" if g.health<=66 else ""
 		"Sifone":
 			return "sei ferito e lui è aperto" if g.health<=75 and f.cracks>=2 and gap<=10. else ""
@@ -257,7 +257,7 @@ static func craft_moment(g,key: int,f,gap: float) -> String:
 		"salva":
 			var mate = g.duel.mate
 			if mate and mate.up() and mate.life<=66.:
-				return mate.NAME+" è ferito"
+				return mate.name_+" è ferito"
 			return "sei ferito" if g.health<=66 else ""
 		"muove":
 			if p.reach>0. and gap>5. and gap<=p.reach:
@@ -289,6 +289,9 @@ static func advise(g) -> Array:
 	var d = g.duel
 	if d.hushed(g):
 		return [0,"Non rispondere: resta fermo finché chiama"]
+	var order: String = g.raid.order(g)
+	if order:
+		return [0,order]
 	var best := 0
 	var why := ""
 	var rank := 99

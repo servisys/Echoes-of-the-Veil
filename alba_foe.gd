@@ -16,12 +16,12 @@ var family := 0
 var terra
 var rising := 0.
 
-func _init(land,id: int,sort: int,place: Vector3,seed_value: int,force: float):
+func _init(land,id: int,sort: int,place: Vector3,seed_value: int):
 	super(land,id,ROLES[sort],place,seed_value)
 	family = sort
 	terra = land.terra
 	title = NAMES[sort]
-	vital = int(STRENGTH[sort]*force)
+	vital = STRENGTH[sort]
 	harm = WOUND[sort]
 	leash = 26.
 	if not amber:

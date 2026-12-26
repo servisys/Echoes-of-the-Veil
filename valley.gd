@@ -26,6 +26,7 @@ var bane := preload("res://bane.gd").new()
 var rise := preload("res://rise.gd").new()
 var isle := preload("res://isola.gd").new()
 var sea := preload("res://mare.gd").new()
+var raid := preload("res://raid.gd").new()
 var alba := preload("res://alba.gd").new()
 var sides := preload("res://fazioni.gd").new()
 var pines := []
@@ -248,6 +249,8 @@ func walkable(previous: Vector3, target: Vector3) -> Vector3:
 		return isle.hold(target)
 	if sea.within(previous):
 		return sea.hold(target)
+	if raid.on() and raid.scene.within(previous):
+		return raid.hold(previous,target)
 	if alba.within(previous):
 		return alba.hold(previous,target)
 	if previous.z< -300:

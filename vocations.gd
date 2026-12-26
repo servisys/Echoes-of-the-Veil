@@ -16,6 +16,7 @@ const TRUNKS := ["guerriero","mago","ladro","ranger","chierico","negromante"]
 const GROUPS := {"acciaio":["Acciaio","sword"],"natura":["Natura e fede","leaf"],"arcano":["Arcano","star-four-points"],"morte":["Mestieri proibiti","skull"]}
 # From this level a character may follow one of the three paths of its class.
 const PATH_LEVEL := 3
+const Ranks = preload("res://ranks.gd")
 static var pages := {}
 
 static func known(id) -> bool:
@@ -44,4 +45,5 @@ static func growth(id: String,path:="") -> Array:
 	var p := page(id)
 	var s: Dictionary = p.specs.get(path,{})
 	return ["%s, %s e %s"%[p.arts[0].title,p.arts[1].title,p["trait"].name],p.growth[0],("Percorso: %s • %s"%[s.name,s.art.title]) if s else "Scegli uno dei tre percorsi",p.growth[1],
-		s.apex if s else "Il dono più alto del percorso scelto",("%s: capienza più grande di un quarto"%p.pool.name) if p.pool.max>12. else "Ogni vittoria avvicina di 4 secondi tutte le abilità di classe","Tutte le abilità di classe tornano pronte prima del 15%"]
+		s.apex if s else "Il dono più alto del percorso scelto",("%s: capienza più grande di un quarto"%p.pool.name) if p.pool.max>12. else "Ogni vittoria avvicina di 4 secondi tutte le abilità di classe","Tutte le abilità di classe tornano pronte prima del 15%",
+		"Veterano • Danni +5%, a questo livello e a ognuno dei seguenti",(s.art.title if s else "L’abilità del percorso")+" torna pronta un quarto prima",Ranks.MASTERY[p.duel.role],p.pool.name+": ne guadagni il 20% in più",(s.art.title if s else "L’abilità del percorso")+" dimezza l’attesa delle altre due abilità di classe"]

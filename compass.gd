@@ -45,7 +45,7 @@ func _draw():
 	var crypt: bool = center.z< -300 and not game.land.road.tower.within(center) and not game.isle.within(center) and not game.sea.within(center) and not game.alba.within(center)
 	var sheet = game.ornaments
 	sheet.put(self,sheet.DIAL,MID)
-	sheet.put(self,sheet.GROUND,MID,0.,Color("39304b" if crypt else ("5b4a46" if center.z>=119 else ("3b3331" if center.z<-47 else ("4b5160" if center.y>game.land.terra.Monte.SNOW and center.x<game.land.terra.Monte.EDGE else "394728")))))
+	sheet.put(self,sheet.GROUND,MID,0.,Color("2e211d") if game.raid.on() else Color("39304b" if crypt else ("5b4a46" if center.z>=119 else ("3b3331" if center.z<-47 else ("4b5160" if center.y>game.land.terra.Monte.SNOW and center.x<game.land.terra.Monte.EDGE else "394728")))))
 	if game.archive.inside(game):
 		for site in game.archive.SITES:
 			dot(site,Color("79fff1"),3.5)
@@ -108,6 +108,12 @@ func _draw():
 				for x in range(-13,14):
 					if absf(x-gate.position.x)>game.salt.HALF_GAP:
 						dot(Vector3(x,0,gate.position.z),Color("ff7451"),1.9)
+	if game.raid.on():
+		for i in game.raid.Scene.BELLS.size():
+			if game.raid.standing&(1<<i):
+				dot(game.raid.C+game.raid.Scene.BELLS[i],Color("c98a45"),5.)
+		for m in game.raid.mates:
+			dot(m.body.position,Color("7ad98c") if m.up() else Color("6b6b70"),3.)
 	if game.party:
 		for actor in game.party.actors.values():
 			dot(actor.position,Color("42e4de"),3)

@@ -1,6 +1,7 @@
 extends Node3D
 const Valley = preload("res://valley.gd")
 const Path = preload("res://path.gd")
+const Ranks = preload("res://ranks.gd")
 var land := Valley.new()
 var hero: Node3D
 var camera := Camera3D.new()
@@ -54,6 +55,9 @@ var alba:
 var sides:
 	get:
 		return land.sides
+var raid:
+	get:
+		return land.raid
 var lands := preload("res://lande.gd").new()
 var archive := preload("res://archive.gd").new()
 var salt := preload("res://salt_pass.gd").new()
@@ -240,6 +244,7 @@ func _ready():
 			isle.restore(data)
 			sides.restore(data)
 			sea.restore(data)
+			raid.restore(data)
 			alba.restore(data)
 		archive.restore(self,data)
 		feather = archive.choice!=0 and data.get_value("battle","feather",false)==true
@@ -279,6 +284,8 @@ func _ready():
 func welcome():
 	if duel.on:
 		duel.welcome(self)
+	if raid.trial:
+		raid.audition(self)
 	if rostered and not Heroes.greeted:
 		Roster.open(self)
 
@@ -300,7 +307,7 @@ func snapshot() -> ConfigFile:
 	loot.store(data)
 	for key in ["stage","health","discovered","spirit"]:
 		data.set_value("hero",key,get(key))
-	data.set_value("hero","position",land.road.tower.shelter(descent.origin if descent.level else ride.anchor(hero.position)))
+	data.set_value("hero","position",raid.anchor(self,land.road.tower.shelter(descent.origin if descent.level else ride.anchor(hero.position))))
 	data.set_value("descent","completed",descent.completed)
 	data.set_value("descent","mastery",path.mastery)
 	for key in ["phase","fate","solved"]:
@@ -319,6 +326,7 @@ func snapshot() -> ConfigFile:
 	isle.store(data)
 	sides.store(data)
 	sea.store(data)
+	raid.store(data)
 	alba.store(data)
 	path.store(data)
 	data.set_value("progress","seeking",seeking)
@@ -428,6 +436,9 @@ func interact(alt:=false):
 		return
 	if descent.level:
 		descent.interact(self,alt)
+		return
+	if raid.on() or raid.verb(self) and not alt:
+		raid.interact(self,alt)
 		return
 	chime()
 	var merchant: int = satchel.nearby(self)
@@ -678,7 +689,7 @@ func attack(special: bool):
 
 # What a counter adds to the blow.
 func reprisal() -> int:
-	return (32 if satchel.charm==2 else 14)+(18 if path.bears(3) else 0)+(20 if path.branches[0]==3 else 0)+(28 if path.mastery==2 and path.job==2 else 0)
+	return (32 if satchel.charm==2 else 14)+(18 if path.bears(3) else 0)+(20 if path.branches[0]>=3 else 0)+(28 if path.mastery==2 and path.job==2 else 0)
 
 func payload(power: int,counter: bool,counter_bonus: int,charged: bool,finisher: bool,how: String) -> Dictionary:
 	return {"mend":path.bears(2),"charm":satchel.charm,"counter":counter,"counter_bonus":counter_bonus,"power":power,"vampire":forms.vampire(),"curse":path.curse,
@@ -709,7 +720,7 @@ func resound() -> int:
 	if village.choice==2:
 		heal(10)
 	echo = (6.0 if path.curse==2 else 4.0)-(1 if fate==2 and phase==4 else 0)
-	if path.branches[1]==3:
+	if path.branches[1]>=3:
 		echo -= .5
 	if path.secret and path.job==2:
 		echo -= 1.5
@@ -801,10 +812,11 @@ func resolve_contact(wave,z,distance: float):
 		damage = mini(damage,remaining[z]-descent.HEALTH[z]/2)
 	if duel.on:
 		damage = duel.struck(self,f,payload.get("duel",""),damage)
+	damage = Ranks.deal(self,f,payload,damage)
 	# What is lost in the measure of the saves. Who cannot be hurt now, or never
 	# falls by a blow, has the last word: nothing may be added after it.
 	var loss: int = duel.toll(self,f,damage) if duel.on else damage
-	var held: int = sides.struck(self,f,sea.struck(self,z,special,payload,loss))
+	var held: int = raid.struck(self,f,loss) if raid.on() else sides.struck(self,f,sea.struck(self,z,special,payload,loss))
 	if held!=loss and loss>0:
 		damage = damage*maxi(0,held)/loss
 	var strong: bool = payload.finisher or payload.charged or payload.counter or critical
@@ -929,6 +941,9 @@ func evade():
 	elif stick.length()<=.05 and align:
 		facing = Vector3.FORWARD.rotated(Vector3.UP,travel_yaw)
 	align = stick.length()<=.05
+	if facing.is_zero_approx():
+		# A blow at an enemy on the very same spot leaves no direction.
+		facing = Vector3.FORWARD.rotated(Vector3.UP,hero.rotation.y)
 	hero.look_at(hero.position+facing)
 	jump = 0.
 	roll = Motion.ROLL
@@ -966,7 +981,7 @@ func assail(dt):
 			continue
 		if duel.on and guard>0:
 			duel.absorbed(self,f)
-		if guard>0 or (f.inner>0 and Motion.over_ring(jump)):
+		if guard>0 and f.get("sheer")!=true or (f.inner>0 and Motion.over_ring(jump)):
 			continue
 		var damage := (30 if z==Vesper.KEY else (28 if z in [-40,-30,Collector.KEY] else 16))+(6 if path.curse==1 else 0)-(4 if path.origin==2 else 0)-(4 if path.worn[1]==2 else 0)
 		if z>=land.road.FIRST:
@@ -980,6 +995,7 @@ func assail(dt):
 		damage = arts.ward(damage)
 		if duel.on:
 			damage = duel.soak(self,f,damage)
+		damage = int(Ranks.take(self,damage))
 		damage = craft.suffer(z,damage)
 		if damage<=0:
 			continue
@@ -993,9 +1009,14 @@ func assail(dt):
 			skin.wound = 1.
 			impact.play(land,1)
 			say("−%d vita"%damage)
-		if health<=0 and not isle.breath(self) and not arts.spare(self) and not craft.spare():
+		if health<=0 and not isle.breath(self) and not arts.spare(self) and not craft.spare() and not last_breath():
 			if duel.trial:
 				duel.lost(self,f.title)
+				return
+			if raid.on():
+				if raid.rescue(self):
+					continue
+				raid.lost(self,f.verse() if not f.light and f.move else f.title)
 				return
 			impact.clear()
 			resonance = 0
@@ -1035,7 +1056,20 @@ func assail(dt):
 			save()
 			return
 
+# The last gift of the branch Guardia.
+var breath_wait := 0.
+func last_breath() -> bool:
+	if party or path.branches[2]<5 or breath_wait>0.:
+		return false
+	breath_wait = 120.
+	health = 30
+	guard = maxf(guard,1.)
+	say("Ultimo respiro • Resti in piedi con 30 vita")
+	return true
+
 func objective():
+	if raid.on():
+		return raid.guide(self,quest)
 	if duel.on and (duel.trial or duel.fighting):
 		return duel.guide(self,quest)
 	if ride.passive():
@@ -1566,6 +1600,8 @@ func view():
 	if overlook>.01:
 		offset += Vector3.UP*2.8*overlook
 	camera.position = land.clear_view(focus,focus+offset)
+	if raid.on():
+		camera.position = raid.scene.frame(camera.position,hero.position,raid.standing)
 	if descent.level:
 		descent.frame(camera.position)
 	if archive.inside(self):
@@ -1742,6 +1778,7 @@ func _physics_process(dt):
 		set(key,maxf(0,get(key)-dt))
 	elapsed += dt
 	parry_wait = maxf(0.,parry_wait-dt)
+	breath_wait = maxf(0.,breath_wait-dt)
 	gesture_time = fmod(gesture_time+dt,TAU*100.)
 	if descent.level:
 		descent.tick(elapsed)
@@ -1804,6 +1841,7 @@ func _physics_process(dt):
 	sides.tick(self,dt)
 	sea.tick(self,dt)
 	lands.tick(self,dt)
+	raid.tick(self,dt)
 	alba.tick(self,dt)
 	atlas.tick(self,dt)
 	for resident in [land.mira,land.ivo,village.leda]+village.people+satchel.actors+land.road.town.people():
@@ -1870,6 +1908,8 @@ func waypoint() -> Vector3:
 		return cloister.target(self)
 	if alba.guiding(self):
 		return alba.target(self)
+	if raid.guiding(self):
+		return raid.target(self)
 	if isle.guiding(self):
 		return isle.target(self)
 	if sea.guiding(self) and (sea.within(hero.position) or not sides.guiding(self) and not bane.want and not rise.want):
@@ -1916,6 +1956,8 @@ func waypoint() -> Vector3:
 	return Valley.MIRA
 
 func next_point() -> Vector3:
+	if raid.on():
+		return raid.target(self)
 	if duel.trial:
 		return duel.target(self)
 	if ride.passive():

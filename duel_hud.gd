@@ -125,7 +125,9 @@ func _draw():
 			plate(foe)
 	if g.duel.trial or g.duel.fighting or g.duel.energy<g.duel.FULL or g.health<100:
 		own()
-	if g.duel.mate and g.duel.mate.here:
+	if g.raid.on():
+		company()
+	elif g.duel.mate and g.duel.mate.here:
 		squire(g.duel.mate)
 	boons()
 
@@ -163,6 +165,9 @@ func boons():
 	var y := 134. if phone else 62.
 	if g.duel.mate and g.duel.mate.here:
 		y = 142. if phone else 188.
+	if phone and g.raid.on():
+		# Below the three of the company.
+		y = 262.
 	var notice: Button = g.battle_bar.loot_button
 	var pixels := big(18,23)
 	for i in mini(list.size(),OWN):
@@ -210,10 +215,24 @@ func squire(mate):
 	var at := Vector2(128.,104.) if g.skin.arranged==1 else Vector2(24.,150.)
 	var low: bool = mate.life<=66.
 	var tint := Color("5fcf7a") if not low else Color("ffb13c").lerp(RED,.5+.5*sin(clock*7.) if mate.life<35. else 0.)
-	letters(BOLD,at,mate.NAME if mate.up() else mate.NAME+" è a terra",190,big(17,22),Color("ffeede"),HORIZONTAL_ALIGNMENT_LEFT)
+	letters(BOLD,at,mate.name_ if mate.up() else mate.name_+" è a terra",190,big(17,22),Color("ffeede"),HORIZONTAL_ALIGNMENT_LEFT)
 	bar(Rect2(at+Vector2(0,7),Vector2(190,17)),mate.life/mate.FULL,tint)
 	draw_rect(Rect2(at+Vector2(0,7),Vector2(190,17)),Color(1,1,1,.5*mate.hurt))
 	letters(BOLD,at+Vector2(0,22),"%d"%ceili(mate.life),190,big(15,19),Color("ffeede"))
+
+# The three companions of a raid: duty by colour, life, and who is down.
+func company():
+	var phone: bool = g.skin.arranged==1
+	var at := Vector2(128.,136.) if phone else Vector2(24.,330.)
+	for m in g.raid.mates:
+		var tint := Color(m.TINTS[m.role])
+		var low: bool = m.life<=40.
+		draw_rect(Rect2(at-Vector2(9,15),Vector2(4,37)),tint)
+		letters(BOLD,at,m.name_+(" • a terra" if m.down() else ""),190,big(16,20),RED if m.down() else tint.lightened(.45),HORIZONTAL_ALIGNMENT_LEFT)
+		var box := Rect2(at+Vector2(0,6),Vector2(170,14))
+		bar(box,m.life/m.FULL,Color("5fcf7a") if not low else Color("ffb13c").lerp(RED,.5+.5*sin(clock*7.)))
+		draw_rect(box,Color(1,1,1,.4*m.hurt))
+		at.y += 46.
 
 func crown(f):
 	var left := (size.x-WIDE)*.5
@@ -238,6 +257,13 @@ func crown(f):
 	var life: float = float(g.remaining[f.key])/g.encounter.full(g,f)
 	bar(Rect2(left+20,31,WIDE-40,15),life,Color("d0352c"))
 	letters(BOLD,Vector2(left,46),"%d%%"%ceili(life*100.),WIDE,big(15,19),Color("ffeede"))
+	var rank: int = g.Ranks.shown(g,f)
+	if rank:
+		letters(BOLD,Vector2(left+26,46),"Liv. %d"%rank,WIDE-52,big(15,19),g.Ranks.tint(g,rank),HORIZONTAL_ALIGNMENT_RIGHT)
+	if f.gifts:
+		letters(BOLD,Vector2(left+26,46),g.Ranks.names(f),WIDE-52,big(15,19),Color("ffdf9a"),HORIZONTAL_ALIGNMENT_LEFT)
+	elif f.aloft:
+		letters(BOLD,Vector2(left+26,46),"In volo",WIDE-52,big(15,19),Color("cfe4ff"),HORIZONTAL_ALIGNMENT_LEFT)
 	# The three cracks, which Eco bursts.
 	for i in 3:
 		var at := Vector2(middle-24+24*i,60)
@@ -267,7 +293,8 @@ func plate(f):
 		var x := at.x-(side+12.)*shown*.5+(side+12.)*i+6.
 		token(Rect2(x,at.y-side-46.,side,side),list[i])
 		letters(BOLD,Vector2(x-12.,at.y-28.),auras.clock(list[i].left),side+24.,big(15,19),hour(list[i]))
-	letters(BOLD,at+Vector2(-90,-6),g.encounter.known(g,f),180,big(15,20),Color("e8d3ab"))
+	var rank: int = g.Ranks.shown(g,f)
+	letters(BOLD,at+Vector2(-130,-6),("%d  "%rank if rank else "")+g.encounter.known(g,f),260,big(15,20),Color("ffcf5a") if f.gifts else (g.Ranks.tint(g,rank).lerp(Color("e8d3ab"),.45) if rank else Color("e8d3ab")))
 	bar(Rect2(at.x-46,at.y,92,8),float(g.remaining[f.key])/g.encounter.full(g,f),Color("c23a30"))
 	if f.wind>0.:
 		chant(Rect2(at.x-46,at.y+13,92,9),f,false)

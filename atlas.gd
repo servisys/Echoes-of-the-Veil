@@ -256,6 +256,8 @@ static func space_at(at: Vector3) -> int:
 static func spot(g) -> Vector3:
 	if g.descent.level:
 		return g.descent.origin
+	if g.raid.on():
+		return g.raid.door(g)
 	return surface(g,g.hero.position)
 
 static func surface(g,at: Vector3) -> Vector3:
@@ -523,7 +525,7 @@ func tick(g,dt: float):
 	if now!=waiting:
 		waiting = now
 		patience = .8
-	if now==area or g.descent.level:
+	if now==area or g.descent.level or g.raid.on():
 		return
 	patience -= dt
 	# A name is not spoken over a fight.

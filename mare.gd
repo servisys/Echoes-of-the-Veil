@@ -5,6 +5,7 @@ extends RefCounted
 # ship's lanterns, the boatswain and a lighthouse. The town is in secca.gd,
 # the hold and the last fight are in stiva.gd: each is a place of its own.
 const Husk = preload("res://husk.gd")
+const Ranks = preload("res://ranks.gd")
 const Foley = preload("res://foley.gd")
 const Scene = preload("res://mare_scena.gd")
 const Look = preload("res://champion.gd")
@@ -201,17 +202,13 @@ func fallback(g):
 
 # ---------------------------------------------------------------- fighting
 
-func strength(g) -> float:
-	return .82+.13*g.path.level()
-
 # Places are given from the middle of the shore, or in the world.
 func spot_of(at: Vector3) -> Vector3:
 	return hold(at if within(at) else C+at)
 
 func foe(g,key: int,kind: int,at: Vector3):
 	var f = g.land.road.add(g,key,kind,spot_of(at))
-	f.vital = int(f.vital*strength(g))
-	g.remaining[key] = f.vital
+	Ranks.fit(g,f,"mare")
 	f.actor.rotation.y = PI
 	match kind:
 		Husk.STATUE:
