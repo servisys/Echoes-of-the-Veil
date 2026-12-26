@@ -48,7 +48,7 @@ window.veilDesk = (() => {
 		const spare = source => source.includes('#define MAX_FORWARD_LIGHTS') && !source.includes('#define DISABLE_LIGHTMAP\n');
 		const parallel = gl.getExtension('KHR_parallel_shader_compile');
 		const pool = new Map(), known = new Set(), queue = [], later = [];
-		const most = Math.max(2,Math.min(12,(navigator.hardwareConcurrency || 4)-2));
+		const most = Math.max(2,Math.min(6,(navigator.hardwareConcurrency || 4)>>1));
 		let busy = [], timer = 0, current = null;
 
 		function foresee(vertex,fragment) {
@@ -86,12 +86,14 @@ window.veilDesk = (() => {
 			timer = 0;
 			if (gl.isContextLost()) return;
 			busy = busy.filter(p => !plain.getProgramParameter.call(gl,p,parallel.COMPLETION_STATUS_KHR));
-			while (busy.length<most && queue.length+later.length) {
+			// One more at each turn: starting many together would hold up the drawing.
+			// The spare ones go alone, once everything else is ready.
+			if (queue.length ? busy.length<most : later.length && !busy.length) {
 				const [vertex,fragment] = queue.shift() || later.shift();
 				if (!pool.get(fragment)?.has(vertex)) busy.push(build(vertex,fragment));
 			}
 			report.queue = queue.length+later.length+busy.length;
-			if (report.queue) timer = setTimeout(work,30);
+			if (report.queue) timer = setTimeout(work,queue.length ? 8 : 60);
 		}
 		// Each program is given once. The place stays taken, also when the engine
 		// came first, so that it is not prepared a second time.
