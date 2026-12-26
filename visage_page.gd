@@ -8,7 +8,8 @@ const Folio = preload("res://folio.gd")
 const Glass = preload("res://glass.gd")
 const Heroes = preload("res://heroes.gd")
 const SHELVES := [
-	["Corpo",[Visage.SEX,Visage.HEIGHT,Visage.BUILD,Visage.SKIN]],
+	["Corpo",[Visage.SEX,Visage.HEIGHT,Visage.BUILD]],
+	["Pelle",[Visage.SKIN]],
 	["Occhi",[Visage.EYES,Visage.IRIS]],
 	["Naso",[Visage.NOSE]],
 	["Bocca",[Visage.MOUTH]],
@@ -24,9 +25,8 @@ const COLOURS := {Visage.SKIN:Visage.SKINS,Visage.IRIS:Visage.IRISES,Visage.DYE:
 # "back" is called to leave without keeping anything.
 static func open(g,view: Dictionary,back: Callable):
 	var Roster = load("res://roster.gd")
-	var wide := Glass.wide(g)
-	var big := Glass.letters(g) if wide else 1.
-	var main: VBoxContainer = Roster.frame(g,"Aspetto",wide)
+	var big := Glass.bold(g)
+	var main: VBoxContainer = Roster.frame(g,"Aspetto",true)
 	Glass.watch(g,open.bind(g,view,back))
 	view.shelf = clampi(view.get("shelf",0),0,SHELVES.size()-1)
 	var body := HBoxContainer.new()
@@ -34,14 +34,14 @@ static func open(g,view: Dictionary,back: Callable):
 	body.add_theme_constant_override("separation",26)
 	main.add_child(body)
 	var side := VBoxContainer.new()
-	side.custom_minimum_size.x = maxf(360.,main.custom_minimum_size.x*.30)
+	side.custom_minimum_size.x = main.custom_minimum_size.x*.33
 	side.add_theme_constant_override("separation",8)
 	body.add_child(side)
 	var hero = view.hero
 	hero.path.visage = view.list.duplicate()
 	# Nothing covers the hair here.
 	hero.loot.worn[1] = -1
-	g.CharacterSheet.portrait(hero,side,Vector2(side.custom_minimum_size.x,200),true)
+	g.CharacterSheet.portrait(hero,side,Vector2(side.custom_minimum_size.x,200),true,true)
 	var frame: Control = side.get_child(-1)
 	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var row := HBoxContainer.new()
@@ -61,26 +61,14 @@ static func open(g,view: Dictionary,back: Callable):
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_theme_constant_override("separation",8)
 	body.add_child(column)
+	if view.has("step"):
+		load("res://creation.gd").steps(g,column,view.step)
 	var choices := VBoxContainer.new()
 	choices.name = "Choices"
 	choices.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	choices.add_theme_constant_override("separation",6)
 	column.add_child(choices)
-	var ends := HBoxContainer.new()
-	ends.add_theme_constant_override("separation",14)
-	column.add_child(ends)
-	var leave := press(g,"Indietro",back,big)
-	leave.name = "Back"
-	leave.size_flags_horizontal = Control.SIZE_FILL
-	leave.custom_minimum_size = Vector2(230*big,66)
-	ends.add_child(leave)
-	var go: Button = g.button(view.next,func(): view.end.call(view.list))
-	go.name = "Begin"
-	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	go.custom_minimum_size.y = 66
-	go.add_theme_font_size_override("font_size",roundi(24*minf(big,1.25)))
-	go.add_theme_stylebox_override("normal",Roster.slab(g,true,"6a2b1a"))
-	ends.add_child(go)
+	load("res://creation.gd").ends(g,column,["Back","Indietro",back],["Next" if view.has("step") else "Begin",view.next,func(): view.end.call(view.list)])
 	show(g,view)
 
 static func press(g,text: String,call: Callable,big: float) -> Button:
@@ -96,6 +84,8 @@ static func show(g,view: Dictionary):
 	var origin: int = hero.path.origin
 	view.list = Visage.tidy(view.list,origin)
 	hero.path.visage = view.list.duplicate()
+	if view.has("keep"):
+		view.keep.call(view.list,view.shelf)
 	var frame: Control = g.panel.find_child("Portrait",true,false)
 	frame.find_child("Preview",true,false).look.outfit(hero)
 	g.CharacterSheet.approach(frame,view.shelf>0)
@@ -103,7 +93,7 @@ static func show(g,view: Dictionary):
 	for node in choices.get_children():
 		choices.remove_child(node)
 		node.queue_free()
-	var big := Glass.letters(g) if Glass.wide(g) else 1.
+	var big := Glass.bold(g)
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation",6)
 	choices.add_child(tabs)
@@ -113,7 +103,7 @@ static func show(g,view: Dictionary):
 			show(g,view),big)
 		tab.name = "Shelf%d"%i
 		dress(g,tab,view.shelf==i)
-		tab.disabled = i==5 and Visage.count(Visage.BEARD,origin,view.list[Visage.SEX])<2
+		tab.disabled = i==6 and Visage.count(Visage.BEARD,origin,view.list[Visage.SEX])<2
 		tabs.add_child(tab)
 	if tabs.get_child(view.shelf).disabled:
 		view.shelf = 0
@@ -172,12 +162,12 @@ static func shelf(g,parent: Control,view: Dictionary,field: int,origin: int,big:
 		var b: Button
 		if tones:
 			b = g.button("",choose)
-			b.custom_minimum_size = Vector2(60,60)
+			b.custom_minimum_size = Vector2(76,76)
 			b.tooltip_text = "%s %d"%[TITLES[field],i+1]
 			for state in ["normal","hover","pressed"]:
 				var box := StyleBoxFlat.new()
 				box.bg_color = Color(COLOURS[field][origin][i])
-				box.set_corner_radius_all(30)
+				box.set_corner_radius_all(38)
 				box.set_border_width_all(5 if lit else 2)
 				box.border_color = Color("ffd27a") if lit else Color("5d4629")
 				b.add_theme_stylebox_override(state,box)

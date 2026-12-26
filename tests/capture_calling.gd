@@ -25,7 +25,7 @@ func run():
 	var Roster = preload("res://roster.gd")
 	for view in [["architetto","morte",""],["druido","Tank","tempesta"],["mago","Magia",""]]:
 		Roster.picked = 0
-		Roster.draft = {"name":"Vesna","origin":2,"vocation":view[0],"shelf":view[1],"side":view[2]}
+		Roster.draft = {"name":"Vesna","origin":2,"vocation":view[0],"shelf":view[1],"side":view[2],"step":1,"reading":view[2]!=""}
 		Roster.forge(g)
 		await shot("crea_"+view[0])
 	g.close()

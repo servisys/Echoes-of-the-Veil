@@ -23,23 +23,30 @@ func run():
 	await process_frame
 	g.set_physics_process(false)
 	Roster.create(g)
-	for shot in [["guerriero",""],["tessitore","tessitore"],["branco","branco"]]:
-		Roster.draft.vocation = shot[0]
-		Roster.draft.shelf = "Mischia" if shot[0]=="branco" else ""
-		Roster.draft.side = Roster.Calls.Vocations.page(shot[0]).specs.keys()[2] if shot[1] else ""
+	for shot in [["1-razza",0,"guerriero",""],["2-classe",1,"tessitore",""],["2-ruolo",1,"stregone","Magia"],["2-scopri",1,"tessitore","morte"],["3-aspetto",2,"ladro",""],["4-nome",3,"barbaro",""]]:
+		Roster.draft.merge({"origin":shot[1],"step":shot[1],"vocation":shot[2],"shelf":shot[3],"reading":shot[0]=="2-scopri","side":""},true)
 		Roster.forge(g)
-		await shoot("%s/nuovo-%s.jpg"%[args[0],shot[0]])
-	for i in 2:
-		Roster.Heroes.create(i,["Tessa","Ulrico"][i],i,i,["ladro","forgiatore"][i])
+		await shoot("%s/%s.jpg"%[args[0],shot[0]])
+	g.panel.find_child("Step2",true,false).pressed.emit()
+	g.panel.find_child("Shelf5",true,false).pressed.emit()
+	await shoot(args[0]+"/3-capelli.jpg")
+	Roster.Heroes.folder = "user://capture-%s"%Time.get_ticks_usec()
+	for i in 4:
+		Roster.Heroes.create(i,Roster.Heroes.NAMES[i],i,0,["ladro","forgiatore","mago","branco"][i])
 	Roster.picked = 1
 	Roster.open(g,"")
 	await shoot(args[0]+"/personaggi.jpg")
+	Roster.farewell(g,1)
+	await shoot(args[0]+"/elimina.jpg")
+	for i in 4:
+		Roster.Heroes.erase(i)
 	g.choosing = false
 	g.path.renown = 38
 	g.stage = 3
 	g.path.choose("tessitore")
 	g.path.follow(g.path.page().specs.keys()[0])
-	for tab in [10,11,0,7]:
-		g.CharacterSheet.open(g,tab)
-		await shoot("%s/pagina-%d.jpg"%[args[0],tab])
+	for tab in [[10,0],[10,1],[11,0]]:
+		g.CharacterSheet.Calls.leaf[tab[0]] = tab[1]
+		g.CharacterSheet.open(g,tab[0])
+		await shoot("%s/pagina-%d-%d.jpg"%[args[0],tab[0],tab[1]])
 	quit()

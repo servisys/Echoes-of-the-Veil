@@ -5,10 +5,12 @@ extends Node
 # As a node inside a page it draws that page again when the glass changes.
 const Emblem = preload("res://emblem.gd")
 # A page may stand in columns from this width on.
-const WIDE := 1290.
+const WIDE := 1180.
 # The size of running text, and what the eye needs of it on a phone in CSS pixels.
 const TEXT := 17.
-const READ := 13.5
+const READ := 16.5
+# A page of large things needs this width for letters of common size.
+const ROOMY := 850.
 # Room for the gesture bar of Android, which many browsers do not declare.
 const BAR := 24.
 const ASK := "(()=>{const d=document.createElement('div');d.style.cssText='position:fixed;visibility:hidden;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.appendChild(d);const s=getComputedStyle(d),a=/Android/.test(navigator.userAgent)&&!document.fullscreenElement&&!matchMedia('(display-mode: fullscreen)').matches;const r=[parseFloat(s.paddingLeft)||0,parseFloat(s.paddingRight)||0,Math.max(parseFloat(s.paddingBottom)||0,a?%d:0),innerHeight].join(',');d.remove();return r})()"%int(BAR)
@@ -39,10 +41,14 @@ static func letters(g) -> float:
 	var m := ask()
 	if m[3]<=0.:
 		return 1.
-	return clampf(READ*g.hud.get_viewport().get_visible_rect().size.y/m[3]/TEXT,1.,1.45)
+	return clampf(READ*g.hud.get_viewport().get_visible_rect().size.y/m[3]/TEXT,1.,1.7)
+
+# The same for pages that fill the glass and show few things: larger everywhere.
+static func bold(g) -> float:
+	return clampf(letters(g),1.25,maxf(1.25,room(g).size.x/ROOMY))
 
 static func wide(g) -> bool:
-	return room(g).size.x>=WIDE
+	return room(g).size.x>=WIDE or letters(g)>1.
 
 # Draws the page again when the phone turns or the bar of the browser goes away.
 static func watch(g,call: Callable):

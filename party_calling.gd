@@ -28,7 +28,9 @@ static func draw(g):
 	var main := VBoxContainer.new()
 	main.add_theme_constant_override("separation",8)
 	g.panel.add_child(main)
-	Calls.choose(g,main,view,draw.bind(g))
+	Calls.shelves(g,main,view,draw.bind(g))
+	Calls.medals(main,view,draw.bind(g),850.)
+	Calls.about(g,main,view,draw.bind(g))
 	var near: bool = me.pos.distance_to(g.Valley.MIRA)<=4.
 	var level: int = g.party.Arena.level(me.wins)
 	var row := HBoxContainer.new()

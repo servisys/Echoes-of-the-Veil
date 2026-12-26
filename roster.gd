@@ -40,24 +40,40 @@ static func open(g,message:=""):
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation",20)
 	main.add_child(body)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation",12)
-	grid.add_theme_constant_override("v_separation",12)
-	body.add_child(grid)
+	# One list that a finger scrolls, the figure, and what one can do with it.
+	var scroll := ScrollContainer.new()
+	scroll.name = "Seats"
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_stretch_ratio = 1.15
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.scroll_deadzone = 14
+	body.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation",10)
+	scroll.add_child(list)
 	for seat in Heroes.SEATS:
-		grid.add_child(card(g,seat))
+		list.add_child(card(g,seat))
+	show_seat.call_deferred(scroll,list.get_child(picked))
+	if Heroes.exists(picked):
+		var data := Heroes.read(Heroes.path(picked))
+		if data:
+			g.CharacterSheet.portrait(Heroes.portrait(data),body,Vector2(main.custom_minimum_size.x*.3,300),false,true)
 	var side := VBoxContainer.new()
 	side.name = "Side"
-	side.custom_minimum_size.x = 350
-	side.add_theme_constant_override("separation",8)
+	side.custom_minimum_size.x = main.custom_minimum_size.x*.31
+	side.add_theme_constant_override("separation",10)
 	body.add_child(side)
 	if Heroes.exists(picked):
 		chosen(g,side,message)
 	else:
 		empty(g,side,message)
+
+static func show_seat(scroll: ScrollContainer,seat: Control):
+	if is_instance_valid(scroll) and scroll.is_inside_tree():
+		await scroll.get_tree().process_frame
+		if is_instance_valid(scroll) and is_instance_valid(seat):
+			scroll.ensure_control_visible(seat)
 
 # A dark page over everything. The world stands still behind it.
 static func frame(g,title: String,columns:=false) -> VBoxContainer:
@@ -85,15 +101,14 @@ static func frame(g,title: String,columns:=false) -> VBoxContainer:
 	var main := VBoxContainer.new()
 	main.custom_minimum_size = Vector2(1060,minf(604.,free.size.y))
 	if columns:
-		main.custom_minimum_size = Vector2(minf(free.size.x-32.,1760.),free.size.y-16.)
+		main.custom_minimum_size = Vector2(minf(free.size.x-20.,1760.),free.size.y-14.)
 		main.add_theme_constant_override("separation",0)
 		middle.add_child(main)
-		Emblem.big = Glass.letters(g)
+		Emblem.big = Glass.bold(g)
 		return main
-	main.add_theme_constant_override("separation",12)
-	if Glass.wide(g):
-		main.custom_minimum_size.x = 1250
-		Emblem.big = minf(Glass.letters(g),1.25)
+	main.add_theme_constant_override("separation",10)
+	main.custom_minimum_size = Vector2(minf(free.size.x-20.,1560.),free.size.y-10.)
+	Emblem.big = Glass.bold(g)
 	middle.add_child(main)
 	var top := HBoxContainer.new()
 	top.custom_minimum_size.y = 58
@@ -127,7 +142,9 @@ static func card(g,seat: int) -> Button:
 	var b: Button = g.button("",select.bind(g,seat))
 	b.name = "Seat%d"%seat
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	b.custom_minimum_size.y = 72*Emblem.big
+	# A finger that moves scrolls the list instead.
+	b.mouse_filter = Control.MOUSE_FILTER_PASS
 	var lit := seat==picked
 	b.add_theme_stylebox_override("normal",slab(g,lit,"2b1d17" if lit else "1a1513"))
 	b.add_theme_stylebox_override("hover",slab(g,lit,"33231b"))
@@ -137,7 +154,7 @@ static func card(g,seat: int) -> Button:
 	row.add_theme_constant_override("separation",12)
 	b.add_child(row)
 	var medal := Emblem.new()
-	medal.side = 64.
+	medal.side = 54*Emblem.big
 	medal.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	medal.focus_mode = Control.FOCUS_NONE
 	medal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -197,8 +214,9 @@ static func chosen(g,side: Control,message: String):
 		side.add_child(remove(g,seat))
 		return
 	var hero := Heroes.portrait(data)
-	g.CharacterSheet.portrait(hero,side,Vector2(350,150))
-	side.get_child(-1).size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var above := Control.new()
+	above.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side.add_child(above)
 	var origin := Folio.words("%s • %s"%[Path.ORIGINS[hero.path.origin],hero.path.title()],18,GOLD)
 	origin.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	side.add_child(origin)
@@ -209,8 +227,8 @@ static func chosen(g,side: Control,message: String):
 	notice(side,message)
 	var go: Button = g.button("Gioca",play.bind(g,seat))
 	go.name = "Play"
-	go.custom_minimum_size.y = 66
-	go.add_theme_font_size_override("font_size",25)
+	go.custom_minimum_size.y = 84
+	go.add_theme_font_size_override("font_size",roundi(24*Emblem.big))
 	go.add_theme_stylebox_override("normal",slab(g,true,"6a2b1a"))
 	side.add_child(go)
 	var tools := HBoxContainer.new()
@@ -218,19 +236,21 @@ static func chosen(g,side: Control,message: String):
 	tools.add_theme_constant_override("separation",14)
 	side.add_child(tools)
 	var name_ := Heroes.called(data)
-	tools.add_child(seal("Rename","feather","6a5236",60.,"Cambia nome",func():
+	tools.add_child(seal("Rename","feather","6a5236",56*Emblem.big,"Cambia nome",func():
 		ask(g,"Come si chiama?",name_,func(value: String):
 			if Heroes.rename(seat,value) and seat==Heroes.current:
 				g.who = Heroes.tidy(value)
 			open(g)),"Nome"))
-	tools.add_child(seal("Look","human-male","7a4a5c",60.,"Cambia aspetto",reshape.bind(g,seat),"Aspetto"))
-	tools.add_child(seal("Export","undo-variant","3f74a4",60.,"Salva una copia da portare altrove",export.bind(g,seat),"Esporta"))
+	tools.add_child(seal("Look","human-male","7a4a5c",56*Emblem.big,"Cambia aspetto",reshape.bind(g,seat),"Aspetto"))
+	tools.add_child(seal("Export","undo-variant","3f74a4",56*Emblem.big,"Salva una copia da portare altrove",export.bind(g,seat),"Esporta"))
+	side.add_child(above.duplicate())
 	side.add_child(remove(g,seat))
 
 static func remove(g,seat: int) -> Button:
 	var b: Button = g.button("Elimina personaggio",farewell.bind(g,seat))
 	b.name = "Erase"
-	b.add_theme_font_size_override("font_size",roundi(19*Emblem.big))
+	b.custom_minimum_size.y = 62
+	b.add_theme_font_size_override("font_size",roundi(17*Emblem.big))
 	b.add_theme_color_override("font_color",Color("ffab94"))
 	return b
 
@@ -241,12 +261,14 @@ static func empty(g,side: Control,message: String):
 	notice(side,message)
 	var fresh: Button = g.button("Crea un personaggio",create.bind(g))
 	fresh.name = "Create"
-	fresh.custom_minimum_size.y = 66
-	fresh.add_theme_font_size_override("font_size",23)
+	fresh.custom_minimum_size.y = 84
+	fresh.add_theme_font_size_override("font_size",roundi(20*Emblem.big))
 	fresh.add_theme_stylebox_override("normal",slab(g,true,"6a2b1a"))
 	side.add_child(fresh)
 	var from: Button = g.button("Importa da un file",import.bind(g))
 	from.name = "Import"
+	from.custom_minimum_size.y = 66
+	from.add_theme_font_size_override("font_size",roundi(17*Emblem.big))
 	side.add_child(from)
 	var hint := Folio.words("Un file esportato da un altro dispositivo diventa un nuovo personaggio. Quelli che hai già restano come sono.",16,"a99c88")
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -277,82 +299,7 @@ static func create(g):
 	forge(g)
 
 static func forge(g):
-	var wide := Glass.wide(g)
-	var big := Glass.letters(g) if wide else 1.
-	var main := frame(g,"Un nuovo personaggio",wide)
-	Glass.watch(g,forge.bind(g))
-	var body := HBoxContainer.new()
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation",26)
-	main.add_child(body)
-	var side := VBoxContainer.new()
-	side.custom_minimum_size.x = maxf(330.,main.custom_minimum_size.x*.235) if wide else 330.
-	side.add_theme_constant_override("separation",10)
-	body.add_child(side)
-	var hero := Heroes.Portrait.new()
-	hero.path.origin = draft.origin
-	hero.path.choose(draft.vocation)
-	hero.path.visage = Path.Visage.tidy(draft.get("visage",[]),draft.origin)
-	g.CharacterSheet.portrait(hero,side,Vector2(side.custom_minimum_size.x,150 if wide else 250))
-	side.get_child(-1).size_flags_vertical = Control.SIZE_EXPAND_FILL
-	origins(g,side)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation",10)
-	side.add_child(row)
-	var name_: Button = g.button(draft.name,func():
-		ask(g,"Come si chiama?",draft.name,func(value: String):
-			draft.name = Heroes.tidy(value)
-			forge(g)))
-	name_.name = "Name"
-	name_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_.add_theme_font_size_override("font_size",roundi(24*minf(big,1.2)))
-	name_.tooltip_text = "Tocca per cambiare nome"
-	row.add_child(name_)
-	row.add_child(seal("Dice","sync","6a5236",56.,"Un altro nome",func():
-		draft.name = Heroes.NAMES.filter(func(n): return n!=draft.name).pick_random()
-		forge(g)))
-	var choices := VBoxContainer.new()
-	choices.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	choices.add_theme_constant_override("separation",6)
-	body.add_child(choices)
-	Calls.choose(g,choices,draft,forge.bind(g))
-	var ends := HBoxContainer.new()
-	ends.add_theme_constant_override("separation",14)
-	choices.add_child(ends)
-	if Heroes.seats().is_empty():
-		var from: Button = g.button("Importa da un file",import.bind(g))
-		from.name = "Import"
-		from.custom_minimum_size = Vector2(230*big,66)
-		from.add_theme_font_size_override("font_size",roundi(19*big))
-		ends.add_child(from)
-	else:
-		var back: Button = g.button("Indietro",open.bind(g))
-		back.name = "Back"
-		back.custom_minimum_size = Vector2(230*big,66)
-		back.add_theme_font_size_override("font_size",roundi(19*big))
-		ends.add_child(back)
-	var go: Button = g.button("Avanti: aspetto",features.bind(g))
-	go.name = "Next"
-	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	go.custom_minimum_size.y = 66
-	go.add_theme_font_size_override("font_size",roundi(24*minf(big,1.25)))
-	go.add_theme_stylebox_override("normal",slab(g,true,"6a2b1a"))
-	ends.add_child(go)
-
-# The second step: the face and the body.
-static func features(g):
-	var hero := Heroes.Portrait.new()
-	hero.path.origin = draft.origin
-	hero.path.choose(draft.vocation)
-	var view := {"hero":hero,"list":Path.Visage.tidy(draft.get("visage",[]),draft.origin),"next":"Inizia l’avventura"}
-	view.end = func(list: Array):
-		if Heroes.create(picked,draft.name,draft.origin,Calls.Vocations.page(draft.vocation).trunk,draft.vocation,list):
-			play(g,picked)
-		else:
-			open(g,"Non riesco a salvare su questo dispositivo.")
-	Look.open(g,view,func():
-		draft.visage = view.list
-		forge(g))
+	load("res://creation.gd").draw(g)
 
 # The same page for a character that already travels.
 static func reshape(g,seat: int):
@@ -365,25 +312,6 @@ static func reshape(g,seat: int):
 			g.view()
 		open(g,"" if done else "Non riesco a salvare su questo dispositivo.")
 	Look.open(g,view,open.bind(g))
-
-# Where the hero comes from, under the figure that shows it.
-static func origins(g,side: Control):
-	var line := HBoxContainer.new()
-	line.alignment = BoxContainer.ALIGNMENT_CENTER
-	line.add_theme_constant_override("separation",6)
-	side.add_child(line)
-	for i in Path.ORIGINS.size():
-		var b := seal("Origin%d"%i,Pages.ORIGIN[i],"8c6a3c",56.,Path.ORIGINS[i],func():
-			draft.origin = i
-			forge(g),Path.ORIGINS[i].get_slice(" ",0))
-		b.on = draft.origin==i
-		b.lit = b.on
-		line.add_child(b)
-	var plan: Array = g.arts.ORIGIN[draft.origin]
-	var gift := Folio.words("%s. %s: %s"%[Path.ROOTS[draft.origin],plan[1],plan[6]],16,"d2c9b8")
-	gift.name = "GiftOrigin"
-	gift.custom_minimum_size.y = 66
-	side.add_child(gift)
 
 # Asks before deleting: who is about to go, and that there is no way back.
 static func farewell(g,seat: int):
@@ -401,7 +329,7 @@ static func farewell(g,seat: int):
 		var hero := Heroes.portrait(data)
 		var figure := VBoxContainer.new()
 		body.add_child(figure)
-		g.CharacterSheet.portrait(hero,figure,Vector2(400,300))
+		g.CharacterSheet.portrait(hero,figure,Vector2(main.custom_minimum_size.x*.33,300),false,true)
 		figure.get_child(-1).size_flags_vertical = Control.SIZE_EXPAND_FILL
 		side.add_child(Folio.words(Heroes.called(data),34,"ffe7b8"))
 		side.add_child(Folio.words(rank(hero),21,"e9dcc2"))
@@ -420,8 +348,8 @@ static func farewell(g,seat: int):
 		var b: Button = g.button(end[1],end[2])
 		b.name = end[0]
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size.y = 66
-		b.add_theme_font_size_override("font_size",24)
+		b.custom_minimum_size.y = 74
+		b.add_theme_font_size_override("font_size",roundi(20*Emblem.big))
 		b.add_theme_stylebox_override("normal",slab(g,false,end[3]))
 		ends.add_child(b)
 

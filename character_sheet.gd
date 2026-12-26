@@ -63,11 +63,13 @@ static func invest(g,branch: int,tier: int):
 		g.path.ranks = drills
 	open(g,3)
 
-static func portrait(g,parent,frame: Vector2,bare:=false):
+static func portrait(g,parent,frame: Vector2,bare:=false,tall:=false):
 	var container := SubViewportContainer.new()
 	container.name = "Portrait"
 	container.custom_minimum_size = frame
 	container.stretch = true
+	if tall:
+		container.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	parent.add_child(container)
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(frame)
@@ -137,6 +139,12 @@ static func portrait(g,parent,frame: Vector2,bare:=false):
 	camera.position = focus+Vector3(0,.18,-height*1.78)
 	camera.look_at(focus)
 	camera.fov = 35
+	if tall:
+		# The figure from foot to crown fills the height of the glass.
+		var top := maxf(1.95,armour.get_aabb().end.y*armour.scale.y)+.08
+		focus = Vector3.UP*(top*.5-.03)
+		camera.position = focus+Vector3(0,.1,-top*1.7)
+		camera.look_at(focus)
 
 # The camera of a portrait on the face, or back on the whole figure.
 static func approach(container: Control,near:=true):

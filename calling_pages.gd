@@ -7,6 +7,7 @@ extends RefCounted
 const Folio = preload("res://folio.gd")
 const Emblem = preload("res://emblem.gd")
 const Glass = preload("res://glass.gd")
+const Look = preload("res://visage_page.gd")
 const Vocations = preload("res://vocations.gd")
 const Evolutions = preload("res://evolutions.gd")
 const Disciplines = preload("res://disciplines.gd")
@@ -52,65 +53,52 @@ static func line(parent: Control,symbol: String,tint: String,title: String,text:
 
 # ----------------------------------------------------------- the creation
 
-# "view" keeps what is being looked at: {vocation, shelf, side}. "again" draws
-# the page once more after a touch.
-static func choose(g,parent: Control,view: Dictionary,again: Callable):
+# "view" keeps what is being looked at: {vocation, shelf, side, trade}. "again"
+# draws the page once more after a touch. Four families, or with "trade" the
+# ways to fight: a few large words at a time.
+static func shelves(g,parent: Control,view: Dictionary,again: Callable):
 	var all := filters()
 	if not all.has(view.get("shelf","")):
 		view.shelf = Vocations.page(view.vocation).group
-	var tabs := HBoxContainer.new()
-	tabs.name = "Shelves"
-	tabs.add_theme_constant_override("separation",4)
-	parent.add_child(tabs)
-	for id in all:
-		var tab := Emblem.new()
+	view.trade = not Vocations.GROUPS.has(view.shelf)
+	var ids: Array = ROLES.keys() if view.trade else Vocations.GROUPS.keys()
+	var grid := GridContainer.new()
+	grid.name = "Shelves"
+	grid.columns = 4 if view.trade else 5
+	grid.add_theme_constant_override("h_separation",8)
+	grid.add_theme_constant_override("v_separation",8)
+	parent.add_child(grid)
+	for id in ids+["turn"]:
+		var turn: bool = id=="turn"
+		var text: String = ("Famiglie" if view.trade else "Per ruolo") if turn else ("Proibiti" if id=="morte" else (all[id][0].get_slice(" ",0) if not view.trade else all[id][0]))
+		var tab: Button = Look.press(g,text,func():
+			view.shelf = id if not turn else (Vocations.page(view.vocation).group if view.trade else Vocations.page(view.vocation).roles.filter(func(r): return r in ROLES)[0])
+			again.call(),Emblem.big*(.9 if view.trade else 1.))
 		tab.name = "Shelf_"+id
-		tab.symbol = all[id][1]
-		tab.caption = all[id][0].get_slice(" ",0) if Vocations.GROUPS.has(id) and id!="morte" else ("Proibiti" if id=="morte" else all[id][0])
-		tab.tooltip_text = all[id][0]
-		tab.side = 44.
-		tab.tint = Color("a8752f") if view.shelf==id else Color("4d4038")
-		tab.lit = view.shelf==id
-		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tab.pressed.connect(func():
-			view.shelf = id
-			again.call())
-		tabs.add_child(tab)
-	# On a long phone the classes stand beside the words about them.
-	var wide := Glass.wide(g)
-	var row: Container
-	var page := parent
-	if wide:
-		page = HBoxContainer.new()
-		page.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		page.add_theme_constant_override("separation",18)
-		parent.add_child(page)
-		var scroll := ScrollContainer.new()
-		scroll.name = "Shelf"
-		scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		scroll.size_flags_stretch_ratio = .68
-		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		page.add_child(scroll)
-		row = HFlowContainer.new()
-		row.alignment = FlowContainer.ALIGNMENT_CENTER
-		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
-		row.add_theme_constant_override("h_separation",10)
-		row.add_theme_constant_override("v_separation",12)
-		scroll.add_child(row)
-	else:
-		row = HBoxContainer.new()
-		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		row.add_theme_constant_override("separation",6 if all[view.shelf][2].size()>6 else 16)
-		parent.add_child(row)
+		tab.tooltip_text = text if turn else all[id][0]
+		tab.custom_minimum_size = Vector2(60,50 if view.trade else 58)
+		Look.dress(g,tab,view.shelf==id)
+		if turn:
+			tab.add_theme_color_override("font_color",Color("9fd0ff"))
+		grid.add_child(tab)
+
+static func medals(parent: Control,view: Dictionary,again: Callable,wide: float):
+	var row := HFlowContainer.new()
 	row.name = "Classes"
-	for id in all[view.shelf][2]:
+	row.alignment = FlowContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("h_separation",10)
+	row.add_theme_constant_override("v_separation",8)
+	parent.add_child(row)
+	var ids: Array = filters()[view.shelf][2]
+	# One row as large as the page allows.
+	var side := clampf(wide/ids.size()-26.,56.*Emblem.big,88.*Emblem.big)
+	for id in ids:
 		var p := Vocations.page(id)
 		var b := Emblem.new()
 		b.name = "Class_"+id
 		b.symbol = p.icon
 		b.tint = Color(p.tint).darkened(.25)
-		b.side = 100. if wide else (70. if all[view.shelf][2].size()<8 else 62.)
+		b.side = side
 		b.caption = {"tessitore":"Tessitore","branco":"Branco","forgiatore":"Forgiatore","architetto":"Architetto","cartografo":"Cartografo"}.get(id,p.name)
 		b.tooltip_text = p.name+" • "+p.line
 		b.on = id==view.vocation
@@ -120,7 +108,6 @@ static func choose(g,parent: Control,view: Dictionary,again: Callable):
 			view.side = ""
 			again.call())
 		row.add_child(b)
-	about(g,page,view,again)
 
 static func about(g,parent: Control,view: Dictionary,again: Callable):
 	var p := Vocations.page(view.vocation)
@@ -128,7 +115,6 @@ static func about(g,parent: Control,view: Dictionary,again: Callable):
 	frame.name = "About"
 	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var wide := Glass.wide(g)
 	var box: StyleBoxFlat = g.style("1a1513f5")
 	box.set_content_margin_all(12)
 	box.border_color = Color(p.tint).darkened(.4)
@@ -149,9 +135,8 @@ static func about(g,parent: Control,view: Dictionary,again: Callable):
 	role.name = "Roles"
 	role.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	role.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	if wide:
-		top = HBoxContainer.new()
-		whole.add_child(top)
+	top = HBoxContainer.new()
+	whole.add_child(top)
 	top.add_child(role)
 	top.add_child(pips(p.hard))
 	# The class itself, or one of its three paths.
@@ -166,15 +151,11 @@ static func about(g,parent: Control,view: Dictionary,again: Callable):
 		b.name = "Part_"+(key if key else "class")
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size.y = 46
-		if wide:
-			# Four equal buttons, a long name on two lines.
-			b.custom_minimum_size = Vector2(60,62)
-			b.autowrap_mode = TextServer.AUTOWRAP_WORD
-			b.add_theme_constant_override("line_spacing",-6)
-			b.add_theme_font_size_override("font_size",roundi((15 if Glass.room(g).size.x>1480. else 13)*Emblem.big))
-		else:
-			b.clip_text = true
-			b.add_theme_font_size_override("font_size",17 if b.text.length()<18 else 15)
+		# Four equal buttons, a long name on two lines.
+		b.custom_minimum_size = Vector2(60,66)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD
+		b.add_theme_constant_override("line_spacing",-6)
+		b.add_theme_font_size_override("font_size",roundi(14*Emblem.big))
 		var lit: bool = view.get("side","")==key
 		var skin: StyleBoxFlat = g.style("3a2517" if lit else "15110f")
 		skin.border_color = Color("f0c878") if lit else Color("5d4629")
@@ -214,6 +195,25 @@ static func about(g,parent: Control,view: Dictionary,again: Callable):
 	line(words,"handshake","9ad0ff","In compagnia",p.bond)
 	line(words,"sack","d9b26a","Equipaggiamento",p.gear)
 
+# On a phone a page shows one of its parts at a time, chosen on top.
+static var leaf := {CLASS:0,VEIL:0}
+
+static func leaves(g,main: Control,page: int,names: Array) -> int:
+	if not g.panel.find_child("Halves",true,false):
+		return -1
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation",8)
+	main.add_child(row)
+	for i in names.size():
+		var b := Look.press(g,names[i],func():
+			leaf[page] = i
+			g.CharacterSheet.open(g,page),Emblem.big)
+		b.name = "Leaf%d"%i
+		b.custom_minimum_size.y = 60
+		Look.dress(g,b,leaf[page]==i)
+		row.add_child(b)
+	return leaf[page]
+
 # ---------------------------------------------------------- the class page
 
 static func vocation(g,main: Control):
@@ -231,10 +231,15 @@ static func vocation(g,main: Control):
 	var role := Folio.words(" • ".join(page.roles)+("   •   "+page.specs[p.spec].name if p.spec else ""),18,"e9dcc2")
 	role.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	role.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(role)
-	top.add_child(Folio.amount(page.pool.icon,page.pool.name,page.pool.tint,18))
+	if g.panel.find_child("Halves",true,false):
+		role.free()
+		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	else:
+		top.add_child(role)
+		top.add_child(Folio.amount(page.pool.icon,page.pool.name,page.pool.tint,18))
 	top.add_child(Folio.amount("crown",str(lv),"ffcf70",20))
-	var side := 62.
+	var at := leaves(g,main,CLASS,["Abilità","Percorsi","Crescita"])
+	var side := 62. if at<0 else 72.*Emblem.big
 	# What the hands know now.
 	var known := [
 		{"id":"Pool","icon":page.pool.icon,"tint":page.pool.tint,"title":"Risorsa • "+page.pool.name,"line":page.pool.text,"on":true,"caption":page.pool.name},
@@ -249,9 +254,12 @@ static func vocation(g,main: Control):
 		known.append(skill("ArtPath",page.specs[p.spec].art,true))
 	if p.rise and Evolutions.page(p.rise).get("art",{}):
 		known.append(skill("ArtRise",Evolutions.page(p.rise).art,true))
-	Folio.heading(main,"Le tue abilità")
-	Folio.shelf(g,CLASS,main,"sword-cross",known,side,18)
-	Folio.heading(main,"I tre percorsi")
+	if at<0:
+		Folio.heading(main,"Le tue abilità")
+		Folio.shelf(g,CLASS,main,"sword-cross",known,side,18)
+		Folio.heading(main,"I tre percorsi")
+	elif at==0:
+		Folio.row(g,CLASS,main,known,side,14)
 	var ways := []
 	for id in page.specs:
 		var s: Dictionary = page.specs[id]
@@ -263,14 +271,20 @@ static func vocation(g,main: Control):
 			entry.off = lv<Vocations.PATH_LEVEL or not calm or p.vocation==""
 			entry.why = "Si apre al livello %d."%Vocations.PATH_LEVEL if lv<Vocations.PATH_LEVEL else "Prima allontanati dai nemici."
 		ways.append(entry)
-	Folio.shelf(g,CLASS,main,"map-marker-path",ways,side,40)
-	Folio.heading(main,"La crescita")
+	if at<0:
+		Folio.shelf(g,CLASS,main,"map-marker-path",ways,side,40)
+		Folio.heading(main,"La crescita")
+	elif at==1:
+		Folio.row(g,CLASS,main,ways,side,14)
 	var steps := []
 	var growth := Vocations.growth(p.vocation if p.vocation else Vocations.TRUNKS[p.job],p.spec)
 	var signs := [page.icon,page.arts[0].icon,"map-marker-path",page.arts[1].icon,"crown",page.pool.icon,"timer-sand"]
 	for i in growth.size():
 		steps.append({"id":"Level%d"%(i+1),"icon":signs[i],"tint":page.tint,"title":"Livello %d"%(i+1),"line":growth[i],"on":lv>i,"locked":lv<=i,"caption":"Liv. %d"%(i+1)})
-	Folio.shelf(g,CLASS,main,"star",steps,52.,20)
+	if at<0:
+		Folio.shelf(g,CLASS,main,"star",steps,52.,20)
+	elif at==2:
+		Folio.row(g,CLASS,main,steps,side,14)
 	Folio.footer(g,CLASS,main,"Spec_"+page.specs.keys()[0] if lv>=Vocations.PATH_LEVEL and not p.spec else "Trait")
 
 static func skill(id: String,a: Dictionary,on: bool) -> Dictionary:
@@ -288,7 +302,9 @@ static func follow(g,id: String):
 static func veil(g,main: Control):
 	var p = g.path
 	var calm: bool = g.rise.peace(g)
-	Folio.heading(main,"Discipline secondarie • %d attive su %d"%[p.study.size(),Disciplines.ACTIVE])
+	var at := leaves(g,main,VEIL,["Discipline","Evoluzioni"])
+	if at!=1:
+		Folio.heading(main,"Discipline secondarie • %d attive su %d"%[p.study.size(),Disciplines.ACTIVE])
 	var list := []
 	for d in Disciplines.ALL:
 		var a: Array = Disciplines.ALL[d]
@@ -315,7 +331,12 @@ static func veil(g,main: Control):
 				entry.more = "Serve ancora: "+g.rise.tell(g,Lessons.ALL[d].needs)
 			seek(g,entry,"disc:"+d,open)
 		list.append(entry)
-	Folio.shelf(g,VEIL,main,"book-open-variant",list,62.,12)
+	if at<0:
+		Folio.shelf(g,VEIL,main,"book-open-variant",list,62.,12)
+	elif at==0:
+		Folio.row(g,VEIL,main,list,66.*Emblem.big,14)
+		Folio.footer(g,VEIL,main)
+		return
 	Folio.heading(main,"Voci dal Velo")
 	var voices := []
 	for e in g.rise.clues(g):
@@ -337,7 +358,7 @@ static func veil(g,main: Control):
 				seek(g,entry,"rise:"+e,g.rise.open(g))
 		voices.append(entry)
 	if voices:
-		Folio.shelf(g,VEIL,main,"ghost",voices,74.,14)
+		Folio.shelf(g,VEIL,main,"ghost",voices,74.*Emblem.big,14)
 	else:
 		main.add_child(Folio.words("Il Velo tace. Studia, combatti, esplora: quando qualcosa in te comincerà a cambiare, qui comparirà una voce.",18,"a99c88"))
 	Folio.footer(g,VEIL,main,"Rise_"+p.rise if p.rise else "")
