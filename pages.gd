@@ -325,6 +325,10 @@ static func places(g) -> Array:
 	if g.sea.open(g) and g.sea.step<g.sea.DONE and not g.spirit and not g.archive.inside(g) and not g.sea.within(g.hero.position):
 		list[-1].verb = "Lascia" if g.sea.tracked else "Segui"
 		list[-1].act = g.sea.track.bind(g)
+	list += g.alba.entries(g)
+	for entry in list:
+		if entry.id=="Alba" and entry.get("locked",false):
+			veil(entry)
 	return g.lands.entries(g)+list if g.lands.scene else list
 
 static func count(bits: int) -> int:

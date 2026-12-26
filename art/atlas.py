@@ -100,6 +100,28 @@ def peak():
     out=mix(np.clip(img*1.06,0,1),rock,gaussian_filter(rim,4))
     save('monte',painted(out,.9,.36,.86))
 
+def dawn():
+    # The eastern shore: 440 by 360 metres, golden and a little pale.
+    im=Image.open(f'{SRC}/alba.png').convert('RGBA').resize((1760,1440),Image.LANCZOS)
+    a=np.asarray(im,np.float32)/255;out=a[...,:3]
+    h,w=out.shape[:2]
+    lum=(out@np.array([.3,.59,.11],np.float32))[...,None]
+    # Autumn grass, not a field of yellow paint.
+    gold=(out[...,0]-out[...,2]>.3)[...,None]
+    out=np.where(gold,(lum**1.5)*rgb('b98a48')*1.25,out)
+    Y,X=np.mgrid[0:h,0:w].astype(np.float32);x=X/4-220;z=Y/4-180
+    # The same lines as in alba_terra.gd: shore, brook and pond.
+    land=x+187-7*np.sin(z/29+.4)-4*np.sin(z/11)+9*np.exp(-((z-14)/17)**2)
+    brook=np.abs(z-56-10*np.sin(x/38))-1.6
+    brook=np.where(x>68,90,brook)
+    wet=np.minimum(land,np.minimum(brook,np.hypot(x-76,z-50)-13))
+    pier=(np.abs(z-14)<1.6)&(x>-203)&(x<-176)
+    deep=(1-smooth(0,3,wet))*~pier
+    out=mix(out,rgb('3b5a63')*(.8+.35*noise(h,w,200)[...,None]),deep)
+    rim=smooth(8,26,np.maximum(np.maximum(x-206,0)*1.4,np.maximum(np.abs(z)-164,0)*1.6)+9*(noise(h,w,90,3)-.5))*(1-smooth(2,-6,land))
+    out=mix(out,crags(h,w,150,np.ones((h,w,3),np.float32)*rgb('6e5f5c'),1.4),rim)
+    save('alba',painted(out,.8,.3,.95),76)
+
 def alone(name,ground,dark,fade,warm=.42):
     img,alpha=load(name);h,w=alpha.shape
     if name=='isola':
@@ -213,10 +235,11 @@ def world():
 
 if __name__=='__main__':
     import os;os.makedirs(OUT,exist_ok=True)
-    which=sys.argv[2:] or ['mondo','terra','isola','riva','secca','stiva','monte']
+    which=sys.argv[2:] or ['mondo','terra','isola','riva','secca','stiva','monte','alba']
     if 'mondo' in which:world()
     if 'terra' in which:mainland()
     if 'monte' in which:peak()
+    if 'alba' in which:dawn()
     if 'isola' in which:alone('isola','173b44',1.15,(.8,1.15))
     if 'riva' in which:alone('riva','8d867b',.8,(.62,.95))
     if 'secca' in which:alone('secca','8d867b',.8,(.62,.95))
