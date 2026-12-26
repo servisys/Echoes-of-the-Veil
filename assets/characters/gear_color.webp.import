@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cif2x7x6nbh1d"
-path="res://.godot/imported/locks_7.webp-0ea254080ae5d0a3f3b1f733d6fec323.ctex"
+uid="uid://kd45ha6pe1wx"
+path="res://.godot/imported/gear_color.webp-85282b9b4fff0edebc2ee5493390804d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/characters/locks_7.webp"
-dest_files=["res://.godot/imported/locks_7.webp-0ea254080ae5d0a3f3b1f733d6fec323.ctex"]
+source_file="res://assets/characters/gear_color.webp"
+dest_files=["res://.godot/imported/gear_color.webp-85282b9b4fff0edebc2ee5493390804d.ctex"]
 
 [params]
 

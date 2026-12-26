@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://nbjxwl1m8o7n"
-path="res://.godot/imported/locks_4.webp-1227fc083be947d67df565d80fbebfc0.ctex"
+uid="uid://bg51nhxb8l5x1"
+path="res://.godot/imported/face_31_normal.webp-0aff3bfc97e840e57f145132e011fa9c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/characters/locks_4.webp"
-dest_files=["res://.godot/imported/locks_4.webp-1227fc083be947d67df565d80fbebfc0.ctex"]
+source_file="res://assets/characters/face_31_normal.webp"
+dest_files=["res://.godot/imported/face_31_normal.webp-0aff3bfc97e840e57f145132e011fa9c.ctex"]
 
 [params]
 

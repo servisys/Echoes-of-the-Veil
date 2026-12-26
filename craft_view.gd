@@ -139,6 +139,7 @@ func raise(g,land: Node3D,m: Array,actor: Node3D) -> Dictionary:
 				node.look.dress(actor.look.gear if actor.look.gear else Look.FULL)
 				if actor.look.calling:
 					Calling.wear(node.look,actor.look.calling[0],actor.look.calling[1],false)
+					Look.Garb.copy(actor.look,node.look)
 			if m[1] in ["double","spirit","shade","bones","knight","imp"]:
 				var veil := ghost(hue)
 				for part in node.look.find_children("*","MeshInstance3D",true,false):

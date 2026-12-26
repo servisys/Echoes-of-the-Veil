@@ -111,9 +111,9 @@ def head(base):
         f=bm.faces.new([vs[at[x]] for x in r[1:5]])
         for l,t in zip(f.loops,r[6:]):
             u=UV[t];l[L].uv=((u[0]-CROP[0])/(CROP[2]-CROP[0]),(u[1]-CROP[1])/(CROP[3]-CROP[1]))
-    bm.normal_update();return bm,ids
+    bm.normal_update();bm.verts.index_update();return bm,ids
 from mathutils.bvhtree import BVHTree
-SKULL=[]
+SKULL=[];SKULLS=[]
 def clear(c,sex,gap=.004):
     # No hair inside the skull. The face has no hair to push.
     out=c.copy()
@@ -123,7 +123,7 @@ def clear(c,sex,gap=.004):
         if p is not None and d<.05 and (V(q)-p).dot(n)<gap:out[i]=p+n*gap
     return out
 for sex in(0,1):
-    base,L=fit(sex);FITS.append((base,L));tree=cKDTree(base[:13380]);bare,ids=head(base);SKULL.append(BVHTree.FromBMesh(bare))
+    base,L=fit(sex);FITS.append((base,L));tree=cKDTree(base[:13380]);bare,ids=head(base);SKULLS.append((np.array([v.co for v in bare.verts]),np.array([[v.index for v in f.verts] for f in bare.faces])));SKULL.append(BVHTree.FromBMesh(bare))
     for i in range(5):
         f=RACE[i];own=turn(target(*OWN[i]))*K@L
         for part,bm0 in zip(('Skin','Eyes','Brows'),(bare,HEAD[sex][1],HEAD[sex][2])):
@@ -143,12 +143,18 @@ for sex in(0,1):
             for kind,rows in KINDS:
                 for j,(_,spec) in enumerate(rows):
                     d=there(turn(target(*spec))*K@L)[src];d[np.linalg.norm(d,axis=1)<2e-4]=0
-                    d=swell(shape,g['raw'],d);hit=np.flatnonzero(np.linalg.norm(d,axis=1)>1.5e-4)
+                    d=swell(shape,g['raw'],d);d=d*min(1.,.026/max(1e-6,np.linalg.norm(d,axis=1).max()));hit=np.flatnonzero(np.linalg.norm(d,axis=1)>1.5e-4)
                     if len(hit):shapes['%s%d'%(kind,j+1)]=[pack(hit,'<i4'),pack(np.round(up(d[hit])*1e5),'<i2')]
             e=dict(plain(g),shapes=shapes)
             if g['col'] is not None:e['c']=pack(np.clip(g['col'],0,2)*127,'u1')
             heads['%s%d%d'%(part,sex,i)]=e
             print('INFO:x',part,sex,i,len(g['raw']),len(g['tri'])//3)
+def relief(h,name,strength,fine,size=512):
+    # Light and shade of a picture read as height, so that a lamp finds it.
+    from PIL import Image,ImageFilter
+    im=Image.fromarray(np.clip(h,0,255).astype('u1'));a=np.asarray(im.filter(ImageFilter.GaussianBlur(fine)),np.float32);b=np.asarray(im.filter(ImageFilter.GaussianBlur(fine*9)),np.float32);h=(a-b)/255*strength*4
+    x=np.zeros_like(h);y=np.zeros_like(h);x[:,1:-1]=h[:,2:]-h[:,:-2];y[1:-1]=h[2:]-h[:-2];n=np.dstack([-x,y,np.ones_like(h)*.5]);n/=np.linalg.norm(n,axis=2,keepdims=True)
+    im=Image.fromarray(((n*.5+.5)*255).astype('u1'));im.thumbnail((size,size),Image.LANCZOS);im.save(D+name+'.webp',quality=84,method=6)
 # The part of each picture with the head on it, larger so that it stays soft.
 from PIL import Image,ImageFilter
 for n,name in enumerate(('young_caucasian','young_african','middleage_caucasian','old_caucasian')):
@@ -156,13 +162,14 @@ for n,name in enumerate(('young_caucasian','young_african','middleage_caucasian'
         folder=PACK+'/public/data/skins/%s_%s/textures/'%(name,word)
         tone={'young':'young_','middleage':'middleage_','old':'old_'}[name.split('_')[0]]+('darkskinned' if 'afr' in name else 'lightskinned')+'_%s_diffuse.png'%word
         im=Image.open(folder+tone).convert('RGB');W,H=im.size
-        im=im.crop((round(CROP[0]*W),round((1-CROP[3])*H),round(CROP[2]*W),round((1-CROP[1])*H))).resize((512,1024),Image.LANCZOS).filter(ImageFilter.UnsharpMask(5,90,2))
+        full=im;im=im.crop((round(CROP[0]*W),round((1-CROP[3])*H),round(CROP[2]*W),round((1-CROP[1])*H))).resize((512,1024),Image.LANCZOS).filter(ImageFilter.UnsharpMask(5,90,2))
         p=np.array(im).astype(np.float32)
         # A woman of the library is paler than a man: the same skin for both.
         q=p[430:590,250:400].reshape(-1,3).mean(0)
         if sex==0:mean=q
         else:p*=(mean/q)*(1.03 if n!=1 else 1.)
         rng=np.random.default_rng(3);p*=1+np.array(Image.fromarray(rng.normal(0,1,(512,256)).astype(np.float32)).resize((512,1024),Image.BICUBIC))[...,None]*.022
+        relief(p.mean(2),'face_%d%d_normal'%(n,sex),1.5,1.1)
         Image.fromarray(p.clip(0,255).astype('u1')).save(D+'face_%d%d_color.webp'%(n,sex),quality=84,method=6)
 def trim(bm,most):
     """Every hair is a piece of its own: cut its length from the root, keep its width."""
@@ -182,30 +189,7 @@ def trim(bm,most):
     return bm
 g=arrays(trim(beard.copy(),.026),human,None,False)
 heads['Beard']=dict(plain(g),shapes={})
-# Hair of the system assets, laid on the points of the base that it was made for.
-STYLES=['short02','short01','short03','short04','bob01','bob02','long01','ponytail01','Braid01','afro01']
-def lay(d,sex):
-    base,L=FITS[sex];r=np.array(d['ref_vIdxs']);w=np.array(d['weights'])
-    return (base[r]*w[...,None]).sum(1)+turn(np.array(d['offsets']))*K@L
-from mathutils.bvhtree import BVHTree
-styles={}
-for n,name in enumerate(STYLES):
-    folder=PACK+'/public/data/proxies/hair/%s/'%name;d=json.load(open(folder+name+'.json'));uv=np.array(d['uvs'][0]).reshape(-1,2);f=np.array(d['faces']).reshape(-1,10)
-    for sex in(0,1):
-        c=clear(lay(d,sex),sex);bm=bmesh.new();vs=[bm.verts.new(p) for p in c];L=bm.loops.layers.uv.new()
-        for r in f:
-            for t in((0,1,2),(0,2,3)):
-                try:q=bm.faces.new([vs[r[1+x]] for x in t])
-                except ValueError:continue
-                for l,x in zip(q.loops,t):l[L].uv=uv[r[6+x]]
-        g=arrays(bm,lambda c:c,None,False)
-        # Both heads share everything but the places of the points.
-        if sex==0:styles[str(n+1)]=dict(plain(g),shapes={});first=g['out']
-        else:styles[str(n+1)]['shapes']['woman']=[pack(np.arange(len(first)),'<i4'),pack(np.round(up(g['out']-first)*1e5),'<i2')]
-    im=Image.open(folder+'textures/'+[x for x in os.listdir(folder+'textures') if x.endswith('.png')][0]).convert('RGBA')
-    im.thumbnail((1024,1024) if n in(4,6,7,8) else (512,512));p=np.array(im).astype(np.float32);al=p[...,3:]/255;g=p[...,:3].mean(2,keepdims=True)
-    # Only the play of light is kept: the colour is chosen in the game.
-    m=(g*al).sum()/al.sum();sd=np.sqrt((((g-m)**2)*al).sum()/al.sum());g=np.where(al>.1,150+(g-m)/max(sd,1)*(34 if n<9 else 14),150).clip(40 if n<9 else 125,255)
-    Image.fromarray(np.dstack([g]*3+[al*255]).astype('u1')).save(D+'locks_%d.webp'%(n+1),quality=82,method=6,exact=True)
-    print('INFO:x hair',name,len(c),im.size)
+np.savez('/tmp/skull.npz',a=SKULLS[0][0],b=SKULLS[1][0],f=SKULLS[0][1])
+# Hair and beards are grown on the two skulls.
+exec(open(os.path.join(HERE,'hair.py')).read())
 json.dump(dict(heads=heads,styles=styles),open(OUTPUT,'w'))
