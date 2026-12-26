@@ -1,7 +1,8 @@
 extends Node
 
 # Phones draw the world at a lower resolution than the interface and give up
-# detail only while the picture stays slow. Desktop keeps the full picture.
+# detail only while the picture stays slow. A computer in the browser follows
+# the same rule from a list of its own, which starts from the full resolution.
 # Shadows stay on: switching them off changes the effects themselves, which the
 # phone would then prepare in the middle of the game. Only the fixed low choice
 # does without them.
@@ -10,6 +11,9 @@ extends Node
 const FINE := Viewport.MSAA_4X
 const SOFT := Viewport.MSAA_2X
 const STEPS := [[1000.,24.,2048,1.,FINE],[800.,18.,1024,.7,FINE],[640.,14.,1024,.5,FINE],[520.,12.,512,.35,SOFT],[420.,10.,512,.2,Viewport.MSAA_DISABLED]]
+# On a computer every line of the screen is drawn until nothing else helps.
+const DESK := [[INF,24.,2048,1.,FINE],[INF,24.,2048,1.,SOFT],[INF,18.,1024,.7,Viewport.MSAA_DISABLED],[900.,14.,1024,.5,Viewport.MSAA_DISABLED],[640.,12.,512,.35,Viewport.MSAA_DISABLED]]
+var steps := STEPS
 # The owner's choice in the diary: automatic, or one fixed step.
 const NAMES := ["Automatica","Alta","Media","Bassa"]
 const FIXED := [-1,0,2,4]
@@ -44,8 +48,15 @@ func setup(game):
 	if data.load(FILE)==OK:
 		var kept = data.get_value("grafica","scelta",0)
 		choice = kept if kept is int and kept in range(NAMES.size()) else 0
-	if OS.has_feature("web_ios") or OS.has_feature("web_android") or OS.has_feature("mobile"):
+	var pocket := OS.has_feature("web_ios") or OS.has_feature("web_android") or OS.has_feature("mobile") or tablet()
+	if OS.has_feature("web") and not pocket:
+		steps = DESK
+	if pocket or OS.has_feature("web"):
 		begin()
+
+# An iPad presents itself as a Mac, but no Mac has a glass to touch.
+func tablet() -> bool:
+	return OS.has_feature("web_macos") and bool(JavaScriptBridge.eval("navigator.maxTouchPoints>1",true))
 
 func begin():
 	if step<0:
@@ -78,7 +89,7 @@ func cycle():
 
 func apply(next: int):
 	step = next
-	var set: Array = STEPS[step]
+	var set: Array = steps[step]
 	var view := get_viewport()
 	view.scaling_3d_scale = clampf(set[0]/maxf(1.,float(get_window().size.y)),.3,1.)
 	view.msaa_3d = set[4]
@@ -117,7 +128,7 @@ func judge(usual: float):
 		if doubts<2 and base<0:
 			return
 		doubts = 0
-		if step<STEPS.size()-1:
+		if step<steps.size()-1:
 			if base<0:
 				base = step
 				origin = usual
