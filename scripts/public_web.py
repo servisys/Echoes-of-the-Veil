@@ -3,6 +3,7 @@ from pathlib import Path
 from shutil import copyfile
 import sys
 from hashlib import sha256
+from json import dumps
 
 # Times every frame for the readout in gauge.gd: how long the game worked and
 # how long the browser waited between two frames.
@@ -234,6 +235,70 @@ GATE = '''<div id="veil-age" role="dialog" aria-modal="true" aria-labelledby="ve
 })();
 </script>
 '''
+# GitHub refuses a file above 100 MiB, so the packs travel in parts. The engine
+# asks for one file as before and receives the parts one after the other. It
+# would wait for ever if a download broke half way, so a part that is missing,
+# cut short or interrupted is asked again here, from where it stopped.
+PARTS = '''(() => {
+	const packs = PACKS, plain = window.fetch.bind(window), TRIES = 4;
+	async function* read(file,sizes,options) {
+		for (let i=0;i<sizes.length;i++) {
+			let given = 0;
+			for (let turn=1;given<sizes[i];turn++) {
+				try {
+					const reply = await plain(`${file}.${i}`,options);
+					if (!reply.ok) throw new Error(`Part ${i} of ${file}: ${reply.status}`);
+					const reader = reply.body.getReader();
+					let skip = given;
+					for (;;) {
+						const {done,value} = await reader.read();
+						if (done) break;
+						const fresh = value.subarray(Math.min(skip,value.length));
+						skip -= value.length-fresh.length;
+						if (fresh.length) { given += fresh.length; yield fresh; }
+					}
+					if (given!==sizes[i]) throw new Error(`Part ${i} of ${file} has the wrong size`);
+				} catch (e) {
+					if (turn>=TRIES || given>sizes[i]) throw e;
+					await new Promise(next => setTimeout(next,1000));
+				}
+			}
+		}
+	}
+	window.fetch = async (file,options) => {
+		if (typeof file!=='string' || !Object.hasOwn(packs,file)) return plain(file,options);
+		const parts = read(file,packs[file],options);
+		return new Response(new ReadableStream({
+			async pull(out) {
+				try {
+					const {done,value} = await parts.next();
+					if (done) out.close(); else out.enqueue(value);
+				} catch (e) {
+					// The engine does not notice a broken stream: say it on the page.
+					document.getElementById('status-progress').style.display = 'none';
+					const notice = document.getElementById('status-notice');
+					notice.textContent = 'Il gioco non si è scaricato per intero. Controlla la connessione e ricarica la pagina.';
+					notice.style.display = 'block';
+					out.error(e);
+				}
+			},
+			cancel() { return parts.return(); }
+		}));
+	};
+})();
+'''
+PART = 40 << 20
+LIMIT = 95 << 20
+
+def split(pack):
+    """Replace a pack with its numbered parts and return their sizes."""
+    data = pack.read_bytes()
+    parts = [data[i:i+PART] for i in range(0,len(data),PART)]
+    for i,part in enumerate(parts):
+        pack.with_name(f'{pack.name}.{i}').write_bytes(part)
+    pack.unlink()
+    return [len(part) for part in parts]
+
 build = Path(__file__).resolve().parents[1] / 'build'
 out = Path(sys.argv[1])
 out.mkdir(parents=True,exist_ok=True)
@@ -256,12 +321,13 @@ pack = f'veil-{digest[:16]}.pck'
 phone = build/'phone.pck'
 light = f'veil-phone-{sha256(phone.read_bytes()).hexdigest()[:16]}.pck'
 copyfile(phone,out/light)
+packs = {name:split(out/name) for name in (pack,light)}
 assert '"index.pck":' in html and '"executable":"index"' in html
 html = html.replace('"index.pck":', f'"{pack}":').replace(
     '"executable":"index"', f'"executable":"index","mainPack":"{pack}"')
 start = 'const engine = new Engine(GODOT_CONFIG);'
 assert start in html
-html = html.replace(start,PROBE.replace('VERSION',digest[:6])+MUSIC+f'''(() => {{
+html = html.replace(start,PROBE.replace('VERSION',digest[:6])+MUSIC+PARTS.replace('PACKS',dumps(packs))+f'''(() => {{
 	const gl = document.createElement('canvas').getContext('webgl2');
 	const etc = gl && gl.getExtension('WEBGL_compressed_texture_etc');
 	const pocket = /iPhone|iPad|Android/.test(navigator.userAgent) || (gl && !gl.getExtension('WEBGL_compressed_texture_s3tc'));
@@ -297,3 +363,6 @@ assert html.count('<body>')==1
 html = html.replace('<body>','<body>'+DIALOG+FULL+GATE)
 (out/'index.html').write_text(html)
 (out/'.nojekyll').touch()
+for file in out.rglob('*'):
+    if file.is_file() and file.stat().st_size>LIMIT:
+        sys.exit(f'{file.name} is too large for GitHub')
