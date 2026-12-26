@@ -1,8 +1,0 @@
-*.test.*
-test.mjs
-local.mjs
-page
-database.sh
-README.md
-schema.sql
-local.settings.json

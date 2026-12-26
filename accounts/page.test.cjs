@@ -1,0 +1,193 @@
+// The entrance and the page of the account against the true service, with a
+// pretended Entra and a pretended game:
+//   npm ci --prefix accounts && node accounts/page.test.cjs [folder for pictures]
+const { chromium } = require('playwright')
+const { execFileSync } = require('node:child_process')
+const { mkdtempSync, mkdirSync, writeFileSync } = require('node:fs')
+const { tmpdir } = require('node:os')
+const { join } = require('node:path')
+const assert = require('node:assert/strict')
+const PEOPLE = {
+  google: { oid: 'aaaaaaaa-0000-4000-8000-000000000001', email: 'oda@example.org', idp: 'google.com' },
+  code: { oid: 'aaaaaaaa-0000-4000-8000-000000000002', email: 'oda@example.org' },
+  apple: { oid: 'aaaaaaaa-0000-4000-8000-000000000003', email: 'x7k2@privaterelay.appleid.com', idp: 'https://appleid.apple.com' }
+}
+const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, data: { who: { name: `s:${name}` } } })
+;(async () => {
+  const { trial, serve, listen, HOST } = await import('./local.mjs')
+  const folder = mkdtempSync(join(tmpdir(), 'veil-'))
+  // The true page, as scripts/public_web.py prepares it, beside a small game.
+  execFileSync('python3', [join(__dirname, 'page.test.py'), folder], { env: { ...process.env, VEIL_ACCOUNT: 'required', VEIL_TRIAL: '1', VEIL_ENTRA: HOST } })
+  const db = (await import('./store.mjs')).database(':memory:')
+  const { world, env } = trial('', PEOPLE, db)
+  const server = serve(folder, env)
+  env.SITE = `http://localhost:${await listen(server)}`
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM })
+  const seen = []
+  try {
+    let who = 'google', wanted
+    async function visitor(viewport = { width: 932, height: 372 }) {
+      const context = await browser.newContext({ viewport, hasTouch: true, deviceScaleFactor: process.argv[2] ? 2 : 1 })
+      const page = await context.newPage(), errors = []
+      page.on('pageerror', e => errors.push(e.message))
+      page.on('console', m => seen.push(m.text()))
+      page.on('framenavigated', f => seen.push(f.url().slice(0, 160)))
+      context.setDefaultTimeout(10000)
+      await context.route(`${HOST}/**`, async route => {
+        const request = route.request()
+        if (world.down) return route.abort()
+        const headers = { 'Access-Control-Allow-Origin': env.SITE }
+        const { to, status = 200, json } = await world.page(request.url(), request.postData(), q => { wanted = q; return who })
+        return to ? route.fulfill({ contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(to)})</script>` }) : route.fulfill({ status, headers, json })
+      })
+      const press = name => page.getByRole('button', { name, exact: true }).click()
+      const title = name => page.getByRole('heading', { name, exact: true }).waitFor()
+      const alert = text => page.locator('.bad', { hasText: text }).waitFor()
+      const inGame = async () => { await page.waitForURL(`${env.SITE}/`); await page.getByText('gioco di').waitFor(); return page.evaluate(() => veilAccount.who()) }
+      const shot = async name => { if (process.argv[2]) { await page.waitForTimeout(250); await page.screenshot({ path: `${process.argv[2]}/${name}.png` }) } }
+      const adult = async () => { await page.goto(env.SITE); await page.waitForURL('**/accesso/'); await press('Ho almeno 18 anni') }
+      const post = (act, body) => page.evaluate(([a, b]) => fetch(`/api/${a}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Veil': '1' }, body: JSON.stringify(b) }).then(r => r.json()), [act, body])
+      return { context, page, errors, press, title, alert, inGame, shot, adult, post }
+    }
+    const a = await visitor()
+    // Without an account: only the entrance, both doors at once on a phone.
+    await a.adult()
+    for (const name of ['ENTRA', 'CREA ACCOUNT']) {
+      const box = await a.page.getByRole('button', { name, exact: true }).boundingBox()
+      assert.ok(box.y > 0 && box.y + box.height < 372 && box.height >= 44, name)
+    }
+    assert.ok(await a.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    assert.equal(await a.page.getByRole('button', { name: 'Gioca senza account' }).count(), 0)
+    await a.shot('ingresso')
+
+    await a.press('ENTRA')
+    const player = await a.inGame()
+    assert.match(player, /^[0-9a-f-]{36}$/)
+    assert.deepEqual([wanted.prompt, wanted.scope.split(' ').slice(0, 3).join(' '), wanted.response_type, wanted.code_challenge_method], ['select_account', 'openid profile email', 'code', 'S256'])
+    // Nothing of Entra stays in the browser, and no script reads the session.
+    assert.deepEqual(await a.page.evaluate(() => [sessionStorage.length, Object.keys(localStorage).sort().join(), document.cookie]), [0, 'veil-adult,veil-player', ''])
+    // The next visit goes straight in, even if Entra is away.
+    world.down = true
+    await a.page.goto(env.SITE)
+    assert.equal(await a.inGame(), player)
+    world.down = false
+
+    // The same address from another way: a confirmation, then one player.
+    const b = await visitor({ width: 390, height: 780 })
+    await b.adult()
+    await b.shot('ingresso-verticale')
+    who = 'code'
+    await b.press('CREA ACCOUNT')
+    await b.title('Questa email ha già un account')
+    assert.equal(wanted.prompt, 'create')
+    who = 'apple'
+    await b.press('ENTRA COME LA PRIMA VOLTA')
+    await b.alert('Questo non è l’account')
+    who = 'google'
+    await b.press('ENTRA COME LA PRIMA VOLTA')
+    await b.alert('I due accessi sono uniti')
+    await b.press('GIOCA')
+    assert.equal(await b.inGame(), player)
+
+    // Leaving: this game only, then all of them.
+    await b.page.goto(`${env.SITE}/accesso/`)
+    await b.press('Esci')
+    await b.press('Esci dal gioco')
+    await b.alert('Sei uscito')
+    await b.page.goto(env.SITE)
+    await b.page.waitForURL('**/accesso/')
+
+    // Two accounts with characters: a person chooses.
+    who = 'apple'
+    await b.press('ENTRA')
+    assert.notEqual(await b.inGame(), player)
+    const push = (n, name) => ({ push: [{ id: String(n).padStart(32, '0'), base: 0, data: hero(name), note: 'Livello 5 • Ranger' }], drop: [], hold: [], aside: [] })
+    await b.post('sync', push(1, 'Mela'))
+    await a.post('sync', push(2, 'Oda'))
+    env.now = () => Date.now() + 20 * 60e3
+    world.now = env.now
+    await a.page.goto(`${env.SITE}/accesso/`)
+    await a.shot('account')
+    await a.press('Collega un altro accesso')
+    who = 'google'
+    await a.press('CONFERMA CHI SONO')
+    await a.page.getByRole('button', { name: 'ENTRA CON L’ALTRO' }).waitFor()
+    assert.equal(wanted.prompt, 'login')
+    who = 'apple'
+    await a.press('ENTRA CON L’ALTRO')
+    await a.title('Quali personaggi tieni?')
+    await a.shot('scelta')
+    await a.page.getByRole('button', { name: 'Tieni questi' }).first().click()
+    await a.alert('Account uniti')
+    await a.shot('messi-da-parte')
+    await a.press('Riprendi')
+    await a.alert('Mela è di nuovo')
+
+    // Whoever changes their mind, and an Entra that does not answer.
+    who = null
+    const c = await visitor()
+    await c.adult()
+    await c.press('ENTRA')
+    await c.alert('Accesso annullato')
+    world.down = true
+    await c.press('ENTRA')
+    await c.alert('Layer3 Giochi in questo momento non risponde')
+    await c.shot('non-risponde')
+    world.down = false
+    // An address made by somebody else opens nothing.
+    await c.page.goto('about:blank')
+    await c.page.goto(`${env.SITE}/accesso/#code=rubato&state=x`)
+    await c.alert('non viene da un accesso cominciato qui')
+    who = 'google'
+    await c.press('ENTRA')
+    assert.equal(await c.inGame(), player)
+
+    // The copies on this device: they stay while something has not been sent,
+    // and go away with the session otherwise.
+    const files = (page, act) => page.evaluate(([p, write]) => new Promise(done => {
+      const ask = indexedDB.open('/userfs', 21)
+      ask.onupgradeneeded = () => ask.result.createObjectStore('FILE_DATA')
+      ask.onsuccess = () => {
+        const t = ask.result.transaction('FILE_DATA', 'readwrite'), s = t.objectStore('FILE_DATA'), keys = s.getAllKeys()
+        if (write) for (const id of [p, 'altro']) s.put({}, `/userfs/godot/app_userdata/x/players/${id}/0.json`)
+        t.oncomplete = () => { ask.result.close(); done(keys.result.length) }
+      }
+    }), [player, act])
+    await files(a.page, true)
+    await a.page.evaluate(() => veilAccount?.unsaved(true)).catch(() => a.page.evaluate(() => localStorage.setItem('veil-unsaved', '1')))
+    await a.page.goto(`${env.SITE}/accesso/`)
+    await a.press('Esci')
+    await a.alert('non ancora arrivati')
+    await a.press('Esci da tutti i giochi')
+    await a.page.getByRole('button', { name: 'CREA ACCOUNT' }).waitFor()
+    assert.equal(await files(a.page), 2)
+    await a.press('ENTRA')
+    await a.inGame()
+    await a.page.evaluate(() => veilAccount.unsaved(false))
+    await a.page.goto(`${env.SITE}/accesso/`)
+    await a.press('Esci')
+    await a.press('Esci dal gioco')
+    await a.alert('Sei uscito')
+    assert.equal(await files(a.page), 1)
+
+    // Deleting asks for a proof first.
+    env.now = world.now = () => Date.now() + 40 * 60e3
+    await c.page.goto(`${env.SITE}/accesso/`)
+    await c.press('Cancella il mio account')
+    await c.press('CONFERMA CHI SONO')
+    await c.title('Cancella il mio account')
+    await c.shot('cancella')
+    await c.press('Cancella per sempre')
+    await c.alert('Account cancellato')
+    assert.equal((db.q`SELECT COUNT(*) AS n FROM giocatori`)[0].n, 0)
+    for (const v of [a, b, c]) assert.deepEqual(v.errors, [])
+    console.log('PASS page')
+  } catch (e) {
+    console.error(seen.slice(-12).join('\n'))
+    throw e
+  } finally {
+    await browser.close()
+    server.close()
+    server.closeAllConnections()
+  }
+})().catch(e => { console.error(e); process.exit(1) })

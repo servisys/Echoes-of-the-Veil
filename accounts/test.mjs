@@ -1,13 +1,20 @@
-// eval "$(bash accounts/database.sh)" && node --test accounts/test.mjs
-// The service on a true SQL Server, with a pretended Entra that signs as the
+// node --test accounts/test.mjs
+// The service on its true database, with a pretended Entra that signs as the
 // true one does.
-import { after, before, test } from 'node:test'
+import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { spawn, spawnSync } from 'node:child_process'
 import { createHmac, generateKeyPairSync } from 'node:crypto'
+import { once } from 'node:events'
+import { mkdtempSync, rmSync, statSync } from 'node:fs'
+import { createServer } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { answer } from './service.mjs'
-import { store } from './store.mjs'
+import { database, store } from './store.mjs'
 import { gatekeeper } from './entra.mjs'
-import { fresh, trial } from './local.mjs'
+import { trial } from './local.mjs'
 
 const SITE = 'https://echoes.example.test', MINUTE = 60e3, DAY = 86400e3
 const PEOPLE = {
@@ -18,18 +25,16 @@ const PEOPLE = {
 	other: { oid: 'aaaaaaaa-0000-4000-8000-000000000005', email: 'odavera@example.org' }
 }
 let base
-before(async () => { base = await fresh() })
-after(() => base.drop())
 
 const hero = (name, more = 0) => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, data: { who: { name: `s:${name}` }, path: { job: `i:${more}` } } })
 const id = n => n.toString(16).padStart(32, '0')
 
 async function open() {
-	for (const table of ['giocatori', 'usati']) await base.db.run(`DELETE FROM ${table}`)
+	base = { db: database(':memory:') }
 	const { world, env } = trial(SITE, structuredClone(PEOPLE), base.db)
 	const clock = { now: 1.9e12 }
 	env.now = world.now = () => clock.now
-	const count = async table => (await base.db.q([`SELECT COUNT(*) AS n FROM ${table}`]))[0].n
+	const count = async table => base.db.q([`SELECT COUNT(*) AS n FROM ${table}`])[0].n
 	// A browser: it keeps cookies as one would.
 	function browser() {
 		const jar = new Map()
@@ -64,7 +69,7 @@ test('who enters comes back as the same player, and little is kept', async () =>
 	assert.equal((await browser().enter('google')).player, first.player)
 	assert.notEqual((await browser().enter('other')).player, first.player)
 	assert.equal(await count('giocatori'), 2)
-	assert.deepEqual((await base.db.q`SELECT * FROM accessi WHERE provider = 'google.com'`).map(({ creato, ...a }) => a),
+	assert.deepEqual((base.db.q`SELECT * FROM accessi WHERE provider = 'google.com'`).map(({ creato, ...a }) => a),
 		[{ tid: '11111111-2222-4333-8444-555555555555', oid: PEOPLE.google.oid, giocatore: first.player, email: 'oda.vera+gioco@example.org', provider: 'google.com' }])
 })
 
@@ -72,7 +77,7 @@ const wrong = {
 	'a false signature': w => w.token('google', w.nonce, {}, { key: generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey }),
 	'words changed after the signature': w => { const [h, , s] = w.token('google', w.nonce).split('.'); return `${h}.${Buffer.from(JSON.stringify(w.claims('other', w.nonce))).toString('base64url')}.${s}` },
 	'another application': w => w.token('google', w.nonce, { aud: 'ea5bd2ac-3ee5-45d4-8459-98ad902a2366' }),
-	'another issuer': w => w.token('google', w.nonce, { iss: 'https://giochi.example.test/v2.0' }),
+	'another issuer': w => w.token('google', w.nonce, { iss: 'https://veil-pretended.ciamlogin.com/v2.0' }),
 	'another tenant': w => w.token('google', w.nonce, { tid: '00000000-2222-4333-8444-555555555555' }),
 	'expired': w => w.token('google', w.nonce, { exp: Math.floor(w.now() / 1000) - 120 }),
 	'without an end': w => w.token('google', w.nonce, { exp: undefined }),
@@ -159,6 +164,15 @@ test('two entrances at the same moment are one player', async () => {
 	assert.equal(await count('accessi'), 1)
 })
 
+test('the keys of the database refuse a second owner, whatever the program does', async () => {
+	const { enter } = await open()
+	const { player } = await enter('google'), { q } = base.db
+	assert.throws(() => q`INSERT INTO accessi SELECT tid, oid, giocatore, email, provider, creato FROM accessi`, /UNIQUE/)
+	assert.throws(() => q`INSERT INTO indirizzi SELECT email, giocatore FROM indirizzi`, /UNIQUE/)
+	assert.throws(() => q`INSERT INTO sessioni VALUES ('x', 'nobody', 1, 1)`, /FOREIGN KEY/)
+	assert.ok(player)
+})
+
 test('two ways with one address at the same moment: one player, the other asks', async () => {
 	for (let i = 0; i < 5; i++) {
 		const { browser, count } = await open()
@@ -183,8 +197,8 @@ test('the same address from two ways: one player after a confirmation, nothing l
 	assert.deepEqual((await b.sync()).fresh.map(f => f.data), [hero('Oda')])
 	assert.equal((await browser().enter('code')).player, player)
 	assert.equal(await count('giocatori'), 1)
-	const [row] = await base.db.q`SELECT tipo, provato, aggiunto FROM unioni`
-	assert.deepEqual(row, { tipo: 'email', provato: PEOPLE.google.oid, aggiunto: PEOPLE.code.oid })
+	const [row] = base.db.q`SELECT tipo, provato, aggiunto FROM unioni`
+	assert.deepEqual({ ...row }, { tipo: 'email', provato: PEOPLE.google.oid, aggiunto: PEOPLE.code.oid })
 	assert.ok(jar.has('__Host-veil'))
 })
 
@@ -210,7 +224,7 @@ test('addresses are compared exactly, and only the one in the token counts', asy
 	const reply = await b.post('enter', { token: world.token('nobody', nonce), email: 'oda.vera+gioco@example.org', oid: PEOPLE.google.oid })
 	assert.equal(reply.result, 'in')
 	assert.equal(await count('giocatori'), 3)
-	assert.equal((await base.db.q`SELECT email FROM accessi WHERE oid = ${PEOPLE.nobody.oid}`)[0].email, null)
+	assert.equal((base.db.q`SELECT email FROM accessi WHERE oid = ${PEOPLE.nobody.oid}`)[0].email, null)
 	assert.ok(post)
 })
 
@@ -340,7 +354,7 @@ test('played on two devices: neither version is lost, a person chooses', async (
 	// This device wins: the other version goes on the shelf.
 	const won = await sync({ push: [{ id: id(1), base: 2, chosen: true, data: hero('Oda', 30), note: '' }] })
 	assert.deepEqual(won.kept, { [id(1)]: 3 })
-	assert.equal((await base.db.q`SELECT dati FROM riserva`)[0].dati, hero('Oda', 20))
+	assert.equal((base.db.q`SELECT dati FROM riserva`)[0].dati, hero('Oda', 20))
 	// The account wins: the version of the device goes there.
 	await b.sync({ aside: [{ data: hero('Oda', 40), note: '' }] })
 	assert.equal((await post('me')).shelf.length, 2)
@@ -409,7 +423,7 @@ test('the session lasts while one plays, ends otherwise, and leaving closes it',
 	assert.equal(await count('sessioni'), 0)
 	// In the database there is no value that opens a session.
 	await enter('google')
-	assert.ok(!JSON.stringify(await base.db.q`SELECT * FROM sessioni`).includes(jar.get('__Host-veil')))
+	assert.ok(!JSON.stringify(base.db.q`SELECT * FROM sessioni`).includes(jar.get('__Host-veil')))
 })
 
 test('deleting the account asks for a proof and leaves nothing', async () => {
@@ -438,7 +452,33 @@ test('only the page of the game may call', async () => {
 	for (const method of ['GET', 'OPTIONS']) assert.equal((await answer(new Request(`${SITE}/api/me`, { method }), env)).status, 404)
 	assert.equal((await post('constructor')).status, 404)
 	// Nothing about the inside is told.
-	env.store = { ...store(base.db), known: async () => { throw Error('Login failed for user sa') } }
+	env.store = { ...store(base.db), known: () => { throw Error('Login failed for user sa') } }
 	const broken = await post('sync', push)
 	assert.deepEqual(broken, { status: 500, error: 'broken', message: 'Qualcosa non ha funzionato. Riprova più tardi.' })
+})
+
+test('the process: starts, says it is well, copies itself while it runs, stops cleanly', async () => {
+	const folder = mkdtempSync(join(tmpdir(), 'veil-')), env = { ...process.env, SITE, PORT: '0', DATABASE: join(folder, 'veil.db'),
+		ENTRA_TENANT: PEOPLE.google.oid, ENTRA_CLIENT: PEOPLE.google.oid, ENTRA_AUTHORITY: 'https://a.example', ENTRA_ISSUER: 'https://a.example', ENTRA_KEYS: 'https://a.example/keys' }
+	const file = fileURLToPath(new URL('server.mjs', import.meta.url))
+	assert.notEqual(spawnSync('node', [file], { env }).status, 0)
+	const port = await new Promise(done => { const s = createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => done(port)) }) })
+	env.PORT = String(port)
+	for (let i = 0; i < 2; i++) {
+		const one = spawn('node', [file], { env, stdio: ['ignore', 'pipe', 'ignore'] })
+		await once(one.stdout, 'data')
+		const well = await fetch(`http://127.0.0.1:${port}/api/salute`)
+		assert.deepEqual([well.status, await well.json()], [200, { ok: true }])
+		const start = await fetch(`http://127.0.0.1:${port}/api/start`, { method: 'POST', body: '{"purpose":"enter"}', headers: { Origin: SITE, 'X-Veil': '1', 'Content-Type': 'application/json' } })
+		assert.match(start.headers.getSetCookie()[0], /^__Host-veil-trip=/)
+		assert.equal((await fetch(`http://127.0.0.1:${port}/api/sync`, { method: 'POST', body: 'x'.repeat(4 << 20) }).catch(() => ({ status: 413 }))).status, 413)
+		const copy = join(folder, `copy${i}.db`)
+		assert.equal(spawnSync('node', [file, '--copia', copy], { env }).status, 0)
+		assert.equal(database(copy).q`SELECT COUNT(*) AS n FROM giocatori`[0].n, 0)
+		assert.notEqual(spawnSync('node', [file, '--copia', copy], { env }).status, 0)
+		assert.equal(statSync(env.DATABASE).mode & 0o077, 0)
+		one.kill('SIGTERM')
+		assert.deepEqual(await once(one, 'exit'), [0, null])
+	}
+	rmSync(folder, { recursive: true })
 })

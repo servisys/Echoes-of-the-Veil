@@ -84,8 +84,6 @@ const acts = {
 		must(PURPOSES.includes(purpose))
 		const trip = `${random()}.${purpose}`
 		set(cookie('trip', trip, PROOF))
-		// A database that sleeps has the time of the trip to wake up.
-		env.store.wake().catch(() => {})
 		return { nonce: digest(trip), client: env.ENTRA_CLIENT, authority: env.ENTRA_AUTHORITY }
 	},
 
@@ -101,11 +99,11 @@ const acts = {
 			const lost = e instanceof TypeError || ['TimeoutError', 'AbortError'].includes(e.name) || ['ERR_JWKS_TIMEOUT', 'ERR_JOSE_GENERIC', 'ERR_JWKS_INVALID'].includes(e.code)
 			throw lost ? new Refusal(503, 'entra') : new Refusal(401, 'token')
 		}
-		if (!await env.store.spend(nonce, now, now + 2 * PROOF)) throw new Refusal(401, 'token')
+		if (!env.store.spend(nonce, now, now + 2 * PROOF)) throw new Refusal(401, 'token')
 
 		if (purpose === 'enter') {
 			const token = random(), next = random(), pending = read(request, 'wait')
-			const { result, player } = await env.store.enter(who, { now, token: digest(token), until: now + SESSION,
+			const { result, player } = env.store.enter(who, { now, token: digest(token), until: now + SESSION,
 				next: digest(next), pending: pending && digest(pending) })
 			if (result === 'another') throw new Refusal(409, 'another')
 			if (result === 'confirm') {
@@ -114,17 +112,17 @@ const acts = {
 			}
 			if (pending) set(drop('wait'))
 			const old = read(request, 'session')
-			if (old) await env.store.leave(digest(old))
+			if (old) env.store.leave(digest(old))
 			set(cookie('session', token, SESSION))
 			return { result, player }
 		}
 		const { player, key, proven } = await session()
 		if (purpose === 'prove') {
-			if (!await env.store.prove(player, key, who, now)) throw new Refusal(409, 'stranger')
+			if (!env.store.prove(player, key, who, now)) throw new Refusal(409, 'stranger')
 			return { result: 'proven', player }
 		}
 		if (proven < now - PROOF) throw new Refusal(403, 'proof')
-		const next = random(), result = await env.store.link(player, who, { now, next: digest(next) })
+		const next = random(), result = env.store.link(player, who, { now, next: digest(next) })
 		if (result === 'elsewhere') throw new Refusal(409, 'elsewhere')
 		if (result === 'choose') set(cookie('wait', next, PROOF))
 		return { result, player }
@@ -133,7 +131,7 @@ const acts = {
 	async me({ env, request, now, session }) {
 		const { player, proven } = await session()
 		const wait = read(request, 'wait')
-		return { player, proven: proven >= now - PROOF, ...await env.store.about(player, now), choice: wait ? await env.store.sides(player, digest(wait), now) : null }
+		return { player, proven: proven >= now - PROOF, ...env.store.about(player, now), choice: wait ? env.store.sides(player, digest(wait), now) : null }
 	},
 
 	async sync({ env, body, now, session }) {
@@ -143,7 +141,7 @@ const acts = {
 		const hold = list(body.hold, SEATS).map(({ id, version }) => { must(ID.test(id) && whole(version)); return { id, version } })
 		const aside = list(body.aside, SEATS).map(({ data, note }) => character(data, note))
 		must(new Set(push.map(p => p.id)).size === push.length)
-		const done = await env.store.sync(player, { push, drop, hold, aside }, now)
+		const done = env.store.sync(player, { push, drop, hold, aside }, now)
 		if (!done) throw new Refusal(401, 'session')
 		return { player, ...done }
 	},
@@ -151,7 +149,7 @@ const acts = {
 	async choose({ env, request, body, now, set, session }) {
 		const { player } = await session()
 		must(['mine', 'other'].includes(body.keep))
-		if (!await env.store.choose(player, digest(read(request, 'wait')), body.keep, now)) throw new Refusal(409, 'late')
+		if (!env.store.choose(player, digest(read(request, 'wait')), body.keep, now)) throw new Refusal(409, 'late')
 		set(drop('wait'))
 		return { result: 'linked' }
 	},
@@ -159,14 +157,14 @@ const acts = {
 	async restore({ env, body, now, session }) {
 		const { player } = await session()
 		must(typeof body.id === 'string' && body.id.length === 36)
-		const result = await env.store.restore(player, body.id, now)
+		const result = env.store.restore(player, body.id, now)
 		if (result !== 'back') throw result === 'full' ? new Refusal(409, 'full') : new Refusal(404, 'late')
 		return {}
 	},
 
 	async leave({ env, request, set }) {
 		const token = read(request, 'session')
-		if (token) await env.store.leave(digest(token))
+		if (token) env.store.leave(digest(token))
 		for (const name of Object.keys(COOKIES)) set(drop(name))
 		return {}
 	},
@@ -180,7 +178,7 @@ const acts = {
 	async erase({ env, now, set, session }) {
 		const { player, proven } = await session()
 		if (proven < now - PROOF) throw new Refusal(403, 'proof')
-		await env.store.erase(player)
+		env.store.erase(player)
 		for (const name of Object.keys(COOKIES)) set(drop(name))
 		return {}
 	}
@@ -202,6 +200,7 @@ export async function answer(request, env) {
 	const now = env.now ? env.now() : Date.now(), cookies = [], set = one => cookies.push(one)
 	let reply
 	try {
+		if (request.method === 'GET' && new URL(request.url).pathname === '/api/salute') return Response.json({ ok: env.store.well() }, { headers: { 'Cache-Control': 'no-store' } })
 		const act = /^\/api\/(\w+)$/.exec(new URL(request.url).pathname)?.[1]
 		if (request.method !== 'POST' || !Object.hasOwn(acts, act || '')) throw new Refusal(404, 'missing')
 		// Another site can neither write this header without asking first, which
@@ -211,12 +210,12 @@ export async function answer(request, env) {
 		const body = await content(request)
 		const session = async () => {
 			const token = read(request, 'session'), key = token && digest(token)
-			const known = key && await env.store.known(key, now)
+			const known = key && env.store.known(key, now)
 			if (!known) throw new Refusal(401, 'session')
 			// Whoever plays stays inside. A day more or less does not matter; a
 			// write for each request would.
 			if (known.until < now + SESSION - DAY) {
-				await env.store.stay(key, now + SESSION)
+				env.store.stay(key, now + SESSION)
 				set(cookie('session', token, SESSION))
 			}
 			return { ...known, key }

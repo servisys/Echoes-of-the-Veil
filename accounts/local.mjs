@@ -1,19 +1,18 @@
 // The service on this machine, for the tests and for trials, with a pretended
 // Entra. Not for the public.
-//   eval "$(bash accounts/database.sh)"
 //   node accounts/local.mjs <folder of the site>     then http://localhost:8080/
+// The true Entra answers there when the ENTRA_ variables of server.mjs are set.
 import { createServer } from 'node:http'
 import { createHash, generateKeyPairSync, randomUUID, sign } from 'node:crypto'
 import { createReadStream, readFileSync, statSync } from 'node:fs'
 import { extname, join, normalize } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import mssql from 'mssql'
-import { answer } from './service.mjs'
+import { api, entra } from './server.mjs'
 import { gatekeeper } from './entra.mjs'
 import { database, store } from './store.mjs'
 
 export const TENANT = '11111111-2222-4333-8444-555555555555', CLIENT = '99999999-8888-4777-8666-555555555555'
-export const HOST = 'https://giochi.example.test'
+export const HOST = 'https://veil-pretended.ciamlogin.com'
 const b64 = value => Buffer.from(typeof value === 'string' ? value : JSON.stringify(value)).toString('base64url')
 
 // Vouches for whoever "people" names, as Entra would: a page to choose, a code
@@ -27,14 +26,14 @@ export function pretend(people) {
 		publish: () => ({ keys: world.pairs.map(p => ({ ...p.publicKey.export({ format: 'jwk' }), kid: p.kid, use: 'sig' })) }),
 		claims(name, nonce, more = {}) {
 			const s = Math.floor(world.now() / 1000), { oid, email, idp } = people[name]
-			return { iss: `https://${TENANT}.ciamlogin.example/${TENANT}/v2.0`, aud: CLIENT, tid: TENANT, sub: createHash('sha256').update(`${oid}|${CLIENT}`).digest('base64url'),
+			return { iss: `https://${TENANT}.ciamlogin.com/${TENANT}/v2.0`, aud: CLIENT, tid: TENANT, sub: createHash('sha256').update(`${oid}|${CLIENT}`).digest('base64url'),
 				iat: s, nbf: s, exp: s + 3600, name: 'unknown', oid, nonce, ver: '2.0', ...(email && { email }), ...(idp && { idp }), ...more }
 		},
 		token(name, nonce, more, { header = {}, hash = 'sha256', key = world.pairs[0].privateKey } = {}) {
 			const text = `${b64({ typ: 'JWT', alg: 'RS256', kid: world.pairs[0].kid, ...header })}.${b64(world.claims(name, nonce, more))}`
 			return `${text}.${key ? sign(hash, Buffer.from(text), key).toString('base64url') : ''}`
 		},
-		settings: { tenant: TENANT, client: CLIENT, issuer: `https://${TENANT}.ciamlogin.example/${TENANT}/v2.0`, keys: `${HOST}/${TENANT}/discovery/v2.0/keys` },
+		settings: { tenant: TENANT, client: CLIENT, issuer: `https://${TENANT}.ciamlogin.com/${TENANT}/v2.0`, keys: `${HOST}/${TENANT}/discovery/v2.0/keys` },
 		async keys() {
 			world.asked++
 			if (world.down) throw new TypeError('fetch failed')
@@ -66,23 +65,6 @@ export function pretend(people) {
 	return world
 }
 
-// A new database of its own on the server that SQL names.
-export async function fresh() {
-	if (!process.env.SQL) throw Error('SQL is not set: eval "$(bash accounts/database.sh)"')
-	const name = `veil_${randomUUID().replaceAll('-', '')}`
-	const root = await new mssql.ConnectionPool(process.env.SQL).connect()
-	await root.query(`CREATE DATABASE ${name}; ALTER DATABASE ${name} SET READ_COMMITTED_SNAPSHOT ON`)
-	const db = database(process.env.SQL.replace(/Database=[^;]*/, `Database=${name}`))
-	const schema = readFileSync(new URL('schema.sql', import.meta.url), 'utf8')
-	await db.run(schema)
-	await db.run(schema)
-	return { db, async drop() {
-		await db.close()
-		await root.query(`ALTER DATABASE ${name} SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE ${name}`)
-		await root.close()
-	} }
-}
-
 export const trial = (SITE, people, db) => {
 	const world = pretend(people)
 	const env = { SITE, ENTRA_CLIENT: CLIENT, ENTRA_AUTHORITY: `${HOST}/${TENANT}`, store: store(db), gate: gatekeeper(world.settings, () => world.keys()), log() {} }
@@ -102,23 +84,14 @@ export const serve = (root, env) => createServer(async (req, res) => {
 		} catch { res.writeHead(404).end() }
 		return
 	}
-	const parts = []
-	for await (const part of req) parts.push(part)
 	if (env.cut?.()) return req.destroy()
-	const reply = await answer(new Request(`${env.SITE}${req.url}`, { method: req.method, headers: req.headers, ...(parts.length ? { body: Buffer.concat(parts) } : {}) }), env)
-	const headers = Object.fromEntries(reply.headers)
-	const cookies = reply.headers.getSetCookie()
-	if (cookies.length) headers['set-cookie'] = cookies
-	res.writeHead(reply.status, headers)
-	res.end(Buffer.from(await reply.arrayBuffer()))
+	return api(req, res, env)
 })
 export const listen = (server, port = 0) => new Promise(done => server.listen(port, '127.0.0.1', () => done(server.address().port)))
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-	const { db } = await fresh(), env = trial('http://localhost:8080', {}, db).env
-	// With the true Entra: ENTRA_TENANT, ENTRA_CLIENT, ENTRA_AUTHORITY, ENTRA_ISSUER, ENTRA_KEYS.
-	const { ENTRA_TENANT: tenant, ENTRA_CLIENT: client, ENTRA_AUTHORITY, ENTRA_ISSUER: issuer, ENTRA_KEYS: keys } = process.env
-	if (client) Object.assign(env, { ENTRA_CLIENT: client, ENTRA_AUTHORITY, gate: gatekeeper({ tenant, client, issuer, keys }), log: console.error })
+	const env = trial('http://localhost:8080', {}, database(process.env.DATABASE || ':memory:')).env
+	if (process.env.ENTRA_CLIENT) Object.assign(env, entra(process.env), { log: console.error })
 	await listen(serve(process.argv[2] || '.', env), 8080)
 	console.log('http://localhost:8080/')
 }

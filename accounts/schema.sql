@@ -1,82 +1,84 @@
--- What the accounts remember, for Azure SQL and SQL Server. It may be run
--- again: it creates only what is missing. README.md explains each table.
--- Times are milliseconds since 1970. Text that is compared is compared exactly.
-IF OBJECT_ID('giocatori') IS NULL CREATE TABLE giocatori (
-	id nvarchar(36) COLLATE Latin1_General_BIN2 NOT NULL PRIMARY KEY,
-	creato bigint NOT NULL
-);
+-- What the accounts remember, for SQLite. It runs at every start and creates
+-- only what is missing. README.md explains each table.
+-- Times are milliseconds since 1970. Text is compared exactly.
+CREATE TABLE IF NOT EXISTS giocatori (
+	id TEXT NOT NULL PRIMARY KEY,
+	creato INTEGER NOT NULL
+) STRICT;
 -- One row for each way in. The key makes two entrances at once one player.
-IF OBJECT_ID('accessi') IS NULL CREATE TABLE accessi (
-	tid nvarchar(36) COLLATE Latin1_General_BIN2 NOT NULL,
-	oid nvarchar(36) COLLATE Latin1_General_BIN2 NOT NULL,
-	giocatore nvarchar(36) COLLATE Latin1_General_BIN2 NOT NULL REFERENCES giocatori ON DELETE CASCADE,
-	email nvarchar(320) COLLATE Latin1_General_BIN2 NULL,
-	provider nvarchar(60) NULL,
-	creato bigint NOT NULL,
-	PRIMARY KEY (tid, oid),
-	INDEX accessi_giocatore (giocatore)
-);
+CREATE TABLE IF NOT EXISTS accessi (
+	tid TEXT NOT NULL,
+	oid TEXT NOT NULL,
+	giocatore TEXT NOT NULL REFERENCES giocatori ON DELETE CASCADE,
+	email TEXT,
+	provider TEXT,
+	creato INTEGER NOT NULL,
+	PRIMARY KEY (tid, oid)
+) STRICT;
 -- An address belongs to one player only, whatever happens at the same moment.
-IF OBJECT_ID('indirizzi') IS NULL CREATE TABLE indirizzi (
-	email nvarchar(320) COLLATE Latin1_General_BIN2 NOT NULL PRIMARY KEY,
-	giocatore nvarchar(36) COLLATE Latin1_General_BIN2 NOT NULL REFERENCES giocatori ON DELETE CASCADE,
-	INDEX indirizzi_giocatore (giocatore)
-);
+CREATE TABLE IF NOT EXISTS indirizzi (
+	email TEXT NOT NULL PRIMARY KEY,
+	giocatore TEXT NOT NULL REFERENCES giocatori ON DELETE CASCADE
+) STRICT;
 -- Only the digest of what the cookie holds.
-IF OBJECT_ID('sessioni') IS NULL CREATE TABLE sessioni (
-	chiave nvarchar(43) COLLATE Latin1_General_BIN2 NOT NULL PRIMARY KEY,
-	giocatore nvarchar(36) COLLATE Latin1_General_BIN2 NOT NULL REFERENCES giocatori ON DELETE CASCADE,
-	scade bigint NOT NULL,
-	provata bigint NOT NULL,
-	INDEX sessioni_giocatore (giocatore)
-);
+CREATE TABLE IF NOT EXISTS sessioni (
+	chiave TEXT NOT NULL PRIMARY KEY,
+	giocatore TEXT NOT NULL REFERENCES giocatori ON DELETE CASCADE,
+	scade INTEGER NOT NULL,
+	provata INTEGER NOT NULL
+) STRICT;
 -- A token serves once: its nonce cannot be written here twice.
-IF OBJECT_ID('usati') IS NULL CREATE TABLE usati (
-	nonce nvarchar(43) COLLATE Latin1_General_BIN2 NOT NULL PRIMARY KEY,
-	scade bigint NOT NULL
-);
+CREATE TABLE IF NOT EXISTS usati (
+	nonce TEXT NOT NULL PRIMARY KEY,
+	scade INTEGER NOT NULL
+) STRICT;
 -- What waits a few minutes for an answer: "email", a new way in whose address
 -- belongs to a player; "unione", two players who both have characters.
-IF OBJECT_ID('attese') IS NULL CREATE TABLE attese (
-	chiave nvarchar(43) COLLATE Latin1_General_BIN2 NOT NULL PRIMARY KEY,
-	tipo nvarchar(10) NOT NULL,
-	giocatore nvarchar(36) COLLATE Latin1_General_BIN2 NOT NULL REFERENCES giocatori ON DELETE CASCADE,
-	altro nvarchar(36) COLLATE Latin1_General_BIN2 NULL,
-	tid nvarchar(36) COLLATE Latin1_General_BIN2 NOT NULL,
-	oid nvarchar(36) COLLATE Latin1_General_BIN2 NOT NULL,
-	email nvarchar(320) COLLATE Latin1_General_BIN2 NULL,
-	provider nvarchar(60) NULL,
-	scade bigint NOT NULL,
-	INDEX attese_giocatore (giocatore)
-);
-IF OBJECT_ID('personaggi') IS NULL CREATE TABLE personaggi (
-	giocatore nvarchar(36) COLLATE Latin1_General_BIN2 NOT NULL REFERENCES giocatori ON DELETE CASCADE,
-	id nvarchar(32) COLLATE Latin1_General_BIN2 NOT NULL,
-	versione int NOT NULL,
-	nome nvarchar(40) NOT NULL,
-	cenno nvarchar(120) NOT NULL,
-	dati nvarchar(max) NOT NULL,
-	aggiornato bigint NOT NULL,
+CREATE TABLE IF NOT EXISTS attese (
+	chiave TEXT NOT NULL PRIMARY KEY,
+	tipo TEXT NOT NULL,
+	giocatore TEXT NOT NULL REFERENCES giocatori ON DELETE CASCADE,
+	altro TEXT,
+	tid TEXT NOT NULL,
+	oid TEXT NOT NULL,
+	email TEXT,
+	provider TEXT,
+	scade INTEGER NOT NULL
+) STRICT;
+CREATE TABLE IF NOT EXISTS personaggi (
+	giocatore TEXT NOT NULL REFERENCES giocatori ON DELETE CASCADE,
+	id TEXT NOT NULL,
+	versione INTEGER NOT NULL,
+	nome TEXT NOT NULL,
+	cenno TEXT NOT NULL,
+	dati TEXT NOT NULL,
+	aggiornato INTEGER NOT NULL,
 	PRIMARY KEY (giocatore, id)
-);
+) STRICT;
 -- Characters and versions that were not chosen: thirty days to take them back.
-IF OBJECT_ID('riserva') IS NULL CREATE TABLE riserva (
-	id nvarchar(36) COLLATE Latin1_General_BIN2 NOT NULL PRIMARY KEY,
-	giocatore nvarchar(36) COLLATE Latin1_General_BIN2 NOT NULL REFERENCES giocatori ON DELETE CASCADE,
-	nome nvarchar(40) NOT NULL,
-	cenno nvarchar(120) NOT NULL,
-	dati nvarchar(max) NOT NULL,
-	motivo nvarchar(10) NOT NULL,
-	fino bigint NOT NULL,
-	INDEX riserva_giocatore (giocatore)
-);
+CREATE TABLE IF NOT EXISTS riserva (
+	id TEXT NOT NULL PRIMARY KEY,
+	giocatore TEXT NOT NULL REFERENCES giocatori ON DELETE CASCADE,
+	nome TEXT NOT NULL,
+	cenno TEXT NOT NULL,
+	dati TEXT NOT NULL,
+	motivo TEXT NOT NULL,
+	fino INTEGER NOT NULL
+) STRICT;
 -- The register of the ways in that were joined. Never tokens, never addresses.
-IF OBJECT_ID('unioni') IS NULL CREATE TABLE unioni (
-	n bigint IDENTITY PRIMARY KEY,
-	giocatore nvarchar(36) COLLATE Latin1_General_BIN2 NOT NULL REFERENCES giocatori ON DELETE CASCADE,
-	quando bigint NOT NULL,
-	tipo nvarchar(10) NOT NULL,
-	provato nvarchar(36) NULL,
-	aggiunto nvarchar(36) NOT NULL,
-	INDEX unioni_giocatore (giocatore)
-);
+CREATE TABLE IF NOT EXISTS unioni (
+	n INTEGER PRIMARY KEY,
+	giocatore TEXT NOT NULL REFERENCES giocatori ON DELETE CASCADE,
+	quando INTEGER NOT NULL,
+	tipo TEXT NOT NULL,
+	provato TEXT,
+	aggiunto TEXT NOT NULL
+) STRICT;
+
+-- Whoever goes away takes along all that is theirs.
+CREATE INDEX IF NOT EXISTS accessi_giocatore ON accessi (giocatore);
+CREATE INDEX IF NOT EXISTS indirizzi_giocatore ON indirizzi (giocatore);
+CREATE INDEX IF NOT EXISTS sessioni_giocatore ON sessioni (giocatore);
+CREATE INDEX IF NOT EXISTS attese_giocatore ON attese (giocatore);
+CREATE INDEX IF NOT EXISTS riserva_giocatore ON riserva (giocatore);
+CREATE INDEX IF NOT EXISTS unioni_giocatore ON unioni (giocatore);
