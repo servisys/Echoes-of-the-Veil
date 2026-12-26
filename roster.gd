@@ -413,17 +413,17 @@ static func receive(g,text: String) -> bool:
 	open(g,"%s è qui."%Heroes.called(data))
 	return true
 
-# The way to one's account: "Accedi", or the username of who has entered.
+# The way to one's account, for who has entered or not yet.
 # "again" draws the page once more when the account closes.
 static func account(g,again: Callable) -> Button:
 	if not service:
 		return null
-	var name_ := str(service.who())
-	var b: Button = g.button(name_ if name_ else "Accedi",func():
+	var inside: bool = str(service.who())!=""
+	var b: Button = g.button("Account" if inside else "Accedi",func():
 		answer = JavaScriptBridge.create_callback(func(_args): again.call())
 		service.open(answer))
 	b.name = "Account"
-	b.tooltip_text = "Il tuo account" if name_ else "Accedi o crea un account"
+	b.tooltip_text = "Il tuo account" if inside else "Accedi con Google, Microsoft o GitHub"
 	b.custom_minimum_size = Vector2(150*Emblem.big,58)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.add_theme_font_size_override("font_size",roundi(18*Emblem.big))

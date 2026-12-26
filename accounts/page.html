@@ -1,158 +1,96 @@
-<div id="veil-account" data-service="SERVICE" role="dialog" aria-modal="true" aria-labelledby="veil-account-title" hidden>
+<div id="veil-account" data-service="SERVICE" data-with="PROVIDERS" role="dialog" aria-modal="true" aria-labelledby="veil-account-title" hidden>
 <style>
 #veil-account{position:fixed;inset:0;z-index:91;overflow:auto;background:#0b090ceb;color:#e9dcc6;font:17px/1.4 Georgia,'Times New Roman',serif;padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 #veil-account:not([hidden]){display:flex}
-#veil-account form{width:min(720px,100%);box-sizing:border-box;margin:auto;background:#1a1513;border:1px solid #8d6a3c;border-radius:4px;padding:14px 18px}
+#veil-account>div{width:min(620px,100%);box-sizing:border-box;margin:auto;background:#1a1513;border:1px solid #8d6a3c;border-radius:4px;padding:14px 18px}
 #veil-account h2{font-size:22px;font-weight:normal;margin:0 0 8px;color:#ffdfaa}
 #veil-account p{margin:0 0 10px}
-#veil-account .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:10px 16px}
-#veil-account label{display:block;color:#ffdfaa}
-#veil-account label[hidden]{display:none}
-#veil-account .ticks{align-self:center}
-#veil-account small{display:block;color:#b8ab96;font-size:14px;line-height:1.3;margin-top:3px}
-#veil-account input:not([type=checkbox]){display:block;font:18px Georgia,serif;width:100%;box-sizing:border-box;margin-top:3px;padding:9px 10px;background:#0d0a0d;color:#fff1da;border:1px solid #8d6a3c;border-radius:4px}
-#veil-account .tick{display:flex;align-items:center;gap:10px;min-height:44px;color:#e9dcc6}
-#veil-account input[type=checkbox]{width:24px;height:24px;flex:none;margin:0;accent-color:#a8752f}
-#veil-account .bad{color:#ffb08f;margin:8px 0 0}
+#veil-account .bad{color:#ffb08f}
 #veil-account .bad:empty{display:none}
 #veil-account .ends{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 #veil-account button{font:inherit;min-height:46px;padding:0 20px;border-radius:4px;border:1px solid #8d6a3c;background:#1c1418;color:#e9dcc6;cursor:pointer}
 #veil-account button.yes{background:#7c1620;border-color:#d08a58;color:#fff1da}
+#veil-account .doors button{flex:1 1 150px;min-height:54px;background:#2b1d17;color:#fff1da}
 #veil-account button:disabled{opacity:.55}
 #veil-account :focus-visible{outline:3px solid #ffdfaa;outline-offset:2px}
 </style>
-<form novalidate></form>
+<div></div>
 </div>
 <script>
-// Registering, entering and the page of the account. The game only learns the
-// username: passwords stay in these fields. Used by roster.gd.
+// Entering with an account that the player has already, and the page of that
+// account. The whole page goes to the provider and comes back: windows of
+// their own are often blocked on phones. Used by roster.gd.
 window.veilAccount = (() => {
-	const back = document.getElementById('veil-account'), form = back.querySelector('form'), key = 'veil-account';
+	const back = document.getElementById('veil-account'), box = back.lastElementChild, key = 'veil-account', trip = 'veil-account-trip';
+	const NAMES = {google:'Google',microsoft:'Microsoft',github:'GitHub'};
+	const doors = back.dataset.with.split(' ').filter(n => NAMES[n]);
 	let mine = null, done = () => {}, busy = false, shown = 0;
-	try { mine = JSON.parse(localStorage.getItem(key)); } catch (e) {}
-	if (typeof mine?.name!=='string' || typeof mine?.token!=='string') mine = null;
-	function keep(value) {
-		mine = value;
-		try { value ? localStorage.setItem(key,JSON.stringify(value)) : localStorage.removeItem(key); } catch (e) {}
-	}
-	async function call(act,body={}) {
-		const headers = {'Content-Type':'application/json'}, token = mine?.token;
+	const load = where => { try { return JSON.parse(localStorage.getItem(where)); } catch (e) { return null; } };
+	function store(where,value) { try { value ? localStorage.setItem(where,JSON.stringify(value)) : localStorage.removeItem(where); } catch (e) {} }
+	mine = load(key);
+	if (!NAMES[mine?.provider] || typeof mine.token!=='string') mine = null;
+	function keep(value) { mine = value; store(key,value); }
+	async function call(act,body) {
+		const headers = {}, token = mine?.token;
 		if (token) headers.Authorization = `Bearer ${token}`;
+		if (body) headers['Content-Type'] = 'application/json';
 		let reply, value;
 		try {
-			reply = await fetch(`${back.dataset.service}/${act}`,{method:'POST',headers,body:JSON.stringify(body),credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout?.(20000)});
+			reply = await fetch(`${back.dataset.service}/${act}`,{method:'POST',headers,body:body && JSON.stringify(body),credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout?.(20000)});
 			value = await reply.json();
 		} catch (e) { throw Error('Il servizio degli account non risponde. Puoi giocare lo stesso.'); }
 		if (reply.ok) return value;
-		const wait = Math.ceil(reply.headers.get('Retry-After')/60);
-		const error = Error(reply.status===429 && wait ? `Troppi tentativi. Riprova tra ${wait===1 ? 'un minuto' : wait+' minuti'}.` : String(value.message));
+		const error = Error(String(value.message));
 		if (value.error==='session') { keep(null); error.gone = true; }
 		throw error;
 	}
 	const el = (tag,text,more={}) => Object.assign(document.createElement(tag),text===undefined ? {} : {textContent:text},more);
-	function field(name,label,type,complete,hint) {
-		const box = el('label',label), input = el('input',undefined,{name,type,autocomplete:complete,maxLength:type==='email' ? 254 : 128,required:true});
-		input.setAttribute('autocapitalize','none'); input.spellcheck = false;
-		box.append(input);
-		if (hint) box.append(el('small',hint));
-		return box;
-	}
-	function tick(name,label) {
-		const box = el('label',undefined,{className:'tick'});
-		box.append(el('input',undefined,{type:'checkbox',name}),el('span',label));
-		return box;
-	}
-	// One page: a title, words, fields, the button that sends and the others.
-	function page({title,words=[],fields=[],below=[],verb,send,others=[]}) {
-		const bad = el('p','',{className:'bad'}), ends = el('div',undefined,{className:'ends'}), grid = el('div',undefined,{className:'fields'});
+	// One page: a title, words and buttons. A button that fails says why.
+	function page(title,words,rows,message='') {
+		const bad = el('p',message,{className:'bad'});
 		bad.setAttribute('role','alert');
-		const secret = fields.some(f => f.querySelector('[type=password]'));
-		const show = secret ? tick('show',fields.filter(f => f.querySelector('[type=password]')).length>1 ? 'Mostra le password' : 'Mostra la password') : null;
-		if (show) {
-			const hidden = fields.map(f => f.querySelector('[type=password]')).filter(Boolean);
-			show.querySelector('input').onchange = e => hidden.forEach(i => { i.type = e.target.checked ? 'text' : 'password'; });
-		}
-		const ticks = el('div',undefined,{className:'ticks'});
-		ticks.append(...(show ? [show] : []),...below);
-		grid.append(...fields,...(ticks.firstChild ? [ticks] : []));
-		if (verb) ends.append(el('button',verb,{type:'submit',className:'yes'}));
-		for (const [text,act] of others) ends.append(el('button',text,{type:'button',onclick:() => { if (!busy) act(); }}));
-		form.replaceChildren(el('h2',title,{id:'veil-account-title'}),...words.map(w => el('p',w)),grid,bad,ends);
-		form.onsubmit = async e => {
-			e.preventDefault();
-			if (busy || !send) return;
-			const empty = [...form.querySelectorAll('input[required]')].find(i => !i.value.trim());
-			if (empty) { bad.textContent = 'Compila tutti i campi.'; empty.focus(); return; }
-			busy = true; bad.textContent = '';
-			const button = ends.querySelector('.yes');
-			button.disabled = true;
-			try { await send(Object.fromEntries([...form.elements].filter(i => i.name && i.name!=='show').map(i => [i.name,i.type==='checkbox' ? i.checked : i.value]))); }
-			catch (error) { if (error.gone) enter(error.message); else if (bad.isConnected) bad.textContent = error.message; }
-			finally { busy = false; button.disabled = false; if (button.isConnected && document.activeElement===document.body) button.focus(); }
-		};
-		back.scrollTop = 0;
-		shown++;
-		(form.querySelector('input:not([type=checkbox])') || ends.querySelector('button')).focus();
-		return bad;
+		box.replaceChildren(el('h2',title,{id:'veil-account-title'}),...words.map(w => el('p',w)),bad,...rows.map(([kind,buttons]) => {
+			const row = el('div',undefined,{className:`ends ${kind}`});
+			for (const [text,act,style=''] of buttons) row.append(el('button',text,{type:'button',className:style,onclick:async e => {
+				if (busy) return;
+				busy = true; bad.textContent = ''; e.target.disabled = true;
+				try { await act(); }
+				catch (error) { if (error.gone) enter(error.message); else bad.textContent = error.message; }
+				finally { busy = false; e.target.disabled = false; if (e.target.isConnected && !back.hidden) e.target.focus(); }
+			}}));
+			return row;
+		}));
+		back.scrollTop = 0; back.hidden = false; shown++;
+		box.querySelector('button').focus();
 	}
 	function close() {
-		back.hidden = true;
-		shown++;
-		// No password is left in the page.
-		form.replaceChildren();
+		back.hidden = true; shown++;
+		box.replaceChildren();
 		document.getElementById('canvas')?.focus();
-		done(mine?.name || '');
+		done(mine?.provider || '');
 	}
-	function entered(value) { keep({name:value.username,token:value.token}); close(); }
+	const code = raw => btoa(String.fromCharCode(...new Uint8Array(raw))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+	// Only this browser knows the verifier, so only here the way back opens.
+	async function leave(name) {
+		const verifier = code(crypto.getRandomValues(new Uint8Array(32)));
+		const challenge = code(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));
+		store(trip,{verifier});
+		location.assign(`${back.dataset.service}/start/${name}?challenge=${challenge}`);
+	}
 	function enter(message) {
-		const bad = page({title:'Accedi',verb:'Accedi',
-			fields:[field('username','Username','text','username'),field('password','Password','password','current-password')],
-			send:async v => entered(await call('login',v)),
-			others:[['Crea un account',register],['Annulla',close]]});
-		if (message) bad.textContent = message;
+		page('Accedi',['Scegli un account che hai già. Qui non arriva la tua password, e non conserviamo nome né e-mail.'],
+			[['doors',doors.map(n => [NAMES[n],() => leave(n)])],['',[['Annulla',close]]]],message);
 	}
-	function register() {
-		page({title:'Crea un account',verb:'Registrati',
-			fields:[field('username','Username','text','username','Da 3 a 20 lettere senza accenti, cifre, punti o trattini.'),
-				field('email','E-mail','email','email','Servirà solo a recuperare l’accesso.'),
-				field('password','Password','password','new-password','Almeno 15 caratteri: una frase va benissimo.')],
-			below:[tick('adult','Ho almeno 18 anni')],
-			send:async v => {
-				if (!v.adult) throw Error('Il gioco è riservato a chi ha almeno 18 anni.');
-				entered(await call('register',v));
-			},
-			others:[['Ho già un account',() => enter()],['Annulla',close]]});
-	}
-	function account(message='') {
-		const lines = message ? [message] : [];
-		page({title:mine.name,words:[...lines,'I personaggi restano per ora su questo dispositivo.'],others:[
-			['Chiudi',close],['Cambia password',password],['Cambia e-mail',email],
-			['Esci',async () => { try { await call('logout'); } catch (e) {} keep(null); close(); }],['Elimina account',erase]]});
+	function account(message) {
+		page('Il tuo account',[`Sei entrato con ${NAMES[mine.provider]}.`,'I personaggi restano per ora su questo dispositivo.'],
+			[['',[['Chiudi',close],['Esci',async () => { await call('logout').catch(() => {}); keep(null); close(); }],['Elimina account',erase]]]],message);
 		// The answer is for this page, not for one opened meanwhile.
 		const now = shown;
-		call('me').then(v => { if (now===shown) form.querySelector('h2').after(el('p',`E-mail per il recupero: ${v.email}`)); })
-			.catch(e => { if (now!==shown) return; if (e.gone) enter(e.message); else form.querySelector('.bad').textContent = e.message; });
-	}
-	// A password manager needs to see whose password it is.
-	function whose() {
-		const box = field('username','Username','text','username');
-		box.hidden = true; box.firstElementChild.value = mine.name;
-		return box;
-	}
-	function password() {
-		page({title:'Cambia password',verb:'Cambia password',words:['Gli altri dispositivi dovranno accedere di nuovo.'],
-			fields:[whose(),field('password','Password attuale','password','current-password'),field('next','Password nuova','password','new-password','Almeno 15 caratteri: una frase va benissimo.')],
-			send:async v => { await call('password',v); account('Password cambiata.'); },others:[['Annulla',() => account()]]});
-	}
-	function email() {
-		page({title:'Cambia e-mail',verb:'Cambia e-mail',
-			fields:[whose(),field('email','E-mail nuova','email','email'),field('password','Password','password','current-password')],
-			send:async v => { await call('email',v); account('E-mail cambiata.'); },others:[['Annulla',() => account()]]});
+		call('me').catch(e => { if (now!==shown) return; if (e.gone) enter(e.message); else box.querySelector('.bad').textContent = e.message; });
 	}
 	function erase() {
-		page({title:'Eliminare l’account?',verb:'Elimina per sempre',words:['Username, e-mail e password vengono cancellati e non si torna indietro. I personaggi su questo dispositivo restano.'],
-			fields:[whose(),field('password','Password','password','current-password')],
-			send:async v => { await call('delete',v); keep(null); close(); },others:[['Annulla',() => account()]]});
+		page('Eliminare l’account?',['Il codice che ti riconosce viene cancellato e non si torna indietro. I personaggi su questo dispositivo restano.',`Il tuo account ${NAMES[mine.provider]} non viene toccato.`],
+			[['',[['Annulla',() => account()],['Elimina per sempre',async () => { await call('delete'); keep(null); close(); },'yes']]]]);
 	}
 	// Heard before the game, wherever the focus went.
 	window.addEventListener('keydown',e => {
@@ -161,13 +99,23 @@ window.veilAccount = (() => {
 		if (e.key==='Escape' && !busy) close();
 		if (e.key!=='Tab') return;
 		// The keyboard does not wander into the game underneath.
-		const all = [...form.querySelectorAll('input,button')].filter(i => !i.disabled && i.offsetParent);
-		const end = e.shiftKey ? all[0] : all.at(-1);
-		if (document.activeElement===end) { e.preventDefault(); (e.shiftKey ? all.at(-1) : all[0]).focus(); }
+		const all = [...box.querySelectorAll('button')].filter(i => !i.disabled), at = all.indexOf(document.activeElement);
+		e.preventDefault();
+		all.at((at+(e.shiftKey ? -1 : 1)+all.length)%all.length)?.focus();
 	},true);
+	// Back from the provider: the game loads while this is settled.
+	const answer = /^#accesso=([\w.-]+)$/.exec(location.hash)?.[1];
+	if (answer) {
+		history.replaceState(null,'',location.pathname+location.search);
+		const {verifier} = load(trip) || {};
+		store(trip,null);
+		const said = {no:'Accesso annullato.',tardi:'È passato troppo tempo. Riprova ad accedere.',errore:'L’accesso non è riuscito. Riprova più tardi.'}[answer];
+		if (said) enter(said);
+		else if (verifier) call('enter',{code:answer,verifier}).then(v => { keep({provider:v.provider,token:v.token}); if (!back.hidden) close(); }).catch(e => enter(e.message));
+	}
 	return {
-		who() { return mine?.name || ''; },
-		open(callback) { done = callback; back.hidden = false; if (mine) account(); else enter(); }
+		who() { return mine?.provider || ''; },
+		open(callback) { done = callback; if (mine) account(); else enter(); }
 	};
 })();
 </script>

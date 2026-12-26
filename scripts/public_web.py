@@ -11,6 +11,8 @@ from urllib.parse import urlsplit
 # address such as https://account.example.org. While it is empty the game has
 # no accounts and shows nothing about them.
 ACCOUNTS = ''
+# The providers whose keys the service has, in the order shown.
+PROVIDERS = 'google microsoft github'
 
 # Times every frame for the readout in gauge.gd: how long the game worked and
 # how long the browser waited between two frames.
@@ -306,9 +308,9 @@ service = os.environ.get('VEIL_ACCOUNTS',ACCOUNTS).rstrip('/')
 account = ''
 if service:
     where = urlsplit(service)
-    # Passwords travel only under TLS. This machine is for trials.
+    # Sessions travel only under TLS. This machine is for trials.
     assert where.scheme=='https' or where.hostname in ('127.0.0.1','localhost'), service
-    account = (build.parent/'accounts/page.html').read_text().replace('SERVICE',escape(service))
+    account = (build.parent/'accounts/page.html').read_text().replace('SERVICE',escape(service)).replace('PROVIDERS',PROVIDERS)
 html = html.replace('<body>','<body>'+DIALOG+account+FULL+GATE)
 (out/'index.html').write_text(html)
 (out/'.nojekyll').touch()

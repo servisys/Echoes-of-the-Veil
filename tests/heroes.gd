@@ -252,10 +252,10 @@ func run():
 	await inside()
 	# With accounts, both first pages lead to them and still fit.
 	Roster.service = Service.new()
-	for name_ in ["","WWWWWWWWWWWWWWWWWWWW"]:
+	for name_ in ["","google"]:
 		Roster.service.name_ = name_
 		Roster.open(g)
-		assert(g.panel.find_child("Account",true,false).text==(name_ if name_ else "Accedi"))
+		assert(g.panel.find_child("Account",true,false).text==("Account" if name_ else "Accedi"))
 		await inside()
 		assert(Heroes.create(0,"Oda",0,0))
 		Heroes.current = 0

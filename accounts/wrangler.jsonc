@@ -1,0 +1,8 @@
+// See README.md. Nothing here is secret: secrets are given with "wrangler secret put".
+{
+	"name": "veil-accounts",
+	"main": "service.mjs",
+	"compatibility_date": "2026-12-01",
+	"vars": { "HOME": "https://servisys.github.io/Echoes-of-the-Veil/" },
+	"d1_databases": [{ "binding": "DB", "database_name": "veil-accounts", "database_id": "DA-SCRIVERE" }]
+}

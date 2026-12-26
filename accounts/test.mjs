@@ -1,175 +1,156 @@
 // node --test accounts/test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { matches, place, seal, serve } from './server.mjs'
+import { createHash, randomBytes } from 'node:crypto'
+import service from './service.mjs'
+import { trial } from './local.mjs'
 
-const HOME = 'https://servisys.github.io'
-const GOOD = 'lanterna verde sul molo'
+const HOME = 'https://servisys.github.io/Echoes-of-the-Veil/', SITE = 'https://account.example.org'
+const PEOPLE = { google: '1081234', microsoft: 'AAAAsub', github: 583231 }
+console.error = () => {}
 
-async function open(t, more = {}) {
-	const logged = []
-	const { server, store } = serve({ origins: [HOME], proxy: true, log: (...a) => logged.push(a.join(' ')), ...more })
-	await new Promise(done => server.listen(0, '127.0.0.1', done))
-	t.after(() => new Promise(done => { server.close(done); server.closeAllConnections() }))
-	const base = `http://127.0.0.1:${server.address().port}`
-	const call = async (name, body = {}, { token, ip = '198.51.100.7', ...headers } = {}) => {
-		const r = await fetch(`${base}/${name}`, { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body),
-			headers: { 'Content-Type': 'application/json', Origin: HOME, 'X-Forwarded-For': ip, ...(token ? { Authorization: `Bearer ${token}` } : {}), ...headers } })
+function open(people = { ...PEOPLE }) {
+	const { env, world } = trial(HOME, people)
+	const clock = { now: 1.9e12 }
+	env.now = () => clock.now
+	const get = async where => {
+		const r = await service.fetch(new Request(where), env)
+		return { status: r.status, to: r.headers.get('location'), headers: r.headers }
+	}
+	const post = async (act, { body, token, ...headers } = {}) => {
+		const r = await service.fetch(new Request(`${SITE}/${act}`, { method: 'POST', body: body && JSON.stringify(body),
+			headers: { Origin: 'https://servisys.github.io', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...headers } }), env)
 		return { status: r.status, headers: r.headers, ...await r.json() }
 	}
-	const person = (username, over = {}) => ({ username, password: GOOD, email: 'Oda@example.org', adult: true, ...over })
-	return { base, call, person, store, logged }
+	const verifier = randomBytes(32).toString('base64url')
+	const challenge = createHash('sha256').update(verifier).digest('base64url')
+	const start = async name => (await get(`${SITE}/start/${name}?challenge=${challenge}`)).to
+	// Up to the page of the game, with what follows "#accesso=".
+	const arrive = async name => (await get(world.door(await start(name), name))).to.split('#accesso=')[1]
+	const enter = async name => post('enter', { body: { code: await arrive(name), verifier } })
+	const count = table => env.DB.db.prepare(`SELECT count(*) n FROM ${table}`).get().n
+	return { env, world, clock, get, post, start, arrive, enter, count, verifier }
 }
 
-test('registering, entering, leaving', async t => {
-	const { call, person, store, logged } = await open(t)
-	const made = await call('register', person('Oda'))
-	assert.equal(made.status, 200)
-	assert.equal(made.username, 'Oda')
-	assert.equal((await call('me', {}, { token: made.token })).email, 'O…@example.org')
-	// The name is the same whatever its capitals.
-	assert.equal((await call('register', person('oDA'))).error, 'taken')
-	const back = await call('login', { username: ' ODA ', password: GOOD })
-	assert.equal(back.username, 'Oda')
-	assert.notEqual(back.token, made.token)
-	await call('logout', {}, { token: made.token })
-	assert.equal((await call('me', {}, { token: made.token })).status, 401)
-	assert.equal((await call('me', {}, { token: back.token })).status, 200)
-	// An address in use is not revealed.
-	assert.equal((await call('register', person('Brisa'))).status, 200)
-	const row = store.db.prepare('SELECT * FROM users WHERE id = 1').get()
-	assert.match(row.password, /^scrypt\$17\$8\$1\$/)
-	assert.equal(row.email_checked, 0)
-	assert.ok(!store.db.prepare('SELECT token FROM sessions').all().some(s => s.token === back.token))
-	assert.ok(!/oda|brisa|example|lanterna/i.test(logged.join('\n')))
-})
-
-test('what a registration refuses', async t => {
-	const { call, person } = await open(t)
-	for (const username of ['ab', 'x'.repeat(21), 'oda oda', '-oda', 'Òda', '<b>oda</b>', "o'--"])
-		assert.equal((await call('register', person(username))).error, 'username', username)
-	for (const email of ['oda', 'oda@', 'oda@localhost', 'a@b.it\nBcc: c@d.it', 'a b@c.it', '<a@b.it>'])
-		assert.equal((await call('register', person('Oda', { email }))).error, 'email', email)
-	assert.equal((await call('register', person('Oda', { password: 'x7 breve' }))).error, 'short')
-	assert.equal((await call('register', person('Oda', { password: 'àb1'.repeat(43) }))).error, 'long')
-	for (const password of ['aaaaaaaaaaaaaaaa', '1234567890123456', 'abcdefghijklmnop', 'lunalunalunaluna', 'Password-1234567', 'Echoes of the Veil', 'oda.di.montecorvo'])
-		assert.equal((await call('register', person('oda.di.montecorvo', { password }))).error, 'guessable', password)
-	assert.equal((await call('register', person('Oda', { adult: 'true' }))).error, 'adult')
-	for (const body of ['', '[]', 'null', '{', '{"username":1}', JSON.stringify(person('Oda', { password: { $ne: 1 } }))])
-		assert.equal((await call('register', body)).error, 'request', body)
-	assert.equal((await call('register', 'x'.repeat(5000))).status, 413)
-	// None of these used up the registrations of the hour.
-	assert.equal((await call('register', person('Oda'))).status, 200)
-})
-
-test('guessing is slowed down, also when the guesses arrive together', async t => {
-	let clock = 1e12
-	const { call, person, logged } = await open(t, { now: () => clock })
-	await call('register', person('Oda'))
-	// Fewer than the line can hold, more than the limit allows.
-	const wrong = await Promise.all(Array.from({ length: 14 }, (_, i) => call('login', { username: 'Oda', password: `sbagliata numero ${i}` })))
-	assert.equal(wrong.filter(r => r.status === 401).length, 8)
-	assert.equal(wrong.filter(r => r.status === 429).length, 6)
-	assert.ok(+wrong.find(r => r.status === 429).headers.get('retry-after') > 0)
-	assert.equal((await call('login', { username: 'Oda', password: GOOD })).status, 429)
-	// A made-up address in front of the true one changes nothing.
-	assert.equal((await call('login', { username: 'Oda', password: GOOD }, { ip: '203.0.113.9, 198.51.100.7' })).status, 429)
-	// The owner, elsewhere, still enters. Good entries are not counted.
-	for (let i = 0; i < 9; i++) assert.equal((await call('login', { username: 'Oda', password: GOOD }, { ip: '192.0.2.1' })).status, 200)
-	clock += 16 * 60e3
-	assert.equal((await call('login', { username: 'Oda', password: GOOD })).status, 200)
-	assert.equal(logged.filter(l => l === 'wrong-password 198.51.100.7').length, 8)
-	// Four more accounts in this hour, not five.
-	const fresh = []
-	for (let i = 0; i < 5; i++) fresh.push((await call('register', person(`Oda${i}`))).status)
-	assert.deepEqual(fresh, [200, 200, 200, 200, 429])
-})
-
-test('an unknown name answers like a wrong password, in the same time', async t => {
-	const { call, person } = await open(t)
-	await call('register', person('Oda'))
-	const spent = { Oda: [], Nessuno: [] }
-	const said = {}
-	for (let i = 0; i < 5; i++) for (const username of Object.keys(spent)) {
-		const start = performance.now()
-		const r = await call('login', { username, password: 'una frase sbagliata' })
-		spent[username].push(performance.now() - start)
-		said[username] = `${r.status} ${r.message}`
+test('entering with each provider, and coming back as the same person', async () => {
+	const { env, world, enter, post, count, start } = open()
+	for (const name of Object.keys(PEOPLE)) {
+		const first = await enter(name)
+		assert.equal(first.status, 200)
+		assert.equal(first.provider, name)
+		assert.equal((await post('me', { token: first.token })).provider, name)
+		await enter(name)
 	}
-	assert.equal(said.Oda, said.Nessuno)
-	const middle = a => a.sort((x, y) => x - y)[2]
-	assert.ok(Math.abs(middle(spent.Oda) - middle(spent.Nessuno)) < middle(spent.Oda) * .4, JSON.stringify(spent))
+	assert.equal(count('users'), 3)
+	assert.equal(count('sessions'), 6)
+	world.people.google = '999'
+	await enter('google')
+	assert.equal(count('users'), 4)
+	// Nothing in the database leads back to a person or opens a session.
+	const all = JSON.stringify([env.DB.db.prepare('SELECT * FROM users').all(), env.DB.db.prepare('SELECT * FROM sessions').all()])
+	for (const trace of ['1081234', 'AAAAsub', '583231', 'oda', 'Oda']) assert.ok(!all.includes(trace), trace)
+	// The least is asked: no name, no address.
+	assert.equal(new URL(await start('google')).searchParams.get('scope'), 'openid')
+	assert.equal(new URL(await start('microsoft')).searchParams.get('scope'), 'openid')
+	assert.equal(new URL(await start('github')).searchParams.get('scope'), null)
 })
 
-test('changing password, address, and deleting', async t => {
-	const { call, person, store } = await open(t)
-	const { token } = await call('register', person('Oda'))
-	const other = (await call('login', { username: 'Oda', password: GOOD })).token
-	const next = 'tredici corvi e un pozzo'
-	assert.equal((await call('password', { password: 'non è questa', next }, { token })).status, 403)
-	assert.equal((await call('password', { password: GOOD, next: 'corta' }, { token })).error, 'short')
-	assert.equal((await call('password', { password: GOOD, next })).error, 'session')
-	assert.equal((await call('password', { password: GOOD, next }, { token })).status, 200)
-	// The other devices must enter again, this one stays.
-	assert.equal((await call('me', {}, { token: other })).status, 401)
-	assert.equal((await call('me', {}, { token })).status, 200)
-	assert.equal((await call('login', { username: 'Oda', password: GOOD })).status, 401)
-	assert.equal((await call('email', { password: next, email: 'nuova@example.net' }, { token })).email, 'n…@example.net')
-	assert.equal((await call('email', { password: 'non è questa', email: 'ladro@example.net' }, { token })).status, 403)
-	assert.equal((await call('delete', { password: 'non è questa' }, { token })).status, 403)
-	assert.equal((await call('delete', { password: next }, { token })).status, 200)
-	for (const table of ['users', 'sessions']) assert.equal(store.db.prepare(`SELECT count(*) n FROM ${table}`).get().n, 0)
-	assert.equal((await call('me', {}, { token })).status, 401)
+test('nothing is written before somebody has entered', async () => {
+	const { arrive, get, start, count } = open()
+	await start('google')
+	await arrive('google')
+	assert.equal(count('users') + count('sessions'), 0)
+	assert.equal((await get(`${SITE}/start/google?challenge=corta`)).status, 400)
+	assert.equal((await get(`${SITE}/start/altro?challenge=${'x'.repeat(43)}`)).status, 404)
+	assert.equal((await get(`${SITE}/start/constructor?challenge=${'x'.repeat(43)}`)).status, 404)
 })
 
-test('sessions end, and there are at most ten', async t => {
-	let clock = 1e12
-	const { call, person, store } = await open(t, { now: () => clock })
-	const { token } = await call('register', person('Oda'))
-	clock += 20 * 86400e3
-	assert.equal((await call('me', {}, { token })).status, 200)
-	clock += 20 * 86400e3
-	// Used twenty days ago, so still good.
-	assert.equal((await call('me', {}, { token })).status, 200)
-	clock += 31 * 86400e3
-	assert.equal((await call('me', {}, { token })).error, 'session')
-	for (let i = 0; i < 12; i++) { clock++; await call('login', { username: 'Oda', password: GOOD }) }
-	assert.equal(store.db.prepare('SELECT count(*) n FROM sessions').get().n, 10)
+test('a provider without its keys does not exist', async () => {
+	const { env, get } = open()
+	delete env.GITHUB_SECRET
+	assert.equal((await get(`${SITE}/start/github?challenge=${'x'.repeat(43)}`)).status, 404)
 })
 
-test('only the page of the game may call from a browser', async t => {
-	const { base, call } = await open(t)
-	const bad = await call('login', {}, { Origin: 'https://altro.example' })
+test('the way back is good for a short time, and only for the page that left', async () => {
+	const { arrive, post, clock, verifier, start, get, world } = open()
+	const code = await arrive('google')
+	const other = randomBytes(32).toString('base64url')
+	assert.equal((await post('enter', { body: { code, verifier: other } })).error, 'late')
+	assert.equal((await post('enter', { body: { code: `${code.slice(0, -1)}${code.endsWith('A') ? 'B' : 'A'}`, verifier } })).status, 401)
+	clock.now += 3 * 60e3
+	assert.equal((await post('enter', { body: { code, verifier } })).status, 401)
+	for (const body of [{}, { code: 1, verifier }, { code: 'a.b' }, { verifier }]) assert.equal((await post('enter', { body })).status, 401)
+	// What was signed for one use is refused for another.
+	const door = await start('google'), state = new URL(door).searchParams.get('state')
+	assert.equal((await post('enter', { body: { code: state, verifier } })).status, 401)
+	assert.equal((await get(`${SITE}/callback/google?code=x&state=${code}`)).to, `${HOME}#accesso=tardi`)
+	// A state of one provider does not serve at another, nor after ten minutes.
+	assert.equal((await get(`${SITE}/callback/github?code=x&state=${state}`)).to, `${HOME}#accesso=tardi`)
+	const slow = world.door(door, 'google')
+	clock.now += 11 * 60e3
+	assert.equal((await get(slow)).to, `${HOME}#accesso=tardi`)
+	assert.equal(world.asked.length, 1)
+})
+
+test('refusals and wrong answers of a provider', async () => {
+	const { get, start, arrive, world, count } = open()
+	const state = new URL(await start('google')).searchParams.get('state')
+	assert.equal((await get(`${SITE}/callback/google?error=access_denied&state=${state}`)).to, `${HOME}#accesso=no`)
+	assert.equal((await get(`${SITE}/callback/google?code=inventato&state=${state}`)).to, `${HOME}#accesso=errore`)
+	for (const wrong of [{ aud: 'another app' }, { iss: 'https://example.org' }, { nonce: 'x' }, { exp: 1 }, { sub: '' }, { sub: undefined }]) {
+		world.change = c => ({ ...c, ...wrong })
+		for (const name of ['google', 'microsoft']) assert.equal(await arrive(name), 'errore', JSON.stringify(wrong))
+	}
+	world.change = c => ({ ...c, tid: '00000000-0000-0000-0000-000000000000' })
+	assert.equal(await arrive('microsoft'), 'errore')
+	world.people.github = undefined
+	assert.equal(await arrive('github'), 'errore')
+	assert.equal(count('users'), 0)
+})
+
+test('the same code in two companies is two people', async () => {
+	const { enter, world, count } = open()
+	await enter('microsoft')
+	const tid = '11111111-2222-3333-4444-555555555555'
+	world.change = c => ({ ...c, tid, iss: `https://login.microsoftonline.com/${tid}/v2.0` })
+	await enter('microsoft')
+	assert.equal(count('users'), 2)
+})
+
+test('sessions end, leave and are at most ten; deleting leaves nothing', async () => {
+	const { enter, post, clock, count } = open()
+	const { token } = await enter('google')
+	for (let i = 0; i < 2; i++) {
+		clock.now += 20 * 86400e3
+		assert.equal((await post('me', { token })).status, 200)
+	}
+	clock.now += 31 * 86400e3
+	assert.equal((await post('me', { token })).error, 'session')
+	const all = []
+	for (let i = 0; i < 12; i++) { clock.now++; all.push((await enter('google')).token) }
+	assert.equal(count('sessions'), 10)
+	assert.equal((await post('me', { token: all[0] })).status, 401)
+	await post('logout', { token: all[11] })
+	assert.equal((await post('me', { token: all[11] })).status, 401)
+	assert.equal((await post('delete')).status, 401)
+	assert.equal((await post('delete', { token: all[10] })).status, 200)
+	assert.equal(count('users') + count('sessions'), 0)
+	assert.equal((await post('me', { token: all[9] })).status, 401)
+})
+
+test('only the page of the game may call from a browser', async () => {
+	const { env, post, get } = open()
+	const bad = await post('me', { Origin: 'https://altro.example' })
 	assert.equal(bad.status, 403)
 	assert.equal(bad.headers.get('access-control-allow-origin'), null)
-	assert.equal((await call('login', '{}', { 'Content-Type': 'text/plain' })).status, 415)
-	const ahead = await fetch(`${base}/login`, { method: 'OPTIONS', headers: { Origin: HOME } })
+	const ahead = await service.fetch(new Request(`${SITE}/me`, { method: 'OPTIONS', headers: { Origin: 'https://servisys.github.io' } }), env)
 	assert.equal(ahead.status, 204)
-	assert.equal(ahead.headers.get('access-control-allow-origin'), HOME)
-	assert.equal((await call('constructor')).status, 404)
-	assert.equal((await fetch(`${base}/me`)).status, 404)
-	assert.equal((await fetch(`${base}/health`)).status, 200)
-})
-
-test('what is on disk', async t => {
-	const folder = mkdtempSync(join(tmpdir(), 'veil-'))
-	t.after(() => rmSync(folder, { recursive: true }))
-	const { call, person } = await open(t, { file: join(folder, 'a.db') })
-	const { token } = await call('register', person('Oda'))
-	const raw = readdirSync(folder).map(f => readFileSync(join(folder, f), 'latin1')).join('')
-	assert.ok(raw.includes('Oda') && !raw.includes(GOOD) && !raw.includes(token))
-})
-
-test('small parts', async () => {
-	assert.equal(place('::ffff:192.0.2.1'), '192.0.2.1')
-	assert.equal(place('2001:db8:1:2:3:4:5:6'), place('2001:db8:1:2::9'))
-	assert.notEqual(place('2001:db8:1:2::9'), place('2001:db8:1:3::9'))
-	assert.equal(place('2001:db8::1'), '2001:db8:0:0::/64')
-	const light = await seal('perché no', { log: 10, r: 8, p: 1 })
-	assert.ok(await matches('perché no', light))
-	assert.ok(await matches('perche\u0301 no', light))
-	assert.ok(!await matches('perche no', light))
+	assert.equal(ahead.headers.get('access-control-allow-origin'), 'https://servisys.github.io')
+	assert.equal((await post('constructor')).status, 404)
+	assert.equal((await get(`${SITE}/me`)).status, 404)
+	assert.equal((await post('enter', { body: { code: 'x'.repeat(3000) } })).status, 400)
+	env.SECRET = 'short'
+	const broken = await post('logout')
+	assert.equal(broken.error, 'broken')
+	assert.ok(!JSON.stringify(broken).includes('SECRET'))
 })
