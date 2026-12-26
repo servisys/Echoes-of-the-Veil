@@ -264,7 +264,7 @@ window.veilFull = (() => {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","mainPack":"veil-5678ea9f4b9dc3f0.pck","experimentalVK":false,"fileSizes":{"veil-5678ea9f4b9dc3f0.pck":65145368,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","mainPack":"veil-16523a50781d69f4.pck","experimentalVK":false,"fileSizes":{"veil-16523a50781d69f4.pck":65146504,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 window.veil = (() => {
 	const next = window.requestAnimationFrame.bind(window), log = [];
@@ -277,8 +277,8 @@ window.veil = (() => {
 	});
 	return { report() {
 		const now = performance.now(), os = (navigator.userAgent.match(/OS (\d+[_\d]*)|Android \d+/)||['?'])[0];
-		const text = `Lavoro ${(sum/Math.max(1,n)).toFixed(1)} ms, massimo ${top.toFixed(0)} ms   •   versione 5678ea, ${os.replace(/_/g,'.')}, ${innerWidth}x${innerHeight}x${devicePixelRatio}\nScatti: `
-			+ (log.map(([t,gap,w]) => `${((now-t)/1000).toFixed(0)} s fa ${gap.toFixed(0)} ms (lavoro ${w.toFixed(0)})`).join(', ')||'nessuno');
+		const text = `Lavoro ${(sum/Math.max(1,n)).toFixed(1)} ms, massimo ${top.toFixed(0)} ms   •   versione 16523a, ${os.replace(/_/g,'.')}, ${innerWidth}x${innerHeight}x${devicePixelRatio}\nScatti: `
+			+ (window.veilDesk?.wrong ? `disegni persi ${veilDesk.wrong}, ` : '') + (log.map(([t,gap,w]) => `${((now-t)/1000).toFixed(0)} s fa ${gap.toFixed(0)} ms (lavoro ${w.toFixed(0)})`).join(', ')||'nessuno');
 		sum = top = n = 0;
 		return text;
 	} };
@@ -343,7 +343,7 @@ window.veilMusic = (() => {
 	return { decks, play(name,level,seconds) { want = [name,level,seconds]; change(); } };
 })();
 (() => {
-	const packs = {"veil-5678ea9f4b9dc3f0.pck": [41943040, 23202328], "veil-phone-cad30259cdb4dca3.pck": [41943040, 36816292]}, plain = window.fetch.bind(window), TRIES = 4;
+	const packs = {"veil-16523a50781d69f4.pck": [41943040, 23203464], "veil-phone-e4fe2498dfa8081a.pck": [41943040, 36817396]}, plain = window.fetch.bind(window), TRIES = 4;
 	async function* read(file,sizes,options) {
 		for (let i=0;i<sizes.length;i++) {
 			let given = 0;
@@ -394,9 +394,62 @@ window.veilMusic = (() => {
 	const etc = gl && gl.getExtension('WEBGL_compressed_texture_etc');
 	const pocket = /iPhone|iPad|Android/.test(navigator.userAgent) || (gl && !gl.getExtension('WEBGL_compressed_texture_s3tc'));
 	if (gl) { gl.getExtension('WEBGL_lose_context')?.loseContext(); }
+	if (!pocket) {
+// Two habits of the engine that cost little elsewhere and a great deal where
+// the browser draws through Direct3D, that is on Windows. public_web.py puts
+// this in the page; it is used on computers only, never on phones.
+window.veilDesk = (() => {
+	const report = {idle:0,wrong:0}, plain = WebGL2RenderingContext.prototype, open = HTMLCanvasElement.prototype.getContext;
+
+	function tune(gl) {
+		// 1. With a picture smaller than the window the engine also stretches the
+		// depth, which nothing reads afterwards. Direct3D cannot do that: every
+		// point went to the processor and back, 40 to 100 ms a frame.
+		gl.blitFramebuffer = (a,b,c,d,e,f,g,h,mask,filter) => {
+			if (!(mask&gl.COLOR_BUFFER_BIT) && (c-a!==g-e || d-b!==h-f)) return;
+			plain.blitFramebuffer.call(gl,a,b,c,d,e,f,g,h,mask,filter);
+		};
+
+		// 2. For every material the engine first prepares a version able to do
+		// everything, baked light and every kind of lamp included, then the lean
+		// one it draws with. No baked light exists in this game, so the first is
+		// never drawn, and Direct3D needed about two seconds for each. It is
+		// recognised by the missing DISABLE_LIGHTMAP and is not prepared at all.
+		const text = new WeakMap(), parts = new WeakMap(), idle = new WeakSet();
+		const spare = source => source.includes('#define MAX_FORWARD_LIGHTS') && !source.includes('#define DISABLE_LIGHTMAP\n');
+		let current = null;
+		gl.shaderSource = (s,source) => { if (spare(source)) text.set(s,source); plain.shaderSource.call(gl,s,source); };
+		gl.compileShader = s => { if (!text.has(s)) plain.compileShader.call(gl,s); };
+		gl.getShaderParameter = (s,what) => what===gl.COMPILE_STATUS && text.has(s) ? true : plain.getShaderParameter.call(gl,s,what);
+		gl.attachShader = (p,s) => { if (!parts.has(p)) parts.set(p,[]); parts.get(p).push(s); plain.attachShader.call(gl,p,s); };
+		gl.linkProgram = p => {
+			const both = parts.get(p) || [];
+			if (both.length && both.every(s => text.has(s))) { idle.add(p); report.idle++; return; }
+			for (const s of both) if (text.has(s)) plain.compileShader.call(gl,s);
+			plain.linkProgram.call(gl,p);
+		};
+		gl.getProgramParameter = (p,what) => !idle.has(p) ? plain.getProgramParameter.call(gl,p,what) : what===gl.LINK_STATUS ? true : 0;
+		gl.getUniformLocation = (p,name) => idle.has(p) ? null : plain.getUniformLocation.call(gl,p,name);
+		gl.getUniformBlockIndex = (p,name) => idle.has(p) ? gl.INVALID_INDEX : plain.getUniformBlockIndex.call(gl,p,name);
+		gl.uniformBlockBinding = (p,index,point) => { if (!idle.has(p)) plain.uniformBlockBinding.call(gl,p,index,point); };
+		gl.useProgram = p => { current = p && idle.has(p) ? p : null; plain.useProgram.call(gl,current ? null : p); };
+		// Counted for the readout and for the checks: it must stay at zero.
+		for (const call of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced'])
+			gl[call] = (...all) => { if (current) report.wrong++; else plain[call].apply(gl,all); };
+	}
+
+	HTMLCanvasElement.prototype.getContext = function(kind,...rest) {
+		const gl = open.call(this,kind,...rest);
+		if (gl && kind==='webgl2' && this.id==='canvas' && !Object.hasOwn(gl,'linkProgram')) tune(gl);
+		return gl;
+	};
+	return report;
+})();
+
+	}
 	if (etc && pocket) {
-		GODOT_CONFIG.mainPack = 'veil-phone-cad30259cdb4dca3.pck';
-		GODOT_CONFIG.fileSizes['veil-phone-cad30259cdb4dca3.pck'] = 78759332;
+		GODOT_CONFIG.mainPack = 'veil-phone-e4fe2498dfa8081a.pck';
+		GODOT_CONFIG.fileSizes['veil-phone-e4fe2498dfa8081a.pck'] = 78760436;
 	}
 })();
 const engine = new Engine(GODOT_CONFIG);
