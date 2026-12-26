@@ -98,7 +98,8 @@ var lasting := 0.
 var casting := {}
 var shots := []
 # The squire of the healer, and whether the hero is taking the blows for him.
-var mate: Mate
+# In a group it is the member who is worse off, see party_duel.gd.
+var mate
 var ahead := false
 # The weapon asked for by hand, and something to break within its reach.
 var wanted := 0.

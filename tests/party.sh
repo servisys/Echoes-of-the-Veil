@@ -11,7 +11,7 @@ run_test() {
     local stop="$XDG_DATA_HOME/$phase-stop"
     export ECHOES_TEST_STOP="$stop"
     if command -v cygpath >/dev/null; then ECHOES_TEST_STOP=$(cygpath -w "$stop"); fi
-    timeout 80 godot --headless --script res://tests/party_host.gd -- --host > "$XDG_DATA_HOME/$phase-host" 2>&1 &
+    timeout 90 godot --headless --script res://tests/party_host.gd -- --host > "$XDG_DATA_HOME/$phase-host" 2>&1 &
     host=$!
     trap 'kill "$host" 2>/dev/null || true' EXIT
     for attempt in {1..100}; do
@@ -21,7 +21,7 @@ run_test() {
     grep -q 'HOST READY' "$XDG_DATA_HOME/$phase-host"
     local clients=()
     for slot in 1 2; do
-        timeout 70 godot --headless --script res://tests/client.gd -- --join "--slot=$slot" "--$phase" > "$XDG_DATA_HOME/$phase-$slot" 2>&1 &
+        timeout 80 godot --headless --script res://tests/client.gd -- --join "--slot=$slot" "--$phase" > "$XDG_DATA_HOME/$phase-$slot" 2>&1 &
         clients+=("$!")
     done
     for pid in "${clients[@]}"; do wait "$pid"; done

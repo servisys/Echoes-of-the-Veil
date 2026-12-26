@@ -94,8 +94,8 @@ static func describe(p,carrying):
 	if p.rally==3:
 		return q.step(g,"Guado",v.PORT,3,"Raduno al guado","Raduno raggiunto • G Gruppo",[KEY_B],"Il capo può cambiare raduno nel menu Gruppo.")
 	if not me.wins or (p.rally==1 and p.boss and g.near(p.SENTINEL,8)):
-		var prompt := "Colpo ed Eco • Sentinella %d/%d"%[p.boss,p.fullness_seen()]
-		return q.step(g,"Sentinella",p.SENTINEL,2.8,"Vai alla Sentinella",prompt if p.boss else "Ritorno tra %d s"%ceili(p.respawn),[KEY_J,KEY_K] if p.boss else [],"Contribuisci alla vittoria con almeno un colpo. Esci dal cerchio rosso o usa Schiva prima dell’onda.")
+		var prompt := "Tre crepe, poi falle esplodere"
+		return q.step(g,"Sentinella",p.SENTINEL,9.,"Vai alla Sentinella",prompt if p.boss else "Ritorno tra %d s"%ceili(p.respawn),[],"L’arma colpisce da sola. Ognuno apre le proprie crepe e le fa esplodere. Interrompete il canto dorato, uscite dalla terra che brucia. Chi fa da tank la tiene su di sé.")
 	if p.rally==0 and me.relic:
 		return q.step(g,"Raduno",v.MIRA,4,"Raggiungi Mira","G Gruppo • Scegli un sigillo",[KEY_B],"Apri Gruppo vicino a Mira per cambiare il sigillo attivo.")
 	return q.step(g,"Abbazia",v.ABBEY,4,"Vai alla campana dell’abbazia","T Entra nella Cripta" if me.oath else "T Giura alla campana",[KEY_E],"Ogni giocatore deve sconfiggere la Sentinella e giurare alla campana. Premete ancora T per entrare nella Cripta in due.")

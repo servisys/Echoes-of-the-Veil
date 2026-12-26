@@ -1213,7 +1213,7 @@ func menu(profile):
 func action(key):
 	if choosing:
 		return
-	if key==KEY_V:
+	if key==KEY_V and not party:
 		if not panel and encounter.visible:
 			parry()
 		return
@@ -1349,7 +1349,7 @@ func _notification(what):
 			save()
 
 func _input(event):
-	if not party and not panel and not spirit and not archive.inside(self) and event is InputEventKey and event.pressed and not event.echo:
+	if (not party or duel.on) and not panel and not spirit and not archive.inside(self) and event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode==KEY_TAB:
 			battle_bar.cycle(event.shift_pressed)
 			get_viewport().set_input_as_handled()
@@ -1622,7 +1622,7 @@ func view():
 	cooldowns[KEY_L].cooldown(dash)
 	cooldowns[KEY_J].cooldown(strike)
 	cooldowns[KEY_V].cooldown(parry_wait)
-	buttons[KEY_V].visible = not party and encounter.visible
+	buttons[KEY_V].visible = duel.fighting if party else encounter.visible
 	buttons[KEY_V].disabled = parry_wait>0 or jump>0 or roll>0
 	var prompt := "V  Ora!" if encounter.can_parry else "V  Para"
 	if buttons[KEY_V].text!=prompt:
@@ -1649,12 +1649,12 @@ func view():
 				var left: float = me.wait[i] if me and me.window[i]<=0. else 0.
 				buttons[key].text = "%.0f s"%ceilf(left) if left>0. else "%s  %s"%[OS.get_keycode_string(key),art.cap]
 				buttons[key].disabled = left>0. or me.get("pool",0.)<art.cost
-				buttons[key].add_theme_color_override("font_color",Color("fff794") if me.get("advice",-1)==i else Color("ffdfaa"))
+		buttons[KEY_7].visible = duel.on and path.job>=0
 	buttons[KEY_O].visible = not party
 	buttons[KEY_X].visible = ride.offered(self) and not duel.trial
 	buttons[KEY_X].text = "X  "+ride.caption()
 	buttons[KEY_M].visible = not party
-	buttons[KEY_H].visible = buttons[KEY_5].visible and not party
+	buttons[KEY_H].visible = buttons[KEY_5].visible and (not party or duel.on)
 	buttons[KEY_U].visible = buttons[KEY_5].visible and duel.on
 	if not party:
 		for i in [3,4]:
@@ -1696,7 +1696,7 @@ func _physics_process(dt):
 	if hero.position.z>=12:
 		land.ridge.tick(dt)
 	repeat_timer = maxf(0,repeat_timer-dt)
-	if party and not panel and repeat_timer<=0 and strike<=0 and held_keys.values().has(KEY_J):
+	if party and not duel.on and not panel and repeat_timer<=0 and strike<=0 and held_keys.values().has(KEY_J):
 		action(KEY_J)
 		repeat_timer = 0.41
 	if not panel:
@@ -2040,7 +2040,7 @@ func menu_party():
 	for seat in party.players:
 		var p = party.players[seat]
 		var label := Label.new()
-		label.text = "Viandante %d    •    %s    •    %s"%[seat,Party.trade(p),"Pronto" if p.ready else "In attesa"]
+		label.text = "%s    •    %s    •    %s"%[party.called(seat),Party.trade(p),"Pronto" if p.ready else "In attesa"]
 		list.add_child(label)
 	list.add_child(button("Cambia disponibilità",func():
 		party.command.rpc_id(1,KEY_G)
@@ -2061,6 +2061,10 @@ func menu_party():
 			list.add_child(item)
 	list.add_child(button("Classe, percorso ed evoluzione",preload("res://party_calling.gd").open.bind(self)))
 	list.get_child(-1).name = "Calling"
+	list.add_child(button("Aspetto",preload("res://party_look.gd").open.bind(self)))
+	list.get_child(-1).name = "Look"
+	if me.vocation:
+		list.add_child(button("Come si combatte",func(): duel.explain(self)))
 	var guilds = party.guilds
 	var id = guilds.membership(party.slot)
 	var invite = guilds.invitations.get(party.slot,-1)
@@ -2082,9 +2086,9 @@ func menu_party():
 				if other==party.slot:
 					continue
 				if other in guild.members:
-					list.add_child(button("Trasferisci guida al Viandante %d"%other,send_guild.bind("promote",other)))
+					list.add_child(button("Trasferisci guida a "+party.called(other),send_guild.bind("promote",other)))
 				elif guilds.membership(other)<0:
-					list.add_child(button("Invita Viandante %d"%other,send_guild.bind("invite",other)))
+					list.add_child(button("Invita "+party.called(other),send_guild.bind("invite",other)))
 		list.add_child(button("Lascia gilda",confirm_leave.bind(id)))
 
 func confirm_leave(id):
@@ -2152,8 +2156,11 @@ func enter_party(request):
 		close()
 		return
 	get_tree().set_meta("pending_party",request)
+	# The character goes in with the face and the trade it has here.
+	get_tree().set_meta("pending_look",{"origin":path.origin,"visage":path.visage.duplicate(),"name":who,"vocation":path.vocation})
 	if get_tree().reload_current_scene()!=OK:
 		get_tree().remove_meta("pending_party")
+		get_tree().remove_meta("pending_look")
 		close()
 		say("Impossibile aprire la compagnia")
 

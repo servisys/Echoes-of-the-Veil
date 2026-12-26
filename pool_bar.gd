@@ -23,7 +23,7 @@ func setup(game):
 	g.hud.move_child(self,2)
 
 func active() -> bool:
-	return g.craft.active and not g.party and not g.panel and not g.spirit and not g.archive.inside(g) and not g.forms.beast()
+	return g.craft.active and (not g.party or g.duel.on) and not g.panel and not g.spirit and not g.archive.inside(g) and not g.forms.beast()
 
 func _process(dt):
 	visible = active()

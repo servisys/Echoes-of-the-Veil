@@ -21,6 +21,9 @@ func start():
 	root.add_child(timer)
 	timer.wait_time = .1
 	timer.timeout.connect(func():
+		# tests/party_fight.gd plays the whole length: here a part of it.
+		if game.party.boss>700 and not game.party.fight.threat.is_empty():
+			game.party.boss = 700
 		if FileAccess.file_exists(stop):
 			quit())
 	timer.start()

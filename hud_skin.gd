@@ -85,9 +85,9 @@ func dress(b: Button,radius: int,size: int):
 	b.add_theme_stylebox_override("disabled",plate("0b0a0c99",radius,"3d3226"))
 	b.add_theme_font_size_override("font_size",size)
 
-# 0 desktop, 1 touch, 2 co-op, which keeps the original arrangement.
+# 0 desktop, 1 touch, 2 a group that is not reached: a reason and a way out.
 func arrange():
-	var mode := 2 if g.party else (1 if touch else 0)
+	var mode := 2 if g.party and not g.duel.on else (1 if touch else 0)
 	if arranged==mode:
 		return
 	arranged = mode
@@ -95,8 +95,15 @@ func arrange():
 	for label in [g.status,g.task,g.vitals]:
 		label.self_modulate.a = 1. if mode==2 else 0.
 	if mode==2:
+		g.deck.hide()
+		for key in g.buttons:
+			var kept: bool = key in [KEY_E,KEY_B]
+			g.buttons[key].modulate.a = 1. if kept else 0.
+			g.buttons[key].mouse_filter = Control.MOUSE_FILTER_STOP if kept else Control.MOUSE_FILTER_IGNORE
 		return
 	for key in g.buttons:
+		g.buttons[key].modulate.a = 1.
+		g.buttons[key].mouse_filter = Control.MOUSE_FILTER_STOP
 		dress(g.buttons[key],30 if key in CLUSTER+[KEY_E,KEY_F,KEY_R] else 4,19)
 	veil.visible = mode==0
 	g.deck.visible = mode==1
@@ -148,7 +155,7 @@ func widen(wide: int):
 
 # A finger on the glass brings the thumb controls.
 func fingers():
-	if touch or g.party:
+	if touch or g.party and not g.duel.on:
 		return
 	touch = true
 	arrange()

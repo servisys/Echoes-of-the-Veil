@@ -68,7 +68,7 @@ func valid(f) -> bool:
 	return f!=null and is_instance_valid(f.actor) and f.actor.is_visible_in_tree() and not f.actor.is_queued_for_deletion() and g.near(f.actor.position,RANGE)
 
 func current():
-	if selected and not g.party and not g.spirit:
+	if selected and (not g.party or g.duel.on) and not g.spirit:
 		for f in g.foes.values():
 			if valid(f) and f.actor.get_instance_id()==selected:
 				return f
@@ -109,7 +109,13 @@ func pick(point: Vector2) -> bool:
 	return found
 
 func activate(i: int):
-	if g.party or g.panel or g.spirit or g.archive.inside(g):
+	if g.party:
+		# The host plays the key.
+		var key: int = i if i>7 else [KEY_J,KEY_K,KEY_V,KEY_L,KEY_5,KEY_6,KEY_7,0][i]
+		if key and not g.panel:
+			g.action(key)
+		return
+	if g.panel or g.spirit or g.archive.inside(g):
 		return
 	match i:
 		0:
@@ -141,13 +147,13 @@ func tick(dt: float):
 
 func refresh():
 	var xp: int = g.path.xp()
-	if last_xp>=0 and xp>last_xp:
+	if last_xp>=0 and xp>last_xp and not g.party:
 		notice = "+%d PE"%(xp-last_xp)
 		if g.path.level()>g.Path.THRESHOLDS.bsearch(last_xp,false):
 			notice += "   •   Livello %d   •   Nuovi talenti!"%g.path.level()
 		notice_time = 3.
 	last_xp = xp
-	var open: bool = not g.party and not g.spirit and not g.archive.inside(g) and not g.panel
+	var open: bool = (not g.party or g.duel.on and g.path.job>=0) and not g.spirit and not g.archive.inside(g) and not g.panel
 	visible = open and not g.skin.touch
 	measure()
 	loot_button.visible = open and loot_time>0
@@ -162,7 +168,8 @@ func refresh():
 
 func press(at: Vector2):
 	if at.y>=69:
-		g.CharacterSheet.open(g,3)
+		if not g.party:
+			g.CharacterSheet.open(g,3)
 	else:
 		activate(cell(at.x))
 
