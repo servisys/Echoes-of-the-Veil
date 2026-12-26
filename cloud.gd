@@ -152,7 +152,7 @@ func answered(result: int,code: int,_headers,raw: PackedByteArray):
 	busy = false
 	var before := state
 	var reply = JSON.parse_string(raw.get_string_from_utf8()) if result==HTTPRequest.RESULT_SUCCESS else null
-	if code==401 and reply is Dictionary and reply.get("error")=="session":
+	if reply is Dictionary and reply.get("error") in ["session","blocked"]:
 		state = "out"
 		clock.stop()
 		# Nobody is playing yet: the entrance asks who it is.

@@ -1,15 +1,16 @@
 // The service on this machine, for the tests and for trials, with a pretended
 // Entra. Not for the public.
 //   node accounts/local.mjs <folder of the site>     then http://localhost:8080/
-// The true Entra answers there when the ENTRA_ variables of server.mjs are set.
+// The true Entra answers there when ENTRA_CLIENT is set.
 import { createServer } from 'node:http'
 import { createHash, generateKeyPairSync, randomUUID, sign } from 'node:crypto'
-import { createReadStream, readFileSync, statSync } from 'node:fs'
+import { createReadStream, readdirSync, readFileSync, statSync } from 'node:fs'
 import { extname, join, normalize } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { api, entra } from './server.mjs'
+import { convertV4MiniflareOptions, Miniflare } from 'miniflare'
 import { gatekeeper } from './entra.mjs'
-import { database, store } from './store.mjs'
+import { answer } from './service.mjs'
+import { queries, store } from './store.mjs'
 
 export const TENANT = '11111111-2222-4333-8444-555555555555', CLIENT = '99999999-8888-4777-8666-555555555555'
 export const HOST = 'https://veil-pretended.ciamlogin.com'
@@ -65,17 +66,39 @@ export function pretend(people) {
 	return world
 }
 
-export const trial = (SITE, people, db) => {
+// The tables of migrations/, in the engine that D1 has here and in the cloud.
+export async function database(folder) {
+	const engine = new Miniflare(convertV4MiniflareOptions({ modules: true, script: 'export default {}', compatibilityDate: '2026-12-01', cf: false, d1Databases: ['DB'], d1Persist: folder || false }))
+	const db = await engine.getD1Database('DB'), q = queries(db)
+	if (!await q`SELECT 1 FROM sqlite_master WHERE name = 'utenti'`.first()) await db.batch(migrations().map(line => db.prepare(line)))
+	return { db, q: async (...all) => (await q(...all).all()).results, close: () => engine.dispose() }
+}
+export function migrations() {
+	const folder = new URL('migrations/', import.meta.url)
+	return readdirSync(folder).sort().flatMap(name => readFileSync(new URL(name, folder), 'utf8').replace(/--.*$/gm, '').split(';').map(l => l.trim()).filter(Boolean))
+}
+
+export const trial = (SITE, people, { db }) => {
 	const world = pretend(people)
 	const env = { SITE, ENTRA_CLIENT: CLIENT, ENTRA_AUTHORITY: `${HOST}/${TENANT}`, store: store(db), gate: gatekeeper(world.settings, () => world.keys()), log() {} }
 	return { world, env }
 }
 
+// The service behind a server of Node.
+export async function api(req, res, env) {
+	const parts = []
+	for await (const part of req) parts.push(part)
+	const reply = await answer(new Request(`${env.SITE}${req.url}`, { method: req.method, headers: req.headers, ...(parts.length ? { body: Buffer.concat(parts) } : {}) }), env)
+	const cookies = reply.headers.getSetCookie()
+	res.writeHead(reply.status, { ...Object.fromEntries(reply.headers), ...(cookies.length ? { 'set-cookie': cookies } : {}) })
+	res.end(Buffer.from(await reply.arrayBuffer()))
+}
+
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' }
-// The files of the site and /api at one address, as in production.
+// The files of the site and the service at one address, as in production.
 export const serve = (root, env) => createServer(async (req, res) => {
 	const { pathname } = new URL(req.url, env.SITE)
-	if (!pathname.startsWith('/api/')) {
+	if (!/^\/(api|auth|riservato)\//.test(pathname)) {
 		let file = join(root, normalize(decodeURIComponent(pathname)))
 		try {
 			if (statSync(file).isDirectory()) file = join(file, 'index.html')
@@ -90,8 +113,12 @@ export const serve = (root, env) => createServer(async (req, res) => {
 export const listen = (server, port = 0) => new Promise(done => server.listen(port, '127.0.0.1', () => done(server.address().port)))
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-	const env = trial('http://localhost:8080', {}, database(process.env.DATABASE || ':memory:')).env
-	if (process.env.ENTRA_CLIENT) Object.assign(env, entra(process.env), { log: console.error })
+	const env = trial('http://localhost:8080', {}, await database(process.env.DATABASE)).env
+	if (process.env.ENTRA_CLIENT) {
+		const { vars } = JSON.parse(readFileSync(new URL('wrangler.jsonc', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '')).env.prova, client = process.env.ENTRA_CLIENT
+		Object.assign(env, { ENTRA_CLIENT: client, ENTRA_AUTHORITY: vars.ENTRA_AUTHORITY, log: console.error,
+			gate: gatekeeper({ tenant: vars.ENTRA_TENANT, client, issuer: vars.ENTRA_ISSUER, keys: vars.ENTRA_KEYS }) })
+	}
 	await listen(serve(process.argv[2] || '.', env), 8080)
 	console.log('http://localhost:8080/')
 }

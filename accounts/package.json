@@ -2,12 +2,14 @@
 	"name": "veil-accounts",
 	"private": true,
 	"type": "module",
-	"main": "server.mjs",
-	"engines": { "node": ">=22.13" },
+	"engines": {
+		"node": ">=22.19"
+	},
 	"dependencies": {
 		"jose": "^6.3.1"
 	},
 	"devDependencies": {
-		"@azure/msal-browser": "5.32.0"
+		"@azure/msal-browser": "5.32.0",
+		"wrangler": "^4.177.0"
 	}
 }

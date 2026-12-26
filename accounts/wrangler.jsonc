@@ -1,0 +1,28 @@
+{
+	// npx wrangler deploy --env prova        README.md tells the steps before it.
+	// Nothing here is secret. An ID made of zeros is still to be filled in.
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "echoes-account",
+	"main": "worker.mjs",
+	"compatibility_date": "2026-12-01",
+	"env": {
+		"prova": {
+			"workers_dev": false,
+			"preview_urls": false,
+			"observability": { "enabled": true, "logs": { "invocation_logs": false } },
+			"routes": [{ "pattern": "echoes-prova.layertre.it", "custom_domain": true }],
+			// The light part of the site, prepared apart. These paths never look there.
+			"assets": { "directory": "./site", "run_worker_first": ["/api/*", "/auth/*", "/riservato/*"] },
+			"d1_databases": [{ "binding": "DB", "database_name": "echoes-prova", "database_id": "00000000-0000-0000-0000-000000000000" }],
+			"ratelimits": [{ "name": "LIMIT", "namespace_id": "7301", "simple": { "limit": 120, "period": 60 } }],
+			"vars": {
+				"SITE": "https://echoes-prova.layertre.it",
+				"ENTRA_TENANT": "31a9b48d-251d-4814-9ebd-764981ec5218",
+				"ENTRA_CLIENT": "00000000-0000-0000-0000-000000000000",
+				"ENTRA_AUTHORITY": "https://layer3giochi.ciamlogin.com/31a9b48d-251d-4814-9ebd-764981ec5218",
+				"ENTRA_ISSUER": "https://31a9b48d-251d-4814-9ebd-764981ec5218.ciamlogin.com/31a9b48d-251d-4814-9ebd-764981ec5218/v2.0",
+				"ENTRA_KEYS": "https://layer3giochi.ciamlogin.com/31a9b48d-251d-4814-9ebd-764981ec5218/discovery/v2.0/keys"
+			}
+		}
+	}
+}

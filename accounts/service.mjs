@@ -2,16 +2,17 @@
 // the page brings a token, this service checks it, opens a session of its own
 // and forgets the token. README.md tells the whole path.
 //
-//   page ─ start ─ Entra ─ page ─ enter ─ game ─ sync, sync, sync …
+//   page ─ /auth/nonce ─ Entra ─ page ─ /auth/entra ─ game ─ /api/sync, /api/sync …
 //
-// Requests are POST, with JSON, from the page of the game only.
-import { createHash, randomBytes } from 'node:crypto'
-import { SEATS } from './store.mjs'
+// Under /auth, /api and /riservato everything asks for a session, except the
+// routes that say "open". Whatever writes is a POST with JSON, from the page of
+// the game only.
+import { refused } from './entra.mjs'
+import { SEATS, SESSION } from './store.mjs'
 
 const MINUTE = 60e3, DAY = 86400e3
-const SESSION = 90 * DAY
-// How long a way in counts as just proven.
-const PROOF = 10 * MINUTE
+// How long a trip to Entra may take, and a way in counts as just proven.
+const TRIP = 30 * MINUTE, PROOF = 10 * MINUTE
 const BODY = 3 << 20, SAVE = 200000
 
 const WORDS = {
@@ -21,7 +22,9 @@ const WORDS = {
 	session: 'Accesso scaduto. Entra di nuovo.',
 	token: 'L’accesso non è riuscito. Riprova da ENTRA.',
 	entra: 'Layer3 Giochi in questo momento non risponde. Riprova fra poco.',
-	another: 'Questo non è l’account che ha già quella email. Per unirli entra nel modo che hai usato la prima volta.',
+	taken: 'Questa email è già usata da un altro accesso. Entra nel modo che hai usato la prima volta.',
+	blocked: 'Questo account è bloccato.',
+	often: 'Troppi tentativi in poco tempo. Aspetta un minuto e riprova.',
 	proof: 'Prima serve una conferma: entra di nuovo con il tuo account.',
 	stranger: 'Non è lo stesso account con cui stai giocando.',
 	elsewhere: 'Questa email è già di un altro account. Per unirli usa l’accesso con cui entri in quello.',
@@ -37,8 +40,9 @@ class Refusal extends Error {
 	}
 }
 
-const digest = text => createHash('sha256').update(text).digest('base64url')
-const random = () => randomBytes(32).toString('base64url')
+const base64url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+const digest = async text => base64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))))
+const random = () => base64url(crypto.getRandomValues(new Uint8Array(32)))
 
 // ------------------------------------------------------------------- cookies
 
@@ -76,112 +80,103 @@ function character(data, note) {
 
 const PURPOSES = ['enter', 'prove', 'link']
 
-const acts = {
-	// The nonce is the digest of what only this browser holds, and carries the
-	// reason of the trip: a token got for one reason serves for no other.
-	async start({ env, body, set }) {
-		const { purpose } = body
+const routes = {
+	// The nonce stays here with the reason of the trip, and in a cookie of this
+	// browser only: a token got for one reason, or by another, serves for nothing.
+	'GET /auth/nonce': { open: true, async act({ env, url, now, set }) {
+		const purpose = url.searchParams.get('purpose')
 		must(PURPOSES.includes(purpose))
-		const trip = `${random()}.${purpose}`
-		set(cookie('trip', trip, PROOF))
-		return { nonce: digest(trip), client: env.ENTRA_CLIENT, authority: env.ENTRA_AUTHORITY }
-	},
+		const nonce = random()
+		await env.store.issue(nonce, purpose, now, now + TRIP)
+		set(cookie('trip', nonce, TRIP))
+		return { nonce, client: env.ENTRA_CLIENT, authority: env.ENTRA_AUTHORITY }
+	} },
 
-	async enter({ env, request, body, now, set, session }) {
-		const trip = read(request, 'trip'), purpose = trip.split('.')[1]
-		if (!PURPOSES.includes(purpose) || typeof body.token !== 'string') throw new Refusal(401, 'token')
-		const nonce = digest(trip)
+	'POST /auth/entra': { open: true, async act({ env, request, body, now, set, session }) {
+		const nonce = read(request, 'trip')
+		if (!nonce || typeof body.id_token !== 'string') throw new Refusal(401, 'token')
 		set(drop('trip'))
 		let who
-		try { who = await env.gate(body.token, nonce, now) } catch (e) {
+		try { who = await env.gate(body.id_token, nonce, now) } catch (e) {
 			note(env, e)
-			// Not reached, rather than refused.
-			const lost = e instanceof TypeError || ['TimeoutError', 'AbortError'].includes(e.name) || ['ERR_JWKS_TIMEOUT', 'ERR_JOSE_GENERIC', 'ERR_JWKS_INVALID'].includes(e.code)
-			throw lost ? new Refusal(503, 'entra') : new Refusal(401, 'token')
+			throw refused(e) ? new Refusal(401, 'token') : new Refusal(503, 'entra')
 		}
-		if (!env.store.spend(nonce, now, now + 2 * PROOF)) throw new Refusal(401, 'token')
+		const purpose = await env.store.spend(nonce, now)
+		if (!purpose) throw new Refusal(401, 'token')
 
 		if (purpose === 'enter') {
-			const token = random(), next = random(), pending = read(request, 'wait')
-			const { result, player } = env.store.enter(who, { now, token: digest(token), until: now + SESSION,
-				next: digest(next), pending: pending && digest(pending) })
-			if (result === 'another') throw new Refusal(409, 'another')
-			if (result === 'confirm') {
-				set(cookie('wait', next, PROOF))
-				return { result }
-			}
-			if (pending) set(drop('wait'))
+			const token = random(), { result, player } = await env.store.enter(who, { now, token: await digest(token) })
+			if (result === 'taken') throw new Refusal(409, 'taken')
+			if (result === 'blocked') throw new Refusal(403, 'blocked')
 			const old = read(request, 'session')
-			if (old) env.store.leave(digest(old))
+			if (old) await env.store.leave(await digest(old))
 			set(cookie('session', token, SESSION))
 			return { result, player }
 		}
 		const { player, key, proven } = await session()
 		if (purpose === 'prove') {
-			if (!env.store.prove(player, key, who, now)) throw new Refusal(409, 'stranger')
+			if (!await env.store.prove(player, key, who, now)) throw new Refusal(409, 'stranger')
 			return { result: 'proven', player }
 		}
 		if (proven < now - PROOF) throw new Refusal(403, 'proof')
-		const next = random(), result = env.store.link(player, who, { now, next: digest(next) })
+		const next = random(), result = await env.store.link(player, who, { now, next: await digest(next) })
+		if (!result) throw new Refusal(401, 'session')
 		if (result === 'elsewhere') throw new Refusal(409, 'elsewhere')
 		if (result === 'choose') set(cookie('wait', next, PROOF))
 		return { result, player }
-	},
+	} },
 
-	async me({ env, request, now, session }) {
-		const { player, proven } = await session()
+	'POST /auth/leave': { open: true, async act({ env, request, set }) {
+		const token = read(request, 'session')
+		if (token) await env.store.leave(await digest(token))
+		for (const name of Object.keys(COOKIES)) set(drop(name))
+		return {}
+	} },
+
+	'GET /api/salute': { open: true, act: async ({ env }) => ({ ok: await env.store.well() }) },
+
+	'POST /api/me': { async act({ env, request, now, player, proven }) {
 		const wait = read(request, 'wait')
-		return { player, proven: proven >= now - PROOF, ...env.store.about(player, now), choice: wait ? env.store.sides(player, digest(wait), now) : null }
-	},
+		return { player, proven: proven >= now - PROOF, ...await env.store.about(player, now), choice: wait ? await env.store.sides(player, await digest(wait), now) : null }
+	} },
 
-	async sync({ env, body, now, session }) {
-		const { player } = await session()
+	'POST /api/sync': { async act({ env, body, now, player }) {
 		const push = list(body.push, SEATS).map(({ id, base, data, note, chosen }) => { must(ID.test(id) && whole(base)); return { id, base, chosen: chosen === true, ...character(data, note) } })
 		const drop = list(body.drop, 100).map(({ id, base }) => { must(ID.test(id) && whole(base)); return { id, base } })
 		const hold = list(body.hold, SEATS).map(({ id, version }) => { must(ID.test(id) && whole(version)); return { id, version } })
 		const aside = list(body.aside, SEATS).map(({ data, note }) => character(data, note))
 		must(new Set(push.map(p => p.id)).size === push.length)
-		const done = env.store.sync(player, { push, drop, hold, aside }, now)
+		const done = await env.store.sync(player, { push, drop, hold, aside }, now)
 		if (!done) throw new Refusal(401, 'session')
 		return { player, ...done }
-	},
+	} },
 
-	async choose({ env, request, body, now, set, session }) {
-		const { player } = await session()
+	'POST /api/choose': { async act({ env, request, body, now, set, player }) {
 		must(['mine', 'other'].includes(body.keep))
-		if (!env.store.choose(player, digest(read(request, 'wait')), body.keep, now)) throw new Refusal(409, 'late')
+		if (!await env.store.choose(player, await digest(read(request, 'wait')), body.keep, now)) throw new Refusal(409, 'late')
 		set(drop('wait'))
 		return { result: 'linked' }
-	},
+	} },
 
-	async restore({ env, body, now, session }) {
-		const { player } = await session()
+	'POST /api/restore': { async act({ env, body, now, player }) {
 		must(typeof body.id === 'string' && body.id.length === 36)
-		const result = env.store.restore(player, body.id, now)
+		const result = await env.store.restore(player, body.id, now)
 		if (result !== 'back') throw result === 'full' ? new Refusal(409, 'full') : new Refusal(404, 'late')
 		return {}
-	},
-
-	async leave({ env, request, set }) {
-		const token = read(request, 'session')
-		if (token) env.store.leave(digest(token))
-		for (const name of Object.keys(COOKIES)) set(drop(name))
-		return {}
-	},
+	} },
 
 	// Who changes their mind about joining two accounts.
-	async forget({ set }) {
+	'POST /api/forget': { async act({ set }) {
 		set(drop('wait'))
 		return {}
-	},
+	} },
 
-	async erase({ env, now, set, session }) {
-		const { player, proven } = await session()
+	'POST /api/erase': { async act({ env, now, set, player, proven }) {
 		if (proven < now - PROOF) throw new Refusal(403, 'proof')
-		env.store.erase(player)
+		await env.store.erase(player)
 		for (const name of Object.keys(COOKIES)) set(drop(name))
 		return {}
-	}
+	} }
 }
 
 const note = (env, e) => (env.log || console.error)(`${e.code || e.name}: ${e.message}`)
@@ -195,39 +190,49 @@ async function content(request) {
 	return body
 }
 
-// env: SITE, ENTRA_CLIENT, ENTRA_AUTHORITY, gate (entra.mjs), store (store.mjs)
+// An address of version 6 is one of the many of the same line.
+const line = ip => ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip
+
+// env: SITE, ENTRA_CLIENT, ENTRA_AUTHORITY, gate (entra.mjs), store (store.mjs),
+// LIMIT (how often one line may knock)
 export async function answer(request, env) {
 	const now = env.now ? env.now() : Date.now(), cookies = [], set = one => cookies.push(one)
+	const url = new URL(request.url), name = `${request.method} ${url.pathname}`
+	const session = async () => {
+		const token = read(request, 'session'), key = token && await digest(token)
+		const known = key && await env.store.known(key, now)
+		if (!known) throw new Refusal(401, 'session')
+		if (known.blocked) throw new Refusal(403, 'blocked')
+		// Whoever plays stays inside, up to the longest. A day more or less does
+		// not matter; a write for each request would.
+		const until = Math.min(now + SESSION, known.last)
+		if (known.until < until - DAY) {
+			await env.store.stay(key, until)
+			set(cookie('session', token, until - now))
+		}
+		return { ...known, key }
+	}
 	let reply
 	try {
-		if (request.method === 'GET' && new URL(request.url).pathname === '/api/salute') return Response.json({ ok: env.store.well() }, { headers: { 'Cache-Control': 'no-store' } })
-		const act = /^\/api\/(\w+)$/.exec(new URL(request.url).pathname)?.[1]
-		if (request.method !== 'POST' || !Object.hasOwn(acts, act || '')) throw new Refusal(404, 'missing')
+		if (url.pathname.startsWith('/auth/') && env.LIMIT && !(await env.LIMIT.limit({ key: line(request.headers.get('CF-Connecting-IP') || '') })).success) throw new Refusal(429, 'often')
+		const route = Object.hasOwn(routes, name) ? routes[name] : null
+		const writes = !['GET', 'HEAD'].includes(request.method)
 		// Another site can neither write this header without asking first, which
 		// is never granted, nor pretend to be this origin. SameSite is the third lock.
-		if (request.headers.get('Origin') !== env.SITE || request.headers.get('X-Veil') !== '1'
-			|| !/^application\/json\b/.test(request.headers.get('Content-Type') || '')) throw new Refusal(403, 'origin')
-		const body = await content(request)
-		const session = async () => {
-			const token = read(request, 'session'), key = token && digest(token)
-			const known = key && env.store.known(key, now)
-			if (!known) throw new Refusal(401, 'session')
-			// Whoever plays stays inside. A day more or less does not matter; a
-			// write for each request would.
-			if (known.until < now + SESSION - DAY) {
-				env.store.stay(key, now + SESSION)
-				set(cookie('session', token, SESSION))
-			}
-			return { ...known, key }
-		}
-		reply = Response.json(await acts[act]({ env, request, body, now, set, session }))
+		if (writes && (request.headers.get('Origin') !== env.SITE || request.headers.get('X-Veil') !== '1'
+			|| !/^application\/json\b/.test(request.headers.get('Content-Type') || ''))) throw new Refusal(403, 'origin')
+		// Who is not inside does not learn what exists.
+		if (!route && !/^\/(api|auth|riservato)(\/|$)/.test(url.pathname)) throw new Refusal(404, 'missing')
+		const inside = route?.open ? null : await session()
+		if (!route) throw new Refusal(404, 'missing')
+		reply = Response.json(await route.act({ env, request, url, body: writes ? await content(request) : null, now, set, session, ...inside }))
 	} catch (e) {
 		// Only the reason, never what the player sent.
 		if (!(e instanceof Refusal)) note(env, e)
 		const { status, code } = e instanceof Refusal ? e : { status: 500, code: 'broken' }
 		reply = Response.json({ error: code, message: WORDS[code] }, { status })
 	}
-	reply.headers.set('Cache-Control', 'no-store')
+	reply.headers.set('Cache-Control', 'private, no-store')
 	reply.headers.set('X-Content-Type-Options', 'nosniff')
 	for (const one of cookies) reply.headers.append('Set-Cookie', one)
 	return reply

@@ -5,9 +5,8 @@ const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
 const { readFileSync } = require('node:fs')
 ;(async () => {
-  const { HOST, listen, serve, trial } = await import('../accounts/local.mjs')
-  const { database } = await import('../accounts/store.mjs')
-  const db = database(':memory:'), { env, world } = trial('', { oda: { oid: 'aaaaaaaa-0000-4000-8000-000000000001', email: 'oda@example.org', idp: 'google.com' } }, db)
+  const { HOST, database, listen, serve, trial } = await import('../accounts/local.mjs')
+  const db = await database(), { env, world } = trial('', { oda: { oid: 'aaaaaaaa-0000-4000-8000-000000000001', email: 'oda@example.org', idp: 'google.com' } }, db)
   let away = false, asked = 0
   env.cut = () => { asked++; return away }
   const server = serve(process.argv[2], env)
@@ -44,7 +43,7 @@ const { readFileSync } = require('node:fs')
     await page.waitForURL(`${env.SITE}/`)
     const player = await page.evaluate(() => veilAccount.who())
     // A character that this player made on another device.
-    db.q`INSERT INTO personaggi (giocatore, id, versione, nome, cenno, dati, aggiornato) VALUES (${player}, ${'a'.repeat(32)}, 3, 'Oda', '', ${readFileSync(`${__dirname}/account.hero.json`, 'utf8')}, 1)`
+    await db.q`INSERT INTO personaggi (utente, id, versione, nome, cenno, dati, aggiornato) VALUES (${player}, ${'a'.repeat(32)}, 3, 'Oda', '', ${readFileSync(`${__dirname}/account.hero.json`, 'utf8')}, 1)`
     await until('the character arrives in the game', async () => (await files()).includes('0.json'))
     assert.ok(asked > 2)
     await page.waitForTimeout(3000)
@@ -60,7 +59,7 @@ const { readFileSync } = require('node:fs')
     away = false
     await until('it finds the account by itself', async () => asked > before + 1, 60)
     // The session is closed from elsewhere: back to the entrance.
-    db.q`DELETE FROM sessioni`
+    await db.q`DELETE FROM sessioni`
     await page.reload()
     await page.waitForURL('**/accesso/**', { timeout: 150000 })
     await page.getByRole('button', { name: 'CREA ACCOUNT' }).waitFor()
@@ -71,5 +70,6 @@ const { readFileSync } = require('node:fs')
     await browser.close()
     server.close()
     server.closeAllConnections()
+    await db.close()
   }
 })().catch(e => { console.error(e); process.exit(1) })

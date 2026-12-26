@@ -5,13 +5,11 @@ import { createServer } from 'node:http'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { listen, trial } from '../accounts/local.mjs'
-import { api } from '../accounts/server.mjs'
+import { api, database, listen, trial } from '../accounts/local.mjs'
 import { answer } from '../accounts/service.mjs'
-import { database } from '../accounts/store.mjs'
 
 const SITE = 'https://echoes.example.test'
-const { env, world } = trial(SITE, { oda: { oid: 'aaaaaaaa-0000-4000-8000-000000000001', email: 'oda@example.org' } }, database(':memory:'))
+const { env, world } = trial(SITE, { oda: { oid: 'aaaaaaaa-0000-4000-8000-000000000001', email: 'oda@example.org' } }, await database())
 let on = true
 const port = await listen(createServer(async (req, res) => {
 	if (req.url === '/network') {
@@ -23,12 +21,12 @@ const port = await listen(createServer(async (req, res) => {
 	return on ? api(req, res, env) : req.destroy()
 }))
 async function device() {
-	const post = async (act, body, cookie = '') => {
-		const r = await answer(new Request(`${SITE}/api/${act}`, { method: 'POST', body: JSON.stringify(body), headers: { Origin: SITE, 'X-Veil': '1', 'Content-Type': 'application/json', Cookie: cookie } }), env)
+	const post = async (path, body, cookie = '') => {
+		const r = await answer(new Request(`${SITE}/auth/${path}`, { ...(body && { method: 'POST', body: JSON.stringify(body) }), headers: { Origin: SITE, 'X-Veil': '1', 'Content-Type': 'application/json', Cookie: cookie } }), env)
 		return { ...await r.json(), cookies: r.headers.getSetCookie().map(c => c.split(';')[0]) }
 	}
-	const start = await post('start', { purpose: 'enter' })
-	const { player, cookies } = await post('enter', { token: world.token('oda', start.nonce) }, start.cookies[0])
+	const start = await post('nonce?purpose=enter')
+	const { player, cookies } = await post('entra', { id_token: world.token('oda', start.nonce) }, start.cookies[0])
 	return { player, cookie: cookies.find(c => c.startsWith('__Host-veil=')) }
 }
 const a = await device(), b = await device(), home = mkdtempSync(join(tmpdir(), 'veil-'))

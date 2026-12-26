@@ -14,11 +14,11 @@ const PEOPLE = {
 }
 const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, data: { who: { name: `s:${name}` } } })
 ;(async () => {
-  const { trial, serve, listen, HOST } = await import('./local.mjs')
+  const { database, trial, serve, listen, HOST } = await import('./local.mjs')
   const folder = mkdtempSync(join(tmpdir(), 'veil-'))
   // The true page, as scripts/public_web.py prepares it, beside a small game.
   execFileSync('python3', [join(__dirname, 'page.test.py'), folder], { env: { ...process.env, VEIL_ACCOUNT: 'required', VEIL_TRIAL: '1', VEIL_ENTRA: HOST } })
-  const db = (await import('./store.mjs')).database(':memory:')
+  const db = await database()
   const { world, env } = trial('', PEOPLE, db)
   const server = serve(folder, env)
   env.SITE = `http://localhost:${await listen(server)}`
@@ -72,21 +72,17 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     assert.equal(await a.inGame(), player)
     world.down = false
 
-    // The same address from another way: a confirmation, then one player.
+    // The same address from another way: refused, and the person reads why.
     const b = await visitor({ width: 390, height: 780 })
     await b.adult()
     await b.shot('ingresso-verticale')
     who = 'code'
     await b.press('CREA ACCOUNT')
-    await b.title('Questa email ha già un account')
+    await b.alert('Questa email è già usata da un altro accesso')
     assert.equal(wanted.prompt, 'create')
-    who = 'apple'
-    await b.press('ENTRA COME LA PRIMA VOLTA')
-    await b.alert('Questo non è l’account')
+    await b.shot('email-usata')
     who = 'google'
-    await b.press('ENTRA COME LA PRIMA VOLTA')
-    await b.alert('I due accessi sono uniti')
-    await b.press('GIOCA')
+    await b.press('ENTRA')
     assert.equal(await b.inGame(), player)
 
     // Leaving: this game only, then all of them.
@@ -179,7 +175,7 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     await c.shot('cancella')
     await c.press('Cancella per sempre')
     await c.alert('Account cancellato')
-    assert.equal((db.q`SELECT COUNT(*) AS n FROM giocatori`)[0].n, 0)
+    assert.equal((await db.q`SELECT COUNT(*) AS n FROM utenti`)[0].n, 0)
     for (const v of [a, b, c]) assert.deepEqual(v.errors, [])
     console.log('PASS page')
   } catch (e) {
@@ -189,5 +185,6 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     await browser.close()
     server.close()
     server.closeAllConnections()
+    await db.close()
   }
 })().catch(e => { console.error(e); process.exit(1) })

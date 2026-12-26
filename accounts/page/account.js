@@ -13,10 +13,11 @@
 
 	// --------------------------------------------------------------- service
 
-	async function call(act,body={}) {
+	// Without a body it only asks.
+	async function call(where,body) {
 		let reply, value;
 		try {
-			reply = await fetch(`../api/${act}`,{method:'POST',headers:{'Content-Type':'application/json','X-Veil':'1'},body:JSON.stringify(body),credentials:'same-origin',signal:AbortSignal.timeout?.(50000)});
+			reply = await fetch(`../${where}`,{...(body && {method:'POST',headers:{'Content-Type':'application/json','X-Veil':'1'},body:JSON.stringify(body)}),credentials:'same-origin',signal:AbortSignal.timeout?.(50000)});
 			value = await reply.json();
 		} catch (e) { throw Object.assign(Error('Il gioco non riesce a raggiungere il suo server. Controlla la connessione e riprova.'),{code:'lost'}); }
 		if (!reply.ok) throw Object.assign(Error(String(value.message)),{code:value.error});
@@ -38,7 +39,7 @@
 	const CLOSED = 'Layer3 Giochi in questo momento non risponde. Riprova fra poco.';
 	async function travel(purpose,prompt) {
 		forget();
-		const {nonce,client,authority} = await call('start',{purpose});
+		const {nonce,client,authority} = await call(`auth/nonce?purpose=${purpose}`);
 		try {
 			const app = await door({client,authority});
 			keep(sessionStorage,TRIP,JSON.stringify({purpose,client,authority}));
@@ -69,7 +70,7 @@
 			history.replaceState(null,'',HERE);
 		}
 		if (!token) return {purpose:trip.purpose,message:'L’accesso non è riuscito. Riprova da ENTRA.'};
-		try { return {purpose:trip.purpose,...await call('enter',{token})}; }
+		try { return {purpose:trip.purpose,...await call('auth/entra',{id_token:token})}; }
 		catch (e) { return {purpose:trip.purpose,message:e.message,code:e.code}; }
 	}
 
@@ -84,7 +85,7 @@
 		if (bad) bad.textContent = '';
 		e.target.disabled = true;
 		try { await act(); }
-		catch (error) { if (error.code==='session') { left(); entrance(error.message); } else warn(error.message); }
+		catch (error) { if (['session','blocked'].includes(error.code)) { left(); entrance(error.message); } else warn(error.message); }
 		finally { busy = false; e.target.disabled = false; }
 	}});
 	const row = (...all) => el('div',{className:'row'},...all.filter(Boolean));
@@ -107,28 +108,21 @@
 			row(button('ENTRA',() => travel('enter','select_account'),'main'),button('CREA ACCOUNT',() => travel('enter','create')),free && button('Gioca senza account',play,'quiet')),
 			say('Usa lo stesso modo dell’altra volta: se cambi, ti chiediamo un codice via email.','small'));
 	}
-	// The address belongs to a player already: one more proof joins the two.
-	function confirm(message) {
-		show(true,message,
-			el('h2',{textContent:'Questa email ha già un account'}),
-			say('Per unire i due accessi entra adesso nel modo che hai usato la prima volta. Da lì in poi varranno tutti e due, con gli stessi personaggi.'),
-			row(button('ENTRA COME LA PRIMA VOLTA',() => travel('enter','select_account'),'main'),button('Annulla',async () => { await call('forget'); entrance(); },'quiet')));
-	}
 	const names = list => list.map(c => el('li',{},el('span',{},c.nome,el('small',{textContent:[c.cenno,c.aggiornato && `ultima volta ${day(c.aggiornato)}`].filter(Boolean).join(' • ')}))));
 	function choose({mine,other},message) {
 		const side = (title,list,keepIt) => el('div',{},el('h2',{textContent:title}),el('ul',{},...names(list)),button('Tieni questi',async () => {
-			await call('choose',{keep:keepIt});
+			await call('api/choose',{keep:keepIt});
 			await account('Account uniti. Gli altri personaggi restano fra quelli messi da parte per trenta giorni.');
 		},'main'));
 		show(true,message,
 			el('h2',{textContent:'Quali personaggi tieni?'}),
 			say('Tutti e due gli account hanno personaggi. Scegli con quali continuare: gli altri si possono riprendere per trenta giorni.'),
 			el('div',{className:'sides'},side('Questo account',mine,'mine'),side('L’altro account',other,'other')),
-			row(button('Non unire',async () => { await call('forget'); await account(); },'quiet')));
+			row(button('Non unire',async () => { await call('api/forget',{}); await account(); },'quiet')));
 	}
 	const WHY = {unione:'dall’account unito',versione:'versione non scelta',posti:'i dieci posti erano occupati'};
 	async function account(message) {
-		const me = await call('me');
+		const me = await call('api/me',{});
 		keep(localStorage,PLAYER,me.player);
 		if (me.choice) return choose(me.choice,message);
 		show(true,message,
@@ -138,7 +132,7 @@
 			row(button('Collega un altro accesso',() => link(me)),button('Esci',leaving),button('Cancella il mio account',() => erasing(me),'quiet')),
 			me.shelf.length && el('h2',{textContent:'Personaggi messi da parte'}),
 			me.shelf.length && el('ul',{},...me.shelf.map(s => el('li',{},el('span',{},s.nome,el('small',{textContent:[s.cenno,WHY[s.motivo],`fino al ${day(s.fino)}`].filter(Boolean).join(' • ')})),
-				button('Riprendi',async () => { await call('restore',{id:s.id}); await account(`${s.nome} è di nuovo fra i tuoi personaggi.`); })))));
+				button('Riprendi',async () => { await call('api/restore',{id:s.id}); await account(`${s.nome} è di nuovo fra i tuoi personaggi.`); })))));
 	}
 	function link(me,message) {
 		show(true,message,
@@ -155,8 +149,8 @@
 			row(button('Esci dal gioco',() => goodbye(false),'main'),button('Esci da tutti i giochi',() => goodbye(true)),button('Indietro',() => account(),'quiet')));
 	}
 	async function goodbye(everywhere) {
-		const {client,authority} = everywhere ? await call('start',{purpose:'enter'}) : {};
-		await call('leave');
+		const {client,authority} = everywhere ? await call('auth/nonce?purpose=enter') : {};
+		await call('auth/leave',{});
 		await left();
 		if (everywhere) {
 			try { await (await door({client,authority})).logoutRedirect({postLogoutRedirectUri:HERE}); await new Promise(() => {}); }
@@ -191,7 +185,7 @@
 			el('h2',{textContent:'Cancella il mio account'}),
 			say('Spariscono per sempre i tuoi personaggi, quelli messi da parte e tutto ciò che il gioco sa di te. Non si può annullare. Se vuoi conservarne uno, prima usa Esporta nel gioco.'),
 			say('Il tuo accesso a Layer3 Giochi è una cosa a parte: vale anche per gli altri giochi e non viene toccato.'),
-			me.proven ? row(button('Cancella per sempre',async () => { await call('erase'); await left(true); entrance('Account cancellato. Non è rimasto niente.'); },'main'),button('Annulla',() => account(),'quiet'))
+			me.proven ? row(button('Cancella per sempre',async () => { await call('api/erase',{}); await left(true); entrance('Account cancellato. Non è rimasto niente.'); },'main'),button('Annulla',() => account(),'quiet'))
 				: row(button('CONFERMA CHI SONO',() => { keep(sessionStorage,'veil-then','erase'); return travel('prove','login'); },'main'),button('Annulla',() => account(),'quiet')));
 	}
 
@@ -203,21 +197,18 @@
 		const then = load(sessionStorage,'veil-then');
 		keep(sessionStorage,'veil-then',null);
 		const back = await arrive();
-		if (back?.result==='confirm') return confirm();
-		if (back?.code==='another') return confirm(back.message);
 		if (back?.purpose==='enter' && back.player) {
 			keep(localStorage,PLAYER,back.player);
-			if (back.result==='joined') return account('I due accessi sono uniti: da adesso valgono tutti e due.');
 			return play();
 		}
 		const known = load(localStorage,PLAYER);
 		if (!known) return entrance(back?.message || (new URLSearchParams(location.search).has('scaduto') ? 'Accesso scaduto. Entra di nuovo.' : ''));
 		try {
 			const message = {linked:'Accesso collegato.',already:'Questo accesso è già collegato.'}[back?.result] || back?.message;
-			if (back?.result==='proven') { const me = await call('me'); return then ? erasing(me) : link(me); }
+			if (back?.result==='proven') { const me = await call('api/me',{}); return then ? erasing(me) : link(me); }
 			await account(message);
 		} catch (e) {
-			if (e.code==='session') { left(); return entrance(e.message); }
+			if (['session','blocked'].includes(e.code)) { left(); return entrance(e.message); }
 			show(true,e.message,row(button('GIOCA',play,'main'),button('Riprova',() => account(),'quiet')));
 		}
 	})();
