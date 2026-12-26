@@ -645,7 +645,7 @@ static func options(g,main: Control):
 	var q = g.quality
 	var again: Callable = g.CharacterSheet.open.bind(g,7)
 	var tools := [
-		{"id":"Quality","icon":"image-size-select-actual","tint":"3f74a4","title":"Grafica   •   "+q.NAMES[q.choice],"line":["Si adatta da sola al tuo telefono.","Tutto acceso.","Meno dettagli, più fluida.","La più leggera."][q.choice],"caption":q.NAMES[q.choice],"verb":"Cambia","act":func():
+		{"id":"Quality","icon":"image-size-select-actual","tint":"3f74a4","title":"Grafica   •   "+q.NAMES[q.choice],"line":["Si adatta da sola al tuo dispositivo.","Tutto acceso.","Meno dettagli, più fluida.","La più leggera."][q.choice],"caption":q.NAMES[q.choice],"verb":"Cambia","act":func():
 			q.cycle()
 			again.call()},
 		{"id":"Music","icon":"music-note","tint":"8a6a34","title":"Musica   •   "+g.score.LEVELS[g.score.level],"line":["Accompagna luoghi e scontri.","Resta in sottofondo.","Solo i suoni del mondo."][g.score.level],"caption":g.score.LEVELS[g.score.level],"on":g.score.level<2,"verb":"Cambia","act":func():
