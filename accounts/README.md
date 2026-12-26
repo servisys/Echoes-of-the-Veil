@@ -52,6 +52,8 @@ Registrazione `Echoes of the Veil`, solo questa directory, tipo **Applicazione a
 
 Poi consenso amministratore, e l'applicazione va aggiunta al flusso utente AccessoGiochi.
 
+Provato il 26 dicembre 2026, con la stessa email per due strade: prima codice e poi Google, Entra chiede un codice ed entra nello stesso account; prima Google e poi codice, Entra dice che l'account esiste già e rimanda a Google. In nessuno dei due casi arriva al gioco un `oid` nuovo. Con Apple e Microsoft non è ancora provato.
+
 ## Su Cloudflare
 
 Serve Node 22.19 o più recente. In `accounts/`, una volta sola per ambiente:

@@ -106,7 +106,7 @@
 		show(false,message,
 			say('Un gioco di ruolo d’azione cupo, fra i vivi e chi non se n’è andato. Entra con il tuo account di Layer3 Giochi: i personaggi ti seguono su ogni dispositivo.'),
 			row(button('ENTRA',() => travel('enter','select_account'),'main'),button('CREA ACCOUNT',() => travel('enter','create')),free && button('Gioca senza account',play,'quiet')),
-			say('Usa lo stesso modo dell’altra volta: se cambi, ti chiediamo un codice via email.','small'));
+			say('Usa lo stesso modo dell’altra volta: se cambi, Layer3 Giochi ti riporta a quello o ti chiede un codice via email.','small'));
 	}
 	const names = list => list.map(c => el('li',{},el('span',{},c.nome,el('small',{textContent:[c.cenno,c.aggiornato && `ultima volta ${day(c.aggiornato)}`].filter(Boolean).join(' • ')}))));
 	function choose({mine,other},message) {
