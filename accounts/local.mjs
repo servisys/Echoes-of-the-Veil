@@ -1,104 +1,124 @@
-// The service on this machine, for trials, with pretended providers and
-// memories. Not for the public.
+// The service on this machine, for the tests and for trials, with a pretended
+// Entra. Not for the public.
+//   eval "$(bash accounts/database.sh)"
+//   node accounts/local.mjs <folder of the site>     then http://localhost:8080/
 import { createServer } from 'node:http'
-import { readFileSync } from 'node:fs'
-import { DatabaseSync } from 'node:sqlite'
-import service from './service.mjs'
-import { cosmosStore } from './store-cosmos.mjs'
-import { sqlStore } from './store-sql.mjs'
+import { createHash, generateKeyPairSync, randomUUID, sign } from 'node:crypto'
+import { createReadStream, readFileSync, statSync } from 'node:fs'
+import { extname, join, normalize } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import mssql from 'mssql'
+import { answer } from './service.mjs'
+import { gatekeeper } from './entra.mjs'
+import { database, store } from './store.mjs'
 
-export function database() {
-	const db = new DatabaseSync(':memory:')
-	db.exec(readFileSync(new URL('schema.sql', import.meta.url), 'utf8'))
-	const prepare = (sql, values = []) => ({
-		bind: (...given) => prepare(sql, given),
-		first: async () => db.prepare(sql).get(...values) ?? null,
-		run: async () => db.prepare(sql).run(...values)
-	})
-	return { db, prepare, async batch(all) {
-		db.exec('BEGIN')
-		try { for (const one of all) await one.run(); db.exec('COMMIT') } catch (e) { db.exec('ROLLBACK'); throw e }
+export const TENANT = '11111111-2222-4333-8444-555555555555', CLIENT = '99999999-8888-4777-8666-555555555555'
+export const HOST = 'https://giochi.example.test'
+const b64 = value => Buffer.from(typeof value === 'string' ? value : JSON.stringify(value)).toString('base64url')
+
+// Vouches for whoever "people" names, as Entra would: a page to choose, a code
+// that serves once and only with its verifier, tokens signed by a published key.
+export function pretend(people) {
+	const pair = kid => ({ kid, ...generateKeyPairSync('rsa', { modulusLength: 2048 }) })
+	const codes = new Map()
+	const world = {
+		people, down: false, asked: 0, now: Date.now, pairs: [pair('one')],
+		turn() { world.pairs = [pair(randomUUID())] },
+		publish: () => ({ keys: world.pairs.map(p => ({ ...p.publicKey.export({ format: 'jwk' }), kid: p.kid, use: 'sig' })) }),
+		claims(name, nonce, more = {}) {
+			const s = Math.floor(world.now() / 1000), { oid, email, idp } = people[name]
+			return { iss: `https://${TENANT}.ciamlogin.example/${TENANT}/v2.0`, aud: CLIENT, tid: TENANT, sub: createHash('sha256').update(`${oid}|${CLIENT}`).digest('base64url'),
+				iat: s, nbf: s, exp: s + 3600, name: 'unknown', oid, nonce, ver: '2.0', ...(email && { email }), ...(idp && { idp }), ...more }
+		},
+		token(name, nonce, more, { header = {}, hash = 'sha256', key = world.pairs[0].privateKey } = {}) {
+			const text = `${b64({ typ: 'JWT', alg: 'RS256', kid: world.pairs[0].kid, ...header })}.${b64(world.claims(name, nonce, more))}`
+			return `${text}.${key ? sign(hash, Buffer.from(text), key).toString('base64url') : ''}`
+		},
+		settings: { tenant: TENANT, client: CLIENT, issuer: `https://${TENANT}.ciamlogin.example/${TENANT}/v2.0`, keys: `${HOST}/${TENANT}/discovery/v2.0/keys` },
+		async keys() {
+			world.asked++
+			if (world.down) throw new TypeError('fetch failed')
+			return Response.json(world.publish())
+		},
+		// What a browser asks of the pretended Entra. "choose" says who enters.
+		async page(url, body, choose) {
+			const { pathname, searchParams: q } = new URL(url), q_ = Object.fromEntries(q)
+			if (pathname.endsWith('/openid-configuration')) return { json: { issuer: world.settings.issuer, authorization_endpoint: `${HOST}/${TENANT}/oauth2/v2.0/authorize`,
+				token_endpoint: `${HOST}/${TENANT}/oauth2/v2.0/token`, end_session_endpoint: `${HOST}/${TENANT}/oauth2/v2.0/logout`, jwks_uri: world.settings.keys } }
+			if (pathname.endsWith('/authorize')) {
+				const name = choose(q_), code = randomUUID()
+				if (name) codes.set(code, { ...q_, name })
+				return { to: `${q_.redirect_uri}#${new URLSearchParams(name ? { code, state: q_.state } : { error: 'access_denied', error_description: 'AADB2C90091', state: q_.state })}` }
+			}
+			if (pathname.endsWith('/token')) {
+				const sent = Object.fromEntries(new URLSearchParams(body)), known = codes.get(sent.code)
+				codes.delete(sent.code)
+				if (!known || known.redirect_uri !== sent.redirect_uri || known.client_id !== sent.client_id || createHash('sha256').update(sent.code_verifier || '').digest('base64url') !== known.code_challenge)
+					return { status: 400, json: { error: 'invalid_grant', error_description: 'no' } }
+				const { oid } = people[known.name]
+				return { json: { token_type: 'Bearer', scope: known.scope, expires_in: 3600, access_token: 'not used', id_token: world.token(known.name, known.nonce),
+					client_info: b64({ uid: oid, utid: TENANT }) } }
+			}
+			if (pathname.endsWith('/logout')) return { to: q_.post_logout_redirect_uri }
+			return { status: 404, json: {} }
+		}
+	}
+	return world
+}
+
+// A new database of its own on the server that SQL names.
+export async function fresh() {
+	if (!process.env.SQL) throw Error('SQL is not set: eval "$(bash accounts/database.sh)"')
+	const name = `veil_${randomUUID().replaceAll('-', '')}`
+	const root = await new mssql.ConnectionPool(process.env.SQL).connect()
+	await root.query(`CREATE DATABASE ${name}; ALTER DATABASE ${name} SET READ_COMMITTED_SNAPSHOT ON`)
+	const db = database(process.env.SQL.replace(/Database=[^;]*/, `Database=${name}`))
+	const schema = readFileSync(new URL('schema.sql', import.meta.url), 'utf8')
+	await db.run(schema)
+	await db.run(schema)
+	return { db, async drop() {
+		await db.close()
+		await root.query(`ALTER DATABASE ${name} SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE ${name}`)
+		await root.close()
 	} }
 }
 
-// As much of a Cosmos DB container as store-cosmos.mjs uses, with its refusals.
-export function container() {
-	const all = new Map(), refuse = code => { throw Object.assign(Error(`Cosmos ${code}`), { code }) }
-	let stamp = 0
-	const put = value => { all.set(value.id, JSON.stringify({ ...value, _etag: `"${++stamp}"`, _ts: stamp })); return { resource: JSON.parse(all.get(value.id)) } }
-	return {
-		items: {
-			create: async value => all.has(value.id) ? refuse(409) : put(value),
-			query: ({ parameters }) => ({ fetchAll: async () => ({ resources: [...all.values()].map(v => JSON.parse(v)).filter(v => !parameters || v.user === parameters[0].value) }) })
-		},
-		item: id => ({
-			// The true one answers 404 here without failing; the others fail.
-			read: async () => ({ resource: all.has(id) ? JSON.parse(all.get(id)) : undefined, statusCode: all.has(id) ? 200 : 404 }),
-			replace: async (value, { accessCondition } = {}) => {
-				if (!all.has(id)) refuse(404)
-				if (accessCondition && accessCondition.condition !== JSON.parse(all.get(id))._etag) refuse(412)
-				return put(value)
-			},
-			delete: async () => all.delete(id) || refuse(404)
-		})
-	}
+export const trial = (SITE, people, db) => {
+	const world = pretend(people)
+	const env = { SITE, ENTRA_CLIENT: CLIENT, ENTRA_AUTHORITY: `${HOST}/${TENANT}`, store: store(db), gate: gatekeeper(world.settings, () => world.keys()), log() {} }
+	return { world, env }
 }
 
-// The two memories, and what each holds, for the tests: { users, sessions }.
-export const MEMORIES = {
-	sql() {
-		const d = database(), rows = table => d.db.prepare(`SELECT * FROM ${table}`).all()
-		return { store: sqlStore(d), rows: async () => ({ users: rows('users'), sessions: rows('sessions') }) }
-	},
-	cosmos(box = container()) {
-		return { store: cosmosStore(box), async rows() {
-			const all = (await box.items.query({ query: 'SELECT * FROM c' }).fetchAll()).resources
-			return { users: all.filter(v => v.id.startsWith('u-')), sessions: all.filter(v => v.id.startsWith('s-')) }
-		} }
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' }
+// The files of the site and /api at one address, as in production.
+export const serve = (root, env) => createServer(async (req, res) => {
+	const { pathname } = new URL(req.url, env.SITE)
+	if (!pathname.startsWith('/api/')) {
+		let file = join(root, normalize(decodeURIComponent(pathname)))
+		try {
+			if (statSync(file).isDirectory()) file = join(file, 'index.html')
+			res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Content-Length': statSync(file).size, 'Cache-Control': 'no-cache' })
+			createReadStream(file).pipe(res)
+		} catch { res.writeHead(404).end() }
+		return
 	}
-}
-
-export const listen = (server, port = 0) => new Promise(done => server.listen(port, '127.0.0.1', () => done(`http://127.0.0.1:${server.address().port}`)))
-
-export const local = env => createServer(async (req, res) => {
 	const parts = []
 	for await (const part of req) parts.push(part)
-	const reply = await service.fetch(new Request(`http://${req.headers.host}${req.url}`, { method: req.method, headers: req.headers,
-		...(parts.length ? { body: Buffer.concat(parts) } : {}) }), env)
-	res.writeHead(reply.status, Object.fromEntries(reply.headers))
+	if (env.cut?.()) return req.destroy()
+	const reply = await answer(new Request(`${env.SITE}${req.url}`, { method: req.method, headers: req.headers, ...(parts.length ? { body: Buffer.concat(parts) } : {}) }), env)
+	const headers = Object.fromEntries(reply.headers)
+	const cookies = reply.headers.getSetCookie()
+	if (cookies.length) headers['set-cookie'] = cookies
+	res.writeHead(reply.status, headers)
 	res.end(Buffer.from(await reply.arrayBuffer()))
 })
+export const listen = (server, port = 0) => new Promise(done => server.listen(port, '127.0.0.1', () => done(server.address().port)))
 
-// Providers that vouch for whoever "people" names, and check what they are sent
-// as the true ones would. "door" plays the page where one chooses an account.
-export function pretend(people) {
-	const codes = new Map(), asked = []
-	const hash = async text => Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))).toString('base64url')
-	return {
-		people, asked, change: claims => claims,
-		door(where, name) {
-			const url = new URL(where), q = Object.fromEntries(url.searchParams), code = crypto.randomUUID()
-			codes.set(code, { ...q, name })
-			return `${q.redirect_uri}?${new URLSearchParams({ code, state: q.state })}`
-		},
-		async fetch(url, { headers, body }) {
-			asked.push(url)
-			if (url === 'https://api.github.com/user') return Response.json({ id: people.github, login: 'oda-vera', name: 'Oda Vera', email: 'oda@example.org' })
-			const sent = Object.fromEntries(new URLSearchParams(body)), known = codes.get(sent.code)
-			codes.delete(sent.code)
-			if (!known || known.redirect_uri !== sent.redirect_uri || known.client_id !== sent.client_id || sent.client_secret !== `secret of ${known.name}`
-				|| await hash(sent.code_verifier) !== known.code_challenge) return Response.json({ error: 'invalid_grant' }, { status: 400 })
-			if (known.name === 'github') return Response.json({ access_token: 'gho_x' })
-			const tid = '9188040d-6c67-4c5b-b112-36a304b66dad'
-			const claims = this.change({ aud: sent.client_id, sub: people[known.name], nonce: known.nonce, exp: 9e9,
-				...(known.name === 'google' ? { iss: 'https://accounts.google.com' } : { iss: `https://login.microsoftonline.com/${tid}/v2.0`, tid }) })
-			return Response.json({ id_token: `x.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.x` })
-		}
-	}
-}
-
-export const trial = (GAME, people, memory = MEMORIES.sql()) => {
-	const world = pretend(people)
-	return { world, rows: memory.rows, env: { GAME, store: memory.store, SECRET: 'a secret only for trials, not for the public', fetch: world.fetch.bind(world),
-		...Object.fromEntries(Object.keys(people).flatMap(n => [[`${n.toUpperCase()}_ID`, `id of ${n}`], [`${n.toUpperCase()}_SECRET`, `secret of ${n}`]])) } }
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+	const { db } = await fresh(), env = trial('http://localhost:8080', {}, db).env
+	// With the true Entra: ENTRA_TENANT, ENTRA_CLIENT, ENTRA_AUTHORITY, ENTRA_ISSUER, ENTRA_KEYS.
+	const { ENTRA_TENANT: tenant, ENTRA_CLIENT: client, ENTRA_AUTHORITY, ENTRA_ISSUER: issuer, ENTRA_KEYS: keys } = process.env
+	if (client) Object.assign(env, { ENTRA_CLIENT: client, ENTRA_AUTHORITY, gate: gatekeeper({ tenant, client, issuer, keys }), log: console.error })
+	await listen(serve(process.argv[2] || '.', env), 8080)
+	console.log('http://localhost:8080/')
 }

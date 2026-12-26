@@ -1,8 +1,8 @@
 *.test.*
 test.mjs
 local.mjs
-page.html
+page
+database.sh
 README.md
 schema.sql
-wrangler.jsonc
 local.settings.json

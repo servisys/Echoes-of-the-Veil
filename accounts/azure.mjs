@@ -1,21 +1,28 @@
-// The service as an Azure Function. It reaches Cosmos DB with the identity of
-// the Function App, so there is no key to keep. See README.md.
+// The service as the functions of an Azure Static Web App: the page and /api
+// share one address, so the cookie belongs to the game alone. See README.md.
 import { app } from '@azure/functions'
-import { CosmosClient } from '@azure/cosmos'
-import { ManagedIdentityCredential } from '@azure/identity'
-import service from './service.mjs'
-import { cosmosStore } from './store-cosmos.mjs'
+import { answer } from './service.mjs'
+import { gatekeeper } from './entra.mjs'
+import { database, store } from './store.mjs'
 
-let store
-const open = () => store ??= cosmosStore(new CosmosClient({ endpoint: process.env.COSMOS_ENDPOINT, aadCredentials: new ManagedIdentityCredential() })
-	.database(process.env.COSMOS_DATABASE || 'veil').container(process.env.COSMOS_CONTAINER || 'accounts'))
-
-export const answer = async (request, context, more = {}) => {
-	const { SITE } = process.env
-	// What Azure says about the address may be that of an inner machine.
+let ready
+function setup() {
+	const { SITE, SQL, ENTRA_TENANT: tenant, ENTRA_CLIENT: client, ENTRA_AUTHORITY, ENTRA_ISSUER: issuer, ENTRA_KEYS: keys } = process.env
 	if (!/^https:\/\/[^/]+$/.test(SITE || '')) throw Error('SITE must be the public https address, without a final slash')
-	const reply = await service.fetch(request, { ...process.env, store: more.store || open(), log: line => context.error(line), ...more })
-	return { status: reply.status, headers: Object.fromEntries(reply.headers), body: await reply.text() || undefined }
+	if (!SQL) throw Error('SQL is missing')
+	return { SITE, ENTRA_CLIENT: client, ENTRA_AUTHORITY, store: store(database(SQL)), gate: gatekeeper({ tenant, client, issuer, keys }) }
 }
 
-app.http('accounts', { methods: ['GET', 'POST', 'OPTIONS'], authLevel: 'anonymous', route: '{*path}', handler: (request, context) => answer(request, context) })
+// Azure takes more than one cookie only in this form.
+const cookie = line => {
+	const [, name, value, age] = /^([^=]+)=([^;]*); Path=\/; Max-Age=(\d+);/.exec(line)
+	return { name, value, path: '/', maxAge: +age, httpOnly: true, secure: true, sameSite: 'Lax' }
+}
+
+app.http('api', { methods: ['POST'], authLevel: 'anonymous', route: '{act}', async handler(request, context) {
+	const env = { ...(ready ??= setup()), log: line => context.error(line) }
+	// What Azure says about the address may be that of an inner machine.
+	const reply = await answer(new Request(`${env.SITE}/api/${request.params.act}`, { method: request.method, headers: Object.fromEntries(request.headers), body: await request.text() || undefined }), env)
+	const headers = Object.fromEntries([...reply.headers].filter(([name]) => name !== 'set-cookie'))
+	return { status: reply.status, headers, cookies: reply.headers.getSetCookie().map(cookie), body: await reply.text() }
+} })

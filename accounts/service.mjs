@@ -1,44 +1,32 @@
-// Entering with Google, Microsoft or GitHub. It keeps no name, address or
-// password: README.md lists all there is. This file is a Cloudflare Worker by
-// itself; azure.mjs makes it an Azure Function. What it remembers goes through
-// "store", five acts written twice: store-sql.mjs and store-cosmos.mjs.
+// The accounts of the game. The way in is Layer3 Giochi, on Microsoft Entra:
+// the page brings a token, this service checks it, opens a session of its own
+// and forgets the token. README.md tells the whole path.
 //
-//   the game ─ /start/google ─ Google ─ /callback/google ─ the game ─ /enter
+//   page ─ start ─ Entra ─ page ─ enter ─ game ─ sync, sync, sync …
 //
-// Nothing is written until the provider has vouched for somebody: what must
-// be remembered on the way travels with the player, signed.
-import { sqlStore } from './store-sql.mjs'
+// Requests are POST, with JSON, from the page of the game only.
+import { createHash, randomBytes } from 'node:crypto'
+import { SEATS } from './store.mjs'
 
 const MINUTE = 60e3, DAY = 86400e3
-const TRAVEL = 10 * MINUTE, HANDOVER = 2 * MINUTE
-const SESSION = 30 * DAY
-const SESSIONS = 10
-const BODY = 2048
-
-// The least that each provider can be asked. "issued" says whether the token
-// was written by the provider; "common" is every Microsoft account, personal
-// or of a company, and each company signs with a name of its own.
-export const PROVIDERS = {
-	google: {
-		door: 'https://accounts.google.com/o/oauth2/v2/auth', token: 'https://oauth2.googleapis.com/token',
-		scope: 'openid', issued: c => ['https://accounts.google.com', 'accounts.google.com'].includes(c.iss)
-	},
-	microsoft: {
-		door: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize', token: 'https://login.microsoftonline.com/common/oauth2/v2.0/token',
-		scope: 'openid', issued: c => /^[0-9a-f-]{36}$/.test(c.tid) && c.iss === `https://login.microsoftonline.com/${c.tid}/v2.0`
-	},
-	github: {
-		door: 'https://github.com/login/oauth/authorize', token: 'https://github.com/login/oauth/access_token',
-		person: 'https://api.github.com/user'
-	}
-}
+const SESSION = 90 * DAY
+// How long a way in counts as just proven.
+const PROOF = 10 * MINUTE
+const BODY = 3 << 20, SAVE = 200000
 
 const WORDS = {
 	request: 'Richiesta non valida.',
-	session: 'Accesso scaduto. Entra di nuovo.',
-	late: 'È passato troppo tempo. Riprova ad accedere.',
 	origin: 'Origine non ammessa.',
 	missing: 'Pagina inesistente.',
+	session: 'Accesso scaduto. Entra di nuovo.',
+	token: 'L’accesso non è riuscito. Riprova da ENTRA.',
+	entra: 'Layer3 Giochi in questo momento non risponde. Riprova fra poco.',
+	another: 'Questo non è l’account che ha già quella email. Per unirli entra nel modo che hai usato la prima volta.',
+	proof: 'Prima serve una conferma: entra di nuovo con il tuo account.',
+	stranger: 'Non è lo stesso account con cui stai giocando.',
+	elsewhere: 'Questa email è già di un altro account. Per unirli usa l’accesso con cui entri in quello.',
+	late: 'È passato troppo tempo. Ricomincia.',
+	full: 'I dieci posti sono occupati. Liberane uno e riprova.',
 	broken: 'Qualcosa non ha funzionato. Riprova più tardi.'
 }
 
@@ -49,171 +37,199 @@ class Refusal extends Error {
 	}
 }
 
-// ---------------------------------------------------------------- signatures
+const digest = text => createHash('sha256').update(text).digest('base64url')
+const random = () => randomBytes(32).toString('base64url')
 
-const bytes = text => new TextEncoder().encode(text)
-const text64 = raw => btoa(String.fromCharCode(...new Uint8Array(raw))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-const raw64 = text => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))
-const random = () => text64(crypto.getRandomValues(new Uint8Array(32)))
-const digest = async text => text64(await crypto.subtle.digest('SHA-256', bytes(text)))
+// ------------------------------------------------------------------- cookies
 
-function signer(secret) {
-	if (typeof secret !== 'string' || secret.length < 32) throw Error('SECRET must have at least 32 characters')
-	const key = crypto.subtle.importKey('raw', bytes(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify'])
-	return {
-		// Every use has a word of its own, so that no value serves as another.
-		async mark(use, value) { return text64(await crypto.subtle.sign('HMAC', await key, bytes(`${use}|${value}`))) },
-		async seal(use, value) {
-			const body = text64(bytes(JSON.stringify(value)))
-			return `${body}.${await this.mark(use, body)}`
-		},
-		async open(use, sealed, now) {
-			const [, body, mark] = /^([\w-]{1,1000})\.([\w-]{43})$/.exec(sealed || '') || []
-			if (!body || !await crypto.subtle.verify('HMAC', await key, raw64(mark), bytes(`${use}|${body}`))) return null
-			const value = JSON.parse(new TextDecoder().decode(raw64(body)))
-			return value.until > now ? value : null
-		}
+// __Host- : only this very address, only under TLS, and no other can set it.
+const COOKIES = { session: '__Host-veil', trip: '__Host-veil-trip', wait: '__Host-veil-wait' }
+const cookie = (name, value, age) => `${COOKIES[name]}=${value}; Path=/; Max-Age=${Math.floor(age / 1000)}; HttpOnly; Secure; SameSite=Lax`
+const drop = name => cookie(name, '', 0)
+function read(request, name) {
+	for (const part of (request.headers.get('Cookie') || '').split(';')) {
+		const at = part.indexOf('=')
+		if (part.slice(0, at).trim() === COOKIES[name]) return part.slice(at + 1).trim()
 	}
+	return ''
 }
 
-// ----------------------------------------------------------------- providers
+// ---------------------------------------------------------------- characters
 
-const keys = (env, name) => ({ id: env[`${name.toUpperCase()}_ID`], secret: env[`${name.toUpperCase()}_SECRET`] })
+const ID = /^[0-9a-f]{32}$/
+const whole = n => Number.isSafeInteger(n) && n >= 0 && n < 2 ** 31
+const must = ok => { if (!ok) throw new Refusal(400, 'request') }
+const list = (value, most) => { must(Array.isArray(value) && value.length <= most && value.every(v => v && typeof v === 'object')); return value }
 
-// Who the provider says it is: a code that never changes, and nothing else.
-async function vouched(env, name, code, back, verifier, nonce, now) {
-	const provider = PROVIDERS[name], { id, secret } = keys(env, name)
-	const ask = async (url, options) => {
-		const reply = await (env.fetch || fetch)(url, { ...options, redirect: 'manual', signal: AbortSignal.timeout(10e3) })
-		if (!reply.ok) throw Error(`${name} answered ${reply.status}`)
-		return reply.json()
-	}
-	const given = await ask(provider.token, {
-		method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
-		body: new URLSearchParams({ grant_type: 'authorization_code', client_id: id, client_secret: secret, code, redirect_uri: back, code_verifier: verifier }).toString()
-	})
-	if (provider.person) {
-		if (!given.access_token) throw Error(`${name} gave no token`)
-		// The public profile comes along. Only the number is read.
-		const { id: number } = await ask(provider.person, { headers: { Authorization: `Bearer ${given.access_token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'veil-accounts' } })
-		if (!Number.isSafeInteger(number) || number <= 0) throw Error(`${name} gave no person`)
-		return String(number)
-	}
-	// It comes straight from the provider under TLS and against our secret, so
-	// its signature adds nothing (OpenID Connect Core 3.1.3.7, point 6).
-	const claims = JSON.parse(new TextDecoder().decode(raw64(String(given.id_token).split('.')[1])))
-	if (!provider.issued(claims) || claims.aud !== id || !(claims.exp * 1000 > now) || claims.nonce !== nonce
-		|| typeof claims.sub !== 'string' || !claims.sub) throw Error(`${name} gave a wrong token`)
-	// A company's codes are only its own; the others have one issuer.
-	return claims.tid ? `${claims.tid}|${claims.sub}` : claims.sub
+// The service does not know the rules of the game. It takes only a file that
+// is a character by its form; the game checks it again when it reads it.
+function character(data, note) {
+	must(typeof data === 'string' && data.length <= SAVE)
+	let file
+	try { file = JSON.parse(data) } catch { must(false) }
+	const name = file?.data?.who?.name
+	must(file?.game === 'echoes-of-the-veil' && Number.isInteger(file.version) && typeof name === 'string' && /^s:.{1,38}$/.test(name))
+	return { dati: data, nome: name.slice(2), cenno: typeof note === 'string' ? note.replace(/[\u0000-\u001f]/g, ' ').slice(0, 120) : '' }
 }
 
-// ------------------------------------------------------------------- service
+// ---------------------------------------------------------------------- acts
 
-const note = (env, e) => (env.log || console.error)(e.message)
-
-async function serve(request, env) {
-	const url = new URL(request.url), now = env.now ? env.now() : Date.now(), sign = signer(env.SECRET)
-	const [, step, name] = url.pathname.split('/')
-	const known = Object.hasOwn(PROVIDERS, name || '') && keys(env, name).id && keys(env, name).secret
-	// Behind a proxy the address of the request may not be the public one.
-	const back = `${env.SITE || url.origin}/callback/${name}`
-	const go = where => new Response(null, { status: 302, headers: { Location: where, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } })
-	// Always the page of the game, never an address that somebody asks for.
-	const home = result => go(`${env.GAME}#accesso=${result}`)
-
-	if (request.method === 'GET' && step === 'start' && known) {
-		const challenge = url.searchParams.get('challenge') || ''
-		if (!/^[\w-]{43}$/.test(challenge)) throw new Refusal(400, 'request')
-		const seed = random(), provider = PROVIDERS[name], door = new URL(provider.door)
-		const wanted = { client_id: keys(env, name).id, redirect_uri: back, response_type: 'code',
-			state: await sign.seal('state', { name, challenge, seed, until: now + TRAVEL }),
-			code_challenge: await digest(await sign.mark('pkce', seed)), code_challenge_method: 'S256',
-			// Two people may share a device: always ask who is entering.
-			prompt: 'select_account' }
-		if (provider.scope) Object.assign(wanted, { scope: provider.scope, nonce: await sign.mark('nonce', seed) })
-		for (const [key, value] of Object.entries(wanted)) door.searchParams.set(key, value)
-		return go(door.href)
-	}
-	if (request.method === 'GET' && step === 'callback' && known) {
-		const state = await sign.open('state', url.searchParams.get('state'), now)
-		if (!state || state.name !== name) return home('tardi')
-		const code = url.searchParams.get('code')
-		if (!code) return home('no')
-		let person
-		try { person = await vouched(env, name, code, back, await sign.mark('pkce', state.seed), await sign.mark('nonce', state.seed), now) }
-		catch (e) {
-			note(env, e)
-			return home('errore')
-		}
-		// Good only for the page that started, which holds the answer to the challenge.
-		return home(await sign.seal('entry', { id: await sign.mark('person', `${name}|${person}`), name, challenge: state.challenge, until: now + HANDOVER }))
-	}
-	if (request.method !== 'POST' || name !== undefined || !Object.hasOwn(acts, step)) throw new Refusal(404, 'missing')
-	const token = /^Bearer ([\w-]{43})$/.exec(request.headers.get('Authorization') || '')?.[1]
-	const body = step === 'enter' ? await read(request) : null
-	return Response.json(await acts[step]({ store: env.store || sqlStore(env.DB), sign, now, body, token: token && await digest(token) }))
-}
+const PURPOSES = ['enter', 'prove', 'link']
 
 const acts = {
-	async enter({ store, sign, now, body }) {
-		const entry = typeof body.code === 'string' && await sign.open('entry', body.code, now)
-		if (!entry || typeof body.verifier !== 'string' || await digest(body.verifier) !== entry.challenge) throw new Refusal(401, 'late')
-		const token = random()
-		await store.enter({ id: entry.id, provider: entry.name, now, token: await digest(token), expires: now + SESSION, most: SESSIONS })
-		return { provider: entry.name, token }
+	// The nonce is the digest of what only this browser holds, and carries the
+	// reason of the trip: a token got for one reason serves for no other.
+	async start({ env, body, set }) {
+		const { purpose } = body
+		must(PURPOSES.includes(purpose))
+		const trip = `${random()}.${purpose}`
+		set(cookie('trip', trip, PROOF))
+		// A database that sleeps has the time of the trip to wake up.
+		env.store.wake().catch(() => {})
+		return { nonce: digest(trip), client: env.ENTRA_CLIENT, authority: env.ENTRA_AUTHORITY }
 	},
-	async me({ store, now, token }) {
-		const user = await known(store, now, token)
-		// A day more or less does not matter; a write for each visit would.
-		if (user.expires < now + SESSION - DAY) await store.stay(token, now + SESSION, now)
-		return { provider: user.provider }
+
+	async enter({ env, request, body, now, set, session }) {
+		const trip = read(request, 'trip'), purpose = trip.split('.')[1]
+		if (!PURPOSES.includes(purpose) || typeof body.token !== 'string') throw new Refusal(401, 'token')
+		const nonce = digest(trip)
+		set(drop('trip'))
+		let who
+		try { who = await env.gate(body.token, nonce, now) } catch (e) {
+			note(env, e)
+			// Not reached, rather than refused.
+			const lost = e instanceof TypeError || ['TimeoutError', 'AbortError'].includes(e.name) || ['ERR_JWKS_TIMEOUT', 'ERR_JOSE_GENERIC', 'ERR_JWKS_INVALID'].includes(e.code)
+			throw lost ? new Refusal(503, 'entra') : new Refusal(401, 'token')
+		}
+		if (!await env.store.spend(nonce, now, now + 2 * PROOF)) throw new Refusal(401, 'token')
+
+		if (purpose === 'enter') {
+			const token = random(), next = random(), pending = read(request, 'wait')
+			const { result, player } = await env.store.enter(who, { now, token: digest(token), until: now + SESSION,
+				next: digest(next), pending: pending && digest(pending) })
+			if (result === 'another') throw new Refusal(409, 'another')
+			if (result === 'confirm') {
+				set(cookie('wait', next, PROOF))
+				return { result }
+			}
+			if (pending) set(drop('wait'))
+			const old = read(request, 'session')
+			if (old) await env.store.leave(digest(old))
+			set(cookie('session', token, SESSION))
+			return { result, player }
+		}
+		const { player, key, proven } = await session()
+		if (purpose === 'prove') {
+			if (!await env.store.prove(player, key, who, now)) throw new Refusal(409, 'stranger')
+			return { result: 'proven', player }
+		}
+		if (proven < now - PROOF) throw new Refusal(403, 'proof')
+		const next = random(), result = await env.store.link(player, who, { now, next: digest(next) })
+		if (result === 'elsewhere') throw new Refusal(409, 'elsewhere')
+		if (result === 'choose') set(cookie('wait', next, PROOF))
+		return { result, player }
 	},
-	async logout({ store, token }) {
-		if (token) await store.leave(token)
+
+	async me({ env, request, now, session }) {
+		const { player, proven } = await session()
+		const wait = read(request, 'wait')
+		return { player, proven: proven >= now - PROOF, ...await env.store.about(player, now), choice: wait ? await env.store.sides(player, digest(wait), now) : null }
+	},
+
+	async sync({ env, body, now, session }) {
+		const { player } = await session()
+		const push = list(body.push, SEATS).map(({ id, base, data, note, chosen }) => { must(ID.test(id) && whole(base)); return { id, base, chosen: chosen === true, ...character(data, note) } })
+		const drop = list(body.drop, 100).map(({ id, base }) => { must(ID.test(id) && whole(base)); return { id, base } })
+		const hold = list(body.hold, SEATS).map(({ id, version }) => { must(ID.test(id) && whole(version)); return { id, version } })
+		const aside = list(body.aside, SEATS).map(({ data, note }) => character(data, note))
+		must(new Set(push.map(p => p.id)).size === push.length)
+		const done = await env.store.sync(player, { push, drop, hold, aside }, now)
+		if (!done) throw new Refusal(401, 'session')
+		return { player, ...done }
+	},
+
+	async choose({ env, request, body, now, set, session }) {
+		const { player } = await session()
+		must(['mine', 'other'].includes(body.keep))
+		if (!await env.store.choose(player, digest(read(request, 'wait')), body.keep, now)) throw new Refusal(409, 'late')
+		set(drop('wait'))
+		return { result: 'linked' }
+	},
+
+	async restore({ env, body, now, session }) {
+		const { player } = await session()
+		must(typeof body.id === 'string' && body.id.length === 36)
+		const result = await env.store.restore(player, body.id, now)
+		if (result !== 'back') throw result === 'full' ? new Refusal(409, 'full') : new Refusal(404, 'late')
 		return {}
 	},
-	async delete({ store, now, token }) {
-		await store.erase((await known(store, now, token)).id)
+
+	async leave({ env, request, set }) {
+		const token = read(request, 'session')
+		if (token) await env.store.leave(digest(token))
+		for (const name of Object.keys(COOKIES)) set(drop(name))
+		return {}
+	},
+
+	// Who changes their mind about joining two accounts.
+	async forget({ set }) {
+		set(drop('wait'))
+		return {}
+	},
+
+	async erase({ env, now, set, session }) {
+		const { player, proven } = await session()
+		if (proven < now - PROOF) throw new Refusal(403, 'proof')
+		await env.store.erase(player)
+		for (const name of Object.keys(COOKIES)) set(drop(name))
 		return {}
 	}
 }
 
-async function known(store, now, token) {
-	const user = token && await store.known(token, now)
-	if (!user) throw new Refusal(401, 'session')
-	return user
-}
+const note = (env, e) => (env.log || console.error)(`${e.code || e.name}: ${e.message}`)
 
-async function read(request) {
+async function content(request) {
 	if (+request.headers.get('Content-Length') > BODY) throw new Refusal(413, 'request')
 	const text = await request.text()
 	let body
 	try { body = text.length <= BODY && JSON.parse(text) } catch {}
-	if (!body || typeof body !== 'object') throw new Refusal(400, 'request')
+	must(body && typeof body === 'object' && !Array.isArray(body))
 	return body
 }
 
-export default {
-	async fetch(request, env) {
-		const origin = request.headers.get('Origin'), ours = origin === new URL(env.GAME).origin
-		let reply
-		try {
-			if (origin && !ours) throw new Refusal(403, 'origin')
-			reply = request.method === 'OPTIONS' ? new Response(null, { status: 204, headers: { 'Access-Control-Allow-Methods': 'POST',
-				'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Max-Age': '600' } }) : await serve(request, env)
-		} catch (e) {
-			// Only the reason, never what the player sent.
-			if (!(e instanceof Refusal)) note(env, e)
-			const { status, code } = e instanceof Refusal ? e : { status: 500, code: 'broken' }
-			reply = Response.json({ error: code, message: WORDS[code] }, { status })
+// env: SITE, ENTRA_CLIENT, ENTRA_AUTHORITY, gate (entra.mjs), store (store.mjs)
+export async function answer(request, env) {
+	const now = env.now ? env.now() : Date.now(), cookies = [], set = one => cookies.push(one)
+	let reply
+	try {
+		const act = /^\/api\/(\w+)$/.exec(new URL(request.url).pathname)?.[1]
+		if (request.method !== 'POST' || !Object.hasOwn(acts, act || '')) throw new Refusal(404, 'missing')
+		// Another site can neither write this header without asking first, which
+		// is never granted, nor pretend to be this origin. SameSite is the third lock.
+		if (request.headers.get('Origin') !== env.SITE || request.headers.get('X-Veil') !== '1'
+			|| !/^application\/json\b/.test(request.headers.get('Content-Type') || '')) throw new Refusal(403, 'origin')
+		const body = await content(request)
+		const session = async () => {
+			const token = read(request, 'session'), key = token && digest(token)
+			const known = key && await env.store.known(key, now)
+			if (!known) throw new Refusal(401, 'session')
+			// Whoever plays stays inside. A day more or less does not matter; a
+			// write for each request would.
+			if (known.until < now + SESSION - DAY) {
+				await env.store.stay(key, now + SESSION)
+				set(cookie('session', token, SESSION))
+			}
+			return { ...known, key }
 		}
-		if (reply.status !== 302) {
-			reply.headers.set('Cache-Control', 'no-store')
-			reply.headers.set('X-Content-Type-Options', 'nosniff')
-			reply.headers.set('Vary', 'Origin')
-			if (ours) reply.headers.set('Access-Control-Allow-Origin', origin)
-		}
-		return reply
+		reply = Response.json(await acts[act]({ env, request, body, now, set, session }))
+	} catch (e) {
+		// Only the reason, never what the player sent.
+		if (!(e instanceof Refusal)) note(env, e)
+		const { status, code } = e instanceof Refusal ? e : { status: 500, code: 'broken' }
+		reply = Response.json({ error: code, message: WORDS[code] }, { status })
 	}
+	reply.headers.set('Cache-Control', 'no-store')
+	reply.headers.set('X-Content-Type-Options', 'nosniff')
+	for (const one of cookies) reply.headers.append('Set-Cookie', one)
+	return reply
 }

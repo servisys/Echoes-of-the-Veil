@@ -3,10 +3,13 @@
 	"private": true,
 	"type": "module",
 	"main": "azure.mjs",
-	"engines": { "node": ">=22" },
+	"engines": { "node": ">=20" },
 	"dependencies": {
-		"@azure/cosmos": "^4.10.4",
 		"@azure/functions": "^4.17.1",
-		"@azure/identity": "^4.14.1"
+		"jose": "^6.3.1",
+		"mssql": "^12.8.9"
+	},
+	"devDependencies": {
+		"@azure/msal-browser": "5.32.0"
 	}
 }
