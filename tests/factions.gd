@@ -43,6 +43,29 @@ func meet(g,i: int):
 	assert(g.sides.verb(g)=="Parla")
 	g.interact()
 
+# Wherever a phone offers to listen, a tap must open the words of the closest.
+func hearing(g):
+	var s = g.sides
+	for x in range(-10,11):
+		for z in range(-8,7):
+			g.hero.position = Vector3(x*.6,0,-143.8+z*.6)
+			g.quest.describe(g)
+			g.speaker.follow(g)
+			var offered: bool = g.deck.offered(KEY_E)
+			assert(offered==(s.suspect(g)>=0),str(g.hero.position))
+			if offered:
+				s.heard = 0
+				g.interact()
+				assert(s.heard==1<<s.suspect(g))
+				g.close()
+	# The compass leads from one to the next.
+	s.heard = 0
+	g.hero.position = s.LINE[1]+Vector3(0,0,1.5)
+	g.interact()
+	press(g,"Ascolta gli altri")
+	assert(s.heard==2 and s.target(g)!=s.LINE[1])
+	s.heard = 0
+
 func run():
 	var file := "user://factions-test.cfg"
 	DirAccess.remove_absolute(file)
@@ -105,6 +128,8 @@ func run():
 			assert(s.suspect(g)==i and s.verb(g)=="Ascolta")
 			thief = i if s.VOICES[n][i][1] else thief
 		assert(s.VOICES[n].filter(func(v): return v[1]).size()==1)
+		if n==0:
+			hearing(g)
 		g.hero.position = s.LINE[thief if n else (thief+1)%3]+Vector3(0,0,1.)
 		g.interact()
 		press(g,"Smascheralo")
