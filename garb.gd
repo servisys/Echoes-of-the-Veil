@@ -1,0 +1,240 @@
+extends RefCounted
+
+# What each class wears from the neck down and on its head. The pieces come
+# from art/garb.py, all on the hero's bones and painted in pale tones: a class
+# is a list of pieces and a list of dyes. They are sewn into one mesh, so a
+# dressed hero costs two draw calls whatever it wears. Things found on the road
+# take the place of the piece they cover.
+const Visage = preload("res://visage.gd")
+# Zones of the pieces, in the order of art/garb.py: main cloth, second cloth,
+# trim, metal, leather, skin, fur, things with a colour of their own, light and
+# the dark cloth underneath.
+enum {MAIN,SECOND,TRIM,METAL,LEATHER,SKIN,FUR,OWN,GLOW,DARK}
+const SETS := [
+	# The six of the beginning: guerriero, mago, ladro, ranger, chierico, negromante.
+	[["LegPlate","BootPlate","HandGlove","ArmPlate","TopPlate","LowKilt","ShPlate"],"",["9c2a20","5a1512","c9a25c","c4c8d0","5a3826","","","ffffff","ff7a4a","3a3638"]],
+	[["LegSlim","BootSoft","HandBare","ArmBell","TopRobe","LowRobe","ShCape","WaSash"],"",["3c5ca8","1c2c60","e8c06a","c4c8d0","4a3428","","","fff6e0","6fb4ff","20222e"]],
+	[["LegHide","BootTall","HandGlove","ArmSleeve","TopJerkin","WaBelt","ShLeather"],"HdHood",["4a2e66","2c1d38","9a8a9c","9a98a8","4a3a44","","","ffffff","b06bff","2a2430"]],
+	[["LegHide","BootTall","HandGlove","ArmSleeve","TopJerkin","LowTunic","ShCape","WaBelt","BkBow"],"HdHood",["3c5a34","2a4228","c0a468","a8a898","7a5432","","","fff0d0","8fe06a","4a4232"]],
+	[["LegSlim","BootTall","HandBare","ArmMail","TopMail","LowTabard","WaRope","ShCape"],"",["bdb39a","a8802e","e6b44e","d8d4c8","7a5a3a","","","fff4d8","ffd98a","6a6050"]],
+	[["LegSlim","BootTall","HandBare","ArmBell","TopBone","LowRag","ShBone","NeHigh","WaPlain"],"",["2a2834","1e4a40","5a7a70","70707c","38303a","","","f0e8d0","62ffb0","16151c"]],
+	# barbaro, paladino, monaco, stregone, warlock, druido.
+	[["LegHide","BootFur","HandBare","ArmBare","TopStrap","LowFur","ShFur","WaPlain"],"HdHorned",["8a4a24","5a3420","b08a50","a8a49c","5a3a26","","8a6a48","efe0c4","ff6a3c","2c2220"]],
+	[["LegPlate","BootPlate","HandGlove","ArmPlate","TopPlate","LowTabard","ShGreat","WaPlain"],"",["c0b79e","c89a34","ffcc5c","f4ecd8","8a6236","","","ffffff","ffe08a","5a5040"]],
+	[["LegBaggy","FootBare","HandBare","ArmWrap","TopGi","WaRope","NeBeads"],"HdBand",["e07a22","8a2c18","ffd890","c4c8d0","5a3826","","","f0e4c8","8fe0d0","3a2418"]],
+	[["LegSlim","BootTall","HandBare","ArmBare","TopVest","LowTail","ShCrystal"],"HdCirclet",["a82878","3a1444","ffb0d0","c4c8d0","4a2038","","","ffffff","ff7ad0","241424"]],
+	[["LegSlim","BootTall","HandBare","ArmBell","TopRobe","LowRag","ShHorn","NeHigh"],"HdHorns",["263a26","4a1c50","8a9a50","70786c","30302a","","","b8a88c","8dff6a","141a14"]],
+	[["LegBaggy","FootBare","HandBare","ArmBare","TopFur","LowLeaf","ShLeaf","WaRope"],"",["6c6230","5a4a2c","c0a060","a8a088","6a4c2c","","8a7454","e8dcb0","b8d86a","3a3422"]],
+	# bardo, emomante, tessitore, branco, onironauta, burattinaio.
+	[["LegSlim","BootTall","HandBare","ArmPuff","TopDoublet","WaBelt","BkLute"],"HdBeret",["d03468","f0c05a","ffd070","c4c8d0","7a4a30","","","fff4e8","ffb0d8","4a2440"]],
+	[["LegSlim","BootTall","HandGlove","ArmCoat","TopCoat","LowTail","NeHigh","WaVials"],"",["2a1418","a01020","c89a58","98989c","241418","","","ffffff","ff2038","1a1214"]],
+	[["LegSlim","BootSoft","HandBare","ArmWrap","TopGi","LowRobe","WaSash","BkStorm"],"HdVeil",["a8cce4","3c6490","f4faff","dce8f4","5a6a78","","","eaf6ff","9ad0ff","38506a"]],
+	[["LegHide","BootFur","HandBare","ArmBare","TopFur","ShFur","WaBelt"],"HdWolf",["8a602e","5a3c1c","c0a070","a8a49c","5a4030","","a8a4a0","f0e4cc","ffb040","30261e"]],
+	[["LegSlim","BootSoft","HandBare","ArmBell","TopVest","LowRobe","ShCape","BkMoon"],"HdMoon",["4a34a0","1c1650","e0d0ff","c4c8d0","2c2450","","","ffffff","c0a8ff","1c1838"]],
+	[["LegSlim","BootSoft","HandGlove","ArmPuff","TopDoublet","LowTail","NeRuff","BkPuppet"],"HdMask",["5a1c34","e8d8b8","e8c078","c4c8d0","2c1c20","","","fff4e0","ffe8c0","241a20"]],
+	# forgiatore, architetto, cartografo.
+	[["LegHide","BootTall","HandGlove","ArmBare","TopStrap","LowApron","ShOne","WaPlain","BkForge"],"HdGoggles",["6c3c1a","4a2c18","d08a3c","8c8a8c","6a4026","","","d8b890","ff8a2a","2a2422"]],
+	[["LegSlim","BootFur","HandBare","ArmSleeve","TopBone","LowRagTab","ShRag","WaPlain","BkSpine"],"HdBone",["8a7e64","5a5038","a89868","98948c","5a4a3a","","b0a48c","fff4dc","ffe8b0","3c352c"]],
+	[["LegSlim","BootTall","HandGlove","ArmCoat","TopCoat","LowTail","WaBelt","BkMaps"],"HdTricorn",["17788e","e0c890","e8b860","c4c8d0","6e4a2e","","","fff0d0","6ae0ff","2a3038"]]]
+# Classes that show their back: the cloak comes only with a mantle found.
+const OPEN := [6,8,9,11,12,13,14,15,16,17,18,19,20]
+# Pieces that hang around the neck and would fight with a collar of fur.
+const COLLARS := ["ShCape","ShRag","NeHigh","NeRuff","NeBeads"]
+static var pieces := {}
+static var skin_: Skin
+static var sewn := {}
+static var cloths := {}
+
+static func piece(id: String) -> Mesh:
+	if pieces.is_empty():
+		var scene: Node3D = load("res://assets/characters/garb.glb").instantiate()
+		for mesh: MeshInstance3D in scene.find_children("*","MeshInstance3D",true,false):
+			pieces[String(mesh.name)] = mesh.mesh
+			if mesh.skin and not skin_:
+				skin_ = mesh.skin
+		scene.free()
+	return pieces.get(id)
+
+static func cloth(set_: String) -> ShaderMaterial:
+	if not cloths.has(set_):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://garb.gdshader")
+		for map in ["color","normal","orm"]:
+			m.set_shader_parameter(map+"_map",load("res://assets/characters/%s_%s.webp"%[set_,map]))
+		m.set_shader_parameter("weave",load("res://assets/materials/weave.webp"))
+		cloths[set_] = m
+	return cloths[set_]
+
+# Clothes and things that are carried are painted on two pictures.
+static func painted(id: String) -> String:
+	return "gear" if id.substr(0,2) in ["Sh","Wa","Ne","Hd","Bk","Wp"] else "garb"
+
+# Sews the pieces together and dyes them.
+static func sew(ids: Array,dyes: Array) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	for set_ in ["garb","gear"]:
+		var points := PackedVector3Array()
+		var normals := PackedVector3Array()
+		var tangents := PackedFloat32Array()
+		var colours := PackedColorArray()
+		var places := PackedVector2Array()
+		var bones := PackedInt32Array()
+		var weights := PackedFloat32Array()
+		var index := PackedInt32Array()
+		var held := true
+		for id in ids:
+			var form := piece(id) if painted(id)==set_ else null
+			if not form:
+				continue
+			var a := form.surface_get_arrays(0)
+			var first := points.size()
+			points.append_array(a[Mesh.ARRAY_VERTEX])
+			normals.append_array(a[Mesh.ARRAY_NORMAL])
+			tangents.append_array(a[Mesh.ARRAY_TANGENT])
+			places.append_array(a[Mesh.ARRAY_TEX_UV])
+			held = held and a[Mesh.ARRAY_BONES]!=null
+			if held:
+				bones.append_array(a[Mesh.ARRAY_BONES])
+				weights.append_array(a[Mesh.ARRAY_WEIGHTS])
+			var zones: PackedColorArray = a[Mesh.ARRAY_COLOR]
+			for i in zones.size():
+				zones[i] = dyes[roundi(zones[i].r*16.)]
+			colours.append_array(zones)
+			var own: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+			for i in own.size():
+				own[i] += first
+			index.append_array(own)
+		if points.is_empty():
+			continue
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = points
+		arrays[Mesh.ARRAY_NORMAL] = normals
+		arrays[Mesh.ARRAY_TANGENT] = tangents
+		arrays[Mesh.ARRAY_COLOR] = colours
+		arrays[Mesh.ARRAY_TEX_UV] = places
+		if held:
+			arrays[Mesh.ARRAY_BONES] = bones
+			arrays[Mesh.ARRAY_WEIGHTS] = weights
+		arrays[Mesh.ARRAY_INDEX] = index
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+		mesh.surface_set_material(mesh.get_surface_count()-1,cloth(set_))
+	return mesh
+
+const DEEP := 1.65
+
+static func dyes_of(job: int,flesh: Color,plate:="") -> Array:
+	var list := []
+	for hue in SETS[job][2]:
+		list.append(Color(hue) if hue else Color.WHITE)
+	# Cloth that has been on the road.
+	for zone in [MAIN,SECOND]:
+		list[zone] = Color.from_hsv(list[zone].h,list[zone].s*.85,list[zone].v*.94)
+	# The pictures are pale: a deeper dye keeps the night on the clothes.
+	for zone in list.size():
+		var dye: Color = list[zone]
+		list[zone] = Color(pow(dye.r,DEEP),pow(dye.g,DEEP),pow(dye.b,DEEP))*Color(.88,.88,.88)
+	list[SKIN] = flesh
+	if plate:
+		list[METAL] = Color(plate)*Color(.8,.8,.8)
+	list[GLOW].a = 0.
+	return list
+
+# The scarf that closes the collar.
+static func scarf(job: int) -> Color:
+	return Color("3a2a20") if job<0 else Color(SETS[job][2][SECOND]).darkened(.35)
+
+# A weapon or another thing that is not worn.
+static func thing(id: String,job: int) -> Mesh:
+	var key := "%s%d"%[id,job]
+	if not sewn.has(key):
+		sewn[key] = sew([id],dyes_of(job,Color.WHITE))
+	return sewn[key]
+
+# The pieces a hero shows, after what was found on the road took its place.
+static func choice(look: Node3D,job: int,woman: bool,helm: bool) -> Array:
+	var ids: Array = SETS[job][0].duplicate()
+	var swap := func(start: String,to: String):
+		for i in range(ids.size()-1,-1,-1):
+			if ids[i].begins_with(start):
+				ids.remove_at(i)
+		if to:
+			ids.append(to)
+	if woman and ("TopStrap" in ids or "TopFur" in ids or "TopGi" in ids or "TopVest" in ids):
+		ids.append("Bind")
+	var worn: Array = look.trophies
+	var gear: Array = look.gear
+	if gear[1]==1:
+		swap.call("Foot","")
+		swap.call("Boot","BootPlate" if robed(ids) else "")
+	if gear[3]>=0:
+		swap.call("Sh","")
+	if gear[4]>=0:
+		for id in COLLARS:
+			ids.erase(id)
+	# Steel on the forearm does not go through a wide sleeve.
+	if gear[5]>=0 and not "ArmPlate" in ids and not "ArmBare" in ids:
+		swap.call("Arm","ArmSleeve")
+	if worn.size()>4:
+		if worn[2]>=0 and not "TopPlate" in ids:
+			ids.append("Breast")
+		if worn[3]>=0:
+			swap.call("Hand","")
+		if worn[4]>=0:
+			swap.call("Leg","")
+			swap.call("Boot" if "BootPlate" in ids else "?","BootTall" if "BootPlate" in ids else "")
+	if not helm and SETS[job][1]:
+		ids.append(SETS[job][1])
+	return ids
+
+static func robed(ids: Array) -> bool:
+	return "LowRobe" in ids or "LowRag" in ids
+
+# Dresses the body, see champion.gd outfit(). An unchanged one costs a comparison.
+static func wear(look: Node3D,job: int,origin: int,list: Array,helm: bool):
+	var body: MeshInstance3D = look.pieces.Hero
+	if job<0:
+		return
+	var ids := choice(look,job,list[Visage.SEX]==1,helm)
+	var plate := ""
+	if look.trophies.size()>2 and look.trophies[2]>=0:
+		plate = look.PLATE[look.trophies[2]][0]
+	var key := "%d/%d/%d/%s/%s"%[job,origin,list[Visage.SKIN],plate,"".join(ids)]
+	look.pieces.Skirt.visible = false
+	look.pieces.Shoes.visible = false
+	look.cape.visible = not job in OPEN or look.gear[4]>=0
+	# A wide skirt pushes the cloak away from the legs.
+	var wide := robed(ids) or "LowTail" in ids
+	# Found greaves reach the hips and would come through a robe.
+	look.pieces.Boots.visible = look.gear[1]==1 and not robed(ids)
+	look.cape.material_override.set_shader_parameter("clear",.13 if wide else (.09 if "LowTabard" in ids else .05))
+	# A long beard lies over a breastplate, not through it.
+	var chin: Node = look.find_child("Chin",true,false)
+	if chin:
+		if not chin.has_meta("rest"):
+			chin.set_meta("rest",chin.position)
+		chin.position = chin.get_meta("rest")+(Vector3(0,.03,.045) if "Breast" in ids else Vector3.ZERO)
+	if look.get_meta("garb","")!=key:
+		look.set_meta("garb",key)
+		if not sewn.has(key):
+			# Trying many looks must not fill the memory of a phone.
+			if sewn.size()>24:
+				sewn.clear()
+			sewn[key] = sew(ids,dyes_of(job,Visage.bareness(list,origin),plate))
+		body.mesh = sewn[key]
+		body.skin = look.bound("garb",skin_)
+		for mark in ["pattern","flat","cut"]:
+			body.remove_meta(mark)
+	body.material_override = null
+
+# Another figure in the same clothes: the doubles of the arts.
+static func copy(from: Node3D,to: Node3D):
+	if not from.has_meta("garb"):
+		return
+	for id in ["Hero","Skirt","Shoes"]:
+		to.pieces[id].visible = from.pieces[id].visible
+	to.cape.visible = from.cape.visible
+	to.pieces.Hero.mesh = from.pieces.Hero.mesh
+	to.pieces.Hero.skin = from.pieces.Hero.skin
+	to.pieces.Hero.material_override = null
+	to.set_meta("garb",from.get_meta("garb"))

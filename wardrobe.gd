@@ -191,6 +191,10 @@ static func tile(g,id: int,slot: int,side: float) -> Button:
 				mark(g,chosen,place))
 		t.set_drag_preview(holder)
 		return id
+	if Folio.paired(g):
+		# Clothes and bag stand on two pages here: a finger that moves scrolls.
+		t.mouse_filter = Control.MOUSE_FILTER_PASS
+		return t
 	t.set_drag_forwarding(lift,func(_p,value): return accepts(g,value,slot),func(_p,value): drop(g,value,slot))
 	return t
 
@@ -230,6 +234,9 @@ static func build(g,body):
 		chosen = worn[place]
 	if chosen>=0:
 		place = worn.find(chosen)
+	if Folio.paired(g):
+		pocket(g,body,worn)
+		return
 	var row := HBoxContainer.new()
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	row.add_theme_constant_override("separation",14)
@@ -243,17 +250,7 @@ static func build(g,body):
 	var doll := HBoxContainer.new()
 	doll.add_theme_constant_override("separation",4)
 	hero.add_child(doll)
-	for side in 4:
-		var column := VBoxContainer.new()
-		column.add_theme_constant_override("separation",22)
-		doll.add_child(column)
-		if side==1:
-			g.CharacterSheet.portrait(g,doll,Vector2(240,408))
-		for slot in DOLL[side]:
-			var t := tile(g,worn[slot],slot,72.)
-			t.name = "DropSlot%d"%slot
-			column.add_child(t)
-			t.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	figure(g,doll,worn,72.,22,Vector2(240,408))
 	var low := HBoxContainer.new()
 	low.add_theme_constant_override("separation",8)
 	hero.add_child(low)
@@ -264,23 +261,12 @@ static func build(g,body):
 	stats.add_theme_constant_override("h_separation",12)
 	stats.add_theme_constant_override("v_separation",0)
 	low.add_child(stats)
-	for fact in [["heart","Vita",str(g.health),"ff7a6a"],["sword","Colpo",str(g.path.damage(false,g.stage)+(5 if g.village.choice==1 else 0)+g.loot.bonus(g,"colpo")),"f0a070"],
-		["creation","Eco",str(g.path.damage(true,g.stage)+(8 if g.archive.choice==2 else 0)+g.loot.bonus(g,"eco")),"8fd0ff"],["circle-double","Raggio","%.1f m"%g.echo_radius(),"8fd0ff"],
-		["shield","Difesa",str(g.loot.bonus(g,"difesa")+(4 if 6 in worn else 0)),"9fd0a0"],["crosshairs","Critico","%d%%"%g.loot.bonus(g,"critico"),"ffd070"]]:
+	for fact in values(g,worn):
 		var box: Control = Folio.amount(fact[0],fact[2],fact[3],18)
 		box.tooltip_text = fact[1]
 		box.get_child(1).name = fact[1]
 		stats.add_child(box)
-	var bond: int = Gear.active(g.path)
-	var bonds = Folio.Emblem.new()
-	bonds.name = "Bonds"
-	bonds.symbol = "link-variant"
-	bonds.tint = Color(Gear.TINTS[bond-1]).darkened(.2) if bond else Color("6a5236")
-	bonds.on = bond>0
-	bonds.side = 64.
-	bonds.tooltip_text = "Sigilli, mantelli e legami"
-	bonds.pressed.connect(Gear.open.bind(g))
-	low.add_child(bonds)
+	low.add_child(ties(g,64.))
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override("separation",8)
@@ -306,15 +292,10 @@ static func build(g,body):
 	grid.add_theme_constant_override("v_separation",6)
 	scroll.add_child(grid)
 	# Worn things live on the hero, everything else is here, slot by slot.
-	var inside := every().filter(func(id): return owns(g,id) and id not in worn)
-	inside.sort_custom(func(a,b): return [slot_of(a),-g.CharacterSheet.rank(a),a]<[slot_of(b),-g.CharacterSheet.rank(b),b])
+	var inside := kept(g,worn)
 	if inside.size()<=CELLS:
 		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	for id in inside:
-		var t := tile(g,id,-1,78.)
-		t.name = node_name(id)
-		t.up = better(g,id,worn)
-		grid.add_child(t)
+	fill(g,grid,inside,worn,78.)
 	for i in range(inside.size(),CELLS):
 		var gap = Tile.new()
 		gap.disabled = true
@@ -334,21 +315,143 @@ static func build(g,body):
 	mark(g,chosen,place)
 	g.panel.find_child("DropSlot0",true,false).grab_focus()
 
+# What the bag holds, slot by slot.
+static func kept(g,worn: Array) -> Array:
+	var inside := every().filter(func(id): return owns(g,id) and id not in worn)
+	inside.sort_custom(func(a,b): return [slot_of(a),-g.CharacterSheet.rank(a),a]<[slot_of(b),-g.CharacterSheet.rank(b),b])
+	return inside
+
+static func fill(g,grid: Control,inside: Array,worn: Array,side: float):
+	for id in inside:
+		var t := tile(g,id,-1,side)
+		t.name = node_name(id)
+		t.up = better(g,id,worn)
+		grid.add_child(t)
+
+# The hero with what is worn on both sides.
+static func figure(g,doll: Control,worn: Array,side: float,gap: int,frame: Vector2,tall:=false):
+	for i in 4:
+		var column := VBoxContainer.new()
+		column.add_theme_constant_override("separation",gap)
+		doll.add_child(column)
+		if i==1:
+			g.CharacterSheet.portrait(g,doll,frame,false,tall)
+		for slot in DOLL[i]:
+			var t := tile(g,worn[slot],slot,side)
+			t.name = "DropSlot%d"%slot
+			column.add_child(t)
+			t.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+
+# Symbol, name, value and colour of what the hero is worth.
+static func values(g,worn: Array) -> Array:
+	return [["heart","Vita",str(g.health),"ff7a6a"],["sword","Colpo",str(g.path.damage(false,g.stage)+(5 if g.village.choice==1 else 0)+g.loot.bonus(g,"colpo")),"f0a070"],
+		["creation","Eco",str(g.path.damage(true,g.stage)+(8 if g.archive.choice==2 else 0)+g.loot.bonus(g,"eco")),"8fd0ff"],["circle-double","Raggio","%.1f m"%g.echo_radius(),"8fd0ff"],
+		["shield","Difesa",str(g.loot.bonus(g,"difesa")+(4 if 6 in worn else 0)),"9fd0a0"],["crosshairs","Critico","%d%%"%g.loot.bonus(g,"critico"),"ffd070"]]
+
+static func ties(g,side: float) -> Control:
+	var bond: int = Gear.active(g.path)
+	var bonds = Folio.Emblem.new()
+	bonds.name = "Bonds"
+	bonds.symbol = "link-variant"
+	bonds.tint = Color(Gear.TINTS[bond-1]).darkened(.2) if bond else Color("6a5236")
+	bonds.on = bond>0
+	bonds.side = side
+	bonds.tooltip_text = "Sigilli, mantelli e legami"
+	bonds.pressed.connect(Gear.open.bind(g))
+	return bonds
+
+# On a phone: what is worn, the bag and the values are three parts of the page,
+# each as large as a finger asks, with the card always beside.
+static func pocket(g,body: Control,worn: Array):
+	var big: float = Folio.Emblem.big
+	var room: Vector2 = Folio.Glass.room(g).size
+	var at: int = g.CharacterSheet.Calls.leaves(g,body,0,["Indosso","Zaino","Valori"])
+	if at==0:
+		var side := clampf((room.y-232.)/4.,76.,104.)
+		var doll := HBoxContainer.new()
+		doll.alignment = BoxContainer.ALIGNMENT_CENTER
+		doll.add_theme_constant_override("separation",8)
+		body.add_child(doll)
+		figure(g,doll,worn,side,8,Vector2(clampf(room.x*.56-side*4.-90.,150.,330.),side*4.+24.),true)
+	elif at==1:
+		var inside := kept(g,worn)
+		if inside.is_empty():
+			body.add_child(g.CharacterSheet.text("Lo zaino è vuoto. I nemici abbattuti lasciano armi, elmi e armature.",18))
+		var flow := HFlowContainer.new()
+		flow.name = "Finds"
+		flow.add_theme_constant_override("h_separation",10)
+		flow.add_theme_constant_override("v_separation",10)
+		body.add_child(flow)
+		fill(g,flow,inside,worn,70.*big)
+	else:
+		body.add_child(g.CharacterSheet.text(g.path.title()+"  •  Livello %d"%g.path.level(),20,"e7d3a8"))
+		var grid := GridContainer.new()
+		grid.name = "CharacterStats"
+		grid.columns = 2
+		grid.add_theme_constant_override("h_separation",36)
+		grid.add_theme_constant_override("v_separation",6)
+		body.add_child(grid)
+		for fact in values(g,worn):
+			var box: HBoxContainer = Folio.amount(fact[0],"%s  %s"%[fact[1],fact[2]],fact[3],roundi(19*big))
+			box.get_child(1).name = fact[1]
+			grid.add_child(box)
+		var bonds := ties(g,66.*big)
+		bonds.caption = "Legami"
+		bonds.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		body.add_child(bonds)
+	var frame := PanelContainer.new()
+	frame.name = "Card"
+	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var parchment = g.style("17131af2")
+	parchment.set_content_margin_all(12)
+	frame.add_theme_stylebox_override("panel",parchment)
+	g.panel.find_child("Halves",true,false).add_child(frame)
+	card(g)
+	mark(g,chosen,place)
+	# Arrow keys and a pad start from the open part.
+	var tab: Button = g.panel.find_child("Leaf%d"%at,true,false)
+	tab.focus_mode = Control.FOCUS_ALL
+	tab.grab_focus()
+
+static func turn(g,slot: int):
+	aim = slot
+	place = slot
+	chosen = -1
+	g.CharacterSheet.Calls.leaf[0] = 1
+	g.CharacterSheet.open(g)
+
+static func big_button(b: Button):
+	b.custom_minimum_size.y = 72
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.add_theme_font_size_override("font_size",roundi(19*Folio.Emblem.big))
+
 static func card(g):
 	var frame: PanelContainer = g.panel.find_child("Card",true,false)
 	for old in frame.get_children():
 		frame.remove_child(old)
 		old.queue_free()
-	var row := HBoxContainer.new()
+	var tall := Folio.paired(g)
+	var row: BoxContainer = VBoxContainer.new() if tall else HBoxContainer.new()
 	row.add_theme_constant_override("separation",12)
 	frame.add_child(row)
+	# On a phone the words scroll and the buttons stand below them.
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation",10)
+	var pane: Control = null
+	if tall:
+		pane = ScrollContainer.new()
+		pane.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		pane.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var words := VBoxContainer.new()
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.add_theme_constant_override("separation",1)
 	var worn := equipped(g)
 	var id := chosen
+	if tall:
+		pane.add_child(words)
 	if id<0:
-		row.add_child(words)
+		row.add_child(pane if tall else words)
+		row.add_child(foot)
 		if place<0:
 			words.add_child(g.CharacterSheet.text("Tocca un oggetto",20,"e7d3a8"))
 			words.add_child(g.CharacterSheet.text("Due tocchi lo indossano. La freccia verde segna ciò che è più forte.",16,"b8ad9b"))
@@ -356,6 +459,11 @@ static func card(g):
 		words.add_child(g.CharacterSheet.text("%s   •   %s"%[TITLES[place],PLAIN[place]],20,"e7d3a8"))
 		var here := every().any(func(i): return owns(g,i) and slot_of(i)==kind(place))
 		words.add_child(g.CharacterSheet.text("Scegli dallo zaino uno degli oggetti in evidenza." if here else where(g,place),16,"b8ad9b"))
+		if tall and here and g.CharacterSheet.Calls.leaf[0]==0:
+			var pick = g.button("Scegli dallo zaino",turn.bind(g,place))
+			pick.name = "Pick"
+			big_button(pick)
+			foot.add_child(pick)
 		return
 	var tint: Color = Color(g.CharacterSheet.QUALITY_COLOR[g.CharacterSheet.rank(id)])
 	var picture = Tile.new()
@@ -366,14 +474,16 @@ static func card(g):
 	picture.disabled = true
 	picture.custom_minimum_size = Vector2(96,96)
 	picture.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	if tall:
+		picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(picture)
-	row.add_child(words)
+	row.add_child(pane if tall else words)
 	var on: bool = id in worn
 	var slot := worn.find(id) if on else goal(g,id)
 	words.add_child(g.CharacterSheet.text(title(g,id),22,tint.lightened(.15).to_html(false)))
 	var grade: String = Field.GRADES[g.CharacterSheet.rank(id)]
-	words.add_child(g.CharacterSheet.text("%s  •  %s%s"%[grade.to_upper() if id!=11 else "Tonico",TITLES[slot].capitalize() if slot>=0 else "Pozione","  •  Indossato" if on else ""],15,tint.to_html(false) if id!=11 else "a8967a"))
+	words.add_child(g.CharacterSheet.text("%s  •  %s%s"%[grade.to_upper() if id!=11 else "Tonico",TITLES[slot].capitalize() if slot>=0 else "Pozione","  •  Indossato" if on else ""],16,tint.to_html(false) if id!=11 else "a8967a"))
 	var mine := numbers(g,id)
 	var rival: int = worn[slot] if slot>=0 and not on else -1
 	var theirs := numbers(g,rival) if rival>=0 else {}
@@ -406,29 +516,40 @@ static func card(g):
 	elif mine.is_empty() and theirs.is_empty():
 		words.add_child(g.CharacterSheet.text("Nessun bonus",17,"b8ad9b"))
 	if rival>=0:
-		words.add_child(g.CharacterSheet.text("Al posto di: "+title(g,rival)+(" (perdi: %s)"%gift(rival).to_lower() if gift(rival) else ""),15,"b8ad9b"))
+		words.add_child(g.CharacterSheet.text("Al posto di: "+title(g,rival)+(" (perdi: %s)"%gift(rival).to_lower() if gift(rival) else ""),16,"b8ad9b"))
 	var act = g.button("Riponi" if on else ("Bevi" if id==11 else "Indossa"),use.bind(g,id))
 	act.name = "Act"
 	act.custom_minimum_size = Vector2(132,60)
 	act.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	act.add_theme_stylebox_override("normal",g.style("5a2a1c" if not on else "23262e"))
-	row.add_child(act)
+	if tall:
+		big_button(act)
+		foot.add_child(act)
+		row.add_child(foot)
+		var other := kept(g,worn).any(func(i): return slot>=0 and slot_of(i)==kind(slot))
+		if on and other and g.CharacterSheet.Calls.leaf[0]==0:
+			var swap = g.button("Cambia",turn.bind(g,slot))
+			swap.name = "Pick"
+			big_button(swap)
+			foot.add_child(swap)
+	else:
+		row.add_child(act)
 	var safe: bool = g.satchel.safe(g)
 	if id==11:
 		act.disabled = g.satchel.refusal(g)!=""
 		if g.satchel.wait>0.:
-			words.add_child(g.CharacterSheet.text(g.satchel.refusal(g)+".",15,"ff9a7a"))
+			words.add_child(g.CharacterSheet.text(g.satchel.refusal(g)+".",16,"ff9a7a"))
 	else:
 		act.disabled = not accepts(g,id,-1 if on else slot)
 	if id==0 and on:
 		act.hide()
 	elif id!=11 and act.disabled and not safe:
-		words.add_child(g.CharacterSheet.text("Prima allontanati dai nemici.",15,"ff9a7a"))
+		words.add_child(g.CharacterSheet.text("Prima allontanati dai nemici.",16,"ff9a7a"))
 
 static func line(value: String,color: String,pixels: int) -> Label:
 	var l := Label.new()
 	l.text = value
-	l.add_theme_font_size_override("font_size",pixels)
+	l.add_theme_font_size_override("font_size",roundi(pixels*Folio.Emblem.big))
 	l.add_theme_color_override("font_color",Color(color))
 	return l
 

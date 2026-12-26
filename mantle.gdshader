@@ -13,6 +13,8 @@ uniform int cut = -1;
 uniform vec3 trim : source_color = vec3(1.);
 uniform sampler2D signs : filter_linear_mipmap;
 uniform vec4 patch_ = vec4(0.,0.,1.,1.);
+// How far the clothes underneath push the cloth.
+uniform float clear = 0.;
 varying float height;
 
 // How far a point of the resting cloak lies above its hem.
@@ -40,6 +42,7 @@ void vertex(){
 	VERTEX.y+=hem*speed*(.12+.03*wave);
 	// Clear the shoulder blades when an arm is raised.
 	VERTEX.z-=.022*smoothstep(1.1,1.35,height);
+	VERTEX.z-=clear*smoothstep(1.15,.45,height);
 	VERTEX.x+=hem*.014*sin(TIME*1.9+VERTEX.y*4.);
 }
 void fragment(){

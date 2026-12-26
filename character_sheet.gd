@@ -12,7 +12,7 @@ static func text(value: String,size:=20,color:="d2c9b8") -> Label:
 	var l := Label.new()
 	l.text = value
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override("font_size",size)
+	l.add_theme_font_size_override("font_size",roundi(size*Folio.Emblem.big))
 	l.add_theme_color_override("font_color",Color(color))
 	return l
 

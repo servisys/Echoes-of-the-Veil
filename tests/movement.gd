@@ -62,6 +62,30 @@ func run():
 		g.enemies(1.5)
 		assert(g.health==(100 if i==0 else 72))
 		g.jump = 0
+	# After stepping in to strike, the hero always walks again. Many distances
+	# and directions, because only some of them left a remainder behind.
+	g.foes.clear()
+	g.remaining.clear()
+	g.guard = 99.
+	var prey := Node3D.new()
+	g.land.add_child(prey)
+	for i in 120:
+		g.stick = Vector2.ZERO
+		g.hero.position = Vector3(0,0,-10)
+		prey.position = g.hero.position+Vector3.FORWARD.rotated(Vector3.UP,i*.37)*(1.5+.011*i)
+		g.close_in(prey)
+		assert(g.reach_left>0.)
+		for j in 14:
+			g._physics_process(dt)
+		var rest: Vector3 = g.hero.position
+		g.stick = Vector2.UP if rest.z>-10. else Vector2.DOWN
+		for j in 6:
+			g._physics_process(dt)
+		if g.hero.position.distance_to(rest)<.3:
+			push_error("Held in place after lunge %d, remainder %s"%[i,g.reach_left])
+			quit(1)
+			return
+	g.stick = Vector2.ZERO
 	DirAccess.remove_absolute(g.file)
 	g.free()
 	await create_timer(.8).timeout

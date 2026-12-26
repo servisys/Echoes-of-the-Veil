@@ -563,3 +563,16 @@ Published e8c9959 as gh-pages caa9c40, Pages run 51921850396; all 71 release che
 
 ## The arrow of the compass • 2026-12-26
 Published 7fe9279 as gh-pages 6173762, Pages run 51928479022; all 71 release checks and `tests/party.sh` passed. The owner noticed that the arrow in the middle of the compass followed the view. It was always drawn upwards; it now points where the hero faces, while the map keeps turning with the view. Not tried on a real phone.
+
+## The key that listened only from close by • 2026-12-26
+Published ca725d0 as gh-pages a559974, Pages run 51931982615; all 71 release checks passed. On an iPhone the owner tapped "Ascolta" in "Il ladro alla porta" and nothing happened: the quest named the key within 4.6 m of the three, who listened only within 1.65 m. The closest now answers within `EARSHOT` (2.8 m), the quest counts who has spoken and leads to the next. "L’ordine dei nomi" and "Tre ometti di pietra" had the same dead ring. When a quest names a key, its range must not exceed that of `verb()`. Tried with a simulated touch, not on a real phone.
+On this kind of cloud machine the release script needs `CHROMIUM=/opt/pw-browsers/chromium`, and its last step cannot read the Pages build: check the Pages run instead.
+
+## Effects with their time, enemies that answer, steps after a lunge • 2026-12-26
+Published f5987c5 as gh-pages 7f0451d, Pages run 51935434479; all 73 release checks and `tests/party.sh` passed on the three together. None was tried on a real phone.
+- Buffs, wounds over time and debuffs show the seconds left (`auras.gd`, drawn by `duel_hud.gd`), as the owner asked: below the life globe for the hero, below the cracks for the chosen enemy, symbol and seconds over the others. Co-op does not show them.
+- The guardians, the Collector, Vesper and the two guardians of the transept chase whoever strikes them from afar, and go back healed if the hero gets 26 m away; companions near whoever is struck come too. With a warlock the owner had killed them standing still.
+- The hero walks again after every lunge: a remainder of the step below a thousandth of a metre used to hold them in place.
+
+## Bag, talents and journal on a phone • 2026-12-26
+Pull request 12. The owner had found everything too small on an iPhone 16 Pro Max; creation had been redone, these three pages had not. On phones they now take the whole glass, one part at a time with the card beside: Indosso, Zaino, Valori; Talenti, Allenamento; Missione, Luoghi, Sfide. Dragging clothes stays on common screens, where the pages are as before. All 73 tests passed on the merge with f5987c5, and a run by touch in Chromium at the size of that phone gave no errors. Not tried on a real phone.

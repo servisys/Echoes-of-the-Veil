@@ -102,23 +102,30 @@ static func fit(pattern: Skin,bones: Skeleton3D,p: Dictionary,key: String) -> Sk
 # A breastplate made for a woman.
 static func bust(mesh: Mesh) -> Mesh:
 	if not breasts.has(mesh):
-		var arrays := mesh.surface_get_arrays(0)
-		var before: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var after := before.duplicate()
-		var touched := PackedByteArray()
-		touched.resize(before.size())
-		for i in before.size():
-			var v := before[i]
-			if v.z<.02 or v.y<1.1 or v.y>1.46 or absf(v.x)>.17:
-				continue
-			var d := Vector2((absf(v.x)-.072)/.062,(v.y-1.285)/(.085 if v.y>1.285 else .058))
-			var rise := exp(-d.length_squared())*.034
-			if rise>.0004:
-				after[i] = v+Vector3(signf(v.x)*rise*.16,0.,rise)
-				touched[i] = 1
-		arrays[Mesh.ARRAY_VERTEX] = after
-		arrays[Mesh.ARRAY_NORMAL] = Visage.bend(arrays[Mesh.ARRAY_NORMAL],before,after,arrays[Mesh.ARRAY_INDEX],touched)
+		if breasts.size()>8:
+			breasts.clear()
 		var made := ArrayMesh.new()
-		made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},mesh.surface_get_format(0) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
 		breasts[mesh] = made
+		for part in mesh.get_surface_count():
+			swell(mesh,part,made)
 	return breasts[mesh]
+
+static func swell(mesh: Mesh,part: int,made: ArrayMesh):
+	var arrays := mesh.surface_get_arrays(part)
+	var before: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var after := before.duplicate()
+	var touched := PackedByteArray()
+	touched.resize(before.size())
+	for i in before.size():
+		var v := before[i]
+		if v.z<.02 or v.y<1.1 or v.y>1.46 or absf(v.x)>.17:
+			continue
+		var d := Vector2((absf(v.x)-.072)/.062,(v.y-1.285)/(.085 if v.y>1.285 else .058))
+		var rise := exp(-d.length_squared())*.034
+		if rise>.0004:
+			after[i] = v+Vector3(signf(v.x)*rise*.16,0.,rise)
+			touched[i] = 1
+	arrays[Mesh.ARRAY_VERTEX] = after
+	arrays[Mesh.ARRAY_NORMAL] = Visage.bend(arrays[Mesh.ARRAY_NORMAL],before,after,arrays[Mesh.ARRAY_INDEX],touched)
+	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},mesh.surface_get_format(part) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+	made.surface_set_material(part,mesh.surface_get_material(part))

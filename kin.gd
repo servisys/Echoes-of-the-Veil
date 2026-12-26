@@ -83,7 +83,8 @@ static func wear(look: Node3D,origin: int,helm: bool,job:=-1,list:=[]):
 	var pelt: Color = Visage.FLESH[BEAST][list[Visage.SKIN]]
 	var fur := paint("coat"+pelt.to_html(),coat.bind(pelt)) if origin==BEAST else null
 	if not helm:
-		put(seat,"Wrap",paint("wrap",plain.bind(Color("3a2a20"))))
+		var scarf: Color = Look.Garb.scarf(look.gear[6]) if look.gear else Color("3a2a20")
+		put(seat,"Wrap",paint("wrap"+scarf.to_html(),plain.bind(scarf)))
 		var face := Visage.part("Skin",origin,list)
 		if origin==BEAST:
 			Beasts.fleece(seat,face,fur)
@@ -100,7 +101,8 @@ static func wear(look: Node3D,origin: int,helm: bool,job:=-1,list:=[]):
 		put(seat,"Eyes",paint("eyes%s%s"%[living,iris_ if not living or list[Visage.IRIS]>0 else ""],func():
 			var iris := StandardMaterial3D.new()
 			iris.albedo_texture = Look.texture("mira_eyes")
-			iris.roughness = .2
+			iris.roughness = .06
+			iris.metallic_specular = .8
 			if living and list[Visage.IRIS]>0:
 				iris.albedo_texture = stained(Color(iris_))
 			elif not living:
@@ -113,10 +115,10 @@ static func wear(look: Node3D,origin: int,helm: bool,job:=-1,list:=[]):
 			return iris),Visage.part("Eyes",origin,list))
 		# A hood hides the hair, a hat only its top.
 		if style!=Visage.BALD and job!=2:
-			put(seat,"Hair",Visage.locks(style,dye),Visage.hair(style,list[Visage.SEX])).transform = Visage.crown(origin)
+			put(seat,"Hair",Visage.locks(dye,Look.Calling.brim(job)),Visage.hair(style,list[Visage.SEX])).transform = Visage.crown(origin)
 	if (helm or job==2) and style in [7,8,9]:
 		# Long hair falls out from under the helm.
-		var fall := put(seat,"Mane",Visage.locks(style,dye),Visage.hair(style,list[Visage.SEX]))
+		var fall := put(seat,"Mane",Visage.locks(dye,1.60),Visage.hair(style,list[Visage.SEX]))
 		fall.transform = Transform3D(Basis.from_scale(Vector3(.96,.93,1.)),Vector3(0.,.02,-.045))*Visage.crown(origin)
 	if not woman:
 		bristle(seat,origin,helm,list,dye)
@@ -154,7 +156,12 @@ static func wear(look: Node3D,origin: int,helm: bool,job:=-1,list:=[]):
 			look.tail.position = Vector3(0.,1.,-.17)
 			look.tail.rotation = Vector3(-.25,PI,0.)
 			look.tail.scale = Vector3.ONE*.72
-			Beasts.fleece(look.tail,Beasts.form("WolfTail"),fur)
+			# The tail was painted for a wolf: it takes the colours of the pelt.
+			var brush := paint("tail"+pelt.to_html(),func():
+				var hairs: ShaderMaterial = coat(Color.WHITE)
+				hairs.set_shader_parameter("dye",Vector3(pelt.r*7.,pelt.g*3.8,pelt.b*1.9))
+				return hairs)
+			Beasts.fleece(look.tail,Beasts.form("WolfTail"),brush)
 		DEAD:
 			# The keepers of the border carry a light for those who cross it.
 			var hip: Node3D = look.strap("pelvis")
@@ -186,14 +193,10 @@ static func bristle(seat: Node3D,origin: int,helm: bool,list: Array,dye: Color):
 	if kind=="Nessuna" or helm and kind=="Corta":
 		return
 	var chin := Node3D.new()
+	chin.name = "Chin"
 	seat.add_child(chin)
 	chin.position = Vector3(0.,-.075,.05) if helm else Vector3.ZERO
-	# The picture of the beard is dark: the colour has to lift it.
-	var look := paint("beard"+dye.to_html(),func(): return flesh(Color(dye.r*2.35,dye.g*2.35,dye.b*2.35)))
-	if kind=="Corta":
-		put(chin,"Beard",look,Visage.beard()).scale = Vector3(1.24,1.,1.09) if origin==DWARF else Vector3([1.,1.,1.,1.,.985][origin],1.,1.)
-		return
-	put(chin,"Beard2",look).scale = Vector3(1. if origin==DWARF else .90,1.,1.)
+	put(chin,"Beard",Visage.locks(dye),Visage.beard(kind!="Corta")).scale = Vector3(1.24,1.,1.09) if origin==DWARF else Vector3([1.,1.,1.,1.,.985][origin],1.,1.)
 	if kind=="Intrecciata":
 		braids(chin,dye)
 
