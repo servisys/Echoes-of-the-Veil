@@ -4,6 +4,18 @@ Godot 4.7.2 Compatibility. world.tscn mounts world.gd on Borgo. valley.gd suppli
 
 ## Local cooperative sessions
 
+### The slow fight of a group
+
+The host alone decides. `party_fight.gd` keeps one `Man` for each member (energy, pause, cracks, spell in the making, tonics, art of the origin) with the numbers of `duel.gd` and the two main blows of `duel_lore.gd`; the arts of the classes go through `party_arena.gd`. Cracks belong to whoever opened them. What stops the Sentinel stops it for all, and `patience` keeps a group from holding it for ever.
+
+`sentinel.gd` is the enemy, on both sides of the socket: `state` and `read` are the row that travels, `contains` the ground that wounds, `draw` the picture. It walks to whoever has wounded it most, tanks counting `TANK` times as much, strikes from afar whoever it cannot reach, never enters the village (`VILLAGE`) and goes back to its post when nobody is left. `LIFE`, `MORE` and `GRADE` size its life by members and level; the share left does not change when somebody joins. Who falls stands up at the village; when all have fallen it heals.
+
+A client never works out a result. `party_duel.gd`, `party_craft.gd` and `party_path.gd` take the place of `world.duel`, `world.craft` and `world.path` and are filled from every snapshot, so `duel_hud.gd`, `auras.gd`, the bar, the touch deck and the advice are the very ones of the journey. A new field shown there must be added to `picture` in `party_fight.gd` and to `read` in `party_duel.gd`. `events` carries what is shown once: wounds, broken chants, falls. `party_hud.gd` adds the companions.
+
+`tests/party_bot.gd` plays as the screen advises: `tests/party_classes.gd` measures the 63 paths with it, `tests/party_fight.gd` the rules and groups of one to four, `tests/party.sh` real clients. `tests/capture_party.gd` takes pictures.
+
+### The session
+
 An explicit launch mode installs party.gd at Borgo/Party before loading any solo state. One headless host owns all four seats. Clients request a seat, send actions reliably and update movement at 20 Hz. The host resolves identity from the sending peer and limits input to a finite horizontal unit vector. Movement expires after 350 ms. Simulation uses the physics tick, with snapshots at 20 Hz. Hosts persist classes, victories, oaths and prisms in party.cfg. Transient combat and party state reset on restart. The crypt lives in a separate coordinate range. Its hold timer advances only while distinct pads are occupied.
 
 Use bash tests/party.sh with port 19347 free. It creates isolated Godot data, starts two clients against a loopback host, restarts the server and checks restored player data. The slot number is a local profile selector. Remote deployment would require authenticated identities, transport security, abuse controls, backups and load testing.
@@ -59,7 +71,7 @@ A tonic (key H, or its button on touch) also works in a fight, one every `THIRST
 
 Hair is made of ribbons with `hair.gdshader`; `below` cuts it under a hat.
 
-`visage_page.gd` is the page: second step of the creation, and "Aspetto" among the tools of a character that exists. Co-op does not carry the looks yet: there everybody wears the full helm.
+`visage_page.gd` is the page: second step of the creation, and "Aspetto" among the tools of a character that exists. In a group `party_look.gd` opens the same page from the menu "Compagnia"; the host tidies race, face and name, keeps them and sends them to everybody.
 
 ## Classes and origins in play
 `calling.gd` dresses the hero by class: gear on back, head, hip and hand, colours of armour, skirt and cloak. `mantle.gdshader` cuts the cloak to the class and draws its sign, using a second set of coordinates taken from the resting pose. Found weapons and helms replace the ones of the class, the back never changes, so a class is recognised from behind. `kin.gd` gives each origin its head and traits that survive a helm.
@@ -121,7 +133,7 @@ In `world.resolve_contact` the class weighs the blow first, then the slow fight,
 
 
 ## The slow fight
-`duel.gd` sets the rhythm of every fight a named character has: `world._ready` calls `duel.begin`. `duel.on` is false only in co-op and in the checks that load a file of their own, which keep the older quick fight. `duel.trial` is true only with `?prova=scontro`. The weapon strikes the chosen enemy by itself every `RHYTHM` seconds. Everything else costs energy and imposes a pause (`PACE`). Damage still goes through `world.resolve_contact`, weighed by `weigh` and `struck`.
+`duel.gd` sets the rhythm of every fight a named character has: `world._ready` calls `duel.begin`. `duel.on` is false only in the checks that load a file of their own, which keep the older quick fight. `duel.trial` is true only with `?prova=scontro`. The weapon strikes the chosen enemy by itself every `RHYTHM` seconds. Everything else costs energy and imposes a pause (`PACE`). Damage still goes through `world.resolve_contact`, weighed by `weigh` and `struck`.
 
 `duel_lore.gd` holds what the abilities are for. The page of the class (`duel` in `classes/`) gives its role (tank, melee, ranged, caster, healer), reach, strength, toughness and its two main blows: the first opens cracks, up to three, the second bursts them, and `BURST` makes three cracks worth far more than one. An enemy who stands still suffers `STILL` times as much. `moment` returns the reason why an ability is worth using now, `advise` the most urgent one: the HUD, the glowing control, the lesson pages, the reproach after a poor use (`judge`) and the report at the end all read from them, so change the rule there and everything follows. Classes from afar do not use `world.attack`: `shoot`, `fly` and `land` carry their blows, and `cast` holds the spells that walking breaks. `STEPS` says which abilities are presented before each pack; a control not yet presented is hidden.
 

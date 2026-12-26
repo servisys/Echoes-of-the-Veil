@@ -165,6 +165,8 @@ func boons():
 	var y := 134. if phone else 62.
 	if g.duel.mate and g.duel.mate.here:
 		y = 142. if phone else 188.
+	# In a group the companions stand there first.
+	y = maxf(y,g.duel.below)
 	if phone and g.raid.on():
 		# Below the three of the company.
 		y = 262.

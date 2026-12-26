@@ -6,6 +6,7 @@ const Valley = preload("res://valley.gd")
 func _initialize():
 	var server = Party.new()
 	server.session = Party.PrivateSession.new()
+	server.fight = Party.Fight.new(server)
 	server.session.profiles = {1:82,2:33,3:9,4:7}
 	server.save_file = "user://identity-%d.cfg"%Time.get_ticks_usec()
 	server.guilds.charters = {0:{"members":[82,33],"glory":0}}

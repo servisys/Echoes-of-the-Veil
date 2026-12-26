@@ -23,11 +23,12 @@ var figure := ""
 var words := ""
 var words_left := 0.
 var reach_ := 0.
-var chain := 0
 
 func _init(group,who: int):
 	party = group
 	seat = who
+	# Blows are few in the slow fight, and each one gathers more.
+	c.slow = 2.
 
 func p() -> Dictionary:
 	return party.players[seat]
@@ -72,27 +73,16 @@ func picture() -> Dictionary:
 func use(key: int) -> bool:
 	return c.use(KEYS.find(key))
 
-# A blow of the weapon: reach, rhythm, strength and school of the class.
-func radius() -> float:
-	return reach_ if reach_>0. else c.blow().reach
-
-func strike():
-	var b := c.blow()
-	chain = chain%3+1
-	c.calm = 0.
-	wound(FOE,force()*c.temper(FOE,b.power,b.tag),b.tag)
-	if party.boss>0:
-		c.struck(FOE,chain==3)
-
 # --------------------------------------------------- what the rules ask for
 
+func foe(): return party.fight.foe
 func foes() -> Array: return [FOE] if party.boss>0 else []
-func at(_k: int) -> Vector3: return party.SENTINEL
+func at(_k: int) -> Vector3: return foe().at
 func share(_k: int) -> float: return float(party.boss)/party.fullness()
 func boss(_k: int) -> bool: return true
-func casting(_k: int) -> bool: return party.boss>0 and party.pulse<.85
-func stuck(_k: int) -> bool: return party.held>0.
-func back(_k: int) -> bool: return party.held>0.
+func casting(_k: int) -> bool: return party.boss>0 and foe().wind>0.
+func stuck(_k: int) -> bool: return foe().root>0.
+func back(_k: int) -> bool: return stuck(FOE) or foe().face.dot((me()-foe().at).slide(Vector3.UP).normalized())<-.15
 func force() -> float: return Path.base_damage(p().job,false,0)+(5 if p().relic else 0)
 func me() -> Vector3: return p().pos
 func heading() -> Vector3: return p().face
@@ -101,8 +91,8 @@ func self_id() -> int: return seat
 func mates() -> Array: return party.players.keys()
 func mate_at(id: int) -> Vector3: return party.players[id].pos
 func mate_life(id: int) -> float: return float(party.players[id].hp)
-func chosen() -> int: return FOE if party.boss>0 and me().distance_to(party.SENTINEL)<18. else 0
-func menaced() -> bool: return casting(FOE) and me().distance_to(party.SENTINEL)<=4.
+func chosen() -> int: return FOE if party.boss>0 and me().distance_to(foe().at)<18. else 0
+func menaced() -> bool: return casting(FOE) and foe().contains(me())
 func refresh_dash(): p().dash = 0.
 func reach(n: float): reach_ = n
 func shape(id: String): figure = id
@@ -111,7 +101,8 @@ func revive(n: float): p().hp = roundi(n)
 func shove(_k: int,_way: Vector3) -> float: return 0.
 
 func target(far: float) -> int:
-	if party.boss>0 and me().distance_to(party.SENTINEL)<=far:
+	if party.boss>0 and me().distance_to(foe().at)<=far:
+		party.fight.face(seat,p())
 		return FOE
 	tell("La Sentinella è troppo lontana" if party.boss>0 else "Nessun nemico")
 	return 0
@@ -121,17 +112,25 @@ func tell(text: String):
 	words_left = 2.
 
 func wound(_k: int,n: float,_tag: String) -> bool:
-	return party.wound(seat,n)
+	# Whoever stands still suffers more, as from the two main blows.
+	return party.fight.hit(seat,n*(party.fight.Duel.STILL if foe().root>.15 else 1.),"art")
 
 func halt(_k: int,seconds: float):
 	var s: float = minf(seconds,party.patience)
 	party.patience -= s
-	party.held = maxf(party.held,s)
+	if s<.15:
+		return
+	if foe().singing():
+		foe().stagger()
+	foe().root = maxf(foe().root,s)
 
+# A chant always breaks. A blow already falling costs the patience of all.
 func interrupt(_k: int):
-	if party.patience>=.5:
+	if foe().singing():
+		foe().open_up()
+	elif party.patience>=.5:
 		party.patience -= .5
-		party.pulse = 3.
+		foe().stagger()
 
 func go(point: Vector3) -> bool:
 	var before := me()
@@ -145,6 +144,7 @@ func mend(id: int,n: float) -> float:
 	who.care -= whole
 	var good := mini(whole,100-who.hp)
 	who.hp += good
+	party.fight.cared(seat,good)
 	return float(whole-good)
 
 func bless(id: int,what: String,seconds: float,value: float):

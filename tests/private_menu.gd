@@ -28,6 +28,9 @@ func run():
 	assert(game.party.joined_from_menu)
 	while not game.party.players.has(3):
 		await process_frame
+	# The character comes in with its own name and class.
+	while game.party.called(3)!="Prova" or game.party.players[3].vocation!="guerriero":
+		await process_frame
 	game.action(KEY_G)
 	assert(game.panel)
 	game.return_to_campaign()
