@@ -175,3 +175,11 @@ Spoils: `SPOILS` is the pool, epic 84 and legendary 16 in a hundred, one thing f
 ## Packs in parts
 
 GitHub refuses a file above 100 MiB. `scripts/public_web.py` therefore cuts both packs in parts of 40 MiB, named `veil-….pck.0`, `.1` and so on, and stops if any published file passes 95 MiB. The engine is untouched: `PARTS`, a script in the page, answers its request for the pack with the parts one after the other. The name still carries the digest of the whole pack. The engine waits for ever when a download breaks half way, so the script itself asks a failed part again, up to four times and from where it stopped, then shows a notice. `tests/parts.cjs` checks this on the staged site and runs in every release.
+
+## Computers and Direct3D
+
+On Windows the browser draws WebGL through Direct3D, where two habits of the engine are very expensive. `scripts/desk.js` corrects both from the page, on computers only; the engine is untouched.
+- For every material the engine compiles a version with all features before the lean one it draws with. That version is drawn only with baked light (LightmapGI), which this game does not have. On an RTX 3060 it took about two seconds for each of 54 materials, 105 of the 125 seconds of a start. The page recognises it by the missing `DISABLE_LIGHTMAP` and does not compile it. **Adding baked light to the game means removing this part.** `veilDesk.wrong` counts draws that would have needed it and must stay at zero: `tests/render.cjs` checks it in every release and `?diagnosi` shows it.
+- When the 3D picture is smaller than the window the engine also stretches the depth, which nothing reads. Direct3D has no such operation and the browser did it on the processor, 40 to 100 ms a frame at 2560 x 1300. The page leaves it out.
+
+`quality.gd` keeps a list for computers (`DESK`) beside the one for phones: smoothing, shadows and grass go first, the number of lines last. `battle_bar.gd` draws itself again only when `sight()` changes: whatever `_draw` reads must be in there.

@@ -50,6 +50,23 @@ func run():
 	for i in 4:
 		q.judge(1./60)
 	assert(q.step==0)
+	# A computer gives up smoothing, shadows and grass before any line.
+	q.steps = q.DESK
+	assert(q.DESK.size()==q.STEPS.size())
+	for i in 3:
+		q.apply(i)
+		assert(root.scaling_3d_scale==1.)
+	assert(root.msaa_3d==Viewport.MSAA_DISABLED and bed.visible_instance_count<bed.instance_count)
+	q.steps = q.STEPS
+	q.settle()
+	# The bar of the arts is drawn again only when something on it changes.
+	var bar = g.battle_bar
+	bar.refresh()
+	var seen: Array = bar.sight()
+	assert(seen==bar.sight())
+	g.echo = 3.
+	assert(seen!=bar.sight())
+	g.echo = 0.
 	# The options offer a fixed choice, which stays until changed.
 	g.CharacterSheet.open(g,7)
 	for wanted in [0,2,4,1]:
