@@ -576,3 +576,8 @@ Published f5987c5 as gh-pages 7f0451d, Pages run 51935434479; all 73 release che
 
 ## Bag, talents and journal on a phone • 2026-12-26
 Pull request 12. The owner had found everything too small on an iPhone 16 Pro Max; creation had been redone, these three pages had not. On phones they now take the whole glass, one part at a time with the card beside: Indosso, Zaino, Valori; Talenti, Allenamento; Missione, Luoghi, Sfide. Dragging clothes stays on common screens, where the pages are as before. All 73 tests passed on the merge with f5987c5, and a run by touch in Chromium at the size of that phone gave no errors. Not tried on a real phone.
+
+## The shore of the dawn • 2026-12-26
+Built, not released: it waits for the owner's yes. Rules in ARCHITECTURE.md, "The eastern shore"; story in GAME_DESIGN.md, "The shore of the dawn". All 74 release checks and `tests/party.sh` pass on the merged code. In Chromium at 956 x 440 both trials open and the crossing was made with touches only; no real phone has run it. The balance was judged by the automatic check, not by a player.
+
+The shore gives its enemies the strength of the island through `force` in `alba.gd`. When the ranks of the enemies arrive, `Ranks.fit(g, foe, "lago")` takes its place there; the two must not be multiplied.
