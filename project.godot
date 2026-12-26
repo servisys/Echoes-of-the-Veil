@@ -3,6 +3,7 @@ config_version=5
 config/name="Echoes of the Veil"
 config/icon="res://veil.svg"
 run/main_scene="res://world.tscn"
+run/flush_stdout_on_print.dedicated_server=true
 [display]
 window/size/viewport_width=1152
 window/size/viewport_height=648

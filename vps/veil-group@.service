@@ -1,0 +1,50 @@
+[Unit]
+Description=Echoes of the Veil, one online group (%i)
+ConditionPathExists=/srv/veil/%i/current/host/game.x86_64
+ConditionPathExists=/etc/veil/%i-inviti/roster.cfg
+StartLimitIntervalSec=0
+
+[Service]
+Slice=veil.slice
+User=veil-gruppo-%i
+Group=veil-gruppo-%i
+EnvironmentFile=/etc/veil/%i.env
+# The game keeps its progress under XDG_DATA_HOME. TLS belongs to Caddy.
+Environment=HOME=/var/lib/veil-gruppo/%i XDG_DATA_HOME=/var/lib/veil-gruppo/%i
+Environment=ECHOES_TLS=proxy ECHOES_BIND=127.0.0.1 ECHOES_ROSTER=/etc/veil/%i-inviti/roster.cfg
+WorkingDirectory=/srv/veil/%i/current/host
+ExecStart=/srv/veil/%i/current/host/game.x86_64 --headless -- --host --private
+Restart=always
+RestartSec=2
+TimeoutStopSec=20
+MemoryMax=512M
+CPUQuota=100%
+StateDirectory=veil-gruppo/%i
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+ProtectProc=invisible
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+PrivateTmp=yes
+PrivateDevices=yes
+# It answers Caddy and calls nobody.
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target

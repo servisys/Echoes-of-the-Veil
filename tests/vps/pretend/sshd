@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "port 22"
+if grep -qs '^PasswordAuthentication no' /etc/ssh/sshd_config.d/*; then echo "passwordauthentication no"; else echo "passwordauthentication yes"; fi
