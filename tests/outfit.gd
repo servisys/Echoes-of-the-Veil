@@ -23,7 +23,7 @@ func run():
 	g.set_physics_process(false)
 	g.view()
 	var look = g.hero.look
-	assert(seen(look)==["Shoes"] and own(look) and not look.weapon.visible and not look.staff.visible)
+	assert(seen(look)==[] and own(look) and not look.weapon.visible and not look.staff.visible)
 	var dull: float = own(look).get_parent().scale.y
 	g.stage = 2
 	g.remaining = {}
@@ -32,14 +32,14 @@ func run():
 	g.descent.completed = 3
 	assert(g.satchel.wear_ring(g,0))
 	g.view()
-	assert(seen(look)==["ArmGem","Arms","Shoes"])
+	assert(seen(look)==["ArmGem","Arms"])
 	# Two rings show one stone on each arm.
 	assert(g.satchel.wear_ring(g,1,true))
 	g.view()
-	assert(seen(look)==["Arms","Shoes"] and look.gems[0].visible and look.gems[1].visible)
+	assert(seen(look)==["Arms"] and look.gems[0].visible and look.gems[1].visible)
 	assert(g.satchel.wear_ring(g,-1,true))
 	g.view()
-	assert(seen(look)==["ArmGem","Arms","Shoes"] and not look.gems[0].visible)
+	assert(seen(look)==["ArmGem","Arms"] and not look.gems[0].visible)
 	# Gloves and trousers are skinned to the hero, earrings hide under a helm.
 	for id in g.loot.FINDS.size():
 		if g.loot.FINDS[id][1]<3:
@@ -104,6 +104,30 @@ func run():
 		assert(look.scale not in builds)
 		builds.append(look.scale)
 	g.loot.worn[1] = -1
+	look.outfit(g)
+	# Every class is dressed in its own way, and a woman's chest is covered.
+	var Garb = preload("res://garb.gd")
+	var Vocations = preload("res://vocations.gd")
+	var clothes := []
+	assert(Garb.SETS.size()==Vocations.ALL.size())
+	for id in Vocations.ALL:
+		g.path.choose(id)
+		for sex in 2:
+			g.path.visage[0] = sex
+			look.outfit(g)
+			var body: MeshInstance3D = look.pieces.Hero
+			assert(body.mesh.get_surface_count()>0 and body.mesh not in clothes)
+			assert(body.skin.get_bind_count()>0 and body.mesh.get_faces().size()/3<30000)
+			clothes.append(body.mesh)
+			for piece in Garb.choice(look,g.path.attire(),sex==1,false):
+				assert(Garb.piece(piece))
+			assert(sex==0 or not "TopStrap" in Garb.SETS[g.path.attire()][0] or "Bind" in Garb.choice(look,g.path.attire(),true,false))
+	# Found armour is seen over them.
+	var before: Mesh = look.pieces.Hero.mesh
+	g.loot.worn[2] = 11
+	look.outfit(g)
+	assert(look.pieces.Hero.mesh!=before)
+	g.loot.worn[2] = -1
 	look.outfit(g)
 	g.forms.choose(2)
 	g.forms.charge = 3

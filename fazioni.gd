@@ -118,7 +118,7 @@ func known(g,i: int) -> bool:
 	return open(g) and (i!=WAX or g.land.road.town.met)
 
 func calm(g) -> bool:
-	return open(g) and not g.spirit and not g.descent.level and not g.archive.inside(g) and not g.isle.within(g.hero.position) and not g.sea.within(g.hero.position)
+	return open(g) and not g.spirit and not g.descent.level and not g.archive.inside(g) and not g.isle.within(g.hero.position) and not g.sea.within(g.hero.position) and not g.alba.within(g.hero.position) and not g.raid.on()
 
 func rank(i: int) -> int:
 	return 4 if sworn==i+1 else STEPS.filter(func(s): return esteem[i]>=s).size()
@@ -160,6 +160,7 @@ func follow(g,on: bool):
 		if g.rise.want:
 			g.rise.end(g)
 		g.isle.tracked = false
+		g.alba.tracked = -1
 		g.seeking = 0
 		g.land.ridge.tracked = false
 		g.land.ridge.leaving = g.land.Ridge.upon(g.hero.position)
@@ -236,6 +237,7 @@ func foe(g,key: int,kind: int,at: Vector3,vital:=0,awake:=true):
 	if vital:
 		f.vital = vital
 		g.remaining[key] = vital
+	f.rank = g.isle.Ranks.level(g,"isola")
 	f.alert = awake
 	f.wait = .5+.45*(key%3)
 	return f

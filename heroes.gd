@@ -9,6 +9,7 @@ const Loot = preload("res://loot.gd")
 const Torre = preload("res://torre.gd")
 const Isola = preload("res://isola.gd")
 const Mare = preload("res://mare.gd")
+const Alba = preload("res://alba_terra.gd")
 const Guardian = preload("res://guardian.gd")
 const Valley = preload("res://valley.gd")
 const SEATS := 10
@@ -235,7 +236,7 @@ static func inspect(text: String,model: ConfigFile) -> ConfigFile:
 			elif typeof(data.get_value(section,key))!=typeof(model.get_value(section,key)):
 				return null
 	var at = data.get_value("hero","position",Valley.START)
-	if absf(at.x)>620. or absf(at.y)>110. or absf(at.z)>2400.:
+	if absf(at.x)>620. or absf(at.y)>110. or absf(at.z)>2900.:
 		return null
 	var left: Dictionary = data.get_value("battle","remaining",{})
 	for key in left.keys():
@@ -277,6 +278,8 @@ static func where(data: ConfigFile) -> String:
 		return "Oltre il Velo"
 	if Isola.within(at):
 		return "Isola dei Sei"
+	if Alba.within(at):
+		return "Terre dell’Alba"
 	if Mare.within(at):
 		return ["Mare senza acqua","Secca","Nave di Saverna"][maxi(0,Mare.place(at))]
 	if Torre.within(at):

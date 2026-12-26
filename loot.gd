@@ -3,6 +3,8 @@ extends RefCounted
 # Items found in the field. They fall to the ground with a light of their
 # quality, are picked up by walking over them and never leave the solo save.
 const Foley = preload("res://foley.gd")
+# What lies in the hall of a raid is given back when the save opens again.
+const Raid = preload("res://raid_scena.gd")
 const GRADES := ["Comune","Non comune","Raro","Epico","Leggendario"]
 const COLORS := ["a6a9ae","5fd07a","4a9dff","b66cff","ff8c2a"]
 const EFFECTS := {"colpo":"Colpo +%d","eco":"Eco +%d","critico":"Critico %d%%","difesa":"Difesa %d","sangue":"Crepa +%d vita","cura":"Vittoria +%d vita"}
@@ -128,7 +130,7 @@ func describe(id: int) -> String:
 func bonus(g,key: String) -> int:
 	if g.party:
 		return 0
-	var total: int = g.land.road.tower.bonus(key)+g.sea.ship.bonus(g,key)
+	var total: int = g.land.road.tower.bonus(key)+g.sea.ship.bonus(g,key)+g.alba.bonus(key)
 	for id in worn:
 		if id>=0:
 			total += amounts(id).get(key,0)
@@ -402,7 +404,7 @@ func store(data: ConfigFile):
 	# Two entries, so that saves from before the later places keep their shape.
 	data.set_value("loot","worn",worn.slice(0,3))
 	data.set_value("loot","more",worn.slice(3))
-	data.set_value("loot","ground",ground.filter(func(item): return item.id!=DROP).map(func(item): return [item.id,item.coins,item.at,item.level]))
+	data.set_value("loot","ground",ground.filter(func(item): return item.id!=DROP).map(func(item): return [item.id,item.coins,item.at,1 if Raid.within(item.at) else item.level]))
 
 func restore(g,data: ConfigFile):
 	var bag = data.get_value("loot","owned",[])

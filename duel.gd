@@ -98,7 +98,10 @@ var lasting := 0.
 var casting := {}
 var shots := []
 # The squire of the healer, and whether the hero is taking the blows for him.
-var mate: Mate
+# In a group it is the member who is worse off, see party_duel.gd.
+# Height on the screen from which the list of effects may start.
+var below := 0.
+var mate
 var ahead := false
 # The weapon asked for by hand, and something to break within its reach.
 var wanted := 0.
@@ -428,12 +431,12 @@ func hushed(g) -> bool:
 	return false
 
 # Whether an enemy is in the fight. The guardians of the valley and of the
-# rooms below keep no alarm: they count while the hero is near.
+# rooms below keep no alarm: they count while the hero is near, or once struck.
 func engaged(g,foe) -> bool:
 	if foe.get("sunk")==true or foe.get("fled")==true:
 		return false
 	var aware = foe.get("alert")
-	return aware if aware is bool else g.near(foe.actor.position,10.)
+	return aware if aware is bool else foe.hunted or g.near(foe.actor.position,10.)
 
 # ------------------------------------------- the enemies of the whole game
 
@@ -447,7 +450,7 @@ const BELOW := {-5:700,-16:600,-30:2300,-51:950,-52:880,-40:2600}
 
 # How fast an enemy prepares and breathes. One outside the slow fight.
 func pace(foe) -> float:
-	return TEMPO if on and foe.get("calling")!=true else 1.
+	return TEMPO*(1.4 if foe.hurry else 1.) if on and foe.get("calling")!=true else 1.
 
 # Seconds before the blow, as the player lives them.
 func left(foe) -> float:
@@ -481,7 +484,7 @@ func compose(_g,foe,at: Vector3):
 	foe.swing = 0.
 	foe.blows += 1
 	var id = foe.kind if foe.get("kind")!=null else foe.key
-	var song: Array = foe.CHANTS.get(id,[])
+	var song: Array = foe.song if foe.song else foe.CHANTS.get(id,[])
 	if song and foe.blows%song[1]==0:
 		foe.sing(song[0])
 
@@ -883,12 +886,19 @@ func launch(g,what: String,special: bool):
 func weigh(g,power: int,counter: bool) -> int:
 	return int(power*role(g).strength*WEIGHT.get(kind,1.)*(role(g).rhythm/RHYTHM if kind=="auto" else 1.)*(ANSWER if counter else 1.))
 
+# Whoever is struck comes for the hero, from any distance, and calls those who
+# are near enough to notice.
 func wake(g,f):
 	if f.get("folk")!=null:
 		if not f.alert:
 			rouse(g,f.pack)
 	elif f.get("alert")==false:
 		f.alert = true
+		for other in g.foes.values():
+			if other!=f and other.get("alert")==false and other.heeds(g,f.actor.position):
+				other.alert = true
+	elif f.has_method("provoke"):
+		f.provoke()
 
 # Cracks opened and burst. "how" is empty for the arts of the class.
 func struck(g,f,how: String,damage: int) -> int:
@@ -909,7 +919,7 @@ func struck(g,f,how: String,damage: int) -> int:
 			if fx.has("rot"):
 				# One rot at a time: the new one takes the place of the old.
 				g.arts.wounds = g.arts.wounds.filter(func(w): return w.key!=f.key or not w.has("rot"))
-				g.arts.bleed(f.key,damage*fx.rot,4,1.5,Color(fx.get("tint","cf92ff")))
+				g.arts.bleed(f.key,damage*fx.rot,4,1.5,Color(fx.get("tint","cf92ff")),"rot")
 				g.arts.wounds.back().rot = true
 			reward(g,fx,1)
 		"echo":
@@ -923,6 +933,7 @@ func struck(g,f,how: String,damage: int) -> int:
 				f.root = maxf(f.root,fx.hold)
 			reward(g,fx,f.cracks)
 			damage += int(burst)
+			f.burst = f.cracks
 			g.impact.sparks(g.land,f.actor.position+Vector3.UP*.4,Color("ffb04a"))
 			g.heft.star(g.land,f.actor.position+Vector3.UP*1.2,Color("ffb04a"),1.6+.8*f.cracks)
 			if f.cracks==CRACKS:
@@ -1031,7 +1042,7 @@ func tick(g,dt: float):
 		shell = 0.
 	cast(g,dt)
 	fly(g,dt)
-	if mate:
+	if mate and not g.raid.on():
 		mate.tick(g,dt)
 	if due>0. and not fighting:
 		due -= dt
@@ -1042,7 +1053,7 @@ func tick(g,dt: float):
 		fighting = fighting or engaged(g,foe)
 	ahead = role(g).role=="Tank"
 	price(g)
-	if not trial:
+	if not trial and not g.raid.on():
 		story(g)
 	if fighting:
 		clock += dt

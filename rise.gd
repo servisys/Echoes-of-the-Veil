@@ -49,7 +49,7 @@ func open(g) -> bool:
 	return g.stage>=3 and g.path.vocation!="" and not g.party and not g.duel.trial
 
 func outside(g) -> bool:
-	return open(g) and not g.spirit and not g.descent.level and not g.archive.inside(g) and g.chorus.remaining<=0 and not g.passage.walking and not g.isle.within(g.hero.position) and not g.sea.within(g.hero.position)
+	return open(g) and not g.spirit and not g.descent.level and not g.archive.inside(g) and g.chorus.remaining<=0 and not g.passage.walking and not g.isle.within(g.hero.position) and not g.sea.within(g.hero.position) and not g.alba.within(g.hero.position) and not g.raid.on()
 
 # Nobody ready to strike: the moment to change what one is.
 func peace(g) -> bool:
@@ -139,6 +139,7 @@ func track(g,what: String):
 			g.bane.end(g)
 		g.seeking = 0
 		g.isle.tracked = false
+		g.alba.tracked = -1
 		g.sides.tracked = false
 		g.land.ridge.tracked = false
 		g.satchel.destination = -1
@@ -171,7 +172,7 @@ func end(g):
 
 func sweep(g):
 	for key in g.foes.keys():
-		if key>=FIRST:
+		if key>=FIRST and key<g.alba.FIRST:
 			g.foes[key].actor.queue_free()
 			g.foes.erase(key)
 			g.remaining.erase(key)
@@ -308,7 +309,7 @@ func ghost(foe,tint: String):
 		mesh.material_overlay = veil
 
 func fell(g,key: int,at: Vector3) -> bool:
-	if key<FIRST:
+	if key<FIRST or key>=g.alba.FIRST:
 		return false
 	if key==TEACHER and trial=="duel":
 		learn(g)

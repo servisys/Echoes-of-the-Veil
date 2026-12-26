@@ -5,15 +5,11 @@ extends SceneTree
 # between members and what is kept. tests/party.sh plays the same over sockets.
 const Party = preload("res://party.gd")
 const Vocations = preload("res://vocations.gd")
+const Bot = preload("res://tests/party_bot.gd")
 const Evolutions = preload("res://evolutions.gd")
 
 func _initialize():
 	run.call_deferred()
-
-func member(p,seat: int):
-	p.players[seat] = {"pos":p.Valley.MIRA,"hp":100,"job":-1,"wins":0,"relic":false,"oath":false,"ready":false,"echo":0.,"strike":0.,"dash":0.,"rush":0.,"jump":0.,"roll":0.,"run":false,"face":Vector3.FORWARD,"sigil":0,"ferry":false}
-	p.inputs[seat] = {"dir":Vector3.ZERO,"ttl":0.}
-	p.learn(seat,str(seat))
 
 func run():
 	var g = preload("res://world.tscn").instantiate()
@@ -24,11 +20,12 @@ func run():
 	g.add_child(p)
 	p.world = g
 	p.server = true
+	p.fight = Party.Fight.new(p)
 	p.save_file = "user://party-classes-%d-group.cfg"%Time.get_ticks_usec()
-	member(p,1)
-	member(p,2)
+	Bot.member(p,1)
+	Bot.member(p,2)
 	p.apply(1,KEY_J)
-	assert(p.boss==240 and p.arenas.is_empty())
+	assert(p.boss==Party.LIFE and p.arenas.is_empty())
 	# Asked for from afar, without the level or with a name that is not there.
 	assert(not p.become(1,"spec","bastione") and not p.become(1,"vocation","drago") and not p.become(1,"wins","9"))
 	p.players[1].pos = p.Valley.START+Vector3(0,0,9)
@@ -39,6 +36,7 @@ func run():
 	assert(not p.become(1,"rise","lama") and p.players[1].rise=="" and p.players[1].vow=="")
 	# ---------------------------------------- every path wounds the Sentinel
 	var slow := {}
+	var quiet := []
 	for id in Vocations.ALL:
 		for spec in Vocations.page(id).specs:
 			p.players[1].wins = 6
@@ -46,34 +44,31 @@ func run():
 			if p.players[1].vocation!=id:
 				assert(p.become(1,"vocation",id))
 			assert(p.become(1,"spec",spec),"%s %s"%[id,spec])
-			var a = p.arenas[1]
-			p.boss = 5000
-			p.respawn = 0.
-			p.pulse = 3.
-			p.players[1].hp = 100
+			p.players[1].oath = false
 			var used := {}
-			for i in 30*25:
-				var me = p.players[1]
-				me.pos = p.SENTINEL+Vector3(0,0,minf(a.radius()*.8,3.2))
-				me.face = Vector3.FORWARD
-				if i%4==0:
-					p.apply(1,KEY_J)
-					var n: int = a.c.advise()
-					if n>=0:
-						var before: int = me.get("cast",0)
-						p.apply(1,p.Arena.KEYS[n])
-						if me.get("cast",0)!=before:
-							used[n] = true
-				p.simulate(1./30)
-				p.players[2].pos = p.Valley.MIRA
-			var done: int = 5000-p.boss
-			assert(done>300,"%s %s %d"%[id,spec,done])
-			assert(used.size()>=2,"%s %s used %s"%[id,spec,used.keys()])
+			var falls: int = p.fight.serial
+			var time := Bot.fight(p,[1],150.,used)
+			assert(p.boss<=0,"%s %s %d left"%[id,spec,p.boss])
+			# And each of its arts leaves the hand when asked.
+			Bot.ready(p,[1])
+			p.boss = 90000
+			var left := [KEY_5,KEY_6,KEY_8].filter(func(key): return p.Arena.KEYS.find(key) not in used)
+			for i in 30*20:
+				if left.is_empty():
+					break
+				Bot.play(p,1,{},true,left)
+				p.players[1].hp = clampi(p.players[1].hp,40,70)
+				p.simulate(Bot.DT)
+			if left:
+				quiet.append([id,spec,left.map(func(k): return k-KEY_0)])
 			assert(var_to_bytes(p.players[1].art).size()<6000,"%s %d"%[id,var_to_bytes(p.players[1].art).size()])
-			slow[done] = "%s/%s"%[id,spec]
+			print("  %-12s %-14s %5.1f s"%[id,spec,time])
+			slow[time] = "%s/%s"%[id,spec]
+	assert(quiet.is_empty(),"held back %s"%[quiet])
 	var order := slow.keys()
 	order.sort()
-	print("weakest %s %d  strongest %s %d"%[slow[order[0]],order[0]/25,slow[order[-1]],order[-1]/25])
+	assert(order[0]>20. and order[-1]<100.)
+	print("quickest %s %.0f s  slowest %s %.0f s"%[slow[order[0]],order[0],slow[order[-1]],order[-1]])
 	# --------------------------------------------- a healer mends the other
 	p.players[1].pos = p.Valley.MIRA
 	p.become(1,"vocation","chierico")
@@ -89,16 +84,16 @@ func run():
 		p.simulate(1./30)
 	assert(p.players[2].hp>30,str(p.players[2].hp))
 	# --------------------- the Sentinel cannot be held for ever
-	p.boss = 5000
-	p.patience = p.Arena.PATIENCE
-	var beaten := 0
-	p.pulse = .5
+	Bot.ready(p,[1])
+	p.boss = 900000
+	var free := 0
 	for i in 30*30:
+		p.players[1].hp = 100
+		p.players[1].pos = p.fight.foe.at+Vector3(0,0,2)
 		p.arenas[1].halt(1,3.)
-		var before: float = p.pulse
 		p.simulate(1./30)
-		beaten += int(p.pulse>before)
-	assert(beaten>=7,str(beaten))
+		free += int(p.fight.foe.root<=0.)
+	assert(free>30*12,str(free))
 	# -------------------------------------------------------------- the vow
 	var me = p.players[1]
 	me.pos = p.Valley.MIRA
@@ -112,6 +107,7 @@ func run():
 	p.deeds[1]["cura"] = 900.
 	assert(p.become(1,"rise","teurgo") and me.vow=="teurgo" and me.rise=="")
 	p.boss = 10
+	p.respawn = 0.
 	assert(p.wound(1,20.) and p.boss==0 and me.rise=="teurgo" and "teurgo" in me.risen and me.wins==5)
 	p.simulate(1./30)
 	assert(me.art.rise=="teurgo")
@@ -129,7 +125,7 @@ func run():
 	var before: Dictionary = me.duplicate(true)
 	p.arenas[1].release()
 	p.arenas.erase(1)
-	member(p,1)
+	Bot.member(p,1)
 	p.players[1].wins = before.wins
 	p.learn(1,"1")
 	for key in ["vocation","spec","rise","risen"]:

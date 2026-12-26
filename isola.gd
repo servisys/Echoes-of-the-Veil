@@ -4,6 +4,7 @@ extends RefCounted
 # answered. Six masters of two trades lie there: the one who shares the hero's
 # calling teaches the hybrid path. The seventh grave carries the hero's name.
 const Husk = preload("res://husk.gd")
+const Ranks = preload("res://ranks.gd")
 const Foley = preload("res://foley.gd")
 const Scene = preload("res://isola_scena.gd")
 const C := Scene.C
@@ -114,6 +115,7 @@ func track(g):
 			g.rise.end(g)
 		g.seeking = 0
 		g.sides.tracked = false
+		g.alba.tracked = -1
 		g.land.ridge.tracked = false
 		g.satchel.destination = -1
 		g.say("Sei rintocchi, dal lago • Uno non risponde.")
@@ -159,6 +161,7 @@ func foe(g,key: int,kind: int,at: Vector3,title: String,vital: int):
 	var f = g.land.road.add(g,key,kind,C+at)
 	f.title = title
 	f.vital = vital
+	f.rank = Ranks.level(g,"isola")
 	g.remaining[key] = vital
 	g.impact.sparks(g.land,C+at+Vector3.UP,Color("79e8ff"))
 	return f
@@ -171,7 +174,7 @@ func drowned(g,key: int,at: Vector3,awake:=false):
 	return f
 
 func strength(g) -> float:
-	return .82+.13*g.path.level()
+	return Ranks.force(Ranks.level(g,"isola"))
 
 func tick(g,dt: float):
 	var now: bool = within(g.hero.position) and not g.descent.level
@@ -368,7 +371,9 @@ func interact(g,alt: bool) -> bool:
 	if alt or verb(g)=="":
 		return false
 	if not within(g.hero.position):
-		if step==CALL:
+		if g.alba.open(g):
+			g.alba.dock(g)
+		elif step==CALL:
 			g.land.road.sheet(g,"LA BARCA NERA","Una barca è ferma sulla riva, e l’acqua intorno non fa onde. A prua arde un lume turchese.\n\nDal lago arrivano dei rintocchi. Sei, uno dopo l’altro, e poi un silenzio lungo quanto un settimo.\n\nIeri là in mezzo non c’era niente. Adesso c’è un’isola.",[["Sali sulla barca",sail.bind(g,true)],["Resta a riva",g.close]])
 		else:
 			sail(g,true)

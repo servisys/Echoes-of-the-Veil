@@ -63,6 +63,16 @@ func run():
 		for i in 5:
 			await process_frame
 		assert(root.gui_get_focus_owner()!=null)
+		if sheet.Folio.paired(g):
+			# As low as a phone: clothes, bag and card stand on parts of their own.
+			for part in [["DropSlot0","DropSlot3","DropSlot4","DropSlot12","Portrait","Card"],["PackItem3","PackRelic3","PackCharm3","Card"],["CharacterStats","Bonds","Card"]]:
+				for id in part:
+					assert(g.panel.get_global_rect().encloses(g.panel.find_child(id,true,false).get_global_rect()),id)
+				var next: int = (sheet.Calls.leaf[0]+1)%3
+				g.panel.find_child("Leaf%d"%next,true,false).pressed.emit()
+				for i in 3:
+					await process_frame
+			continue
 		for id in ["DropSlot0","DropSlot3","Stash","PackItem3","PackRelic3","PackCharm2","PackCharm3","DropSlot4","DropSlot7","DropSlot9","DropSlot11","DropSlot12","Card"]:
 			var control = g.panel.find_child(id,true,false)
 			assert(g.panel.get_global_rect().encloses(control.get_global_rect()))

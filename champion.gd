@@ -56,6 +56,7 @@ var tail: Node3D
 var wag := 0.
 const Kin = preload("res://kin.gd")
 const Calling = preload("res://calling.gd")
+const Garb = preload("res://garb.gd")
 const Figure = preload("res://figure.gd")
 const Loot = preload("res://loot.gd")
 # Cuirass tint and skirt colour of each found armour.
@@ -375,6 +376,7 @@ func outfit(g):
 	pair(g.path.ring,g.path.ring2)
 	Kin.wear(self,g.path.origin,g.loot.worn[1]>=0,-1 if bare else Calling.hat(g.path.attire()),g.path.visage)
 	Calling.wear(self,g.path.attire(),bare or g.loot.worn[1]>=0,not plain_hand(),gear[0]==0)
+	Garb.wear(self,g.path.attire(),g.path.origin,g.path.visage,bare or g.loot.worn[1]>=0)
 	Figure.wear(self,g.path.origin,g.path.visage)
 
 # The class puts its own weapon in a hand that holds nothing better.
@@ -427,7 +429,14 @@ func clothe(id: String,look: Material) -> MeshInstance3D:
 	var mesh := garment(id)
 	if not mesh:
 		return null
-	# Both files hold the same rest pose, whatever the axes of their bones.
+	mesh.skin = bound(id,mesh.skin)
+	mesh.material_override = look
+	skeleton.add_child(mesh)
+	mesh.skeleton = NodePath("..")
+	return mesh
+
+# Every file holds the same rest pose, whatever the axes of its bones.
+func bound(id: String,pattern: Skin) -> Skin:
 	var own := "bind"+id
 	if not finds.has(own):
 		var place := Transform3D.IDENTITY
@@ -436,15 +445,11 @@ func clothe(id: String,look: Material) -> MeshInstance3D:
 			place = node.transform*place
 			node = node.get_parent()
 		var bind := Skin.new()
-		for i in mesh.skin.get_bind_count():
-			var bone: String = mesh.skin.get_bind_name(i)
+		for i in pattern.get_bind_count():
+			var bone: String = pattern.get_bind_name(i)
 			bind.add_named_bind(bone,(place*skeleton.get_bone_global_rest(skeleton.find_bone(bone))).affine_inverse())
 		finds[own] = bind
-	mesh.skin = finds[own]
-	mesh.material_override = look
-	skeleton.add_child(mesh)
-	mesh.skeleton = NodePath("..")
-	return mesh
+	return finds[own]
 
 static func dyed(id: int,cloth_:="wear") -> StandardMaterial3D:
 	if not DYE.has(id):
@@ -489,10 +494,10 @@ func bear(list: Array):
 	weapon.visible = next[0]<0 and gear[0]!=2 and gear[6]<0
 	staff.visible = next[0]<0 and gear[0]==2
 	pieces.Helm.visible = next[1]<0 and kin.is_empty()
-	var own := surface("hero") if gear[6]<0 else plated(Color(Calling.ARMOUR[gear[6]]))
-	pieces.Hero.material_override = own if next[2]<0 else plated(Color(PLATE[next[2]][0]))
-	# The skirt keeps the colour of the class under any armour.
-	pieces.Skirt.material_override = surface("hero") if gear[6]<0 else cloth(Color(Calling.SKIRT[gear[6]]))
+	# The clothes of a class are in garb.gd.
+	if gear[6]<0:
+		pieces.Hero.material_override = surface("hero") if next[2]<0 else plated(Color(PLATE[next[2]][0]))
+		pieces.Skirt.material_override = surface("hero")
 	for slot in 3:
 		if next[slot]<0:
 			continue

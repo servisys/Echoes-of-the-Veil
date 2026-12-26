@@ -4,6 +4,18 @@ Godot 4.7.2 Compatibility. world.tscn mounts world.gd on Borgo. valley.gd suppli
 
 ## Local cooperative sessions
 
+### The slow fight of a group
+
+The host alone decides. `party_fight.gd` keeps one `Man` for each member (energy, pause, cracks, spell in the making, tonics, art of the origin) with the numbers of `duel.gd` and the two main blows of `duel_lore.gd`; the arts of the classes go through `party_arena.gd`. Cracks belong to whoever opened them. What stops the Sentinel stops it for all, and `patience` keeps a group from holding it for ever.
+
+`sentinel.gd` is the enemy, on both sides of the socket: `state` and `read` are the row that travels, `contains` the ground that wounds, `draw` the picture. It walks to whoever has wounded it most, tanks counting `TANK` times as much, strikes from afar whoever it cannot reach, never enters the village (`VILLAGE`) and goes back to its post when nobody is left. `LIFE`, `MORE` and `GRADE` size its life by members and level; the share left does not change when somebody joins. Who falls stands up at the village; when all have fallen it heals.
+
+A client never works out a result. `party_duel.gd`, `party_craft.gd` and `party_path.gd` take the place of `world.duel`, `world.craft` and `world.path` and are filled from every snapshot, so `duel_hud.gd`, `auras.gd`, the bar, the touch deck and the advice are the very ones of the journey. A new field shown there must be added to `picture` in `party_fight.gd` and to `read` in `party_duel.gd`. `events` carries what is shown once: wounds, broken chants, falls. `party_hud.gd` adds the companions.
+
+`tests/party_bot.gd` plays as the screen advises: `tests/party_classes.gd` measures the 63 paths with it, `tests/party_fight.gd` the rules and groups of one to four, `tests/party.sh` real clients. `tests/capture_party.gd` takes pictures.
+
+### The session
+
 An explicit launch mode installs party.gd at Borgo/Party before loading any solo state. One headless host owns all four seats. Clients request a seat, send actions reliably and update movement at 20 Hz. The host resolves identity from the sending peer and limits input to a finite horizontal unit vector. Movement expires after 350 ms. Simulation uses the physics tick, with snapshots at 20 Hz. Hosts persist classes, victories, oaths and prisms in party.cfg. Transient combat and party state reset on restart. The crypt lives in a separate coordinate range. Its hold timer advances only while distinct pads are occupied.
 
 Use bash tests/party.sh with port 19347 free. It creates isolated Godot data, starts two clients against a loopback host, restarts the server and checks restored player data. The slot number is a local profile selector. Remote deployment would require authenticated identities, transport security, abuse controls, backups and load testing.
@@ -58,7 +70,11 @@ A tonic (key H, or its button on touch) also works in a fight, one every `THIRST
 
 `visage.gd` builds a head from `characters/visage.res`: a mesh for each sex and origin, and sparse displacements for each feature, added once and kept. `figure.gd` gives the body: lengths of the bones and thickness of what they carry, written in the binds of the skins, so any found armour, glove or cloak fits every body and nothing is computed while playing. The root bone is scaled by the length of the legs and the hips undo it, which keeps the feet on the ground in every clip. `look.stature` is the size of the whole figure; whoever scales the hero for a moment multiplies it.
 
-`visage_page.gd` is the page: second step of the creation, and "Aspetto" among the tools of a character that exists. Co-op does not carry the looks yet: there everybody wears the full helm.
+`garb.gd` dresses the body for its class. `SETS` has a row for each class: the pieces of `characters/garb.glb`, the headgear and ten dyes. Every vertex of a piece carries the number of its zone; `sew` joins the pieces into one mesh and writes the dye of each zone in its place, so a dressed hero costs two draws whatever it wears. Found equipment takes the place of the pieces it covers (`choice`). `Visage.bareness` gives the bare skin the colour of the face. In the Compatibility renderer the pictures and the colours of this project stay in display space: do not convert dyes to linear in a shader.
+
+Hair is made of ribbons with `hair.gdshader`; `below` cuts it under a hat.
+
+`visage_page.gd` is the page: second step of the creation, and "Aspetto" among the tools of a character that exists. In a group `party_look.gd` opens the same page from the menu "Compagnia"; the host tidies race, face and name, keeps them and sends them to everybody.
 
 ## Classes and origins in play
 `calling.gd` dresses the hero by class: gear on back, head, hip and hand, colours of armour, skirt and cloak. `mantle.gdshader` cuts the cloak to the class and draws its sign, using a second set of coordinates taken from the resting pose. Found weapons and helms replace the ones of the class, the back never changes, so a class is recognised from behind. `kin.gd` gives each origin its head and traits that survive a helm.
@@ -92,6 +108,17 @@ New enemies must not stop the picture. `valley.gd` `body` copies one hidden rig 
 
 To widen another stretch: move the range of z in `lande_terra.gd` or give the class another range, move the peaks of that stretch outward, add tracks and pads, repaint `terra*` as described in `tests/capture_atlas.gd`.
 
+## Levels, champions, strigi and copies of wax
+`ranks.gd` holds the level of the enemies and what the hero gains after the seventh. `RANGES` gives each land its lowest and highest level; in between an enemy has the level of the hero. A new land is one line there and `Ranks.fit(g, foe, "name")` after making an enemy with the plain life and wound of its kind: it sets `rank`, life (`force`) and wound (`edge`, 6% for each level of difference). `lande.gd` does the same through `zone` and `add`. Do not multiply by `isle.strength` as well. Enemies with a life written by hand (guardians, Descents, grave road) only show a number, from `GUARDS`, `BELOW` and `ROAD`.
+
+`path.gd` `THRESHOLDS` is the only place that says how many levels there are: 54, 72, 94, 120 and 150 fame for the last five, fifty points each. The branches of talents have `TIERS` steps. `Ranks.deal` weighs every wound of the hero once, in `world.resolve_contact`, after the slow fight and before those who cannot be hurt; `Ranks.take` does the same for the wounds received. What a class gains from the eighth level on is in `craft.gd` (`full`, `rest`, `gain`, `aid`) and `Ranks.MASTERY`, told by `Vocations.growth`. Groups still end at the seventh level.
+
+`Ranks.crown(g, foe, gifts, name)` makes a champion of any `husk.gd` and must come after `fit`. The rules of the gifts are in `ranks.gd`, except Richiamo, which needs somebody to call: `lande.gd` `rally`. The camps in `LAIRS` have keys from 7820; the first six belong to the champions of `NAMED`, kept in `beaten`. Elsewhere the first of a camp is a champion once in seven, drawn when it comes into sight and kept in `drawn` until it falls.
+
+`strige.gd` models the bird from formulas, once, while the game loads. `branco.gd` `soar` flies it: `lande.gd` `hunt` gives the turn, the dive is a long strip, and whoever steps aside finds it on the ground for `DOWN` seconds. In the air (`aloft`) it suffers half. `lande.gd` `melt` divides a copy of wax at half of its life, unless a burst of two cracks or a blow while it stood still brought it there (`solid`, set by `Ranks.deal`). Both need `lande.gd` around them, for the turn and for the division.
+
+`tests/champions.gd` checks the rules, `tests/champions_fight.gd` how long the new enemies last (`-- --table --level=10 --group=calco`), `tests/capture_champions.gd` takes the pictures. `?prova=campioni` starts at level twelve in the Dune di Cenere.
+
 ## Sounds of a fight
 `foley.gd` plays them, `art/strikes.py` makes them. A blow is one file with its layers already mixed. `impact.play` gives the weapon through the air, a blow taken and the Echo; `gore.hit` what an edge or a mace does to a body that bleeds; `heft.contact` what it does to one that does not (`Foley.hide`). `Omen.strike` sounds every enemy blow that arrives, a sweep or a slam. `Foley.after` lets blood and then the body reach the ground later than the blow.
 
@@ -102,8 +129,14 @@ To widen another stretch: move the range of z in `lande_terra.gd` or give the cl
 
 In `world.resolve_contact` the class weighs the blow first, then the slow fight, and last come the enemies that cannot be hurt or never fall by a blow (`sea.struck`, `sides.struck`): nothing may be added after them.
 
+## The eastern shore
+`alba.gd` is the land beyond the lake: state, story, errands and save (section "alba"). `alba_terra.gd` is the ground, `alba_scena.gd` what stands on it, `alba_foe.gd` its enemies (keys 9300 to 9499), `alba_testi.gd` every word. It lies around z -2700 and is not built at the start: `alba_scena.steps` gives a list of small pieces and `alba.prepare` runs one every other frame while the black boat goes down the river, all that is left when a save opens there. A new piece must stay short, and `tests/alba.gd` fails if a step of the crossing takes more than 150 ms.
+
+`lande_terra.gd` answers for the shore as well once `dawn` is set, so enemies, horse and camera ask one ground. `add` in `alba.gd` makes every enemy of the shore and gives its strength with `Ranks.fit`, range "lago". The boat has two destinations from the river: `ride.far` tells them apart. `air` sets light, mist and the `hour` of `heavens.gdshader`; leaving puts everything back through `tower.refresh`. On the map the shore is the stretch `ALBA`, with rows after all the others; older saves are converted in `atlas.restore`. `?prova=alba` waits by the boat, `?prova=quadrante` stands before the last fight.
+
+
 ## The slow fight
-`duel.gd` sets the rhythm of every fight a named character has: `world._ready` calls `duel.begin`. `duel.on` is false only in co-op and in the checks that load a file of their own, which keep the older quick fight. `duel.trial` is true only with `?prova=scontro`. The weapon strikes the chosen enemy by itself every `RHYTHM` seconds. Everything else costs energy and imposes a pause (`PACE`). Damage still goes through `world.resolve_contact`, weighed by `weigh` and `struck`.
+`duel.gd` sets the rhythm of every fight a named character has: `world._ready` calls `duel.begin`. `duel.on` is false only in the checks that load a file of their own, which keep the older quick fight. `duel.trial` is true only with `?prova=scontro`. The weapon strikes the chosen enemy by itself every `RHYTHM` seconds. Everything else costs energy and imposes a pause (`PACE`). Damage still goes through `world.resolve_contact`, weighed by `weigh` and `struck`.
 
 `duel_lore.gd` holds what the abilities are for. The page of the class (`duel` in `classes/`) gives its role (tank, melee, ranged, caster, healer), reach, strength, toughness and its two main blows: the first opens cracks, up to three, the second bursts them, and `BURST` makes three cracks worth far more than one. An enemy who stands still suffers `STILL` times as much. `moment` returns the reason why an ability is worth using now, `advise` the most urgent one: the HUD, the glowing control, the lesson pages, the reproach after a poor use (`judge`) and the report at the end all read from them, so change the rule there and everything follows. Classes from afar do not use `world.attack`: `shoot`, `fly` and `land` carry their blows, and `cast` holds the spells that walking breaks. `STEPS` says which abilities are presented before each pack; a control not yet presented is hidden.
 
@@ -115,14 +148,29 @@ Every class also swings the weapon in its hand (`arm`, key U, "Arma" on the glas
 
 `foe.gd` is the base of `husk.gd` and `guardian.gd`: warning, light blow (`swing`), chant (`sing`), cracks and the still moment after a mistake (`open_up`). `CHANTS` in the two files says who sings and every how many blows. `duel.pace` slows the announced blows by `TEMPO`; geometry stays the same as in co-op. Saves keep the old life: `share` turns damage into the slower measure, `BULK` and `BELOW` give the life meant for guardians and for the Descents. A new boss needs a row there, and a check with a bot of how long it lasts.
 
+Whoever is struck answers from any distance: every wound goes through `duel.wake`. A common enemy also calls the companions near enough to notice (`husk.heeds`). A guardian has no alarm of its own, so it is `hunted` once struck: it leaves its place, and if the hero gets `LOST` metres away it goes home healed. After a defeat it keeps its wounds, as before. `tests/afar.gd` shoots at each of them from 12.5 m; a new boss that stands still by itself belongs there.
+
 A new character learns two abilities before each of the first fights (`lessons`, saved in the section "duel"); who already has a level gets one page instead. With no enemy about, the second blow is again the Echo of the story (`worldly`): free, and named Eco, because quests ask for it. `tests/slow.gd` covers the open game.
 
+
+## The first raid
+`raid.gd` is the Fonderia delle campane: one hall, one enemy in three parts, three companions guided by the game. The door is the mouth of the furnace in the Dune di Cenere (`MOUTH`), open once the main story is finished and never in co-op. `raid_scena.gd` builds the hall around x 1600 on entering and frees it on leaving; its walls, the four bells, the shelters and the limits of the view are there. `raid_foe.gd` holds Mastro Ferrante and the slag, `raid_mate.gd` the companions. Keys 9800 to 9899 are reserved to it and never saved.
+
+The company depends on the role of the player (`COMPANY`): a tank gets healer and two strikers, a healer gets tank and two strikers, everybody else tank, healer and one striker. Ferrante strikes the tank; the companions leave the marks a moment late, run to the slag and behind the bells by themselves. In a raid `duel.mate` is whoever of them is worse off, so the cures of the healers need no rule of their own, and `solo_arena.gd` counts them as 1, 2 and 3.
+
+He changes at the lives in `TURNS`, and `struck`, last word in `world.resolve_contact`, never lets a blow jump over a change. Part two calls the slag every `SLAG` seconds: each piece that arrives gives him `FEED`. Part three rings the great bell every `TOLL` seconds: only the ground behind a whole bell is safe (`sheltered`), dodging does not help (`sheer`), and each stroke breaks the bell that covered most of them. After `LONG` seconds the heat grows, so no attempt lasts for ever. The healer raises the player once in an attempt; the player raises whoever falls by hand. A defeat puts all back before the gate and returns the tonics.
+
+Spoils: `SPOILS` is the pool, epic 84 and legendary 16 in a hundred, one thing for each victory. Whoever leaves with something on the ground takes it along, and a save made inside keeps the door as the place and gives the thing back. The other legendary things are kept for raids to come.
+
+`?prova=raid` starts with a grown character, without a save. `tests/raid.gd` plays it whole with a tank, a healer, a melee and a caster who follow the advice, and tries walls, changes, bells, defeat, spoils and saves; `--table` prints the measures, `--slip=30` misses three marks in ten, `--careless` all of them. `tests/capture_raid.gd` takes the pictures. Ferrante and his slag are always of level 12 (`RANGES.raid` in `ranks.gd`): his wounds follow the difference from the level of the hero, his life is written by hand and must not go through `Ranks.fit`. `--fame=200` measures a hero of level 12.
+
+`auras.gd` lists what stands on the hero and on an enemy, with the time left: buffs, circles, shields, marks, wounds over time. It only reads `craft.gd`, `arts.gd` and `duel.gd`. `duel_hud.gd` draws the lists: below the life globe for the hero (what weakens has a red frame and comes first), below the cracks for the chosen enemy, symbol and time only over the others. Effects without an end show no time. A new buff, mark, wound or circle needs a name in the tables of `auras.gd`: `tests/auras.gd` reads the sources and stops at the first one missing. `tests/capture_auras.gd` takes the pictures. Co-op keeps its own screen and does not show them.
 
 ## The glass of a phone
 
 `glass.gd` measures what is free of the notch and of the gesture bar, in interface units, and how much larger letters must be for running text to reach 16.5 CSS pixels. Android browsers often do not declare the gesture bar, so 24 pixels are kept for it unless the game has the whole screen. `Emblem.big` is the size of letters for the page being built; `world.close()` puts it back. `Glass.watch` draws a page again when the window changes. A phone is not known by its proportions alone: an iPhone on the whole screen is left with less width than a browser window, because of its notch, so `Glass.wide` also looks at the size of letters.
 
-`creation.gd` asks one question a page: race, class, looks, name. The figure keeps a third of the glass from top to bottom, the steps on top lead anywhere, and nothing chosen is lost. The class page shows one family, or one way to fight, and "Scopri" opens a page with everything about a class. The characters of the device stand in one list that a finger scrolls. Classe and Velo (`Folio.PAIRED`) show one of their parts at a time on a phone (`leaf` in `calling_pages.gd`), with the card beside; on a common screen they stay whole. Other pages of the sheet keep their size and shrink by at most a few hundredths to stay above the bar.
+`creation.gd` asks one question a page: race, class, looks, name. The figure keeps a third of the glass from top to bottom, the steps on top lead anywhere, and nothing chosen is lost. The class page shows one family, or one way to fight, and "Scopri" opens a page with everything about a class. The characters of the device stand in one list that a finger scrolls. Zaino, Talenti, Diario, Classe and Velo (`Folio.PAIRED`) show one of their parts at a time on a phone (`leaf` in `calling_pages.gd`), with the card beside; on a common screen they stay whole. In the bag, clothes and finds stand on two parts there: an empty place leads to what fits it (`Wardrobe.turn`), two quick touches still wear or store, and dragging is left to common screens so that a finger scrolls. Talents run in rows from left to right and read their length from `path.NODES`. Other pages of the sheet keep their size and shrink by at most a few hundredths to stay above the bar.
 
-`veilFull` in `scripts/public_web.py` asks for the whole screen on Android at the first touch; Opzioni turns it off and remembers it. iPhones do not offer it to pages. `tests/glass.gd` tries six phones; `tests/capture_glass.gd` takes the pictures: an iPhone 16 Pro Max on the whole screen is `--resolution 1408x648 … 62 62 21 440`.
+`veilFull` in `scripts/public_web.py` asks for the whole screen on Android at the first touch; Opzioni turns it off and remembers it. iPhones do not offer it to pages. `tests/glass.gd` tries five phones; `tests/capture_glass.gd` takes the pictures: an iPhone 16 Pro Max on the whole screen is `--resolution 1408x648 … 62 62 21 440`.
 

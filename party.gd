@@ -33,8 +33,7 @@ var players := {}
 var inputs := {}
 var actors := {}
 var profile := ConfigFile.new()
-var boss := 240
-var pulse := 3.0
+var boss := LIFE
 var respawn := 0.0
 var contributors := {}
 var clock := 0.0
@@ -43,17 +42,27 @@ var clock := 0.0
 const Arena = preload("res://party_arena.gd")
 const Vocations = preload("res://vocations.gd")
 const Evolutions = preload("res://evolutions.gd")
-const LIFE := 240
+const Fight = preload("res://party_fight.gd")
+const Look = preload("res://party_look.gd")
+# Life of the Sentinel for one member, and what each other brings.
+const LIFE := 2000
+const MORE := 2100
+var fight: Fight
 var arenas := {}
 var deeds := {}
 var patience := Arena.PATIENCE
-var held := 0.
 var spill := 0.
 var ripening := 0.
 var show = null
-var monster: Node3D
-const Omen = preload("res://omen.gd")
-var danger: MeshInstance3D
+# Race, features and name of every member, as the host has accepted them.
+var looks := {}
+# The character of the journey who has come in from the menu, if any.
+var guest := {}
+var frames: Control
+# How each figure was moving, to carry it on between two snapshots.
+var drift := {}
+var age := 0.
+var told := ""
 var info := "Connessione al borgo…"
 var phase := 0
 var hold := 0.0
@@ -88,6 +97,9 @@ func begin(game, seat, invitation: PrivateSession = null):
 	multiplayer.server_relay = false
 	session = invitation
 	joined_from_menu = invitation!=null
+	if get_tree().has_meta("pending_look"):
+		guest = get_tree().get_meta("pending_look")
+		get_tree().remove_meta("pending_look")
 	if "--private" in OS.get_cmdline_user_args() and session==null:
 		session = PrivateSession.new()
 		if not server and not session.parse(OS.get_environment("ECHOES_INVITE")):
@@ -104,6 +116,7 @@ func begin(game, seat, invitation: PrivateSession = null):
 		if not server:
 			slot = session.seat
 	if server:
+		fight = Fight.new(self)
 		var result := profile.load(save_file)
 		if result!=OK and result!=ERR_FILE_NOT_FOUND:
 			push_error("Cannot load party.cfg")
@@ -130,12 +143,11 @@ func begin(game, seat, invitation: PrivateSession = null):
 		world.land.guide.hide()
 		for item in world.land.chests+world.land.fires:
 			item.hide()
-		monster = world.land.figure(SENTINEL,"42263e","ff554d")
-		monster.scale *= 1.65
-		monster.rotation.y = PI
-		danger = Omen.field(world.land,SENTINEL+Vector3.UP*.08,4.,Omen.FIRE)
-		danger.hide()
 		world.hero.hide()
+		world.duel = preload("res://party_duel.gd").new()
+		world.duel.open_group(world)
+		frames = preload("res://party_hud.gd").new()
+		frames.setup(world,self)
 		multiplayer.connected_to_server.connect(func(): reserve.rpc_id(1,slot,resume_key))
 		multiplayer.connection_failed.connect(func(): fail("Server non raggiungibile"))
 		multiplayer.server_disconnected.connect(func(): fail("Connessione interrotta"))
@@ -158,6 +170,9 @@ func connect_client():
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	socket.close()
 	socket = WebSocketMultiplayerPeer.new()
+	# Pictures of the fight wait here while a slow device draws or loads: with
+	# the common 64 KB a pause of a second would lose some.
+	socket.inbound_buffer_size = 1<<20
 	socket.handshake_timeout = 20
 	var endpoint := session.endpoint if session else "ws://127.0.0.1:%d"%PORT
 	if socket.create_client(endpoint,session.tls if session else null)!=OK:
@@ -175,7 +190,10 @@ func fail(reason, permanent:=false):
 	players.clear()
 	for actor in actors.values():
 		actor.hide()
-	danger.hide()
+	drift.clear()
+	world.duel.lost_touch(world)
+	world.choosing = false
+	world.set_physics_process(true)
 	world.reset_touch()
 	world.close()
 	world.quest.hide()
@@ -191,6 +209,8 @@ func fail(reason, permanent:=false):
 		waiting = true
 		retry_in = BACKOFF[attempts]
 		attempts += 1
+	# Back to the plain page: a reason, and a way out.
+	world.skin.refresh(0.)
 
 func network_step(dt):
 	if stopped:
@@ -248,6 +268,9 @@ func depart(id):
 	if arenas.has(seat):
 		arenas[seat].release()
 		arenas.erase(seat)
+	fight.dismiss(seat)
+	# The others hear of it with the next arrival: nobody asks before.
+	looks.erase(seat)
 	guilds.invitations.erase(identity(seat))
 	event.carriers.erase(seat)
 	helpers.erase(seat)
@@ -280,7 +303,7 @@ func reserve(seat: int, proof: String):
 		"pos":Valley.START+Vector3.FORWARD+Vector3.RIGHT*(seat-2.5)*0.7,"hp":100,
 		"job":profile.get_value(key,"job",-1),"wins":profile.get_value(key,"wins",0),
 		"relic":profile.get_value(key,"relic",false),"oath":profile.get_value(key,"oath",false),"ready":false,
-		"echo":0.0,"strike":0.0,"dash":0.0,"rush":0.0,"jump":0.,"roll":0.,"run":false,"face":Vector3.FORWARD}
+		"echo":0.0,"strike":0.0,"dash":0.0,"rush":0.0,"jump":0.,"roll":0.,"run":false,"face":Vector3.FORWARD,"origin":0}
 	Sigils.restore(players[seat],profile,key)
 	learn(seat,key)
 	if paused.has(seat):
@@ -291,11 +314,49 @@ func reserve(seat: int, proof: String):
 	else:
 		keys[seat] = Crypto.new().generate_random_bytes(24).hex_encode()
 	grant.rpc_id(id,keys[seat])
+	publish()
 	inputs[seat] = {"dir":Vector3.ZERO,"ttl":0.0}
 
 @rpc("authority","reliable")
 func grant(proof: String):
 	resume_key = proof
+	if guest:
+		present.rpc_id(1,guest.origin,guest.visage,guest.name)
+
+# What everybody looks like travels once, not with every snapshot.
+func publish():
+	for id in seats:
+		faces.rpc_id(id,looks)
+
+@rpc("authority","reliable")
+func faces(all: Dictionary):
+	looks = all
+
+func look_of(seat: int) -> Array:
+	return looks.get(seat,[0,[],""])
+
+func called(seat: int) -> String:
+	var word: String = look_of(seat)[2]
+	return word if word else "Viandante %d"%seat
+
+@rpc("any_peer","reliable")
+func present(origin: int,visage: Array,title: String):
+	var id := multiplayer.get_remote_sender_id()
+	if server and seats.has(id) and visage.size()<32 and title.length()<80:
+		appear(seats[id],origin,visage,title)
+
+# A member shows a face. Not in a fight: the race brings an art of its own.
+func appear(seat: int,origin: int,visage: Array,title: String) -> bool:
+	if fight.fighting(seat):
+		return false
+	looks[seat] = Look.tidy(origin,visage,title)
+	players[seat].origin = looks[seat][0]
+	var key := str(identity(seat))
+	for i in 3:
+		profile.set_value(key,["origin","visage","name"][i],looks[seat][i])
+	store()
+	publish()
+	return true
 
 @rpc("authority","reliable")
 func reject():
@@ -306,17 +367,24 @@ func _notification(what):
 	if what==NOTIFICATION_PREDELETE:
 		for seat in arenas:
 			arenas[seat].release()
+		if fight:
+			fight.release()
 
 func persist(seat):
 	for key in ["job","wins","oath","relic","ferry","sigil","vocation","spec","rise","risen"]:
 		profile.set_value(str(identity(seat)),key,players[seat][key])
 	profile.set_value(str(identity(seat)),"deeds",deeds[seat])
+	store()
+
+func store():
 	profile.set_value("social","charters",guilds.charters)
 	if profile.save(save_file+".tmp")!=OK or DirAccess.rename_absolute(save_file+".tmp",save_file)!=OK:
 		push_error("Cannot persist party")
 
 # Class, path and evolutions of a member, each checked against what exists.
 func learn(seat: int,key: String):
+	looks[seat] = Look.tidy(profile.get_value(key,"origin",0),profile.get_value(key,"visage",[]),profile.get_value(key,"name",""))
+	players[seat].origin = looks[seat][0]
 	var p = players[seat]
 	var id = profile.get_value(key,"vocation","")
 	p.vocation = id if Vocations.known(id) else (Vocations.TRUNKS[p.job] if p.job>=0 else "")
@@ -338,6 +406,7 @@ func settle(seat: int):
 	if not arenas.has(seat):
 		arenas[seat] = Arena.new(self,seat)
 	arenas[seat].sync()
+	fight.settle(seat)
 
 # What an evolution asks in a group. The host knows only what happened here:
 # the Prism, the oath, four victories and what the member has practised.
@@ -404,6 +473,7 @@ func wound(seat: int,n: float) -> bool:
 	if boss>0:
 		return false
 	respawn = 12
+	fight.won()
 	profile_award(contributors,1)
 	for winner in contributors.keys():
 		var ally = players[winner]
@@ -416,18 +486,14 @@ func wound(seat: int,n: float) -> bool:
 			ally.rise = ally.vow
 			ally.vow = ""
 		if arenas.has(winner):
-			arenas[winner].c.slew(Arena.FOE,SENTINEL)
+			arenas[winner].c.slew(Arena.FOE,fight.foe.at)
 		persist(winner)
 	contributors.clear()
 	return true
 
-# More members with a class, more life: 240 for the first, 160 for each other.
+# More members in the fight, or stronger ones, more life.
 func fullness() -> int:
-	return LIFE+160*maxi(0,arenas.size()-1)
-
-# The same for a client, who has no rules but sees the members.
-func fullness_seen() -> int:
-	return LIFE+160*maxi(0,players.values().filter(func(p): return p.get("vocation","")!="").size()-1)
+	return int((LIFE+MORE*maxi(0,fight.ranks.size()-1))*fight.grade())
 
 # A blow of the enemy on a member, softened by what protects them.
 func hurt(seat: int,n: float,home: Vector3):
@@ -440,9 +506,13 @@ func hurt(seat: int,n: float,home: Vector3):
 			if arenas[seat].c.spare():
 				p.hp = maxi(1,p.hp)
 				return
+			if fight.saved(seat):
+				p.hp = 40
+				return
 			arenas[seat].c.clear()
 		p.hp = 100
 		p.pos = home
+		fight.fell(seat)
 
 @rpc("any_peer","unreliable_ordered")
 func steer(axis: Vector3,sprint: bool=false):
@@ -499,43 +569,25 @@ func apply(seat, key):
 		p.run = not p.get("run",false)
 	elif key==KEY_SPACE and p.get("jump",0.)<=0 and p.get("roll",0.)<=0:
 		p.jump = Motion.AIR
-	elif key==KEY_L and p.dash<=0:
-		p.jump = 0.
-		p.roll = Motion.ROLL
-		p.dash = 0.85 if p.job==2 else 1.3
-		p.rush = 0.26
-		arenas[seat].c.dodged()
-	elif key in Arena.KEYS:
-		if p.get("roll",0.)<=0. and arenas[seat].use(key):
-			p.cast = p.get("cast",0)+1
-	elif key in [KEY_J,KEY_K]:
-		var special = key==KEY_K
-		var cd := "echo" if special else "strike"
-		if p[cd]>0:
-			return
-		var arena: Arena = arenas[seat]
-		p[cd] = (3.0 if p.sigil==Sigils.PRISM else 4.0) if special else maxf(.4,arena.c.blow().tempo)
-		if special:
-			if chorus.answer(p.pos,identity(seat)):
-				var credit := {}
-				for person in chorus.credits:
-					credit[person] = guilds.membership(person)
-				guilds.award(credit,3)
-				chorus.credits.clear()
-				persist(seat)
-			if chorus.blessing>0:
-				p.hp = mini(100,p.hp+10)
-		var radius: float = Path.reach(p.job,true) if special else arena.radius()
-		if special and p.job==4:
-			for ally in players.values():
-				if p.pos.distance_to(ally.pos)<=radius:
-					ally.hp = mini(100,ally.hp+14)
-		if boss>0 and p.pos.distance_to(SENTINEL)<=radius:
-			if special:
-				if not wound(seat,Path.base_damage(p.job,true,0)+(5 if p.relic else 0)):
-					arena.c.resound(Arena.FOE)
-			else:
-				arena.strike()
+	elif key in [KEY_J,KEY_K,KEY_L,KEY_U,KEY_V,KEY_H,KEY_7] or key in Arena.KEYS:
+		fight.press(seat,key)
+
+# An Echo with nobody to strike: the choir, and care for whoever is near.
+func listen(seat: int):
+	var p = players[seat]
+	if chorus.answer(p.pos,identity(seat)):
+		var credit := {}
+		for person in chorus.credits:
+			credit[person] = guilds.membership(person)
+		guilds.award(credit,3)
+		chorus.credits.clear()
+		persist(seat)
+	if chorus.blessing>0:
+		p.hp = mini(100,p.hp+10)
+	if p.job==4:
+		for ally in players.values():
+			if p.pos.distance_to(ally.pos)<=Path.reach(p.job,true):
+				ally.hp = mini(100,ally.hp+14)
 
 func simulate(dt):
 	for seat in players:
@@ -551,17 +603,19 @@ func simulate(dt):
 		else:
 			if dir.length()>0.05:
 				p.face = dir.normalized()
-			if p.get("run",false) or input.get("sprint",false):
+			if (p.get("run",false) or input.get("sprint",false)) and not fight.fighting(seat):
 				dir *= Motion.RUN
 			dir *= 6.21 if p.sigil==Sigils.CURRENT else 5.4
 			if arenas.has(seat):
 				dir *= arenas[seat].c.speed()
 		p.pos = world.land.walkable(p.pos,p.pos+dir*dt)
 	patience = minf(Arena.PATIENCE,patience+dt*.16)
-	held = maxf(0.,held-dt)
 	for seat in arenas:
 		arenas[seat].tick(dt)
+	fight.tick(dt)
+	for seat in arenas:
 		players[seat].art = arenas[seat].picture()
+		players[seat].duel = fight.picture(seat)
 		if ripening<=0.:
 			players[seat].ripe = Evolutions.ALL.keys().filter(func(e): return owed(players[seat],deeds[seat],e).is_empty())
 	ripening = 2. if ripening<=0. else ripening-dt
@@ -571,17 +625,10 @@ func simulate(dt):
 	if boss==0:
 		respawn -= dt
 		if respawn<=0:
+			fight.rest_()
+			fight.home()
 			boss = fullness()
 			spill = 0.
-			pulse = 3
-	elif held<=0.:
-		pulse -= dt
-		if pulse<=0:
-			pulse = 3
-			for seat in players:
-				var p = players[seat]
-				if p.pos.distance_to(SENTINEL)<=4 and p.rush<=0:
-					hurt(seat,(15 if event.blessing>0 else 25)-(5 if p.sigil==Sigils.BASTION else 0),Valley.START)
 
 func refresh_access():
 	var previous := session.profiles
@@ -610,12 +657,22 @@ func tick(dt,dir):
 		simulate(dt)
 	else:
 		network_step(dt)
+		age += dt
 		for seat in actors:
 			if players.has(seat) and actors[seat].visible:
 				var p = players[seat]
 				var actor = actors[seat]
+				# Snapshots come twenty times a second, the picture more often.
+				actor.position = p.pos+drift.get(seat,Vector3.ZERO)*minf(age,.06)
+				actor.threatened = p.has("duel") and p.duel.war
 				actor.network_pose(dt,p)
 		draw(dt)
+		if players.has(slot):
+			world.heft.tick(dt)
+			world.gore.tick(world,dt)
+			world.message_time = maxf(0.,world.message_time-dt)
+			world.duel.pass_time(world,dt)
+			world.view()
 	if clock<0.05:
 		return
 	clock = fmod(clock,0.05)
@@ -624,7 +681,7 @@ func tick(dt,dir):
 		var region: Array = event.state()
 		region.append(chorus.state(assigned(chorus.caller)))
 		for id in seats:
-			snapshot.rpc_id(id,players,boss,pulse,respawn,leader,rally,phase,hold,beat,projected,guilds.invitations.get(identity(seats[id]),-1),region)
+			snapshot.rpc_id(id,players,boss,fight.foe.state()+[fight.events],respawn,leader,rally,phase,hold,beat,projected,guilds.invitations.get(identity(seats[id]),-1),region)
 	elif players.has(slot):
 		steer.rpc_id(1,dir,Input.is_key_pressed(KEY_SHIFT))
 
@@ -651,7 +708,7 @@ func plan(key: int) -> Dictionary:
 	return Evolutions.page(me.rise).get("art",{}) if me.rise else {}
 
 @rpc("authority","unreliable_ordered")
-func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int,point: int,step: int,progress: float,wave: float,roster: Dictionary,invite: int,region: Array):
+func snapshot(state: Dictionary,hp: int,foe: Array,delay: float,captain: int,point: int,step: int,progress: float,wave: float,roster: Dictionary,invite: int,region: Array):
 	if server or stopped or waiting or not state.has(slot):
 		return
 	attempts = 0
@@ -666,71 +723,86 @@ func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int
 		world.land.plates[i].visible = i/2==phase
 	var before = players
 	players = state
-	if hp<boss:
-		world.impact.play(world.land,1)
-		world.impact.sparks(world.land,SENTINEL,Color("ffbc67"))
+	if hp<=0 and boss>0:
+		world.duel.felled(world)
 	boss = hp
-	pulse = warning
 	respawn = delay
 	leader = captain
 	rally = point
-	monster.visible = boss>0
-	Omen.ripen(danger,boss>0 and pulse<.85,1. if pulse>=.85 else 1.-pulse/.85)
 	for seat in actors.keys():
 		if not players.has(seat):
 			actors[seat].queue_free()
 			actors.erase(seat)
+			drift.erase(seat)
 	for seat in players:
 		var p = players[seat]
 		if not actors.has(seat):
 			actors[seat] = world.land.figure(p.pos,COLORS[seat-1],"79fff1")
 			actors[seat].look = preload("res://champion.gd").attach(actors[seat],"hero")
-			world.land.shape(actors[seat],Vector3.UP*2.35,Vector3.ONE*0.42,"79fff1","sphere").name = "Light"
+			world.land.shape(actors[seat],Vector3.UP*2.65,Vector3.ONE*0.42,"79fff1","sphere").name = "Light"
+			if seat==slot:
+				# The hero of the world is the figure that everybody sees.
+				world.hero.queue_free()
+				world.hero = actors[seat]
+			else:
+				var sign_ := Label3D.new()
+				sign_.name = "Sign"
+				sign_.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+				sign_.font = preload("res://assets/fonts/alegreya-latin-700-normal.woff2")
+				sign_.font_size = 44
+				sign_.outline_size = 12
+				# As large far away as near.
+				sign_.fixed_size = true
+				sign_.pixel_size = .0007
+				sign_.modulate = Color(COLORS[seat-1]).lightened(.5)
+				sign_.position = Vector3.UP*2.35
+				actors[seat].add_child(sign_)
 		var actor = actors[seat]
-		preload("res://wanderer.gd").dress_class(actor,p.job,COLORS[seat-1])
+		dress(seat,actor,p)
 		actor.show()
 		actor.sample(p.pos)
+		var stride: Vector3 = p.pos-before[seat].pos if before.has(seat) else Vector3.ZERO
+		drift[seat] = stride/.05 if stride.length()<.8 else Vector3.ZERO
 		actor.look_at(p.pos+p.face)
 		if before.has(seat) and p.job>=0:
 			var old = before[seat]
 			if p.hp<old.hp:
 				actor.recoil = .3
+			if p.get("cast",0)>old.get("cast",0):
+				actor.look.play("Cast",.06,3.)
+				actor.look.action = .5
 			for key in ["echo","strike"]:
 				if p[key]>old[key]+.14:
 					var magic: bool = key=="echo"
 					if not magic:
-						actor.hand *= -1
+						actor.overhead = p.get("over",false)
+						actor.hand = 1 if actor.overhead else -actor.hand
+					elif p.get("cast",0)>old.get("cast",0):
+						# A spell flies to its enemy: nothing opens underfoot.
+						continue
 					var radius := Path.reach(p.job,magic)
 					world.impact.cast(world.land,actor,p.job,magic,radius)
+			if p.get("duel",{}).get("casting",[]):
+				actor.look.play("Cast",.06,1.2)
+				actor.look.action = .3
 	var me = players[slot]
 	world.hero.position = me.pos
-	world.health = me.hp
-	world.strike = me.strike
-	world.echo = me.echo
-	world.dash = me.dash
 	world.running = me.get("run",false)
-	world.jump = me.get("jump",0.)
-	world.roll = me.get("roll",0.)
+	age = 0.
+	world.duel.read(world,self,me,foe)
+	world.duel.tell(world,self,foe[-1])
+	if guest and guest.get("vocation","") and me.vocation=="":
+		# Whoever arrives with a character arrives with its trade.
+		calling.rpc_id(1,"vocation",guest.vocation)
+		guest.vocation = ""
 	if region.size()>5:
 		chorus.receive(region[5])
 	world.view()
-	world.status.text = "Viandante %d   •   %s   •   Vita %d   •   Vittorie %d"%[slot,trade(me),me.hp,me.wins]
-	if me.has("art"):
-		var a: Dictionary = me.art
-		var pool: Dictionary = Vocations.page(me.vocation).pool
-		world.status.text += "   •   %s %d/%d"%[pool.name,int(a.pool),int(a.cap)]
-	if me.relic:
-		world.status.text += "   •   Prisma +5"
-	if me.get("sigil",0):
-		world.status.text += "   •   "+Sigils.NAMES[me.sigil]
-	world.note.show()
-	var group_info := "Gruppo %d/4   •   Capo %d   •   Raduno a %s"%[players.size(),leader,PLACES[rally]]
-	world.note.text = group_info
+	frames.line = ""
+	frames.alarm = false
 	event.show_state(region,world,slot)
 	var q = world.quest
 	var prompt = preload("res://party_guide.gd").describe(self,slot in region[4])
-	if q.chapter!="Guado":
-		world.note.text = group_info
 	if world.panel:
 		var hint = world.panel.find_child("PartyObjective",true,false)
 		if hint:
@@ -739,29 +811,42 @@ func snapshot(state: Dictionary,hp: int,warning: float,delay: float,captain: int
 	world.task.modulate = Color.WHITE
 	world.buttons[KEY_E].text = "T   Agisci"
 	world.buttons[KEY_F].text = "F   Raduno"
-	world.buttons[KEY_F].visible = leader==slot
+	world.buttons[KEY_F].visible = leader==slot and not world.duel.fighting
 	if KEY_E in q.keys:
 		world.buttons[KEY_E].text = "T   "+prompt.split(" ")[1]
 	if me.pos.z < -70:
 		world.buttons[KEY_E].text = "T   Esci"
 		if phase<3:
-			world.note.text = "Cripta %d/3   •   Onda tra %.1f s   •   L Schiva"%[phase+1,beat]
-			world.task.modulate = Color("ff6655") if beat<0.85 else Color.WHITE
+			frames.line = "Cripta %d/3   •   Onda tra %.1f s"%[phase+1,beat]
+			frames.alarm = beat<.85
 	elif q.chapter=="Coro":
-		world.note.text = "Uno chiama al pozzo, l’altro risponde nei cerchi"
+		frames.line = "Uno chiama al pozzo, l’altro risponde nei cerchi"
 		if chorus.remaining>0:
-			world.note.text = "Coro %d/3   •   %d s   •   "%[chorus.step,ceili(chorus.remaining)]
-			world.note.text += "Richiamo di %d • %.1f s"%[chorus.caller,chorus.response] if chorus.response>0 else "Serve un richiamo"
-	elif q.chapter=="Sentinella" and boss and world.near(SENTINEL,8):
-		world.note.text = "Onda tra %.1f s   •   Esci dalle crepe o usa Schiva"%pulse
+			frames.line = "Coro %d/3   •   %d s   •   "%[chorus.step,ceili(chorus.remaining)]
+			frames.line += "Richiamo di %s • %.1f s"%[called(chorus.caller),chorus.response] if chorus.response>0 else "Serve un richiamo"
 	elif me.pos.z<63 and chorus.blessing>0:
-		world.note.text += "   •   Coro %d s"%ceili(chorus.blessing)
+		frames.line = "Coro   •   %d s"%ceili(chorus.blessing)
 	chorus.display(world.land,true)
 	q.follow(world,world.next_point())
-	if me.get("art",{}).get("words",""):
-		world.note.text = me.art.words
+	var words: String = me.get("art",{}).get("words","")
+	if words!=told:
+		told = words
+		if words:
+			world.say(words)
 	if invite>=0:
-		world.note.text = "G   Invito alla gilda "+guilds.NAMES[invite]
+		frames.line = "G   Invito alla gilda "+guilds.NAMES[invite]
+
+# A figure takes the class, the path and the face of its member. The clothes
+# are those the journey gives to the same character, see champion.gd "outfit".
+func dress(seat: int,actor,p: Dictionary):
+	preload("res://wanderer.gd").dress_class(actor,p.job,COLORS[seat-1])
+	var now := [p.job,p.get("vocation",""),look_of(seat)]
+	if actor.get_meta("dressed",[])==now:
+		return
+	actor.set_meta("dressed",now)
+	actor.look.outfit(Look.figure(p,look_of(seat)))
+	if actor.has_node("Sign"):
+		actor.get_node("Sign").text = called(seat)
 
 @rpc("any_peer","reliable")
 func guild_command(action_name: String, target: int):

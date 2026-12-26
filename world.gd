@@ -1,6 +1,7 @@
 extends Node3D
 const Valley = preload("res://valley.gd")
 const Path = preload("res://path.gd")
+const Ranks = preload("res://ranks.gd")
 var land := Valley.new()
 var hero: Node3D
 var camera := Camera3D.new()
@@ -48,9 +49,15 @@ var isle:
 var sea:
 	get:
 		return land.sea
+var alba:
+	get:
+		return land.alba
 var sides:
 	get:
 		return land.sides
+var raid:
+	get:
+		return land.raid
 var lands := preload("res://lande.gd").new()
 var archive := preload("res://archive.gd").new()
 var salt := preload("res://salt_pass.gd").new()
@@ -237,6 +244,8 @@ func _ready():
 			isle.restore(data)
 			sides.restore(data)
 			sea.restore(data)
+			raid.restore(data)
+			alba.restore(data)
 		archive.restore(self,data)
 		feather = archive.choice!=0 and data.get_value("battle","feather",false)==true
 		loot.restore(self,data)
@@ -275,6 +284,8 @@ func _ready():
 func welcome():
 	if duel.on:
 		duel.welcome(self)
+	if raid.trial:
+		raid.audition(self)
 	if rostered and not Heroes.greeted:
 		Roster.open(self)
 
@@ -296,7 +307,7 @@ func snapshot() -> ConfigFile:
 	loot.store(data)
 	for key in ["stage","health","discovered","spirit"]:
 		data.set_value("hero",key,get(key))
-	data.set_value("hero","position",land.road.tower.shelter(descent.origin if descent.level else ride.anchor(hero.position)))
+	data.set_value("hero","position",raid.anchor(self,land.road.tower.shelter(descent.origin if descent.level else ride.anchor(hero.position))))
 	data.set_value("descent","completed",descent.completed)
 	data.set_value("descent","mastery",path.mastery)
 	for key in ["phase","fate","solved"]:
@@ -315,6 +326,8 @@ func snapshot() -> ConfigFile:
 	isle.store(data)
 	sides.store(data)
 	sea.store(data)
+	raid.store(data)
+	alba.store(data)
 	path.store(data)
 	data.set_value("progress","seeking",seeking)
 	forms.store(data)
@@ -397,6 +410,7 @@ func refresh():
 	sides.refresh(self)
 	sea.refresh(self)
 	lands.refresh(self)
+	alba.refresh(self)
 	if spirit or archive.inside(self):
 		clear_attacks()
 		impact.clear()
@@ -423,6 +437,9 @@ func interact(alt:=false):
 	if descent.level:
 		descent.interact(self,alt)
 		return
+	if raid.on() or raid.verb(self) and not alt:
+		raid.interact(self,alt)
+		return
 	chime()
 	var merchant: int = satchel.nearby(self)
 	if not alt and merchant>=0:
@@ -430,7 +447,7 @@ func interact(alt:=false):
 			satchel.destination = -1
 		CharacterSheet.open(self,2,merchant)
 		return
-	if passage.interact(self,alt) or isle.interact(self,alt) or sea.interact(self,alt) or sides.interact(self,alt) or bane.interact(self,alt) or rise.interact(self,alt) or lands.interact(self,alt) or brina.interact(self,alt) or archive.interact(self,alt):
+	if passage.interact(self,alt) or alba.interact(self,alt) or isle.interact(self,alt) or sea.interact(self,alt) or sides.interact(self,alt) or bane.interact(self,alt) or rise.interact(self,alt) or lands.interact(self,alt) or brina.interact(self,alt) or archive.interact(self,alt):
 		refresh()
 		save()
 		return
@@ -672,7 +689,7 @@ func attack(special: bool):
 
 # What a counter adds to the blow.
 func reprisal() -> int:
-	return (32 if satchel.charm==2 else 14)+(18 if path.bears(3) else 0)+(20 if path.branches[0]==3 else 0)+(28 if path.mastery==2 and path.job==2 else 0)
+	return (32 if satchel.charm==2 else 14)+(18 if path.bears(3) else 0)+(20 if path.branches[0]>=3 else 0)+(28 if path.mastery==2 and path.job==2 else 0)
 
 func payload(power: int,counter: bool,counter_bonus: int,charged: bool,finisher: bool,how: String) -> Dictionary:
 	return {"mend":path.bears(2),"charm":satchel.charm,"counter":counter,"counter_bonus":counter_bonus,"power":power,"vampire":forms.vampire(),"curse":path.curse,
@@ -703,7 +720,7 @@ func resound() -> int:
 	if village.choice==2:
 		heal(10)
 	echo = (6.0 if path.curse==2 else 4.0)-(1 if fate==2 and phase==4 else 0)
-	if path.branches[1]==3:
+	if path.branches[1]>=3:
 		echo -= .5
 	if path.secret and path.job==2:
 		echo -= 1.5
@@ -795,10 +812,11 @@ func resolve_contact(wave,z,distance: float):
 		damage = mini(damage,remaining[z]-descent.HEALTH[z]/2)
 	if duel.on:
 		damage = duel.struck(self,f,payload.get("duel",""),damage)
+	damage = Ranks.deal(self,f,payload,damage)
 	# What is lost in the measure of the saves. Who cannot be hurt now, or never
 	# falls by a blow, has the last word: nothing may be added after it.
 	var loss: int = duel.toll(self,f,damage) if duel.on else damage
-	var held: int = sides.struck(self,f,sea.struck(self,z,special,payload,loss))
+	var held: int = raid.struck(self,f,loss) if raid.on() else sides.struck(self,f,sea.struck(self,z,special,payload,loss))
 	if held!=loss and loss>0:
 		damage = damage*maxi(0,held)/loss
 	var strong: bool = payload.finisher or payload.charged or payload.counter or critical
@@ -888,6 +906,7 @@ func cancel_motion():
 	craft.clear()
 	counter_target = 0
 	hero.brace = 0.
+	reach_left = 0.
 	rush = 0.
 	jump = 0.
 	roll = 0.
@@ -922,6 +941,9 @@ func evade():
 	elif stick.length()<=.05 and align:
 		facing = Vector3.FORWARD.rotated(Vector3.UP,travel_yaw)
 	align = stick.length()<=.05
+	if facing.is_zero_approx():
+		# A blow at an enemy on the very same spot leaves no direction.
+		facing = Vector3.FORWARD.rotated(Vector3.UP,hero.rotation.y)
 	hero.look_at(hero.position+facing)
 	jump = 0.
 	roll = Motion.ROLL
@@ -959,7 +981,7 @@ func assail(dt):
 			continue
 		if duel.on and guard>0:
 			duel.absorbed(self,f)
-		if guard>0 or (f.inner>0 and Motion.over_ring(jump)):
+		if guard>0 and f.get("sheer")!=true or (f.inner>0 and Motion.over_ring(jump)):
 			continue
 		var damage := (30 if z==Vesper.KEY else (28 if z in [-40,-30,Collector.KEY] else 16))+(6 if path.curse==1 else 0)-(4 if path.origin==2 else 0)-(4 if path.worn[1]==2 else 0)
 		if z>=land.road.FIRST:
@@ -973,6 +995,7 @@ func assail(dt):
 		damage = arts.ward(damage)
 		if duel.on:
 			damage = duel.soak(self,f,damage)
+		damage = int(Ranks.take(self,damage))
 		damage = craft.suffer(z,damage)
 		if damage<=0:
 			continue
@@ -986,9 +1009,14 @@ func assail(dt):
 			skin.wound = 1.
 			impact.play(land,1)
 			say("−%d vita"%damage)
-		if health<=0 and not isle.breath(self) and not arts.spare(self) and not craft.spare():
+		if health<=0 and not isle.breath(self) and not arts.spare(self) and not craft.spare() and not last_breath():
 			if duel.trial:
 				duel.lost(self,f.title)
+				return
+			if raid.on():
+				if raid.rescue(self):
+					continue
+				raid.lost(self,f.verse() if not f.light and f.move else f.title)
 				return
 			impact.clear()
 			resonance = 0
@@ -1019,6 +1047,8 @@ func assail(dt):
 					back = isle.LAND
 				if sea.within(hero.position):
 					back = sea.landing(hero.position)
+				if alba.within(hero.position):
+					back = alba.refuge(hero.position)
 				if lands.outside(hero.position):
 					back = lands.refuge(hero.position)
 				passage.begin(self,back)
@@ -1026,7 +1056,20 @@ func assail(dt):
 			save()
 			return
 
+# The last gift of the branch Guardia.
+var breath_wait := 0.
+func last_breath() -> bool:
+	if party or path.branches[2]<5 or breath_wait>0.:
+		return false
+	breath_wait = 120.
+	health = 30
+	guard = maxf(guard,1.)
+	say("Ultimo respiro • Resti in piedi con 30 vita")
+	return true
+
 func objective():
+	if raid.on():
+		return raid.guide(self,quest)
 	if duel.on and (duel.trial or duel.fighting):
 		return duel.guide(self,quest)
 	if ride.passive():
@@ -1213,7 +1256,7 @@ func menu(profile):
 func action(key):
 	if choosing:
 		return
-	if key==KEY_V:
+	if key==KEY_V and not party:
 		if not panel and encounter.visible:
 			parry()
 		return
@@ -1349,7 +1392,7 @@ func _notification(what):
 			save()
 
 func _input(event):
-	if not party and not panel and not spirit and not archive.inside(self) and event is InputEventKey and event.pressed and not event.echo:
+	if (not party or duel.on) and not panel and not spirit and not archive.inside(self) and event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode==KEY_TAB:
 			battle_bar.cycle(event.shift_pressed)
 			get_viewport().set_input_as_handled()
@@ -1557,6 +1600,8 @@ func view():
 	if overlook>.01:
 		offset += Vector3.UP*2.8*overlook
 	camera.position = land.clear_view(focus,focus+offset)
+	if raid.on():
+		camera.position = raid.scene.frame(camera.position,hero.position,raid.standing)
 	if descent.level:
 		descent.frame(camera.position)
 	if archive.inside(self):
@@ -1568,7 +1613,7 @@ func view():
 	var uphill := 0.0
 	if hero.position.x>=10 and hero.position.x<61 and hero.position.z>=38 and hero.position.z<=62:
 		uphill = clampf((land.Ridge.elevation(hero.position.x-offset.x)-hero.position.y)*.27,0,.49)
-	if hero.position.x< -330. and land.terra.within(hero.position):
+	if hero.position.x< -330. and land.terra.within(hero.position) or alba.within(hero.position):
 		# Look up where the path climbs and down where it falls.
 		var ahead := -offset.slide(Vector3.UP).normalized()
 		var rise := 0.
@@ -1622,7 +1667,7 @@ func view():
 	cooldowns[KEY_L].cooldown(dash)
 	cooldowns[KEY_J].cooldown(strike)
 	cooldowns[KEY_V].cooldown(parry_wait)
-	buttons[KEY_V].visible = not party and encounter.visible
+	buttons[KEY_V].visible = duel.fighting if party else encounter.visible
 	buttons[KEY_V].disabled = parry_wait>0 or jump>0 or roll>0
 	var prompt := "V  Ora!" if encounter.can_parry else "V  Para"
 	if buttons[KEY_V].text!=prompt:
@@ -1649,12 +1694,12 @@ func view():
 				var left: float = me.wait[i] if me and me.window[i]<=0. else 0.
 				buttons[key].text = "%.0f s"%ceilf(left) if left>0. else "%s  %s"%[OS.get_keycode_string(key),art.cap]
 				buttons[key].disabled = left>0. or me.get("pool",0.)<art.cost
-				buttons[key].add_theme_color_override("font_color",Color("fff794") if me.get("advice",-1)==i else Color("ffdfaa"))
+		buttons[KEY_7].visible = duel.on and path.job>=0
 	buttons[KEY_O].visible = not party
 	buttons[KEY_X].visible = ride.offered(self) and not duel.trial
 	buttons[KEY_X].text = "X  "+ride.caption()
 	buttons[KEY_M].visible = not party
-	buttons[KEY_H].visible = buttons[KEY_5].visible and not party
+	buttons[KEY_H].visible = buttons[KEY_5].visible and (not party or duel.on)
 	buttons[KEY_U].visible = buttons[KEY_5].visible and duel.on
 	if not party:
 		for i in [3,4]:
@@ -1696,7 +1741,7 @@ func _physics_process(dt):
 	if hero.position.z>=12:
 		land.ridge.tick(dt)
 	repeat_timer = maxf(0,repeat_timer-dt)
-	if party and not panel and repeat_timer<=0 and strike<=0 and held_keys.values().has(KEY_J):
+	if party and not duel.on and not panel and repeat_timer<=0 and strike<=0 and held_keys.values().has(KEY_J):
 		action(KEY_J)
 		repeat_timer = 0.41
 	if not panel:
@@ -1733,6 +1778,7 @@ func _physics_process(dt):
 		set(key,maxf(0,get(key)-dt))
 	elapsed += dt
 	parry_wait = maxf(0.,parry_wait-dt)
+	breath_wait = maxf(0.,breath_wait-dt)
 	gesture_time = fmod(gesture_time+dt,TAU*100.)
 	if descent.level:
 		descent.tick(elapsed)
@@ -1775,7 +1821,11 @@ func _physics_process(dt):
 		var step: Vector3 = velocity*dt
 		if reach_left>0. and roll_step<=0.:
 			var stride: Vector3 = (reach_way*dt).limit_length(reach_left)
-			reach_left = maxf(0.,reach_left-stride.length())
+			reach_left -= stride.length()
+			# Rounding can leave a remainder too small to walk, which would
+			# hold the hero in place until the next blow.
+			if reach_left<.001:
+				reach_left = 0.
 			step = stride
 		if not spirit and not descent.level and roll_step<=0. and jump<=0 and not step.is_zero_approx():
 			step = melee_step(previous,step)
@@ -1791,6 +1841,8 @@ func _physics_process(dt):
 	sides.tick(self,dt)
 	sea.tick(self,dt)
 	lands.tick(self,dt)
+	raid.tick(self,dt)
+	alba.tick(self,dt)
 	atlas.tick(self,dt)
 	for resident in [land.mira,land.ivo,village.leda]+village.people+satchel.actors+land.road.town.people():
 		if not resident.visible or not near(resident.position,16):
@@ -1854,6 +1906,10 @@ func waypoint() -> Vector3:
 		return passage.target()
 	if spirit:
 		return cloister.target(self)
+	if alba.guiding(self):
+		return alba.target(self)
+	if raid.guiding(self):
+		return raid.target(self)
 	if isle.guiding(self):
 		return isle.target(self)
 	if sea.guiding(self) and (sea.within(hero.position) or not sides.guiding(self) and not bane.want and not rise.want):
@@ -1900,10 +1956,12 @@ func waypoint() -> Vector3:
 	return Valley.MIRA
 
 func next_point() -> Vector3:
+	if raid.on():
+		return raid.target(self)
 	if duel.trial:
 		return duel.target(self)
 	if ride.passive():
-		return ride.STOPS[ride.goal][1] if ride.mode==ride.CART else (isle.LAND if ride.out else isle.BOAT)
+		return ride.STOPS[ride.goal][1] if ride.mode==ride.CART else ride.shore()
 	if satchel.destination>=0 and satchel.can_guide(self):
 		return satchel.waypoint(self)
 	if descent.level:
@@ -1912,6 +1970,8 @@ func next_point() -> Vector3:
 		return archive.target()
 	if isle.within(hero.position) or sea.within(hero.position):
 		return waypoint()
+	if alba.within(hero.position):
+		return alba.next(self,waypoint())
 	if seeking and Relics.available(self,seeking):
 		return Relics.goal(self) if spirit else route_over_land(Relics.goal(self))
 	if spirit and path.verses==4 and not passage.walking:
@@ -2040,7 +2100,7 @@ func menu_party():
 	for seat in party.players:
 		var p = party.players[seat]
 		var label := Label.new()
-		label.text = "Viandante %d    •    %s    •    %s"%[seat,Party.trade(p),"Pronto" if p.ready else "In attesa"]
+		label.text = "%s    •    %s    •    %s"%[party.called(seat),Party.trade(p),"Pronto" if p.ready else "In attesa"]
 		list.add_child(label)
 	list.add_child(button("Cambia disponibilità",func():
 		party.command.rpc_id(1,KEY_G)
@@ -2061,6 +2121,10 @@ func menu_party():
 			list.add_child(item)
 	list.add_child(button("Classe, percorso ed evoluzione",preload("res://party_calling.gd").open.bind(self)))
 	list.get_child(-1).name = "Calling"
+	list.add_child(button("Aspetto",preload("res://party_look.gd").open.bind(self)))
+	list.get_child(-1).name = "Look"
+	if me.vocation:
+		list.add_child(button("Come si combatte",func(): duel.explain(self)))
 	var guilds = party.guilds
 	var id = guilds.membership(party.slot)
 	var invite = guilds.invitations.get(party.slot,-1)
@@ -2082,9 +2146,9 @@ func menu_party():
 				if other==party.slot:
 					continue
 				if other in guild.members:
-					list.add_child(button("Trasferisci guida al Viandante %d"%other,send_guild.bind("promote",other)))
+					list.add_child(button("Trasferisci guida a "+party.called(other),send_guild.bind("promote",other)))
 				elif guilds.membership(other)<0:
-					list.add_child(button("Invita Viandante %d"%other,send_guild.bind("invite",other)))
+					list.add_child(button("Invita "+party.called(other),send_guild.bind("invite",other)))
 		list.add_child(button("Lascia gilda",confirm_leave.bind(id)))
 
 func confirm_leave(id):
@@ -2152,8 +2216,11 @@ func enter_party(request):
 		close()
 		return
 	get_tree().set_meta("pending_party",request)
+	# The character goes in with the face and the trade it has here.
+	get_tree().set_meta("pending_look",{"origin":path.origin,"visage":path.visage.duplicate(),"name":who,"vocation":path.vocation})
 	if get_tree().reload_current_scene()!=OK:
 		get_tree().remove_meta("pending_party")
+		get_tree().remove_meta("pending_look")
 		close()
 		say("Impossibile aprire la compagnia")
 

@@ -13,7 +13,7 @@ const JOB_TINT := ["b5532f","3f74c4","6f4a9c","4d8a3c","c79a3a","4f9a86"]
 const CURSE := ["heart","bat","paw"]
 const SECRET := ["shield","flare","waves","star-crescent","music-note","skull-crossbones"]
 const HYBRID := ["coffin","fencing","knife","mushroom","ghost","water"]
-const BRANCH := [["sword","axe-battle","fencing"],["circle-double","waves","timer-sand"],["heart-pulse","shield","flash"]]
+const BRANCH := [["sword","axe-battle","fencing","skull","flare"],["circle-double","waves","timer-sand","sync","creation"],["heart-pulse","shield","flash","shield-sun","candle"]]
 const BRANCH_TINT := ["b5532f","2f8fa8","4d8f55"]
 const TRAIN := ["hammer","creation","heart-plus"]
 
@@ -157,52 +157,73 @@ static func talents(g,main: Control):
 	top.add_child(Folio.amount("star-four-points",str(p.available()),"ffe9a8" if p.available() else "7d766d",24))
 	top.add_child(Folio.medal(g,3,{"id":"Refund","icon":"undo-variant","title":"Riassegna","line":"Restituisce tutti i punti, gratis.","verb":"Riassegna",
 		"act":g.CharacterSheet.invest.bind(g,-1,0),"off":not safe or (p.available()==lv-1 and p.ranks==[0,0,0]),"why":"" if safe else "Torna in valle e allontanati dai nemici."},46.))
+	var at: int = g.CharacterSheet.Calls.leaves(g,main,3,["Talenti","Allenamento"])
+	var side := 92.
+	if at>=0:
+		# Three rows with their names fit between the tabs and the edge.
+		side = clampf((Folio.Glass.room(g).size.y-215.)/3.-30.*Emblem.big,64.,110.)
+		main.add_theme_constant_override("separation",10)
 	var tree := HBoxContainer.new()
 	tree.alignment = BoxContainer.ALIGNMENT_CENTER
-	tree.add_theme_constant_override("separation",120)
+	tree.add_theme_constant_override("separation",64 if at<0 else 40)
 	main.add_child(tree)
-	for i in 3:
-		var column := VBoxContainer.new()
-		column.add_theme_constant_override("separation",0)
-		tree.add_child(column)
-		for tier in 3:
+	# Each branch is a row, read from left to right.
+	var rows := GridContainer.new()
+	rows.columns = p.NODES[0].size()*2-1
+	rows.add_theme_constant_override("h_separation",4)
+	rows.add_theme_constant_override("v_separation",18 if at<0 else 6)
+	rows.visible = at<1
+	tree.add_child(rows)
+	for i in (3 if at<1 else 0):
+		for tier in p.NODES[i].size():
 			var known: bool = p.branches[i]>tier
 			var next: bool = p.branches[i]==tier
 			if tier:
-				link(column,Color(BRANCH_TINT[i]).lightened(.35) if known else Color("3b332c"))
+				link(rows,Color(BRANCH_TINT[i]).lightened(.35) if known else Color("3b332c"),side)
 			var art: PackedStringArray = p.NODES[i][tier].split("\n")
 			var entry := {"id":"Node%d%d"%[i,tier],"icon":BRANCH[i][tier],"tint":BRANCH_TINT[i],"title":"%s   •   %s"%[art[0],p.BRANCHES[i]],"line":art[1],"on":known,"locked":not known and not next}
 			if not known:
 				entry.verb = "Impara"
 				entry.act = g.CharacterSheet.invest.bind(g,i,tier)
 				entry.off = not safe or not p.available() or not next
-				entry.why = "Prima impara il talento qui sopra." if not next else ("Torna in valle e allontanati dai nemici." if not safe else "Serve un punto: arriva con il prossimo livello.")
-			column.add_child(Folio.medal(g,3,entry,92.))
+				entry.why = "Prima impara il talento che viene prima." if not next else ("Torna in valle e allontanati dai nemici." if not safe else "Serve un punto: arriva con il prossimo livello.")
+			if at==0:
+				Folio.named([entry])
+				entry.caption = entry.caption.replace("\n"," ")
+			var coin: Control = Folio.medal(g,3,entry,side)
+			coin.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			rows.add_child(coin)
 	var bar_ := ColorRect.new()
 	bar_.color = Color("4a3a26")
 	bar_.custom_minimum_size.x = 1
 	tree.add_child(bar_)
-	var drill := VBoxContainer.new()
-	drill.add_theme_constant_override("separation",18)
+	bar_.visible = at<0
+	var drill: BoxContainer = VBoxContainer.new() if at<0 else HBoxContainer.new()
+	drill.add_theme_constant_override("separation",18 if at<0 else 30)
 	tree.add_child(drill)
-	for i in 3:
+	for i in (3 if at!=0 else 0):
 		var art: PackedStringArray = p.TALENTS[i].split("   ")
 		var full: bool = p.ranks[i]>=3
-		drill.add_child(Folio.medal(g,3,{"id":"Train%d"%i,"icon":TRAIN[i],"tint":"96702f","title":art[0]+"   •   Allenamento %d/3"%p.ranks[i],"line":art[1]+" per ogni grado","more":"Punti: %d   •   uno ogni 3 fama"%p.points(),"on":full,"pips":[p.ranks[i],3],
-			"verb":"Allena","act":g.spend.bind(i),"off":full or p.points()<=0 or not safe,"why":"Grado massimo." if full else ("Torna in valle e allontanati dai nemici." if not safe else "Nessun punto da spendere.")},92.))
+		var exercise := {"id":"Train%d"%i,"icon":TRAIN[i],"tint":"96702f","title":art[0]+"   •   Allenamento %d/3"%p.ranks[i],"line":art[1]+" per ogni grado","more":"Punti: %d   •   uno ogni 3 fama"%p.points(),"on":full,"pips":[p.ranks[i],3],
+			"verb":"Allena","act":g.spend.bind(i),"off":full or p.points()<=0 or not safe,"why":"Grado massimo." if full else ("Torna in valle e allontanati dai nemici." if not safe else "Nessun punto da spendere.")}
+		drill.add_child(Folio.medal(g,3,exercise if at<0 else Folio.named([exercise])[0],92. if at<0 else 84.*Emblem.big))
 	var first := "Node00"
 	for i in 3:
-		if p.branches[i]<3:
+		if p.branches[i]<p.NODES[i].size():
 			first = "Node%d%d"%[i,p.branches[i]]
 			break
-	Folio.footer(g,3,main,first)
+	Folio.footer(g,3,main,first if at<1 else "Train0")
 
-static func link(column: Control,color: Color):
+# Between two medallions, at the height of their middle.
+static func link(rows: Control,color: Color,side: float):
 	var line := ColorRect.new()
 	line.color = color
-	line.custom_minimum_size = Vector2(5,16)
-	line.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	column.add_child(line)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(22,side)
+	line.position = Vector2(0,side/2.-2.)
+	line.size = Vector2(22,5)
+	gap.add_child(line)
+	rows.add_child(gap)
 
 # --------------------------------------------------------------- journal
 
@@ -212,15 +233,25 @@ static func bare(value: String) -> String:
 static func journal(g,main: Control):
 	var q = g.quest
 	var now: String = g.words(g.objective())
+	var at: int = g.CharacterSheet.Calls.leaves(g,main,6,["Missione","Luoghi","Sfide"] if not g.descent.level else ["Missione"])
+	if at>0 and not g.descent.level:
+		Folio.row(g,6,main,Folio.named(places(g) if at==1 else trials(g)),70.*Emblem.big,14)
+		Folio.footer(g,6,main)
+		return
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation",16)
 	main.add_child(top)
-	top.add_child(Folio.medal(g,6,{"id":"Quest","icon":"script-text","tint":"a8752f","title":q.chapter if not g.descent.level else g.descent.NAMES[g.descent.level-1],"line":q.detail,"on":false},96.))
+	top.add_child(Folio.medal(g,6,{"id":"Quest","icon":"script-text","tint":"a8752f","title":q.chapter if not g.descent.level else g.descent.NAMES[g.descent.level-1],"line":q.detail,"caption":"Compito" if at>=0 else "","on":false},96.))
 	var step := VBoxContainer.new()
 	step.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if at>=0:
+		# The task takes the whole width, what one can do stands below it.
+		main.add_child(step)
+		main.move_child(step,1)
 	step.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	step.add_theme_constant_override("separation",0)
-	top.add_child(step)
+	if at<0:
+		top.add_child(step)
 	step.add_child(Folio.words(q.chapter,17,"a8967a"))
 	var help := Folio.words(now,24,"ffdc96")
 	help.name = "CurrentQuest"
@@ -241,13 +272,15 @@ static func journal(g,main: Control):
 		orient.symbol = "compass-rose"
 		orient.tint = Color("2f8f86")
 		orient.side = 96.
+		if at>=0:
+			orient.caption = "Orienta"
 		orient.tooltip_text = "Orienta la visuale verso la meta"
 		orient.pressed.connect(func():
 			g.close()
 			g.action(KEY_N)
 			g.view())
 		top.add_child(orient)
-	if not g.descent.level:
+	if not g.descent.level and at<0:
 		var gap := Control.new()
 		gap.custom_minimum_size.y = 6
 		main.add_child(gap)
@@ -292,6 +325,10 @@ static func places(g) -> Array:
 	if g.sea.open(g) and g.sea.step<g.sea.DONE and not g.spirit and not g.archive.inside(g) and not g.sea.within(g.hero.position):
 		list[-1].verb = "Lascia" if g.sea.tracked else "Segui"
 		list[-1].act = g.sea.track.bind(g)
+	list += g.alba.entries(g)
+	for entry in list:
+		if entry.id=="Alba" and entry.get("locked",false):
+			veil(entry)
 	return g.lands.entries(g)+list if g.lands.scene else list
 
 static func count(bits: int) -> int:
@@ -308,7 +345,7 @@ static func veil(entry: Dictionary):
 static func trials(g) -> Array:
 	var d = g.descent
 	var inside: bool = g.archive.inside(g)
-	var calm: bool = g.satchel.safe(g) and g.chorus.remaining<=0 and not g.spirit and not inside
+	var calm: bool = g.satchel.safe(g) and g.chorus.remaining<=0 and not g.spirit and not inside and not g.raid.on()
 	var list := []
 	for i in 3:
 		var shut: bool = d.completed<i
@@ -337,6 +374,12 @@ static func trials(g) -> Array:
 	list.append({"id":"Chiostro","icon":"star-crescent","tint":"3c6fb0","title":"Chiostro sommerso","line":g.path.SECRETS[g.path.job]+" è tua: scegli la via nel Patto." if g.path.verses==4 else "F alla campana, poi cerca la Guida e il sigillo lunare.","on":g.path.verses==4,"locked":g.stage<3,"pips":[mini(3,g.path.verses),3]})
 	var gift: PackedStringArray = g.brina.GIFTS[g.brina.bond].split(" • ")
 	list.append({"id":"Brina","icon":"paw","tint":"4f9fb8","title":"Brina","line":gift[1] if g.brina.bond else "Segui le orme turchesi nella neve.","on":g.brina.bond!=0,"locked":g.brina.step==0 and not g.brina.bond})
+	var raid := {"id":"Raid","icon":"anvil","tint":"c2662a","title":"Raid • La Fonderia","line":g.raid.journal(),"on":g.raid.wins>0,"locked":not g.raid.open(g)}
+	if g.raid.open(g) and not g.raid.on() and not g.spirit and not inside:
+		raid.verb = "Lascia" if g.raid.tracked else "Segui"
+		raid.act = g.raid.track.bind(g)
+		raid.badge = "!" if g.raid.tracked else ""
+	list.append(raid)
 	for entry in list.slice(4):
 		if entry.locked:
 			veil(entry)

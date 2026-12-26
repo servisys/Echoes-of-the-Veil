@@ -563,3 +563,29 @@ Published e8c9959 as gh-pages caa9c40, Pages run 51921850396; all 71 release che
 
 ## The arrow of the compass • 2026-12-26
 Published 7fe9279 as gh-pages 6173762, Pages run 51928479022; all 71 release checks and `tests/party.sh` passed. The owner noticed that the arrow in the middle of the compass followed the view. It was always drawn upwards; it now points where the hero faces, while the map keeps turning with the view. Not tried on a real phone.
+
+## The key that listened only from close by • 2026-12-26
+Published ca725d0 as gh-pages a559974, Pages run 51931982615; all 71 release checks passed. On an iPhone the owner tapped "Ascolta" in "Il ladro alla porta" and nothing happened: the quest named the key within 4.6 m of the three, who listened only within 1.65 m. The closest now answers within `EARSHOT` (2.8 m), the quest counts who has spoken and leads to the next. "L’ordine dei nomi" and "Tre ometti di pietra" had the same dead ring. When a quest names a key, its range must not exceed that of `verb()`. Tried with a simulated touch, not on a real phone.
+On this kind of cloud machine the release script needs `CHROMIUM=/opt/pw-browsers/chromium`, and its last step cannot read the Pages build: check the Pages run instead.
+
+## Effects with their time, enemies that answer, steps after a lunge • 2026-12-26
+Published f5987c5 as gh-pages 7f0451d, Pages run 51935434479; all 73 release checks and `tests/party.sh` passed on the three together. None was tried on a real phone.
+- Buffs, wounds over time and debuffs show the seconds left (`auras.gd`, drawn by `duel_hud.gd`), as the owner asked: below the life globe for the hero, below the cracks for the chosen enemy, symbol and seconds over the others. Co-op does not show them.
+- The guardians, the Collector, Vesper and the two guardians of the transept chase whoever strikes them from afar, and go back healed if the hero gets 26 m away; companions near whoever is struck come too. With a warlock the owner had killed them standing still.
+- The hero walks again after every lunge: a remainder of the step below a thousandth of a metre used to hold them in place.
+
+## Bag, talents and journal on a phone • 2026-12-26
+Pull request 12, published in 4c312df as gh-pages 9f59094, Pages run 51937608990. The owner had found everything too small on an iPhone 16 Pro Max; creation had been redone, these three pages had not. On phones they now take the whole glass, one part at a time with the card beside: Indosso, Zaino, Valori; Talenti, Allenamento; Missione, Luoghi, Sfide. Dragging clothes stays on common screens, where the pages are as before. All 73 tests passed on the merge with f5987c5, and a run by touch in Chromium at the size of that phone gave no errors. Not tried on a real phone.
+
+## Clothes, hair and a Ranger of its own • 2026-12-26
+Published 4c312df as gh-pages 9f59094, Pages run 51937608990, together with the pages above; all 73 release checks, `tests/party.sh` and `tests/private.sh` passed. The owner asked for characters that look better and differ from each other, found the Ranger equal to the Druid and the hair like toy bricks. Each class now wears its own set of about ninety modelled pieces on a real body (`garb.gd`); the Ranger is a hooded archer; hair and beards are fine locks; the Beastkin have a feline muzzle. Same frame, same scene: about 45,000 triangles more in a million, no more draw calls. The packs grew (see the next release if they come near the 100 MB that GitHub allows for a file: the phone pack is at 76 MB). Not tried on a real phone.
+
+## Strigi, wax copies, champions and levels up to 12 • 2026-12-26
+Published 66218e3 as gh-pages 4418353, Pages run 51938685935; all 75 release checks and `tests/party.sh` passed, and the owner approved the release. Fourteen new camps with strigi and wax copies, champions with gifts, six of them with a name, levels 8 to 12 with six new talents, and a range of levels for every land (`ranks.gd`). Up to level 7 nothing changes and saves from before load. A bot won every fight, named champions in 18 to 70 seconds; nobody has judged the difficulty by playing. Not tried on a real phone. `?prova=campioni` tries it at level 12.
+The release script was run with its checks four at a time, each with its own data folder, and took less than ten minutes.
+
+## The first raid • 2026-12-26
+Published f141e00 as gh-pages 9e511ed, Pages run 51940706913, approved by the owner; all 76 release checks passed. The Fonderia delle campane, under the Dune di Cenere, is the first raid: Mastro Ferrante in three parts, with a tank, a healer and strikers guided by the game according to the role of the player. The only place where epic and legendary things fall. `?prova=raid`; see "The first raid" in ARCHITECTURE. A bot that follows the advice wins with ten classes in 3 and a half to 5 minutes, and on top of the levels in 3 and a half to 4 and a half at level 7, 3 to 4 and a half at level 12; one that misses three marks in ten won 10 attempts of 12; one that ignores them fell at the first stroke of the bell with three classes of four. Never tried on a real phone nor judged by playing.
+
+## The shore of the dawn • 2026-12-26
+Published 39b9347 as gh-pages c214a4d, Pages run 51942664843, approved by the owner. Rules in ARCHITECTURE.md, "The eastern shore"; story in GAME_DESIGN.md, "The shore of the dawn". All 77 release checks and `tests/party.sh` pass on the merged code. In Chromium at 956 x 440 both trials open and the crossing was made with touches only; no real phone has run it. The balance was judged by the automatic check, not by a player.

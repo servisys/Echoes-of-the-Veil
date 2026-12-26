@@ -140,17 +140,18 @@ func examine(id: String) -> bool:
 	return true
 
 # Permanent fame is the XP ledger, including rewards in pre-level saves.
-const THRESHOLDS := [0,100,250,500,850,1300,1900]
+const THRESHOLDS := [0,100,250,500,850,1300,1900,2700,3600,4700,6000,7500]
+const TIERS := 5
 const BRANCHES := ["Lama","Velo","Guardia"]
 const NODES := [
-	["Affondo\nColpo +3","Fendente\nCrepe +12 danni","Duello\nRisposta +20"],
-	["Impulso\nEco +6","Onde\nRaggio Eco +1 m","Riflusso\nEco torna 0,5 s prima"],
-	["Respiro\nVittoria +6 vita","Sentinella\nInterrompi torna 1 s prima","Prontezza\nAbilità tornano 3 s prima"]
+	["Affondo\nColpo +3","Fendente\nCrepe +12 danni","Duello\nRisposta +20","Finitore\nSotto un terzo di vita, danni +12%","Rovina\nTre crepe scoppiate +45 danni"],
+	["Impulso\nEco +6","Onde\nRaggio Eco +1 m","Riflusso\nEco torna 0,5 s prima","Risacca\nTre crepe scoppiate +18 energia","Velo sottile\nAbilità di classe +12% danni"],
+	["Respiro\nVittoria +6 vita","Sentinella\nInterrompi torna 1 s prima","Prontezza\nAbilità tornano 3 s prima","Scorza\nDanni subiti −8%","Ultimo respiro\nUn colpo mortale ti lascia 30 vita, ogni 2 minuti"]
 ]
 var branches := [0,0,0]
 
 func xp() -> int:
-	return mini(renown,38)*50
+	return mini(renown*50,THRESHOLDS[-1])
 
 func level() -> int:
 	return THRESHOLDS.bsearch(xp(),false)
@@ -165,7 +166,7 @@ func progress() -> String:
 	return "Liv. %d  •  %d / %d PE"%[lv,xp()-THRESHOLDS[lv-1],THRESHOLDS[lv]-THRESHOLDS[lv-1]]
 
 func learn(branch: int,tier: int) -> bool:
-	if branch not in range(3) or tier not in range(3) or branches[branch]!=tier or available()<=0:
+	if branch not in range(3) or tier not in range(TIERS) or branches[branch]!=tier or available()<=0:
 		return false
 	branches[branch] += 1
 	return true
@@ -288,7 +289,7 @@ func restore(data: ConfigFile,stage: int):
 	if learned is Array and learned.size()==3:
 		for i in 3:
 			if learned[i] is int:
-				branches[i] = clampi(learned[i],0,mini(3,available()))
+				branches[i] = clampi(learned[i],0,mini(TIERS,available()))
 	hybrid = renown>=3 and data.get_value("path","hybrid",false)==true
 	# Whoever learned the path before the island existed keeps it.
 	taught = hybrid or data.get_value("path","taught",false)==true

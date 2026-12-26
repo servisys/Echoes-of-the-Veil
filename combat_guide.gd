@@ -14,6 +14,8 @@ static func focus(game):
 	return chosen
 
 static func exposed(game,point: Vector3):
+	if not game.party and game.raid.burning(point):
+		return true
 	for id in game.foes:
 		var f = game.foes[id]
 		if f.wind>0 and f.contains(point):

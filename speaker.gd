@@ -55,6 +55,12 @@ func identify(game):
 	if game.passage.ready(game):
 		verb = "Rialzati"
 		return
+	if game.raid.on() or game.raid.verb(game):
+		verb = game.raid.verb(game) if game.raid.verb(game) else "Agisci"
+		return
+	if game.alba.verb(game):
+		verb = game.alba.verb(game)
+		return
 	if game.isle.verb(game):
 		verb = game.isle.verb(game)
 		return

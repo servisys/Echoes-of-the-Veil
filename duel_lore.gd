@@ -48,6 +48,10 @@ const KINDS := {"apre":[20.,FEED],"colpo":[20.,FEED],"ferma":[15.,HALT],"regge":
 # An art that comes back at once costs little, one paid with the resource of
 # the class costs no energy at all.
 const QUICK := 10.
+# The first six classes play these with arts.gd in the journey alone. In a
+# group the class plays them, and here is what kind of answer they are.
+const ELDER := {"Fermezza":["regge",""],"Carica":["ferma","travolgila"],"Gelo":["ferma","fermala"],"Fuoco":["apre","dalle fuoco"],"Agguato":["muove","prendila alle spalle"],"Lame":["apre","falla sanguinare"],
+	"Radici":["ferma","fermala"],"Lupo":["nutre","chiama il lupo"],"Grazia":["salva",""],"Giudizio":["ferma","giudicala"],"Sifone":["salva",""],"Ossa":["nutre","chiama un compagno"]}
 const CRAFTS := [KEY_5,KEY_6,KEY_7,KEY_8,KEY_9]
 const KEYS := {
 	KEY_V:["Interrompi","Spezza un canto e lascia il nemico fermo: ogni colpo gli fa metà danno in più.","La sua barra diventa d’oro."],
@@ -71,6 +75,15 @@ static func stance(g) -> Dictionary:
 static func own(g,key: int) -> bool:
 	return g.craft.owns(key-KEY_5)
 
+# Kind of an art of a class, and why to press it now in a few words.
+static func kind(p: Dictionary) -> Array:
+	return [p.kind,p.why] if p.kind else ELDER[p.cap]
+
+# What an art of a class costs, and how urgent it is.
+static func fee(p: Dictionary) -> Array:
+	var row: Array = KINDS[kind(p)[0]]
+	return [0. if p.cost>0. else (QUICK if p.wait<=4. else row[0]),row[1]]
+
 # energy, urgency, what it does, when. Empty for a key with nothing behind it.
 static func art(g,key: int) -> Array:
 	var spec: Array = g.arts.spec(g,key-KEY_5)
@@ -79,8 +92,7 @@ static func art(g,key: int) -> Array:
 	if not own(g,key):
 		return ARTS[spec[0]]
 	var p: Dictionary = g.craft.page(key-KEY_5)
-	var kind: Array = KINDS[p.kind]
-	return [0. if p.cost>0. else (QUICK if p.wait<=4. else kind[0]),kind[1],p.text,p.when]
+	return fee(p)+[p.text,p.when]
 
 static func healer(g) -> bool:
 	return page(g).duel.role=="Healer"
@@ -217,7 +229,7 @@ static func moment(g,key: int) -> String:
 		"Grazia":
 			var mate = d.mate
 			if mate and mate.up() and mate.life<=66. and mate.life<=g.health:
-				return mate.NAME+" è ferito"
+				return mate.name_+" è ferito"
 			return "sei ferito" if g.health<=66 else ""
 		"Sifone":
 			return "sei ferito e lui è aperto" if g.health<=75 and f.cracks>=2 and gap<=10. else ""
@@ -237,12 +249,12 @@ static func craft_moment(g,key: int,f,gap: float) -> String:
 	var p: Dictionary = c.plan(slot)
 	if not c.ready(slot):
 		return ""
-	var why: String = p.why
+	var why: String = kind(p)[1]
 	var span: float = p.reach if p.reach>0. else p.span
 	var here := span<=0. or gap<=span
 	var sings = g.duel.singer(g)
 	var loose: bool = sings!=null and g.parry_wait>0.
-	match p.kind:
+	match kind(p)[0]:
 		"apre":
 			return why if here and f.cracks<3 else ""
 		"ferma":
@@ -257,7 +269,7 @@ static func craft_moment(g,key: int,f,gap: float) -> String:
 		"salva":
 			var mate = g.duel.mate
 			if mate and mate.up() and mate.life<=66.:
-				return mate.NAME+" è ferito"
+				return mate.name_+" è ferito"
 			return "sei ferito" if g.health<=66 else ""
 		"muove":
 			if p.reach>0. and gap>5. and gap<=p.reach:
@@ -289,6 +301,9 @@ static func advise(g) -> Array:
 	var d = g.duel
 	if d.hushed(g):
 		return [0,"Non rispondere: resta fermo finché chiama"]
+	var order: String = g.raid.order(g)
+	if order:
+		return [0,order]
 	var best := 0
 	var why := ""
 	var rank := 99

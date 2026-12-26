@@ -42,10 +42,10 @@ func _draw():
 		return
 	center = game.hero.position
 	angle = game.yaw
-	var crypt: bool = center.z< -300 and not game.land.road.tower.within(center) and not game.isle.within(center) and not game.sea.within(center)
+	var crypt: bool = center.z< -300 and not game.land.road.tower.within(center) and not game.isle.within(center) and not game.sea.within(center) and not game.alba.within(center)
 	var sheet = game.ornaments
 	sheet.put(self,sheet.DIAL,MID)
-	sheet.put(self,sheet.GROUND,MID,0.,Color("39304b" if crypt else ("5b4a46" if center.z>=119 else ("3b3331" if center.z<-47 else ("4b5160" if center.y>game.land.terra.Monte.SNOW and center.x<game.land.terra.Monte.EDGE else "394728")))))
+	sheet.put(self,sheet.GROUND,MID,0.,Color("2e211d") if game.raid.on() else Color("39304b" if crypt else ("5b4a46" if center.z>=119 else ("3b3331" if center.z<-47 else ("4b5160" if center.y>game.land.terra.Monte.SNOW and center.x<game.land.terra.Monte.EDGE else "394728")))))
 	if game.archive.inside(game):
 		for site in game.archive.SITES:
 			dot(site,Color("79fff1"),3.5)
@@ -54,6 +54,20 @@ func _draw():
 		for site in game.cloister.SHRINES:
 			dot(site,Color("79fff1"),3.5)
 		dot(game.cloister.CENTER,GOLD,4)
+	elif game.alba.within(center):
+		var ground = game.alba.terra
+		for x in range(floori(center.x/2.)*2-18,ceili(center.x)+19,2) if ground else []:
+			for z in range(floori(center.z/2.)*2-18,ceili(center.z)+19,2):
+				if ground.at(x,z)<-.3:
+					dot(Vector3(x,0,z),Color("5f6f86"),4)
+				elif ground.track(x,z)>.5:
+					dot(Vector3(x,0,z),Color("997a4a"),4)
+		for i in range(floori(center.x/6.)-3,floori(center.x/6.)+4) if ground else []:
+			for j in range(floori(center.z/6.)-3,floori(center.z/6.)+4):
+				for p in ground.walls.get(Vector2i(i,j),[]):
+					dot(Vector3(p.x,0,p.z),Color("201f21" if p.y>1.3 else "3a3320"),clampf(p.y*3.25,2.,8.))
+		for p in game.foes.values():
+			dot(p.actor.position,Color("ff5845"),3.4)
 	elif not crypt:
 		var terra = game.land.terra
 		for x in range(floori(center.x/2.)*2-18,ceili(center.x)+19,2):
@@ -94,6 +108,12 @@ func _draw():
 				for x in range(-13,14):
 					if absf(x-gate.position.x)>game.salt.HALF_GAP:
 						dot(Vector3(x,0,gate.position.z),Color("ff7451"),1.9)
+	if game.raid.on():
+		for i in game.raid.Scene.BELLS.size():
+			if game.raid.standing&(1<<i):
+				dot(game.raid.C+game.raid.Scene.BELLS[i],Color("c98a45"),5.)
+		for m in game.raid.mates:
+			dot(m.body.position,Color("7ad98c") if m.up() else Color("6b6b70"),3.)
 	if game.party:
 		for actor in game.party.actors.values():
 			dot(actor.position,Color("42e4de"),3)

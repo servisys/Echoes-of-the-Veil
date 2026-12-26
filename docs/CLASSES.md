@@ -22,7 +22,7 @@ A character keeps six things apart, and each has its own field in `path.gd`:
 - `craft_view.gd` draws companions, zones and effects; `calling.gd` the look of each class.
 - `calling_pages.gd` creation, Classe and Velo pages; `pool_bar.gd` the resource; `party_calling.gd` the page in a group.
 
-To add a class: a file in `classes/`, a line in `vocations.gd`, a look in `calling.gd`. The tests go over the registry by themselves. **Ids are what saves keep and never change.**
+To add a class: a file in `classes/`, a line in `vocations.gd`, a look in `calling.gd`, a row of clothes in `SETS` of `garb.gd`. The tests go over the registry by themselves. Every buff, mark, wound over time or circle it leaves also needs a name and a symbol in `auras.gd`, where the player reads how long it lasts. **Ids are what saves keep and never change.**
 
 ## In the slow fight
 
@@ -80,7 +80,7 @@ The trades of the island of the Six and the way of the Mage in the Cloister, whi
 
 ## In a group
 
-The host runs the rules (`party_arena.gd`): clients send a key and draw what they are told. The host checks class, path, evolution, resource, waits and distance, and refuses the rest. The group keeps the quick fight and its own progress: level is one more than the victories over the Sentinel, a path opens at level 3, and an evolution asks for the deeds done in the group and a vow under the bell. The disciplines and the places where they are learnt belong to the journey alone. `tests/party_classes.gd` tries the 63 paths on the host; `tests/party.sh` two real clients.
+The host runs the rules (`party_arena.gd`): clients send a key and draw what they are told. The host checks class, path, evolution, resource, waits and distance, and refuses the rest. The group has the slow fight (`party_fight.gd`, see ARCHITECTURE) and its own progress: level is one more than the victories over the Sentinel, a path opens at level 3, and an evolution asks for the deeds done in the group and a vow under the bell. The disciplines and the places where they are learnt belong to the journey alone. `tests/party_classes.gd` tries the 63 paths on the host; `tests/party.sh` two real clients.
 
 ## Measures of the rules alone
 

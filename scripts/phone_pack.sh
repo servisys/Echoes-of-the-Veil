@@ -13,8 +13,8 @@ for file in $(find assets -name '*.webp.import' -o -name '*.png.import'); do
     limit=512
     # Colour of characters keeps a little more than their relief.
     case "$file" in
-        *_color.webp.import) limit=1024 ;;
-        *hair*|*brows*|*eye*|*icons*|*bough*) limit=0 ;;
+        *_color.webp.import|*/garb_normal.webp.import) limit=1024 ;;
+        *hair*|*strands*|*brows*|*eye*|*icons*|*bough*) limit=0 ;;
     esac
     sed -i -e 's/^compress\/mode=1$/compress\/mode=2/' -e "s/^process\/size_limit=0$/process\/size_limit=$limit/" "$file"
 done

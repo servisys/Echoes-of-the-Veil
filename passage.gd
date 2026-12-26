@@ -53,6 +53,10 @@ func begin(g,back: Vector3):
 			foe.stagger()
 			foe.alert = false
 			foe.actor.position = foe.post
+		else:
+			# A guardian keeps its wounds, as always, and stops hunting.
+			foe.hunted = false
+			foe.homing = true
 	preload("res://foley.gd").play(g.land,"bell",-4.,.5)
 	g.say("Sei caduto • Torna al tuo corpo oltre il Velo")
 
@@ -87,6 +91,7 @@ func interact(g,alt: bool) -> bool:
 		g.isle.fallback(g)
 		g.sides.fallback(g)
 		g.sea.fallback(g)
+		g.alba.fallback(g)
 		g.say("Di nuovo in vita • I nemici si sono ripresi")
 		return true
 	if not ready(g):
