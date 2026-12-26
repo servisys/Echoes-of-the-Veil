@@ -589,3 +589,7 @@ Published f141e00 as gh-pages 9e511ed, Pages run 51940706913, approved by the ow
 
 ## The shore of the dawn • 2026-12-26
 Published 39b9347 as gh-pages c214a4d, Pages run 51942664843, approved by the owner. Rules in ARCHITECTURE.md, "The eastern shore"; story in GAME_DESIGN.md, "The shore of the dawn". All 77 release checks and `tests/party.sh` pass on the merged code. In Chromium at 956 x 440 both trials open and the crossing was made with touches only; no real phone has run it. The balance was judged by the automatic check, not by a player.
+
+## Packs in parts • 2026-12-26
+
+Published fd8d2f5 (PR 18) as gh-pages 20a1091 with the owner's approval. Pages run 51955375908 succeeded. All 78 checks passed, four at a time with a data folder each, then `tests/render.cjs` and `tests/parts.cjs` on the staged site. The public HTML loads veil-5678ea9f4b9dc3f0.pck and veil-phone-cad30259cdb4dca3.pck, two parts each. Not yet tried on an iPhone.
