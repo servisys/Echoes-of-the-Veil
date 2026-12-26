@@ -4,6 +4,11 @@ extends SceneTree
 # world of its own, and a file from outside is believed only when it is sound.
 const Heroes = preload("res://heroes.gd")
 const Roster = preload("res://roster.gd")
+# Stands for the page around the game, which only a browser has.
+class Service:
+	func who() -> String:
+		return ""
+
 var folder := "user://heroes-%d"%Time.get_ticks_usec()
 
 func _initialize():
@@ -242,7 +247,21 @@ func run():
 	Roster.picked = -1
 	Roster.open(g)
 	assert(g.panel.find_child("Next",true,false) and g.panel.find_child("Import",true,false))
+	assert(not g.panel.find_child("Account",true,false))
 	await inside()
+	# With accounts, both first pages lead to them and still fit.
+	Roster.Cloud.service = Service.new()
+	Roster.open(g)
+	assert(g.panel.find_child("Account",true,false).text=="Accedi")
+	await inside()
+	assert(Heroes.create(0,"Oda",0,0))
+	Heroes.current = 0
+	g.file = Heroes.path(0)
+	Roster.open(g)
+	assert(g.panel.find_child("Account",true,false) and g.panel.find_child("BackToGame",true,false))
+	await inside()
+	Heroes.erase(0)
+	Roster.Cloud.service = null
 	g.close()
 	for left in ["/adopted","/touched","","-old.cfg"]:
 		DirAccess.remove_absolute(folder+left)

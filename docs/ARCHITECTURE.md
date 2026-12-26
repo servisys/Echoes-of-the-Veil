@@ -62,6 +62,13 @@ A tonic (key H, or its button on touch) also works in a fight, one every `THIRST
 
 `roster.gd` shows the characters when the game opens and from the options. The last character played is loaded behind the page, so choosing it costs nothing; another one rebuilds the scene. Deleting goes through a page of its own (`farewell`) that shows who is about to go; its way back lies where the first touch was. The browser page supplies real text and file fields (`veilDialog` in `scripts/public_web.py`), since a phone keyboard does not open for the canvas. Tests and `?prova` chapters set their own file and never show the page.
 
+## Accounts
+Players enter through Layer3 Giochi, a Microsoft Entra External ID tenant shared by all the games; the brief is in `docs/accesso/`. `ACCOUNT` in `scripts/public_web.py` decides alone who may play: `off` (GitHub Pages, which has no server), `free`, `required`. With accounts the game and its service must share one address, or Safari blocks the session cookie.
+
+`accounts/` holds the service, a Cloudflare Worker on D1. `worker.mjs` starts it, `service.mjs` has the routes and their rules, `entra.mjs` checks the token, `store.mjs` and `migrations/` remember. `page/` is the entrance and the page of the account, served at `/accesso/`: it takes the token from Entra to the service and forgets it. `accounts/README.md` tells what is kept, what must be registered and how to run it.
+
+`cloud.gd` carries the characters. They are played from files on the device, under `user://players/<player>`, and `ledger.json` beside them says which version the account has. Every save asks for an exchange within twelve seconds; without a network it tries again, and nothing waits for it. The service never overwrites a version it was not told about: the game shows both (`versions` in `roster.gd`) and the one not chosen stays thirty days in the account, like the characters of an account that was joined and the eleventh of ten. A character in play is never replaced under the hands of who plays. `tests/cloud.mjs` plays all this against the true service, `tests/account.cjs` goes in through the browser with the exported game.
+
 ## The looks of a character
 `path.visage` is a list of eleven small numbers, one for each entry of `FIELDS` in `visage.gd`: sex, height, build, skin, shape and colour of the eyes, nose, mouth, hair, its colour, beard. It is saved as `path/visage`. Zero always means what the origin had before there was a choice, so a save without the entry is still valid; `tidy` turns anything else into a look that exists. New choices go at the end of their list: saves store positions.
 

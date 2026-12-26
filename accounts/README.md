@@ -1,0 +1,95 @@
+# Account di gioco
+
+Si entra con **Layer3 Giochi**, il tenant Microsoft Entra External ID comune a tutti i giochi. Il gioco non vede password. Le regole di partenza sono in [docs/accesso](../docs/accesso/ISTRUZIONI-PER-CODE.md).
+
+## Come funziona
+
+Un Worker di Cloudflare con un database D1, allo stesso indirizzo della pagina.
+
+1. `/accesso/` chiede `GET /auth/nonce`. Il nonce va in D1 con il motivo del viaggio, vale 30 minuti e una volta sola, e in un cookie di quel browser.
+2. La pagina manda il giocatore su Entra con MSAL Browser, in redirezione, con PKCE e quel nonce.
+3. Al ritorno `POST /auth/entra` porta l'`id_token`. Il Worker, con la libreria `jose`, controlla firma con le chiavi pubblicate, RS256, `iss`, `aud`, `exp`, età, `tid` e nonce. Poi il gettone si dimentica.
+4. Il Worker apre una sessione sua: valore casuale nel cookie `__Host-veil`, `HttpOnly`, `Secure`, `SameSite=Lax`. In D1 sta solo l'impronta SHA-256. Dura 30 giorni, si rinnova giocando, al massimo 180.
+5. Il gioco tiene i personaggi sul dispositivo e li allinea con l'account. Senza rete si continua, e al ritorno parte tutto da solo.
+
+## Regole
+
+- Sotto `/api`, `/auth` e `/riservato` tutto risponde 401 a chi non è entrato, salvo le rotte con `open` in `service.mjs`: `GET /auth/nonce`, `POST /auth/entra`, `POST /auth/leave`, `GET /api/salute`.
+- Ogni scrittura vuole l'`Origin` del gioco, l'intestazione `X-Veil` e JSON: un altro sito non può farla.
+- `/auth` accetta 120 richieste al minuto per linea. Cloudflare conta per ciascuna sua sede e in modo approssimato.
+- Le risposte hanno `Cache-Control: private, no-store`.
+- La chiave della persona è `tid` con `oid`, mai l'email o `sub`.
+- Un'email già usata da un altro accesso è un errore: niente si unisce da solo. Chi vuole due strade per lo stesso account le unisce da dentro, con COLLEGA UN ALTRO ACCESSO, provandole tutte e due.
+- D1 non ha transazioni che leggono e poi scrivono: ogni modifica controlla il `giro` della persona e, se nel frattempo è cambiato, ricomincia (`store.mjs`).
+
+## L'obbligo
+
+Una parola sola, `ACCOUNT` in `scripts/public_web.py` o la variabile `VEIL_ACCOUNT` quando si prepara il sito: `off`, `free` (si può anche giocare senza) o `required`. È la pagina a far rispettare l'obbligo: i file del gioco restano scaricabili da chi conosce gli indirizzi, ma senza sessione non si legge e non si scrive niente nell'account.
+
+## Che cosa si conserva
+
+| Tabella | Contenuto | Fino a quando |
+| --- | --- | --- |
+| `utenti` | un identificativo nostro, casuale; se è bloccato | cancellazione dell'account |
+| `accessi` | `tid`, `oid`, email in minuscolo, fornitore, data | cancellazione dell'account |
+| `indirizzi` | quale utente ha quale email | cancellazione dell'account |
+| `sessioni` | impronta del cookie, scadenze | uscita, o 30 giorni senza giocare |
+| `nonce` | i viaggi verso Entra in corso | mezz'ora |
+| `personaggi` | i salvataggi, al massimo dieci | finché il giocatore li tiene |
+| `riserva` | personaggi e versioni non scelti | trenta giorni |
+| `attese` | due account che aspettano una scelta | dieci minuti |
+| `unioni` | quando e quali accessi sono stati collegati | cancellazione dell'account |
+
+Ciò che è scaduto non vale più subito, e si toglie dal database al prossimo ingresso di qualcuno. Mai gettoni, codici, password o nomi veri. CANCELLA IL MIO ACCOUNT svuota tutto subito. D1 però può tornare indietro nel tempo, di 7 giorni con il piano gratuito e 30 con quello a pagamento: fino ad allora i dati si possono ancora recuperare, e l'informativa lo deve dire.
+
+## In Entra
+
+Registrazione `Echoes of the Veil`, solo questa directory, tipo **Applicazione a pagina singola**, senza segreto. Indirizzi di ritorno, con la barra finale:
+
+- `http://localhost:8080/accesso/`
+- `https://echoes-prova.layertre.it/accesso/`
+- `https://echoes.layertre.it/accesso/`
+
+Poi consenso amministratore, e l'applicazione va aggiunta al flusso utente AccessoGiochi.
+
+## Su Cloudflare
+
+Serve Node 22.19 o più recente. In `accounts/`, una volta sola per ambiente:
+
+```
+npm ci
+npx wrangler login
+npx wrangler d1 create echoes-prova --jurisdiction=eu
+```
+
+La giurisdizione europea si sceglie solo alla creazione. L'ID che esce va in `wrangler.jsonc`, insieme all'ID dell'applicazione di Entra. Nessuno dei due è segreto. Poi, a ogni versione:
+
+```
+npx wrangler d1 migrations apply echoes-prova --env prova --remote
+npx wrangler deploy --env prova --assets <cartella della pagina>
+```
+
+Il nome `echoes-prova.layertre.it` lo crea il Worker, perché la zona è su Cloudflare. La cartella della pagina è la parte leggera del sito: una risorsa del Worker non può superare 25 MiB, quindi i pacchetti del gioco e `index.wasm` stanno altrove. L'ambiente di produzione si aggiunge a `wrangler.jsonc` solo quando il proprietario lo decide.
+
+`GET /api/salute` dice se il Worker e il database stanno bene. `npx wrangler rollback --env prova` torna alla versione precedente del Worker, e `npx wrangler d1 time-travel` a un momento precedente del database.
+
+Per bloccare una persona, e sbloccarla con 0:
+
+```
+npx wrangler d1 execute echoes-prova --env prova --remote --command "UPDATE utenti SET bloccato = 1 WHERE id IN (SELECT utente FROM accessi WHERE email = 'nome@esempio.it')"
+```
+
+Limiti del piano gratuito: 100.000 richieste al giorno in tutto l'account e 10 ms di calcolo per richiesta. Oltre, il gioco continua sul dispositivo e si allinea quando il servizio torna.
+
+## Il sito
+
+`npm ci` in `accounts/`, poi `scripts/public_web.py` con `VEIL_ACCOUNT=required`. Senza informativa (`VEIL_PRIVACY`, il suo indirizzo) si ferma; per un ambiente di prova si dichiara `VEIL_TRIAL=1`.
+
+## Prove
+
+- `node --test accounts/test.mjs`: il servizio sul motore di D1 e il Worker intero, con un Entra simulato che firma come quello vero;
+- `node accounts/page.test.cjs`: le pagine, in Chromium;
+- `node tests/cloud.mjs`: il gioco e il servizio, due dispositivi, senza rete, sessione scaduta;
+- `node tests/account.cjs <sito>`: il giro intero con il gioco esportato.
+
+`node accounts/local.mjs <cartella del sito>` apre tutto su `http://localhost:8080/`. Con `ENTRA_CLIENT`, l'ID dell'applicazione, usa quello vero.
