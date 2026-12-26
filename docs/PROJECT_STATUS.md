@@ -560,3 +560,6 @@ Published d381fe5 as gh-pages ad6a9e5, Pages run 51876873369; all 71 release che
 
 ## Creation one question a page • 2026-12-26
 On an iPhone 16 Pro Max on the whole screen the owner saw everything too small: that glass is long but its notch leaves 1225 units, less than the 1290 the wide page asked for, so the old page stood in the middle. Creation is now four steps (race, class, looks, name) with the figure as tall as the glass, the characters stand in one list, and Classe and Velo show one part at a time on phones. All 71 tests and `tests/party.sh` passed; in Chromium with the window of that iPhone a character was made by touch from the first step to the last and the list was scrolled by a finger. Not tried on a real phone.
+
+## The arrow of the compass • 2026-12-26
+Published 7fe9279 as gh-pages 6173762, Pages run 51928479022; all 71 release checks and `tests/party.sh` passed. The owner noticed that the arrow in the middle of the compass followed the view. It was always drawn upwards; it now points where the hero faces, while the map keeps turning with the view. Not tried on a real phone.
