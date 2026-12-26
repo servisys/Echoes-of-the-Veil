@@ -1,11 +1,14 @@
-// Entering with Google, Microsoft or GitHub. A Cloudflare Worker with a D1
-// database; tests run it on Node. It keeps no name, address or password: see
-// schema.sql for all there is, and README.md for how to install it.
+// Entering with Google, Microsoft or GitHub. It keeps no name, address or
+// password: README.md lists all there is. This file is a Cloudflare Worker by
+// itself; azure.mjs makes it an Azure Function. What it remembers goes through
+// "store", five acts written twice: store-sql.mjs and store-cosmos.mjs.
 //
 //   the game ─ /start/google ─ Google ─ /callback/google ─ the game ─ /enter
 //
 // Nothing is written until the provider has vouched for somebody: what must
 // be remembered on the way travels with the player, signed.
+import { sqlStore } from './store-sql.mjs'
+
 const MINUTE = 60e3, DAY = 86400e3
 const TRAVEL = 10 * MINUTE, HANDOVER = 2 * MINUTE
 const SESSION = 30 * DAY
@@ -107,14 +110,17 @@ async function vouched(env, name, code, back, verifier, nonce, now) {
 
 // ------------------------------------------------------------------- service
 
+const note = (env, e) => (env.log || console.error)(e.message)
+
 async function serve(request, env) {
 	const url = new URL(request.url), now = env.now ? env.now() : Date.now(), sign = signer(env.SECRET)
 	const [, step, name] = url.pathname.split('/')
 	const known = Object.hasOwn(PROVIDERS, name || '') && keys(env, name).id && keys(env, name).secret
-	const back = `${url.origin}/callback/${name}`
+	// Behind a proxy the address of the request may not be the public one.
+	const back = `${env.SITE || url.origin}/callback/${name}`
 	const go = where => new Response(null, { status: 302, headers: { Location: where, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } })
 	// Always the page of the game, never an address that somebody asks for.
-	const home = result => go(`${env.HOME}#accesso=${result}`)
+	const home = result => go(`${env.GAME}#accesso=${result}`)
 
 	if (request.method === 'GET' && step === 'start' && known) {
 		const challenge = url.searchParams.get('challenge') || ''
@@ -137,7 +143,7 @@ async function serve(request, env) {
 		let person
 		try { person = await vouched(env, name, code, back, await sign.mark('pkce', state.seed), await sign.mark('nonce', state.seed), now) }
 		catch (e) {
-			console.error(e.message)
+			note(env, e)
 			return home('errore')
 		}
 		// Good only for the page that started, which holds the answer to the challenge.
@@ -146,44 +152,35 @@ async function serve(request, env) {
 	if (request.method !== 'POST' || name !== undefined || !Object.hasOwn(acts, step)) throw new Refusal(404, 'missing')
 	const token = /^Bearer ([\w-]{43})$/.exec(request.headers.get('Authorization') || '')?.[1]
 	const body = step === 'enter' ? await read(request) : null
-	return Response.json(await acts[step]({ db: env.DB, sign, now, body, token: token && await digest(token) }))
+	return Response.json(await acts[step]({ store: env.store || sqlStore(env.DB), sign, now, body, token: token && await digest(token) }))
 }
 
 const acts = {
-	async enter({ db, sign, now, body }) {
+	async enter({ store, sign, now, body }) {
 		const entry = typeof body.code === 'string' && await sign.open('entry', body.code, now)
 		if (!entry || typeof body.verifier !== 'string' || await digest(body.verifier) !== entry.challenge) throw new Refusal(401, 'late')
 		const token = random()
-		await db.batch([
-			db.prepare('INSERT INTO users (id,provider,created) VALUES (?,?,?) ON CONFLICT DO NOTHING').bind(entry.id, entry.name, now),
-			db.prepare('DELETE FROM sessions WHERE expires <= ?').bind(now),
-			db.prepare('INSERT INTO sessions (token,user,expires) VALUES (?,?,?)').bind(await digest(token), entry.id, now + SESSION),
-			db.prepare('DELETE FROM sessions WHERE user = ?1 AND token NOT IN (SELECT token FROM sessions WHERE user = ?1 ORDER BY expires DESC, rowid DESC LIMIT ?2)').bind(entry.id, SESSIONS)
-		])
+		await store.enter({ id: entry.id, provider: entry.name, now, token: await digest(token), expires: now + SESSION, most: SESSIONS })
 		return { provider: entry.name, token }
 	},
-	async me({ db, now, token }) {
-		const user = await known(db, now, token)
+	async me({ store, now, token }) {
+		const user = await known(store, now, token)
 		// A day more or less does not matter; a write for each visit would.
-		if (user.expires < now + SESSION - DAY) await db.prepare('UPDATE sessions SET expires = ? WHERE token = ?').bind(now + SESSION, token).run()
+		if (user.expires < now + SESSION - DAY) await store.stay(token, now + SESSION, now)
 		return { provider: user.provider }
 	},
-	async logout({ db, token }) {
-		if (token) await db.prepare('DELETE FROM sessions WHERE token = ?').bind(token).run()
+	async logout({ store, token }) {
+		if (token) await store.leave(token)
 		return {}
 	},
-	async delete({ db, now, token }) {
-		const user = await known(db, now, token)
-		await db.batch([
-			db.prepare('DELETE FROM sessions WHERE user = ?').bind(user.id),
-			db.prepare('DELETE FROM users WHERE id = ?').bind(user.id)
-		])
+	async delete({ store, now, token }) {
+		await store.erase((await known(store, now, token)).id)
 		return {}
 	}
 }
 
-async function known(db, now, token) {
-	const user = token && await db.prepare('SELECT users.id, users.provider, sessions.expires FROM sessions JOIN users ON users.id = sessions.user WHERE sessions.token = ? AND sessions.expires > ?').bind(token, now).first()
+async function known(store, now, token) {
+	const user = token && await store.known(token, now)
 	if (!user) throw new Refusal(401, 'session')
 	return user
 }
@@ -199,7 +196,7 @@ async function read(request) {
 
 export default {
 	async fetch(request, env) {
-		const origin = request.headers.get('Origin'), ours = origin === new URL(env.HOME).origin
+		const origin = request.headers.get('Origin'), ours = origin === new URL(env.GAME).origin
 		let reply
 		try {
 			if (origin && !ours) throw new Refusal(403, 'origin')
@@ -207,7 +204,7 @@ export default {
 				'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Max-Age': '600' } }) : await serve(request, env)
 		} catch (e) {
 			// Only the reason, never what the player sent.
-			if (!(e instanceof Refusal)) console.error(e.message)
+			if (!(e instanceof Refusal)) note(env, e)
 			const { status, code } = e instanceof Refusal ? e : { status: 500, code: 'broken' }
 			reply = Response.json({ error: code, message: WORDS[code] }, { status })
 		}

@@ -19,8 +19,9 @@ static var draft := {"name":"","origin":0,"vocation":"guerriero"}
 # What a browser calls back must stay alive until it answers.
 static var answer: JavaScriptObject
 # The accounts of the page around the game, see accounts/page.html. Null where
-# there are none; tests put their own here.
-static var service = JavaScriptBridge.get_interface("veilAccount") if OS.has_feature("web") else null
+# there are none, asked first because looking for them would log an error; tests
+# put their own here.
+static var service = JavaScriptBridge.get_interface("veilAccount") if OS.has_feature("web") and JavaScriptBridge.eval("!!window.veilAccount") else null
 
 # From the options: the journey is saved first.
 static func leave(g):

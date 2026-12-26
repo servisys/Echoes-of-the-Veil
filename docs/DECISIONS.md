@@ -11,4 +11,4 @@ Chosen while building, open to change: Custode became Ranger; a class is a text 
 
 ## 2026-12-26 • Accounts
 Asked by the owner: enter with Microsoft, Google or GitHub, so that no data of the players has to be kept. This replaces username, password and e-mail, asked and built earlier the same day and never published.
-Chosen while building, open to change: Cloudflare Workers and D1 on the free plan; only a keyed hash of the provider's code is kept; the whole page goes to the provider and back, no pop-up; two providers are two accounts; playing without an account stays possible.
+Chosen while building, open to change: Cloudflare or Azure, both ready and neither chosen yet; only a keyed hash of the provider's code is kept; the whole page goes to the provider and back, no pop-up; two providers are two accounts; playing without an account stays possible.

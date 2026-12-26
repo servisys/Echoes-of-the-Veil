@@ -1,0 +1,12 @@
+{
+	"name": "veil-accounts",
+	"private": true,
+	"type": "module",
+	"main": "azure.mjs",
+	"engines": { "node": ">=22" },
+	"dependencies": {
+		"@azure/cosmos": "^4.10.4",
+		"@azure/functions": "^4.17.1",
+		"@azure/identity": "^4.14.1"
+	}
+}

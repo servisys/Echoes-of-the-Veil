@@ -1,9 +1,11 @@
-// The service on this machine, for trials: Node in the place of the Worker and
-// SQLite in the place of D1. Not for the public.
+// The service on this machine, for trials, with pretended providers and
+// memories. Not for the public.
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import service from './service.mjs'
+import { cosmosStore } from './store-cosmos.mjs'
+import { sqlStore } from './store-sql.mjs'
 
 export function database() {
 	const db = new DatabaseSync(':memory:')
@@ -17,6 +19,43 @@ export function database() {
 		db.exec('BEGIN')
 		try { for (const one of all) await one.run(); db.exec('COMMIT') } catch (e) { db.exec('ROLLBACK'); throw e }
 	} }
+}
+
+// As much of a Cosmos DB container as store-cosmos.mjs uses, with its refusals.
+export function container() {
+	const all = new Map(), refuse = code => { throw Object.assign(Error(`Cosmos ${code}`), { code }) }
+	let stamp = 0
+	const put = value => { all.set(value.id, JSON.stringify({ ...value, _etag: `"${++stamp}"`, _ts: stamp })); return { resource: JSON.parse(all.get(value.id)) } }
+	return {
+		items: {
+			create: async value => all.has(value.id) ? refuse(409) : put(value),
+			query: ({ parameters }) => ({ fetchAll: async () => ({ resources: [...all.values()].map(v => JSON.parse(v)).filter(v => !parameters || v.user === parameters[0].value) }) })
+		},
+		item: id => ({
+			// The true one answers 404 here without failing; the others fail.
+			read: async () => ({ resource: all.has(id) ? JSON.parse(all.get(id)) : undefined, statusCode: all.has(id) ? 200 : 404 }),
+			replace: async (value, { accessCondition } = {}) => {
+				if (!all.has(id)) refuse(404)
+				if (accessCondition && accessCondition.condition !== JSON.parse(all.get(id))._etag) refuse(412)
+				return put(value)
+			},
+			delete: async () => all.delete(id) || refuse(404)
+		})
+	}
+}
+
+// The two memories, and what each holds, for the tests: { users, sessions }.
+export const MEMORIES = {
+	sql() {
+		const d = database(), rows = table => d.db.prepare(`SELECT * FROM ${table}`).all()
+		return { store: sqlStore(d), rows: async () => ({ users: rows('users'), sessions: rows('sessions') }) }
+	},
+	cosmos(box = container()) {
+		return { store: cosmosStore(box), async rows() {
+			const all = (await box.items.query({ query: 'SELECT * FROM c' }).fetchAll()).resources
+			return { users: all.filter(v => v.id.startsWith('u-')), sessions: all.filter(v => v.id.startsWith('s-')) }
+		} }
+	}
 }
 
 export const listen = (server, port = 0) => new Promise(done => server.listen(port, '127.0.0.1', () => done(`http://127.0.0.1:${server.address().port}`)))
@@ -58,8 +97,8 @@ export function pretend(people) {
 	}
 }
 
-export const trial = (HOME, people) => {
+export const trial = (GAME, people, memory = MEMORIES.sql()) => {
 	const world = pretend(people)
-	return { world, env: { HOME, DB: database(), SECRET: 'a secret only for trials, not for the public', fetch: world.fetch.bind(world),
+	return { world, rows: memory.rows, env: { GAME, store: memory.store, SECRET: 'a secret only for trials, not for the public', fetch: world.fetch.bind(world),
 		...Object.fromEntries(Object.keys(people).flatMap(n => [[`${n.toUpperCase()}_ID`, `id of ${n}`], [`${n.toUpperCase()}_SECRET`, `secret of ${n}`]])) } }
 }
