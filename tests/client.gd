@@ -41,6 +41,13 @@ func run():
 		assert(game.duel.on and game.battle_bar.current()==game.duel.foe and game.craft.active)
 		assert(game.path.vocation==wish and game.buttons[KEY_V].visible and game.buttons[KEY_7].visible)
 		assert(is_instance_valid(game.duel.foe.actor) and game.duel.mate!=null)
+		# A healer reads the name of whoever is worse off: see duel_lore.gd.
+		game.duel.mate.life = 20.
+		assert(game.duel.mate.name_==party.called(3-seat))
+		for id in ["chierico","druido","bardo"]:
+			game.path.vocation = id
+			game.duel.Lore.advise(game)
+		game.path.vocation = wish
 		var until := Time.get_ticks_msec()+14000
 		var pressed := false
 		var company := false

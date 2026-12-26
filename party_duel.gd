@@ -10,7 +10,7 @@ var last := 0
 
 # Stands where the squire of the healer would: the companion worse off.
 class Friend:
-	var NAME := ""
+	var name_ := ""
 	var life := 100.
 	var body: Node3D
 	var here := false
@@ -93,7 +93,7 @@ func friend(g,group):
 			continue
 		if not mate or p.hp<mate.life:
 			mate = Friend.new()
-			mate.NAME = group.called(seat)
+			mate.name_ = group.called(seat)
 			mate.life = float(p.hp)
 			mate.body = group.actors.get(seat)
 
