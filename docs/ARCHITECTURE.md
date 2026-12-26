@@ -171,3 +171,7 @@ Spoils: `SPOILS` is the pool, epic 84 and legendary 16 in a hundred, one thing f
 
 `veilFull` in `scripts/public_web.py` asks for the whole screen on Android at the first touch; Opzioni turns it off and remembers it. iPhones do not offer it to pages. `tests/glass.gd` tries five phones; `tests/capture_glass.gd` takes the pictures: an iPhone 16 Pro Max on the whole screen is `--resolution 1408x648 … 62 62 21 440`.
 
+
+## Packs in parts
+
+GitHub refuses a file above 100 MiB. `scripts/public_web.py` therefore cuts both packs in parts of 40 MiB, named `veil-….pck.0`, `.1` and so on, and stops if any published file passes 95 MiB. The engine is untouched: `PARTS`, a script in the page, answers its request for the pack with the parts one after the other. The name still carries the digest of the whole pack. The engine waits for ever when a download breaks half way, so the script itself asks a failed part again, up to four times and from where it stopped, then shows a notice. `tests/parts.cjs` checks this on the staged site and runs in every release.
