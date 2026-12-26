@@ -61,7 +61,7 @@ window.veilDesk = (() => {
 			if (f.includes('#define MODE_RENDER_DEPTH')) put(first,DEPTH);
 			else if (f.includes('#define MODE_UNSHADED\n')) put(first,FLAT);
 			else { put(first,LIT); put(later,LOW); }
-			timer ||= setTimeout(work,0);
+			work();
 		}
 		function build(vertex,fragment) {
 			const p = plain.createProgram.call(gl);
@@ -81,6 +81,7 @@ window.veilDesk = (() => {
 		// Only a few at a time, so that what the engine needs at once never waits
 		// behind a long line.
 		function work() {
+			clearTimeout(timer);
 			timer = 0;
 			if (gl.isContextLost()) return;
 			busy = busy.filter(p => !plain.getProgramParameter.call(gl,p,parallel.COMPLETION_STATUS_KHR));
@@ -91,11 +92,12 @@ window.veilDesk = (() => {
 			report.queue = first.length+later.length+busy.length;
 			if (report.queue) timer = setTimeout(work,30);
 		}
-		// Each program is given once. The place stays taken, so that it is not
-		// prepared a second time.
+		// Each program is given once. The place stays taken, also when the engine
+		// came first, so that it is not prepared a second time.
 		function take(vertex,fragment) {
-			const p = pool.get(fragment)?.get(vertex);
-			if (p) pool.get(fragment).set(vertex,null);
+			if (!pool.has(fragment)) pool.set(fragment,new Map());
+			const p = pool.get(fragment).get(vertex);
+			pool.get(fragment).set(vertex,null);
 			return p && plain.getProgramParameter.call(gl,p,gl.LINK_STATUS) ? p : null;
 		}
 
@@ -115,6 +117,7 @@ window.veilDesk = (() => {
 				foresee(vertex,fragment);
 				return;
 			}
+			if (timer) work();
 			const twin = take(vertex,fragment);
 			if (twin) { twins.set(p,twin); report.ready++; return; }
 			report.late++;
