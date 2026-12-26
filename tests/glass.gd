@@ -36,6 +36,35 @@ func least() -> int:
 		small = mini(small,l.get_theme_font_size("font_size"))
 	return small
 
+# The bag on a phone: an empty place leads to what fits it, a blade is worn
+# with two touches, and every talent and trial still opens its card.
+func bag():
+	var sheet = g.CharacterSheet
+	sheet.Calls.leaf[0] = 0
+	sheet.Wardrobe.chosen = -1
+	sheet.open(g,0)
+	await process_frame
+	g.panel.find_child("DropSlot0",true,false).pressed.emit()
+	await process_frame
+	g.panel.find_child("Pick",true,false).pressed.emit()
+	await process_frame
+	assert(sheet.Calls.leaf[0]==1)
+	var found: Array = g.panel.find_children("Find*","Button",true,false).filter(func(b): return b.name!="Finds")
+	assert(found.size()>1)
+	found = found.filter(func(b): return not b.id in sheet.equipped(g))
+	var chosen: int = found[-1].id
+	found[-1].pressed.emit()
+	await process_frame
+	g.panel.find_child("Act",true,false).pressed.emit()
+	await process_frame
+	await process_frame
+	assert(sheet.Calls.leaf[0]==1 and chosen in sheet.equipped(g))
+	sheet.Calls.leaf[3] = 0
+	sheet.open(g,3)
+	await process_frame
+	assert(g.panel.find_children("Node*","Button",true,false).size()==9)
+	assert(g.panel.find_child("Refund",true,false))
+
 func run():
 	Heroes.folder = "user://glass-heroes-%s"%Time.get_ticks_usec()
 	g = preload("res://world.tscn").instantiate()
@@ -109,17 +138,27 @@ func run():
 		g.choosing = false
 		g.path.renown = 38
 		g.path.choose("tessitore")
-		for page in [[10,0],[10,1],[10,2],[11,0],[11,1],[0,0],[7,0]]:
+		for i in 9:
+			g.loot.owned[i*3] = 1+i%2
+		for page in [[10,0],[10,1],[10,2],[11,0],[11,1],[0,0],[0,1],[0,2],[3,0],[3,1],[6,0],[6,1],[6,2],[7,0]]:
 			var tab: int = page[0]
-			if tab>9:
+			if tab in g.CharacterSheet.Calls.leaf:
 				g.CharacterSheet.Calls.leaf[tab] = page[1]
 			g.CharacterSheet.open(g,tab)
 			await process_frame
 			await process_frame
 			inside("page %d"%tab)
-			assert((g.panel.find_child("Halves",true,false)!=null)==(tab in [10,11]))
-			if tab in [10,11]:
+			assert((g.panel.find_child("Halves",true,false)!=null)==(tab in g.CharacterSheet.Calls.leaf))
+			if tab in g.CharacterSheet.Calls.leaf:
 				assert(g.panel.find_child("Card",true,false).size.x>300)
+				assert(least()*unit>=READ,"page %s: letters of %.1f"%[page,least()*unit])
+			if tab in [0,3,6]:
+				for b in g.panel.find_children("*","Button",true,false):
+					for start in ["Node","Train","Find","Ring","DropSlot","Pick","Act","Leaf"]:
+						if b.name.begins_with(start):
+							var tall: float = b.side if "side" in b else b.size.y
+							assert(tall*unit>=(33. if start in ["Leaf","Act","Pick"] else 36.),"page %s: %s of %.0f"%[page,b.name,tall*unit])
+		await bag()
 	# The bar of the browser goes away: the page is drawn again by itself.
 	Roster.forge(g)
 	var before = g.panel
