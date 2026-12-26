@@ -51,13 +51,14 @@ func bag():
 	assert(sheet.Calls.leaf[0]==1)
 	var found: Array = g.panel.find_children("Find*","Button",true,false).filter(func(b): return b.name!="Finds")
 	assert(found.size()>1)
-	var before: int = found.size()
-	found[1].pressed.emit()
+	found = found.filter(func(b): return not b.id in sheet.equipped(g))
+	var chosen: int = found[-1].id
+	found[-1].pressed.emit()
 	await process_frame
 	g.panel.find_child("Act",true,false).pressed.emit()
 	await process_frame
 	await process_frame
-	assert(sheet.Calls.leaf[0]==1 and g.panel.find_children("Find*","Button",true,false).filter(func(b): return b.name!="Finds").size()<=before)
+	assert(sheet.Calls.leaf[0]==1 and chosen in sheet.equipped(g))
 	sheet.Calls.leaf[3] = 0
 	sheet.open(g,3)
 	await process_frame
