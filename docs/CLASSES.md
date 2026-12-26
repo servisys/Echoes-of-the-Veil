@@ -22,7 +22,7 @@ A character keeps six things apart, and each has its own field in `path.gd`:
 - `craft_view.gd` draws companions, zones and effects; `calling.gd` the look of each class.
 - `calling_pages.gd` creation, Classe and Velo pages; `pool_bar.gd` the resource; `party_calling.gd` the page in a group.
 
-To add a class: a file in `classes/`, a line in `vocations.gd`, a look in `calling.gd`. The tests go over the registry by themselves. **Ids are what saves keep and never change.**
+To add a class: a file in `classes/`, a line in `vocations.gd`, a look in `calling.gd`. The tests go over the registry by themselves. Every buff, mark, wound over time or circle it leaves also needs a name and a symbol in `auras.gd`, where the player reads how long it lasts. **Ids are what saves keep and never change.**
 
 ## In the slow fight
 

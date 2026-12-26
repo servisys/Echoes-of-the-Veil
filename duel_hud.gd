@@ -11,6 +11,16 @@ const IRON := Color("7a6040")
 const INK := Color("050406")
 const AMBER := Color("f0b13c")
 const WIDE := 430.
+# Entries shown at most on the hero, on the chosen enemy and on the others.
+const OWN := 7
+const FOE := 5
+const OTHERS := 3
+# An effect with less than this to go blinks.
+const ENDING := 3.
+const Emblem = preload("res://emblem.gd")
+var auras := preload("res://auras.gd").new()
+# Where the effects of the chosen enemy stand: they make room for a chant.
+var ledge := 78.
 var g
 var clock := 0.
 # Where the sentences of the world stand outside a fight.
@@ -18,6 +28,7 @@ var home := []
 
 func setup(game):
 	g = game
+	auras.setup(g)
 	name = "DuelHud"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -105,6 +116,7 @@ func chant(box: Rect2,f,wide: bool):
 func _draw():
 	if not g:
 		return
+	auras.turn()
 	var chosen = g.battle_bar.current()
 	if chosen:
 		crown(chosen)
@@ -115,6 +127,83 @@ func _draw():
 		own()
 	if g.duel.mate and g.duel.mate.here:
 		squire(g.duel.mate)
+	boons()
+
+# The symbol of an effect, darker from the top as its time goes by.
+func token(box: Rect2,e: Dictionary):
+	draw_rect(box.grow(1.),INK)
+	draw_rect(box,Color(e.tint,.24))
+	draw_texture_rect_region(Emblem.SHEET,box.grow(-2.),Emblem.piece(e.icon),e.tint.lightened(.25))
+	if e.left>=0. and e.full>0.:
+		var gone := box
+		gone.size.y *= clampf(1.-e.left/e.full,0.,1.)
+		draw_rect(gone,Color(0,0,0,.62))
+	draw_rect(box,RED if e.bad else e.tint,false,2.)
+
+func hour(e: Dictionary) -> Color:
+	if e.left<0. or e.left>ENDING:
+		return Color("fff3d8")
+	return GOLD.lerp(RED,.5+.5*sin(clock*9.))
+
+func named(e: Dictionary) -> String:
+	return "%s %d"%[e.title,e.n] if e.n else e.title
+
+# What helps or weakens the hero: symbol, time and name, one under the other
+# below the life globe, above the thumb.
+func boons():
+	var list: Array = auras.on_hero()
+	if list.is_empty():
+		return
+	# What weakens comes first.
+	list = list.filter(func(e): return e.bad)+list.filter(func(e): return not e.bad)
+	var phone: bool = g.skin.arranged==1
+	var x: float = 18.+(g.deck.margin.x if phone else 0.)
+	var side := 34. if phone else 28.
+	var step := side+6.
+	var y := 134. if phone else 62.
+	if g.duel.mate and g.duel.mate.here:
+		y = 142. if phone else 188.
+	var notice: Button = g.battle_bar.loot_button
+	var pixels := big(18,23)
+	for i in mini(list.size(),OWN):
+		if notice.visible and y+side>notice.position.y-4. and y<notice.position.y+notice.size.y+4.:
+			y = notice.position.y+notice.size.y+6.
+		var e: Dictionary = list[i]
+		var shade := Color(.02,.02,.03,.6)
+		draw_polygon([Vector2(x-4,y-3),Vector2(x+250,y-3),Vector2(x+250,y+side+3),Vector2(x-4,y+side+3)],[shade,Color(shade,0.),Color(shade,0.),shade])
+		token(Rect2(x,y,side,side),e)
+		var base := y+side*.5+pixels*.34
+		var from := x+side+8.
+		if e.left>=0.:
+			letters(BOLD,Vector2(from,base),auras.clock(e.left),44,pixels+1,hour(e),HORIZONTAL_ALIGNMENT_LEFT)
+			from += 46.
+		letters(BOLD,Vector2(from,base),named(e),-1,pixels,Color("ffb3a0") if e.bad else Color("efe3cb"),HORIZONTAL_ALIGNMENT_LEFT)
+		y += step
+	if list.size()>OWN:
+		letters(BOLD,Vector2(x,y+pixels),"+%d"%(list.size()-OWN),-1,pixels,Color("cbbfa8"),HORIZONTAL_ALIGNMENT_LEFT)
+
+# What stands on the chosen enemy, in a row below its cracks.
+func ailments(list: Array,middle: float):
+	var shown := mini(list.size(),FOE)
+	var wide := float(big(88,104))
+	var side := 34. if g.skin.arranged==1 else 28.
+	var left := middle-wide*shown*.5
+	for i in shown:
+		var e: Dictionary = list[i]
+		var x := left+wide*i
+		var time := auras.clock(e.left)
+		var pixels := big(18,23)
+		var room := BOLD.get_string_size(time,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x
+		var start := x+(wide-side-6.-room)*.5
+		token(Rect2(start,ledge,side,side),e)
+		letters(BOLD,Vector2(start+side+6.,ledge+side*.5+pixels*.34),time,-1,pixels,hour(e),HORIZONTAL_ALIGNMENT_LEFT)
+		var words := named(e)
+		var small := big(15,19)
+		while small>11 and BOLD.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,small).x>wide-4.:
+			small -= 1
+		letters(BOLD,Vector2(x,ledge+side+big(16,19)),words,wide,small,e.tint.lightened(.35))
+	if list.size()>shown:
+		letters(BOLD,Vector2(left+wide*shown+4.,ledge+side*.5+7.),"+%d"%(list.size()-shown),-1,big(16,20),Color("cbbfa8"),HORIZONTAL_ALIGNMENT_LEFT)
 
 # The companion the healer watches, at the left like in a party.
 func squire(mate):
@@ -131,7 +220,18 @@ func crown(f):
 	var middle := size.x*.5
 	var shade := Color(.02,.02,.03,.7)
 	var clear := Color(shade,0.)
+	# That it stands still is already said in words, below.
+	var list: Array = auras.on_foe(f,f.wind>0.)
+	var goal := 78.
+	if f.wind>0.:
+		goal = float(big(130,138))
+	elif f.root>0.:
+		goal = 108.
+	# At once out of the way of a chant, gently back.
+	ledge = goal if list.is_empty() or goal>ledge else move_toward(ledge,goal,get_process_delta_time()*420.)
 	var tall := 136. if f.wind>0. else 78.
+	if list:
+		tall = maxf(tall,ledge+66.)
 	for side in [-1.,1.]:
 		draw_polygon([Vector2(middle,0),Vector2(middle+side*WIDE*.62,0),Vector2(middle+side*WIDE*.62,tall),Vector2(middle,tall)],[shade,clear,clear,shade])
 	letters(TITLE,Vector2(left,22),g.encounter.known(g,f),WIDE,big(19,23),Color("e3bd7c"))
@@ -143,6 +243,11 @@ func crown(f):
 		var at := Vector2(middle-24+24*i,60)
 		diamond(at,9.,INK)
 		diamond(at,7.,Color("ffb04a").lightened(.25*absf(sin(clock*5.)) if f.cracks==3 else 0.) if i<f.cracks else Color("3a3029"))
+	if f.cracks:
+		# They close again unless another one is opened.
+		letters(BOLD,Vector2(middle+40,66),auras.clock(f.fading),60,big(15,19),GOLD.lerp(RED,.5+.5*sin(clock*9.)) if f.fading<ENDING else Color("ffcf8a"),HORIZONTAL_ALIGNMENT_LEFT)
+	if list:
+		ailments(list,middle)
 	if f.wind>0.:
 		chant(Rect2(left+40,73,WIDE-80,26),f,true)
 	elif f.root>0.:
@@ -154,6 +259,14 @@ func plate(f):
 		return
 	var at: Vector2 = g.camera.unproject_position(top)
 	at.y = maxf(at.y,160.)
+	var list: Array = auras.on_foe(f)
+	var shown := mini(list.size(),OTHERS)
+	var side := 28. if g.skin.arranged==1 else 24.
+	for i in shown:
+		# Symbol and time only: the name is read by choosing this enemy.
+		var x := at.x-(side+12.)*shown*.5+(side+12.)*i+6.
+		token(Rect2(x,at.y-side-46.,side,side),list[i])
+		letters(BOLD,Vector2(x-12.,at.y-28.),auras.clock(list[i].left),side+24.,big(15,19),hour(list[i]))
 	letters(BOLD,at+Vector2(-90,-6),g.encounter.known(g,f),180,big(15,20),Color("e8d3ab"))
 	bar(Rect2(at.x-46,at.y,92,8),float(g.remaining[f.key])/g.encounter.full(g,f),Color("c23a30"))
 	if f.wind>0.:
