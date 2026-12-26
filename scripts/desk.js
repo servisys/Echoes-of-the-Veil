@@ -13,8 +13,10 @@ window.veilDesk = (() => {
 	const lean = names => '#version 300 es\n'+lines('DISABLE_LIGHTMAP DISABLE_LIGHT_DIRECTIONAL '+names);
 	const FAR = 'DISABLE_LIGHT_OMNI ', REST = 'DISABLE_LIGHT_SPOT DISABLE_LIGHT_AREA ', PASS = 'DISABLE_REFLECTION_PROBE USE_RADIANCE_MAP ';
 	const near = names => [FAR,''].map(omni => lean(omni+REST+PASS+names));
-	const FLAT = near('BASE_PASS APPLY_TONEMAPPING');
-	const LIT = near('SHADOW_MODE_PCF_5 BASE_PASS USE_ADDITIVE_LIGHTING APPLY_TONEMAPPING');
+	// The last colours are given after the scene, see quality.gd: that is why
+	// these do without APPLY_TONEMAPPING.
+	const FLAT = near('BASE_PASS');
+	const LIT = near('SHADOW_MODE_PCF_5 BASE_PASS USE_ADDITIVE_LIGHTING');
 	const DEPTH = [lean(FAR+REST+'DISABLE_FOG')];
 
 	function tune(gl) {
@@ -47,21 +49,15 @@ window.veilDesk = (() => {
 		const text = new WeakMap(), parts = new WeakMap(), idle = new WeakSet(), twins = new WeakMap(), waiting = new WeakSet();
 		const spare = source => source.includes('#define MAX_FORWARD_LIGHTS') && !source.includes('#define DISABLE_LIGHTMAP\n');
 		const parallel = gl.getExtension('KHR_parallel_shader_compile');
-		const pool = new Map(), known = new Set(), queue = [], later = [];
+		const pool = new Map(), known = new Set(), queue = [];
 		const most = Math.max(2,Math.min(6,(navigator.hardwareConcurrency || 4)>>1));
 		let busy = [], timer = 0, current = null;
 
 		function foresee(vertex,fragment) {
 			if (!parallel || !vertex.startsWith(FULL) || !fragment.startsWith(FULL)) return;
 			const v = vertex.slice(FULL.length), f = fragment.slice(FULL.length);
-			const heads = f.includes('#define MODE_RENDER_DEPTH') ? DEPTH : f.includes('#define MODE_UNSHADED\n') ? FLAT : [...FLAT,...LIT];
-			for (const head of heads) {
-				queue.push([head+v,head+f]);
-				// Below the full resolution the engine moves the last colours to a
-				// pass of their own, and everything in sight changes version at once.
-				const low = head.replace('#define APPLY_TONEMAPPING\n','');
-				if (low!==head) later.push([low+v,low+f]);
-			}
+			const heads = f.includes('#define MODE_RENDER_DEPTH') ? DEPTH : f.includes('#define MODE_UNSHADED\n') ? FLAT : LIT;
+			for (const head of heads) queue.push([head+v,head+f]);
 			work();
 		}
 		function build(vertex,fragment) {
@@ -86,14 +82,12 @@ window.veilDesk = (() => {
 			timer = 0;
 			if (gl.isContextLost()) return;
 			busy = busy.filter(p => !plain.getProgramParameter.call(gl,p,parallel.COMPLETION_STATUS_KHR));
-			// One more at each turn: starting many together would hold up the drawing.
-			// The spare ones go alone, once everything else is ready.
-			if (queue.length ? busy.length<most : later.length && !busy.length) {
-				const [vertex,fragment] = queue.shift() || later.shift();
+			while (busy.length<most && queue.length) {
+				const [vertex,fragment] = queue.shift();
 				if (!pool.get(fragment)?.has(vertex)) busy.push(build(vertex,fragment));
 			}
-			report.queue = queue.length+later.length+busy.length;
-			if (report.queue) timer = setTimeout(work,queue.length ? 8 : 60);
+			report.queue = queue.length+busy.length;
+			if (report.queue) timer = setTimeout(work,16);
 		}
 		// Each program is given once. The place stays taken, also when the engine
 		// came first, so that it is not prepared a second time.

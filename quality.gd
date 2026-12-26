@@ -51,6 +51,11 @@ func setup(game):
 	var pocket := OS.has_feature("web_ios") or OS.has_feature("web_android") or OS.has_feature("mobile") or tablet()
 	if OS.has_feature("web") and not pocket:
 		steps = DESK
+		# Below the full resolution the engine gives the last colours after the
+		# scene, not while drawing it, and prepares every material again: the
+		# game stood still for seconds. Neutral adjustments make it work that
+		# way from the start.
+		g.land.atmosphere.adjustment_enabled = true
 	if pocket or OS.has_feature("web"):
 		begin()
 
