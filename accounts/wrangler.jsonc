@@ -18,7 +18,7 @@
 			"vars": {
 				"SITE": "https://echoes-prova.layertre.it",
 				"ENTRA_TENANT": "31a9b48d-251d-4814-9ebd-764981ec5218",
-				"ENTRA_CLIENT": "00000000-0000-0000-0000-000000000000",
+				"ENTRA_CLIENT": "bf6d57f7-3306-4fef-b897-100424bce401",
 				"ENTRA_AUTHORITY": "https://layer3giochi.ciamlogin.com/31a9b48d-251d-4814-9ebd-764981ec5218",
 				"ENTRA_ISSUER": "https://31a9b48d-251d-4814-9ebd-764981ec5218.ciamlogin.com/31a9b48d-251d-4814-9ebd-764981ec5218/v2.0",
 				"ENTRA_KEYS": "https://layer3giochi.ciamlogin.com/31a9b48d-251d-4814-9ebd-764981ec5218/discovery/v2.0/keys"
