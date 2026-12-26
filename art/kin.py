@@ -50,11 +50,20 @@ def dwarf(c):
     c=V((c.x*(1.10+.07*low(c)),c.y,c.z))
     n=bump(c,(0,-.163,1.592),(.022,.03,.02));c+=V((c.x*.55,-.012,-.003))*n
     return c+V((0,-.007,-.003))*bump(c,(.03,-.14,1.645),(.04,.04,.012))
+def ease(a,b,x):x=max(0.,min(1.,(x-a)/(b-a)));return x*x*(3-2*x)
 def beast(c):
-    c=V((max(-.0755,min(.0755,c.x)) if ear(c)>0 else c.x,c.y,c.z))
-    m=bump(c,(0,-.155,1.568),(.032,.06,.028));c=V((c.x*(1-.10*m),c.y-.046*m,c.z+.004*m))
-    c+=V((0,-.010,0))*bump(c,(0,-.15,1.605),(.018,.05,.03))
-    return V((c.x*(1+.06*bump(c,(.07,-.09,1.59),(.03,.05,.03))),c.y,c.z))
+    # a cat's face: the nose and both jaws come forward, the bridge runs
+    # straight from the brow to the tip, the cheeks widen into the ruff
+    c=V((max(-.0755,min(.0755,c.x)) if ear(c)>0 else c.x,c.y,c.z));x=abs(c.x);front=ease(-.085,-.125,c.y)
+    # the human nose sinks first
+    n=ease(.024,.008,x)*ease(1.572,1.590,c.z)*ease(1.655,1.625,c.z)*front;c.y+=(max(0.,-.136-c.y))*.72*n
+    z=ease(1.503,1.535,c.z)*ease(1.640,1.592,c.z);m=ease(.056,.020,x)*z*front
+    c=V((c.x*(1-.06*m)+(.007 if c.x>0 else -.007)*ease(.004,.02,x)*m,c.y-.066*m,c.z-.006*m))
+    # lower jaw shorter than the upper one, chin firm
+    c.y+=.016*m*ease(1.560,1.545,c.z)
+    c+=V((0,-.007,.002))*bump(c,(.030,-.135,1.655),(.022,.03,.010))
+    r=bump(c,(.074,-.075,1.572),(.030,.045,.034));c+=V(((1 if c.x>0 else -1)*.017,.004,-.006))*r
+    return V((c.x*(1+.05*bump(c,(.07,-.09,1.62),(.03,.05,.04))),c.y,c.z))
 def dead(c):
     s=1 if c.x>0 else -1;h=bump(c,(.052,-.115,1.565),(.02,.04,.028))
     c=V((c.x*(.97-.05*low(c)),c.y,c.z));c+=V((-s*.012,.008,0))*h
@@ -76,13 +85,25 @@ def p_dead(c):
     return mix(W,V((.05,.06,.075)),t),0
 def x_(x,q):return abs(x-q)
 def p_beast(c):
-    n=bump(c,(0,-.212,1.592),(.017,.026,.011));lip=1 if c.y<-.155 and abs(c.z-1.561)<.004 and abs(c.x)<.03 else 0
-    base=V((.36,.19,.085)).lerp(V((.62,.46,.30)),min(1.,bump(c,(.0,-.17,1.55),(.04,.05,.035))+.7*bump(c,(.036,-.14,1.65),(.018,.03,.008))))
-    x=abs(c.x);band=max(0.,1-abs(x-(.040+.35*max(0.,-(c.z-1.625))))/.010) if c.y<-.05 and c.z<1.632 else 0
-    top=1. if c.z>1.655 and abs(math.sin(c.x*95+noise.noise(c*18)*1.4))>.86 else 0.
-    base=base.lerp(V((.055,.032,.022)),min(1.,.8*band+.7*top+1.2*bump(c,(.035,-.14,1.624),(.017,.03,.008))))
-    dark=max(n*1.4,lip);bare=max(dark,bump(c,(.034,-.145,1.624),(.018,.03,.008))*1.2)
-    return base.lerp(V((.02,.014,.014)),min(1.,dark)),max(0.,min(1.,1-bare))*(.16 if c.y<-.145 and abs(c.x)<.036 and 1.545<c.z<1.612 else min(1.,.45+max(0.,(c.y+.17)/.09)*.55))
+    x=abs(c.x);dark=V((.050,.030,.020));pale=V((.80,.68,.50))
+    # leather of the nose, a wedge at the tip; the line under it and the mouth
+    n=ease(.017,.011,x+max(0.,1.592-c.z)*.55)*ease(1.578,1.584,c.z)*ease(1.606,1.599,c.z)*ease(-.176,-.186,c.y)
+    lip=max(ease(.0032,.0014,x)*ease(1.560,1.565,c.z)*ease(1.586,1.580,c.z),ease(.0050,.0022,abs(c.z-1.5615+.10*max(0.,x-.012)))*ease(.040,.034,x))*ease(-.150,-.165,c.y)
+    muzzle=ease(.046,.026,x)*ease(1.600,1.584,c.z)*ease(-.135,-.155,c.y);chin=ease(1.560,1.545,c.z)*ease(-.05,-.10,c.y)
+    base=V((.40,.20,.080)).lerp(pale,min(1.,max(.9*muzzle,.95*chin,.95*bump(c,(.034,-.13,1.664),(.016,.04,.007)),.8*bump(c,(.030,-.14,1.622),(.018,.04,.006)))))
+    # stripes: from the corner of the eye to the ruff, and over the skull
+    q=1.628-.42*max(0.,x-.040);s1=ease(.0075,.0035,abs(c.z-q))*ease(.036,.046,x)*ease(-.02,-.05,c.y)
+    q=1.596-.30*max(0.,x-.040);s2=ease(.0065,.0030,abs(c.z-q))*ease(.046,.056,x)*ease(-.02,-.05,c.y)
+    tear=ease(.0055,.0025,abs(x-.0235+.22*(c.z-1.61)))*ease(1.592,1.600,c.z)*ease(1.632,1.626,c.z)*ease(-.11,-.125,c.y)
+    top=ease(1.650,1.668,c.z)*ease(.72,.90,abs(math.sin(c.x*92+noise.noise(c*18)*1.1)))
+    rim=bump(c,(.035,-.14,1.638),(.021,.03,.0115))
+    spots=muzzle*(1. if 1.568<c.z<1.583 and x>.012 and math.sin(c.z*1300)*math.sin(x*1050)>.55 else 0.)
+    base=base.lerp(dark,min(1.,max(.9*s1,.8*s2,.85*tear,.85*top,1.15*rim,.7*spots)))
+    base=base.lerp(V((.030,.016,.016)),min(1.,max(n,lip)))
+    bare=max(n*1.3,lip,1.25*rim,.0)
+    # hairs: short on the muzzle, long on the ruff
+    short=.16 if c.y<-.150 and x<.045 else .30+.55*ease(-.150,-.085,c.y)
+    return base,max(0.,min(1.,1-bare))*min(1.,short+.45*bump(c,(.080,-.075,1.565),(.03,.05,.04)))
 def make(name,src,shape,paint=None,fine=0,more=None):
     bm=src.copy()
     if fine:bmesh.ops.subdivide_edges(bm,edges=bm.edges[:],cuts=fine,use_grid_fill=True)

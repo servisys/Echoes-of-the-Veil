@@ -45,7 +45,11 @@ func run():
 	g.stage = 3
 	g.path.choose("tessitore")
 	g.path.follow(g.path.page().specs.keys()[0])
-	for tab in [[10,0],[10,1],[11,0]]:
+	for i in 9:
+		g.loot.owned[i*3] = 1+i%2
+	g.satchel.owned = g.satchel.owned.map(func(_o): return true)
+	g.CharacterSheet.Wardrobe.chosen = 100
+	for tab in [[0,0],[0,1],[0,2],[3,0],[3,1],[6,0],[6,1],[6,2],[10,0]]:
 		g.CharacterSheet.Calls.leaf[tab[0]] = tab[1]
 		g.CharacterSheet.open(g,tab[0])
 		await shoot("%s/pagina-%d-%d.jpg"%[args[0],tab[0],tab[1]])

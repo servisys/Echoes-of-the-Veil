@@ -126,8 +126,10 @@ func run():
 			g.view()
 			var look = g.hero.look
 			assert(look.calling[0]==job and look.badges.size()>=1)
-			worn[look.badges[0].find_child("Back%d"%job,true,false).name] = true
-	assert(worn.size()==6)
+			worn[look.pieces.Hero.mesh] = job
+	assert(worn.size()>=6)
+	for job in 6:
+		assert(job in worn.values())
 	await create_timer(.5).timeout
 	DirAccess.remove_absolute(g.file)
 	g.free()

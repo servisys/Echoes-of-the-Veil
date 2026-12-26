@@ -25,7 +25,7 @@ var locked := false
 var pips := [0,0]
 var badge := ""
 var caption := ""
-# Shown under the medallion next to a coin.
+# Shown under the medallion next to a coin. A caption may have two lines.
 var price := 0
 
 static func piece(name_: String) -> Rect2:
@@ -53,8 +53,12 @@ func _init():
 func _ready():
 	var wide := side
 	if caption:
-		wide = maxf(side,minf(side+(34. if letters==15 else 90.),BOLD.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,letters).x+4.))
-	custom_minimum_size = Vector2(wide,side+(letters+5. if caption or price else 0.)+(20. if caption and price else 0.))
+		var long := 0.
+		for part in caption.split("\n"):
+			long = maxf(long,BOLD.get_string_size(part,HORIZONTAL_ALIGNMENT_LEFT,-1,letters).x+4.)
+		wide = maxf(side,minf(side+(34. if letters==15 else 90.),long))
+	var under := letters*caption.count("\n")*1.05
+	custom_minimum_size = Vector2(wide,side+under+(letters+5. if caption or price else 0.)+(20. if caption and price else 0.))
 	if item>=0:
 		var picture = preload("res://pack_icon.gd").new(item)
 		picture.bare = true
@@ -110,7 +114,10 @@ func marks(over: Control):
 		over.draw_rect(plate,Color("a5814f"),false,1.)
 		over.draw_string(BOLD,plate.position+Vector2(6,17),badge,HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color("fff0cf"))
 	if caption:
-		over.draw_string(BOLD,Vector2(-20,side+letters),caption,HORIZONTAL_ALIGNMENT_CENTER,size.x+40,letters,Color("ffe2a8") if lit or on else (Color("7f776c") if locked else Color("c9b998")))
+		var row := 0
+		for part in caption.split("\n"):
+			over.draw_string(BOLD,Vector2(-20,side+letters*(1.+row*1.05)),part,HORIZONTAL_ALIGNMENT_CENTER,size.x+40,letters,Color("ffe2a8") if lit or on else (Color("7f776c") if locked else Color("c9b998")))
+			row += 1
 	if price:
 		var cost := str(price)
 		var long := BOLD.get_string_size(cost,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+22.

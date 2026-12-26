@@ -13,9 +13,11 @@ and the npm package `rigcheck` unpacked in `/tmp/chk/npm/rc`.
 
 5. `kin.py` reshapes the smith's head into the five origins and writes `kin.glb`.
 
-5b. `visage.py <makehuman-data-v1 package> <targets.npz> <visage.json>` makes the faces of man and woman for the five origins with their noses, mouths and eyes, and ten hairstyles; then `godot --headless --path . -s art/visage_pack.gd -- <visage.json>` writes `visage.res`. It takes the shapes of the origins from `kin.py`. `tests/capture_visage.gd` shows them all.
+5b. `visage.py <makehuman-data-v1 package> <targets.npz> <visage.json>` makes the faces of man and woman for the five origins with their noses, mouths and eyes, and runs `hair.py`, which grows ten hairstyles and two beards lock by lock and paints `strands.webp`; then `godot --headless --path . -s art/visage_pack.gd -- <visage.json>` writes `visage.res`. It takes the shapes of the origins from `kin.py`. `tests/capture_visage.gd` shows them all.
 
 6. `calling.py` models and bakes the gear of the six classes and the bedroll of the human, and writes `calling.glb`. `calling.py preview` only renders them from behind.
+
+6b. The clothes of the classes. `nude.py <makehuman-data-v1 package> <targets.npz>` lays a muscular bare body on the skeleton of the hero (needs `scipy`). `MAKEHUMAN=<makehuman-data-v1 package> garb.py` models about ninety pieces (`garb_parts.py`), bakes them and writes `garb.glb` (`garb_out.py`, about five minutes); `garb.py look <piece+piece>` only takes pictures. It needs the skulls that `visage.py` leaves in `/tmp/skull.npz`. `garb_maps.py` then writes the webp maps, and `garb.glb` goes from `/tmp/garb` to `assets/characters`. `weave.py` makes the cloth that repeats. `tests/capture_garb.gd` shows the classes, the faces and the hair.
 
 `tests/capture_sample.gd` takes the review screenshots.
 
