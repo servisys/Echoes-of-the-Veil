@@ -50,6 +50,8 @@ func run():
 	for i in 4:
 		q.judge(1./60)
 	assert(q.step==0)
+	# Only computers in the browser give the last colours after the scene.
+	assert(not g.land.atmosphere.adjustment_enabled)
 	# A computer gives up smoothing, shadows and grass before any line.
 	q.steps = q.DESK
 	assert(q.DESK.size()==q.STEPS.size())
