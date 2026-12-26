@@ -4,6 +4,7 @@ extends SceneTree
 # the gesture bar or the notch, and the old page on a common screen.
 const Glass = preload("res://glass.gd")
 const Roster = preload("res://roster.gd")
+const Heroes = Roster.Heroes
 var g
 
 func _initialize():
@@ -34,6 +35,7 @@ func least() -> int:
 	return small
 
 func run():
+	Heroes.folder = "user://glass-heroes-%s"%Time.get_ticks_usec()
 	g = preload("res://world.tscn").instantiate()
 	g.file = "user://glass-%s.cfg"%Time.get_ticks_usec()
 	root.add_child(g)
@@ -63,6 +65,22 @@ func run():
 				await process_frame
 				inside("looks %d"%i)
 				assert(least()*unit>=10.4)
+		# Ten characters, with a message, and the page that asks before deleting.
+		for seat in Heroes.SEATS:
+			Heroes.create(seat,"Wwwwwwwwwwwwwwww",4,0,"architetto")
+		Roster.picked = 9
+		Roster.open(g,"Questo file non è un personaggio di Echoes of the Veil, oppure è rovinato.")
+		await process_frame
+		await process_frame
+		inside("characters")
+		assert(g.panel.find_children("Seat*","Button",true,false).size()==10)
+		assert(least()*unit>=10.4)
+		Roster.farewell(g,9)
+		await process_frame
+		await process_frame
+		inside("deleting")
+		for seat in Heroes.SEATS:
+			Heroes.erase(seat)
 		g.choosing = false
 		g.path.renown = 38
 		g.path.choose("tessitore")

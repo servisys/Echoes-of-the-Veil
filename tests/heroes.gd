@@ -189,14 +189,21 @@ func run():
 	g.set_physics_process(false)
 	assert(g.fate==2 and g.path.job==0 and g.path.vocation=="guerriero" and g.path.rise=="")
 
-	# Deleting asks for the name, and the deleted one cannot come back.
+	# Deleting asks first, and the deleted one cannot come back.
 	Roster.leave(g)
+	var others := range(3).map(func(i): return FileAccess.get_file_as_bytes(Heroes.path(i)))
 	press("Erase")
-	await answer("no")
-	assert(Heroes.exists(3) and current_scene.panel.find_child("Notice",true,false))
+	await inside()
+	assert(Heroes.exists(3))
+	press("EraseNo")
+	assert(Heroes.exists(3) and Roster.picked==3)
 	press("Erase")
-	await answer("URLSCRIPT")
-	assert(not Heroes.exists(3) and g.save() and not Heroes.exists(3))
+	press("EraseYes")
+	await inside()
+	assert(not Heroes.exists(3) and Heroes.current==-1 and g.panel.find_child("Notice",true,false))
+	assert(not g.panel.find_child("BackToGame",true,false))
+	assert(g.save() and not Heroes.exists(3))
+	assert(others==range(3).map(func(i): return FileAccess.get_file_as_bytes(Heroes.path(i))))
 	# A damaged file is shown, never replaced.
 	var f := FileAccess.open(Heroes.path(3),FileAccess.WRITE)
 	f.store_string("rotto")
@@ -204,9 +211,18 @@ func run():
 	press("Seat3")
 	await inside()
 	assert(not current_scene.panel.find_child("Play",true,false) and Heroes.vacant()==4)
-	Heroes.create(4,"Quinto",0,0)
-	Heroes.create(5,"Sesto",0,0)
-	assert(Heroes.vacant()==-1 and not Heroes.create(4,"Altro",0,0) and not Roster.receive(g,text))
+	# It can be deleted too, and its place is free again.
+	press("Erase")
+	await inside()
+	press("EraseYes")
+	assert(Heroes.vacant()==3)
+	for seat in range(3,10):
+		assert(Heroes.create(seat,"Wwwwwwwwwwwwwwww",0,0))
+	assert(Heroes.SEATS==10 and Heroes.vacant()==-1 and not Heroes.create(4,"Altro",0,0) and not Roster.receive(g,text))
+	await inside()
+	press("Seat9")
+	await inside()
+	assert(Roster.picked==9 and g.panel.find_child("Play",true,false))
 	for seat in Heroes.SEATS:
 		Heroes.erase(seat)
 	# With nobody left the old save does not return by itself.
