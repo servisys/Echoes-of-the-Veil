@@ -65,12 +65,12 @@ func restore(data):
 
 # The public page starts a chapter when its address ends with ?prova=strada
 # or ?prova=villaggio, ?prova=corte, ?prova=finale. ?prova=isola
-# waits by the black boat, ?prova=mare under the salt arch, ?prova=secca and ?prova=stiva further into the same chapter, ?prova=fazioni near the first of the three sides. ?prova=lande in the fields east of the road, ?prova=monte at the foot of Monte Corvo, ?prova=cenere among the ash dunes, ?prova=campioni at level twelve among the ash dunes, ?prova=sale at the first breach of the Passo del Sale, ?prova=scontro is the slow fight of duel.gd on the grave road, ?prova=classi is the same with a path and an evolution, ?prova=origini is a fresh
+# waits by the black boat, ?prova=mare under the salt arch, ?prova=secca and ?prova=stiva further into the same chapter, ?prova=fazioni near the first of the three sides. ?prova=lande in the fields east of the road, ?prova=monte at the foot of Monte Corvo, ?prova=cenere among the ash dunes, ?prova=raid is the Foundry with a grown character, ?prova=campioni at level twelve among the ash dunes, ?prova=sale at the first breach of the Passo del Sale, ?prova=scontro is the slow fight of duel.gd on the grave road, ?prova=classi is the same with a path and an evolution, ?prova=origini is a fresh
 # start, to try the origins before talking to Mira.
 static func trial() -> String:
 	if OS.has_feature("web"):
 		var query := str(JavaScriptBridge.eval("window.location.search",true))
-		for chapter in ["origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","archivio","lande","monte","cenere","campioni","sale","scontro","classi"]:
+		for chapter in ["origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","archivio","lande","monte","cenere","campioni","sale","raid","scontro","classi"]:
 			if query.contains("prova="+chapter):
 				return chapter
 	return ""
@@ -112,14 +112,14 @@ func rehearse(g,chapter:="strada"):
 		knocked = true
 		town.met = true
 		g.hero.position = Vector3(.6,0,1.)
-	if chapter in ["villaggio","corte","finale","fazioni","mare"]:
+	if chapter in ["villaggio","corte","finale","fazioni","mare","raid"]:
 		names = NEED
 		keeper = true
 		rests[BOSS] = LULL
 		g.satchel.coins = 90
 		if chapter!="fazioni":
 			g.hero.position = Vector3(0,0,-143)
-	if chapter in ["corte","finale","mare"]:
+	if chapter in ["corte","finale","mare","raid"]:
 		knocked = true
 		town.met = true
 		town.thanked = true
@@ -130,7 +130,7 @@ func rehearse(g,chapter:="strada"):
 		g.satchel.tonics = 5
 		g.path.renown += 12
 		g.hero.position = Vector3(0,0,-190)
-	if chapter in ["finale","mare"]:
+	if chapter in ["finale","mare","raid"]:
 		g.village.heard = 7
 		court.opened = true
 		court.silenced = true
@@ -151,6 +151,17 @@ func rehearse(g,chapter:="strada"):
 		g.yaw = PI
 		g.hero.rotation.y = PI
 		g.facing = Vector3.BACK
+	if chapter=="raid":
+		court.seen = true
+		tower.greeted = true
+		tower.fallen = true
+		tower.ending = 3
+		g.path.renown = 38
+		g.satchel.tonics = 3
+		g.satchel.weapon = 1
+		g.raid.trial = true
+		g.duel.welcomed = true
+		g.hero.position = g.raid.door(g)
 	if chapter=="lande":
 		g.hero.position = Vector3(38,g.land.terra.at(38,6)+.05,6)
 		g.yaw = -PI/2.
@@ -284,6 +295,9 @@ func tick(g,dt: float):
 
 # Called once for each fallen enemy of the road.
 func fell(g,key: int,foe):
+	if g.raid.on():
+		g.raid.fell(g,key,foe)
+		return
 	if g.duel.trial:
 		g.duel.fell(g,foe)
 		return

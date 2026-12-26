@@ -49,7 +49,7 @@ func open(g) -> bool:
 	return g.stage>=3 and g.path.vocation!="" and not g.party and not g.duel.trial
 
 func outside(g) -> bool:
-	return open(g) and not g.spirit and not g.descent.level and not g.archive.inside(g) and g.chorus.remaining<=0 and not g.passage.walking and not g.isle.within(g.hero.position) and not g.sea.within(g.hero.position)
+	return open(g) and not g.spirit and not g.descent.level and not g.archive.inside(g) and g.chorus.remaining<=0 and not g.passage.walking and not g.isle.within(g.hero.position) and not g.sea.within(g.hero.position) and not g.raid.on()
 
 # Nobody ready to strike: the moment to change what one is.
 func peace(g) -> bool:
