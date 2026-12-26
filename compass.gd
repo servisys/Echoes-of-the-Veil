@@ -2,6 +2,7 @@ extends Control
 
 # Camera-relative field map, 36 metres across. The gold diamond tracks
 # the same intermediate waypoint as the text route, even across the river.
+# The view points up; the arrow in the middle points where the hero faces.
 const MID := Vector2(70,70)
 const GOLD := Color("f5cd79")
 var game
@@ -22,6 +23,14 @@ func _process(dt):
 func project(p: Vector3) -> Vector2:
 	var delta := (p-center).rotated(Vector3.UP,-angle)
 	return Vector2(delta.x,delta.z)*3.25
+
+# Clockwise from the top of the dial, in radians.
+func bearing() -> float:
+	var body: Node3D = game.hero
+	if game.party:
+		# In a group the visible hero is one of the actors.
+		body = game.party.actors.get(game.party.slot,body)
+	return angle_difference(body.rotation.y,angle)
 
 func dot(pos,color,r):
 	var offset := project(pos)
@@ -96,4 +105,4 @@ func _draw():
 		sheet.dot(self,flag,4.,Color("7df0dc"))
 	var aim := MID+project(game.next_point()).limit_length(51)
 	sheet.put(self,sheet.AIM,aim)
-	sheet.put(self,sheet.ARROW,MID)
+	sheet.put(self,sheet.ARROW,MID,bearing())
