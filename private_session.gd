@@ -35,12 +35,7 @@ func configure_client() -> bool:
 	return true
 
 func configure_host() -> bool:
-	var key := CryptoKey.new()
-	var cert := X509Certificate.new()
-	for name in ["ECHOES_KEY","ECHOES_CERT","ECHOES_ROSTER"]:
-		if OS.get_environment(name).is_empty():
-			return false
-	if key.load(OS.get_environment("ECHOES_KEY"))!=OK or cert.load(OS.get_environment("ECHOES_CERT"))!=OK:
+	if OS.get_environment("ECHOES_ROSTER").is_empty() or not encrypt():
 		return false
 	refresh_roster()
 	if not roster_valid:
@@ -50,6 +45,20 @@ func configure_host() -> bool:
 		if not bind_ip.is_valid_ip_address():
 			return false
 		address = bind_ip
+	return true
+
+# The host encrypts by itself, unless whoever runs it says in so many words that
+# a proxy in front does. The two together are a mistake: better not to start.
+func encrypt() -> bool:
+	var paths := [OS.get_environment("ECHOES_KEY"),OS.get_environment("ECHOES_CERT")]
+	if OS.get_environment("ECHOES_TLS")=="proxy":
+		return paths==["",""]
+	if not OS.get_environment("ECHOES_TLS").is_empty() or "" in paths:
+		return false
+	var key := CryptoKey.new()
+	var cert := X509Certificate.new()
+	if key.load(paths[0])!=OK or cert.load(paths[1])!=OK:
+		return false
 	tls = TLSOptions.server(key,cert)
 	return true
 

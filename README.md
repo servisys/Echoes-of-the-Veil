@@ -200,6 +200,8 @@ godot --headless -- --host --private
 
 Omettendo ECHOES_BIND, l’host resta accessibile solo sul computer locale. Ogni file invite-N.txt è un invito personale riutilizzabile. Il server legge soltanto roster.cfg, la chiave e il certificato. Generare un nuovo set e riavviare con il nuovo roster invalida i vecchi inviti. I dati dei quattro posti restano in private-party.cfg sul server. Esegui `bash tests/private.sh` per una prova isolata con certificato temporaneo e due client locali.
 
+Se la cifratura la gestisce un servizio davanti al server, come su Azure, imposta `ECHOES_TLS=proxy` e togli chiave e certificato: il server deve allora essere raggiungibile soltanto attraverso quel servizio. In quel caso gli inviti possono usare la porta 443. `bash tests/hosted.sh` prova questa configurazione in locale.
+
 ## Trasformazioni nella campagna di sviluppo
 
 Dopo le tre prove apri Patto, scegli Vampiro o Licantropo e tocca **Cerca**: ogni maledizione ha la sua missione. «Il calice di Ysolde» va portato all’altare lontano dalle lanterne; «La caccia al Vecchio Morso» segue tracce di sangue fra tre tane. Alla fine puoi accettare o rifiutare. Dopo la decisione sulla campana puoi cambiare all’abbazia fra le condizioni già conosciute. Ogni attacco che raggiunge almeno un nemico carica una tacca. Dopo tre attacchi, premi **Muta** o R. La forma dura dieci secondi e puoi interromperla con lo stesso comando.

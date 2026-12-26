@@ -20,10 +20,15 @@ var world
 var socket := WebSocketMultiplayerPeer.new()
 const GRACE_SECONDS := 20.0
 const BACKOFF := [1.0,2.0,4.0,8.0]
+# A private group may be asleep: its host starts with the first who knocks, and
+# that takes a minute or so. Until then the attempts are not counted.
+const WAKE_SECONDS := 180.0
+const KNOCK_SECONDS := 3.0
 var resume_key := ""
 var keys := {}
 var paused := {}
 var attempts := 0
+var knocking := 0.0
 var retry_in := -1.0
 var waiting := false
 var stopped := false
@@ -166,6 +171,8 @@ func connect_client():
 	if joined_from_menu:
 		world.buttons[KEY_B].text = "Indietro"
 	world.task.text = ""
+	if knocking>0:
+		await_host()
 	world.buttons[KEY_E].text = "T   Agisci"
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	socket.close()
@@ -179,6 +186,10 @@ func connect_client():
 		fail("Errore di rete")
 		return
 	multiplayer.multiplayer_peer = socket
+
+func await_host():
+	world.status.text = "Riprendo il collegamento…" if resume_key else "Il gruppo si sta svegliando…"
+	world.task.text = "Può servire un minuto"
 
 func fail(reason, permanent:=false):
 	if waiting or stopped:
@@ -201,7 +212,11 @@ func fail(reason, permanent:=false):
 	if joined_from_menu:
 		world.buttons[KEY_B].text = "Indietro"
 	world.note.hide()
-	if permanent or attempts>=BACKOFF.size():
+	if session and not permanent and knocking<WAKE_SECONDS:
+		waiting = true
+		retry_in = KNOCK_SECONDS
+		await_host()
+	elif permanent or attempts>=BACKOFF.size():
 		stopped = true
 		world.task.text = "T   Riprova la connessione"
 		world.buttons[KEY_E].text = "Riprova"
@@ -215,9 +230,12 @@ func fail(reason, permanent:=false):
 func network_step(dt):
 	if stopped:
 		return
+	if session and not players.has(slot):
+		knocking += dt
 	if waiting:
 		retry_in -= dt
-		world.task.text = "Riconnessione tra %d s   •   Tentativo %d/%d"%[maxi(0,ceili(retry_in)),attempts,BACKOFF.size()]
+		if not session or knocking>=WAKE_SECONDS:
+			world.task.text = "Riconnessione tra %d s   •   Tentativo %d/%d"%[maxi(0,ceili(retry_in)),attempts,BACKOFF.size()]
 		if retry_in<=0:
 			connect_client()
 		return
@@ -320,6 +338,7 @@ func reserve(seat: int, proof: String):
 @rpc("authority","reliable")
 func grant(proof: String):
 	resume_key = proof
+	knocking = 0
 	if guest:
 		present.rpc_id(1,guest.origin,guest.visage,guest.name)
 
@@ -881,6 +900,7 @@ func action(key):
 		return
 	if stopped and key==KEY_E:
 		attempts = 0
+		knocking = 0
 		connect_client()
 		return
 	if world.panel:
