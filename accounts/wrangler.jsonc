@@ -1,6 +1,6 @@
 {
 	// npx wrangler deploy --env prova        README.md tells the steps before it.
-	// Nothing here is secret. An ID made of zeros is still to be filled in.
+	// Nothing here is secret.
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "echoes-account",
 	"main": "worker.mjs",
@@ -13,7 +13,7 @@
 			"routes": [{ "pattern": "echoes-prova.layertre.it", "custom_domain": true }],
 			// The light part of the site, prepared apart. These paths never look there.
 			"assets": { "directory": "./site", "run_worker_first": ["/api/*", "/auth/*", "/riservato/*"] },
-			"d1_databases": [{ "binding": "DB", "database_name": "echoes-prova", "database_id": "00000000-0000-0000-0000-000000000000" }],
+			"d1_databases": [{ "binding": "DB", "database_name": "echoes-prova", "database_id": "977ba57a-c52c-4847-9c68-d72a5f372396" }],
 			"ratelimits": [{ "name": "LIMIT", "namespace_id": "7301", "simple": { "limit": 120, "period": 60 } }],
 			"vars": {
 				"SITE": "https://echoes-prova.layertre.it",
