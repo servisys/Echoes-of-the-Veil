@@ -50,6 +50,9 @@ A tonic (key H, or its button on touch) also works in a fight, one every `THIRST
 
 `roster.gd` shows the characters when the game opens and from the options. The last character played is loaded behind the page, so choosing it costs nothing; another one rebuilds the scene. Deleting goes through a page of its own (`farewell`) that shows who is about to go; its way back lies where the first touch was. The browser page supplies real text and file fields (`veilDialog` in `scripts/public_web.py`), since a phone keyboard does not open for the canvas. Tests and `?prova` chapters set their own file and never show the page.
 
+## Accounts
+`accounts/` holds the service of the accounts (`server.mjs`: Node and SQLite, no dependencies), the page above the game (`page.html`, `veilAccount`) and their tests; `accounts/README.md` tells how to install it and what it protects. `ACCOUNTS` in `scripts/public_web.py` is the address of the service: while it is empty, nothing about accounts reaches the site. The game only learns the username, `roster.gd` `account()`; passwords stay in the fields of the page. An account does not carry the characters yet, and playing never requires one.
+
 ## The looks of a character
 `path.visage` is a list of eleven small numbers, one for each entry of `FIELDS` in `visage.gd`: sex, height, build, skin, shape and colour of the eyes, nose, mouth, hair, its colour, beard. It is saved as `path/visage`. Zero always means what the origin had before there was a choice, so a save without the entry is still valid; `tidy` turns anything else into a look that exists. New choices go at the end of their list: saves store positions.
 

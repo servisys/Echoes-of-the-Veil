@@ -1,8 +1,16 @@
 """Prepare the static public test site in a separate directory, without deploying it."""
 from pathlib import Path
 from shutil import copyfile
+import os
 import sys
 from hashlib import sha256
+from html import escape
+from urllib.parse import urlsplit
+
+# Where the accounts of the players are kept, see accounts/README.md: an
+# address such as https://account.example.org. While it is empty the game has
+# no accounts and shows nothing about them.
+ACCOUNTS = ''
 
 # Times every frame for the readout in gauge.gd: how long the game worked and
 # how long the browser waited between two frames.
@@ -294,6 +302,13 @@ html = html.replace('lang="en"','lang="it"').replace('</head>', '''<meta name="r
 }
 </style></head>''')
 assert html.count('<body>')==1
-html = html.replace('<body>','<body>'+DIALOG+FULL+GATE)
+service = os.environ.get('VEIL_ACCOUNTS',ACCOUNTS).rstrip('/')
+account = ''
+if service:
+    where = urlsplit(service)
+    # Passwords travel only under TLS. This machine is for trials.
+    assert where.scheme=='https' or where.hostname in ('127.0.0.1','localhost'), service
+    account = (build.parent/'accounts/page.html').read_text().replace('SERVICE',escape(service))
+html = html.replace('<body>','<body>'+DIALOG+account+FULL+GATE)
 (out/'index.html').write_text(html)
 (out/'.nojekyll').touch()
