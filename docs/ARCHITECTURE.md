@@ -55,6 +55,10 @@ A tonic (key H, or its button on touch) also works in a fight, one every `THIRST
 
 `visage.gd` builds a head from `characters/visage.res`: a mesh for each sex and origin, and sparse displacements for each feature, added once and kept. `figure.gd` gives the body: lengths of the bones and thickness of what they carry, written in the binds of the skins, so any found armour, glove or cloak fits every body and nothing is computed while playing. The root bone is scaled by the length of the legs and the hips undo it, which keeps the feet on the ground in every clip. `look.stature` is the size of the whole figure; whoever scales the hero for a moment multiplies it.
 
+`garb.gd` dresses the body for its class. `SETS` has a row for each class: the pieces of `characters/garb.glb`, the headgear and ten dyes. Every vertex of a piece carries the number of its zone; `sew` joins the pieces into one mesh and writes the dye of each zone in its place, so a dressed hero costs two draws whatever it wears. Found equipment takes the place of the pieces it covers (`choice`). `Visage.bareness` gives the bare skin the colour of the face. In the Compatibility renderer the pictures and the colours of this project stay in display space: do not convert dyes to linear in a shader.
+
+Hair is made of ribbons with `hair.gdshader`; `below` cuts it under a hat.
+
 `visage_page.gd` is the page: second step of the creation, and "Aspetto" among the tools of a character that exists. Co-op does not carry the looks yet: there everybody wears the full helm.
 
 ## Classes and origins in play

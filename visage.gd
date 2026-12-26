@@ -133,7 +133,7 @@ static func part(id: String,origin: int,list: Array) -> Mesh:
 	if moved:
 		arrays[Mesh.ARRAY_VERTEX] = after
 		arrays[Mesh.ARRAY_NORMAL] = bend(arrays[Mesh.ARRAY_NORMAL],before,after,arrays[Mesh.ARRAY_INDEX],touched)
-	heads[key] = solid(arrays,false)
+	heads[key] = solid(arrays,true)
 	return heads[key]
 
 # Normals turn as much as the faces around them, so that the seams of the
@@ -170,8 +170,8 @@ static func solid(arrays: Array,mapped: bool) -> Mesh:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	return mesh
 
-static func hair(number: int,sex: int) -> Mesh:
-	var key := "hair%d%d"%[number,sex]
+static func hair(number,sex: int) -> Mesh:
+	var key := "hair%s%d"%[number,sex]
 	if not heads.has(key):
 		var row: Dictionary = shelf("styles")[str(number)]
 		var arrays: Array = row.arrays.duplicate()
@@ -181,13 +181,12 @@ static func hair(number: int,sex: int) -> Mesh:
 			for i in after.size():
 				after[i] += moves[i]
 			arrays[Mesh.ARRAY_VERTEX] = after
-		heads[key] = solid(arrays,false)
+		heads[key] = solid(arrays,true)
 	return heads[key]
 
-static func beard() -> Mesh:
-	if not heads.has("beard"):
-		heads.beard = solid(shelf("heads").Beard.arrays,true)
-	return heads.beard
+# A short beard or a long one, grown like the hair.
+static func beard(long:=false) -> Mesh:
+	return hair("beard2" if long else "beard1",0)
 
 # Some origins have a wider or a narrower skull, or fur under the hair.
 static func crown(origin: int) -> Transform3D:
@@ -195,7 +194,7 @@ static func crown(origin: int) -> Transform3D:
 		var middle := Vector3(0.,1.64,-.03)
 		return Transform3D(Basis.from_scale(Vector3(1.09,1.07,1.09)),middle-middle*Vector3(1.09,1.07,1.09))
 	if origin==ELF:
-		return Transform3D(Basis.from_scale(Vector3(1.,1.05,1.03)),Vector3(0.,-1.62*.05,0.))
+		return Transform3D(Basis.from_scale(Vector3(1.02,1.05,1.08)),Vector3(0.,-1.62*.05,-.004))
 	return Transform3D(Basis.from_scale(Vector3([1.,1.,1.10,1.,.985][origin],1.,1.)),Vector3.ZERO)
 
 # ---------------------------------------------------------------- materials
@@ -208,16 +207,27 @@ static func paint(id: String,make: Callable) -> Material:
 static func dye(list: Array,origin: int) -> Color:
 	return Color(DYES[origin][list[DYE]])
 
-# The pictures of the hair hold only light and shade, half way up.
-static func locks(number: int,tint: Color) -> Material:
-	return paint("locks%d%s"%[number,tint.to_html()],func():
-		var m: StandardMaterial3D = load("res://champion.gd").strands("locks_%d"%number,Color(tint.r*1.6,tint.g*1.6,tint.b*1.6))
-		m.roughness = .68
-		m.metallic_specular = .32
-		# Brows and curls are drawn thin.
-		if number==10:
-			m.alpha_scissor_threshold = .2
+# Hair lights up along its strands, see hair.gdshader. Under a hat or a helm
+# only what hangs below it is drawn.
+static func locks(tint: Color,below:=9.) -> Material:
+	return paint("locks%s%.2f"%[tint.to_html(),below],func():
+		var m := ShaderMaterial.new()
+		m.shader = load("res://hair.gdshader")
+		m.set_shader_parameter("strands",load("res://champion.gd").texture("strands"))
+		m.set_shader_parameter("dye",tint)
+		m.set_shader_parameter("below",below)
 		return m)
+
+# The colour of the cheeks in each picture of a face, over the paleness of the
+# skin in the pictures of the clothes: with it the body matches the head.
+const MEAN := [Vector3(.93,.71,.57),Vector3(.33,.21,.15),Vector3(.86,.67,.54),Vector3(.93,.70,.55)]
+const PELT := Vector3(.50,.34,.21)
+const PALE := 1.32
+
+static func bareness(list: Array,origin: int) -> Color:
+	var tint: Color = FLESH[origin][list[SKIN]]
+	var mean: Vector3 = (PELT if origin==BEAST else MEAN[FACE[origin][list[SKIN]]])/PALE
+	return Color(minf(1.,mean.x*tint.r),minf(1.,mean.y*tint.g),minf(1.,mean.z*tint.b))
 
 static func skin(list: Array,origin: int) -> Material:
 	return paint("skin%d%d%d"%[origin,list[SEX],list[SKIN]],func():
@@ -226,8 +236,14 @@ static func skin(list: Array,origin: int) -> Material:
 		m.albedo_texture = load("res://champion.gd").texture("face_%d%d_color"%[FACE[origin][list[SKIN]],list[SEX]])
 		m.albedo_color = tint
 		m.vertex_color_use_as_albedo = true
-		m.roughness = .62
-		m.metallic_specular = .38
+		m.normal_enabled = true
+		m.normal_texture = load("res://champion.gd").texture("face_%d%d_normal"%[FACE[origin][list[SKIN]],list[SEX]])
+		m.normal_scale = .5
+		m.roughness = .58
+		m.metallic_specular = .42
+		# Light goes a little way into the ears and the nose.
+		m.backlight_enabled = true
+		m.backlight = Color(.10,.035,.02) if origin in [HUMAN,DWARF] else Color(.03,.035,.05)
 		m.rim_enabled = true
 		m.rim = .22
 		m.rim_tint = .6
