@@ -582,4 +582,4 @@ Published 4c312df as gh-pages 9f59094, Pages run 51937608990, together with the 
 
 ## Strigi, wax copies, champions and levels up to 12 • 2026-12-26
 Published 66218e3 as gh-pages 4418353, Pages run 51938685935; all 75 release checks and `tests/party.sh` passed, and the owner approved the release. Fourteen new camps with strigi and wax copies, champions with gifts, six of them with a name, levels 8 to 12 with six new talents, and a range of levels for every land (`ranks.gd`). Up to level 7 nothing changes and saves from before load. A bot won every fight, named champions in 18 to 70 seconds; nobody has judged the difficulty by playing. Not tried on a real phone. `?prova=campioni` tries it at level 12.
-The release script was run with its checks four at a time, each with its own data folder: ten minutes instead of twenty.
+The release script was run with its checks four at a time, each with its own data folder, and took less than ten minutes.
