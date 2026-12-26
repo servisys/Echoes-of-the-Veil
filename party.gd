@@ -129,7 +129,7 @@ func begin(game, seat, invitation: PrivateSession = null):
 			return
 		guilds.charters = profile.get_value("social","charters",{})
 		multiplayer.peer_disconnected.connect(depart)
-		if socket.create_server(PORT,session.address if session else "127.0.0.1",session.tls if session else null)!=OK:
+		if socket.create_server(session.port if session else PORT,session.address if session else "127.0.0.1",session.tls if session else null)!=OK:
 			push_error("Port unavailable")
 			get_tree().quit(1)
 			return

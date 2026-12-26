@@ -1,0 +1,4 @@
+#!/bin/sh
+# rclone --config FILE copy WHAT WHERE; anything else is only noted.
+echo "rclone $*" >>/var/log/pretend
+if [ "$3" = copy ]; then cp "$4" "/tmp/${5#*:}/"; fi

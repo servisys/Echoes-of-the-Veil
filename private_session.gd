@@ -10,15 +10,16 @@ var roster_valid := false
 var denied := false
 var tls: TLSOptions
 var address := "127.0.0.1"
+var port := 19347
 var network: SceneMultiplayer
 
 func parse(code: String) -> bool:
-	var pattern := RegEx.create_from_string("^wss://([a-zA-Z0-9][a-zA-Z0-9.-]{0,252}):([0-9]{1,5})#([1-4])-([0-9a-f]{64})$")
+	var pattern := RegEx.create_from_string("^wss://([a-zA-Z0-9][a-zA-Z0-9.-]{0,252}):([0-9]{1,5})(?:/[a-z0-9-]{1,40})?#([1-4])-([0-9a-f]{64})$")
 	var match_code := pattern.search(code.strip_edges())
 	if not match_code:
 		return false
-	var port := match_code.get_string(2).to_int()
-	if port<=0 or port>65535:
+	var number := match_code.get_string(2).to_int()
+	if number<=0 or number>65535:
 		return false
 	endpoint = match_code.get_string(0).get_slice("#",0)
 	seat = match_code.get_string(3).to_int()
@@ -45,6 +46,12 @@ func configure_host() -> bool:
 		if not bind_ip.is_valid_ip_address():
 			return false
 		address = bind_ip
+	# More than one group on a machine: each on its own port, behind the proxy.
+	var own_port := OS.get_environment("ECHOES_PORT")
+	if not own_port.is_empty():
+		if not own_port.is_valid_int() or own_port.to_int()<1024 or own_port.to_int()>65535:
+			return false
+		port = own_port.to_int()
 	return true
 
 # The host encrypts by itself, unless whoever runs it says in so many words that

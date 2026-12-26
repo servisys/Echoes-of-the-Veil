@@ -1,0 +1,9 @@
+[Unit]
+Description=Echoes of the Veil, all of it, within limits that leave room for the rest of the machine
+
+[Slice]
+CPUQuota=400%
+CPUWeight=80
+MemoryHigh=5G
+MemoryMax=6G
+TasksMax=1024

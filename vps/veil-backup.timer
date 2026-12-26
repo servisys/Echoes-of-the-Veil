@@ -1,0 +1,10 @@
+[Unit]
+Description=Echoes of the Veil, a copy every night
+
+[Timer]
+OnCalendar=*-*-* 03:20
+RandomizedDelaySec=10m
+Persistent=yes
+
+[Install]
+WantedBy=timers.target

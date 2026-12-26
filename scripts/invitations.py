@@ -27,8 +27,8 @@ def validate_folder(folder):
 
 
 def make_invite(endpoint, seat):
-    if not re.fullmatch(r'wss://[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}:(19347|443)', endpoint):
-        raise ValueError("Expected wss://hostname:19347, or :443 behind a proxy")
+    if not re.fullmatch(r'wss://[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}:(19347|443)(/[a-z0-9-]{1,40})?', endpoint):
+        raise ValueError("Expected wss://hostname:19347, or :443 and a path behind a proxy")
     secret = secrets.token_hex(32)
     return f'{endpoint}#{seat}-{secret}\n', hashlib.sha256(secret.encode()).hexdigest()
 

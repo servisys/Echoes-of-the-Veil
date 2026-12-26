@@ -1,0 +1,46 @@
+[Unit]
+Description=Echoes of the Veil, accounts (%i)
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/srv/veil/%i/current/accounts/server.mjs
+StartLimitIntervalSec=0
+
+[Service]
+Slice=veil.slice
+User=veil-%i
+Group=veil-%i
+EnvironmentFile=/etc/veil/%i.env
+Environment=NODE_ENV=production DATABASE=/var/lib/veil/%i/accounts.db
+WorkingDirectory=/srv/veil/%i/current
+ExecStart=/usr/bin/node accounts/server.mjs
+Restart=always
+RestartSec=2
+TimeoutStopSec=20
+MemoryMax=768M
+StateDirectory=veil/%i
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+ProtectProc=invisible
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+
+[Install]
+WantedBy=multi-user.target

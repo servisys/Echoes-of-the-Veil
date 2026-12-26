@@ -37,6 +37,9 @@ A hosted group sleeps when nobody is there and wakes with the first who knocks. 
 
 `tests/hosted.sh` tries this locally behind `tests/front.py`, a stand-in for the ingress; HOSTED_IMAGE makes it use the container within 0.25 of a core and 512 MB. `scripts/azure-trial.sh`, started by hand from the "Azure trial" workflow, creates one group from `server/azure.json` in an existing resource group, keeps a player still in it for 15 minutes, times the sleep and the next awakening, and removes what it created. The workflow signs in with a federated identity: Azure trusts the "azure" environment of this repository, and no password exists. The repository was created after 15 July 2026, so the subject carries the numeric ids of owner and repository; when Azure refuses it, the script prints the exact one.
 
+## The VPS
+`vps/` installs and runs the game on one Debian 13 machine; `vps/README.md` lists the parts and commands. Caddy ends TLS, serves the site and forwards `/api/*` to the accounts and `/gruppo` to the group host, both on loopback. ECHOES_PORT gives each group its own port, and an invite may carry one path after the port. A package holds one version of the site, the accounts and the group host for one environment; `veil pubblica` takes it only with its SHA-256, given apart from it. `tests/vps.sh` goes from an empty machine to a restored copy.
+
 ## Salt Pass
 The solo world instantiates salt_pass.gd after Valbruma. Its refresh method opens the valley's southern boundary only after the well decision. The multiplayer host retains the existing boundary. The salt section stores a two-bit voice mask and a completion flag. The migration path for saves with a Valbruma ending and no salt section starts with both voices missing. Wind crossings use the swept movement segment and the same gap position as the minimap. Northbound movement is always allowed. The wind phase resets on reload.
 
