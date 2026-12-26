@@ -589,3 +589,6 @@ Published f141e00 as gh-pages 9e511ed, Pages run 51940706913, approved by the ow
 
 ## The shore of the dawn • 2026-12-26
 Published 39b9347 as gh-pages c214a4d, Pages run 51942664843, approved by the owner. Rules in ARCHITECTURE.md, "The eastern shore"; story in GAME_DESIGN.md, "The shore of the dawn". All 77 release checks and `tests/party.sh` pass on the merged code. In Chromium at 956 x 440 both trials open and the crossing was made with touches only; no real phone has run it. The balance was judged by the automatic check, not by a player.
+
+## The slow fight and the looks in a group • 2026-12-26
+Published a0784be as gh-pages f29bf42, Pages run 51946174663; all 78 release checks and the four network checks passed. A local group plays the fight of the journey, with the companions' life on the screen, and everybody sees the race, face and name of the others. Chosen here: cracks of one's own, a broken chant that stops the Sentinel for all, tanks that draw it three times as much, whoever falls stands up at the village. A bot that follows the advice takes 43 to 53 s with one to four members. Equipment and talents stay out of the group, whose level stops at 7. Not tried on a real phone or by people.
