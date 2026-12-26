@@ -115,6 +115,8 @@ Every class also swings the weapon in its hand (`arm`, key U, "Arma" on the glas
 A new character learns two abilities before each of the first fights (`lessons`, saved in the section "duel"); who already has a level gets one page instead. With no enemy about, the second blow is again the Echo of the story (`worldly`): free, and named Eco, because quests ask for it. `tests/slow.gd` covers the open game.
 
 
+`auras.gd` lists what stands on the hero and on an enemy, with the time left: buffs, circles, shields, marks, wounds over time. It only reads `craft.gd`, `arts.gd` and `duel.gd`. `duel_hud.gd` draws the lists: below the life globe for the hero (what weakens has a red frame and comes first), below the cracks for the chosen enemy, symbol and time only over the others. Effects without an end show no time. A new buff, mark, wound or circle needs a name in the tables of `auras.gd`: `tests/auras.gd` reads the sources and stops at the first one missing. `tests/capture_auras.gd` takes the pictures. Co-op keeps its own screen and does not show them.
+
 ## The glass of a phone
 
 `glass.gd` measures what is free of the notch and of the gesture bar, in interface units, and how much larger letters must be for running text to reach 16.5 CSS pixels. Android browsers often do not declare the gesture bar, so 24 pixels are kept for it unless the game has the whole screen. `Emblem.big` is the size of letters for the page being built; `world.close()` puts it back. `Glass.watch` draws a page again when the window changes. A phone is not known by its proportions alone: an iPhone on the whole screen is left with less width than a browser window, because of its notch, so `Glass.wide` also looks at the size of letters.

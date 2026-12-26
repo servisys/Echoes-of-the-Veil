@@ -909,7 +909,7 @@ func struck(g,f,how: String,damage: int) -> int:
 			if fx.has("rot"):
 				# One rot at a time: the new one takes the place of the old.
 				g.arts.wounds = g.arts.wounds.filter(func(w): return w.key!=f.key or not w.has("rot"))
-				g.arts.bleed(f.key,damage*fx.rot,4,1.5,Color(fx.get("tint","cf92ff")))
+				g.arts.bleed(f.key,damage*fx.rot,4,1.5,Color(fx.get("tint","cf92ff")),"rot")
 				g.arts.wounds.back().rot = true
 			reward(g,fx,1)
 		"echo":
