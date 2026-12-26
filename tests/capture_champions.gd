@@ -99,8 +99,12 @@ func run():
 		await shot("il-calco")
 	if wanted("campione"):
 		var list = stage(Vector2(60,-118),0.,[Foe.FALLEN,Foe.FALLEN,Foe.FALLEN],4.2)
-		Ranks.crown(g,list[0],[Ranks.SHIELDED])
+		Ranks.crown(g,list[0],[Ranks.ARMOUR,Ranks.FURY])
 		pass_time(.8)
+		list[0].cracks = 3
+		list[0].fading = 9.
+		g.remaining[7990] = list[0].vital*2/5
+		pass_time(.2)
 		await shot("campione")
 	for key in g.foes.keys():
 		g.land.road.remove(g,key)
