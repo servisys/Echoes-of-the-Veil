@@ -47,7 +47,7 @@ window.veilDesk = (() => {
 		const text = new WeakMap(), parts = new WeakMap(), idle = new WeakSet(), twins = new WeakMap(), waiting = new WeakSet();
 		const spare = source => source.includes('#define MAX_FORWARD_LIGHTS') && !source.includes('#define DISABLE_LIGHTMAP\n');
 		const parallel = gl.getExtension('KHR_parallel_shader_compile');
-		const pool = new Map(), known = new Set(), queue = [];
+		const pool = new Map(), known = new Set(), queue = [], later = [];
 		const most = Math.max(2,Math.min(12,(navigator.hardwareConcurrency || 4)-2));
 		let busy = [], timer = 0, current = null;
 
@@ -55,7 +55,13 @@ window.veilDesk = (() => {
 			if (!parallel || !vertex.startsWith(FULL) || !fragment.startsWith(FULL)) return;
 			const v = vertex.slice(FULL.length), f = fragment.slice(FULL.length);
 			const heads = f.includes('#define MODE_RENDER_DEPTH') ? DEPTH : f.includes('#define MODE_UNSHADED\n') ? FLAT : [...FLAT,...LIT];
-			for (const head of heads) queue.push([head+v,head+f]);
+			for (const head of heads) {
+				queue.push([head+v,head+f]);
+				// Below the full resolution the engine moves the last colours to a
+				// pass of their own, and everything in sight changes version at once.
+				const low = head.replace('#define APPLY_TONEMAPPING\n','');
+				if (low!==head) later.push([low+v,low+f]);
+			}
 			work();
 		}
 		function build(vertex,fragment) {
@@ -80,11 +86,11 @@ window.veilDesk = (() => {
 			timer = 0;
 			if (gl.isContextLost()) return;
 			busy = busy.filter(p => !plain.getProgramParameter.call(gl,p,parallel.COMPLETION_STATUS_KHR));
-			while (busy.length<most && queue.length) {
-				const [vertex,fragment] = queue.shift();
+			while (busy.length<most && queue.length+later.length) {
+				const [vertex,fragment] = queue.shift() || later.shift();
 				if (!pool.get(fragment)?.has(vertex)) busy.push(build(vertex,fragment));
 			}
-			report.queue = queue.length+busy.length;
+			report.queue = queue.length+later.length+busy.length;
 			if (report.queue) timer = setTimeout(work,30);
 		}
 		// Each program is given once. The place stays taken, also when the engine
