@@ -65,12 +65,12 @@ func restore(data):
 
 # The public page starts a chapter when its address ends with ?prova=strada
 # or ?prova=villaggio, ?prova=corte, ?prova=finale. ?prova=isola
-# waits by the black boat, ?prova=mare under the salt arch, ?prova=secca and ?prova=stiva further into the same chapter, ?prova=fazioni near the first of the three sides. ?prova=lande in the fields east of the road, ?prova=monte at the foot of Monte Corvo, ?prova=cenere among the ash dunes, ?prova=sale at the first breach of the Passo del Sale, ?prova=scontro is the slow fight of duel.gd on the grave road, ?prova=classi is the same with a path and an evolution, ?prova=origini is a fresh
+# waits by the black boat, ?prova=mare under the salt arch, ?prova=secca and ?prova=stiva further into the same chapter, ?prova=fazioni near the first of the three sides. ?prova=lande in the fields east of the road, ?prova=monte at the foot of Monte Corvo, ?prova=cenere among the ash dunes, ?prova=campioni at level twelve among the ash dunes, ?prova=sale at the first breach of the Passo del Sale, ?prova=scontro is the slow fight of duel.gd on the grave road, ?prova=classi is the same with a path and an evolution, ?prova=origini is a fresh
 # start, to try the origins before talking to Mira.
 static func trial() -> String:
 	if OS.has_feature("web"):
 		var query := str(JavaScriptBridge.eval("window.location.search",true))
-		for chapter in ["origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","archivio","lande","monte","cenere","sale","scontro","classi"]:
+		for chapter in ["origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","archivio","lande","monte","cenere","campioni","sale","scontro","classi"]:
 			if query.contains("prova="+chapter):
 				return chapter
 	return ""
@@ -161,7 +161,10 @@ func rehearse(g,chapter:="strada"):
 		g.yaw = 1.05
 		g.hero.rotation.y = g.yaw
 		g.facing = Vector3.FORWARD.rotated(Vector3.UP,g.yaw)
-	if chapter=="cenere":
+	if chapter=="campioni":
+		g.path.renown = 150
+		g.satchel.tonics = 6
+	if chapter in ["cenere","campioni"]:
 		g.hero.position = g.land.terra.on(-26.,-68.)
 		g.yaw = PI*.5
 		g.hero.rotation.y = g.yaw

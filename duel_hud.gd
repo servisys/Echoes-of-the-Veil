@@ -240,6 +240,13 @@ func crown(f):
 	var life: float = float(g.remaining[f.key])/g.encounter.full(g,f)
 	bar(Rect2(left+20,31,WIDE-40,15),life,Color("d0352c"))
 	letters(BOLD,Vector2(left,46),"%d%%"%ceili(life*100.),WIDE,big(15,19),Color("ffeede"))
+	var rank: int = g.Ranks.shown(g,f)
+	if rank:
+		letters(BOLD,Vector2(left+26,46),"Liv. %d"%rank,WIDE-52,big(15,19),g.Ranks.tint(g,rank),HORIZONTAL_ALIGNMENT_RIGHT)
+	if f.gifts:
+		letters(BOLD,Vector2(left+26,46),g.Ranks.names(f),WIDE-52,big(15,19),Color("ffdf9a"),HORIZONTAL_ALIGNMENT_LEFT)
+	elif f.aloft:
+		letters(BOLD,Vector2(left+26,46),"In volo",WIDE-52,big(15,19),Color("cfe4ff"),HORIZONTAL_ALIGNMENT_LEFT)
 	# The three cracks, which Eco bursts.
 	for i in 3:
 		var at := Vector2(middle-24+24*i,60)
@@ -269,7 +276,8 @@ func plate(f):
 		var x := at.x-(side+12.)*shown*.5+(side+12.)*i+6.
 		token(Rect2(x,at.y-side-46.,side,side),list[i])
 		letters(BOLD,Vector2(x-12.,at.y-28.),auras.clock(list[i].left),side+24.,big(15,19),hour(list[i]))
-	letters(BOLD,at+Vector2(-90,-6),g.encounter.known(g,f),180,big(15,20),Color("e8d3ab"))
+	var rank: int = g.Ranks.shown(g,f)
+	letters(BOLD,at+Vector2(-130,-6),("%d  "%rank if rank else "")+g.encounter.known(g,f),260,big(15,20),Color("ffcf5a") if f.gifts else (g.Ranks.tint(g,rank).lerp(Color("e8d3ab"),.45) if rank else Color("e8d3ab")))
 	bar(Rect2(at.x-46,at.y,92,8),float(g.remaining[f.key])/g.encounter.full(g,f),Color("c23a30"))
 	if f.wind>0.:
 		chant(Rect2(at.x-46,at.y+13,92,9),f,false)

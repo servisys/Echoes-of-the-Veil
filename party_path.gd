@@ -5,7 +5,7 @@ extends "res://path.gd"
 var victories := 0
 
 func level() -> int:
-	return clampi(1+victories,1,THRESHOLDS.size())
+	return preload("res://party_arena.gd").level(victories)
 
 func xp() -> int:
 	return THRESHOLDS[level()-1]

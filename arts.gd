@@ -76,7 +76,7 @@ func full(g,slot: int) -> float:
 	if g.craft.owns(slot):
 		return g.craft.full(slot)
 	var time: float = spec(g,slot)[5]
-	return time-3. if g.path.branches[2]==3 else time
+	return time-3. if g.path.branches[2]>=3 else time
 
 func rest(g,slot: int):
 	match slot:
