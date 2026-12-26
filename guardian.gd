@@ -32,6 +32,36 @@ var lane := 0.
 var launch := Vector3.ZERO
 var recovery := 0.
 var retreat := Vector3.ZERO
+# Struck in the slow fight: it comes for the hero from wherever it was hit, and
+# goes back to its place, healed, only when he is far away.
+const LOST := 26.
+const ROAM := 32.
+var hunted := false
+var homing := false
+var post := Vector3.INF
+
+# The rooms below are small and their dwellers always see the hero, except the
+# two wardens of the transept, each waiting in a chapel.
+func provoke():
+	if not underworld or key in [Passage.WEST,Passage.EAST]:
+		hunted = true
+		homing = false
+
+func forsake(game):
+	hunted = false
+	homing = true
+	stagger()
+	cracks = 0
+	debt = 0.
+	game.remaining[key] = game.encounter.full(game,self)
+	game.say("Troppo lontano • Il nemico torna al suo posto e guarisce")
+
+func approach(game,goal: Vector3,step: float):
+	var next := actor.position.move_toward(Vector3(goal.x,actor.position.y,goal.z),step)
+	if underworld:
+		actor.position = game.craft.stride(actor.position,next-actor.position)
+	else:
+		actor.position = game.land.walkable(actor.position,next)
 
 func stagger():
 	if underworld and key in [-5,-16] and wind>0.:
@@ -440,8 +470,12 @@ func recover_space(game):
 
 # A cast locks its footprint. The visible bounds are also the damage bounds.
 func tick(game,dt: float) -> bool:
+	if post==Vector3.INF:
+		post = actor.position
+	if hunted and not underworld and (not game.near(actor.position,LOST) or actor.position.distance_to(post)>ROAM):
+		forsake(game)
 	if not (underworld and key in [-5,-16]):
-		actor.threatened = wind>0. or game.near(actor.position,9.)
+		actor.threatened = wind>0. or hunted or game.near(actor.position,9.)
 	break_wait = maxf(0.,break_wait-dt)
 	age(dt)
 	if root>0:
@@ -520,6 +554,9 @@ func tick(game,dt: float) -> bool:
 		reach = Collector.RADIUS
 	if key in [Passage.WEST,Passage.EAST]:
 		reach = 8.5
+	if hunted and reach>6.5 and (collector or key in [Passage.WEST,Passage.EAST]):
+		# Whoever was struck from afar does not stop at the edge of its own blow.
+		reach = 6.5
 	if game.near(actor.position,reach):
 		if wait<=0:
 			if actor.position.distance_squared_to(game.hero.position)>.0001:
@@ -527,9 +564,18 @@ func tick(game,dt: float) -> bool:
 			game.duel.compose(game,self,game.hero.position)
 		elif game.duel.jab(game,self,actor.position.distance_to(game.hero.position)):
 			return true
+	elif hunted:
+		var goal: Vector3 = game.hero.position
+		if actor.position.distance_squared_to(goal)>.0001:
+			actor.look_at(goal)
+		# As fast as the others against who fights from afar (husk.gd).
+		approach(game,goal,dt*(4.7 if game.duel.far(game) and not game.near(actor.position,reach+1.) else 2.35))
 	elif key not in [Passage.WEST,Passage.EAST] and not collector and game.near(actor.position,20 if underworld else 10):
 		actor.look_at(game.hero.position)
 		actor.position = game.land.walkable(actor.position,actor.position.move_toward(game.hero.position,dt*2.35))
+	elif homing:
+		approach(game,post,dt*3.4)
+		homing = actor.position.distance_to(post)>.6 and actor.position!=previous
 	if game.near(actor.position,16) or actor.weight>0:
 		actor.pose(dt,previous.distance_to(actor.position),0.,0.,0.)
 		if key==-16:

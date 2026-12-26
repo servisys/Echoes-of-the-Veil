@@ -428,12 +428,12 @@ func hushed(g) -> bool:
 	return false
 
 # Whether an enemy is in the fight. The guardians of the valley and of the
-# rooms below keep no alarm: they count while the hero is near.
+# rooms below keep no alarm: they count while the hero is near, or once struck.
 func engaged(g,foe) -> bool:
 	if foe.get("sunk")==true or foe.get("fled")==true:
 		return false
 	var aware = foe.get("alert")
-	return aware if aware is bool else g.near(foe.actor.position,10.)
+	return aware if aware is bool else foe.hunted or g.near(foe.actor.position,10.)
 
 # ------------------------------------------- the enemies of the whole game
 
@@ -883,12 +883,19 @@ func launch(g,what: String,special: bool):
 func weigh(g,power: int,counter: bool) -> int:
 	return int(power*role(g).strength*WEIGHT.get(kind,1.)*(role(g).rhythm/RHYTHM if kind=="auto" else 1.)*(ANSWER if counter else 1.))
 
+# Whoever is struck comes for the hero, from any distance, and calls those who
+# are near enough to notice.
 func wake(g,f):
 	if f.get("folk")!=null:
 		if not f.alert:
 			rouse(g,f.pack)
 	elif f.get("alert")==false:
 		f.alert = true
+		for other in g.foes.values():
+			if other!=f and other.get("alert")==false and other.heeds(g,f.actor.position):
+				other.alert = true
+	elif f.has_method("provoke"):
+		f.provoke()
 
 # Cracks opened and burst. "how" is empty for the arts of the class.
 func struck(g,f,how: String,damage: int) -> int:

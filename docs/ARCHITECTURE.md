@@ -112,6 +112,8 @@ Every class also swings the weapon in its hand (`arm`, key U, "Arma" on the glas
 
 `foe.gd` is the base of `husk.gd` and `guardian.gd`: warning, light blow (`swing`), chant (`sing`), cracks and the still moment after a mistake (`open_up`). `CHANTS` in the two files says who sings and every how many blows. `duel.pace` slows the announced blows by `TEMPO`; geometry stays the same as in co-op. Saves keep the old life: `share` turns damage into the slower measure, `BULK` and `BELOW` give the life meant for guardians and for the Descents. A new boss needs a row there, and a check with a bot of how long it lasts.
 
+Whoever is struck answers from any distance: every wound goes through `duel.wake`. A common enemy also calls the companions near enough to notice (`husk.heeds`). A guardian has no alarm of its own, so it is `hunted` once struck: it leaves its place, and if the hero gets `LOST` metres away it goes home healed. After a defeat it keeps its wounds, as before. `tests/afar.gd` shoots at each of them from 12.5 m; a new boss that stands still by itself belongs there.
+
 A new character learns two abilities before each of the first fights (`lessons`, saved in the section "duel"); who already has a level gets one page instead. With no enemy about, the second blow is again the Echo of the story (`worldly`): free, and named Eco, because quests ask for it. `tests/slow.gd` covers the open game.
 
 
