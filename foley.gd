@@ -129,4 +129,8 @@ static func ambience(parent: Node):
 
 # The village road is paved, the rest of the valley is earth.
 static func ground(place: Vector3) -> String:
+	if place.z< -2500.:
+		var ground_ = preload("res://alba_terra.gd")
+		var here := Vector2(place.x,place.z-ground_.C.z)
+		return "step_stone" if here.distance_to(ground_.TOWN)<26. or here.distance_to(ground_.FACE)<17.5 or here.distance_to(ground_.DIAL)<8.5 or absf(here.x-ground_.NAVE.x)<20. and absf(here.y-ground_.NAVE.y)<5. else "step_earth"
 	return "step_stone" if absf(place.x-.62*sin(place.z*.27))<2.1 or place.z< -300. else "step_earth"

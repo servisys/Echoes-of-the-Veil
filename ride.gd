@@ -8,6 +8,7 @@ const Cart = preload("res://cart.gd")
 const Foley = preload("res://foley.gd")
 const Shore = preload("res://isola.gd")
 const Isle = preload("res://isola_scena.gd")
+const Dawn = preload("res://alba.gd")
 enum {FOOT,CALLED,HORSE,CART,BOAT}
 # Name, where to board, vehicle and symbol. The map reads this list too.
 const STOPS := [
@@ -17,7 +18,8 @@ const STOPS := [
 	["Senzavolto",Vector3(-3.4,0,-159.4),"carro","drama-masks","8a5fa0"],
 	["Passo del Sale",Vector3(-3.2,0,167),"carro","diamond-stone","a08058"],
 	["Riva del guado",Shore.BOAT,"barca","",""],
-	["Isola dei Sei",Shore.LAND,"barca","",""]]
+	["Isola dei Sei",Shore.LAND,"barca","",""],
+	["Riva dell’Alba",Dawn.LAND,"barca","",""]]
 # Where the axle of the cart rests at each stop.
 const REST := [Vector3(-1.25,0,18.6),Vector3(-1.3,0,-23.4),Vector3(-1.3,0,76.),Vector3(-1.3,0,-161.6),Vector3(-3.3,0,163.6)]
 const TOWN := 3
@@ -42,6 +44,8 @@ var way := Curve3D.new()
 var along := 0.
 var legs := []
 var out := false
+# The boat goes to the eastern shore, not to the island.
+var far := false
 var heading := 0.
 var clock := 0.
 var since := 0.
@@ -67,7 +71,7 @@ func outdoors(g) -> bool:
 	if g.party or g.spirit or g.descent.level or g.archive.inside(g) or g.cloister.inside(g):
 		return false
 	var at: Vector3 = g.hero.position
-	return g.sea.place(at)==g.sea.SHORE or (at.z>-198. and at.z<185.)
+	return g.sea.place(at)==g.sea.SHORE or g.alba.within(at) or (at.z>-198. and at.z<185.)
 
 func able(g) -> bool:
 	return g.stage>=3 and outdoors(g) and not g.forms.beast()
@@ -76,6 +80,8 @@ func able(g) -> bool:
 func open(g,i: int) -> bool:
 	if g.party or g.spirit:
 		return false
+	if i==STOPS.size()-1:
+		return g.alba.open(g)
 	if i>PASS:
 		return g.isle.open(g)
 	if g.phase<4 or i==TOWN and not (g.land.road.open(g) and g.land.road.knocked):
@@ -171,7 +177,7 @@ func busy(g) -> bool:
 
 # How far the horse leans back on a slope of the open lands.
 func pitch(g,at: Vector3) -> float:
-	if not g.lands.outside(at):
+	if not g.lands.outside(at) and not g.alba.within(at):
 		return 0.
 	var ahead := Vector3.FORWARD.rotated(Vector3.UP,heading)*1.2
 	var terra = g.land.terra
@@ -326,14 +332,15 @@ func settle(g):
 
 # -------------------------------------------------------------------- boat
 
-func sail(g,leaving: bool):
+func sail(g,leaving: bool,east:=false):
 	out = leaving
+	far = east
 	mode = BOAT
 	speed = 0.
 	since = 0.
 	if steed:
 		steed.hide()
-	var lake := LAKE.map(func(p): return Isle.C+p)
+	var lake: Array = Dawn.LAKE.map(func(p): return Dawn.C+p) if far else LAKE.map(func(p): return Isle.C+p)
 	var back := RIVER.duplicate()
 	if out:
 		lake.reverse()
@@ -391,8 +398,8 @@ func finish(g):
 	legs = []
 	g.hero.look.rise()
 	g.isle.moor()
-	g.hero.position = Shore.LAND if out else Shore.BOAT
-	g.yaw = 0. if out else PI*.5
+	g.hero.position = shore()
+	g.yaw = (-PI*.5 if far else 0.) if out else PI*.5
 	g.hero.rotation.y = g.yaw
 	if early:
 		g.sea.curtain(g)
@@ -405,7 +412,10 @@ func finish(g):
 func anchor(at: Vector3) -> Vector3:
 	if mode!=BOAT:
 		return Vector3(clampf(at.x,-13.,13.),at.y,at.z) if mode==CART else at
-	return Shore.LAND if out==legs.is_empty() else Shore.BOAT
+	return (Dawn.LAND if far else Shore.LAND) if out==legs.is_empty() else Shore.BOAT
+
+func shore() -> Vector3:
+	return Shore.BOAT if not out else (Dawn.LAND if far else Shore.LAND)
 
 # The step of the hero while something carries them.
 func carry(g,dt: float,dir: Vector3):
@@ -525,7 +535,7 @@ func wait_at_stop(g,dt: float):
 func guide(g,q) -> String:
 	if mode==CART:
 		return q.step(g,"In viaggio",STOPS[goal][1],0.,"Verso "+STOPS[goal][0]+" • Guardati intorno","",[],"Il carro di Ivo segue la strada da solo. Puoi girare la visuale, o scendere quando vuoi.")
-	return q.step(g,"Sull’acqua",Shore.LAND if out else Shore.BOAT,0.,"La barca conosce la strada","",[],"La barca nera attraversa il lago da sola.")
+	return q.step(g,"Sull’acqua",shore(),0.,"La barca conosce la strada","",[],"La barca nera attraversa il lago da sola.")
 
 func caption() -> String:
 	return ["Cavallo","Arriva","Scendi","Scendi","Approda"][mode]

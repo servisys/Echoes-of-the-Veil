@@ -118,7 +118,7 @@ func look(world: bool,at:=Vector3.INF):
 		var to: Vector3 = here if at==Vector3.INF else at
 		space = atlas.space_at(to)
 		middle = Vector2(to.x,to.z)
-		scale_ = [8.,11.,11.,11.,11.,6.][space]
+		scale_ = [8.,11.,11.,11.,11.,6.,6.][space]
 	for i in 2:
 		tabs[i].lit = whole==(i==0)
 		tabs[i].on = false
@@ -158,7 +158,7 @@ func move(by: Vector2,zoom:=1.,around:=Vector2.INF):
 	middle -= by/scale_
 	if zoom!=1.:
 		var fixed := to_map(around)
-		var low := cover() if whole else (WIDEST if space in [0,atlas.MONTE] else FARTHEST)
+		var low := cover() if whole else (WIDEST if space in [0,atlas.MONTE,atlas.ALBA] else FARTHEST)
 		scale_ = clampf(scale_*zoom,low,cover()*3. if whole else NEAREST)
 		middle += fixed-to_map(around)
 	if whole:
@@ -207,7 +207,7 @@ func veil():
 				img.set_pixel(x,y,Color(1,1,1)*maxf(.3,smoothstep(165.,60.,sqrt(near))))
 	else:
 		var rows: int = atlas.SPACES[space][2]
-		var from: int = 0 if space in [0,atlas.MONTE] else atlas.ASIDE
+		var from: int = 0 if space in [0,atlas.MONTE] else (int((atlas.DAWN.x+atlas.HALF)/atlas.CELL) if space==atlas.ALBA else atlas.ASIDE)
 		var many: int = int(atlas.PEAK.y/atlas.CELL) if space==atlas.MONTE else atlas.COLUMNS-2*from
 		img = Image.create_empty(many,rows,false,Image.FORMAT_L8)
 		for row in rows:
@@ -445,8 +445,8 @@ func touch(at: Vector2):
 		elif not whole and not chosen:
 			var p := to_map(at)
 			var spot := Vector3(p.x,0,p.y)
-			if atlas.known(spot) and (absf(p.x)<14. or space==atlas.MONTE and p.x>-600. and p.y>-36. and p.y<112. and not g.land.terra.sheer(p.x,p.y) or space==0 and (atlas.Ridge.upon(spot) and p.x<55. or atlas.Lande.outside(spot) and absf(p.x)<326. and (p.y>-38. and p.y<114. or p.y>-147. and p.y< -54. or p.y>129. and p.y<187.))):
-				best = {"icon":"map-marker-path","tint":"2f8f86","title":"Un punto del monte" if space==atlas.MONTE else "Un punto della strada" if absf(p.x)<14. else "Un punto delle terre aperte","line":"Lascia un segno per ritrovarlo.","spot":spot,"free":true}
+			if atlas.known(spot) and (absf(p.x)<14. or space==atlas.ALBA and absf(p.x)<206. and absf(p.y+2700.)<166. or space==atlas.MONTE and p.x>-600. and p.y>-36. and p.y<112. and not g.land.terra.sheer(p.x,p.y) or space==0 and (atlas.Ridge.upon(spot) and p.x<55. or atlas.Lande.outside(spot) and absf(p.x)<326. and (p.y>-38. and p.y<114. or p.y>-147. and p.y< -54. or p.y>129. and p.y<187.))):
+				best = {"icon":"map-marker-path","tint":"2f8f86","title":"Un punto del monte" if space==atlas.MONTE else "Un punto della riva" if space==atlas.ALBA else "Un punto della strada" if absf(p.x)<14. else "Un punto delle terre aperte","line":"Lascia un segno per ritrovarlo.","spot":spot,"free":true}
 	choose(best)
 
 # ------------------------------------------------------------------ card

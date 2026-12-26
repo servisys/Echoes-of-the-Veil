@@ -99,6 +99,12 @@ To widen another stretch: move the range of z in `lande_terra.gd` or give the cl
 
 In `world.resolve_contact` the class weighs the blow first, then the slow fight, and last come the enemies that cannot be hurt or never fall by a blow (`sea.struck`, `sides.struck`): nothing may be added after them.
 
+## The eastern shore
+`alba.gd` is the land beyond the lake: state, story, errands and save (section "alba"). `alba_terra.gd` is the ground, `alba_scena.gd` what stands on it, `alba_foe.gd` its enemies (keys 9300 to 9499), `alba_testi.gd` every word. It lies around z -2700 and is not built at the start: `alba_scena.steps` gives a list of small pieces and `alba.prepare` runs one every other frame while the black boat goes down the river, all that is left when a save opens there. A new piece must stay short, and `tests/alba.gd` fails if a step of the crossing takes more than 150 ms.
+
+`lande_terra.gd` answers for the shore as well once `dawn` is set, so enemies, horse and camera ask one ground. `force` in `alba.gd` is the only place that gives the enemies of the shore their strength. The boat has two destinations from the river: `ride.far` tells them apart. `air` sets light, mist and the `hour` of `heavens.gdshader`; leaving puts everything back through `tower.refresh`. On the map the shore is the stretch `ALBA`, with rows after all the others; older saves are converted in `atlas.restore`. `?prova=alba` waits by the boat, `?prova=quadrante` stands before the last fight.
+
+
 ## The slow fight
 `duel.gd` sets the rhythm of every fight a named character has: `world._ready` calls `duel.begin`. `duel.on` is false only in co-op and in the checks that load a file of their own, which keep the older quick fight. `duel.trial` is true only with `?prova=scontro`. The weapon strikes the chosen enemy by itself every `RHYTHM` seconds. Everything else costs energy and imposes a pause (`PACE`). Damage still goes through `world.resolve_contact`, weighed by `weigh` and `struck`.
 

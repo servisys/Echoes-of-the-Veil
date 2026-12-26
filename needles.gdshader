@@ -4,6 +4,8 @@ render_mode cull_disabled, world_vertex_coords;
 uniform sampler2D bough : filter_linear_mipmap;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform vec3 player_chest;
+// Birches: white bark, and no rime on their gold.
+uniform float pale = 0.;
 varying vec3 branch_position;
 varying float living;
 void vertex(){
@@ -33,7 +35,7 @@ void fragment(){
 		ALPHA=step(mix(.42,.2,far),leaf.a)*step(cover,dither);
 		// A cold rime on whatever faces the sky.
 		float rime=smoothstep(.55,.95,leaf.r)*.55;
-		ALBEDO=mix(COLOR.rgb*(.35+1.35*leaf.r),vec3(.42,.49,.54),rime);
+		ALBEDO=mix(COLOR.rgb*(.35+1.35*leaf.r),vec3(.42,.49,.54),rime*(1.-pale));
 		NORMAL=normalize(FRONT_FACING?NORMAL:-NORMAL);
 		BACKLIGHT=COLOR.rgb*.35;
 		ROUGHNESS=.9;
@@ -42,7 +44,8 @@ void fragment(){
 		float fine=texture(grain,vec2(UV.x*9.,branch_position.y*.7)).r;
 		ALPHA=step(cover,dither);
 		ALBEDO=mix(vec3(.035,.026,.022),vec3(.20,.155,.125),smoothstep(.3,.72,ridge*.6+fine*.4));
-		ALBEDO=mix(ALBEDO,vec3(.085,.10,.05),smoothstep(.55,.7,texture(grain,branch_position.xz*.3+branch_position.y*.1).r)*smoothstep(2.6,.2,branch_position.y)*.7);
+		ALBEDO=mix(ALBEDO,vec3(.085,.10,.05),smoothstep(.55,.7,texture(grain,branch_position.xz*.3+branch_position.y*.1).r)*smoothstep(2.6,.2,branch_position.y)*.7*(1.-pale));
+		ALBEDO=mix(ALBEDO,mix(vec3(.55,.50,.47),vec3(.07,.055,.05),smoothstep(.60,.70,texture(grain,vec2(UV.x*1.3,branch_position.y*.55)).r)),pale);
 		ROUGHNESS=.96;
 	}
 	ALPHA_SCISSOR_THRESHOLD=.5;

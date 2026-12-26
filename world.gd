@@ -48,6 +48,9 @@ var isle:
 var sea:
 	get:
 		return land.sea
+var alba:
+	get:
+		return land.alba
 var sides:
 	get:
 		return land.sides
@@ -237,6 +240,7 @@ func _ready():
 			isle.restore(data)
 			sides.restore(data)
 			sea.restore(data)
+			alba.restore(data)
 		archive.restore(self,data)
 		feather = archive.choice!=0 and data.get_value("battle","feather",false)==true
 		loot.restore(self,data)
@@ -315,6 +319,7 @@ func snapshot() -> ConfigFile:
 	isle.store(data)
 	sides.store(data)
 	sea.store(data)
+	alba.store(data)
 	path.store(data)
 	data.set_value("progress","seeking",seeking)
 	forms.store(data)
@@ -397,6 +402,7 @@ func refresh():
 	sides.refresh(self)
 	sea.refresh(self)
 	lands.refresh(self)
+	alba.refresh(self)
 	if spirit or archive.inside(self):
 		clear_attacks()
 		impact.clear()
@@ -430,7 +436,7 @@ func interact(alt:=false):
 			satchel.destination = -1
 		CharacterSheet.open(self,2,merchant)
 		return
-	if passage.interact(self,alt) or isle.interact(self,alt) or sea.interact(self,alt) or sides.interact(self,alt) or bane.interact(self,alt) or rise.interact(self,alt) or lands.interact(self,alt) or brina.interact(self,alt) or archive.interact(self,alt):
+	if passage.interact(self,alt) or alba.interact(self,alt) or isle.interact(self,alt) or sea.interact(self,alt) or sides.interact(self,alt) or bane.interact(self,alt) or rise.interact(self,alt) or lands.interact(self,alt) or brina.interact(self,alt) or archive.interact(self,alt):
 		refresh()
 		save()
 		return
@@ -1019,6 +1025,8 @@ func assail(dt):
 					back = isle.LAND
 				if sea.within(hero.position):
 					back = sea.landing(hero.position)
+				if alba.within(hero.position):
+					back = alba.refuge(hero.position)
 				if lands.outside(hero.position):
 					back = lands.refuge(hero.position)
 				passage.begin(self,back)
@@ -1568,7 +1576,7 @@ func view():
 	var uphill := 0.0
 	if hero.position.x>=10 and hero.position.x<61 and hero.position.z>=38 and hero.position.z<=62:
 		uphill = clampf((land.Ridge.elevation(hero.position.x-offset.x)-hero.position.y)*.27,0,.49)
-	if hero.position.x< -330. and land.terra.within(hero.position):
+	if hero.position.x< -330. and land.terra.within(hero.position) or alba.within(hero.position):
 		# Look up where the path climbs and down where it falls.
 		var ahead := -offset.slide(Vector3.UP).normalized()
 		var rise := 0.
@@ -1791,6 +1799,7 @@ func _physics_process(dt):
 	sides.tick(self,dt)
 	sea.tick(self,dt)
 	lands.tick(self,dt)
+	alba.tick(self,dt)
 	atlas.tick(self,dt)
 	for resident in [land.mira,land.ivo,village.leda]+village.people+satchel.actors+land.road.town.people():
 		if not resident.visible or not near(resident.position,16):
@@ -1854,6 +1863,8 @@ func waypoint() -> Vector3:
 		return passage.target()
 	if spirit:
 		return cloister.target(self)
+	if alba.guiding(self):
+		return alba.target(self)
 	if isle.guiding(self):
 		return isle.target(self)
 	if sea.guiding(self) and (sea.within(hero.position) or not sides.guiding(self) and not bane.want and not rise.want):
@@ -1903,7 +1914,7 @@ func next_point() -> Vector3:
 	if duel.trial:
 		return duel.target(self)
 	if ride.passive():
-		return ride.STOPS[ride.goal][1] if ride.mode==ride.CART else (isle.LAND if ride.out else isle.BOAT)
+		return ride.STOPS[ride.goal][1] if ride.mode==ride.CART else ride.shore()
 	if satchel.destination>=0 and satchel.can_guide(self):
 		return satchel.waypoint(self)
 	if descent.level:
@@ -1912,6 +1923,8 @@ func next_point() -> Vector3:
 		return archive.target()
 	if isle.within(hero.position) or sea.within(hero.position):
 		return waypoint()
+	if alba.within(hero.position):
+		return alba.next(self,waypoint())
 	if seeking and Relics.available(self,seeking):
 		return Relics.goal(self) if spirit else route_over_land(Relics.goal(self))
 	if spirit and path.verses==4 and not passage.walking:

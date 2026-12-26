@@ -2,6 +2,8 @@ shader_type sky;
 uniform bool beyond;
 // 0 the eclipse, then the three endings: open Veil, clear night, dawn.
 uniform int age;
+// The eastern shore: 1 the hour before dawn, 2 the sun, 3 the hour kept for ever, 4 a morning like any other.
+uniform int hour;
 uniform sampler2D grain : repeat_enable, filter_linear;
 void sky(){
 	float h=max(.01,EYEDIR.y);
@@ -38,6 +40,27 @@ void sky(){
 		float sun=pow(max(0.,dot(EYEDIR,normalize(vec3(-.44,.14,-1.)))),18.);
 		COLOR=mix(dawn,mix(vec3(.44,.29,.27),vec3(.94,.6,.34),light+.25*(1.-h)),smoothstep(.45,.62,n)*.8*smoothstep(.01,.12,h));
 		COLOR+=vec3(1.,.62,.26)*sun*.75;
+	}
+	if(hour>0){
+		vec3 east=normalize(vec3(1.,hour==2 ? .13 : (hour==4 ? .3 : .015),-.12));
+		float near_sun=max(0.,dot(EYEDIR,east));
+		vec3 low=hour==2 ? vec3(1.,.66,.34) : (hour==3 ? vec3(.62,.34,.46) : (hour==4 ? vec3(.80,.74,.66) : vec3(.88,.50,.36)));
+		vec3 mid=hour==2 ? vec3(.62,.56,.56) : (hour==3 ? vec3(.24,.17,.34) : (hour==4 ? vec3(.50,.61,.72) : vec3(.46,.33,.42)));
+		vec3 top=hour==2 ? vec3(.24,.36,.55) : (hour==3 ? vec3(.045,.05,.15) : (hour==4 ? vec3(.20,.37,.60) : vec3(.13,.15,.27)));
+		vec3 air=mix(mix(low,mid,smoothstep(0.,.22,h)),top,smoothstep(.14,.75,h));
+		// Away from the east the night has not quite left.
+		air*=mix(hour==4 ? .85 : .62,1.05,smoothstep(-.7,.8,dot(EYEDIR,east)));
+		float bank=smoothstep(.45,.62,n)*smoothstep(.015,.14,h);
+		vec3 wool=mix(air*.72,low*1.15,.25+.7*pow(near_sun,3.));
+		COLOR=mix(air,wool,bank*.75)+low*pow(near_sun,22.)*.55;
+		if(hour==2||hour==4) COLOR+=vec3(1.,.86,.62)*(smoothstep(.9985,.9992,near_sun)*1.4+.4*pow(near_sun,180.));
+		else{
+			vec2 cell=EYEDIR.xz/(h+.25)*46.;
+			vec2 at=floor(cell);
+			float pick=fract(sin(dot(at,vec2(127.1,311.7)))*43758.5);
+			vec2 away=fract(cell)-.5-.3*vec2(fract(pick*57.),fract(pick*91.))+.15;
+			COLOR+=vec3(.9,.88,1.)*step(hour==3 ? .90 : .95,pick)*exp(-dot(away,away)*90.)*(.3+fract(pick*331.))*smoothstep(.25,.6,h)*(1.-bank);
+		}
 	}
 	if(beyond){
 		vec3 night=mix(vec3(.095,.12,.25),vec3(.014,.019,.082),smoothstep(.0,.54,h));
