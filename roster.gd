@@ -83,7 +83,7 @@ static func frame(g,title: String,columns:=false) -> VBoxContainer:
 	var middle := CenterContainer.new()
 	edge.add_child(middle)
 	var main := VBoxContainer.new()
-	main.custom_minimum_size = Vector2(1060,604)
+	main.custom_minimum_size = Vector2(1060,minf(604.,free.size.y))
 	if columns:
 		main.custom_minimum_size = Vector2(minf(free.size.x-32.,1760.),free.size.y-16.)
 		main.add_theme_constant_override("separation",0)
@@ -132,12 +132,12 @@ static func card(g,seat: int) -> Button:
 	b.add_theme_stylebox_override("normal",slab(g,lit,"2b1d17" if lit else "1a1513"))
 	b.add_theme_stylebox_override("hover",slab(g,lit,"33231b"))
 	var row := HBoxContainer.new()
-	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT,Control.PRESET_MODE_MINSIZE,12)
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT,Control.PRESET_MODE_MINSIZE,8)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation",14)
+	row.add_theme_constant_override("separation",12)
 	b.add_child(row)
 	var medal := Emblem.new()
-	medal.side = 84.
+	medal.side = 64.
 	medal.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	medal.focus_mode = Control.FOCUS_NONE
 	medal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -164,9 +164,15 @@ static func card(g,seat: int) -> Button:
 	medal.tint = Color(hero.path.page().tint).darkened(.25)
 	medal.on = lit
 	lines.add_child(Folio.words(Heroes.called(data),23,"ffe7b8"))
-	lines.add_child(Folio.words("Livello %d • %s"%[hero.path.level(),hero.path.title()],17,"e9dcc2"))
-	lines.add_child(Folio.words("%s • %s"%[Heroes.where(data),Heroes.ago(data)],15,"a99c88"))
+	lines.add_child(Folio.words(rank(hero),17,"e9dcc2"))
+	# Ten cards fit a low screen only if each line stays one.
+	for line in lines.get_children():
+		line.autowrap_mode = TextServer.AUTOWRAP_OFF
+		line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	return b
+
+static func rank(hero: Heroes.Portrait) -> String:
+	return "Livello %d • %s"%[hero.path.level(),hero.path.title()]
 
 static func select(g,seat: int):
 	picked = seat
@@ -188,14 +194,18 @@ static func chosen(g,side: Control,message: String):
 		gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		side.add_child(gap)
 		side.add_child(Folio.words("Questo file non si legge più. Resta sul dispositivo finché non lo elimini.",18))
-		side.add_child(seal("Erase","close-thick","8a2c20",74.,"Elimina",erase.bind(g,seat,"ELIMINA"),"Elimina"))
+		side.add_child(remove(g,seat))
 		return
 	var hero := Heroes.portrait(data)
-	g.CharacterSheet.portrait(hero,side,Vector2(350,300))
+	g.CharacterSheet.portrait(hero,side,Vector2(350,150))
 	side.get_child(-1).size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var origin := Folio.words("%s • %s"%[Path.ORIGINS[hero.path.origin],hero.path.title()],18,GOLD)
 	origin.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	side.add_child(origin)
+	var spot := Folio.words("%s • %s"%[Heroes.where(data),Heroes.ago(data)],17,"a99c88")
+	spot.name = "Spot"
+	spot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	side.add_child(spot)
 	notice(side,message)
 	var go: Button = g.button("Gioca",play.bind(g,seat))
 	go.name = "Play"
@@ -215,7 +225,14 @@ static func chosen(g,side: Control,message: String):
 			open(g)),"Nome"))
 	tools.add_child(seal("Look","human-male","7a4a5c",60.,"Cambia aspetto",reshape.bind(g,seat),"Aspetto"))
 	tools.add_child(seal("Export","undo-variant","3f74a4",60.,"Salva una copia da portare altrove",export.bind(g,seat),"Esporta"))
-	tools.add_child(seal("Erase","close-thick","8a2c20",60.,"Elimina",erase.bind(g,seat,name_),"Elimina"))
+	side.add_child(remove(g,seat))
+
+static func remove(g,seat: int) -> Button:
+	var b: Button = g.button("Elimina personaggio",farewell.bind(g,seat))
+	b.name = "Erase"
+	b.add_theme_font_size_override("font_size",roundi(19*Emblem.big))
+	b.add_theme_color_override("font_color",Color("ffab94"))
+	return b
 
 static func empty(g,side: Control,message: String):
 	var space := Control.new()
@@ -368,18 +385,58 @@ static func origins(g,side: Control):
 	gift.custom_minimum_size.y = 66
 	side.add_child(gift)
 
-static func erase(g,seat: int,word: String):
-	ask(g,"Per eliminarlo per sempre scrivi: "+word,"",func(value: String):
-		if value.strip_edges().to_lower()!=word.to_lower():
-			open(g,"Il nome non corrisponde. Nulla è stato eliminato.")
-			return
-		if seat==Heroes.current:
-			# The world behind still holds the deleted character.
-			g.file = ""
-			g.who = ""
-		Heroes.erase(seat)
-		picked = -1
-		open(g))
+# Asks before deleting: who is about to go, and that there is no way back.
+static func farewell(g,seat: int):
+	var data := Heroes.read(Heroes.path(seat))
+	var main := frame(g,"Eliminare questo personaggio?")
+	var body := HBoxContainer.new()
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation",36)
+	main.add_child(body)
+	var side := VBoxContainer.new()
+	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side.alignment = BoxContainer.ALIGNMENT_CENTER
+	side.add_theme_constant_override("separation",14)
+	if data:
+		var hero := Heroes.portrait(data)
+		var figure := VBoxContainer.new()
+		body.add_child(figure)
+		g.CharacterSheet.portrait(hero,figure,Vector2(400,300))
+		figure.get_child(-1).size_flags_vertical = Control.SIZE_EXPAND_FILL
+		side.add_child(Folio.words(Heroes.called(data),34,"ffe7b8"))
+		side.add_child(Folio.words(rank(hero),21,"e9dcc2"))
+		side.add_child(Folio.words("%s • %s"%[Heroes.where(data),Heroes.ago(data)],18,"a99c88"))
+	else:
+		side.add_child(Folio.words("Salvataggio illeggibile",30,"ff9f7c"))
+	body.add_child(side)
+	side.add_child(Folio.words("Sparisce per sempre da questo dispositivo, con il livello, gli oggetti e la storia. Non si può annullare.",20,"ffb98a"))
+	if data:
+		side.add_child(Folio.words("Se un giorno potresti rivolerlo, annulla e usa prima Esporta.",17))
+	var ends := HBoxContainer.new()
+	ends.add_theme_constant_override("separation",14)
+	main.add_child(ends)
+	# The way back lies where the finger has just touched "Elimina personaggio".
+	for end in [["EraseYes","Elimina per sempre",erase.bind(g,seat),"7c1620"],["EraseNo","Annulla",open.bind(g),"1c1418"]]:
+		var b: Button = g.button(end[1],end[2])
+		b.name = end[0]
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size.y = 66
+		b.add_theme_font_size_override("font_size",24)
+		b.add_theme_stylebox_override("normal",slab(g,false,end[3]))
+		ends.add_child(b)
+
+static func erase(g,seat: int):
+	var data := Heroes.read(Heroes.path(seat))
+	var mine := seat==Heroes.current
+	if not Heroes.erase(seat):
+		open(g,"Non riesco a eliminarlo da questo dispositivo.")
+		return
+	if mine:
+		# The world behind still holds the deleted character.
+		g.file = ""
+		g.who = ""
+	picked = -1
+	open(g,"%s è stato eliminato."%("Il personaggio "+Heroes.called(data) if data else "Il file"))
 
 # -------------------------------------------------------- other devices
 
