@@ -341,7 +341,7 @@ static func veil(entry: Dictionary):
 static func trials(g) -> Array:
 	var d = g.descent
 	var inside: bool = g.archive.inside(g)
-	var calm: bool = g.satchel.safe(g) and g.chorus.remaining<=0 and not g.spirit and not inside
+	var calm: bool = g.satchel.safe(g) and g.chorus.remaining<=0 and not g.spirit and not inside and not g.raid.on()
 	var list := []
 	for i in 3:
 		var shut: bool = d.completed<i
@@ -370,6 +370,12 @@ static func trials(g) -> Array:
 	list.append({"id":"Chiostro","icon":"star-crescent","tint":"3c6fb0","title":"Chiostro sommerso","line":g.path.SECRETS[g.path.job]+" è tua: scegli la via nel Patto." if g.path.verses==4 else "F alla campana, poi cerca la Guida e il sigillo lunare.","on":g.path.verses==4,"locked":g.stage<3,"pips":[mini(3,g.path.verses),3]})
 	var gift: PackedStringArray = g.brina.GIFTS[g.brina.bond].split(" • ")
 	list.append({"id":"Brina","icon":"paw","tint":"4f9fb8","title":"Brina","line":gift[1] if g.brina.bond else "Segui le orme turchesi nella neve.","on":g.brina.bond!=0,"locked":g.brina.step==0 and not g.brina.bond})
+	var raid := {"id":"Raid","icon":"anvil","tint":"c2662a","title":"Raid • La Fonderia","line":g.raid.journal(),"on":g.raid.wins>0,"locked":not g.raid.open(g)}
+	if g.raid.open(g) and not g.raid.on() and not g.spirit and not inside:
+		raid.verb = "Lascia" if g.raid.tracked else "Segui"
+		raid.act = g.raid.track.bind(g)
+		raid.badge = "!" if g.raid.tracked else ""
+	list.append(raid)
 	for entry in list.slice(4):
 		if entry.locked:
 			veil(entry)

@@ -1042,7 +1042,7 @@ func tick(g,dt: float):
 		shell = 0.
 	cast(g,dt)
 	fly(g,dt)
-	if mate:
+	if mate and not g.raid.on():
 		mate.tick(g,dt)
 	if due>0. and not fighting:
 		due -= dt
@@ -1053,7 +1053,7 @@ func tick(g,dt: float):
 		fighting = fighting or engaged(g,foe)
 	ahead = role(g).role=="Tank"
 	price(g)
-	if not trial:
+	if not trial and not g.raid.on():
 		story(g)
 	if fighting:
 		clock += dt

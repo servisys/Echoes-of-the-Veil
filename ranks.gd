@@ -39,7 +39,7 @@ static func weigh_in(g,foe,rank: int):
 
 # The number written beside the name, 0 for none.
 static func shown(g,foe) -> int:
-	if foe.get("folk")!=null or g.party:
+	if foe.get("folk")!=null and not foe.rank or g.party:
 		return 0
 	if foe.rank:
 		return foe.rank

@@ -125,7 +125,9 @@ func _draw():
 			plate(foe)
 	if g.duel.trial or g.duel.fighting or g.duel.energy<g.duel.FULL or g.health<100:
 		own()
-	if g.duel.mate and g.duel.mate.here:
+	if g.raid.on():
+		company()
+	elif g.duel.mate and g.duel.mate.here:
 		squire(g.duel.mate)
 	boons()
 
@@ -165,6 +167,9 @@ func boons():
 		y = 142. if phone else 188.
 	# In a group the companions stand there first.
 	y = maxf(y,g.duel.below)
+	if phone and g.raid.on():
+		# Below the three of the company.
+		y = 262.
 	var notice: Button = g.battle_bar.loot_button
 	var pixels := big(18,23)
 	for i in mini(list.size(),OWN):
@@ -212,10 +217,24 @@ func squire(mate):
 	var at := Vector2(128.,104.) if g.skin.arranged==1 else Vector2(24.,150.)
 	var low: bool = mate.life<=66.
 	var tint := Color("5fcf7a") if not low else Color("ffb13c").lerp(RED,.5+.5*sin(clock*7.) if mate.life<35. else 0.)
-	letters(BOLD,at,mate.NAME if mate.up() else mate.NAME+" è a terra",190,big(17,22),Color("ffeede"),HORIZONTAL_ALIGNMENT_LEFT)
+	letters(BOLD,at,mate.name_ if mate.up() else mate.name_+" è a terra",190,big(17,22),Color("ffeede"),HORIZONTAL_ALIGNMENT_LEFT)
 	bar(Rect2(at+Vector2(0,7),Vector2(190,17)),mate.life/mate.FULL,tint)
 	draw_rect(Rect2(at+Vector2(0,7),Vector2(190,17)),Color(1,1,1,.5*mate.hurt))
 	letters(BOLD,at+Vector2(0,22),"%d"%ceili(mate.life),190,big(15,19),Color("ffeede"))
+
+# The three companions of a raid: duty by colour, life, and who is down.
+func company():
+	var phone: bool = g.skin.arranged==1
+	var at := Vector2(128.,136.) if phone else Vector2(24.,330.)
+	for m in g.raid.mates:
+		var tint := Color(m.TINTS[m.role])
+		var low: bool = m.life<=40.
+		draw_rect(Rect2(at-Vector2(9,15),Vector2(4,37)),tint)
+		letters(BOLD,at,m.name_+(" • a terra" if m.down() else ""),190,big(16,20),RED if m.down() else tint.lightened(.45),HORIZONTAL_ALIGNMENT_LEFT)
+		var box := Rect2(at+Vector2(0,6),Vector2(170,14))
+		bar(box,m.life/m.FULL,Color("5fcf7a") if not low else Color("ffb13c").lerp(RED,.5+.5*sin(clock*7.)))
+		draw_rect(box,Color(1,1,1,.4*m.hurt))
+		at.y += 46.
 
 func crown(f):
 	var left := (size.x-WIDE)*.5

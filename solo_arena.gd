@@ -349,12 +349,13 @@ func go(point: Vector3) -> bool:
 func life() -> float: return float(g.health)
 
 func mend(who: int,n: float) -> float:
-	if who==1:
-		var room: float = g.duel.Mate.FULL-g.duel.mate.life
+	if who:
+		var m = mate(who)
+		var room: float = m.FULL-m.life
 		if n>=1.:
-			g.duel.mate.heal(g,n)
+			m.heal(g,n)
 		else:
-			g.duel.mate.life = minf(g.duel.Mate.FULL,g.duel.mate.life+n)
+			m.life = minf(m.FULL,m.life+n)
 		return maxf(0.,n-room)
 	var room: float = 100.-g.health
 	drip += n
@@ -377,9 +378,14 @@ func revive(n: float):
 	g.guard = maxf(g.guard,1.)
 
 func self_id() -> int: return 0
-func mates() -> Array: return [0,1] if g.duel.on and g.duel.mate and g.duel.mate.up() else [0]
-func mate_at(who: int) -> Vector3: return g.duel.mate.body.position if who==1 else me()
-func mate_life(who: int) -> float: return g.duel.mate.life if who==1 else life()
+# The squire of a healer is 1. In a raid the three companions are 1, 2 and 3.
+func mates() -> Array:
+	if g.raid.on():
+		return [0]+range(1,g.raid.mates.size()+1).filter(func(who): return mate(who).up())
+	return [0,1] if g.duel.on and g.duel.mate and g.duel.mate.up() else [0]
+func mate(who: int): return g.raid.mates[who-1] if g.raid.on() else g.duel.mate
+func mate_at(who: int) -> Vector3: return mate(who).body.position if who else me()
+func mate_life(who: int) -> float: return mate(who).life if who else life()
 
 func bless(who: int,id: String,seconds: float,value: float):
 	if who==0:
@@ -388,6 +394,8 @@ func bless(who: int,id: String,seconds: float,value: float):
 func shelter(who: int,n: float,seconds: float):
 	if who==0:
 		c.ward(n,seconds)
+	elif g.raid.on():
+		mate(who).shell = maxf(mate(who).shell,n)
 
 func target(reach_: float) -> int:
 	var f = g.arts.aim(g,reach_)
