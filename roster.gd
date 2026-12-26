@@ -10,6 +10,7 @@ const Path = preload("res://path.gd")
 const Calls = preload("res://calling_pages.gd")
 const Glass = preload("res://glass.gd")
 const Look = preload("res://visage_page.gd")
+const Cloud = preload("res://cloud.gd")
 const PAGE := 9
 const GOLD := "f0d6a0"
 # The character touched last, -1 for none.
@@ -18,10 +19,10 @@ static var picked := -1
 static var draft := {"name":"","origin":0,"vocation":"guerriero"}
 # What a browser calls back must stay alive until it answers.
 static var answer: JavaScriptObject
-# The accounts of the page around the game, see accounts/page.html. Null where
-# there are none, asked first because looking for them would log an error; tests
-# put their own here.
-static var service = JavaScriptBridge.get_interface("veilAccount") if OS.has_feature("web") and JavaScriptBridge.eval("!!window.veilAccount") else null
+# Whether the list is what one sees now: only then news may draw it again.
+static var listing := false
+# Something to say the next time the list is shown.
+static var news := ""
 
 # From the options: the journey is saved first.
 static func leave(g):
@@ -31,14 +32,23 @@ static func leave(g):
 static func open(g,message:=""):
 	Heroes.greeted = true
 	var seats := Heroes.seats()
+	if news:
+		message = news
+		news = ""
+	if seats.is_empty() and Cloud.one and Cloud.one.state in ["first","away"]:
+		await_account(g)
+		return
 	if seats.is_empty() and not message:
 		create(g)
 		return
 	if picked not in range(Heroes.SEATS):
 		picked = Heroes.current if Heroes.current>=0 else (seats[0] if seats else 0)
 	var main := frame(g,"I tuoi personaggi")
-	var entry := account(g,open.bind(g))
+	listing = true
+	var entry := account(g)
 	if entry:
+		if Cloud.one:
+			main.get_child(0).add_child(weather())
 		main.get_child(0).add_child(entry)
 	if Heroes.exists(Heroes.current) and g.file==Heroes.path(Heroes.current):
 		var back := seal("BackToGame","close-thick","8a2c20",58.,"Torna al gioco",play.bind(g,Heroes.current))
@@ -84,6 +94,7 @@ static func show_seat(scroll: ScrollContainer,seat: Control):
 
 # A dark page over everything. The world stands still behind it.
 static func frame(g,title: String,columns:=false) -> VBoxContainer:
+	listing = false
 	g.close()
 	g.reset_touch()
 	g.choosing = true
@@ -221,6 +232,10 @@ static func chosen(g,side: Control,message: String):
 		side.add_child(remove(g,seat))
 		return
 	var hero := Heroes.portrait(data)
+	var other = Cloud.clash(seat)
+	if other:
+		versions(g,side,data,hero,other)
+		return
 	var above := Control.new()
 	above.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side.add_child(above)
@@ -287,12 +302,14 @@ static func play(g,seat: int):
 	if not Heroes.exists(seat):
 		return
 	if seat==Heroes.current and g.file==Heroes.path(seat):
+		listing = false
 		g.close()
 		g.choosing = false
 		g.set_physics_process(true)
 		g.view()
 		return
 	Heroes.current = seat
+	listing = false
 	# What is left of the old world must not write anything any more.
 	g.file = ""
 	g.get_tree().reload_current_scene()
@@ -344,7 +361,7 @@ static func farewell(g,seat: int):
 	else:
 		side.add_child(Folio.words("Salvataggio illeggibile",30,"ff9f7c"))
 	body.add_child(side)
-	side.add_child(Folio.words("Sparisce per sempre da questo dispositivo, con il livello, gli oggetti e la storia. Non si può annullare.",20,"ffb98a"))
+	side.add_child(Folio.words("Sparisce per sempre%s, con il livello, gli oggetti e la storia. Non si può annullare."%(" da qui e dal tuo account" if Cloud.one else " da questo dispositivo"),20,"ffb98a"))
 	if data:
 		side.add_child(Folio.words("Se un giorno potresti rivolerlo, annulla e usa prima Esporta.",17))
 	var ends := HBoxContainer.new()
@@ -414,21 +431,74 @@ static func receive(g,text: String) -> bool:
 	open(g,"%s è qui."%Heroes.called(data))
 	return true
 
-# The way to one's account, for who has entered or not yet.
-# "again" draws the page once more when the account closes.
-static func account(g,again: Callable) -> Button:
-	if not service:
+# ---------------------------------------------------------------- account
+
+# The way to the page of the account, or to the entrance.
+static func account(g) -> Button:
+	if not Cloud.service:
 		return null
-	var inside: bool = str(service.who())!=""
-	var b: Button = g.button("Account" if inside else "Accedi",func():
-		answer = JavaScriptBridge.create_callback(func(_args): again.call())
-		service.open(answer))
+	var b: Button = g.button("Account" if Cloud.one else "Accedi",func():
+		if Cloud.one:
+			Cloud.one.visit()
+		else:
+			Cloud.service.leave(""))
 	b.name = "Account"
-	b.tooltip_text = "Il tuo account" if inside else "Accedi con Google, Microsoft o GitHub"
+	b.tooltip_text = "I tuoi accessi, esci, personaggi messi da parte" if Cloud.one else "Entra con il tuo account"
 	b.custom_minimum_size = Vector2(150*Emblem.big,58)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.add_theme_font_size_override("font_size",roundi(18*Emblem.big))
 	return b
+
+# In a few words, whether the characters are safe in the account.
+static func weather() -> Label:
+	var line := Folio.words({"first":"Leggo il tuo account…","well":"","away":"Senza rete: tutto resta qui e parte al ritorno","out":"Accesso scaduto: rientra da Account"}[Cloud.one.state],16,"ffb98a" if Cloud.one.state in ["away","out"] else "a99c88")
+	line.name = "Weather"
+	line.autowrap_mode = TextServer.AUTOWRAP_OFF
+	line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return line
+
+# A new device: the characters are in the account and must arrive first.
+static func await_account(g):
+	var main := frame(g,"I tuoi personaggi")
+	listing = true
+	var away: bool = Cloud.one.state=="away"
+	var middle := VBoxContainer.new()
+	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	middle.alignment = BoxContainer.ALIGNMENT_CENTER
+	middle.add_theme_constant_override("separation",18)
+	main.add_child(middle)
+	var line := Folio.words("Non riesco a leggere i personaggi del tuo account. Controlla la rete: riprovo da solo." if away else "Leggo i personaggi del tuo account…",22,"ffb98a" if away else "e9dcc2")
+	line.name = "Waiting"
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	middle.add_child(line)
+	if not away:
+		return
+	for act in [["Retry","Riprova",Cloud.one.go],["Create","Crea un personaggio nuovo",create.bind(g)]]:
+		var b: Button = g.button(act[1],act[2])
+		b.name = act[0]
+		b.custom_minimum_size = Vector2(420,66)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		b.add_theme_font_size_override("font_size",roundi(19*Emblem.big))
+		middle.add_child(b)
+
+# The same character went on here and on another device.
+static func versions(g,side: Control,data: ConfigFile,hero: Heroes.Portrait,other: Dictionary):
+	var seat := picked
+	side.add_child(Folio.words("Questo personaggio è andato avanti su due dispositivi. Con quale versione continui? L’altra resta trenta giorni nella pagina Account.",17,"ffb98a"))
+	var there := Heroes.decode(other.data)
+	for one in [["Mine","Questa, di qui",rank(hero),data,true],["Theirs","L’altra",str(other.note),there,false]]:
+		if not one[3]:
+			continue
+		var b: Button = g.button("%s\n%s\n%s • %s"%[one[1],one[2],Heroes.where(one[3]),Heroes.ago(one[3])],func():
+			Cloud.one.choose(seat,one[4])
+			open(g))
+		b.name = one[0]
+		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size.y = 96
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.add_theme_font_size_override("font_size",roundi(17*Emblem.big))
+		b.add_theme_stylebox_override("normal",slab(g,true,"6a2b1a" if one[4] else "2b1d17"))
+		side.add_child(b)
 
 # ---------------------------------------------------------------- dialogs
 

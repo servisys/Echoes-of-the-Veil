@@ -431,10 +431,10 @@ html = html.replace('<body>','<body>'+account+DIALOG+FULL+GATE)
 for file in out.rglob('*'):
     if file.is_file() and file.stat().st_size>LIMIT:
         sys.exit(f'{file.name} is too large for GitHub')
-# Static Web Apps refuses a site above 250 MB. Stop well before, while there is
-# still room to choose what to leave out.
+# Every player downloads this and every version is kept. Stop before it grows
+# unnoticed, while there is still room to choose what to leave out.
 weight = sum(file.stat().st_size for file in out.rglob('*') if file.is_file())
-print(f'The site weighs {weight/1e6:.0f} MB; it stops at {HEAVY/1e6:.0f}, Azure at 250.')
+print(f'The site weighs {weight/1e6:.0f} MB; the limit is {HEAVY/1e6:.0f}.')
 if weight>HEAVY:
     largest = sorted((f for f in out.rglob('*') if f.is_file()),key=lambda f: -f.stat().st_size)[:6]
     sys.exit('Too heavy to publish:\n'+'\n'.join(f'{f.stat().st_size/1e6:7.1f} MB  {f.relative_to(out)}' for f in largest))

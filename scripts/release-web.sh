@@ -45,6 +45,17 @@ server=$!
 for i in {1..100}; do [[ -s "$scratch/port" ]] && break; sleep .1; done
 node "$scratch/game/tests/render.cjs" "http://127.0.0.1:$(cat "$scratch/port")/"
 node "$scratch/game/tests/parts.cjs" "http://127.0.0.1:$(cat "$scratch/port")/"
+# The accounts: the service, the entrance and the characters that travel. The
+# published site has none while ACCOUNT in public_web.py is off.
+(
+    cd "$scratch/game"
+    npm ci --prefix accounts --no-audit --no-fund
+    node --test accounts/test.mjs
+    node accounts/page.test.cjs
+    XDG_DATA_HOME="$scratch/data" node tests/cloud.mjs
+    VEIL_ACCOUNT=required VEIL_TRIAL=1 VEIL_ENTRA=https://veil-pretended.ciamlogin.com python3 scripts/public_web.py "$scratch/door"
+    node tests/account.cjs "$scratch/door"
+)
 kill "$server"
 server=
 tree=$(

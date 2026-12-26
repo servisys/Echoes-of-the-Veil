@@ -4,11 +4,10 @@ extends SceneTree
 # world of its own, and a file from outside is believed only when it is sound.
 const Heroes = preload("res://heroes.gd")
 const Roster = preload("res://roster.gd")
-# Stands for accounts/page.html, which only a browser has.
+# Stands for the page around the game, which only a browser has.
 class Service:
-	var name_ := ""
 	func who() -> String:
-		return name_
+		return ""
 
 var folder := "user://heroes-%d"%Time.get_ticks_usec()
 
@@ -251,20 +250,18 @@ func run():
 	assert(not g.panel.find_child("Account",true,false))
 	await inside()
 	# With accounts, both first pages lead to them and still fit.
-	Roster.service = Service.new()
-	for name_ in ["","google"]:
-		Roster.service.name_ = name_
-		Roster.open(g)
-		assert(g.panel.find_child("Account",true,false).text==("Account" if name_ else "Accedi"))
-		await inside()
-		assert(Heroes.create(0,"Oda",0,0))
-		Heroes.current = 0
-		g.file = Heroes.path(0)
-		Roster.open(g)
-		assert(g.panel.find_child("Account",true,false) and g.panel.find_child("BackToGame",true,false))
-		await inside()
-		Heroes.erase(0)
-	Roster.service = null
+	Roster.Cloud.service = Service.new()
+	Roster.open(g)
+	assert(g.panel.find_child("Account",true,false).text=="Accedi")
+	await inside()
+	assert(Heroes.create(0,"Oda",0,0))
+	Heroes.current = 0
+	g.file = Heroes.path(0)
+	Roster.open(g)
+	assert(g.panel.find_child("Account",true,false) and g.panel.find_child("BackToGame",true,false))
+	await inside()
+	Heroes.erase(0)
+	Roster.Cloud.service = null
 	g.close()
 	for left in ["/adopted","/touched","","-old.cfg"]:
 		DirAccess.remove_absolute(folder+left)
