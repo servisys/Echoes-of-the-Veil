@@ -109,6 +109,8 @@ func run():
 	press("Name")
 	await answer("Vesna")
 	assert(current_scene.panel.find_child("Name",true,false).text=="Vesna")
+	press("Next")
+	await inside()
 	await reload("Begin")
 	g = current_scene
 	g.set_physics_process(false)
@@ -211,7 +213,7 @@ func run():
 	assert(Heroes.begin()=="" and Heroes.seats().is_empty())
 	Roster.picked = -1
 	Roster.open(g)
-	assert(g.panel.find_child("Begin",true,false) and g.panel.find_child("Import",true,false))
+	assert(g.panel.find_child("Next",true,false) and g.panel.find_child("Import",true,false))
 	await inside()
 	g.close()
 	for left in ["/adopted","/touched","","-old.cfg"]:

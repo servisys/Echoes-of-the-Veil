@@ -29,8 +29,11 @@ const MASTERIES = [
 const Vocations = preload("res://vocations.gd")
 const Evolutions = preload("res://evolutions.gd")
 const Disciplines = preload("res://disciplines.gd")
+const Visage = preload("res://visage.gd")
 var mastery := 0
 var origin := 0
+# What was chosen when the character was created, see visage.gd.
+var visage := Visage.plain()
 var job := 0
 var weapon := 0
 var ring := -1
@@ -224,6 +227,7 @@ func store(data: ConfigFile):
 	for key in ["origin","job","curse","renown","hybrid","taught","verses","secret"]:
 		data.set_value("path",key,get(key))
 	data.set_value("path","known",known)
+	data.set_value("path","visage",visage.duplicate())
 	for key in ["vocation","spec","rise","risen","clues","deeds","lore","study"]:
 		data.set_value("calling",key,get(key).duplicate() if get(key) is Array or get(key) is Dictionary else get(key))
 	for key in ["owned","worn","ranks","branches"]:
@@ -270,6 +274,7 @@ static func tally(list,allowed: Array) -> Dictionary:
 
 func restore(data: ConfigFile,stage: int):
 	origin = clampi(data.get_value("path","origin",0),0,4)
+	visage = Visage.tidy(data.get_value("path","visage",[]),origin)
 	job = clampi(data.get_value("path","job",0),0,5)
 	curse = clampi(data.get_value("path","curse",0),0,2)
 	var rites = data.get_value("path","known",[])

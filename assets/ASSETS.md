@@ -66,3 +66,6 @@ Every other file in `sounds/` that `art/strikes.py` writes is a mix of the CC0 1
 | Weight, leather, cloth, struck metal | Kenney Impact Sounds and RPG Audio, from the same package |
 
 All except the last two rows come through Debian `cdogs-sdl-data` 2.0.0+dfsg-1 unless another package is named; its copyright file states author and licence of each file. Files there under CC-BY were left out.
+
+## Faces and hair of the character creation
+`characters/visage.res`, `face_*_color.webp` and `locks_*.webp` come from the base mesh, the shape library, the skins and ten hairstyles (short01 to short04, bob01, bob02, long01, ponytail01, braid01, afro01) of [MakeHuman](http://www.makehumancommunity.org), which its team released under CC0 1.0. They were read from npm `makehuman-data-v1` 0.0.2, which still carries the labels from before that release, and from PyPI `makehuman` 1.3.2 (`data/targets.npz`), whose `makehuman.py` states that the bundled assets are CC0. Hairstyles by other authors in the npm package were not used. `art/visage.py` lays them on the game's own skeleton, reshapes them for the five origins and brings the pictures to one tone; `art/visage_pack.gd` writes the resource.

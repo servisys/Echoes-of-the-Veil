@@ -9,6 +9,7 @@ const Pages = preload("res://pages.gd")
 const Path = preload("res://path.gd")
 const Calls = preload("res://calling_pages.gd")
 const Glass = preload("res://glass.gd")
+const Look = preload("res://visage_page.gd")
 const PAGE := 9
 const GOLD := "f0d6a0"
 # The character touched last, -1 for none.
@@ -204,7 +205,7 @@ static func chosen(g,side: Control,message: String):
 	side.add_child(go)
 	var tools := HBoxContainer.new()
 	tools.alignment = BoxContainer.ALIGNMENT_CENTER
-	tools.add_theme_constant_override("separation",26)
+	tools.add_theme_constant_override("separation",14)
 	side.add_child(tools)
 	var name_ := Heroes.called(data)
 	tools.add_child(seal("Rename","feather","6a5236",60.,"Cambia nome",func():
@@ -212,6 +213,7 @@ static func chosen(g,side: Control,message: String):
 			if Heroes.rename(seat,value) and seat==Heroes.current:
 				g.who = Heroes.tidy(value)
 			open(g)),"Nome"))
+	tools.add_child(seal("Look","human-male","7a4a5c",60.,"Cambia aspetto",reshape.bind(g,seat),"Aspetto"))
 	tools.add_child(seal("Export","undo-variant","3f74a4",60.,"Salva una copia da portare altrove",export.bind(g,seat),"Esporta"))
 	tools.add_child(seal("Erase","close-thick","8a2c20",60.,"Elimina",erase.bind(g,seat,name_),"Elimina"))
 
@@ -273,6 +275,7 @@ static func forge(g):
 	var hero := Heroes.Portrait.new()
 	hero.path.origin = draft.origin
 	hero.path.choose(draft.vocation)
+	hero.path.visage = Path.Visage.tidy(draft.get("visage",[]),draft.origin)
 	g.CharacterSheet.portrait(hero,side,Vector2(side.custom_minimum_size.x,150 if wide else 250))
 	side.get_child(-1).size_flags_vertical = Control.SIZE_EXPAND_FILL
 	origins(g,side)
@@ -311,17 +314,40 @@ static func forge(g):
 		back.custom_minimum_size = Vector2(230*big,66)
 		back.add_theme_font_size_override("font_size",roundi(19*big))
 		ends.add_child(back)
-	var go: Button = g.button("Inizia l’avventura",func():
-		if Heroes.create(picked,draft.name,draft.origin,Calls.Vocations.page(draft.vocation).trunk,draft.vocation):
-			play(g,picked)
-		else:
-			open(g,"Non riesco a salvare su questo dispositivo."))
-	go.name = "Begin"
+	var go: Button = g.button("Avanti: aspetto",features.bind(g))
+	go.name = "Next"
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	go.custom_minimum_size.y = 66
 	go.add_theme_font_size_override("font_size",roundi(24*minf(big,1.25)))
 	go.add_theme_stylebox_override("normal",slab(g,true,"6a2b1a"))
 	ends.add_child(go)
+
+# The second step: the face and the body.
+static func features(g):
+	var hero := Heroes.Portrait.new()
+	hero.path.origin = draft.origin
+	hero.path.choose(draft.vocation)
+	var view := {"hero":hero,"list":Path.Visage.tidy(draft.get("visage",[]),draft.origin),"next":"Inizia l’avventura"}
+	view.end = func(list: Array):
+		if Heroes.create(picked,draft.name,draft.origin,Calls.Vocations.page(draft.vocation).trunk,draft.vocation,list):
+			play(g,picked)
+		else:
+			open(g,"Non riesco a salvare su questo dispositivo.")
+	Look.open(g,view,func():
+		draft.visage = view.list
+		forge(g))
+
+# The same page for a character that already travels.
+static func reshape(g,seat: int):
+	var hero := Heroes.portrait(Heroes.read(Heroes.path(seat)))
+	var view := {"hero":hero,"list":hero.path.visage.duplicate(),"next":"Conferma"}
+	view.end = func(list: Array):
+		var done := Heroes.reshape(seat,list)
+		if done and seat==Heroes.current:
+			g.path.visage = list.duplicate()
+			g.view()
+		open(g,"" if done else "Non riesco a salvare su questo dispositivo.")
+	Look.open(g,view,open.bind(g))
 
 # Where the hero comes from, under the figure that shows it.
 static func origins(g,side: Control):

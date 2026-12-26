@@ -1,0 +1,50 @@
+extends SceneTree
+
+# godot --headless --path . -s art/visage_pack.gd -- visage.json
+# Turns the output of visage.py into assets/characters/visage.res.
+func bytes(text: String) -> PackedByteArray:
+	return Marshalls.base64_to_raw(text)
+
+func points(text: String) -> PackedVector3Array:
+	var f := bytes(text).to_float32_array()
+	var list := PackedVector3Array()
+	list.resize(f.size()/3)
+	for i in list.size():
+		list[i] = Vector3(f[i*3],f[i*3+1],f[i*3+2])
+	return list
+
+func _initialize():
+	var page: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))
+	var store := Resource.new()
+	for group in ["heads","styles"]:
+		var shelf := {}
+		for id in page[group]:
+			var row: Dictionary = page[group][id]
+			var arrays := []
+			arrays.resize(Mesh.ARRAY_MAX)
+			arrays[Mesh.ARRAY_VERTEX] = points(row.v)
+			arrays[Mesh.ARRAY_NORMAL] = points(row.n)
+			var f := bytes(row.uv).to_float32_array()
+			var uv := PackedVector2Array()
+			for i in f.size()/2:
+				uv.append(Vector2(f[i*2],f[i*2+1]))
+			arrays[Mesh.ARRAY_TEX_UV] = uv
+			arrays[Mesh.ARRAY_INDEX] = bytes(row.i).to_int32_array()
+			if row.has("c"):
+				var b := bytes(row.c)
+				var colours := PackedColorArray()
+				for i in b.size()/4:
+					colours.append(Color(b[i*4]/127.,b[i*4+1]/127.,b[i*4+2]/127.,b[i*4+3]/127.))
+				arrays[Mesh.ARRAY_COLOR] = colours
+			var shapes := {}
+			for shape in row.shapes:
+				var d := bytes(row.shapes[shape][1])
+				var moves := PackedVector3Array()
+				for i in d.size()/6:
+					moves.append(Vector3(d.decode_s16(i*6),d.decode_s16(i*6+2),d.decode_s16(i*6+4))*.00001)
+				shapes[shape] = [bytes(row.shapes[shape][0]).to_int32_array(),moves]
+			shelf[id] = {"arrays":arrays,"shapes":shapes}
+		store.set_meta(group,shelf)
+	assert(ResourceSaver.save(store,"res://assets/characters/visage.res",ResourceSaver.FLAG_COMPRESS)==OK)
+	print("packed ",FileAccess.open("res://assets/characters/visage.res",FileAccess.READ).get_length())
+	quit()

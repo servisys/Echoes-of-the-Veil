@@ -315,7 +315,7 @@ func shape(g,actor: Node3D,id: String):
 		forms.erase(actor)
 	var look = actor.get("look")
 	if look:
-		look.scale = Vector3.ONE*1.12
+		look.scale = Vector3.ONE*look.stature
 		for mesh in look.find_children("*","MeshInstance3D",true,false):
 			if mesh.has_meta("veiled"):
 				mesh.material_overlay = null
@@ -340,7 +340,7 @@ func shape(g,actor: Node3D,id: String):
 		spirit(beast,hue,true)
 		beast.run(0.,0.)
 		if look:
-			look.scale = Vector3.ONE*(1.2 if id=="bear" else 1.24)
+			look.scale = Vector3.ONE*look.stature*(1.07 if id=="bear" else 1.11)
 	if look:
 		var veil := ghost(hue.darkened(.3))
 		for mesh in look.find_children("*","MeshInstance3D",true,false):

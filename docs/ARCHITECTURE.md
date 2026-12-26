@@ -50,8 +50,15 @@ A tonic (key H, or its button on touch) also works in a fight, one every `THIRST
 
 `roster.gd` shows the characters when the game opens and from the options. The last character played is loaded behind the page, so choosing it costs nothing; another one rebuilds the scene. The browser page supplies real text and file fields (`veilDialog` in `scripts/public_web.py`), since a phone keyboard does not open for the canvas. Tests and `?prova` chapters set their own file and never show the page.
 
+## The looks of a character
+`path.visage` is a list of eleven small numbers, one for each entry of `FIELDS` in `visage.gd`: sex, height, build, skin, shape and colour of the eyes, nose, mouth, hair, its colour, beard. It is saved as `path/visage`. Zero always means what the origin had before there was a choice, so a save without the entry is still valid; `tidy` turns anything else into a look that exists. New choices go at the end of their list: saves store positions.
+
+`visage.gd` builds a head from `characters/visage.res`: a mesh for each sex and origin, and sparse displacements for each feature, added once and kept. `figure.gd` gives the body: lengths of the bones and thickness of what they carry, written in the binds of the skins, so any found armour, glove or cloak fits every body and nothing is computed while playing. The root bone is scaled by the length of the legs and the hips undo it, which keeps the feet on the ground in every clip. `look.stature` is the size of the whole figure; whoever scales the hero for a moment multiplies it.
+
+`visage_page.gd` is the page: second step of the creation, and "Aspetto" among the tools of a character that exists. Co-op does not carry the looks yet: there everybody wears the full helm.
+
 ## Classes and origins in play
-`calling.gd` dresses the hero by class: gear on back, head, hip and hand, colours of armour, skirt and cloak. `mantle.gdshader` cuts the cloak to the class and draws its sign, using a second set of coordinates taken from the resting pose. Found weapons and helms replace the ones of the class, the back never changes, so a class is recognised from behind. `kin.gd` gives each origin its build and traits that survive a helm.
+`calling.gd` dresses the hero by class: gear on back, head, hip and hand, colours of armour, skirt and cloak. `mantle.gdshader` cuts the cloak to the class and draws its sign, using a second set of coordinates taken from the resting pose. Found weapons and helms replace the ones of the class, the back never changes, so a class is recognised from behind. `kin.gd` gives each origin its head and traits that survive a helm.
 
 `arts.gd` holds the data and the rules of two arts for each of the six trunk classes and one per origin: keys 5, 6 and 7; 8 is the art of the path and 9 that of the evolution, both played by the class. The first art keeps its recovery in `battle_bar.cooldown`. Damage goes through `world.resolve_contact` so bosses keep their rules. Nothing is saved, and `cancel_motion` clears whatever is at work. In a group the host plays the arts (`party_arena.gd`).
 

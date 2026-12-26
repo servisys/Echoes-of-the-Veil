@@ -41,8 +41,12 @@ var extras := []
 # Skinned clothes over the body, and one stone for each hand with two rings.
 var garb := []
 var gems := []
-# Origin and helm state of the player's own head, -1 for borrowed bodies.
-var kin := -1
+# What the player's own head was last made for, empty for borrowed bodies.
+var kin := []
+# Size of the whole figure, see figure.gd.
+var stature := 1.12
+# Without hood, hat or crown: the page of the looks shows the hair.
+var bare := false
 var traits := []
 # Class gear and what it was last dressed for. Pieces of Calling.
 var calling := []
@@ -52,6 +56,7 @@ var tail: Node3D
 var wag := 0.
 const Kin = preload("res://kin.gd")
 const Calling = preload("res://calling.gd")
+const Figure = preload("res://figure.gd")
 const Loot = preload("res://loot.gd")
 # Cuirass tint and skirt colour of each found armour.
 const PLATE := {10:["e6a672","4a3524"],11:["b08a6c","35302c"],12:["bfe2ff","1c3350"],13:["767078","2b2622"],14:["4a4044","1b1214"],36:["e0b45a","2a1c10"]}
@@ -368,8 +373,9 @@ func outfit(g):
 	dress([g.satchel.weapon,int(g.satchel.boots),g.satchel.charm,g.path.worn[0],g.path.worn[1],g.path.ring if g.path.ring>=0 else g.path.ring2,g.path.attire()])
 	bear(g.loot.worn)
 	pair(g.path.ring,g.path.ring2)
-	Kin.wear(self,g.path.origin,g.loot.worn[1]>=0,Calling.hat(g.path.attire()))
-	Calling.wear(self,g.path.attire(),g.loot.worn[1]>=0,not plain_hand(),gear[0]==0)
+	Kin.wear(self,g.path.origin,g.loot.worn[1]>=0,-1 if bare else Calling.hat(g.path.attire()),g.path.visage)
+	Calling.wear(self,g.path.attire(),bare or g.loot.worn[1]>=0,not plain_hand(),gear[0]==0)
+	Figure.wear(self,g.path.origin,g.path.visage)
 
 # The class puts its own weapon in a hand that holds nothing better.
 func plain_hand() -> bool:
@@ -482,7 +488,7 @@ func bear(list: Array):
 	extras.clear()
 	weapon.visible = next[0]<0 and gear[0]!=2 and gear[6]<0
 	staff.visible = next[0]<0 and gear[0]==2
-	pieces.Helm.visible = next[1]<0 and kin<0
+	pieces.Helm.visible = next[1]<0 and kin.is_empty()
 	var own := surface("hero") if gear[6]<0 else plated(Color(Calling.ARMOUR[gear[6]]))
 	pieces.Hero.material_override = own if next[2]<0 else plated(Color(PLATE[next[2]][0]))
 	# The skirt keeps the colour of the class under any armour.
