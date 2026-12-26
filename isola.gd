@@ -115,6 +115,7 @@ func track(g):
 			g.rise.end(g)
 		g.seeking = 0
 		g.sides.tracked = false
+		g.alba.tracked = -1
 		g.land.ridge.tracked = false
 		g.satchel.destination = -1
 		g.say("Sei rintocchi, dal lago • Uno non risponde.")
@@ -370,7 +371,9 @@ func interact(g,alt: bool) -> bool:
 	if alt or verb(g)=="":
 		return false
 	if not within(g.hero.position):
-		if step==CALL:
+		if g.alba.open(g):
+			g.alba.dock(g)
+		elif step==CALL:
 			g.land.road.sheet(g,"LA BARCA NERA","Una barca è ferma sulla riva, e l’acqua intorno non fa onde. A prua arde un lume turchese.\n\nDal lago arrivano dei rintocchi. Sei, uno dopo l’altro, e poi un silenzio lungo quanto un settimo.\n\nIeri là in mezzo non c’era niente. Adesso c’è un’isola.",[["Sali sulla barca",sail.bind(g,true)],["Resta a riva",g.close]])
 		else:
 			sail(g,true)

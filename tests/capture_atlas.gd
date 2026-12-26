@@ -5,10 +5,11 @@ extends SceneTree
 # Twelve dots a metre. The mainland is cut in four strips of 118.75 m; being
 # wider, it is taken apart, six dots a metre: --resolution 4128x713 and the
 # names terra0 terra1 terra2 terra3 after the folder. The mountain, six dots a
-# metre too: --resolution 1680x1020 and the name monte.
+# metre too: --resolution 1680x1020 and the name monte. The eastern shore, five dots a metre:
+# --resolution 2200x1800 and the name alba.
 const VIEWS := {
 	"terra0":Vector3(0,0,-225.625),"terra1":Vector3(0,0,-106.875),"terra2":Vector3(0,0,11.875),"terra3":Vector3(0,0,130.625),
-	"isola":Vector3(0,0,-1250),"riva":Vector3(0,0,-1700),"secca":Vector3(0,0,-2000),"stiva":Vector3(0,0,-2300),"monte":Vector3(-470,0,37),
+	"isola":Vector3(0,0,-1250),"riva":Vector3(0,0,-1700),"secca":Vector3(0,0,-2000),"stiva":Vector3(0,0,-2300),"monte":Vector3(-470,0,37),"alba":Vector3(0,0,-2700),
 }
 var g
 
@@ -36,11 +37,14 @@ func run():
 func shoot(view: String,out: String):
 	var land = g.land
 	var middle: Vector3 = VIEWS[view]
-	var wide := 688. if view.begins_with("terra") else (280. if view=="monte" else 230.)
+	var wide := 688. if view.begins_with("terra") else (280. if view=="monte" else (440. if view=="alba" else 230.))
+	if view=="alba":
+		land.alba.prepare()
 	g.hero.position = middle
 	g.refresh()
 	# What lies far away is asleep until the hero is there.
-	for owner_ in [land.isle,land.sea]:
+	for owner_ in [land.isle,land.sea]+([land.alba] if view=="alba" else []):
+		owner_.inside = owner_==land.alba or owner_.inside
 		owner_.show(g)
 	for stand in [[land.isle.scene,"isola"],[land.sea.scene,"riva"],[land.sea.town.scene,"secca"],[land.sea.ship.scene,"stiva"]]:
 		stand[0].stage.visible = stand[1]==view
@@ -53,6 +57,11 @@ func shoot(view: String,out: String):
 	# The carpet of grass that follows the eye would be a square on the map.
 	for carpet in land.open.grass:
 		carpet.hide()
+	if view=="alba":
+		for part in land.alba.scene.beams:
+			part.hide()
+		for part in land.alba.scene.grass:
+			part.hide()
 	for sheet in [land.open.monte.clouds,land.open.monte.ranges,land.open.monte.flakes]:
 		sheet.hide()
 	for batch in land.scenery.meadows:
@@ -89,7 +98,7 @@ func shoot(view: String,out: String):
 	eye.keep_aspect = Camera3D.KEEP_WIDTH
 	eye.size = wide
 	eye.near = 1.
-	eye.far = 220.
+	eye.far = 220. if view!="alba" else 170.
 	eye.position = middle+Vector3.UP*160.
 	eye.rotation = Vector3(-PI*.5,0,0)
 	eye.make_current()

@@ -134,6 +134,7 @@ func track(g):
 		g.seeking = 0
 		g.isle.tracked = false
 		g.sides.tracked = false
+		g.alba.tracked = -1
 		g.land.ridge.tracked = false
 		g.satchel.destination = -1
 	g.close()

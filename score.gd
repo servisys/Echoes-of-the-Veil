@@ -87,6 +87,8 @@ func place() -> String:
 	var at: Vector3 = g.hero.position
 	if g.sea.within(at) and not g.spirit:
 		return ["riva","valle","isola"][g.sea.place(at)]
+	if g.alba.within(at) and not g.spirit:
+		return "riva" if g.alba.ending in [1,3] else "isola"
 	if g.spirit or at.z< -900.:
 		return "isola"
 	if at.z< -48.:

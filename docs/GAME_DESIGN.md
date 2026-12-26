@@ -52,5 +52,10 @@ The hold of Saverna's ship (`stiva.gd`) has three sluices, each kept shut by a m
 
 `?prova=mare` starts under the arch, `?prova=secca` in the town and `?prova=stiva` in the hold, all with a save of their own.
 
+## The shore of the dawn
+Beyond the lake, open once the first bell has its ending and the island can be reached. In Quasigiorno it has been one minute to six for a hundred years: Costanza the clockmaker stopped the hour so that her daughter Alba would not reach the dawn the doctor spoke of. Three nails hold it, in any order: the Meridiana (turn three mirrors until the light reaches the gnomon), the Clessidra (stay 46 seconds inside a ring of stones), the Pendolo (pass three swinging blades). Then a fight on the great dial, whose hands sweep the floor. The choice changes sky, light, water and clock for good, and leaves a gift: the sun rises (victory +10 life), the hour is kept (critical +10%), one gives an hour of their own (defence +3).
+
+The Attardati should have died long ago. When one falls his watch goes on ticking, and he gets up again, twice at most, unless somebody steps on it. Seven errands: honey with bees behind you, hide and seek, three papers about a condemned captain and a verdict, a midwife to escort, three stolen watches, a lap on horseback in 30 seconds, three letters for people of the other shore. Four towers, ten chests, thirteen camps.
+
 ## On the road
 The world is meant to be seen on the way. From the oath of the ferry a horse answers the whistle anywhere outdoors: it canters at twice the walking pace and gallops faster than the wolf runs, but a blow throws the rider. Ivo's cart takes the place of the old step stones and of the salt arch shortcut: it drives by itself between the village, the abbey, Valbruma, the Salt Pass and Senzavolto once each is reached, and the traveller may look around or get off anywhere. The black boat crosses river and lake; the crossing can be cut short.

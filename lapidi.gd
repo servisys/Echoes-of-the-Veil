@@ -65,12 +65,12 @@ func restore(data):
 
 # The public page starts a chapter when its address ends with ?prova=strada
 # or ?prova=villaggio, ?prova=corte, ?prova=finale. ?prova=isola
-# waits by the black boat, ?prova=mare under the salt arch, ?prova=secca and ?prova=stiva further into the same chapter, ?prova=fazioni near the first of the three sides. ?prova=lande in the fields east of the road, ?prova=monte at the foot of Monte Corvo, ?prova=cenere among the ash dunes, ?prova=raid is the Foundry with a grown character, ?prova=campioni at level twelve among the ash dunes, ?prova=sale at the first breach of the Passo del Sale, ?prova=scontro is the slow fight of duel.gd on the grave road, ?prova=classi is the same with a path and an evolution, ?prova=origini is a fresh
+# waits by the black boat, ?prova=mare under the salt arch, ?prova=secca and ?prova=stiva further into the same chapter, ?prova=fazioni near the first of the three sides. ?prova=lande in the fields east of the road, ?prova=monte at the foot of Monte Corvo, ?prova=cenere among the ash dunes, ?prova=raid is the Foundry with a grown character, ?prova=campioni at level twelve among the ash dunes, ?prova=sale at the first breach of the Passo del Sale, ?prova=alba by the black boat again, with a second place to sail to, and ?prova=quadrante before the last fight there, ?prova=scontro is the slow fight of duel.gd on the grave road, ?prova=classi is the same with a path and an evolution, ?prova=origini is a fresh
 # start, to try the origins before talking to Mira.
 static func trial() -> String:
 	if OS.has_feature("web"):
 		var query := str(JavaScriptBridge.eval("window.location.search",true))
-		for chapter in ["origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","archivio","lande","monte","cenere","campioni","sale","raid","scontro","classi"]:
+		for chapter in ["origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","archivio","lande","monte","cenere","campioni","sale","raid","quadrante","alba","scontro","classi"]:
 			if query.contains("prova="+chapter):
 				return chapter
 	return ""
@@ -79,6 +79,10 @@ func rehearse(g,chapter:="strada"):
 	if chapter in ["secca","stiva"]:
 		rehearse(g,"mare")
 		g.sea.rehearse(g,chapter)
+		return
+	if chapter in ["alba","quadrante"]:
+		rehearse(g,"mare")
+		g.alba.rehearse(g,chapter)
 		return
 	if chapter=="origini":
 		g.say("Scegli l’origine nel Patto • Il tuo salvataggio non cambia")
@@ -303,7 +307,7 @@ func fell(g,key: int,foe):
 		return
 	var at: Vector3 = foe.actor.position
 	fallen = foe.kind
-	if g.rise.fell(g,key,at) or g.lands.fell(g,key,foe) or g.sea.fell(g,key,at) or g.sides.fell(g,key,at) or g.isle.fell(g,key,at) or g.bane.fell(g,key,at):
+	if g.alba.fell(g,key,foe) or g.rise.fell(g,key,at) or g.lands.fell(g,key,foe) or g.sea.fell(g,key,at) or g.sides.fell(g,key,at) or g.isle.fell(g,key,at) or g.bane.fell(g,key,at):
 		return
 	if tower.fell(g,key,at):
 		return
@@ -574,6 +578,7 @@ func plant(land,wilds,grass: ArrayMesh,grain: Texture2D):
 	tower.plant(land,wilds,grain)
 	land.isle.plant(land,wilds,grain,self)
 	land.sea.plant(land,wilds,grain)
+	land.alba.plant(land,wilds,grain)
 	cinders(land)
 
 func crowded(at: Vector3) -> bool:

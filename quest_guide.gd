@@ -57,6 +57,8 @@ func describe(g):
 		return step(g,"Archivio • Campana %d di 3"%(a.notes+1),a.target(),2.8,"Raggiungi la campana di "+name,a.caption(g),both,"Segui il rombo fino alla campana. Giorno e alba indicano Sole. Stelle e notte indicano Luna. Puoi riprovare senza perdere le voci.")
 	if g.passage.walking:
 		return g.passage.guide(g,self)
+	if g.alba.guiding(g):
+		return g.alba.guide(g,self)
 	if g.raid.guiding(g):
 		return g.raid.guide(g,self)
 	if g.isle.guiding(g):
