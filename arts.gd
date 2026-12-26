@@ -182,8 +182,8 @@ func hit(g,key: int,amount: float,stun:=0.,far:=true,tag:="ferro"):
 		f.stagger()
 		f.root = maxf(f.root,stun)
 
-func bleed(key: int,amount: float,times: int,every: float,tint: Color):
-	wounds.append({"key":key,"amount":amount,"times":times,"every":every,"wait":every,"tint":tint})
+func bleed(key: int,amount: float,times: int,every: float,tint: Color,id:="lama"):
+	wounds.append({"id":id,"key":key,"amount":amount,"times":times,"every":every,"wait":every,"tint":tint})
 
 # ----------------------------------------------------------------- light
 
@@ -603,7 +603,7 @@ func explode(g,at: Vector3,main: int):
 		var there: Node3D = g.foes[key].actor
 		light(there,Vector3.UP*1.1,Vector2(1.,1.5),tint,false,2.4)
 		hit(g,key,force(g)*(1.9 if key==main else 1.1),.3 if key==main else 0.)
-		bleed(key,force(g)*.2,3,.8,tint)
+		bleed(key,force(g)*.2,3,.8,tint,"fuoco")
 
 func tick(g,dt: float):
 	second = maxf(0.,second-dt)

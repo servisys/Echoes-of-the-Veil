@@ -194,7 +194,9 @@ func temper(k: int,damage: int,special: bool) -> int:
 # Whoever is struck from beyond its sight comes looking.
 func rouse(k: int):
 	var f = g.foes.get(k)
-	if f is Husk and not f.alert:
+	if f and g.duel.on:
+		g.duel.wake(g,f)
+	elif f is Husk and not f.alert:
 		f.alert = true
 
 func landed(k: int,heavy: bool,special: bool):

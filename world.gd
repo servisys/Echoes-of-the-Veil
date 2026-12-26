@@ -890,6 +890,7 @@ func cancel_motion():
 	craft.clear()
 	counter_target = 0
 	hero.brace = 0.
+	reach_left = 0.
 	rush = 0.
 	jump = 0.
 	roll = 0.
@@ -1790,7 +1791,11 @@ func _physics_process(dt):
 		var step: Vector3 = velocity*dt
 		if reach_left>0. and roll_step<=0.:
 			var stride: Vector3 = (reach_way*dt).limit_length(reach_left)
-			reach_left = maxf(0.,reach_left-stride.length())
+			reach_left -= stride.length()
+			# Rounding can leave a remainder too small to walk, which would
+			# hold the hero in place until the next blow.
+			if reach_left<.001:
+				reach_left = 0.
 			step = stride
 		if not spirit and not descent.level and roll_step<=0. and jump<=0 and not step.is_zero_approx():
 			step = melee_step(previous,step)
