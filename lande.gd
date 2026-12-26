@@ -216,7 +216,7 @@ static func outside(at: Vector3) -> bool:
 	return Terra.within(at) and not Ridge.upon(at)
 
 func calm(g) -> bool:
-	return not g.party and not g.spirit and not g.descent.level and not g.archive.inside(g) and not g.cloister.inside(g) and not g.isle.within(g.hero.position) and not g.sea.within(g.hero.position)
+	return not g.party and not g.spirit and not g.descent.level and not g.archive.inside(g) and not g.cloister.inside(g) and not g.isle.within(g.hero.position) and not g.sea.within(g.hero.position) and not g.raid.on()
 
 # -------------------------------------------------------------- the place
 

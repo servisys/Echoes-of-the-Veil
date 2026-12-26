@@ -41,8 +41,15 @@ var sworn := false
 var strong := false
 var hurried := false
 
+# Who they are and how they strike. The raid (raid_foe.gd) has pages of its own.
+func row(who: String) -> Array:
+	return FOLK[who]
+
+func blow(id: String) -> Array:
+	return BOOK[id]
+
 func _init(land,id: int,who: String,place: Vector3,seed_value: int,company: int):
-	plan = FOLK[who]
+	plan = row(who)
 	super(land,id,plan[1],place,seed_value)
 	folk = who
 	pack = company
@@ -95,7 +102,7 @@ func stagger():
 		wait = maxf(wait,plan[6]*.7)
 
 func begin(id: String,target: Vector3):
-	move = BOOK[id]
+	move = blow(id)
 	fan = move[2]==FAN
 	radius = maxf(.1,move[3])
 	inner = move[4]

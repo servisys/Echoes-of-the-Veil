@@ -51,6 +51,9 @@ var sea:
 var sides:
 	get:
 		return land.sides
+var raid:
+	get:
+		return land.raid
 var lands := preload("res://lande.gd").new()
 var archive := preload("res://archive.gd").new()
 var salt := preload("res://salt_pass.gd").new()
@@ -237,6 +240,7 @@ func _ready():
 			isle.restore(data)
 			sides.restore(data)
 			sea.restore(data)
+			raid.restore(data)
 		archive.restore(self,data)
 		feather = archive.choice!=0 and data.get_value("battle","feather",false)==true
 		loot.restore(self,data)
@@ -275,6 +279,8 @@ func _ready():
 func welcome():
 	if duel.on:
 		duel.welcome(self)
+	if raid.trial:
+		raid.audition(self)
 	if rostered and not Heroes.greeted:
 		Roster.open(self)
 
@@ -296,7 +302,7 @@ func snapshot() -> ConfigFile:
 	loot.store(data)
 	for key in ["stage","health","discovered","spirit"]:
 		data.set_value("hero",key,get(key))
-	data.set_value("hero","position",land.road.tower.shelter(descent.origin if descent.level else ride.anchor(hero.position)))
+	data.set_value("hero","position",raid.anchor(self,land.road.tower.shelter(descent.origin if descent.level else ride.anchor(hero.position))))
 	data.set_value("descent","completed",descent.completed)
 	data.set_value("descent","mastery",path.mastery)
 	for key in ["phase","fate","solved"]:
@@ -315,6 +321,7 @@ func snapshot() -> ConfigFile:
 	isle.store(data)
 	sides.store(data)
 	sea.store(data)
+	raid.store(data)
 	path.store(data)
 	data.set_value("progress","seeking",seeking)
 	forms.store(data)
@@ -422,6 +429,9 @@ func interact(alt:=false):
 		return
 	if descent.level:
 		descent.interact(self,alt)
+		return
+	if raid.on() or raid.verb(self) and not alt:
+		raid.interact(self,alt)
 		return
 	chime()
 	var merchant: int = satchel.nearby(self)
@@ -798,7 +808,7 @@ func resolve_contact(wave,z,distance: float):
 	# What is lost in the measure of the saves. Who cannot be hurt now, or never
 	# falls by a blow, has the last word: nothing may be added after it.
 	var loss: int = duel.toll(self,f,damage) if duel.on else damage
-	var held: int = sides.struck(self,f,sea.struck(self,z,special,payload,loss))
+	var held: int = raid.struck(self,f,loss) if raid.on() else sides.struck(self,f,sea.struck(self,z,special,payload,loss))
 	if held!=loss and loss>0:
 		damage = damage*maxi(0,held)/loss
 	var strong: bool = payload.finisher or payload.charged or payload.counter or critical
@@ -959,7 +969,7 @@ func assail(dt):
 			continue
 		if duel.on and guard>0:
 			duel.absorbed(self,f)
-		if guard>0 or (f.inner>0 and Motion.over_ring(jump)):
+		if guard>0 and f.get("sheer")!=true or (f.inner>0 and Motion.over_ring(jump)):
 			continue
 		var damage := (30 if z==Vesper.KEY else (28 if z in [-40,-30,Collector.KEY] else 16))+(6 if path.curse==1 else 0)-(4 if path.origin==2 else 0)-(4 if path.worn[1]==2 else 0)
 		if z>=land.road.FIRST:
@@ -989,6 +999,11 @@ func assail(dt):
 		if health<=0 and not isle.breath(self) and not arts.spare(self) and not craft.spare():
 			if duel.trial:
 				duel.lost(self,f.title)
+				return
+			if raid.on():
+				if raid.rescue(self):
+					continue
+				raid.lost(self,f.verse() if not f.light and f.move else f.title)
 				return
 			impact.clear()
 			resonance = 0
@@ -1027,6 +1042,8 @@ func assail(dt):
 			return
 
 func objective():
+	if raid.on():
+		return raid.guide(self,quest)
 	if duel.on and (duel.trial or duel.fighting):
 		return duel.guide(self,quest)
 	if ride.passive():
@@ -1557,6 +1574,8 @@ func view():
 	if overlook>.01:
 		offset += Vector3.UP*2.8*overlook
 	camera.position = land.clear_view(focus,focus+offset)
+	if raid.on():
+		camera.position = raid.scene.frame(camera.position,hero.position,raid.standing)
 	if descent.level:
 		descent.frame(camera.position)
 	if archive.inside(self):
@@ -1791,6 +1810,7 @@ func _physics_process(dt):
 	sides.tick(self,dt)
 	sea.tick(self,dt)
 	lands.tick(self,dt)
+	raid.tick(self,dt)
 	atlas.tick(self,dt)
 	for resident in [land.mira,land.ivo,village.leda]+village.people+satchel.actors+land.road.town.people():
 		if not resident.visible or not near(resident.position,16):
@@ -1854,6 +1874,8 @@ func waypoint() -> Vector3:
 		return passage.target()
 	if spirit:
 		return cloister.target(self)
+	if raid.guiding(self):
+		return raid.target(self)
 	if isle.guiding(self):
 		return isle.target(self)
 	if sea.guiding(self) and (sea.within(hero.position) or not sides.guiding(self) and not bane.want and not rise.want):
@@ -1900,6 +1922,8 @@ func waypoint() -> Vector3:
 	return Valley.MIRA
 
 func next_point() -> Vector3:
+	if raid.on():
+		return raid.target(self)
 	if duel.trial:
 		return duel.target(self)
 	if ride.passive():

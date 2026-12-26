@@ -70,7 +70,7 @@ func danger() -> int:
 		var foe = g.foes[key]
 		if not is_instance_valid(foe.actor) or not foe.actor.visible:
 			continue
-		var great: bool = g.descent.level>0
+		var great: bool = g.descent.level>0 or g.raid.on()
 		if foe is Husk:
 			if not foe.alert:
 				continue

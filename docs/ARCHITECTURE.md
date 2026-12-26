@@ -115,6 +115,17 @@ Every class also swings the weapon in its hand (`arm`, key U, "Arma" on the glas
 A new character learns two abilities before each of the first fights (`lessons`, saved in the section "duel"); who already has a level gets one page instead. With no enemy about, the second blow is again the Echo of the story (`worldly`): free, and named Eco, because quests ask for it. `tests/slow.gd` covers the open game.
 
 
+## The first raid
+`raid.gd` is the Fonderia delle campane: one hall, one enemy in three parts, three companions guided by the game. The door is the mouth of the furnace in the Dune di Cenere (`MOUTH`), open once the main story is finished and never in co-op. `raid_scena.gd` builds the hall around x 1600 on entering and frees it on leaving; its walls, the four bells, the shelters and the limits of the view are there. `raid_foe.gd` holds Mastro Ferrante and the slag, `raid_mate.gd` the companions. Keys 9800 to 9899 are reserved to it and never saved.
+
+The company depends on the role of the player (`COMPANY`): a tank gets healer and two strikers, a healer gets tank and two strikers, everybody else tank, healer and one striker. Ferrante strikes the tank; the companions leave the marks a moment late, run to the slag and behind the bells by themselves. In a raid `duel.mate` is whoever of them is worse off, so the cures of the healers need no rule of their own, and `solo_arena.gd` counts them as 1, 2 and 3.
+
+He changes at the lives in `TURNS`, and `struck`, last word in `world.resolve_contact`, never lets a blow jump over a change. Part two calls the slag every `SLAG` seconds: each piece that arrives gives him `FEED`. Part three rings the great bell every `TOLL` seconds: only the ground behind a whole bell is safe (`sheltered`), dodging does not help (`sheer`), and each stroke breaks the bell that covered most of them. After `LONG` seconds the heat grows, so no attempt lasts for ever. The healer raises the player once in an attempt; the player raises whoever falls by hand. A defeat puts all back before the gate and returns the tonics.
+
+Spoils: `SPOILS` is the pool, epic 84 and legendary 16 in a hundred, one thing for each victory. Whoever leaves with something on the ground takes it along, and a save made inside keeps the door as the place and gives the thing back. The other legendary things are kept for raids to come.
+
+`?prova=raid` starts with a grown character, without a save. `tests/raid.gd` plays it whole with a tank, a healer, a melee and a caster who follow the advice, and tries walls, changes, bells, defeat, spoils and saves; `--table` prints the measures, `--slip=30` misses three marks in ten, `--careless` all of them. `tests/capture_raid.gd` takes the pictures. When enemies get a level of their own, Ferrante must be given the highest and measured again.
+
 ## The glass of a phone
 
 `glass.gd` measures what is free of the notch and of the gesture bar, in interface units, and how much larger letters must be for running text to reach 16.5 CSS pixels. Android browsers often do not declare the gesture bar, so 24 pixels are kept for it unless the game has the whole screen. `Emblem.big` is the size of letters for the page being built; `world.close()` puts it back. `Glass.watch` draws a page again when the window changes. A phone is not known by its proportions alone: an iPhone on the whole screen is left with less width than a browser window, because of its notch, so `Glass.wide` also looks at the size of letters.

@@ -6,12 +6,12 @@ extends RefCounted
 const Look = preload("res://champion.gd")
 const Calling = preload("res://calling.gd")
 const Foley = preload("res://foley.gd")
-const NAME := "Oreste"
 const FULL := 100.
 # He is worn down faster than a hero, or there would be little to heal.
 const SOAK := 1.3
 const RHYTHM := 1.5
 const STRENGTH := .45
+var name_ := "Oreste"
 var body: Node3D
 var life := FULL
 var wait := 1.
@@ -65,7 +65,7 @@ func wound(g,amount: int):
 		strike = 0.
 		body.visible = false
 		g.heft.release(g.land,body.position,Color("ff7a4a"),1.4)
-		g.say(NAME+" è a terra • Ora i nemici vengono da te")
+		g.say(name_+" è a terra • Ora i nemici vengono da te")
 
 func tick(g,dt: float):
 	hurt = maxf(0.,hurt-dt*1.6)

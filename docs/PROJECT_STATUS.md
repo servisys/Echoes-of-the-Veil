@@ -563,3 +563,6 @@ Published e8c9959 as gh-pages caa9c40, Pages run 51921850396; all 71 release che
 
 ## The arrow of the compass • 2026-12-26
 Published 7fe9279 as gh-pages 6173762, Pages run 51928479022; all 71 release checks and `tests/party.sh` passed. The owner noticed that the arrow in the middle of the compass followed the view. It was always drawn upwards; it now points where the hero faces, while the map keeps turning with the view. Not tried on a real phone.
+
+## The first raid, waiting for approval • 2026-12-26
+Not published: the owner wants to say yes first. The Fonderia delle campane, under the Dune di Cenere, is the first raid: Mastro Ferrante in three parts, with a tank, a healer and strikers guided by the game according to the role of the player. The only place where epic and legendary things fall. `?prova=raid`; see "The first raid" in ARCHITECTURE. A bot that follows the advice wins with ten classes in 3 and a half to 5 minutes; one that misses three marks in ten won 10 attempts of 12; one that ignores them fell at the first stroke of the bell with three classes of four. All 72 release checks passed. Never tried on a real phone nor judged by playing.

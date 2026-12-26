@@ -64,7 +64,7 @@ func restore(data):
 # ------------------------------------------------------------------ places
 
 func outdoors(g) -> bool:
-	if g.party or g.spirit or g.descent.level or g.archive.inside(g) or g.cloister.inside(g):
+	if g.party or g.spirit or g.descent.level or g.archive.inside(g) or g.cloister.inside(g) or g.raid.on():
 		return false
 	var at: Vector3 = g.hero.position
 	return g.sea.place(at)==g.sea.SHORE or (at.z>-198. and at.z<185.)

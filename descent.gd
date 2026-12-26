@@ -26,7 +26,7 @@ var portcullis: Node3D
 var threshold: MeshInstance3D
 
 func enter(g,index: int):
-	if level or index<1 or index>TRAIL or (index==TRAIL and completed<1) or (index!=TRAIL and index>completed+1) or not g.satchel.safe(g) or g.chorus.remaining>0:
+	if level or g.raid.on() or index<1 or index>TRAIL or (index==TRAIL and completed<1) or (index!=TRAIL and index>completed+1) or not g.satchel.safe(g) or g.chorus.remaining>0:
 		return
 	g.land.road.clear(g)
 	origin = g.hero.position
