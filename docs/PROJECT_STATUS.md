@@ -554,3 +554,6 @@ On a Pixel 8 Pro the owner saw creation small in the middle of the glass with th
 
 ## The look of a character • 2026-12-26
 Published 4b37795 as gh-pages 3ae5794, Pages run 51871461980; all 71 release checks passed. The owner asked for eyes, nose, mouth, hair, size, male or female and different models for each origin, and approved the release. Creation ends with "Aspetto"; the same page is on existing characters. Saves from before load unchanged, their default face is redrawn. Chosen here: "size" is height and build; skin, colours and beards added. Co-op does not show the looks: everybody wears the closed helm there. Tried by touch in Chromium with the window and the name of a Pixel 8 Pro, not on a phone.
+
+## Ten characters, and a clear way to delete one • 2026-12-26
+Published d381fe5 as gh-pages ad6a9e5, Pages run 51876873369; all 71 release checks passed. The owner asked for ten places and for a way to delete a character. Deleting existed, as a small symbol followed by typing the name, and went unnoticed: it is now the button "Elimina personaggio" and a page that asks. Saves from before stay in their places. In Chromium, by touch, a deleted character also left the storage of the browser; like every save, that happens a moment after the tap. Not tried on a real phone.
