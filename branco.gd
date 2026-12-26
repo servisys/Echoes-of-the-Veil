@@ -128,12 +128,12 @@ static func cast_in_wax(actor: Node3D,seed_value: int,chief: bool):
 	look.dress([1 if chief else 0,seed_value%2,0,0 if chief else -1,-1,-1,[0,4,2,3,1,5][seed_value%6]])
 	if not tallow:
 		tallow = StandardMaterial3D.new()
-		tallow.albedo_color = Color("d9c391")
-		tallow.roughness = .34
+		tallow.albedo_color = Color("b59a68")
+		tallow.roughness = .46
 		tallow.rim_enabled = true
-		tallow.rim = .5
+		tallow.rim = .25
 		tallow.emission_enabled = true
-		tallow.emission = Color("6b4a1c")
+		tallow.emission = Color("4a3010")
 		tallow.emission_energy_multiplier = .22
 	if look.cape:
 		look.cape.hide()

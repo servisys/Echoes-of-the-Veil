@@ -1,0 +1,147 @@
+extends SceneTree
+
+# How long the new enemies last, and what they cost, for a player who follows
+# the advice on the screen and steps out of the marked ground.
+# "-- --table" prints the measures, "--only=class", "--group=name" and "--level=n" choose.
+const Guide = preload("res://combat_guide.gd")
+const Vocations = preload("res://vocations.gd")
+const Foe = preload("res://branco.gd")
+const Ranks = preload("res://ranks.gd")
+const STEP := 1./30.
+const GROUPS := {
+	"lupi":[Foe.WOLF,Foe.WOLF,Foe.WOLF],"caduti":[Foe.FALLEN,Foe.FALLEN,Foe.FALLEN],
+	"strigi":[Foe.STRIGE,Foe.STRIGE],"cera":[Foe.WAX,Foe.WAX,Foe.WAX],
+	"campione":[Foe.FALLEN,Foe.FALLEN],
+	"morsonero":0,"decimatore":1,"calco":2,"brace":3,"civetta":4,"barcaiolo":5}
+var g
+
+func _initialize():
+	run.call_deferred()
+
+func option(name: String,usual:="") -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--"+name+"="):
+			return a.get_slice("=",1)
+	return usual
+
+func press(key: int):
+	if key in [KEY_5,KEY_6,KEY_7]:
+		g.battle_bar.activate(4+key-KEY_5)
+	elif key in [KEY_8,KEY_9]:
+		g.battle_bar.activate(key)
+	elif key:
+		g.action(key)
+
+func fight(id: String,group: String,level: int) -> Dictionary:
+	var d = g.duel
+	var l = g.lands
+	seed(hash(id+group))
+	g.close()
+	g.cancel_motion()
+	for key in g.foes.keys():
+		g.land.road.remove(g,key)
+	g.battle_bar.clear()
+	g.path.renown = [0,2,5,10,17,26,38,54,72,94,120,150][level-1]
+	g.path.choose(id)
+	g.path.spec = Vocations.page(id).specs.keys()[0] if level>2 else ""
+	g.path.branches = [0,0,0]
+	var tier := 0
+	while g.path.available()>0:
+		var i: int = [0,0,0,2,0,2,0,2,2,2,1][tier]
+		g.path.learn(i,g.path.branches[i])
+		tier += 1
+	g.refresh()
+	g.craft.c.clear(true)
+	g.craft.c.rng.seed = 7
+	g.arts.wounds.clear()
+	g.health = 100
+	g.echo = 0.
+	g.parry_wait = 0.
+	g.breath_wait = 0.
+	d.energy = d.FULL
+	d.gcd = 0.
+	d.shell = 0.
+	d.lessons = 4
+	for key in [KEY_J,KEY_K,KEY_V,KEY_L,KEY_H,KEY_5,KEY_6,KEY_7]:
+		d.seen[d.Lore.shown(g,key)] = true
+	g.hero.position = g.land.terra.on(60,-118)
+	var list = GROUPS[group]
+	var first := 7990
+	if list is int:
+		first = l.base(l.PLAIN+list)
+		list = l.LAIRS[list][1]
+	for i in list.size():
+		var foe = l.add(g,first+i,list[i],g.hero.position+Vector3(i*2.4-2.4,0,-9))
+		if i==0 and first!=7990:
+			l.anoint(g,first/10-782+l.PLAIN,foe)
+		elif i==0 and group=="campione":
+			Ranks.crown(g,foe,[Ranks.ARMOUR])
+		foe.alert = true
+	var clock := 0.
+	var lost := 0
+	var falls := 0
+	var had: int = g.health
+	while clock<150. and falls==0:
+		if g.foes.is_empty():
+			break
+		var here: Vector3 = g.hero.position
+		var f = g.battle_bar.current()
+		if not f:
+			for foe in g.foes.values():
+				if not f or foe.actor.position.distance_to(here)<f.actor.position.distance_to(here):
+					f = foe
+			g.battle_bar.selected = f.actor.get_instance_id()
+		var way := Vector3.ZERO
+		# A person needs a moment to see the mark on the ground.
+		var late: bool = Guide.exposed(g,here) and g.foes.values().any(func(x): return x.wind>0. and x.contains(here) and x.wind<x.duration*.72)
+		if late:
+			way = Guide.exit_vector(g)
+		elif f and f.actor.position.distance_to(here)>d.reach(g,f)-.3:
+			way = f.actor.position-here
+			if Guide.exposed(g,here+way.normalized()*.5):
+				way = Vector3.ZERO
+		g.stick = Vector2(way.x,way.z).normalized().rotated(g.yaw) if way else Vector2.ZERO
+		if d.casting.is_empty() and d.advised and d.gcd<=0.:
+			press(d.advised)
+		g._physics_process(STEP)
+		clock += STEP
+		if g.panel:
+			g.close()
+		if g.health<had:
+			lost += had-g.health
+		had = g.health
+		if g.passage.walking or g.hero.position.distance_to(here)>30.:
+			falls += 1
+	g.stick = Vector2.ZERO
+	return {"time":clock,"won":g.foes.is_empty() and falls==0,"left":g.health,"lost":lost,"foes":g.foes.size()}
+
+func run():
+	g = preload("res://world.tscn").instantiate()
+	g.file = "user://champions-fight-%d.cfg"%Time.get_ticks_usec()
+	root.add_child(g)
+	g.set_physics_process(false)
+	await process_frame
+	g.duel.begin(g,null)
+	g.land.road.rehearse(g,"campioni")
+	g.duel.welcomed = true
+	g.file = ""
+	for c in g.lands.CAMPS.size()+g.lands.LAIRS.size():
+		for i in 10:
+			g.lands.rests[g.lands.base(c)+i] = 9999.
+	var table := "--table" in OS.get_cmdline_user_args()
+	var bad := []
+	var who := option("only","guerriero,mago,ranger,chierico").split(",")
+	for group in option("group","strigi,cera,calco,civetta").split(","):
+		for id in who:
+			var level := int(option("level","12"))
+			var r := fight(id,group,level)
+			if table:
+				print("%-11s %-10s liv %2d  %s %5.1f s  vita %3d  persa %3d"%[group,id,level,"vinto" if r.won else "PERSO",r.time,r.left,r.lost])
+			if not r.won or r.time<6. or r.time>120.:
+				bad.append([group,id,r])
+	for b in bad:
+		print("FAIL ",b)
+	assert(bad.is_empty())
+	g.free()
+	print("PASS champions_fight")
+	quit()
