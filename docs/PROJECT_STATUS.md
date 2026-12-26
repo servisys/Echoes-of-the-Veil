@@ -563,3 +563,7 @@ Published e8c9959 as gh-pages caa9c40, Pages run 51921850396; all 71 release che
 
 ## The arrow of the compass • 2026-12-26
 Published 7fe9279 as gh-pages 6173762, Pages run 51928479022; all 71 release checks and `tests/party.sh` passed. The owner noticed that the arrow in the middle of the compass followed the view. It was always drawn upwards; it now points where the hero faces, while the map keeps turning with the view. Not tried on a real phone.
+
+## The key that listened only from close by • 2026-12-26
+Published ca725d0 as gh-pages a559974, Pages run 51931982615; all 71 release checks passed. On an iPhone the owner tapped "Ascolta" in "Il ladro alla porta" and nothing happened: the quest named the key within 4.6 m of the three, who listened only within 1.65 m. The closest now answers within `EARSHOT` (2.8 m), the quest counts who has spoken and leads to the next. "L’ordine dei nomi" and "Tre ometti di pietra" had the same dead ring. When a quest names a key, its range must not exceed that of `verb()`. Tried with a simulated touch, not on a real phone.
+On this kind of cloud machine the release script needs `CHROMIUM=/opt/pw-browsers/chromium`, and its last step cannot read the Pages build: check the Pages run instead.

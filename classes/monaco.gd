@@ -83,7 +83,8 @@ func used(c,slot,k):
 
 func strike(c,k,_heavy):
 	if c.marked(k,"vibra"):
-		c.mark(k,"vibra",1.,12.,7.)
+		# A blow charges it, and does not put off the moment it rings.
+		c.mark(k,"vibra",1.,12.,c.marks[k].vibra.left)
 	gesture(c,"P",k)
 
 func gesture(c,g: String,k: int):
