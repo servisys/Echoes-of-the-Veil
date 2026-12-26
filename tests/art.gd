@@ -15,6 +15,14 @@ func run():
 	assert(marker.x>0 and marker.y<0)
 	map.angle = PI/2
 	assert(map.project(game.next_point()).is_equal_approx(marker.rotated(PI/2)))
+	# The arrow agrees with what the map shows ahead of the hero, not with the view.
+	for view in [0.,.9,-2.5]:
+		map.angle = view
+		for turn in [0.,PI/2,-2.,3.]:
+			game.hero.rotation.y = turn
+			var ahead: Vector2 = map.project(map.center-game.hero.basis.z)
+			assert(Vector2.UP.rotated(map.bearing()).dot(ahead.normalized())>.999)
+	game.hero.rotation.y = 0.
 	assert(game.hero.has_node("Cloak/Sun"))
 	assert(game.hero.has_node("Arm-1") and game.hero.has_node("Arm1"))
 	assert(game.land.atmosphere.sky.sky_material is ShaderMaterial)
