@@ -37,6 +37,9 @@ const { chromium } = require('playwright')
     await page.goto(process.argv[2] || 'http://127.0.0.1:3174/')
     await page.waitForFunction(()=>window.samples.length>=6, null, {timeout:140000})
     console.log(JSON.stringify(await page.evaluate(()=>window.samples.slice(-5))))
+    // desk.js leaves out the shaders that are never drawn: none may be missed.
+    const desk = await page.evaluate(()=>window.veilDesk)
+    if (!desk || !desk.idle || desk.wrong) throw new Error(`desk.js: ${JSON.stringify(desk)}`)
     if (process.env.CHECK_TOUCH_MENU === '1') {
       // Check the final composited canvas in a disposable touch browser.
       const { PNG } = require('pngjs')

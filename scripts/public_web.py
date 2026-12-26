@@ -29,7 +29,7 @@ PROBE = '''window.veil = (() => {
 	return { report() {
 		const now = performance.now(), os = (navigator.userAgent.match(/OS (\\d+[_\\d]*)|Android \\d+/)||['?'])[0];
 		const text = `Lavoro ${(sum/Math.max(1,n)).toFixed(1)} ms, massimo ${top.toFixed(0)} ms   •   versione VERSION, ${os.replace(/_/g,'.')}, ${innerWidth}x${innerHeight}x${devicePixelRatio}\\nScatti: `
-			+ (log.map(([t,gap,w]) => `${((now-t)/1000).toFixed(0)} s fa ${gap.toFixed(0)} ms (lavoro ${w.toFixed(0)})`).join(', ')||'nessuno');
+			+ (window.veilDesk?.wrong ? `disegni persi ${veilDesk.wrong}, ` : '') + (log.map(([t,gap,w]) => `${((now-t)/1000).toFixed(0)} s fa ${gap.toFixed(0)} ms (lavoro ${w.toFixed(0)})`).join(', ')||'nessuno');
 		sum = top = n = 0;
 		return text;
 	} };
@@ -335,6 +335,8 @@ packs = {name:split(out/name) for name in (pack,light)}
 assert '"index.pck":' in html and '"executable":"index"' in html
 html = html.replace('"index.pck":', f'"{pack}":').replace(
     '"executable":"index"', f'"executable":"index","mainPack":"{pack}"')
+# Computers only: two costly habits of the engine where Direct3D draws.
+desk = Path(__file__).with_name('desk.js').read_text()
 start = 'const engine = new Engine(GODOT_CONFIG);'
 assert start in html
 html = html.replace(start,PROBE.replace('VERSION',digest[:6])+MUSIC+PARTS.replace('PACKS',dumps(packs))+f'''(() => {{
@@ -342,6 +344,9 @@ html = html.replace(start,PROBE.replace('VERSION',digest[:6])+MUSIC+PARTS.replac
 	const etc = gl && gl.getExtension('WEBGL_compressed_texture_etc');
 	const pocket = /iPhone|iPad|Android/.test(navigator.userAgent) || (gl && !gl.getExtension('WEBGL_compressed_texture_s3tc'));
 	if (gl) {{ gl.getExtension('WEBGL_lose_context')?.loseContext(); }}
+	if (!pocket) {{
+{desk}
+	}}
 	if (etc && pocket) {{
 		GODOT_CONFIG.mainPack = '{light}';
 		GODOT_CONFIG.fileSizes['{light}'] = {phone.stat().st_size};

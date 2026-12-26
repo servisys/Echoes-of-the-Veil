@@ -14,6 +14,7 @@ var auto := false
 var cooldown := 0.
 var ring := MeshInstance3D.new()
 var hovered := -1
+var drawn := []
 var last_xp := -1
 var notice := ""
 var notice_time := 0.
@@ -164,7 +165,29 @@ func refresh():
 		ring.scale = Vector3.ONE*clampf(f.actor.scale.x,.85,1.6)
 		ring.material_override.albedo_color = Color("ff7452" if auto else "ffc563")
 	if visible:
-		queue_redraw()
+		var now := sight()
+		if now!=drawn:
+			drawn = now
+			queue_redraw()
+
+# All that _draw reads. Drawing the bar anew costs a browser hundreds of small
+# buffers, so it happens only when something on it changes.
+func sight() -> Array:
+	var now := [wide,last_xp,g.path.level(),g.path.available(),g.path.progress(),g.path.job,notice if notice_time>0 else "",hovered,auto,g.encounter.can_parry,g.arts.power>=0,g.pool.hint,g.duel.on]
+	if g.duel.on:
+		now.append(g.duel.advised)
+		for key in [KEY_J,KEY_K]:
+			now.append([g.duel.label(g,key),g.duel.hud.tint_of(key),g.duel.worldly(g,key)] if g.path.job>=0 else null)
+	for i in cells:
+		var slot: int = i-KEY_5 if i>7 else (i-4 if i in [4,5,6] else -1)
+		var left := waiting(i,slot)
+		now.append(snappedf(left,.1) if left>.05 else 0.)
+		if slot>=0:
+			now.append(g.arts.spec(g,slot))
+	return now
+
+func waiting(i: int,slot: int) -> float:
+	return g.arts.wait(g,slot) if slot>=0 else [g.strike,g.echo,g.parry_wait,g.dash,0.,0.,0.,0.][i]
 
 func press(at: Vector2):
 	if at.y>=69:
@@ -267,7 +290,7 @@ func _draw():
 		var i: int = cells[n]
 		var x := n*WIDTH
 		var slot: int = i-KEY_5 if i>7 else (i-4 if i in [4,5,6] else -1)
-		var left: float = g.arts.wait(g,slot) if slot>=0 else [g.strike,g.echo,g.parry_wait,g.dash,0.,0.,0.,0.][i]
+		var left := waiting(i,slot)
 		var glow: bool = (i==0 and auto) or (i==2 and g.encounter.can_parry)
 		var art: Array = g.arts.spec(g,slot) if slot>=0 else []
 		var c := Color(art[3] if art else COLORS[i])
