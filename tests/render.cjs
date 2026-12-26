@@ -12,6 +12,12 @@ const { chromium } = require('playwright')
     page.on('console', m => { if (m.type()==='error') errors.push(m.text()) })
     await page.addInitScript(() => {
       const proto = WebGL2RenderingContext.prototype
+      // The software drawing here cannot prepare shaders in the background, so
+      // the part of desk.js that does would never run. Pretend that it can.
+      const extension = proto.getExtension
+      proto.getExtension = function(name) {
+        return name==='KHR_parallel_shader_compile' ? {COMPLETION_STATUS_KHR:this.LINK_STATUS} : extension.call(this,name)
+      }
       let calls=0, triangles=0
       for (const key of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']) {
         const original=proto[key]
@@ -39,7 +45,10 @@ const { chromium } = require('playwright')
     console.log(JSON.stringify(await page.evaluate(()=>window.samples.slice(-5))))
     // desk.js leaves out the shaders that are never drawn: none may be missed.
     const desk = await page.evaluate(()=>window.veilDesk)
-    if (!desk || !desk.idle || desk.wrong) throw new Error(`desk.js: ${JSON.stringify(desk)}`)
+    // Those it prepares ahead must be the ones the engine then asks for: a new
+    // engine or new lights may change their first lines.
+    console.log(JSON.stringify(desk))
+    if (!desk || !desk.idle || desk.wrong || desk.ready<40) throw new Error(`desk.js: ${JSON.stringify(desk)}`)
     if (process.env.CHECK_TOUCH_MENU === '1') {
       // Check the final composited canvas in a disposable touch browser.
       const { PNG } = require('pngjs')

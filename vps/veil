@@ -21,17 +21,25 @@ value() { sed -n "s/^$2=//p" "/etc/veil/$1.env"; }
 exec 9>/run/veil.lock
 flock -w 600 9 || stop "un altro comando veil è in corso"
 
+# The files come out of Caddy whole, and the group listens if it is on.
 healthy() {
-    local i
-    for i in {1..40}; do
-        if curl -fsS -m 3 -o /dev/null "http://127.0.0.1:$(value "$1" PORT)/api/salute" 2>/dev/null; then return 0; fi
+    local host one got i
+    host="$(value "$1" HOST)"
+    for one in "/srv/veil/$1/current/files/"*; do
+        # Here only the content counts; the certificate is seen from outside.
+        got="$(curl -fsSk -m 60 --resolve "$host:443:127.0.0.1" "https://$host/$(basename "$one")" | sha256sum | cut -d' ' -f1)"
+        [ "$got" = "$(sha256sum "$one" | cut -d' ' -f1)" ] || { echo "$(basename "$one") non arriva intero" >&2; return 1; }
+    done
+    systemctl is-enabled -q "veil-group@$1" 2>/dev/null || return 0
+    for i in {1..60}; do
+        if systemctl is-active -q "veil-group@$1" && ss -Hltn "sport = :$(value "$1" ECHOES_PORT)" | grep -q .; then return 0; fi
         sleep .5
     done
+    echo "il gruppo non risponde" >&2
     return 1
 }
 point() { ln -sfn "$2" "/srv/veil/$1/.next" && mv -T "/srv/veil/$1/.next" "/srv/veil/$1/current"; }
 restart() {
-    systemctl restart "veil-accounts@$1"
     if systemctl is-enabled -q "veil-group@$1" 2>/dev/null; then systemctl restart "veil-group@$1"; fi
 }
 running() { [ -e "/srv/veil/$1/current" ] && readlink "/srv/veil/$1/current" || true; }
@@ -40,10 +48,6 @@ publish() {
     local env="$1" from="$2" sum="$3" work id new old
     known "$env"
     [[ "$sum" =~ ^[0-9a-f]{64}$ ]] || stop "lo SHA256 ha 64 cifre"
-    local name
-    for name in TENANT CLIENT AUTHORITY ISSUER KEYS; do
-        [ -n "$(value "$env" "ENTRA_$name")" ] || stop "manca ENTRA_$name in /etc/veil/$env.env"
-    done
     [ "$(df --output=avail -m /srv | tail -1)" -gt 2000 ] || stop "servono almeno 2 GB liberi"
     work="$(mktemp -d "/srv/veil/$env/.work.XXXXXX")"
     trap "rm -rf '$work'" EXIT
@@ -62,20 +66,22 @@ publish() {
     new="/srv/veil/$env/releases/$id"
     old="$(running "$env")"
     # The data as they are now, should the new version spoil them.
-    if [ -e "/var/lib/veil/$env/accounts.db" ]; then backup "$env"; fi
+    if [ -n "$(progress "$env")" ]; then backup "$env"; fi
     mv "$work/new" "$new"
+    # Names are of the content: the files of before stay for pages already open.
+    cp -l --update=none "$new/files/"* "/srv/veil/$env/files/"
     point "$env" "$new"
     restart "$env" || true
     if ! healthy "$env"; then
-        journalctl -u "veil-accounts@$env" -n 15 --no-pager >&2 || true
-        if [ -n "$old" ]; then point "$env" "$old"; restart "$env" || true; else rm "/srv/veil/$env/current"; systemctl stop "veil-accounts@$env"; fi
+        journalctl -u "veil-group@$env" -n 15 --no-pager >&2 || true
+        if [ -n "$old" ]; then point "$env" "$old"; restart "$env" || true; else rm "/srv/veil/$env/current"; fi
         rm -rf "$new"
-        stop "la nuova versione non risponde. ${old:+È tornata quella di prima.}"
+        stop "la nuova versione non funziona. ${old:+È tornata quella di prima.}"
     fi
     echo "$old" >"$new/PRECEDENTE"
     chmod 644 "$new/PRECEDENTE"
     tidy "$env"
-    echo "Pubblicata $id su $(value "$env" SITE)"
+    echo "Pubblicata $id su $(value "$env" HOST). Ora si può pubblicare la pagina."
 }
 # The running one, the one before, and one more.
 tidy() {
@@ -84,6 +90,9 @@ tidy() {
     before="$(cat "$keep/PRECEDENTE" 2>/dev/null || true)"
     find "/srv/veil/$1/releases" -mindepth 1 -maxdepth 1 -type d | sort -r | tail -n +4 | while read -r one; do
         [[ "$one" = "$keep" || "$one" = "$before" ]] || rm -rf "$one"
+    done
+    for one in "/srv/veil/$1/files/"*; do
+        compgen -G "/srv/veil/$1/releases/*/files/$(basename "$one")" >/dev/null || rm -f "$one"
     done
 }
 back() {
@@ -95,10 +104,11 @@ back() {
     [ -n "$old" ] && [ -d "$old" ] || stop "non c'è una versione precedente"
     point "$1" "$old"
     restart "$1"
-    healthy "$1" || stop "anche la versione precedente non risponde: guarda «journalctl -u veil-accounts@$1»"
-    echo "Ora gira $(basename "$old"). I dati non sono cambiati."
+    healthy "$1" || stop "anche la versione precedente non risponde: guarda «journalctl -u veil-group@$1»"
+    echo "Ora gira $(basename "$old"). I dati non sono cambiati. La pagina sul Worker si riporta indietro a parte."
 }
 
+progress() { find "/var/lib/veil-gruppo/$1" -name '*.cfg' -print -quit; }
 backup() {
     local env="$1" RECIPIENT='' REMOTE='' work out
     known "$env"
@@ -106,16 +116,8 @@ backup() {
     [[ "$RECIPIENT" = age1* ]] || stop "manca la chiave pubblica in /etc/veil/backup.conf: senza, niente copie"
     work="$(mktemp -d "/var/backups/veil/.work.XXXXXX")"
     (
-        trap 'rm -rf "$work" "/var/lib/veil/$env/.copia"' EXIT
+        trap 'rm -rf "$work"' EXIT
         mkdir -p "$work/dati/gruppo"
-        if [ -e "/var/lib/veil/$env/accounts.db" ]; then
-            rm -rf "/var/lib/veil/$env/.copia"
-            # The service writes the copy itself: the file alone may be halfway.
-            runuser -u "veil-$env" -- mkdir -m 700 "/var/lib/veil/$env/.copia"
-            (cd "/srv/veil/$env/current" && runuser -u "veil-$env" -- env DATABASE="/var/lib/veil/$env/accounts.db" \
-                node accounts/server.mjs --copia "/var/lib/veil/$env/.copia/accounts.db")
-            mv "/var/lib/veil/$env/.copia/accounts.db" "$work/dati/"
-        fi
         # The game replaces this file whole, so it may be copied at any time.
         find "/var/lib/veil-gruppo/$env" -name '*.cfg' -exec cp -t "$work/dati/gruppo" {} +
         cp "/etc/veil/$env.env" "$work/dati/ambiente.env"
@@ -127,7 +129,7 @@ backup() {
         echo "Copia: $out"
         if [ -n "$REMOTE" ]; then
             rclone --config /etc/veil/rclone.conf copy "$out" "$REMOTE"
-            # Who deletes an account must leave the copies too, in the end.
+            # Names and progress of people: not kept for ever.
             rclone --config /etc/veil/rclone.conf delete --min-age 30d --include "$env-*.tar.age" "$REMOTE"
         fi
     )
@@ -150,14 +152,10 @@ restore() {
     age -d -i "$key" -o "$work/copy" "$file" || stop "la chiave non apre questa copia"
     tar -C "$work" -xf "$work/copy" --no-same-owner
     [ "$(cat "$work/dati/AMBIENTE")" = "$env" ] || stop "questa copia è di «$(cat "$work/dati/AMBIENTE")»"
-    systemctl stop "veil-accounts@$env" "veil-group@$env"
+    systemctl stop "veil-group@$env"
     # What was there is not thrown away.
     aside="/var/backups/veil/prima-del-ripristino-$env-$(date -u +%Y%m%d-%H%M%S)"
     mkdir "$aside" "$aside/gruppo"
-    find "/var/lib/veil/$env" -maxdepth 1 -name 'accounts.db*' -exec mv -t "$aside" {} +
-    if [ -e "$work/dati/accounts.db" ]; then
-        install -m 600 -o "veil-$env" -g "veil-$env" "$work/dati/accounts.db" "/var/lib/veil/$env/accounts.db"
-    fi
     local folder one
     folder="$(find "/var/lib/veil-gruppo/$env" -name '*.cfg' -printf '%h\n' | head -1)"
     for one in "$work"/dati/gruppo/*.cfg; do
@@ -176,7 +174,7 @@ restore() {
         chmod 700 "/etc/veil/$env-inviti"
     fi
     restart "$env"
-    healthy "$env" || stop "il servizio non risponde. I dati di prima sono in $aside"
+    healthy "$env" || stop "il gruppo non risponde. I dati di prima sono in $aside"
     echo "Ripristinata. I dati di prima, in chiaro, sono in $aside: cancellali quando non servono."
 }
 
@@ -187,7 +185,7 @@ group() {
         accendi)
             [ -e "/srv/veil/$env/current/host/game.x86_64" ] || stop "prima pubblica una versione"
             if [ ! -d "$folder" ]; then
-                python3 "/srv/veil/$env/current/host/invitations.py" "wss://$(value "$env" SITE | sed 's#https://##'):443/gruppo" "$folder"
+                python3 "/srv/veil/$env/current/host/invitations.py" "wss://$(value "$env" HOST):443/gruppo" "$folder"
                 chown -R "veil-gruppo-$env:veil-gruppo-$env" "$folder"
             fi
             systemctl enable -q --now "veil-group@$env"
@@ -216,9 +214,9 @@ state() {
     local env unit last
     for env in prova produzione; do
         [ -e "/etc/veil/$env.env" ] || continue
-        echo "$env  $(value "$env" SITE)"
+        echo "$env  $(value "$env" HOST)"
         echo "  versione   $(basename "$(running "$env")" 2>/dev/null)"
-        for unit in "veil-accounts@$env" "veil-group@$env"; do
+        for unit in "veil-group@$env"; do
             printf '  %-26s %s, %s MB\n' "$unit" "$(systemctl is-active "$unit" || true)" \
                 "$(($(systemctl show -P MemoryCurrent "$unit" | grep -E '^[0-9]{1,15}$' || echo 0) / 1048576))"
         done

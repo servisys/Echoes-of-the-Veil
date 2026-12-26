@@ -1,11 +1,9 @@
 # Written by install.sh for the environment "@ENV@". Changes here are lost.
 @DOMAIN@ {
-	encode zstd gzip
 	header {
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options nosniff
-		Referrer-Policy strict-origin-when-cross-origin
-		@ROBOTS@
+		X-Robots-Tag noindex
 		-Server
 	}
 	log {
@@ -16,25 +14,37 @@
 		}
 	}
 
-	handle /api/* {
-		request_body {
-			max_size 3MiB
-		}
-		reverse_proxy 127.0.0.1:@PORT@
-	}
 	handle /gruppo {
+		# The apps send no Origin; a browser says which page it comes from.
+		@foreign {
+			header Origin *
+			not header Origin https://@GAME@
+		}
+		respond @foreign 403
 		reverse_proxy 127.0.0.1:@GROUP@
 	}
-	handle {
-		root * /srv/veil/@ENV@/current/site
-		# These names change with their content.
-		@fixed path_regexp ^/[^/]*-[0-9a-f]{16}\.pck(\.[0-9]+)?$
-		@other not path_regexp ^/[^/]*-[0-9a-f]{16}\.pck(\.[0-9]+)?$
-		header @other Cache-Control no-cache
-		header @fixed Cache-Control "public, max-age=31536000, immutable"
-		@entry path /accesso /accesso/*
-		header @entry Content-Security-Policy "frame-ancestors 'none'"
-		header @entry X-Frame-Options DENY
+
+	# Heavy files, for the page of the game only. Names change with the content.
+	@file path_regexp ^/(veil-(phone-)?[0-9a-f]{16}\.pck\.[0-9]+|index-[0-9a-f]{16}\.wasm)$
+	handle @file {
+		root * /srv/veil/@ENV@/files
+		encode {
+			zstd
+			gzip
+			match header Content-Type application/wasm*
+		}
+		header Access-Control-Allow-Origin https://@GAME@
+		header Cache-Control "public, max-age=31536000, immutable"
 		file_server
+	}
+	handle / {
+		redir https://@GAME@/
+	}
+	handle {
+		respond 404
+	}
+	handle_errors {
+		header -Cache-Control
+		respond {err.status_code}
 	}
 }
