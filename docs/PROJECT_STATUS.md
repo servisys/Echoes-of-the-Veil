@@ -557,3 +557,6 @@ Published 4b37795 as gh-pages 3ae5794, Pages run 51871461980; all 71 release che
 
 ## Ten characters, and a clear way to delete one • 2026-12-26
 Published d381fe5 as gh-pages ad6a9e5, Pages run 51876873369; all 71 release checks passed. The owner asked for ten places and for a way to delete a character. Deleting existed, as a small symbol followed by typing the name, and went unnoticed: it is now the button "Elimina personaggio" and a page that asks. Saves from before stay in their places. In Chromium, by touch, a deleted character also left the storage of the browser; like every save, that happens a moment after the tap. Not tried on a real phone.
+
+## Creation one question a page • 2026-12-26
+On an iPhone 16 Pro Max on the whole screen the owner saw everything too small: that glass is long but its notch leaves 1225 units, less than the 1290 the wide page asked for, so the old page stood in the middle. Creation is now four steps (race, class, looks, name) with the figure as tall as the glass, the characters stand in one list, and Classe and Velo show one part at a time on phones. All 71 tests and `tests/party.sh` passed; in Chromium with the window of that iPhone a character was made by touch from the first step to the last and the list was scrolled by a finger. Not tried on a real phone.
