@@ -16,6 +16,9 @@ var glow := ShaderMaterial.new()
 var last_z := INF
 var last_x := INF
 var total := 0
+# Small things on the ground: no shadow, and nothing to draw from afar.
+var small := {}
+const CLOSE := 32.
 
 func _init():
 	lit.shader = preload("res://masonry.gdshader")
@@ -71,11 +74,13 @@ func collect(land):
 		total += 1
 
 # One more piece for a sector, with a mesh of its own: see remains.gd.
-func add(mesh: Mesh,at: Transform3D,tint: Color,emissive:=false):
+func add(mesh: Mesh,at: Transform3D,tint: Color,emissive:=false,little:=false):
+	if little:
+		small[mesh] = true
 	var sector := floori(at.origin.z/WIDTH)
 	if not groups.has(sector):
 		groups[sector] = {}
-	var key := [mesh,emissive,not emissive and at.basis.y.length()>.3]
+	var key := [mesh,emissive,not emissive and not little]
 	if not groups[sector].has(key):
 		groups[sector][key] = []
 	groups[sector][key].append([at,tint,finish(tint)])
@@ -143,6 +148,8 @@ func draw_batch(root: Node3D,key: Array,pieces: Array):
 			instances.set_instance_custom_data(i,Color(pieces[i][2],0,0))
 	draw.multimesh = instances
 	draw.material_override = glow if key[1] else lit
+	if small.has(key[0]):
+		draw.visibility_range_end = CLOSE
 	if not key[2]:
 		draw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(draw)

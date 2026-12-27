@@ -165,7 +165,7 @@ static func shape(id: String) -> ArrayMesh:
 # ------------------------------------------------------------ the places
 
 func put(id: String,at: Transform3D,tint: String,light:=false):
-	land.scenery.add(shape(id),at,Color(tint),light)
+	land.scenery.add(shape(id),at,Color(tint),light,not id in ["capital","pinnacle","springer"])
 
 func turned(at: Vector3,size: Vector3,tilt:=.25) -> Transform3D:
 	var b := Basis.from_euler(Vector3(rng.randf_range(-tilt,tilt),rng.randf()*TAU,rng.randf_range(-tilt,tilt)))

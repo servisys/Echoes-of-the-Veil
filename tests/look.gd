@@ -53,7 +53,7 @@ func rest(frames: int):
 		g.hero.pose(1./60.,0.,g.strike,g.echo,g.rush,g.jump,g.roll,0.)
 
 func arrange(shot: String):
-	g.hud.visible = shot=="scontro"
+	g.hud.visible = shot in ["scontro","eco","colpo"]
 	g.zoom = 7.4
 	match shot:
 		"strada","corte","finale","isola","mare","secca","stiva","lande","monte","cenere","sale","alba","quadrante","raid":
@@ -81,7 +81,7 @@ func arrange(shot: String):
 			g.yaw = .1
 			g.hero.rotation.y = 0.
 			rest(40)
-		"scontro":
+		"scontro","eco","colpo":
 			seed(7)
 			g.land.road.rehearse(g,"scontro")
 			g.close()
@@ -96,5 +96,16 @@ func arrange(shot: String):
 				g._physics_process(1./30.)
 				if i%7==0:
 					await get_tree().process_frame
+			if shot!="scontro":
+				# The light of a spell, or of a heavy blow, at its height. It lives
+				# in real time, and software drawing is slower than the light.
+				g.land.air.set_process(false)
+				var foe = g.foes.values()[0]
+				if shot=="eco":
+					g.impact.cast(g.land,g.hero,maxi(0,g.path.job),true,5.)
+				else:
+					g.heft.contact(g,foe.actor,true,false,Color("ffce68"),false)
+				for i in (7 if shot=="eco" else 3):
+					g._physics_process(1./60.)
 	for i in 30:
 		g.view()
