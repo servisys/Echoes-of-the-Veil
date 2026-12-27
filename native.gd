@@ -62,7 +62,9 @@ class Screen:
 			return
 		DisplayServer.window_set_min_size(Vector2i(960,540))
 		if full:
-			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+			# The game opens like this, see project.godot.
+			if DisplayServer.window_get_mode()!=DisplayServer.WINDOW_MODE_FULLSCREEN:
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 			return
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 		var free := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())

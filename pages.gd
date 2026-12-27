@@ -682,7 +682,9 @@ static func options(g,main: Control):
 	var room := Control.new()
 	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	main.add_child(room)
-	Folio.shelf(g,7,main,"cog",tools,116.,44)
+	# Seven in one row are smaller: a second row would push the card out.
+	var many: bool = tools.size()>6
+	Folio.shelf(g,7,main,"cog",tools,100. if many else 116.,30 if many else 44)
 	var space := Control.new()
 	space.custom_minimum_size.y = 14
 	main.add_child(space)

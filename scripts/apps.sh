@@ -10,10 +10,12 @@ out=$(realpath -m "${1:?output folder}"); shift
 wanted=("${@:-windows}"); [[ $# -gt 0 ]] || wanted=(windows android)
 [[ -z "$(git status --porcelain)" ]] || { echo 'Commit first: the build starts from the commit' >&2; exit 2; }
 commit=$(git rev-parse --short=10 HEAD)
-# Grows with every commit, as Android asks.
-number=$(git rev-list --count HEAD)
+# Android asks for a number that grows. The commits cannot be counted in a clone
+# without the whole history, so it is the time of the commit: days since 2026
+# and minute of the day, which also fits the four fields of Windows.
+minutes=$(( ($(git show -s --format=%ct HEAD)-1767225600)/60 ))
 base=$(sed -n 's/^config\/version="\(.*\)"$/\1/p' project.godot)
-version="$base.$number"
+version="$base.$((minutes/1440)).$((minutes%1440))"
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
 mkdir -p "$out"
@@ -22,8 +24,8 @@ copy() {
     mkdir -p "$1/build"
     git archive HEAD | tar -x -C "$1"
     sed -i "s/^config\/version=.*/config\/version=\"$version ($commit)\"/" "$1/project.godot"
-    sed -i -e "s/^version\/code=.*/version\/code=$number/" -e "s/^version\/name=.*/version\/name=\"$version\"/" \
-        -e "s/^application\/export_d3d12=2$/&\napplication\/file_version=\"$version.0\"\napplication\/product_version=\"$version.0\"/" "$1/export_presets.cfg"
+    sed -i -e "s/^version\/code=.*/version\/code=$minutes/" -e "s/^version\/name=.*/version\/name=\"$version\"/" \
+        -e "s/^application\/export_d3d12=2$/&\napplication\/file_version=\"$version\"\napplication\/product_version=\"$version\"/" "$1/export_presets.cfg"
 }
 
 windows() {

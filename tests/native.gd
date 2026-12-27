@@ -73,6 +73,10 @@ func run():
 	assert(g.quality.steps==g.quality.DESK and Glass.page()==Native.screen and Native.screen.on())
 	g.CharacterSheet.open(g,7)
 	assert(g.panel.find_child("Leave",true,false) and g.panel.find_child("Full",true,false))
+	await process_frame
+	await process_frame
+	var row := g.panel.find_child("Leave",true,false) as Control
+	assert(row.global_position.y==g.panel.find_child("Quality",true,false).global_position.y)
 	Native.screen.turn()
 	var again := Native.Screen.new()
 	again.begin()

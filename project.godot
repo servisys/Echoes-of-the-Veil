@@ -3,7 +3,7 @@ config_version=5
 config/name="Echoes of the Veil"
 config/icon="res://veil.svg"
 run/main_scene="res://world.tscn"
-config/version="0.1.0"
+config/version="0.1"
 config/quit_on_go_back=false
 config/use_custom_user_dir.windows=true
 config/custom_user_dir_name.windows="Echoes of the Veil"
@@ -13,6 +13,7 @@ boot_splash/image.android="res://app/splash.png"
 [display]
 window/size/viewport_width=1152
 window/size/viewport_height=648
+window/size/mode.windows=3
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=0
@@ -31,6 +32,8 @@ interact={
 "events": [Object(InputEventKey,"keycode":84), Object(InputEventJoypadButton,"device":-1,"button_index":0)]
 }
 [rendering]
+environment/defaults/default_clear_color.windows=Color(0.0627, 0.0824, 0.1333, 1)
+environment/defaults/default_clear_color.android=Color(0.0627, 0.0824, 0.1333, 1)
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
