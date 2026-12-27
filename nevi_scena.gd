@@ -7,7 +7,7 @@ const Pipes := [Vector2(-5.4,-3.2),Vector2(-2.,-5.8),Vector2(2.,-5.8),Vector2(5.
 # Boulders that shelter whoever climbs the gully.
 const SHELTERS := [Vector2(-50,-66),Vector2(-60,-78),Vector2(-55,-91),Vector2(-49,-104),Vector2(-53,-117)]
 const CROWD := 40
-static var ice: StandardMaterial3D
+var ice: StandardMaterial3D
 var pipes := []
 var glows := []
 var voices := []

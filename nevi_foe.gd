@@ -86,7 +86,7 @@ func tick(g,dt: float) -> bool:
 	if alert and asleep:
 		asleep = false
 		rising = .5
-		Foley_.at(g.land,actor.global_position,"slam",-9.,1.7)
+		load("res://foley.gd").at(g.land,actor.global_position,"slam",-9.,1.7)
 		g.impact.sparks(g.land,actor.position+Vector3.UP,Color("bfe6ff"))
 	if asleep:
 		# Still as the ice, but it listens.
@@ -104,4 +104,3 @@ func tick(g,dt: float) -> bool:
 	actor.look.position.y = 0.
 	return super.tick(g,dt)
 
-const Foley_ = preload("res://foley.gd")
