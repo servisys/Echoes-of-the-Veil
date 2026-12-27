@@ -2,6 +2,7 @@ shader_type spatial;
 #include "res://echo_light.gdshaderinc"
 #include "res://surfaces.gdshaderinc"
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
+#include "res://pools.gdshaderinc"
 varying vec3 p;
 varying vec3 up;
 // Distance from the nearest border of the polygons that drying salt forms.
@@ -114,5 +115,9 @@ void fragment(){
 	SPECULAR=.4+.3*wet;
 	vec2 tilt=(relief.xy*2.-1.)*(1.-.75*wet)*(1.-sand);
 	NORMAL=normalize((VIEW_MATRIX*vec4(relieve(up,vec3(1.,0.,0.),vec3(0.,0.,1.),tilt,.95),0.)).xyz);
+	// Lamps and walls: see pools.gd.
+	vec2 pool=pooled(p);
+	ALBEDO*=1.-.62*pool.y;
+	EMISSION+=ALBEDO*POOL_LIGHT*pool.x*1.15;
 	EMISSION+=ALBEDO*echo_light(p);
 }

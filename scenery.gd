@@ -28,6 +28,12 @@ static func dress(material: ShaderMaterial):
 
 func finish(tint: Color) -> float:
 	match tint.to_html(false):
+		"c9bda0","b3a585":
+			return 1.2
+		"27232b","252537","2b2a30":
+			return 1.4
+		"d8c39a":
+			return 1.6
 		"6b6878","5a5868","74707e","625c68","5a3f3c","6e4c44","8a6a5c","a08f84","77594f","4a4650","393540","45434f","5a5664","4c4955","6f665c","62594f","4c4540","1b1a22","24222c","201c20","17151a","3a3036","b8ab94","a3957f","8a8073","776e64","6b6672","625d6a":
 			return .06
 		"2f2a2c":
@@ -63,6 +69,17 @@ func collect(land):
 		batches[key].append([node.transform,material.albedo_color,finish(material.albedo_color)])
 		node.free()
 		total += 1
+
+# One more piece for a sector, with a mesh of its own: see remains.gd.
+func add(mesh: Mesh,at: Transform3D,tint: Color,emissive:=false):
+	var sector := floori(at.origin.z/WIDTH)
+	if not groups.has(sector):
+		groups[sector] = {}
+	var key := [mesh,emissive,not emissive and at.basis.y.length()>.3]
+	if not groups[sector].has(key):
+		groups[sector][key] = []
+	groups[sector][key].append([at,tint,finish(tint)])
+	total += 1
 
 # Knobs, crystals and rings that glow stop being flat patches of colour.
 func kindle(land):

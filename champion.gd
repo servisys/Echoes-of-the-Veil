@@ -126,9 +126,10 @@ static func surface(name: String) -> StandardMaterial3D:
 	m.emission_enabled = true
 	m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 	m.emission_texture = m.albedo_texture
-	m.emission = Color(.42,.44,.52) if name=="pine" else (Color(.26,.27,.32) if FOES.has(name) else Color(.2,.21,.25))
-	m.rim = .5
-	m.rim_tint = .4
+	m.emission = Color(.42,.44,.52) if name=="pine" else (Color(.36,.38,.46) if FOES.has(name) else Color(.2,.21,.25))
+	# A cold edge parts whoever fights from the dark behind.
+	m.rim = .85
+	m.rim_tint = .22
 	materials[name] = m
 	return m
 
