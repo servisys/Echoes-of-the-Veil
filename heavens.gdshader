@@ -4,6 +4,14 @@ uniform bool beyond;
 uniform int age;
 // The eastern shore: 1 the hour before dawn, 2 the sun, 3 the hour kept for ever, 4 a morning like any other.
 uniform int hour;
+// 5: the newer lands say their own colours. Stars, a silk of light, the disc
+// of a sun or moon, how much cloud.
+uniform vec3 far_low;
+uniform vec3 far_mid;
+uniform vec3 far_top;
+uniform vec3 far_silk = vec3(.10,.62,.42);
+uniform vec3 far_way = vec3(1.,.4,-.3);
+uniform vec4 far_signs;
 uniform sampler2D grain : repeat_enable, filter_linear;
 void sky(){
 	float h=max(.01,EYEDIR.y);
@@ -41,7 +49,24 @@ void sky(){
 		COLOR=mix(dawn,mix(vec3(.44,.29,.27),vec3(.94,.6,.34),light+.25*(1.-h)),smoothstep(.45,.62,n)*.8*smoothstep(.01,.12,h));
 		COLOR+=vec3(1.,.62,.26)*sun*.75;
 	}
-	if(hour>0){
+	if(hour==5){
+		vec3 disc_at=normalize(far_way);
+		float near_disc=max(0.,dot(EYEDIR,disc_at));
+		vec3 air=mix(mix(far_low,far_mid,smoothstep(0.,.25,h)),far_top,smoothstep(.16,.8,h));
+		float bank=smoothstep(.62-.22*far_signs.w,.80-.18*far_signs.w,n)*smoothstep(.015,.14,h)*far_signs.w;
+		vec2 cell=EYEDIR.xz/(h+.25)*46.;
+		vec2 at=floor(cell);
+		float pick=fract(sin(dot(at,vec2(127.1,311.7)))*43758.5);
+		vec2 away=fract(cell)-.5-.3*vec2(fract(pick*57.),fract(pick*91.))+.15;
+		COLOR=air+vec3(.85,.9,1.)*far_signs.x*step(.92,pick)*exp(-dot(away,away)*90.)*(.3+fract(pick*331.))*smoothstep(.08,.3,h);
+		// Curtains that hang and slowly fold.
+		float fold=sin(EYEDIR.x*5.+TIME*.05)*.10+sin(EYEDIR.z*7.-TIME*.037+n*3.)*.07;
+		float rays=.55+.45*texture(grain,vec2(atan(EYEDIR.x,EYEDIR.z)*2.4+TIME*.004,.3)).r;
+		float veil=exp(-abs(h-.34-fold)*7.)*rays;
+		COLOR+=far_signs.y*veil*mix(far_silk,far_silk.zxy,smoothstep(.3,.75,h));
+		COLOR=mix(COLOR,mix(air*.8,far_low*1.12,.35),bank*.8);
+		COLOR+=far_signs.z*mix(far_low,vec3(1.),.45)*(smoothstep(.9982,.9990,near_disc)*1.3+.35*pow(near_disc,140.))*(1.-.7*bank);
+	}else if(hour>0){
 		vec3 east=normalize(vec3(1.,hour==2 ? .13 : (hour==4 ? .3 : .015),-.12));
 		float near_sun=max(0.,dot(EYEDIR,east));
 		vec3 low=hour==2 ? vec3(1.,.66,.34) : (hour==3 ? vec3(.62,.34,.46) : (hour==4 ? vec3(.80,.74,.66) : vec3(.88,.50,.36)));

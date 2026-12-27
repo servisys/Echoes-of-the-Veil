@@ -115,7 +115,7 @@ func track(g):
 			g.rise.end(g)
 		g.seeking = 0
 		g.sides.tracked = false
-		g.alba.tracked = -1
+		g.land.untrack()
 		g.land.ridge.tracked = false
 		g.satchel.destination = -1
 		g.say("Sei rintocchi, dal lago • Uno non risponde.")

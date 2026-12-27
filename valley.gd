@@ -28,6 +28,10 @@ var isle := preload("res://isola.gd").new()
 var sea := preload("res://mare.gd").new()
 var raid := preload("res://raid.gd").new()
 var alba := preload("res://alba.gd").new()
+var nevi := preload("res://nevi.gd").new()
+var palude := preload("res://palude.gd").new()
+# The lands far from the road, in the order of reame_terra.gd.
+var realms := [alba,nevi,palude]
 var sides := preload("res://fazioni.gd").new()
 var pines := []
 var peaks: Array[MeshInstance3D] = []
@@ -220,7 +224,7 @@ func clear_view(focus: Vector3, desired: Vector3) -> Vector3:
 		var hit = building.intersects_segment(focus,result)
 		if hit!=null and hit.distance_to(focus)>0.25:
 			result = hit.move_toward(focus,0.18)
-	if alba.within(result):
+	if abroad(result):
 		result.y = maxf(result.y,terra.at(result.x,result.z)+.55)
 	elif Ridge.upon(result):
 		result.y = maxf(result.y,Ridge.elevation(result.x)+.9)
@@ -239,6 +243,29 @@ func clear_view(focus: Vector3, desired: Vector3) -> Vector3:
 		result.y = maxf(result.y,terra.at(result.x,result.z)+.55)
 	return result
 
+# The far land a point belongs to, or nothing.
+func abroad(at: Vector3):
+	if at.z>-2400.:
+		return null
+	var i := preload("res://reame_terra.gd").which(at)
+	return realms[i] if i>=0 else null
+
+# The far land that has something to say now: the one underfoot first.
+func guide_of(g):
+	var here = abroad(g.hero.position)
+	if here:
+		return here if here.guiding(g) else null
+	for realm in realms:
+		if realm.guiding(g):
+			return realm
+	return null
+
+# One thing is followed at a time.
+func untrack(but=null):
+	for realm in realms:
+		if realm!=but:
+			realm.tracked = -1
+
 func walkable(previous: Vector3, target: Vector3) -> Vector3:
 	var vault := preload("res://descent.gd").CENTER
 	if previous.distance_squared_to(vault)<144.:
@@ -251,8 +278,9 @@ func walkable(previous: Vector3, target: Vector3) -> Vector3:
 		return sea.hold(target)
 	if raid.on() and raid.scene.within(previous):
 		return raid.hold(previous,target)
-	if alba.within(previous):
-		return alba.hold(previous,target)
+	var far = abroad(previous)
+	if far:
+		return far.hold(previous,target)
 	if previous.z< -300:
 		return CRYPT+(target-CRYPT).clamp(Vector3(-7,0,-7),Vector3(7,0,7))
 	var high := Ridge.upon(previous)

@@ -228,13 +228,15 @@ func plain(x: float,z: float) -> float:
 	return h
 
 # Height under the feet, on the same triangles that are drawn.
-# The eastern shore, once somebody has sailed there: alba_terra.gd.
-var dawn
+# The far lands, by their number, once somebody has travelled there.
+var beyond := {}
 const DAWN := -2400.
 
 func at(x: float,z: float) -> float:
-	if dawn and z<DAWN:
-		return dawn.at(x,z)
+	if z<DAWN:
+		var far = beyond.get(int((DAWN-z)/600.))
+		if far:
+			return far.at(x,z)
 	if absf(x)<EDGE or z<NORTH or z>LAST:
 		return 0.
 	for bridge in BRIDGES:
@@ -266,8 +268,10 @@ func slope(x: float,z: float) -> Vector3:
 	return Vector3(at(x-1.2,z)-at(x+1.2,z),2.4,at(x,z-1.2)-at(x,z+1.2)).normalized()
 
 func track(x: float,z: float) -> float:
-	if dawn and z<DAWN:
-		return dawn.track(x,z)
+	if z<DAWN:
+		var far = beyond.get(int((DAWN-z)/600.))
+		if far:
+			return far.track(x,z)
 	if x>WIDE or x<WEST or z<NORTH or z>LAST:
 		return 0.
 	return tracks[roundi((z-NORTH)/CELL)*COLUMNS+roundi((x-WEST)/CELL)]

@@ -58,9 +58,10 @@ func identify(game):
 	if game.raid.on() or game.raid.verb(game):
 		verb = game.raid.verb(game) if game.raid.verb(game) else "Agisci"
 		return
-	if game.alba.verb(game):
-		verb = game.alba.verb(game)
-		return
+	for realm in game.land.realms:
+		if realm.verb(game):
+			verb = realm.verb(game)
+			return
 	if game.isle.verb(game):
 		verb = game.isle.verb(game)
 		return

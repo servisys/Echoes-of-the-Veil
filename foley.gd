@@ -129,6 +129,14 @@ static func ambience(parent: Node):
 
 # The village road is paved, the rest of the valley is earth.
 static func ground(place: Vector3) -> String:
+	if place.z< -3000.:
+		# Snow and moss; boards, the pipes and the stage ring harder.
+		var at_ := Vector2(place.x,place.z+(3300. if place.z> -3600. else 3900.))
+		var hard := [Vector3(104,-84,5),Vector3(156,26,17)] if place.z> -3600. else [Vector3(-86,72,26),Vector3(160,-18,16.5)]
+		for spot in hard:
+			if at_.distance_to(Vector2(spot.x,spot.y))<spot.z:
+				return "step_stone"
+		return "step_earth"
 	if place.z< -2500.:
 		var ground_ = preload("res://alba_terra.gd")
 		var here := Vector2(place.x,place.z-ground_.C.z)

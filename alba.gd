@@ -176,7 +176,7 @@ func prepare(pieces:=100000):
 		scene = Scene.new()
 		todo = scene.steps(plan[0],plan[1],plan[2])
 		terra = scene.terra
-		plan[0].terra.dawn = terra
+		plan[0].terra.beyond[0] = terra
 		scene.stage.hide()
 		for id in ["husk","rune","grave","name"]:
 			todo.append(func():
@@ -220,6 +220,7 @@ func track(g,what:=MAIN):
 		g.lands.tracked = -1
 		g.land.ridge.tracked = false
 		g.satchel.destination = -1
+		g.land.untrack(self)
 	finish(g)
 
 func finish(g):
@@ -236,15 +237,38 @@ func sail(g,out: bool):
 		step = MEET
 		g.path.renown += 1
 		tracked = MAIN
-	g.ride.sail(g,out,true)
+	g.ride.sail(g,out,self)
 	g.save()
 
 # The page at the boat, once there is more than one place to go.
 func dock(g):
+	var rows := []
 	if step==CALL:
-		g.land.road.sheet(g,"LA BARCA NERA",T.FIRST,[["Verso la luce rosa",sail.bind(g,true)],["Verso l’isola dei Sei",g.isle.sail.bind(g,true)],["Resta a riva",g.close]])
+		rows.append(["Verso la luce rosa",sail.bind(g,true)])
 	else:
-		g.land.road.sheet(g,"LA BARCA NERA","La barca conosce due strade, e aspetta che tu ne dica una.",[["Terre dell’Alba",sail.bind(g,true)],["Isola dei Sei",g.isle.sail.bind(g,true)],["Resta a riva",g.close]])
+		rows.append(["Terre dell’Alba",sail.bind(g,true)])
+	rows.append(["Verso l’isola dei Sei" if step==CALL else "Isola dei Sei",g.isle.sail.bind(g,true)])
+	var fen = g.land.palude
+	rows.append([fen.T.BOARD_NEW if fen.step==fen.CALL else fen.T.TITLE,fen.sail.bind(g,true)])
+	rows.append(["Resta a riva",g.close])
+	g.land.road.sheet(g,"LA BARCA NERA",T.FIRST if step==CALL else (fen.T.BOARD_WORDS[0] if fen.step==fen.CALL else "La barca conosce tre strade, e aspetta che tu ne dica una."),rows)
+
+# What ride.gd asks of a land one travels to.
+var landing := LAND
+var outward := []
+var inward := LAKE
+
+func quay(g) -> Vector3:
+	return g.isle.BOAT
+
+func vessel(g) -> Node3D:
+	return g.isle.skiff
+
+func moor(g):
+	g.isle.moor()
+
+func home_dock() -> Vector3:
+	return LAND
 
 func clear(g):
 	for key in g.foes.keys():
@@ -1078,6 +1102,9 @@ func target(g) -> Vector3:
 	if not within(here) or not built():
 		if tracked==LETTERS and tasks[LETTERS]==1 and g.lands.scene:
 			return nearest(g,READERS.map(func(i): return g.lands.actors[i].position),marks[3])
+		var away = g.land.abroad(here)
+		if away and away!=self:
+			return away.home_dock()
 		return g.isle.LAND if g.isle.within(here) else g.isle.BOAT
 	if tracked>=0 and tracked<MAIN and people:
 		var i := tracked
@@ -1122,8 +1149,8 @@ func guide(g,q):
 	if not within(g.hero.position):
 		if tracked==LETTERS and tasks[LETTERS]==1:
 			return q.step(g,T.TASKS[LETTERS]+" • %d/3"%bits(marks[3]),goal,2.8,"Porta la lettera","T Consegna la lettera",[KEY_E],T.HINTS[LETTERS])
-		if g.isle.within(g.hero.position):
-			return q.step(g,T.TITLE,goal,2.2,"Raggiungi il molo dell’isola","T Torna a valle",[KEY_E],"La barca passa sempre dalla riva di Mira.")
+		if g.isle.within(g.hero.position) or g.land.abroad(g.hero.position):
+			return q.step(g,T.TITLE,goal,2.2,"Raggiungi il molo","T Torna a valle",[KEY_E],"La barca passa sempre dalla riva di Mira.")
 		return q.step(g,T.TITLE,goal,2.4,"Raggiungi la barca nera sulla riva, a est del ponte","T Salpa verso l’Alba",[KEY_E],"Oltre il lago c’è una riga di luce rosa che non diventa mai giorno.")
 	if tracked>=0 and tracked<MAIN:
 		return errand(g,q,goal)
