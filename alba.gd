@@ -253,7 +253,9 @@ func dock(g):
 	rows.append(["Resta a riva",g.close])
 	g.land.road.sheet(g,"LA BARCA NERA",T.FIRST if step==CALL else (fen.T.BOARD_WORDS[0] if fen.step==fen.CALL else "La barca conosce tre strade, e aspetta che tu ne dica una."),rows)
 
-# What ride.gd asks of a land one travels to.
+# What ride.gd asks of a land one travels to. The gate is where a sledge waits;
+# the shore is reached over water.
+var gate = null
 var landing := LAND
 var outward := []
 var inward := LAKE
