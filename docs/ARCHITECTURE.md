@@ -183,6 +183,8 @@ GitHub refuses a file above 100 MiB. `scripts/public_web.py` therefore cuts both
 - `remains.gd` models rubble, bones, capitals, spires, roots, candles and chains and puts them in the batches of `scenery.gd` (`add`). They never block the way: large pieces stand only where something already stood.
 - `masonry.gdshader` gives each piece its own tone, light painted from above and chipped pale corners. New finishes in `scenery.finish()`: 1.2 bone, 1.4 iron, 1.6 wax.
 - `air.gd` has the dust and cinders (one draw, they follow the eye), the blades of light (`blade`), the unsteady street lamps and the single lamp that spells and blows light up (`burst`).
+- The layers in `assets/materials/surfaces_*.webp` are painted over by `art/tiles.py` (`paint`): dabs of one colour, light from above left on worn borders, cold hollows. Stones and boards lie where they always did and each layer keeps its mean brightness, so the light needs no new balance.
+- `bulk.gd` makes armour larger than life: shoulders, elbows, cuffs and knees grow around their joint when the model is first read. No new files, triangles or draw calls. A new shoulder piece in `garb.gd` goes in its table `SHOULDERS`.
 - What each step of quality gives up is in `quality.gd` `apply()`.
 - `tests/look.sh <folder>` takes the same four pictures from the real Web export and writes calls, triangles, memory and weight, to compare two versions.
 

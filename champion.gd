@@ -181,6 +181,7 @@ func build():
 				mesh.material_override = surface(kind)
 			"Boots","Arms","Shoulders","Mantle","Helm","Skirt":
 				pieces[String(mesh.name)] = mesh
+				mesh.mesh = preload("res://bulk.gd").grown(mesh.mesh,String(mesh.name))
 				mesh.material_override = surface(kind)
 			"Shoes":
 				pieces.Shoes = mesh
