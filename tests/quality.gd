@@ -50,8 +50,14 @@ func run():
 	for i in 4:
 		q.judge(1./60)
 	assert(q.step==0)
-	# Only computers in the browser give the last colours after the scene.
-	assert(not g.land.atmosphere.adjustment_enabled)
+	# The last colours come after the scene on every device, so that a lower
+	# resolution never prepares the materials again. Phones do without the
+	# shade in corners, and the lightest picture without the spill of light.
+	assert(g.land.atmosphere.adjustment_enabled)
+	assert(g.land.atmosphere.glow_enabled and not g.land.atmosphere.ssao_enabled)
+	q.apply(4)
+	assert(not g.land.atmosphere.glow_enabled and g.land.air.dust.multimesh.visible_instance_count<40)
+	q.apply(0)
 	# A computer gives up smoothing, shadows and grass before any line.
 	q.steps = q.DESK
 	assert(q.DESK.size()==q.STEPS.size())

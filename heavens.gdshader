@@ -19,18 +19,18 @@ void sky(){
 	float n=texture(grain,uv).r*.68+texture(grain,uv*2.4).r*.22+texture(grain,uv*6.).r*.10;
 	// Clouds stretch into streaks at the horizon, so calm them there.
 	n=mix(.46,n,smoothstep(.015,.13,EYEDIR.y));
-	vec3 blue=mix(vec3(.39,.193,.165),vec3(.033,.039,.079),smoothstep(.0,.48,h));
-	vec3 cloud=mix(vec3(.18,.17,.205),vec3(.037,.038,.057),smoothstep(.42,.64,n));
+	vec3 blue=mix(vec3(.185,.135,.158),vec3(.022,.029,.062),smoothstep(.0,.48,h));
+	vec3 cloud=mix(vec3(.105,.112,.150),vec3(.024,.027,.044),smoothstep(.42,.64,n));
 	COLOR=mix(blue,cloud,smoothstep(.43,.51,n)*smoothstep(.01,.12,h));
 	// A broken bank of cloud catches the last copper light in the west.
-	float light=pow(max(0.,dot(EYEDIR,normalize(vec3(-.44,.14,-1.)))),12.);
-	COLOR+=vec3(.69,.17,.061)*light*smoothstep(.34,.55,1.-n);
+	float light=pow(max(0.,dot(EYEDIR,normalize(vec3(-.44,.14,-1.)))),20.);
+	COLOR+=vec3(.62,.125,.040)*light*smoothstep(.34,.55,1.-n);
 	COLOR*=.75+.39*mix(.5,texture(grain,uv*4.).r,smoothstep(.015,.13,EYEDIR.y));
 	// An eclipsed ember behind torn layers of cloud.
 	float disc=length(EYEDIR-normalize(vec3(-.44,.14,-1.)));
 	float crown=exp(-abs(disc-.066)*215.)+.32*exp(-disc*10.);
 	COLOR=mix(COLOR,vec3(.026,.019,.03),1.-smoothstep(.058,.066,disc));
-	COLOR+=vec3(1.,.28,.074)*crown*smoothstep(.29,.62,1.-n);
+	COLOR+=vec3(1.7,.46,.11)*crown*smoothstep(.29,.62,1.-n);
 	if(age==1){
 		float silk=.32+.13*sin(5.*EYEDIR.x+3.*EYEDIR.z+n*4.);
 		float veil=exp(-abs(h-silk)*8.)*smoothstep(.3,.6,n);

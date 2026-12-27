@@ -157,6 +157,7 @@ func contact(g,actor: Node3D,strong: bool,echo: bool,tint: Color,slain: bool):
 		freeze(g.hero,pause)
 	freeze(actor,pause)
 	shove(actor,away,.42 if strong else .2)
+	g.land.air.burst(chest-away*.4,tint if echo else Color("ffb060"),3.4 if strong or slain else 1.7,4.6,.30)
 	if g.gore.bleeds(actor):
 		if echo:
 			flash(actor,Color(tint,.6),.3)

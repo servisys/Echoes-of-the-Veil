@@ -143,7 +143,7 @@ static func wear(look: Node3D,job: int,helm: bool,armed: bool,rough:=false):
 		if hand==look.left:
 			seat.position.x *= -1.
 		# The blade one leaves home with is smaller than a good one.
-		seat.scale = Vector3.ONE*(.9 if rough else 1.)*kit.get("size",1.)
+		seat.scale = look.BULK*(.9 if rough else 1.)*kit.get("size",1.)
 		put(seat,kit.weapon if hand==look.grip else kit.get("off",kit.weapon),tint,job)
 		look.badges.append(seat)
 
