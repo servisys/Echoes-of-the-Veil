@@ -63,8 +63,10 @@ var mira: Node3D
 var guide: Node3D
 var ivo: Node3D
 var lights := Node3D.new()
-var mood := preload("res://mood.gd").new()
-var air := preload("res://air.gd").new()
+# Colours of the picture and what hangs in the air. Made in _ready, because a
+# server keeps a valley that never enters the scene.
+var mood
+var air
 
 func shape(parent, pos, size, tint, kind = "box") -> MeshInstance3D:
 	var node := MeshInstance3D.new()
@@ -309,6 +311,8 @@ func walkable(previous: Vector3, target: Vector3) -> Vector3:
 	return target
 
 func _ready():
+	mood = preload("res://mood.gd").new()
+	air = preload("res://air.gd").new()
 	rng.seed = 378
 	var sky := WorldEnvironment.new()
 	sky.environment = atmosphere

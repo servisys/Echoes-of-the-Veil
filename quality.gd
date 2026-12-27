@@ -96,8 +96,8 @@ func apply(next: int):
 	# The last colours always come after the scene, see mood.gd: at any
 	# resolution the materials stay the same and nothing is prepared again.
 	# The shade in corners is for computers at their best, the spill of light
-	# goes with the two lightest pictures.
-	g.land.mood.lean((0 if steps==DESK and step==0 else 1) if step<3 else 2)
+	# goes away first on a phone, with the lightest pictures on a computer.
+	g.land.mood.lean((0 if steps==DESK and step==0 else 1) if step<(3 if steps==DESK else 2) else 2)
 	g.land.air.thin([1.,.8,.55,.3,.2][step])
 	RenderingServer.directional_shadow_atlas_set_size(set[2],true)
 	var moon: DirectionalLight3D = g.land.moon

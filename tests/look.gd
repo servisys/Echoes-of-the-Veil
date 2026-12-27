@@ -56,6 +56,13 @@ func arrange(shot: String):
 	g.hud.visible = shot=="scontro"
 	g.zoom = 7.4
 	match shot:
+		"strada","corte","finale","isola","mare","secca","stiva","lande","monte","cenere","sale","alba","quadrante","raid":
+			g.land.road.rehearse(g,shot)
+			g.close()
+			g.refresh()
+			for i in 30:
+				g._physics_process(1./30.)
+			g.close()
 		"borgo":
 			g.hero.position = Vector3(.4,0,13)
 			g.yaw = 0.

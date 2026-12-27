@@ -323,9 +323,12 @@ func borrow(scene: Node3D) -> AnimationPlayer:
 	donor.free()
 	return copy
 
-# Weapons are modelled along +Y with the grip at the origin.
+# Weapons are modelled along +Y with the grip at the origin. They are shown
+# broader than they were made, so that they read from afar; edge() and every
+# reach stay as they were.
+const BULK := Vector3(1.3,1.1,1.3)
 func hold(item: Node3D):
-	item.transform = Transform3D(Basis(Vector3.RIGHT,PI/2.),Vector3(-.03,.085,0.))
+	item.transform = Transform3D(Basis(Vector3.RIGHT,PI/2.).scaled_local(BULK),Vector3(-.03,.085,0.))
 
 # Keep the old geometry for logic and tests, but out of every camera and shadow.
 func veil(actor: Node3D):
@@ -575,7 +578,7 @@ func dress(next: Array):
 	weapon.visible = gear[0]!=2 and gear[6]<0
 	staff.visible = gear[0]==2
 	# The travelling blade is a short, dull version of the iron sword.
-	weapon.scale = Vector3(1.,1.,1.) if gear[0]==1 else Vector3(.9,.76,.9)
+	weapon.scale = BULK*(Vector3(1.,1.,1.) if gear[0]==1 else Vector3(.9,.76,.9))
 	for mesh in weapon.find_children("*","MeshInstance3D",true,false):
 		mesh.material_override = surface("sword") if gear[0]==1 else worn_steel()
 	if gear[6]>=0:
