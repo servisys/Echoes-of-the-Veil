@@ -2,6 +2,8 @@
 # Build the installable games from a commit: an installer and a zip for
 # Windows, a signed package for Android. Nothing is published.
 # usage: apps.sh <output folder> [windows|android ...]
+# VEIL_SITE is the address of the accounts, like https://echoes.example.org:
+# with it one plays only with an account, without it there is none.
 # The Android key comes from VEIL_KEYSTORE and VEIL_KEYSTORE_PASS_FILE and must
 # stay outside the repository: a phone accepts an update only with the same key.
 set -euo pipefail
@@ -13,6 +15,7 @@ commit=$(git rev-parse --short=10 HEAD)
 # Android asks for a number that grows. The commits cannot be counted in a clone
 # without the whole history, so it is the time of the commit: days since 2026
 # and minute of the day, which also fits the four fields of Windows.
+site=${VEIL_SITE:-}
 minutes=$(( ($(git show -s --format=%ct HEAD)-1767225600)/60 ))
 base=$(sed -n 's/^config\/version="\(.*\)"$/\1/p' project.godot)
 version="$base.$((minutes/1440)).$((minutes%1440))"
@@ -23,7 +26,9 @@ mkdir -p "$out"
 copy() {
     mkdir -p "$1/build"
     git archive HEAD | tar -x -C "$1"
-    sed -i "s/^config\/version=.*/config\/version=\"$version ($commit)\"/" "$1/project.godot"
+    sed -i -e "s/^config\/version=.*/config\/version=\"$version ($commit)\"/" \
+        -e "s|^config/account_site=.*|config/account_site=\"$site\"|" "$1/project.godot"
+    grep -qxF "config/account_site=\"$site\"" "$1/project.godot"
     sed -i -e "s/^version\/code=.*/version\/code=$minutes/" -e "s/^version\/name=.*/version\/name=\"$version\"/" \
         -e "s/^application\/export_d3d12=2$/&\napplication\/file_version=\"$version\"\napplication\/product_version=\"$version\"/" "$1/export_presets.cfg"
 }

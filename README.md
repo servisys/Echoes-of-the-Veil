@@ -163,7 +163,7 @@ Oltre il ponte premi T presso Ivo per raccogliere una luce. Consegnala con T a u
 
 ## Build mobili di sviluppo
 
-Le app installabili si costruiscono da un commit con `bash scripts/apps.sh CARTELLA [windows|android]`: un programma di installazione e uno zip per Windows (x86-64), un pacchetto firmato per Android (ARM64 e x86-64). Servono Godot 4.7.2 con i modelli ufficiali, NSIS per Windows, Java e apksigner per Android, con il percorso dell’SDK nelle impostazioni dell’editor. La chiave di Android resta fuori dal repository: `VEIL_KEYSTORE` indica il file, `VEIL_KEYSTORE_PASS_FILE` quello con la password. Un telefono accetta un aggiornamento solo se è firmato con la stessa chiave. I personaggi restano sul dispositivo e passano da uno all’altro con Esporta e Importa.
+Le app installabili si costruiscono da un commit con `bash scripts/apps.sh CARTELLA [windows|android]`: un programma di installazione e uno zip per Windows (x86-64), un pacchetto firmato per Android (ARM64 e x86-64). Servono Godot 4.7.2 con i modelli ufficiali, NSIS per Windows, Java e apksigner per Android, con il percorso dell’SDK nelle impostazioni dell’editor. La chiave di Android resta fuori dal repository: `VEIL_KEYSTORE` indica il file, `VEIL_KEYSTORE_PASS_FILE` quello con la password. Un telefono accetta un aggiornamento solo se è firmato con la stessa chiave. I personaggi restano sul dispositivo e passano da uno all’altro con Esporta e Importa. Con `VEIL_SITE=https://indirizzo-degli-account` si gioca solo con un account: l’app mostra un codice e lo si conferma nel browser. Senza, le app non hanno account.
 
 Per iOS, esegui `mkdir -p build/ios`, `godot --headless --export-release iOS` e `python3 scripts/ios-project.py`. Il valore provvisorio LOCAL_ONLY consente l’esportazione del progetto senza un account Apple. Lo script lo rimuove prima dell’uso. Apri Echoes.xcodeproj in Xcode su macOS per compilare e provare su simulatore. Per un dispositivo fisico va configurata la firma. Nessun pacchetto è destinato allo store.
 
@@ -199,6 +199,8 @@ godot --headless -- --host --private
 ```
 
 Omettendo ECHOES_BIND, l’host resta accessibile solo sul computer locale. Ogni file invite-N.txt è un invito personale riutilizzabile. Il server legge soltanto roster.cfg, la chiave e il certificato. Generare un nuovo set e riavviare con il nuovo roster invalida i vecchi inviti. I dati dei quattro posti restano in private-party.cfg sul server. Esegui `bash tests/private.sh` per una prova isolata con certificato temporaneo e due client locali.
+
+Se la cifratura la gestisce un servizio davanti al server, come su Azure, imposta `ECHOES_TLS=proxy` e togli chiave e certificato: il server deve allora essere raggiungibile soltanto attraverso quel servizio. In quel caso gli inviti possono usare la porta 443. `bash tests/hosted.sh` prova questa configurazione in locale.
 
 ## Trasformazioni nella campagna di sviluppo
 

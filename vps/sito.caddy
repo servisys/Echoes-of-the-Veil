@@ -1,0 +1,61 @@
+# Written by install.sh for the environment "@ENV@". Changes here are lost.
+@DOMAIN@ {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Robots-Tag noindex
+		-Server
+	}
+	log {
+		output file /var/log/caddy/veil-@ENV@.log {
+			roll_size 20MiB
+			roll_keep 10
+			roll_keep_for 336h
+		}
+	}
+
+	handle /gruppo {
+		# The apps send no Origin; a browser says which page it comes from.
+		@foreign {
+			header Origin *
+			not header Origin https://@GAME@
+		}
+		respond @foreign 403
+		reverse_proxy 127.0.0.1:@GROUP@
+	}
+
+	# Heavy files, for the page of the game only. Names change with the content.
+	@file path_regexp ^/(veil-(phone-)?[0-9a-f]{16}\.pck\.[0-9]+|index-[0-9a-f]{16}\.wasm)$
+	handle @file {
+		root * /srv/veil/@ENV@/files
+		encode {
+			zstd
+			gzip
+			match header Content-Type application/wasm*
+		}
+		header Access-Control-Allow-Origin https://@GAME@
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+	# The installers of the game, taken by a link and never read by a page.
+	@app path_regexp ^/app/Echoes-of-the-Veil-[0-9]+(\.[0-9]+)*-(windows\.exe|windows\.zip|android\.apk)$
+	handle @app {
+		root * /srv/veil/@ENV@
+		header Content-Disposition attachment
+		header Cache-Control "public, max-age=86400"
+		@apk path *.apk
+		header @apk Content-Type application/vnd.android.package-archive
+		file_server
+	}
+	handle / {
+		redir https://@GAME@/
+	}
+	handle {
+		respond 404
+	}
+	handle_errors {
+		header -Cache-Control
+		header -Content-Disposition
+		respond {err.status_code}
+	}
+}

@@ -25,6 +25,8 @@ static var folder := "user://heroes"
 static var ancient := "user://bell.cfg"
 # The character in play, kept while the world is built again.
 static var current := -1
+# Told when a character changes on this device, see cloud.gd.
+static var changed := Callable()
 # Whether the characters have been shown since the game was opened.
 static var greeted := false
 
@@ -135,7 +137,17 @@ static func erase(seat: int) -> bool:
 		current = -1
 	# A browser stores what changed only after a file has been written.
 	mark(folder+"/touched")
+	tell()
 	return true
+
+static func tell():
+	if changed.is_valid():
+		changed.call()
+
+# A character that goes away because the account says so.
+static func drop(seat: int):
+	DirAccess.remove_absolute(path(seat))
+	mark(folder+"/touched")
 
 # ------------------------------------------------------------------ files
 
@@ -148,19 +160,25 @@ static func read(where: String) -> ConfigFile:
 	return decode(FileAccess.get_file_as_string(where))
 
 static func write(where: String,data: ConfigFile) -> bool:
-	var spare := where+".tmp"
 	if where.ends_with(".json"):
-		DirAccess.make_dir_recursive_absolute(where.get_base_dir())
-		var f := FileAccess.open(spare,FileAccess.WRITE)
-		if not f:
+		if not put(where,encode(data)):
 			return false
-		var stored := f.store_string(encode(data))
-		f.close()
-		if not stored:
-			return false
-	elif data.save(spare)!=OK:
+		if where.begins_with(folder+"/"):
+			tell()
+		return true
+	var spare := where+".tmp"
+	return data.save(spare)==OK and DirAccess.rename_absolute(spare,where)==OK
+
+# Whole or not at all: the older file stays until the new one is complete.
+static func put(where: String,text: String) -> bool:
+	var spare := where+".tmp"
+	DirAccess.make_dir_recursive_absolute(where.get_base_dir())
+	var f := FileAccess.open(spare,FileAccess.WRITE)
+	if not f:
 		return false
-	return DirAccess.rename_absolute(spare,where)==OK
+	var stored := f.store_string(text)
+	f.close()
+	return stored and DirAccess.rename_absolute(spare,where)==OK
 
 static func encode(data: ConfigFile) -> String:
 	var pages := {}

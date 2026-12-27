@@ -1,9 +1,25 @@
 """Prepare the static public test site in a separate directory, without deploying it."""
 from pathlib import Path
 from shutil import copyfile
+import os
 import sys
 from hashlib import sha256
+from html import escape
+from base64 import b64encode
+import re
 from json import dumps
+
+# Who may play. One word decides, here or in VEIL_ACCOUNT:
+#   off       no accounts, as on GitHub Pages, which has no server
+#   free      an account is offered, and one may play without
+#   required  without an account one sees only the entrance
+# See accounts/README.md.
+ACCOUNT = os.environ.get('VEIL_ACCOUNT','off')
+# The one that vouches for the players: only the host, nothing secret.
+ENTRA = os.environ.get('VEIL_ENTRA','https://layer3giochi.ciamlogin.com')
+# The address of the privacy notice. Without it the game with accounts is only
+# for trials: VEIL_TRIAL=1 says that this is one.
+PRIVACY = os.environ.get('VEIL_PRIVACY','')
 
 # Times every frame for the readout in gauge.gd: how long the game worked and
 # how long the browser waited between two frames.
@@ -355,8 +371,50 @@ PARTS = '''(() => {
 	};
 })();
 '''
+# The way between the game and the entrance, before anything is downloaded.
+# Who has entered once goes straight in, with or without a network. The game
+# asks for the rest, see cloud.gd.
+DOOR = '''<script>
+window.veilAccount = (() => {
+	const key = 'veil-player', late = 'veil-unsaved', required = REQUIRED;
+	let player = '';
+	try { player = localStorage.getItem(key) || ''; } catch (e) {}
+	if (!/^[0-9a-f-]{36}$/.test(player)) player = '';
+	const leave = why => location.assign('accesso/'+(why ? '?'+why : ''));
+	if (required && !player) { window.stop(); location.replace('accesso/'); }
+	return {
+		who() { return player; },
+		leave(why) { leave(why); },
+		// Whether something here has not reached the account yet.
+		unsaved(yes) { try { yes ? localStorage.setItem(late,'1') : localStorage.removeItem(late); } catch (e) {} }
+	};
+})();
+</script>
+'''
+# The installed games that the entrance offers: a folder with the files that
+# scripts/apps.sh makes, and the address where they will be found.
+APPS = os.environ.get('VEIL_APPS','')
+APPS_AT = os.environ.get('VEIL_APPS_AT','')
+def places():
+    """One box for each kind of device: the file to take, or how to do without."""
+    own = 'Per ora l’app non usa l’account: i personaggi restano su quel dispositivo, e si portano con Esporta e Importa.'
+    boxes = []
+    for key,name,like,text in [
+        ('windows','Windows',r'windows\.exe','Windows può avvisare che il file non è firmato: Ulteriori informazioni, poi Esegui comunque. '+own),
+        ('android','Android',r'android\.apk','Apri il file scaricato e consenti l’installazione da questa fonte. '+own)]:
+        found = [(tuple(map(int,m[1].split('.'))),m[1],f) for f in (Path(APPS).iterdir() if APPS else [])
+                 if (m := re.fullmatch(r'Echoes-of-the-Veil-(\d+(?:\.\d+)+)-'+like,f.name))]
+        if found:
+            _,version,file = max(found)
+            assert re.fullmatch(r'https://[a-z0-9.-]+(/[a-z0-9-]+)*',APPS_AT), 'VEIL_APPS needs VEIL_APPS_AT'
+            boxes.append((key,name,text,f'<a class="get" href="{APPS_AT}/{file.name}">Scarica per {name} • {file.stat().st_size/1e6:.0f} MB</a>',f'Versione di prova {version}. '))
+    home = 'L’app non c’è ancora, ma si installa dal browser e usa il tuo account. '
+    boxes += [('iphone','iPhone e iPad',home+'Entra da Safari, poi tocca Condividi e Aggiungi alla schermata Home.','',''),
+              ('mac','Mac',home+'Entra da Safari, poi scegli File e Aggiungi al Dock.','','')]
+    return ''.join(f'<article class="place" id="{key}"><h3>{name}</h3><p>{version}{text}</p>{link}</article>' for key,name,text,link,version in boxes)
 PART = 40 << 20
 LIMIT = 95 << 20
+HEAVY = 235e6
 
 def split(pack):
     """Replace a pack with its numbered parts and return their sizes."""
@@ -433,9 +491,41 @@ html = html.replace('lang="en"','lang="it"').replace('</head>', '''<meta name="r
 }
 </style></head>''')
 assert html.count('<body>')==1
-html = html.replace('<body>','<body>'+LOST+DIALOG+FULL+GATE)
+assert ACCOUNT in ('off','free','required'), ACCOUNT
+account = ''
+if ACCOUNT!='off':
+    if not PRIVACY and os.environ.get('VEIL_TRIAL')!='1':
+        sys.exit('The game with accounts does not open to the public without a privacy notice: set VEIL_PRIVACY')
+    account = DOOR.replace('REQUIRED',dumps(ACCOUNT=='required'))
+    entrance = out/'accesso'
+    entrance.mkdir(exist_ok=True)
+    page = build.parent/'accounts/page'
+    for file in page.iterdir():
+        copyfile(file,entrance/file.name)
+    copyfile(build.parent/'assets/fonts/cinzel-latin-700-normal.woff2',entrance/'cinzel.woff2')
+    # The library of Microsoft, as "npm ci" in accounts/ brings it.
+    copyfile(build.parent/'accounts/node_modules/@azure/msal-browser/lib/msal-browser.min.js',entrance/'msal-browser.min.js')
+    # Nothing runs there but these files and the question about the age.
+    script = re.search('<script>(.*?)</script>',GATE,re.S)[1]
+    seal = b64encode(sha256(script.encode()).digest()).decode()
+    policy = f"default-src 'none'; script-src 'self' 'sha256-{seal}'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self' {ENTRA}; form-action 'none'; base-uri 'none'"
+    text = (page/'index.html').read_text()
+    for word,value in [('POLICY',policy),('MODE',ACCOUNT),('PRIVACY',PRIVACY)]:
+        assert text.count(f'"{word}"')==1
+        text = text.replace(f'"{word}"',f'"{escape(value)}"')
+    assert text.count('APPS</div>')==1
+    text = text.replace('APPS</div>',places()+'</div>')
+    (entrance/'index.html').write_text(text.replace('<header>',GATE+'<header>'))
+html = html.replace('<body>','<body>'+account+LOST+DIALOG+FULL+GATE)
 (out/'index.html').write_text(html)
 (out/'.nojekyll').touch()
 for file in out.rglob('*'):
     if file.is_file() and file.stat().st_size>LIMIT:
         sys.exit(f'{file.name} is too large for GitHub')
+# Every player downloads this and every version is kept. Stop before it grows
+# unnoticed, while there is still room to choose what to leave out.
+weight = sum(file.stat().st_size for file in out.rglob('*') if file.is_file())
+print(f'The site weighs {weight/1e6:.0f} MB; the limit is {HEAVY/1e6:.0f}.')
+if weight>HEAVY:
+    largest = sorted((f for f in out.rglob('*') if f.is_file()),key=lambda f: -f.stat().st_size)[:6]
+    sys.exit('Too heavy to publish:\n'+'\n'.join(f'{f.stat().st_size/1e6:7.1f} MB  {f.relative_to(out)}' for f in largest))

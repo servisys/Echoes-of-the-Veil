@@ -1,0 +1,6 @@
+#!/bin/sh
+echo "ufw $*" >>/var/log/pretend
+case "$*" in
+    status) if [ -e /run/ufw ]; then echo 'Status: active'; else echo 'Status: inactive'; fi ;;
+    *enable) touch /run/ufw ;;
+esac

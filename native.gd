@@ -95,7 +95,10 @@ func back():
 	elif g.choosing:
 		var roster = g.Roster
 		var listed: bool = g.panel and g.panel.find_child("Seats",true,false)
-		if not listed and not roster.Heroes.seats().is_empty():
+		if g.Account.one and g.Account.one.waiting():
+			g.Account.one.give_up()
+			return
+		if not listed and (not roster.Heroes.seats().is_empty() or g.panel and g.panel.find_child("Desk",true,false)):
 			roster.open(g)
 		elif listed and roster.Heroes.exists(roster.Heroes.current) and g.file==roster.Heroes.path(roster.Heroes.current):
 			roster.play(g,roster.Heroes.current)
@@ -111,6 +114,14 @@ func back():
 static func leave(g):
 	if not g.party and not g.save():
 		return
+	# What is new goes to the account, if that is quick.
+	var cloud = g.Cloud.one
+	if cloud and cloud.state!="out" and cloud.pending():
+		g.say("Mando i progressi al tuo account…")
+		cloud.go()
+		if cloud.busy:
+			g.get_tree().create_timer(4.).timeout.connect(func(): cloud.settled.emit())
+			await cloud.settled
 	g.get_tree().quit()
 
 static func version() -> String:

@@ -125,7 +125,14 @@ static func race(g,draft: Dictionary):
 		b.on = draft.origin==i
 		b.lit = b.on
 		row.add_child(b)
-	title(g,column,Path.ORIGINS[draft.origin])
+	var top := HBoxContainer.new()
+	column.add_child(top)
+	title(g,top,Path.ORIGINS[draft.origin]).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var first: bool = Heroes.seats().is_empty()
+	# On a new device this is the first page, and the list has the same button.
+	var entry: Button = desk().account(g) if first else null
+	if entry:
+		top.add_child(entry)
 	var plan: Array = g.arts.ORIGIN[draft.origin]
 	var words := pane(column)
 	var root := Folio.words(Path.ROOTS[draft.origin]+".",18,"e9dcc2")
@@ -133,7 +140,6 @@ static func race(g,draft: Dictionary):
 	var gift := Folio.words("%s: %s"%[plan[1],plan[6]],18,"d2c9b8")
 	gift.name = "GiftOrigin"
 	words.add_child(gift)
-	var first: bool = Heroes.seats().is_empty()
 	ends(g,column,["Import","Importa",desk().import.bind(g)] if first else ["Back","Indietro",desk().open.bind(g)],["Next","Avanti",go.bind(g,CLASS)])
 
 static func calling(g,draft: Dictionary):
@@ -210,6 +216,9 @@ static func named(g,draft: Dictionary):
 	column.add_child(Folio.words("%s • %s"%[Path.ORIGINS[draft.origin],p.name],21,"e9dcc2"))
 	column.add_child(space.duplicate())
 	ends(g,column,["Back","Indietro",go.bind(g,LOOKS)],["Begin","Inizia l’avventura",func():
+		# The account may have filled the place meanwhile.
+		if Heroes.exists(desk().picked):
+			desk().picked = Heroes.vacant()
 		if Heroes.create(desk().picked,draft.name,draft.origin,p.trunk,draft.vocation,Path.Visage.tidy(draft.get("visage",[]),draft.origin)):
 			desk().play(g,desk().picked)
 		else:

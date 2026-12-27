@@ -70,6 +70,8 @@ var path := Path.new()
 var forms := preload("res://forms.gd").new()
 const Heroes = preload("res://heroes.gd")
 const Roster = preload("res://roster.gd")
+const Cloud = preload("res://cloud.gd")
+const Account = preload("res://account.gd")
 const Rescue = preload("res://rescue.gd")
 # Empty: one of the characters of this device, see heroes.gd.
 var file := ""
@@ -205,6 +207,8 @@ func _ready():
 		file = "user://prova-%s.cfg"%trial
 	elif not file:
 		rostered = true
+		Account.begin(self)
+		Cloud.begin(self)
 		file = Heroes.begin()
 	var data := Heroes.read(file) if file else null
 	if data:
