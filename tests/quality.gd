@@ -50,6 +50,15 @@ func run():
 	for i in 4:
 		q.judge(1./60)
 	assert(q.step==0)
+	# Not where the phone took the graphics away lately.
+	q.best = 2
+	q.settle()
+	assert(q.step==2)
+	for i in 30:
+		q.judge(1./60)
+	assert(q.step==2)
+	q.best = 0
+	q.settle()
 	# The last colours come after the scene on every device, so that a lower
 	# resolution never prepares the materials again. Phones do without the
 	# shade in corners, and the lightest picture without the spill of light.
