@@ -9,6 +9,7 @@ Il gioco sta in due posti. La pagina, le musiche e l'accesso sono sul Worker di 
 | Progressi del gruppo | `/var/lib/veil-gruppo/AMBIENTE` | solo il suo utente |
 | Versioni | `/srv/veil/AMBIENTE/releases`, `current` è quella in uso | root |
 | File serviti, delle ultime versioni | `/srv/veil/AMBIENTE/files` | root |
+| Installatori per Windows e Android | `/srv/veil/AMBIENTE/app` | root |
 | Impostazioni | `/etc/veil` | root |
 
 Account e personaggi non passano da qui.
@@ -23,6 +24,7 @@ I servizi del gioco stanno insieme in `veil.slice`: al massimo 4 core e 6 GB. Al
 |---|---|
 | `veil stato` | Servizi, spazio, ultima copia |
 | `veil pubblica AMBIENTE FILE\|URL SHA256` | Controlla il pacchetto, copia i progressi, installa, rilegge ogni file. Se qualcosa non va rimette la versione di prima |
+| `veil app AMBIENTE FILE\|URL SHA256` | Mette in linea un installatore a `/app/NOME`, a parte dal gioco. Tiene gli ultimi due per tipo. Un nome già in linea non cambia contenuto |
 | `veil torna AMBIENTE` | Versione precedente, con i dati di adesso. La pagina sul Worker si riporta indietro a parte |
 | `veil copia AMBIENTE\|tutti` | Copia cifrata; parte da sola ogni notte alle 3:20 |
 | `veil ripristina AMBIENTE COPIA CHIAVE` | Rimette i dati di una copia e mette da parte quelli presenti |

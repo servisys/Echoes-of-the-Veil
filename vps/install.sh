@@ -27,7 +27,8 @@ done
 ssh_ports="$(sshd -T 2>/dev/null | sed -n 's/^port //p' | sort -u)"
 [ -n "$ssh_ports" ] || stop "non trovo la porta di SSH: il firewall potrebbe chiuderti fuori"
 if ! ufw status 2>/dev/null | grep -q '^Status: active'; then
-    others="$(ss -Hltnp | awk '$4 !~ /^(127\.|\[::1\])/ {print $4, $6}' | while read -r where who; do
+    # Port 5355 of systemd-resolved finds names on a local network: closed is better.
+    others="$(ss -Hltnp | awk '$4 !~ /^(127\.|\[::1\])/ && !($4 ~ /:5355$/ && $6 ~ /"systemd-resolve"/) {print $4, $6}' | while read -r where who; do
         grep -qx "${where##*:}" <<<"$ssh_ports"$'\n80\n443' || echo "  $where $who"
     done)"
     [ -z "$others" ] || stop "il firewall chiuderebbe questi servizi. Aprili prima con «ufw allow PORTA», attiva ufw e riprova:
