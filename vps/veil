@@ -7,6 +7,7 @@ usage() {
     cat <<'TXT'
 veil stato                                   che cosa gira, spazio, ultima copia
 veil pubblica AMBIENTE FILE|URL SHA256       installa una versione e la controlla
+veil app AMBIENTE FILE|URL SHA256            mette in linea un installatore, Windows o Android
 veil torna AMBIENTE                          rimette la versione precedente
 veil copia AMBIENTE|tutti                    copia cifrata, anche fuori se configurato
 veil ripristina AMBIENTE COPIA CHIAVE        rimette i dati di una copia
@@ -44,6 +45,14 @@ restart() {
 }
 running() { [ -e "/srv/veil/$1/current" ] && readlink "/srv/veil/$1/current" || true; }
 
+# Brings a file here and refuses it if it is not the one announced.
+fetch() { # from, to, SHA256
+    case "$1" in
+        https://*) curl -fSL --proto '=https' --proto-redir '=https' -o "$2" "$1" ;;
+        *) cp -- "$1" "$2" ;;
+    esac
+    echo "$3  $2" | sha256sum -c --status || stop "il file non corrisponde allo SHA256"
+}
 publish() {
     local env="$1" from="$2" sum="$3" work id new old
     known "$env"
@@ -51,11 +60,7 @@ publish() {
     [ "$(df --output=avail -m /srv | tail -1)" -gt 2000 ] || stop "servono almeno 2 GB liberi"
     work="$(mktemp -d "/srv/veil/$env/.work.XXXXXX")"
     trap "rm -rf '$work'" EXIT
-    case "$from" in
-        https://*) curl -fSL --proto '=https' --proto-redir '=https' -o "$work/package" "$from" ;;
-        *) cp -- "$from" "$work/package" ;;
-    esac
-    echo "$sum  $work/package" | sha256sum -c --status || stop "il pacchetto non corrisponde allo SHA256"
+    fetch "$from" "$work/package" "$sum"
     mkdir "$work/new"
     tar -xzf "$work/package" -C "$work/new" --no-same-owner --no-same-permissions
     [ "$(cat "$work/new/AMBIENTE")" = "$env" ] || stop "questo pacchetto è per «$(cat "$work/new/AMBIENTE")»"
@@ -82,6 +87,32 @@ publish() {
     chmod 644 "$new/PRECEDENTE"
     tidy "$env"
     echo "Pubblicata $id su $(value "$env" HOST). Ora si può pubblicare la pagina."
+}
+# Installers have a life of their own: they change less often than the game.
+app() {
+    local env="$1" from="$2" sum="$3" name kind work got
+    known "$env"
+    [[ "$sum" =~ ^[0-9a-f]{64}$ ]] || stop "lo SHA256 ha 64 cifre"
+    name="$(basename "$from")"
+    [[ "$name" =~ ^Echoes-of-the-Veil-[0-9]+(\.[0-9]+)*-(windows\.exe|windows\.zip|android\.apk)$ ]] ||
+        stop "il nome «$name» non è di un installatore: serve Echoes-of-the-Veil-VERSIONE-windows.exe, -windows.zip o -android.apk"
+    kind="${BASH_REMATCH[2]}"
+    [ "$(df --output=avail -m /srv | tail -1)" -gt 2000 ] || stop "servono almeno 2 GB liberi"
+    work="$(mktemp -d "/srv/veil/$env/.work.XXXXXX")"
+    trap "rm -rf '$work'" EXIT
+    fetch "$from" "$work/package" "$sum"
+    install -d -m 755 "/srv/veil/$env/app"
+    # A name already given out keeps its content: people may be downloading it.
+    if [ -e "/srv/veil/$env/app/$name" ] && ! cmp -s "$work/package" "/srv/veil/$env/app/$name"; then
+        stop "$name c'è già ed è diverso: un installatore nuovo vuole una versione nuova"
+    fi
+    chmod 644 "$work/package"
+    mv "$work/package" "/srv/veil/$env/app/$name"
+    got="$(curl -fsSk -m 120 --resolve "$(value "$env" HOST):443:127.0.0.1" "https://$(value "$env" HOST)/app/$name" | sha256sum | cut -d' ' -f1)"
+    [ "$got" = "$sum" ] || stop "$name è sul disco ma non arriva intero: l'ultima installazione è quella nuova?"
+    # The new one and the one before, for pages already open.
+    find "/srv/veil/$env/app" -type f -name "*-$kind" | sort -V | head -n -2 | while read -r got; do rm -f "$got"; done
+    echo "In linea: https://$(value "$env" HOST)/app/$name"
 }
 # The running one, the one before, and one more.
 tidy() {
@@ -235,6 +266,7 @@ state() {
 case "${1:-}:$#" in
     stato:1) state ;;
     pubblica:4) publish "$2" "$3" "$4" ;;
+    app:4) app "$2" "$3" "$4" ;;
     torna:2) back "$2" ;;
     copia:2) if [ "$2" = tutti ]; then backup_all; else backup "$2"; fi ;;
     ripristina:4) restore "$2" "$3" "$4" ;;

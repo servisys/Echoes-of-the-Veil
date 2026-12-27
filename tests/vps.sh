@@ -60,6 +60,21 @@ is "curl -sI http://echoes-prova-vps.layertre.it/" 'Location: https://'
 is "curl -sk -o /dev/null -w '%{http_code}' -H 'Origin: https://altro.example' $site/gruppo" '403'
 address="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$box")"
 node tests/vps.cjs "$work/uno/pagina" "$address"
+app=Echoes-of-the-Veil
+mkdir "$work/app"
+for v in 0.9 0.10 0.11; do head -c 200000 /dev/urandom >"$work/app/$app-$v-android.apk"; done
+echo altro >"$work/app/gioco.exe"
+of() { sha256sum "$1" | cut -d' ' -f1; }
+no "veil app prova /pacchi/app/gioco.exe $(of "$work/app/gioco.exe")" 'non è di un installatore'
+no "veil app prova /pacchi/app/$app-0.9-android.apk $(sum uno)" 'non corrisponde'
+for v in 0.9 0.10 0.11; do at "veil app prova /pacchi/app/$app-$v-android.apk $(of "$work/app/$app-$v-android.apk")" >/dev/null; done
+is 'ls /srv/veil/prova/app' "$app-0.10-android.apk"$'\n'"$app-0.11-android.apk"
+is "curl -skI $site/app/$app-0.11-android.apk" 'content-disposition: attachment'
+is "curl -skI $site/app/$app-0.11-android.apk" 'content-type: application/vnd.android.package-archive'
+is "curl -skI $site/app/$app-0.11-android.apk | grep -ci access-control || true" '0'
+is "curl -skI $site/app/$app-0.9-android.apk | tr -d '\\r'" 'HTTP/2 404'
+is "curl -skI $site/app/$app-0.9-android.apk | grep -ci disposition || true" '0'
+is "curl -sk -o /dev/null -w '%{http_code}' $site/app/; curl -sk -o /dev/null -w '%{http_code}' $site/app/gioco.exe" '404404'
 echo 'PASS publish'
 
 at 'age-keygen -o /root/chiave 2>/dev/null; mkdir -p /tmp/fuori'
