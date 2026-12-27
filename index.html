@@ -111,6 +111,67 @@ body {
 }
 </style></head>
 	<body><style>
+#veil-lost{position:fixed;inset:0;z-index:95;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#101522;color:#ffdfaa;font:20px/1.5 Georgia,'Times New Roman',serif;text-align:center;padding:24px}
+#veil-lost button{font:inherit;min-height:46px;padding:0 24px;border-radius:4px;border:1px solid #d08a58;background:#7c1620;color:#fff1da}
+</style>
+<script>
+window.veilLost = (() => {
+	const key = 'veil-lost', born = Date.now();
+	let turned = 0, gone = false, log = [], back = false;
+	try { const kept = JSON.parse(localStorage.getItem(key)); if (Array.isArray(kept)) log = kept.filter(e => e && Number.isFinite(e.at)); } catch (e) {}
+	try { back = sessionStorage.getItem('veil-back')==='1'; sessionStorage.removeItem('veil-back'); } catch (e) {}
+	document.addEventListener('visibilitychange',() => { turned = Date.now(); });
+	const api = {
+		// The game opens again after a loss: straight to the character.
+		back,
+		// Days since the last loss on this device.
+		days() { return log.length ? (Date.now()-log.at(-1).at)/864e5 : 999; },
+		report() {
+			const e = log.at(-1);
+			return e ? `\nGrafica persa ${log.length} volte, l’ultima ${new Date(e.at).toLocaleString('it')} dopo ${e.minutes} min` + (e.hidden ? ', a schermo nascosto' : e.returned<60 ? `, ${e.returned} s dopo il ritorno al gioco` : ', mentre si giocava') + `, gradino ${e.step}, ${e.memory} MB` : '';
+		},
+		// Set by the game.
+		save: null, now: '{}'
+	};
+	function again() {
+		try { sessionStorage.setItem('veil-back','1'); } catch (e) {}
+		location.reload();
+	}
+	window.addEventListener('webglcontextlost',event => {
+		if (event.target?.id!=='canvas') return;
+		// Neither the alert of the engine nor a second round.
+		event.stopImmediatePropagation(); event.preventDefault();
+		if (gone) return;
+		gone = true;
+		const now = Date.now(), before = log.at(-1);
+		let state = {};
+		try { api.save?.(); state = JSON.parse(api.now); } catch (e) {}
+		log.push({at:now,minutes:Math.round((now-born)/60000),hidden:document.hidden,returned:turned ? Math.round((now-turned)/1000) : 9999,step:state.step??'?',memory:state.memory??'?'});
+		log = log.slice(-5);
+		try { localStorage.setItem(key,JSON.stringify(log)); } catch (e) {}
+		const page = document.createElement('div'), text = document.createElement('p');
+		page.id = 'veil-lost'; page.setAttribute('role','alert');
+		text.textContent = 'Il telefono ha chiuso la grafica del gioco. Il viaggio è salvato: riparto da qui…';
+		page.append(text); document.body.append(page);
+		// Twice within two minutes: opening again by itself could go on for ever.
+		if (before && now-before.at<120000) {
+			text.textContent = 'Il telefono ha chiuso di nuovo la grafica del gioco. Il viaggio è salvato. Chiudi le altre app e poi riprendi.';
+			const button = document.createElement('button');
+			button.type = 'button'; button.textContent = 'Riprendi'; button.onclick = again;
+			page.append(button);
+			return;
+		}
+		// The browser needs a moment to write the save. A page that is not on
+		// the screen waits until it is.
+		setTimeout(() => {
+			if (!document.hidden) return again();
+			document.addEventListener('visibilitychange',() => { if (!document.hidden) again(); });
+		},1500);
+	},true);
+	return api;
+})();
+</script>
+<style>
 #veil-dialog{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-start;justify-content:center;background:#0b090cd9;color:#e9dcc6;font:17px/1.4 Georgia,'Times New Roman',serif;text-align:center;padding:max(14px,env(safe-area-inset-top)) 24px}
 #veil-dialog form{width:min(460px,100%);background:#1a1513;border:1px solid #8d6a3c;border-radius:4px;padding:16px}
 #veil-dialog label{display:block;margin:0 0 12px;color:#ffdfaa}
@@ -264,7 +325,7 @@ window.veilFull = (() => {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","mainPack":"veil-b1f07b549c8e3815.pck","experimentalVK":false,"fileSizes":{"veil-b1f07b549c8e3815.pck":65229352,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","mainPack":"veil-c8a739e197af4258.pck","experimentalVK":false,"fileSizes":{"veil-c8a739e197af4258.pck":65230868,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 window.veil = (() => {
 	const next = window.requestAnimationFrame.bind(window), log = [];
@@ -277,8 +338,8 @@ window.veil = (() => {
 	});
 	return { report() {
 		const now = performance.now(), os = (navigator.userAgent.match(/OS (\d+[_\d]*)|Android \d+/)||['?'])[0];
-		const text = `Lavoro ${(sum/Math.max(1,n)).toFixed(1)} ms, massimo ${top.toFixed(0)} ms   •   versione b1f07b, ${os.replace(/_/g,'.')}, ${innerWidth}x${innerHeight}x${devicePixelRatio}\nScatti: `
-			+ (window.veilDesk?.wrong ? `disegni persi ${veilDesk.wrong}, ` : '') + (log.map(([t,gap,w]) => `${((now-t)/1000).toFixed(0)} s fa ${gap.toFixed(0)} ms (lavoro ${w.toFixed(0)})`).join(', ')||'nessuno');
+		const text = `Lavoro ${(sum/Math.max(1,n)).toFixed(1)} ms, massimo ${top.toFixed(0)} ms   •   versione c8a739, ${os.replace(/_/g,'.')}, ${innerWidth}x${innerHeight}x${devicePixelRatio}\nScatti: `
+			+ (window.veilDesk?.wrong ? `disegni persi ${veilDesk.wrong}, ` : '') + (log.map(([t,gap,w]) => `${((now-t)/1000).toFixed(0)} s fa ${gap.toFixed(0)} ms (lavoro ${w.toFixed(0)})`).join(', ')||'nessuno') + (window.veilLost?.report()||'');
 		sum = top = n = 0;
 		return text;
 	} };
@@ -343,7 +404,7 @@ window.veilMusic = (() => {
 	return { decks, play(name,level,seconds) { want = [name,level,seconds]; change(); } };
 })();
 (() => {
-	const packs = {"veil-b1f07b549c8e3815.pck": [41943040, 23286312], "veil-phone-9abb138ca7c03c79.pck": [41943040, 36851508]}, plain = window.fetch.bind(window), TRIES = 4;
+	const packs = {"veil-c8a739e197af4258.pck": [41943040, 23287828], "veil-phone-2924f26ce5a2b8cf.pck": [41943040, 36853072]}, plain = window.fetch.bind(window), TRIES = 4;
 	async function* read(file,sizes,options) {
 		for (let i=0;i<sizes.length;i++) {
 			let given = 0;
@@ -543,8 +604,8 @@ window.veilDesk = (() => {
 
 	}
 	if (etc && pocket) {
-		GODOT_CONFIG.mainPack = 'veil-phone-9abb138ca7c03c79.pck';
-		GODOT_CONFIG.fileSizes['veil-phone-9abb138ca7c03c79.pck'] = 78794548;
+		GODOT_CONFIG.mainPack = 'veil-phone-2924f26ce5a2b8cf.pck';
+		GODOT_CONFIG.fileSizes['veil-phone-2924f26ce5a2b8cf.pck'] = 78796112;
 	}
 })();
 const engine = new Engine(GODOT_CONFIG);
