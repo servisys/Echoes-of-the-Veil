@@ -90,7 +90,7 @@ func light(g):
 		g.land.add_child(lamp)
 	lamp.visible = beside>.02 and not g.spirit and g.quality.step<3
 	if lamp.visible:
-		lamp.light_energy = 1.5*beside
+		lamp.light_energy = 2.1*beside
 		lamp.position = g.hero.position+Vector3(2.2,2.7,.9).rotated(Vector3.UP,g.yaw)
 
 # The horizon stays in the picture at travelling distance.

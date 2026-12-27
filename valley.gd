@@ -64,6 +64,7 @@ var guide: Node3D
 var ivo: Node3D
 var lights := Node3D.new()
 var mood := preload("res://mood.gd").new()
+var air := preload("res://air.gd").new()
 
 func shape(parent, pos, size, tint, kind = "box") -> MeshInstance3D:
 	var node := MeshInstance3D.new()
@@ -143,6 +144,7 @@ func lamp(pos):
 	light.position = pos+Vector3.UP*1.8
 	light.light_color = Color("ff913f")
 	light.light_energy = 2.45
+	air.torch(light)
 	light.omni_range = 5.7
 	light.distance_fade_enabled = true
 	light.distance_fade_begin = 14
@@ -412,6 +414,7 @@ func _ready():
 	preload("res://wilds.gd").new().landscape(self,[north,south,ridge.floor_mesh(self)]+ashes+beyond,pines)
 	water.set_shader_parameter("grain",scenery.lit.get_shader_parameter("grain"))
 	preload("res://pools.gd").new().build(self)
+	air.setup(self)
 	mira = resident(MIRA,0)
 	road.town.settle(self)
 	mira.rotation.y = PI

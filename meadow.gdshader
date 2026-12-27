@@ -109,9 +109,9 @@ void fragment(){
 	ALBEDO=mix(ALBEDO,vec3(.40,.44,.53)*(.75+.4*moss+.2*grit)*(1.-.42*trail),frost);
 	// Water pools between the stones and along the wheel ruts.
 	float rut=1.-smoothstep(.0,.34,abs(abs(p.x-.62*sin(p.z*.27))-.82));
-	float wet=trail*(1.-.8*wild)*(1.-sand)*(1.-.75*burnt)*clamp((1.-smoothstep(.30,.52,patch+.2*high.b*worn+.06*grit))+.35*rut,0.,1.);
-	ALBEDO*=1.-.45*wet;
-	ROUGHNESS=mix(mix(relief.b,.92,sand),.12,wet*.9);
+	float wet=trail*(1.-.8*wild)*(1.-sand)*(1.-.75*burnt)*clamp((1.-smoothstep(.36,.56,patch+.2*high.b*worn+.06*grit))+.35*rut,0.,1.);
+	ALBEDO*=1.-.52*wet;
+	ROUGHNESS=mix(mix(relief.b,.92,sand),.07,wet*.92);
 	SPECULAR=.4+.3*wet;
 	vec2 tilt=(relief.xy*2.-1.)*(1.-.75*wet)*(1.-sand);
 	NORMAL=normalize((VIEW_MATRIX*vec4(relieve(up,vec3(1.,0.,0.),vec3(0.,0.,1.),tilt,.95),0.)).xyz);
@@ -119,5 +119,8 @@ void fragment(){
 	vec2 pool=pooled(p);
 	ALBEDO*=1.-.62*pool.y;
 	EMISSION+=ALBEDO*POOL_LIGHT*pool.x*1.15;
+	// What the lamps leave on the water, brighter the lower one looks.
+	float skim=pow(1.-clamp(dot(normalize(VIEW),NORMAL),0.,1.),2.5);
+	EMISSION+=vec3(1.,.40,.11)*wet*pool.x*(.10+.9*skim);
 	EMISSION+=ALBEDO*echo_light(p);
 }
