@@ -126,9 +126,10 @@ static func surface(name: String) -> StandardMaterial3D:
 	m.emission_enabled = true
 	m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 	m.emission_texture = m.albedo_texture
-	m.emission = Color(.42,.44,.52) if name=="pine" else (Color(.26,.27,.32) if FOES.has(name) else Color(.2,.21,.25))
-	m.rim = .5
-	m.rim_tint = .4
+	m.emission = Color(.42,.44,.52) if name=="pine" else (Color(.36,.38,.46) if FOES.has(name) else Color(.2,.21,.25))
+	# A cold edge parts whoever fights from the dark behind.
+	m.rim = .85
+	m.rim_tint = .22
 	materials[name] = m
 	return m
 
@@ -180,6 +181,7 @@ func build():
 				mesh.material_override = surface(kind)
 			"Boots","Arms","Shoulders","Mantle","Helm","Skirt":
 				pieces[String(mesh.name)] = mesh
+				mesh.mesh = preload("res://bulk.gd").grown(mesh.mesh,String(mesh.name))
 				mesh.material_override = surface(kind)
 			"Shoes":
 				pieces.Shoes = mesh
@@ -322,9 +324,12 @@ func borrow(scene: Node3D) -> AnimationPlayer:
 	donor.free()
 	return copy
 
-# Weapons are modelled along +Y with the grip at the origin.
+# Weapons are modelled along +Y with the grip at the origin. They are shown
+# broader than they were made, so that they read from afar; edge() and every
+# reach stay as they were.
+const BULK := Vector3(1.3,1.1,1.3)
 func hold(item: Node3D):
-	item.transform = Transform3D(Basis(Vector3.RIGHT,PI/2.),Vector3(-.03,.085,0.))
+	item.transform = Transform3D(Basis(Vector3.RIGHT,PI/2.).scaled_local(BULK),Vector3(-.03,.085,0.))
 
 # Keep the old geometry for logic and tests, but out of every camera and shadow.
 func veil(actor: Node3D):
@@ -574,7 +579,7 @@ func dress(next: Array):
 	weapon.visible = gear[0]!=2 and gear[6]<0
 	staff.visible = gear[0]==2
 	# The travelling blade is a short, dull version of the iron sword.
-	weapon.scale = Vector3(1.,1.,1.) if gear[0]==1 else Vector3(.9,.76,.9)
+	weapon.scale = BULK*(Vector3(1.,1.,1.) if gear[0]==1 else Vector3(.9,.76,.9))
 	for mesh in weapon.find_children("*","MeshInstance3D",true,false):
 		mesh.material_override = surface("sword") if gear[0]==1 else worn_steel()
 	if gear[6]>=0:

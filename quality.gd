@@ -51,11 +51,6 @@ func setup(game):
 	var pocket := OS.has_feature("web_ios") or OS.has_feature("web_android") or OS.has_feature("mobile") or tablet()
 	if OS.has_feature("web") and not pocket:
 		steps = DESK
-		# Below the full resolution the engine gives the last colours after the
-		# scene, not while drawing it, and prepares every material again: the
-		# game stood still for seconds. Neutral adjustments make it work that
-		# way from the start.
-		g.land.atmosphere.adjustment_enabled = true
 	if pocket or OS.has_feature("web"):
 		begin()
 
@@ -98,6 +93,12 @@ func apply(next: int):
 	var view := get_viewport()
 	view.scaling_3d_scale = clampf(set[0]/maxf(1.,float(get_window().size.y)),.3,1.)
 	view.msaa_3d = set[4]
+	# The last colours always come after the scene, see mood.gd: at any
+	# resolution the materials stay the same and nothing is prepared again.
+	# The shade in corners is for computers at their best, the spill of light
+	# goes away first on a phone, with the lightest pictures on a computer.
+	g.land.mood.lean((0 if steps==DESK and step==0 else 1) if step<(3 if steps==DESK else 2) else 2)
+	g.land.air.thin([1.,.8,.55,.3,.2][step])
 	RenderingServer.directional_shadow_atlas_set_size(set[2],true)
 	var moon: DirectionalLight3D = g.land.moon
 	moon.shadow_enabled = choice!=3
