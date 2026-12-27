@@ -122,6 +122,9 @@ func cast(land,actor,job: int,echo: bool,radius: float,charged:=false,hybrid:=fa
 		wave.spin = -1.35 if hybrid else .76
 		mat.set_shader_parameter("hybrid",hybrid)
 		mat.set_shader_parameter("charged",charged)
+	if echo:
+		# The whole place takes the colour of the spell for an instant.
+		land.air.burst(actor.position+Vector3.UP*1.5,Color(COLORS[maxi(0,job)]),5.2 if charged else 4.,radius+5.,.85)
 	play(land,2+job if echo else 0)
 	return wave
 

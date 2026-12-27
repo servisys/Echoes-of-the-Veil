@@ -14,6 +14,6 @@ void fragment(){
 	float r=length(UV-.5)*2.;
 	float heart=smoothstep(.42,.12,r);
 	float halo=max(0.,1.-r);
-	ALBEDO=mix(tint.rgb,vec3(1.,.93,.75),heart*.5);
+	ALBEDO=mix(tint.rgb,vec3(1.,.93,.75),heart*.5)*1.6;
 	ALPHA=clamp(heart+halo*halo*.45,0.,1.)*tint.a*(.72+.28*sin(TIME*9.+own*2.4));
 }

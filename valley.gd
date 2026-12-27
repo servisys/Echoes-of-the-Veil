@@ -44,8 +44,8 @@ var debris
 var buildings: Array[AABB] = []
 var sightline := preload("res://sightline.gd").new()
 var rng := RandomNumberGenerator.new()
-const MIST := Color("373743")
-const FILL := Color("95a4be")
+const MIST := Color("262c3b")
+const FILL := Color("7d92bd")
 const HAZE := .026
 # The endings give the valley another air.
 var mist := MIST
@@ -55,12 +55,18 @@ var atmosphere := Environment.new()
 var fires := []
 var garlands := []
 var lamps := []
+# Height of the broken pillars, by place.
+var pillars := {}
 var plates := []
 var chests := []
 var mira: Node3D
 var guide: Node3D
 var ivo: Node3D
 var lights := Node3D.new()
+# Colours of the picture and what hangs in the air. Made in _ready, because a
+# server keeps a valley that never enters the scene.
+var mood
+var air
 
 func shape(parent, pos, size, tint, kind = "box") -> MeshInstance3D:
 	var node := MeshInstance3D.new()
@@ -140,6 +146,7 @@ func lamp(pos):
 	light.position = pos+Vector3.UP*1.8
 	light.light_color = Color("ff913f")
 	light.light_energy = 2.45
+	air.torch(light)
 	light.omni_range = 5.7
 	light.distance_fade_enabled = true
 	light.distance_fade_begin = 14
@@ -304,6 +311,8 @@ func walkable(previous: Vector3, target: Vector3) -> Vector3:
 	return target
 
 func _ready():
+	mood = preload("res://mood.gd").new()
+	air = preload("res://air.gd").new()
 	rng.seed = 378
 	var sky := WorldEnvironment.new()
 	sky.environment = atmosphere
@@ -311,15 +320,18 @@ func _ready():
 	atmosphere.background_color = MIST
 	atmosphere.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	atmosphere.ambient_light_color = FILL
-	atmosphere.ambient_light_energy = 0.26
+	atmosphere.ambient_light_energy = 0.3
 	atmosphere.fog_enabled = true
 	atmosphere.fog_light_color = atmosphere.background_color
 	atmosphere.fog_density = HAZE
 	add_child(sky)
+	mood.setup(self)
+	mood.lean(0)
+	add_child(mood)
 	moon = DirectionalLight3D.new()
 	moon.rotation_degrees = Vector3(-32,142,0)
-	moon.light_color = Color("c1d0e7")
-	moon.light_energy = 0.61
+	moon.light_color = Color("a8c1f0")
+	moon.light_energy = 1.05
 	moon.shadow_enabled = true
 	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	moon.directional_shadow_max_distance = 24
@@ -357,7 +369,9 @@ func _ready():
 		for z in [-24,-30,-36,51,59]:
 			var x = side*(5 if z<0 else 9)
 			blockers.append(Vector3(x,0.98,z))
-			for j in (14 if z==-36 else rng.randi_range(3,9)):
+			var courses := 14 if z==-36 else rng.randi_range(3,9)
+			pillars[Vector2i(int(x),z)] = courses*.6
+			for j in courses:
 				shape(self,Vector3(x,0.3+j*0.6,z),Vector3(1.32,0.58,1.32),"676379",1)
 		for j in 10:
 			shape(self,Vector3(side*(4.8-0.48*j),8.4+j*0.43,-36),Vector3(0.68,1.15,1.55),"817988").rotation.z = side*0.73
@@ -397,11 +411,14 @@ func _ready():
 	var ashes: Array = [get_node("AshGround"),get_node("AshRoad")]
 	ridge.build(self)
 	open.build(self,terra)
+	preload("res://remains.gd").new().build(self)
 	scenery.collect(self)
 	scenery.kindle(self)
 	ridge.mount(self)
 	preload("res://wilds.gd").new().landscape(self,[north,south,ridge.floor_mesh(self)]+ashes+beyond,pines)
 	water.set_shader_parameter("grain",scenery.lit.get_shader_parameter("grain"))
+	preload("res://pools.gd").new().build(self)
+	air.setup(self)
 	mira = resident(MIRA,0)
 	road.town.settle(self)
 	mira.rotation.y = PI

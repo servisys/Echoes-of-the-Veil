@@ -17,7 +17,11 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
   const { database, trial, serve, listen, HOST } = await import('./local.mjs')
   const folder = mkdtempSync(join(tmpdir(), 'veil-'))
   // The true page, as scripts/public_web.py prepares it, beside a small game.
-  execFileSync('python3', [join(__dirname, 'page.test.py'), folder], { env: { ...process.env, VEIL_ACCOUNT: 'required', VEIL_TRIAL: '1', VEIL_ENTRA: HOST } })
+  // Of two versions of an app the newer is offered, and nothing else is told.
+  const apps = mkdtempSync(join(tmpdir(), 'veil-apps-'))
+  for (const name of ['0.1.9.2-windows.exe', '0.1.10.1-windows.exe', '0.1.10.1-windows.zip', '0.1.10.1-android.apk']) writeFileSync(join(apps, `Echoes-of-the-Veil-${name}`), Buffer.alloc(2e6))
+  mkdirSync(join(apps, 'chiave-di-prova'))
+  execFileSync('python3', [join(__dirname, 'page.test.py'), folder], { env: { VEIL_APPS: apps, VEIL_APPS_AT: 'https://files.example.test/app', ...process.env, VEIL_ACCOUNT: 'required', VEIL_TRIAL: '1', VEIL_ENTRA: HOST } })
   const db = await database()
   const { world, env } = trial('', PEOPLE, db)
   const server = serve(folder, env)
@@ -59,6 +63,15 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     assert.ok(await a.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     assert.equal(await a.page.getByRole('button', { name: 'Gioca senza account' }).count(), 0)
     await a.shot('ingresso')
+    // The game for each device: two files, two ways without one.
+    assert.deepEqual(await a.page.locator('.place .get').evaluateAll(all => all.map(l => [l.textContent, l.href])),
+      ['Windows windows.exe', 'Android android.apk'].map(one => one.split(' ')).map(([name, file]) => [`Scarica per ${name} • 2 MB`, `https://files.example.test/app/Echoes-of-the-Veil-0.1.10.1-${file}`]))
+    assert.deepEqual(await a.page.locator('.go a').allTextContents(), ['Windows', 'Android', 'iPhone e iPad', 'Mac'])
+    assert.ok(!(await a.page.content()).includes('chiave'))
+    await a.page.getByRole('link', { name: 'Windows', exact: true }).click()
+    await a.page.waitForFunction(() => { const b = document.querySelector('#windows').getBoundingClientRect(); return b.top >= 0 && b.top < innerHeight })
+    await a.shot('scarica')
+    assert.ok(await a.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
 
     await a.press('ENTRA')
     const player = await a.inGame()
@@ -76,6 +89,7 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     const b = await visitor({ width: 390, height: 780 })
     await b.adult()
     await b.shot('ingresso-verticale')
+    if (process.argv[2]) await b.page.screenshot({ path: `${process.argv[2]}/verticale-intera.png`, fullPage: true })
     who = 'code'
     await b.press('CREA ACCOUNT')
     await b.alert('Questa email è già usata da un altro accesso')

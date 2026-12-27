@@ -87,6 +87,8 @@ Limiti del piano gratuito: 100.000 richieste al giorno in tutto l'account e 10 m
 
 `npm ci` in `accounts/`, poi `scripts/public_web.py` con `VEIL_ACCOUNT=required`. Senza informativa (`VEIL_PRIVACY`, il suo indirizzo) si ferma; per un ambiente di prova si dichiara `VEIL_TRIAL=1`.
 
+La schermata d'avvio offre anche le app da installare. `VEIL_APPS` è la cartella con i file di `scripts/apps.sh`, `VEIL_APPS_AT` l'indirizzo da cui si scaricheranno: la pagina prende da lì nome, versione e peso dell'ultima, e non copia niente. Senza, restano le istruzioni per installare dal browser su iPhone e Mac.
+
 ## Prove
 
 - `node --test accounts/test.mjs`: il servizio sul motore di D1 e il Worker intero, con un Entra simulato che firma come quello vero;

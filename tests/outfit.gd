@@ -122,6 +122,25 @@ func run():
 			for piece in Garb.choice(look,g.path.attire(),sex==1,false):
 				assert(Garb.piece(piece))
 			assert(sex==0 or not "TopStrap" in Garb.SETS[g.path.attire()][0] or "Bind" in Garb.choice(look,g.path.attire(),true,false))
+	# Armour is larger than life, with the same points, and clears the neck.
+	var Bulk = preload("res://bulk.gd")
+	var made: Node3D = load("res://assets/characters/garb.glb").instantiate()
+	var found := 0
+	for part: MeshInstance3D in made.find_children("*","MeshInstance3D",true,false):
+		var id := String(part.name)
+		if not Bulk.SHOULDERS.has(id):
+			assert(Bulk.ARMS.has(id) or Bulk.LEGS.has(id) or Garb.piece(id)==part.mesh)
+			continue
+		found += 1
+		var large: Mesh = Garb.piece(id)
+		assert(large.surface_get_array_len(0)==part.mesh.surface_get_array_len(0))
+		assert(large.get_aabb().end.x>part.mesh.get_aabb().end.x+.01 and large.get_aabb().end.y>part.mesh.get_aabb().end.y+.01)
+		var points: PackedVector3Array = part.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var after: PackedVector3Array = large.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for i in points.size():
+			assert(absf(points[i].x)>.09 or after[i].is_equal_approx(points[i]))
+	made.free()
+	assert(found==Bulk.SHOULDERS.size()-1)
 	# Found armour is seen over them.
 	var before: Mesh = look.pieces.Hero.mesh
 	g.loot.worn[2] = 11

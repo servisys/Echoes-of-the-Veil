@@ -106,8 +106,13 @@
 		show(false,message,
 			say('Un gioco di ruolo d’azione cupo, fra i vivi e chi non se n’è andato. Entra con il tuo account di Layer3 Giochi: i personaggi ti seguono su ogni dispositivo.'),
 			row(button('ENTRA',() => travel('enter','select_account'),'main'),button('CREA ACCOUNT',() => travel('enter','create')),free && button('Gioca senza account',play,'quiet')),
-			say('Usa lo stesso modo dell’altra volta: se cambi, Layer3 Giochi ti riporta a quello o ti chiede un codice via email.','small'));
+			say('Usa lo stesso modo dell’altra volta: se cambi, Layer3 Giochi ti riporta a quello o ti chiede un codice via email.','small'),
+			places());
 	}
+	// The parts further down the page, which marks the device in use.
+	const HERE_ON = /Android/.test(navigator.userAgent) ? 'android' : /iPhone|iPad/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints>1 ? 'iphone' : /Mac/.test(navigator.userAgent) ? 'mac' : /Windows/.test(navigator.userAgent) ? 'windows' : '';
+	document.getElementById(HERE_ON)?.classList.add('here');
+	const places = () => { const all = [...document.querySelectorAll('.place')]; return el('p',{className:'small go'},'Scarica il gioco: ',...all.map(p => el('a',{href:`#${p.id}`,textContent:p.querySelector('h3').textContent}))); };
 	const names = list => list.map(c => el('li',{},el('span',{},c.nome,el('small',{textContent:[c.cenno,c.aggiornato && `ultima volta ${day(c.aggiornato)}`].filter(Boolean).join(' • ')}))));
 	function choose({mine,other},message) {
 		const side = (title,list,keepIt) => el('div',{},el('h2',{textContent:title}),el('ul',{},...names(list)),button('Tieni questi',async () => {
@@ -130,6 +135,7 @@
 			el('h2',{textContent:'I tuoi accessi'}),
 			el('ul',{},...me.ways.map(w => el('li',{},el('span',{},way(w.provider),el('small',{textContent:w.email||'senza email'}))))),
 			row(button('Collega un altro accesso',() => link(me)),button('Esci',leaving),button('Cancella il mio account',() => erasing(me),'quiet')),
+			places(),
 			me.shelf.length && el('h2',{textContent:'Personaggi messi da parte'}),
 			me.shelf.length && el('ul',{},...me.shelf.map(s => el('li',{},el('span',{},s.nome,el('small',{textContent:[s.cenno,WHY[s.motivo],`fino al ${day(s.fino)}`].filter(Boolean).join(' • ')})),
 				button('Riprendi',async () => { await call('api/restore',{id:s.id}); await account(`${s.nome} è di nuovo fra i tuoi personaggi.`); })))));
