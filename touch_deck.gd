@@ -87,6 +87,9 @@ func measure():
 		var answer := str(JavaScriptBridge.eval("(()=>{const d=document.createElement('div');d.style.cssText='position:fixed;visibility:hidden;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)';document.body.appendChild(d);const s=getComputedStyle(d);const r=[parseFloat(s.paddingLeft)||0,parseFloat(s.paddingRight)||0,innerWidth].join(',');d.remove();return r})()",true)).split_floats(",")
 		if answer.size()==3 and answer[2]>0.:
 			margin = Vector2(answer[0],answer[1])*size.x/answer[2]
+	elif g.Native.phone():
+		var room: Rect2 = g.Roster.Glass.room(g)
+		margin = Vector2(room.position.x,size.x-room.end.x)
 	# Keep clear of the rounded corners as well.
 	margin = margin.clamp(Vector2.ZERO,Vector2.ONE*120.)
 

@@ -7,6 +7,7 @@ var hero: Node3D
 var camera := Camera3D.new()
 const Relics = preload("res://relics.gd")
 const Overture = preload("res://overture.gd")
+const Native = preload("res://native.gd")
 const CharacterSheet = preload("res://character_sheet.gd")
 var satchel := preload("res://satchel.gd").new()
 var heft := preload("res://heft.gd").new()
@@ -273,6 +274,7 @@ func _ready():
 		atlas.recall(self)
 	refresh()
 	view()
+	Native.setup(self)
 	if Overture.wanted():
 		Overture.new().setup(self)
 	else:
@@ -1386,7 +1388,7 @@ func _exit_tree():
 	craft.release()
 
 func _notification(what):
-	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_WM_CLOSE_REQUEST] and is_node_ready():
 		reset_touch()
 		if not party:
 			save()

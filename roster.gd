@@ -118,6 +118,12 @@ static func frame(g,title: String,columns:=false) -> VBoxContainer:
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(heading)
+	if g.Native.desk():
+		var out: Button = g.button("Esci",g.Native.leave.bind(g))
+		out.name = "Leave"
+		out.custom_minimum_size = Vector2(110*Emblem.big,58)
+		out.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		top.add_child(out)
 	return main
 
 static func seal(id: String,symbol: String,tint: String,side: float,title: String,call: Callable,caption:="") -> Emblem:
@@ -439,7 +445,14 @@ static func ask(g,title: String,value: String,then: Callable):
 		if not box.visible:
 			box.queue_free())
 	g.hud.add_child(box)
-	box.popup_centered()
+	if g.Native.phone():
+		# Large, and at the top: the keyboard covers the lower half.
+		for thing in [field,box.get_ok_button(),box.get_cancel_button()]:
+			thing.add_theme_font_size_override("font_size",26)
+			thing.custom_minimum_size.y = 62
+		box.popup(Rect2i(Vector2i((g.hud.get_viewport().get_visible_rect().size.x-620.)*.5,44),Vector2i(620,170)))
+	else:
+		box.popup_centered()
 	field.grab_focus()
 
 static func pick_file(g,mode: int,file: String,then: Callable):
@@ -449,6 +462,14 @@ static func pick_file(g,mode: int,file: String,then: Callable):
 	box.filters = ["*.json"]
 	box.current_file = file
 	box.file_selected.connect(then)
+	if g.Native.on():
+		# The window of the system. Android greys out files whose kind it does not
+		# know, so there every file can be chosen: what is not a character is refused.
+		box.use_native_dialog = true
+		if g.Native.phone() and mode==FileDialog.FILE_MODE_OPEN_FILE:
+			box.filters = []
+		box.file_selected.connect(func(_where): box.queue_free())
+		box.canceled.connect(box.queue_free)
 	box.visibility_changed.connect(func():
 		if not box.visible:
 			box.queue_free())

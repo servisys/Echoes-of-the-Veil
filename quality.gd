@@ -1,8 +1,8 @@
 extends Node
 
 # Phones draw the world at a lower resolution than the interface and give up
-# detail only while the picture stays slow. A computer in the browser follows
-# the same rule from a list of its own, which starts from the full resolution.
+# detail only while the picture stays slow. A computer, in the browser or
+# with the installed game, follows the same rule from a list of its own, which starts from the full resolution.
 # Shadows stay on: switching them off changes the effects themselves, which the
 # phone would then prepare in the middle of the game. Only the fixed low choice
 # does without them.
@@ -48,15 +48,16 @@ func setup(game):
 	if data.load(FILE)==OK:
 		var kept = data.get_value("grafica","scelta",0)
 		choice = kept if kept is int and kept in range(NAMES.size()) else 0
-	var pocket := OS.has_feature("web_ios") or OS.has_feature("web_android") or OS.has_feature("mobile") or tablet()
-	if OS.has_feature("web") and not pocket:
+	var pocket: bool = OS.has_feature("web_ios") or OS.has_feature("web_android") or OS.has_feature("mobile") or g.Native.phone() or tablet()
+	var installed: bool = g.Native.on()
+	if (OS.has_feature("web") or installed) and not pocket:
 		steps = DESK
 		# Below the full resolution the engine gives the last colours after the
 		# scene, not while drawing it, and prepares every material again: the
 		# game stood still for seconds. Neutral adjustments make it work that
 		# way from the start.
 		g.land.atmosphere.adjustment_enabled = true
-	if pocket or OS.has_feature("web"):
+	if pocket or OS.has_feature("web") or installed:
 		begin()
 
 # An iPad presents itself as a Mac, but no Mac has a glass to touch.

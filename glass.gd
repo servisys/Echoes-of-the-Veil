@@ -4,6 +4,7 @@ extends Node
 # bar, how large a letter must be to be read, and the whole screen on Android.
 # As a node inside a page it draws that page again when the glass changes.
 const Emblem = preload("res://emblem.gd")
+const Native = preload("res://native.gd")
 # A page may stand in columns from this width on.
 const WIDE := 1180.
 # The size of running text, and what the eye needs of it on a phone in CSS pixels.
@@ -26,7 +27,17 @@ static func ask() -> PackedFloat64Array:
 		var answer := str(JavaScriptBridge.eval(ASK,true)).split_floats(",")
 		if answer.size()==4 and answer[3]>0.:
 			return answer
+	if Native.phone():
+		return measure(DisplayServer.window_get_size(),DisplayServer.get_display_safe_area(),DisplayServer.screen_get_dpi())
 	return PackedFloat64Array([0.,0.,0.,0.])
+
+# The installed game on a phone: the same numbers from the points of the glass,
+# which are 160 to the inch where a page says pixel.
+static func measure(size: Vector2i,safe: Rect2i,dpi: int) -> PackedFloat64Array:
+	var unit := maxf(dpi,120.)/160.
+	if safe.size.x<=0 or safe.size.y<=0:
+		safe = Rect2i(Vector2i.ZERO,size)
+	return PackedFloat64Array([maxf(0.,safe.position.x)/unit,maxf(0.,size.x-safe.end.x)/unit,maxf(0.,size.y-safe.end.y)/unit,size.y/unit])
 
 # The free part of the screen, in interface units.
 static func room(g) -> Rect2:
@@ -68,6 +79,8 @@ func changed():
 
 # ------------------------------------------------------ the whole screen
 
-# See FULL in scripts/public_web.py: null where the browser has no such thing.
+# See FULL in scripts/public_web.py: null where there is no such thing.
 static func page():
+	if Native.screen:
+		return Native.screen
 	return JavaScriptBridge.get_interface("veilFull") if OS.has_feature("web") else null

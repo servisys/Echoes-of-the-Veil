@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Build the installable games from a commit: an installer and a zip for
+# Windows, a signed package for Android. Nothing is published.
+# usage: apps.sh <output folder> [windows|android ...]
+# The Android key comes from VEIL_KEYSTORE and VEIL_KEYSTORE_PASS_FILE and must
+# stay outside the repository: a phone accepts an update only with the same key.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+out=$(realpath -m "${1:?output folder}"); shift
+wanted=("${@:-windows}"); [[ $# -gt 0 ]] || wanted=(windows android)
+[[ -z "$(git status --porcelain)" ]] || { echo 'Commit first: the build starts from the commit' >&2; exit 2; }
+commit=$(git rev-parse --short=10 HEAD)
+# Grows with every commit, as Android asks.
+number=$(git rev-list --count HEAD)
+base=$(sed -n 's/^config\/version="\(.*\)"$/\1/p' project.godot)
+version="$base.$number"
+scratch=$(mktemp -d)
+trap 'rm -rf -- "$scratch"' EXIT
+mkdir -p "$out"
+
+copy() {
+    mkdir -p "$1/build"
+    git archive HEAD | tar -x -C "$1"
+    sed -i "s/^config\/version=.*/config\/version=\"$version ($commit)\"/" "$1/project.godot"
+    sed -i -e "s/^version\/code=.*/version\/code=$number/" -e "s/^version\/name=.*/version\/name=\"$version\"/" \
+        -e "s/^application\/export_d3d12=2$/&\napplication\/file_version=\"$version.0\"\napplication\/product_version=\"$version.0\"/" "$1/export_presets.cfg"
+}
+
+windows() {
+    local at="$scratch/windows" name="Echoes-of-the-Veil-$version-windows"
+    copy "$at"
+    mkdir -p "$at/build/windows"
+    (cd "$at"; godot --headless --import || godot --headless --import; godot --headless --export-release Windows)
+    [[ -s "$at/build/windows/Echoes.exe" && -s "$at/build/windows/Echoes.pck" ]]
+    for file in LICENSE COPYRIGHT; do
+        git show "origin/gh-pages:Godot-$file.txt" > "$at/build/windows/Godot-$file.txt"
+    done
+    rm -f "$out/$name.zip"
+    (cd "$at/build"; mv windows "Echoes of the Veil"; python3 -m zipfile -c "$out/$name.zip" "Echoes of the Veil"; mv "Echoes of the Veil" windows)
+    makensis -V2 "-DVERSION=$version" "-DSOURCE=$at/build/windows" "-DICON=$at/app/icon.ico" "-DOUTPUT=$out/$name.exe" scripts/windows.nsi
+}
+
+android() {
+    local at="$scratch/android" file="$out/Echoes-of-the-Veil-$version-android.apk"
+    : "${VEIL_KEYSTORE:?}" "${VEIL_KEYSTORE_PASS_FILE:?}"
+    copy "$at"
+    # The same light pictures as the page gives to phones.
+    bash scripts/phone_pack.sh "$at" "$at/build/Echoes.apk" Android
+    "${APKSIGNER:-apksigner}" sign --ks "$VEIL_KEYSTORE" --ks-pass "file:$VEIL_KEYSTORE_PASS_FILE" --out "$file" "$at/build/Echoes.apk"
+    rm -f "$file.idsig"
+    "${APKSIGNER:-apksigner}" verify --verbose "$file" | head -5
+    python3 - "$file" <<'PY'
+import sys
+from pathlib import Path
+from zipfile import ZipFile
+with ZipFile(sys.argv[1]) as apk:
+    names = set(apk.namelist())
+    needed = {'assets/project.binary','assets/world.tscn.remap','AndroidManifest.xml'}
+    needed.update('assets/'+script.name+'c' for script in Path('.').glob('*.gd'))
+    needed.update(f'lib/{abi}/libgodot_android.so' for abi in ('arm64-v8a','x86_64'))
+    assert not needed-names, needed-names
+    assert apk.testzip() is None
+    assert not any(name.startswith(('assets/tests/','assets/docs/')) for name in names)
+print('PASS package')
+PY
+}
+
+for one in "${wanted[@]}"; do
+    case "$one" in windows|android) "$one" ;; *) echo "Unknown: $one" >&2; exit 2 ;; esac
+done
+(cd "$out"; sha256sum Echoes-of-the-Veil-"$version"-*)
