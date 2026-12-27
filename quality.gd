@@ -10,7 +10,7 @@ extends Node
 # smoothing of edges, which costs little on the chips of phones.
 const FINE := Viewport.MSAA_4X
 const SOFT := Viewport.MSAA_2X
-const STEPS := [[1000.,24.,2048,1.,FINE],[800.,18.,1024,.7,FINE],[640.,14.,1024,.5,FINE],[520.,12.,512,.35,SOFT],[420.,10.,512,.2,Viewport.MSAA_DISABLED]]
+const STEPS := [[1000.,24.,2048,1.,SOFT],[800.,18.,1024,.7,FINE],[640.,14.,1024,.5,FINE],[520.,12.,512,.35,SOFT],[420.,10.,512,.2,Viewport.MSAA_DISABLED]]
 # On a computer every line of the screen is drawn until nothing else helps.
 const DESK := [[INF,24.,2048,1.,FINE],[INF,24.,2048,1.,SOFT],[INF,18.,1024,.7,Viewport.MSAA_DISABLED],[900.,14.,1024,.5,Viewport.MSAA_DISABLED],[640.,12.,512,.35,Viewport.MSAA_DISABLED]]
 var steps := STEPS
@@ -23,6 +23,9 @@ const SLOW := 1./42.
 const SMOOTH := 1./56.
 var g
 var step := -1
+# The best step the automatic choice may reach. Where the phone took the
+# graphics away lately it stays on lighter pictures, which need less memory.
+var best := 0
 var span := 0.
 var times := PackedFloat32Array()
 var calm := 0
@@ -52,11 +55,8 @@ func setup(game):
 	var installed: bool = g.Native.on()
 	if (OS.has_feature("web") or installed) and not pocket:
 		steps = DESK
-		# Below the full resolution the engine gives the last colours after the
-		# scene, not while drawing it, and prepares every material again: the
-		# game stood still for seconds. Neutral adjustments make it work that
-		# way from the start.
-		g.land.atmosphere.adjustment_enabled = true
+	if pocket and preload("res://rescue.gd").lately():
+		best = 2
 	if pocket or OS.has_feature("web") or installed:
 		begin()
 
@@ -72,7 +72,7 @@ func begin():
 		settle()
 
 func settle():
-	apply(FIXED[choice] if choice else 1)
+	apply(FIXED[choice] if choice else maxi(1,best))
 	ceiling = 0
 	patience = 12
 	doubts = 0
@@ -99,6 +99,12 @@ func apply(next: int):
 	var view := get_viewport()
 	view.scaling_3d_scale = clampf(set[0]/maxf(1.,float(get_window().size.y)),.3,1.)
 	view.msaa_3d = set[4]
+	# The last colours always come after the scene, see mood.gd: at any
+	# resolution the materials stay the same and nothing is prepared again.
+	# The shade in corners is for computers at their best, the spill of light
+	# goes away first on a phone, with the lightest pictures on a computer.
+	g.land.mood.lean((0 if steps==DESK and step==0 else 1) if step<(3 if steps==DESK else 2) else 2)
+	g.land.air.thin([1.,.8,.55,.3,.2][step])
 	RenderingServer.directional_shadow_atlas_set_size(set[2],true)
 	var moon: DirectionalLight3D = g.land.moon
 	moon.shadow_enabled = choice!=3
@@ -152,6 +158,6 @@ func judge(usual: float):
 		doubts = 0
 		base = -1
 		calm = calm+1 if usual<SMOOTH else 0
-		if step>0 and calm>=(4 if step>ceiling else patience):
+		if step>best and calm>=(4 if step>ceiling else patience):
 			calm = 0
 			apply(step-1)

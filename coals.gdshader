@@ -21,6 +21,7 @@ void fragment(){
 	ALBEDO=vec3(.022,.018,.017)*(.6+.8*id);
 	ROUGHNESS=.95;
 	EMISSION=glow*(gap*1.7+.32*id*live)*(.25+.95*middle)*(.75+.35*live)+vec3(1.,.75,.4)*pow(gap,4.)*middle*.35*glow.r;
+	EMISSION*=1.5;
 	ALPHA=smoothstep(1.,.93,r+.08*id);
 	ALPHA_SCISSOR_THRESHOLD=.5;
 }

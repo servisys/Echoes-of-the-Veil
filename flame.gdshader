@@ -61,6 +61,6 @@ void fragment(){
 			light+=mix(body,core,.45)*ember*1.6*sparks;
 		}
 	}
-	ALBEDO=light;
+	ALBEDO=light*1.55;
 	ALPHA=cover;
 }
