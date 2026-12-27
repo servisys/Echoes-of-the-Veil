@@ -4,7 +4,7 @@
 import { after, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { createHmac, generateKeyPairSync } from 'node:crypto'
+import { createHash, createHmac, generateKeyPairSync, randomBytes } from 'node:crypto'
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -30,7 +30,7 @@ const hero = (name, more = 0) => JSON.stringify({ game: 'echoes-of-the-veil', ve
 const id = n => n.toString(16).padStart(32, '0')
 
 async function open() {
-	for (const table of ['utenti', 'nonce']) await base.db.exec(`DELETE FROM ${table}`)
+	for (const table of ['utenti', 'nonce', 'richieste']) await base.db.exec(`DELETE FROM ${table}`)
 	const { world, env } = trial(SITE, structuredClone(PEOPLE), base)
 	const clock = { now: 1.9e12 }
 	env.now = world.now = () => clock.now
@@ -175,7 +175,7 @@ test('the keys of the database refuse a second owner, whatever the program does'
 	await enter('google')
 	await assert.rejects(base.q`INSERT INTO accessi SELECT tid, oid, utente, email, provider, creato FROM accessi`, /UNIQUE/)
 	await assert.rejects(base.q`INSERT INTO indirizzi SELECT email, utente FROM indirizzi`, /UNIQUE/)
-	await assert.rejects(base.q`INSERT INTO sessioni VALUES ('x', 'nobody', 1, 1, 1)`, /FOREIGN KEY/)
+	await assert.rejects(base.q`INSERT INTO sessioni (chiave, utente, creata, scade, provata) VALUES ('x', 'nobody', 1, 1, 1)`, /FOREIGN KEY/)
 })
 
 test('two ways with one address at the same moment: one enters, the other is refused', async () => {
@@ -461,6 +461,133 @@ test('everything reserved is closed to who is not inside, except what is declare
 	assert.deepEqual([(await ask('/api/salute')).status, (await ask('/auth/nonce?purpose=enter')).status, (await ask('/auth/nonce?purpose=x')).status], [200, 200, 400])
 	await enter('google')
 	assert.equal((await post('riservato/x', null)).status, 404)
+})
+
+// An installed game: no cookies, no origin, a secret of its own.
+function installed(env, app = 'windows') {
+	const secret = randomBytes(32).toString('base64url'), key = createHash('sha256').update(secret).digest('base64url')
+	const post = async (path, body = {}, headers = {}) => {
+		const r = await answer(new Request(`${SITE}/${path}`, { method: 'POST', body: JSON.stringify(body), headers: { 'X-Veil': 'app', 'Content-Type': 'application/json', Authorization: `Bearer ${secret}`, ...headers } }), env)
+		assert.equal(r.headers.getSetCookie().length, 0)
+		return { status: r.status, ...await r.json() }
+	}
+	return { secret, key, post, ask: () => post('auth/app/ask', { app, key }), ready: () => post('auth/app/ready') }
+}
+const EMPTY = { push: [], drop: [], hold: [], aside: [] }
+
+test('an app enters with the yes of its person, and with the same characters', async () => {
+	const { env, enter, save, post, count } = await open(), app = installed(env)
+	const { player } = await enter('google')
+	await save(1, 'Oda')
+	assert.equal((await app.ready()).status, 401)
+	const asked = await app.ask()
+	assert.match(asked.code, /^[BCDFGHJKLMNPQRSTVWXZ]{8}$/)
+	assert.equal(asked.page, `${SITE}/accesso/#app=${asked.code}`)
+	assert.equal((await app.ready()).result, 'wait')
+	assert.equal((await app.post('api/sync', EMPTY)).status, 401)
+	assert.deepEqual(await post('auth/app/look', { code: asked.code }), { status: 200, app: 'windows' })
+	assert.equal((await app.ready()).result, 'wait')
+	assert.equal((await post('auth/app/allow', { code: asked.code })).app, 'windows')
+	// However often it asks: an answer lost on the way does no harm.
+	for (let i = 0; i < 2; i++) assert.deepEqual(await app.ready(), { status: 200, result: 'in', player })
+	assert.equal((await app.post('api/sync', EMPTY)).fresh[0].data, hero('Oda'))
+	// The code served, and neither code nor secret is written anywhere.
+	assert.equal((await post('auth/app/allow', { code: asked.code })).error, 'code')
+	assert.equal(await count('richieste'), 0)
+	assert.ok(!JSON.stringify(await base.q`SELECT * FROM sessioni`).includes(app.secret))
+})
+
+test('the code of an app ends after ten minutes, and with a no', async () => {
+	const { env, enter, post, clock } = await open()
+	await enter('google')
+	const late = installed(env), { code } = await late.ask()
+	clock.now += 10 * MINUTE
+	assert.equal((await post('auth/app/look', { code })).error, 'code')
+	assert.equal((await post('auth/app/allow', { code })).error, 'code')
+	assert.equal((await late.ready()).status, 401)
+	const no = installed(env), second = (await no.ask()).code
+	await post('auth/app/deny', { code: second })
+	assert.equal((await no.ready()).status, 401)
+	assert.equal((await post('auth/app/allow', { code: second })).error, 'code')
+	for (const bad of [undefined, 'AAAAAAAA', second.toLowerCase(), `${second}B`]) assert.equal((await post('auth/app/look', { code: bad })).status, 400)
+	for (const bad of [{ app: 'x', key: no.key }, { app: 'windows', key: 'x' }, { app: 'windows' }]) assert.equal((await no.post('auth/app/ask', bad)).status, 400)
+})
+
+test('only a person who is inside says yes, and only the app that asked enters', async () => {
+	const { env, enter, browser } = await open(), app = installed(env), other = installed(env)
+	const { code } = await app.ask()
+	for (const act of ['look', 'allow', 'deny']) assert.equal((await browser().post(`auth/app/${act}`, { code })).status, 401)
+	const inside = browser()
+	await inside.enter('google')
+	await inside.post('auth/app/allow', { code })
+	assert.equal((await other.ready()).status, 401)
+	// An app cannot say yes to another.
+	const next = (await other.ask()).code
+	assert.equal((await app.post('auth/app/allow', { code: next })).status, 403)
+	assert.equal((await other.ready()).result, 'wait')
+	await enter('google')
+})
+
+test('an app does nothing but play: no page speaks as an app, no app as the page', async () => {
+	const { env, jar, enter, post } = await open(), app = installed(env)
+	await enter('google')
+	await post('auth/app/allow', { code: (await app.ask()).code })
+	for (const act of ['me', 'choose', 'restore', 'forget', 'erase', 'app/close']) assert.equal((await app.post(`api/${act}`)).status, 403, act)
+	assert.equal((await app.post('auth/entra', { id_token: 'x' })).status, 403)
+	assert.equal((await app.post('riservato/x')).status, 404)
+	// A page always says where it comes from, even the one of the game.
+	for (const Origin of [SITE, 'https://evil.example', 'null']) assert.equal((await app.post('api/sync', EMPTY, { Origin })).status, 403)
+	assert.equal((await post('auth/app/ask', { app: 'windows', key: app.key })).status, 403)
+	// The cookie does not serve an app, nor its secret a page.
+	assert.equal((await app.post('api/sync', EMPTY, { Authorization: '', Cookie: `__Host-veil=${jar.get('__Host-veil')}` })).status, 401)
+	assert.equal((await app.post('api/sync', EMPTY, { Authorization: `Bearer ${jar.get('__Host-veil')}` })).status, 401)
+	jar.set('__Host-veil', app.secret)
+	assert.equal((await post('me')).status, 401)
+})
+
+test('the session of an app renews, is closed alone from the page, and falls with the account', async () => {
+	const { env, clock, enter, post, count } = await open(), one = installed(env), two = installed(env, 'android'), three = installed(env)
+	await enter('google')
+	for (const app of [one, two, three]) { await post('auth/app/allow', { code: (await app.ask()).code }); clock.now += 1000 }
+	const { apps } = await post('me')
+	assert.deepEqual(apps.map(a => a.app), ['windows', 'android', 'windows'])
+	assert.ok(!one.key.startsWith(apps[0].id) && one.key.startsWith(apps[2].id))
+	assert.equal((await post('api/app/close', { id: apps[2].id })).status, 200)
+	assert.equal((await one.ready()).status, 401)
+	await three.post('auth/leave')
+	assert.equal((await three.ready()).status, 401)
+	for (let i = 0; i < 7; i++) { clock.now += 25 * DAY; assert.equal((await two.ready()).status, 200, i) }
+	clock.now += 6 * DAY
+	assert.equal((await two.ready()).status, 401)
+	await enter('google')
+	const last = installed(env)
+	await post('auth/app/allow', { code: (await last.ask()).code })
+	await base.db.exec('UPDATE utenti SET bloccato = 1')
+	assert.equal((await last.ready()).status, 403)
+	await base.db.exec('UPDATE utenti SET bloccato = 0')
+	assert.equal((await post('erase')).status, 200)
+	assert.equal((await last.ready()).status, 401)
+	assert.equal(await count('sessioni'), 0)
+})
+
+test('an app enters even when the person already has twenty devices', async () => {
+	const { env, clock, enter, post, browser, count } = await open(), app = installed(env)
+	for (let i = 0; i < 20; i++) { await browser().enter('google'); clock.now += 1000 }
+	await enter('google')
+	clock.now += 1000
+	await post('auth/app/allow', { code: (await app.ask()).code })
+	assert.equal((await app.ready()).result, 'in')
+	assert.equal(await count('sessioni'), 20)
+})
+
+test('nobody closes the app of another', async () => {
+	const { env, enter, post, browser } = await open(), app = installed(env), thief = browser()
+	await enter('google')
+	await thief.enter('other')
+	await post('auth/app/allow', { code: (await app.ask()).code })
+	await thief.post('api/app/close', { id: (await post('me')).apps[0].id })
+	assert.equal((await app.ready()).result, 'in')
+	assert.deepEqual((await thief.post('me')).apps, [])
 })
 
 test('who is blocked goes out and stays out', async () => {

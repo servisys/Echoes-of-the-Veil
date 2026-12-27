@@ -36,10 +36,11 @@ export function store(db) {
 		}
 	}
 
+	const crowd = person => q`DELETE FROM sessioni WHERE utente = ${person} AND chiave NOT IN
+		(SELECT chiave FROM sessioni WHERE utente = ${person} ORDER BY MAX(provata, creata) DESC, chiave LIMIT ${SESSIONS})`
 	const session = (person, { token, now }) => [
 		q`INSERT INTO sessioni (chiave, utente, creata, scade, provata) VALUES (${token}, ${person}, ${now}, ${now + SESSION}, ${now})`,
-		q`DELETE FROM sessioni WHERE utente = ${person} AND chiave NOT IN
-			(SELECT chiave FROM sessioni WHERE utente = ${person} ORDER BY provata DESC, chiave LIMIT ${SESSIONS})`]
+		crowd(person)]
 	const shelve = (person, { nome, cenno, dati }, why, now) =>
 		q`INSERT INTO riserva (id, utente, nome, cenno, dati, motivo, fino) VALUES (${crypto.randomUUID()}, ${person}, ${nome}, ${cenno}, ${dati}, ${why}, ${now + KEPT})`
 	const trim = person => q`DELETE FROM riserva WHERE utente = ${person} AND id NOT IN (SELECT id FROM riserva WHERE utente = ${person} ORDER BY fino DESC, id LIMIT ${SHELF})`
@@ -103,12 +104,30 @@ export function store(db) {
 		}),
 
 		async known(token, now) {
-			const s = await q`SELECT utente, creata, scade, provata, bloccato FROM sessioni JOIN utenti ON id = utente WHERE chiave = ${token} AND scade > ${now}`.first()
-			return s && { player: s.utente, until: s.scade, last: s.creata + LONGEST, proven: s.provata, blocked: s.bloccato !== 0 }
+			const s = await q`SELECT utente, creata, scade, provata, app, bloccato FROM sessioni JOIN utenti ON id = utente WHERE chiave = ${token} AND scade > ${now}`.first()
+			return s && { player: s.utente, until: s.scade, last: s.creata + LONGEST, proven: s.provata, app: s.app, blocked: s.bloccato !== 0 }
 		},
 		stay: (token, until) => q`UPDATE sessioni SET scade = ${until} WHERE chiave = ${token}`.run(),
 		leave: token => q`DELETE FROM sessioni WHERE chiave = ${token}`.run(),
 		erase: person => q`DELETE FROM utenti WHERE id = ${person}`.run(),
+
+		// An app asks, its person looks and says yes or no. The session is born
+		// with the yes and proves nothing: an app neither joins nor deletes.
+		ask: (code, key, app, now, until) => db.batch([
+			q`DELETE FROM richieste WHERE scade <= ${now}`,
+			q`INSERT INTO richieste (codice, chiave, app, scade) VALUES (${code}, ${key}, ${app}, ${until})`]),
+		asking: async (code, now) => (await q`SELECT app FROM richieste WHERE codice = ${code} AND scade > ${now}`.first())?.app,
+		waits: async (key, now) => (await q`SELECT 1 AS yes FROM richieste WHERE chiave = ${key} AND scade > ${now}`.first()) !== null,
+		async allow(person, code, now) {
+			const [born] = await read(
+				q`INSERT INTO sessioni (chiave, utente, creata, scade, provata, app)
+					SELECT chiave, ${person}, ${now}, ${now + SESSION}, 0, app FROM richieste WHERE codice = ${code} AND scade > ${now} RETURNING app`,
+				q`DELETE FROM richieste WHERE codice = ${code}`, crowd(person))
+			return born[0]?.app
+		},
+		deny: code => q`DELETE FROM richieste WHERE codice = ${code}`.run(),
+		// The page names a session by the first letters of its digest.
+		close: (person, id) => q`DELETE FROM sessioni WHERE utente = ${person} AND app IS NOT NULL AND substr(chiave, 1, 16) = ${id}`.run(),
 
 		// True if the token is of the person who is inside.
 		prove: async (person, token, who, now) => (await q`UPDATE sessioni SET provata = ${now} WHERE chiave = ${token} AND utente = ${person}
@@ -153,11 +172,12 @@ export function store(db) {
 		},
 
 		async about(person, now) {
-			const [ways, [{ n }], shelf] = await read(
+			const [ways, [{ n }], shelf, apps] = await read(
 				q`SELECT provider, email, creato FROM accessi WHERE utente = ${person} ORDER BY creato, oid`,
 				q`SELECT COUNT(*) AS n FROM personaggi WHERE utente = ${person}`,
-				q`SELECT id, nome, cenno, motivo, fino FROM riserva WHERE utente = ${person} AND fino > ${now} ORDER BY fino DESC, nome`)
-			return { ways, count: n, shelf }
+				q`SELECT id, nome, cenno, motivo, fino FROM riserva WHERE utente = ${person} AND fino > ${now} ORDER BY fino DESC, nome`,
+				q`SELECT substr(chiave, 1, 16) AS id, app, creata FROM sessioni WHERE utente = ${person} AND app IS NOT NULL AND scade > ${now} ORDER BY creata DESC, chiave`)
+			return { ways, count: n, shelf, apps }
 		},
 		restore: (person, id, now) => change([person], async write => {
 			const [[one], [{ n }]] = await read(

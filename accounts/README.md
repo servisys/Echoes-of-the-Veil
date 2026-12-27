@@ -12,10 +12,23 @@ Un Worker di Cloudflare con un database D1, allo stesso indirizzo della pagina.
 4. Il Worker apre una sessione sua: valore casuale nel cookie `__Host-veil`, `HttpOnly`, `Secure`, `SameSite=Lax`. In D1 sta solo l'impronta SHA-256. Dura 30 giorni, si rinnova giocando, al massimo 180.
 5. Il gioco tiene i personaggi sul dispositivo e li allinea con l'account. Senza rete si continua, e al ritorno parte tutto da solo.
 
+## Le app installate
+
+L'app non incontra mai Entra e non ha cookie: la fa entrare la persona, dalla pagina dell'account. È lo schema dei dispositivi di RFC 8628.
+
+1. L'app genera un segreto, 32 byte casuali in base64url (43 caratteri), e manda `POST /auth/app/ask` con `{"app": "windows" | "android", "key": <SHA-256 del segreto, in base64url senza =>}`. Riceve `code`, `page`, `seconds` (600) ed `every` (5).
+2. Mostra il codice come `BCDF-GHJK` e apre `page` nel browser del sistema.
+3. La persona entra come sempre, confronta il codice e conferma. La pagina non conferma mai da sola.
+4. L'app chiede `POST /auth/app/ready` ogni `every` secondi: `{"result": "wait"}`, poi `{"result": "in", "player": …}`. Un 401 dice che il codice è scaduto o rifiutato: si ricomincia con un segreto nuovo.
+5. Da allora il segreto è la sessione dell'app: 30 giorni, rinnovata giocando, al massimo 180. Si chiude con `POST /auth/leave`, o dalla pagina dell'account con SCOLLEGA.
+
+Ogni richiesta dell'app è un POST con JSON, `X-Veil: app` e, dopo la prima, `Authorization: Bearer <segreto>`. Non deve avere `Origin`: una pagina web ne ha sempre uno, e così nessun sito può fingersi un'app. L'app arriva solo a `/auth/app/ask`, `/auth/app/ready`, `/api/sync` e `/auth/leave`: non può unire né cancellare account. Il segreto non va nei registri né nei file che si esportano.
+
 ## Regole
 
-- Sotto `/api`, `/auth` e `/riservato` tutto risponde 401 a chi non è entrato, salvo le rotte con `open` in `service.mjs`: `GET /auth/nonce`, `POST /auth/entra`, `POST /auth/leave`, `GET /api/salute`.
-- Ogni scrittura vuole l'`Origin` del gioco, l'intestazione `X-Veil` e JSON: un altro sito non può farla.
+
+- Sotto `/api`, `/auth` e `/riservato` tutto risponde 401 a chi non è entrato, salvo le rotte con `open` in `service.mjs`: `GET /auth/nonce`, `POST /auth/entra`, `POST /auth/leave`, `GET /api/salute`, `POST /auth/app/ask`, `POST /auth/app/ready`.
+- Ogni scrittura della pagina vuole l'`Origin` del gioco, l'intestazione `X-Veil` e JSON: un altro sito non può farla.
 - `/auth` accetta 120 richieste al minuto per linea. Cloudflare conta per ciascuna sua sede e in modo approssimato.
 - Le risposte hanno `Cache-Control: private, no-store`.
 - La chiave della persona è `tid` con `oid`, mai l'email o `sub`.
@@ -33,8 +46,9 @@ Una parola sola, `ACCOUNT` in `scripts/public_web.py` o la variabile `VEIL_ACCOU
 | `utenti` | un identificativo nostro, casuale; se è bloccato | cancellazione dell'account |
 | `accessi` | `tid`, `oid`, email in minuscolo, fornitore, data | cancellazione dell'account |
 | `indirizzi` | quale utente ha quale email | cancellazione dell'account |
-| `sessioni` | impronta del cookie, scadenze | uscita, o 30 giorni senza giocare |
+| `sessioni` | impronta del cookie o del segreto dell'app, scadenze, quale app | uscita, o 30 giorni senza giocare |
 | `nonce` | i viaggi verso Entra in corso | mezz'ora |
+| `richieste` | impronte del codice e del segreto di un'app che chiede di entrare | dieci minuti |
 | `personaggi` | i salvataggi, al massimo dieci | finché il giocatore li tiene |
 | `riserva` | personaggi e versioni non scelti | trenta giorni |
 | `attese` | due account che aspettano una scelta | dieci minuti |

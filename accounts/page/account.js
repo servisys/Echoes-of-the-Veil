@@ -3,7 +3,7 @@
 // forgets it. The game is a page of its own, one step up.
 (() => {
 	const root = document.body, panel = document.getElementById('panel');
-	const PLAYER = 'veil-player', TRIP = 'veil-trip', LATE = 'veil-unsaved';
+	const PLAYER = 'veil-player', TRIP = 'veil-trip', LATE = 'veil-unsaved', APP = 'veil-app';
 	const GAME = '../', HERE = location.origin+location.pathname;
 	const free = root.dataset.mode==='free';
 	const WAYS = [[/google/i,'Google'],[/apple/i,'Apple'],[/live\.com|microsoft/i,'Microsoft'],[/facebook/i,'Facebook']];
@@ -99,11 +99,13 @@
 		scrollTo(0,0);
 	}
 	const play = () => location.assign(GAME);
+	const SYSTEMS = {windows:'Windows',android:'Android'};
 	const day = ms => new Date(+ms).toLocaleDateString('it-IT',{day:'numeric',month:'long'});
 	const way = name => name ? (WAYS.find(([like]) => like.test(name))||[0,name])[1] : 'Codice via email';
 
 	function entrance(message) {
 		show(false,message,
+			load(sessionStorage,APP) && say('Per far entrare l’app, prima entra qui con il tuo account.','note'),
 			say('Un gioco di ruolo d’azione cupo, fra i vivi e chi non se n’è andato. Entra con il tuo account di Layer3 Giochi: i personaggi ti seguono su ogni dispositivo.'),
 			row(button('ENTRA',() => travel('enter','select_account'),'main'),button('CREA ACCOUNT',() => travel('enter','create')),free && button('Gioca senza account',play,'quiet')),
 			say('Usa lo stesso modo dell’altra volta: se cambi, Layer3 Giochi ti riporta a quello o ti chiede un codice via email.','small'),
@@ -135,10 +137,36 @@
 			el('h2',{textContent:'I tuoi accessi'}),
 			el('ul',{},...me.ways.map(w => el('li',{},el('span',{},way(w.provider),el('small',{textContent:w.email||'senza email'}))))),
 			row(button('Collega un altro accesso',() => link(me)),button('Esci',leaving),button('Cancella il mio account',() => erasing(me),'quiet')),
+			me.apps.length && el('h2',{textContent:'App collegate'}),
+			me.apps.length && el('ul',{},...me.apps.map(a => el('li',{},el('span',{},`App per ${SYSTEMS[a.app]}`,el('small',{textContent:`dal ${day(a.creata)}`})),
+				button('Scollega',async () => { await call('api/app/close',{id:a.id}); await account('App scollegata. Per rientrare dovrà chiedere un nuovo codice.'); })))),
 			places(),
 			me.shelf.length && el('h2',{textContent:'Personaggi messi da parte'}),
 			me.shelf.length && el('ul',{},...me.shelf.map(s => el('li',{},el('span',{},s.nome,el('small',{textContent:[s.cenno,WHY[s.motivo],`fino al ${day(s.fino)}`].filter(Boolean).join(' • ')})),
 				button('Riprendi',async () => { await call('api/restore',{id:s.id}); await account(`${s.nome} è di nuovo fra i tuoi personaggi.`); })))));
+	}
+	// An app shows a code and opens this page with it. Whoever sent the code to
+	// somebody else would enter their account: so a person compares, always.
+	async function admit(code) {
+		let app, me;
+		try { ({app} = await call('auth/app/look',{code})); me = await call('api/me',{}); }
+		catch (e) { if (e.code==='code' || e.code==='request') { keep(sessionStorage,APP,null); return account(e.message); } throw e; }
+		keep(localStorage,PLAYER,me.player);
+		const email = me.ways.find(w => w.email)?.email;
+		const answer = async (act,said) => {
+			keep(sessionStorage,APP,null);
+			try { await call(`auth/app/${act}`,{code}); }
+			catch (e) { if (e.code!=='code') { keep(sessionStorage,APP,code); throw e; } said = e.message; }
+			await account(said);
+		};
+		show(true,'',
+			el('h2',{textContent:`Fai entrare l’app per ${SYSTEMS[app]}?`}),
+			say('Nell’app devi vedere questo stesso codice:'),
+			el('p',{className:'code',textContent:`${code.slice(0,4)}-${code.slice(4)}`}),
+			say('Conferma solo se hai aperto tu l’app adesso. Se il codice o il collegamento ti è arrivato da un’altra persona, premi No: entrerebbe nel tuo account.'),
+			email && say(`L’app userà l’account ${email}.`,'small'),
+			row(button('SÌ, È LO STESSO',() => answer('allow','App collegata. Torna all’app: entra da sola fra pochi secondi.'),'main'),
+				button('No',() => answer('deny','L’app non è stata collegata.'),'quiet')));
 	}
 	function link(me,message) {
 		show(true,message,
@@ -200,17 +228,21 @@
 	(async () => {
 		const privacy = root.dataset.privacy;
 		if (privacy) document.getElementById('privacy').append(el('a',{href:privacy,textContent:'Informativa sulla privacy'}));
+		const asked = /^#app=([A-Z]{8})$/.exec(location.hash);
+		if (asked) { keep(sessionStorage,APP,asked[1]); history.replaceState(null,'',HERE); }
+		const code = load(sessionStorage,APP);
 		const then = load(sessionStorage,'veil-then');
 		keep(sessionStorage,'veil-then',null);
 		const back = await arrive();
 		if (back?.purpose==='enter' && back.player) {
 			keep(localStorage,PLAYER,back.player);
-			return play();
+			if (!code) return play();
 		}
 		const known = load(localStorage,PLAYER);
 		if (!known) return entrance(back?.message || (new URLSearchParams(location.search).has('scaduto') ? 'Accesso scaduto. Entra di nuovo.' : ''));
 		try {
 			const message = {linked:'Accesso collegato.',already:'Questo accesso è già collegato.'}[back?.result] || back?.message;
+			if (code && !back?.message) return await admit(code);
 			if (back?.result==='proven') { const me = await call('api/me',{}); return then ? erasing(me) : link(me); }
 			await account(message);
 		} catch (e) {

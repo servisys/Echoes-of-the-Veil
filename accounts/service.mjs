@@ -7,12 +7,23 @@
 // Under /auth, /api and /riservato everything asks for a session, except the
 // routes that say "open". Whatever writes is a POST with JSON, from the page of
 // the game only.
+//
+// An installed game never meets Entra: it shows a code, the person confirms it
+// on the page of the account, and the secret of the app becomes its session.
+//
+//   app ─ /auth/app/ask ─ page ─ /auth/app/allow      app ─ /auth/app/ready …
+//
+// It reaches only the routes that say "app", and sends the secret in the
+// Authorization header; no cookie counts there.
 import { refused } from './entra.mjs'
 import { SEATS, SESSION } from './store.mjs'
 
 const MINUTE = 60e3, DAY = 86400e3
 // How long a trip to Entra may take, and a way in counts as just proven.
 const TRIP = 30 * MINUTE, PROOF = 10 * MINUTE
+// How long an app waits for its person, and how often it asks, in seconds.
+const ASK = 10 * MINUTE, EVERY = 5
+const APPS = ['windows', 'android']
 const BODY = 3 << 20, SAVE = 200000
 
 const WORDS = {
@@ -28,6 +39,7 @@ const WORDS = {
 	proof: 'Prima serve una conferma: entra di nuovo con il tuo account.',
 	stranger: 'Non è lo stesso account con cui stai giocando.',
 	elsewhere: 'Questa email è già di un altro account. Per unirli usa l’accesso con cui entri in quello.',
+	code: 'Questo codice non vale più. Torna all’app e ricomincia.',
 	late: 'È passato troppo tempo. Ricomincia.',
 	full: 'I dieci posti sono occupati. Liberane uno e riprova.',
 	broken: 'Qualcosa non ha funzionato. Riprova più tardi.'
@@ -57,6 +69,19 @@ function read(request, name) {
 	}
 	return ''
 }
+
+// ---------------------------------------------------------------------- apps
+
+const SECRET = /^[A-Za-z0-9_-]{43}$/
+const bearer = request => /^Bearer ([A-Za-z0-9_-]{43})$/.exec(request.headers.get('Authorization') || '')?.[1] || ''
+// Consonants only: no words, and nothing that looks like a number.
+const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ', CODE = new RegExp(`^[${LETTERS}]{8}$`)
+function letters() {
+	let code = ''
+	while (code.length < 8) for (const n of crypto.getRandomValues(new Uint8Array(16))) if (n < 240 && code.length < 8) code += LETTERS[n % 20]
+	return code
+}
+const coded = body => { must(typeof body.code === 'string' && CODE.test(body.code)); return digest(body.code) }
 
 // ---------------------------------------------------------------- characters
 
@@ -126,10 +151,41 @@ const routes = {
 		return { result, player }
 	} },
 
-	'POST /auth/leave': { open: true, async act({ env, request, set }) {
-		const token = read(request, 'session')
+	// "key" is the digest of a secret that never leaves the app before the yes.
+	'POST /auth/app/ask': { open: true, app: 'only', async act({ env, body, now }) {
+		must(APPS.includes(body.app) && SECRET.test(body.key))
+		const code = letters()
+		await env.store.ask(await digest(code), body.key, body.app, now, now + ASK)
+		return { code, page: `${env.SITE}/accesso/#app=${code}`, seconds: ASK / 1000, every: EVERY }
+	} },
+	'POST /auth/app/ready': { open: true, app: 'only', async act({ env, request, now, session }) {
+		if (await env.store.waits(await digest(bearer(request)), now)) return { result: 'wait' }
+		return { result: 'in', player: (await session()).player }
+	} },
+	'POST /auth/app/look': { async act({ env, body, now }) {
+		const app = await env.store.asking(await coded(body), now)
+		if (!app) throw new Refusal(409, 'code')
+		return { app }
+	} },
+	'POST /auth/app/allow': { async act({ env, body, now, player }) {
+		const app = await env.store.allow(player, await coded(body), now)
+		if (!app) throw new Refusal(409, 'code')
+		return { app }
+	} },
+	'POST /auth/app/deny': { async act({ env, body }) {
+		await env.store.deny(await coded(body))
+		return {}
+	} },
+	'POST /api/app/close': { async act({ env, body, player }) {
+		must(typeof body.id === 'string' && body.id.length === 16)
+		await env.store.close(player, body.id)
+		return {}
+	} },
+
+	'POST /auth/leave': { open: true, app: 'too', async act({ env, request, set, app }) {
+		const token = app ? bearer(request) : read(request, 'session')
 		if (token) await env.store.leave(await digest(token))
-		for (const name of Object.keys(COOKIES)) set(drop(name))
+		if (!app) for (const name of Object.keys(COOKIES)) set(drop(name))
 		return {}
 	} },
 
@@ -140,7 +196,7 @@ const routes = {
 		return { player, proven: proven >= now - PROOF, ...await env.store.about(player, now), choice: wait ? await env.store.sides(player, await digest(wait), now) : null }
 	} },
 
-	'POST /api/sync': { async act({ env, body, now, player }) {
+	'POST /api/sync': { app: 'too', async act({ env, body, now, player }) {
 		const push = list(body.push, SEATS).map(({ id, base, data, note, chosen }) => { must(ID.test(id) && whole(base)); return { id, base, chosen: chosen === true, ...character(data, note) } })
 		const drop = list(body.drop, 100).map(({ id, base }) => { must(ID.test(id) && whole(base)); return { id, base } })
 		const hold = list(body.hold, SEATS).map(({ id, version }) => { must(ID.test(id) && whole(version)); return { id, version } })
@@ -198,17 +254,19 @@ const line = ip => ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip
 export async function answer(request, env) {
 	const now = env.now ? env.now() : Date.now(), cookies = [], set = one => cookies.push(one)
 	const url = new URL(request.url), name = `${request.method} ${url.pathname}`
+	const app = request.headers.get('X-Veil') === 'app'
 	const session = async () => {
-		const token = read(request, 'session'), key = token && await digest(token)
+		const token = app ? bearer(request) : read(request, 'session'), key = token && await digest(token)
 		const known = key && await env.store.known(key, now)
-		if (!known) throw new Refusal(401, 'session')
+		// The secret of an app is no cookie, and a cookie is no secret of an app.
+		if (!known || Boolean(known.app) !== app) throw new Refusal(401, 'session')
 		if (known.blocked) throw new Refusal(403, 'blocked')
 		// Whoever plays stays inside, up to the longest. A day more or less does
 		// not matter; a write for each request would.
 		const until = Math.min(now + SESSION, known.last)
 		if (known.until < until - DAY) {
 			await env.store.stay(key, until)
-			set(cookie('session', token, until - now))
+			if (!app) set(cookie('session', token, until - now))
 		}
 		return { ...known, key }
 	}
@@ -219,13 +277,16 @@ export async function answer(request, env) {
 		const writes = !['GET', 'HEAD'].includes(request.method)
 		// Another site can neither write this header without asking first, which
 		// is never granted, nor pretend to be this origin. SameSite is the third lock.
-		if (writes && (request.headers.get('Origin') !== env.SITE || request.headers.get('X-Veil') !== '1'
-			|| !/^application\/json\b/.test(request.headers.get('Content-Type') || ''))) throw new Refusal(403, 'origin')
+		// An app has no origin, and every page has one when it writes.
+		const origin = request.headers.get('Origin')
+		const mine = app ? writes && origin === null && (!route || route.app)
+			: route?.app !== 'only' && (!writes || origin === env.SITE && request.headers.get('X-Veil') === '1')
+		if (!mine || writes && !/^application\/json\b/.test(request.headers.get('Content-Type') || '')) throw new Refusal(403, 'origin')
 		// Who is not inside does not learn what exists.
 		if (!route && !/^\/(api|auth|riservato)(\/|$)/.test(url.pathname)) throw new Refusal(404, 'missing')
 		const inside = route?.open ? null : await session()
 		if (!route) throw new Refusal(404, 'missing')
-		reply = Response.json(await route.act({ env, request, url, body: writes ? await content(request) : null, now, set, session, ...inside }))
+		reply = Response.json(await route.act({ env, request, url, body: writes ? await content(request) : null, now, set, session, ...inside, app }))
 	} catch (e) {
 		// Only the reason, never what the player sent.
 		if (!(e instanceof Refusal)) note(env, e)
