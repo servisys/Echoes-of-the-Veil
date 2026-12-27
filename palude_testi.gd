@@ -29,7 +29,7 @@ const FOLK := [
 ]
 # ------------------------------------------------------------------- the way
 const BOARD := ""
-const BOARD_NEW := "Dove scende il fiume, a sud"
+const BOARD_NEW := "Bassa dei Lumi, giù per il fiume"
 const BOARD_YES := "Lascia andare la barca"
 const BOARD_HEAD := "LA BARCA NERA"
 const BOARD_WORDS := ["La barca nera tira la corda verso sud, dove il lago si svuota in un fiume senza nome.\n\nLaggiù ci sono delle luci. Tante, basse, verdi e viola. Ogni tanto una si spegne, e tu non ricordi più quale fosse.","La barca conosce la strada. Anche se la strada non conosce più sé stessa."]
