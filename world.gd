@@ -69,6 +69,7 @@ var path := Path.new()
 var forms := preload("res://forms.gd").new()
 const Heroes = preload("res://heroes.gd")
 const Roster = preload("res://roster.gd")
+const Rescue = preload("res://rescue.gd")
 # Empty: one of the characters of this device, see heroes.gd.
 var file := ""
 var who := ""
@@ -286,6 +287,10 @@ func welcome():
 		duel.welcome(self)
 	if raid.trial:
 		raid.audition(self)
+	Rescue.setup(self)
+	# After a loss of the graphics the journey goes on where it was.
+	if Rescue.back() and Heroes.exists(Heroes.current):
+		Heroes.greeted = true
 	if rostered and not Heroes.greeted:
 		Roster.open(self)
 

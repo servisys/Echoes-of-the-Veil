@@ -188,6 +188,12 @@ GitHub refuses a file above 100 MiB. `scripts/public_web.py` therefore cuts both
 - What each step of quality gives up is in `quality.gd` `apply()`.
 - `tests/look.sh <folder>` takes the same four pictures from the real Web export and writes calls, triangles, memory and weight, to compare two versions.
 
+## When a phone takes the graphics away
+
+A browser can take WebGL away from a page at any time, and the engine cannot get it back: it only shows "WebGL context lost, please reload the page". `LOST` in `scripts/public_web.py` stops that alert, asks the game to save (`rescue.gd`), writes down when it happened and opens the page again, which goes straight to the same character. A second loss within two minutes waits for a touch, so that it cannot go on for ever. For a week after a loss `quality.gd` starts phones at step 2 and goes no higher (`best`), because lighter pictures need less memory. `?diagnosi` shows how many times it happened, after how many minutes, whether the page was hidden, at which step and with how much video memory. `tests/lost.cjs` takes the graphics away on purpose in every release.
+
+On an iPhone 16 Pro Max the game takes about 360 MB of video memory, counted from the calls of the page in Chromium: 160 textures, 145 meshes and 50 for the smoothing of edges. It does not grow by going from zone to zone or by opening menus.
+
 ## Computers and Direct3D
 
 On Windows the browser draws WebGL through Direct3D, where some habits of the engine are very expensive. `scripts/desk.js` corrects them from the page, on computers only; the engine is untouched.
