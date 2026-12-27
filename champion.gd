@@ -923,7 +923,6 @@ func telegraph(dt: float):
 
 # Residents reuse the greeting state of the procedural figure.
 func converse(actor: Node3D,dt: float,distance: float):
-	visible = actor.get_node("Resident").material_override.albedo_color.a>.45
 	action = maxf(0.,action-dt)
 	var fresh: bool = actor.has_meta("welcome") and clip!="Greet" and not get_meta("greeted",false)
 	set_meta("greeted",actor.has_meta("welcome"))
