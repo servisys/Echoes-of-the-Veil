@@ -208,18 +208,8 @@ func refuge(at: Vector3) -> Vector3:
 func track(g,what:=MAIN):
 	tracked = -1 if tracked==what else what
 	if tracked>=0:
-		if g.bane.want:
-			g.bane.end(g)
-		if g.rise.want:
-			g.rise.end(g)
-		g.seeking = 0
-		g.isle.tracked = false
-		g.sea.tracked = false
-		g.raid.tracked = false
-		g.sides.tracked = false
-		g.lands.tracked = -1
-		g.land.ridge.tracked = false
-		g.satchel.destination = -1
+		g.quest.quiet(g)
+		tracked = what
 	finish(g)
 
 func finish(g):
@@ -1154,7 +1144,7 @@ func trial(g,q,goal: Vector3):
 
 func errand(g,q,goal: Vector3):
 	var i := tracked
-	var help: String = T.HINTS[i]+" Per lasciare l’incarico, parla di nuovo con %s."%T.PEOPLE[i]
+	var help: String = T.HINTS[i]+" Per abbandonarlo, apri il Diario."
 	if tasks[i]==2:
 		return q.step(g,T.TASKS[i],goal,2.8,"Torna da "+T.PEOPLE[i],"T Parla a "+T.PEOPLE[i],[KEY_E],"Hai fatto quello che serviva. Torna a raccontarlo.")
 	if Combat.focus(g):
@@ -1197,14 +1187,25 @@ func entries(g) -> Array:
 	if not open(g):
 		return out
 	if step<DONE and free:
-		out[0].verb = "Lascia" if tracked==MAIN else "Segui"
+		out[0].verb = "Non seguire" if tracked==MAIN else "Segui"
 		out[0].act = track.bind(g,MAIN)
+	return out
+
+func tally(i: int) -> String:
+	if tasks[i]!=1:
+		return ""
+	if slot(i)>=0:
+		return "%d/3"%bits(marks[slot(i)])
+	return "%d/4"%mini(finds,4) if i==HIDE else ""
+
+# The errands in hand, for the list of the diary.
+func errands(g) -> Array:
+	var out := []
 	for i in 7:
 		if tasks[i] in [1,2]:
-			var entry := {"id":"Alba%d"%i,"icon":T.ICONS[i],"tint":T.TINTS[i],"title":T.TASKS[i],"line":"Torna da "+T.PEOPLE[i] if tasks[i]==2 else T.HINTS[i].get_slice(". ",0).trim_suffix(".")+".","on":false,"badge":"!","pips":[0,0]}
-			if free:
-				entry.verb = "Lascia" if tracked==i else "Segui"
-				entry.act = track.bind(g,i)
+			var entry := {"id":"Alba%d"%i,"icon":T.ICONS[i],"tint":T.TINTS[i],"title":T.TASKS[i],"line":"Torna da "+T.PEOPLE[i] if tasks[i]==2 else T.HINTS[i].get_slice(". ",0).trim_suffix(".")+".","on":false,"badge":"!" if tasks[i]==2 else "","tally":tally(i)}
+			if tasks[i]==1:
+				entry.quit = drop.bind(g,i)
 			out.append(entry)
 	return out
 

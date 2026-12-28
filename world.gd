@@ -1939,11 +1939,11 @@ func waypoint() -> Vector3:
 		return raid.target(self)
 	if isle.guiding(self):
 		return isle.target(self)
-	if sea.guiding(self) and (sea.within(hero.position) or not sides.guiding(self) and not bane.want and not rise.want):
+	if quest.seaward(self):
 		return sea.target(self)
 	if sides.guiding(self):
 		return sides.target(self)
-	if bane.want:
+	if bane.guiding(self):
 		return bane.target(self)
 	if rise.guiding(self):
 		return rise.target(self)
