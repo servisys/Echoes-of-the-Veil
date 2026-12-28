@@ -38,6 +38,8 @@ static func go(g,step: int):
 
 static func figure(draft: Dictionary) -> Heroes.Portrait:
 	var hero := Heroes.Portrait.new()
+	# The page of the classes shows what each will wear, the others how one starts.
+	hero.whole = draft.get("step",RACE)==CLASS
 	hero.path.origin = draft.origin
 	hero.path.choose(draft.vocation)
 	hero.path.visage = Path.Visage.tidy(draft.get("visage",[]),draft.origin)

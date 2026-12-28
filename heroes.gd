@@ -268,6 +268,8 @@ static func inspect(text: String,model: ConfigFile) -> ConfigFile:
 
 # What a menu needs to show a character that is not in play.
 class Portrait:
+	# In the clothes of the class, whatever was found: see champion.gd outfit().
+	var whole := false
 	var stage := 0
 	var path := Path.new()
 	var satchel := Bag.new()

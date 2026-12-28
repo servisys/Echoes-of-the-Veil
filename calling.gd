@@ -22,6 +22,8 @@ const SIGN := ["sword-cross","wizard-hat","domino-mask","crosshairs","cross-celt
 # Hd is in garb.gd. They all share the same bones.
 const KIT := {
 	0:{"cut":0,"back":["Back0"],"hip":"Hip0","weapon":"WpForged"},
+	1:{"cut":1,"back":["Back1"],"hip":"Hip1","head":"Head1","weapon":"WpMage"},
+	2:{"cut":2,"back":["Back2"],"hip":"Hip2","weapon":"WpThief","pair":true},
 	3:{"cut":3,"weapon":"WpHunter"},
 	6:{"cut":5,"weapon":"+Axe","size":1.16},
 	7:{"cut":4,"back":["Back0"],"weapon":"Weapon0","size":1.06},
@@ -38,6 +40,9 @@ const KIT := {
 	18:{"cut":0,"weapon":"WpMaul"},
 	19:{"cut":3,"weapon":"Weapon5"},
 	20:{"cut":1,"weapon":"WpCompass"}}
+
+# The first three have a better weapon to find: they leave home with a plain one.
+const PLAIN := {0:"Weapon0",1:"Weapon1",2:"Weapon2"}
 
 # 1 a hat, 2 a hood, that the hair has to make room for.
 static func hat(job: int) -> int:
@@ -101,7 +106,8 @@ static func cape(mesh: Mesh) -> Mesh:
 
 # Called whenever the outfit is drawn, so an unchanged one costs a comparison.
 static func wear(look: Node3D,job: int,helm: bool,armed: bool,rough:=false):
-	var state := [job,helm,armed,rough]
+	var clad: Array = look.clad
+	var state := [job,helm,armed,rough,clad.duplicate()]
 	if look.calling==state:
 		return
 	look.calling = state
@@ -113,10 +119,11 @@ static func wear(look: Node3D,job: int,helm: bool,armed: bool,rough:=false):
 	var tint := Color(LIGHT[job])
 	var kit: Dictionary = KIT.get(job,{"back":["Back%d"%job],"hip":"Hip%d"%job,"head":"Head1" if job==MAGE else "","weapon":"Weapon%d"%job,"pair":job==THIEF})
 	var pieces := []
-	for id in kit.get("back",[]):
+	for id in kit.get("back",[]) if clad[Garb.ARMS] else []:
 		pieces.append([id,"spine_03"])
-	pieces.append([kit.get("hip",""),"pelvis"])
-	if not helm:
+	if clad[Garb.CHEST]:
+		pieces.append([kit.get("hip",""),"pelvis"])
+	if not helm and clad[Garb.CHEST]:
 		pieces.append([kit.get("head",""),"Head"])
 	for spot in pieces:
 		var id: String = spot[0]
@@ -145,7 +152,8 @@ static func wear(look: Node3D,job: int,helm: bool,armed: bool,rough:=false):
 			seat.position.x *= -1.
 		# The blade one leaves home with is smaller than a good one.
 		seat.scale = look.BULK*(.9 if rough else 1.)*kit.get("size",1.)
-		put(seat,kit.weapon if hand==look.grip else kit.get("off",kit.weapon),tint,job)
+		var held: String = kit.weapon if hand==look.grip else kit.get("off",kit.weapon)
+		put(seat,held if clad[Garb.ARMS] else PLAIN.get(job,held),tint,job)
 		look.badges.append(seat)
 
 # Colours of the cloak, or the ones a mantle found on the way adds to it.
