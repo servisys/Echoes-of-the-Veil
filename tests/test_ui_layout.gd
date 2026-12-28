@@ -123,6 +123,43 @@ func run():
 	sheet.open(g,2,1)
 	await drag(g,"TradeSilver","SellTarget")
 	assert(g.satchel.fragments==2 and g.satchel.coins==money+28)
+	# Finds from the field can be sold too: plain ones at once, dear ones after
+	# one more touch, those in use never.
+	var before: int = money
+	var purse: int = g.satchel.coins
+	money = purse
+	g.loot.owned[0] = 1
+	g.loot.owned[6] = 1
+	g.loot.owned[7] = 3
+	g.loot.owned[10] = 1
+	g.loot.worn[2] = 10
+	sheet.open(g,2,1)
+	await drag(g,"TradeItem100","SellTarget")
+	assert(g.loot.owned[0]==0 and g.satchel.coins==money+5)
+	assert(sheet.Folio.use(g,"TradeItem106"))
+	assert(g.loot.owned[6]==0 and g.satchel.coins==money+10)
+	assert(sheet.Folio.use(g,"TradeItem107"))
+	assert(g.loot.owned[7]==3 and g.satchel.coins==money+10)
+	g.panel.find_child("Act",true,false).pressed.emit()
+	assert(g.loot.owned[7]==0 and g.satchel.coins==money+70)
+	assert(not sheet.Folio.use(g,"TradeItem110") and not g.satchel.sell(g,1,110))
+	assert(not g.satchel.sell(g,1,100) and not g.satchel.sell(g,1,100+g.loot.FINDS.size()) and not g.satchel.sell(g,2,110))
+	# A window that changes size does not send the hero away from the counter.
+	root.size = Vector2i(1500,720)
+	for i in 4:
+		await process_frame
+	assert(g.panel.find_child("SellTarget",true,false))
+	# The ragman of Senzavolto buys as well.
+	g.hero.position = g.land.road.town.RAGMAN+Vector3(1.6,0,0)
+	g.loot.owned[1] = 1
+	g.land.road.town.shop(g)
+	assert(sheet.Folio.use(g,"TradeItem101"))
+	assert(g.loot.owned[1]==0 and g.satchel.coins==money+80 and g.panel.find_child("Ware0",true,false))
+	g.satchel.coins = purse
+	money = before
+	g.loot.worn[2] = -1
+	g.loot.owned[10] = 0
+	assert(g.save())
 	var data := ConfigFile.new()
 	assert(data.load(g.file)==OK)
 	var restored = preload("res://satchel.gd").new()

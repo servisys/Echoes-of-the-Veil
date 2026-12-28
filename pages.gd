@@ -467,6 +467,132 @@ static func find_ware(g,name_: String,id: int) -> Dictionary:
 static func brief(title: String) -> String:
 	return title.get_slice(" ",0)
 
+# What the hero can sell here, with the price under each name. The things in
+# use stand last and say why they stay.
+static func belongings(g,merchant: int) -> Array:
+	var bag = g.satchel
+	var safe: bool = bag.safe(g)
+	var free := []
+	var used := []
+	var ids := range(Bag.STOCK.size())+[Bag.SHARD]
+	var finds: Array = range(g.loot.FINDS.size())
+	# The plainest things first: they are the ones to get rid of.
+	finds.sort_custom(func(a,b): return [g.loot.FINDS[a][2],a]<[g.loot.FINDS[b][2],b])
+	for id in ids+finds.map(func(i): return Bag.FIND+i):
+		var price: int = bag.worth(g,id)
+		if price==0:
+			continue
+		var worn: bool = bag.using(g,id)
+		var entry := {"id":"TradeItem%d"%id,"stock":id,"item":11 if id==0 else id,"tint":"3f4a52","line":"Vale %d corone"%price,"price":price,"on":worn,"verb":"Vendi","off":bag.offer(g,merchant,id)==0,
+			"why":"In uso: prima riponi questo oggetto nello Zaino." if worn else ("Prima allontanati dai nemici." if not safe else "La tua borsa di corone è piena.")}
+		if id==Bag.SHARD:
+			entry.merge({"id":"TradeSilver","icon":"diamond-stone","item":-1,"tint":"8296a8","title":"Frammento d’argento","caption":"Argento","line":"Vale 3 corone. Ne servono 3 per l’anello delle botteghe.","badge":"×%d"%bag.fragments},true)
+		elif id>=Bag.FIND:
+			var find: Array = g.loot.FINDS[id-Bag.FIND]
+			var copies: int = g.loot.owned[id-Bag.FIND]
+			entry.merge({"tint":g.CharacterSheet.QUALITY_COLOR[find[2]],"title":find[0]+"   •   "+g.loot.GRADES[find[2]],"caption":find[0],"line":g.loot.describe(id-Bag.FIND),"more":"Vale %d corone."%price+(" Vendi anche la tempra +%d."%(copies-1) if copies>1 else ""),"badge":"+%d"%(copies-1) if copies>1 else ""},true)
+			# One more touch before something hard to find again goes away.
+			entry.dear = find[2]>=2 or copies>1
+		else:
+			entry.merge({"title":Bag.STOCK[id][0],"caption":["Tonico","Lama","Bastone","Stivali"][id],"badge":"×%d"%bag.tonics if id==0 else ""})
+		(used if worn else free).append(entry)
+	return Folio.named(free+used)
+
+# Sells a thing of the counter. It looks at the medallions on the page: an
+# entry that held its own list would never leave the memory.
+static func part_with(id: int,g,page: int,merchant: int,again: Callable):
+	var bag = g.satchel
+	var medals: Array = g.panel.find_child("Belongings",true,false).find_children("*","Button",true,false)
+	var mine := medals.map(func(b): return b.get_meta("entry"))
+	var here := mine.find_custom(func(e): return e.stock==id)
+	if here<0 or mine[here].off:
+		return
+	var entry: Dictionary = mine[here]
+	if entry.get("dear",false) and not entry.has("asked"):
+		entry.asked = true
+		entry.verb = "Sì, vendi"
+		entry.more = "Vuoi davvero vendere per %d corone? Non si torna indietro."%entry.price
+		Folio.show(g,page,medals[here])
+		return
+	if bag.sell(g,merchant,id):
+		g.Foley.play(g.land,"coins",-6.,1.)
+		if bag.worth(g,id)==0:
+			# The next thing to sell is already chosen.
+			var after := mine.slice(here+1).filter(func(e): return not e.off)
+			var rest: Array = after if after else mine.slice(0,here).filter(func(e): return not e.off)
+			if rest:
+				Folio.picked[page] = rest[0 if after else -1].id
+		again.call()
+
+# The lower half of every shop: the hero's things and the open hand.
+static func counter(g,page: int,main: Control,merchant: int,again: Callable):
+	var bag = g.satchel
+	var mine := belongings(g,merchant)
+	# When the phone turns or the window changes, stay at this counter.
+	for child in g.panel.get_children():
+		if child is Folio.Glass:
+			child.again = again
+	var sell: Callable = part_with.bind(g,page,merchant,again)
+	for entry in mine:
+		entry.act = sell.bind(entry.stock)
+	Folio.heading(main,"I tuoi oggetti   •   Tocca un oggetto, poi Vendi" if mine else "I tuoi oggetti   •   Non hai niente da vendere")
+	var line := HBoxContainer.new()
+	line.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# The empty space above the card belongs to the bag.
+	line.size_flags_stretch_ratio = 40.
+	line.add_theme_constant_override("separation",14)
+	main.add_child(line)
+	var scroll := ScrollContainer.new()
+	scroll.name = "Belongings"
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.scroll_deadzone = 14
+	line.add_child(scroll)
+	var row := Folio.shelf(g,page,scroll,"sack",mine,72.,20)
+	row.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Things can also be dragged onto the open hand.
+	var target := Emblem.new()
+	target.name = "SellTarget"
+	target.symbol = "hand-coin"
+	target.tint = Color("2f7a5c")
+	target.side = 92.
+	target.caption = "Vendi"
+	target.tooltip_text = "Trascina qui per vendere"
+	target.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(target)
+	target.pressed.connect(func():
+		var chosen = g.panel.find_child(Folio.picked.get(page,""),true,false)
+		if chosen and chosen.get_meta("entry").has("stock"):
+			sell.call(chosen.get_meta("entry").stock))
+	target.set_drag_forwarding(Callable(),func(_at,data): return data is Dictionary and data.get("vendor")==merchant and bag.offer(g,merchant,data.get("stock"))>0,func(_at,data): sell.call(data.stock))
+	for b in row.get_children():
+		var id: int = b.get_meta("entry").stock
+		b.mouse_filter = Control.MOUSE_FILTER_PASS
+		if b.name==Folio.picked.get(page,""):
+			g.get_tree().process_frame.connect(scroll.ensure_control_visible.bind(b),CONNECT_ONE_SHOT)
+		# A finger that moves scrolls the bag; only a mouse carries things.
+		if g.skin.touch:
+			continue
+		b.set_drag_forwarding(func(_at):
+			if bag.offer(g,merchant,id)<=0:
+				return null
+			var ghost := Emblem.new()
+			ghost.symbol = b.symbol
+			ghost.item = b.item
+			ghost.tint = b.tint
+			ghost.side = 90.
+			ghost.position = Vector2(-45,-45)
+			var holder := Control.new()
+			holder.add_child(ghost)
+			target.lit = true
+			target.queue_redraw()
+			holder.tree_exiting.connect(func():
+				if is_instance_valid(target):
+					target.lit = false
+					target.queue_redraw())
+			b.set_drag_preview(holder)
+			return {"vendor":merchant,"stock":id},Callable(),Callable())
+
 static func shop(g,main: Control,merchant: int):
 	var bag = g.satchel
 	var page := 20+merchant
@@ -508,66 +634,9 @@ static func shop(g,main: Control,merchant: int):
 				g.say(["Rugo • Con questo corno rifarò il manico del martello.","Ada • Ora posso preparare la cura per il borgo."][merchant])})
 	else:
 		goods.append({"id":"Errand%d"%merchant,"icon":["bone","creation"][merchant],"tint":"8a7a5a","title":Bag.JOBS[merchant][3],"line":bag.commission(g,merchant),"caption":"Richiesta","on":bool(bag.delivered & (1<<merchant))})
-	var room := Control.new()
-	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	main.add_child(room)
 	Folio.heading(main,"%s vende   •   Tocca un oggetto, poi Compra"%["Rugo","Ada"][merchant])
 	Folio.shelf(g,page,main,["anvil","mortar-pestle"][merchant],goods,92.,28)
-	var sell := func(id):
-		if bag.sell(g,merchant,id):
-			g.Foley.play(g.land,"coins",-6.,1.)
-			again.call()
-	var mine := []
-	for id in Bag.STOCK.size():
-		if (bag.tonics==0 if id==0 else not bag.owned[id]):
-			continue
-		var price: int = bag.offer(g,merchant,id)
-		var worn: bool = id>0 and id in g.CharacterSheet.equipped(g)
-		mine.append({"id":"TradeItem%d"%id,"stock":id,"item":11 if id==0 else id,"tint":"3f4a52","title":["Lama da viaggio",Bag.STOCK[1][0],Bag.STOCK[2][0],Bag.STOCK[3][0]][id] if id else Bag.STOCK[0][0],"line":"Vale %d corone"%price if price else "Non si può vendere",
-			"caption":["Tonico","Lama","Bastone","Stivali"][id],"badge":"×%d"%bag.tonics if id==0 else "","price":price,"on":worn,"locked":price==0 and not worn,"verb":"Vendi","off":price==0,"why":"La stai usando: riponila nello zaino." if worn else ("" if safe else "Prima allontanati dai nemici."),"act":sell.bind(id)})
-	if bag.fragments:
-		mine.append({"id":"TradeSilver","stock":Bag.SHARD,"icon":"diamond-stone","tint":"8296a8","title":"Frammento d’argento","caption":"Argento","line":"Vale 3 corone. Ne servono 3 per l’anello delle botteghe.","badge":"×%d"%bag.fragments,"price":3,"locked":bag.offer(g,merchant,Bag.SHARD)==0,"verb":"Vendi","off":bag.offer(g,merchant,Bag.SHARD)==0,"why":"Prima allontanati dai nemici.","act":sell.bind(Bag.SHARD)})
-	var space := Control.new()
-	space.custom_minimum_size.y = 8
-	main.add_child(space)
-	Folio.heading(main,"I tuoi oggetti   •   Tocca un oggetto, poi Vendi")
-	var row := Folio.shelf(g,page,main,"sack",mine,92.,40)
-	# Things can also be dragged onto the open hand.
-	var target := Emblem.new()
-	target.name = "SellTarget"
-	target.symbol = "hand-coin"
-	target.tint = Color("2f7a5c")
-	target.side = 92.
-	target.caption = "Vendi"
-	target.tooltip_text = "Trascina qui per vendere"
-	target.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.get_parent().add_child(target)
-	target.pressed.connect(func():
-		var chosen = g.panel.find_child(Folio.picked.get(page,""),true,false)
-		if chosen and chosen.get_meta("entry").has("stock"):
-			sell.call(chosen.get_meta("entry").stock))
-	target.set_drag_forwarding(Callable(),func(_at,data): return data is Dictionary and data.get("vendor")==merchant and bag.offer(g,merchant,data.get("stock"))>0,func(_at,data): sell.call(data.stock))
-	for b in row.get_children():
-		var id: int = b.get_meta("entry").stock
-		b.set_drag_forwarding(func(_at):
-			if bag.offer(g,merchant,id)<=0:
-				return null
-			var ghost := Emblem.new()
-			ghost.symbol = b.symbol
-			ghost.item = b.item
-			ghost.tint = b.tint
-			ghost.side = 90.
-			ghost.position = Vector2(-45,-45)
-			var holder := Control.new()
-			holder.add_child(ghost)
-			target.lit = true
-			target.queue_redraw()
-			holder.tree_exiting.connect(func():
-				if is_instance_valid(target):
-					target.lit = false
-					target.queue_redraw())
-			b.set_drag_preview(holder)
-			return {"vendor":merchant,"stock":id},Callable(),Callable())
+	counter(g,page,main,merchant,again)
 	var first := "Buy%d"%Bag.OFFERS[merchant][0]
 	for entry in goods:
 		if entry.id.begins_with("Buy") and entry.get("act") and not entry.off:
@@ -583,15 +652,8 @@ static func ragman(g,wares: Array):
 		var w: Array = wares[i]
 		list.append({"id":"Ware%d"%i,"item":w[1],"title":w[0],"line":w[2],"price":w[3],"badge":w[5],"caption":brief(w[0]),"tint":w[6],"verb":"Compra","act":w[4],"off":g.satchel.coins<w[3],"why":"Non hai abbastanza corone."})
 	Folio.heading(main,"Il rigattiere vende   •   Tocca un oggetto, poi Compra")
-	var room := Control.new()
-	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	main.add_child(room)
-	var line := HBoxContainer.new()
-	line.alignment = BoxContainer.ALIGNMENT_CENTER
-	line.add_theme_constant_override("separation",44)
-	main.add_child(line)
-	for entry in list:
-		line.add_child(Folio.medal(g,22,entry,140.))
+	Folio.shelf(g,22,main,"sack",list,92.,44)
+	counter(g,22,main,Bag.RAGMAN,g.land.road.town.shop.bind(g))
 	Folio.footer(g,22,main,"Ware0")
 
 # ----------------------------------------------------------------- bonds
