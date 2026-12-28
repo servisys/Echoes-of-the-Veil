@@ -14,9 +14,10 @@ func seen(look) -> Array:
 
 # The weapon of the class, in a hand that found nothing better.
 func own(look) -> MeshInstance3D:
-	return look.grip.find_child("WpForged" if look.gear[6]==0 else "Weapon%d"%look.gear[6],true,false)
+	return look.grip.find_child("WpForged" if look.gear[6]==0 and look.clad[4] else "Weapon%d"%look.gear[6],true,false)
 
 func run():
+	var Garb = preload("res://garb.gd")
 	var g = preload("res://world.tscn").instantiate()
 	g.file = "user://outfit-%d.cfg"%Time.get_ticks_usec()
 	root.add_child(g)
@@ -47,7 +48,8 @@ func run():
 		g.loot.worn.fill(-1)
 		g.loot.worn[g.loot.FINDS[id][1]] = id
 		g.view()
-		assert(not look.extras.is_empty())
+		# The warrior has greaves of their own to wear under that name.
+		assert(look.extras.is_empty()==Garb.suits(look.gear[6],g.loot.FINDS[id][1],g.loot.FINDS[id][4]))
 		for piece in look.garb:
 			assert(piece.mesh and piece.layers!=0 and piece.skin.get_bind_count()>0)
 			for i in piece.skin.get_bind_count():
@@ -59,11 +61,11 @@ func run():
 	g.loot.worn.fill(-1)
 	g.satchel.wear(g,3)
 	g.view()
-	assert(seen(look)==["ArmGem","Arms","Boots"])
+	assert(seen(look)==["ArmGem","Arms"])
 	g.equip(0)
 	g.equip(2)
 	g.view()
-	assert(seen(look)==["ArmGem","Arms","Boots","Mantle","Shoulders"])
+	assert(seen(look)==["ArmGem","Arms","Mantle","Shoulders"])
 	var bronze: Color = look.pieces.Shoulders.material_override.albedo_color
 	g.equip(1)
 	g.satchel.equip_charm(g,3)
@@ -106,15 +108,57 @@ func run():
 	g.loot.worn[1] = -1
 	look.outfit(g)
 	# Every class is dressed in its own way, and a woman's chest is covered.
-	var Garb = preload("res://garb.gd")
 	var Vocations = preload("res://vocations.gd")
 	var clothes := []
-	assert(Garb.SETS.size()==Vocations.ALL.size())
+	# Nobody starts dressed: linen, wool and shoes, no hat, cloak or shield. Each
+	# thing found then shows the part of the class that it covers.
+	g.loot.worn.fill(-1)
+	g.path.worn = [-1,-1]
+	g.satchel.weapon = 0
+	g.satchel.boots = false
+	g.path.ring = -1
+	g.path.ring2 = -1
 	for id in Vocations.ALL:
 		g.path.choose(id)
+		look.outfit(g)
+		var poor: Array = Garb.choice(look,g.path.attire(),false,false)
+		assert(look.clad==[false,false,false,false,false] and not look.cape.visible)
+		assert("TopLinen" in poor and "ArmLinen" in poor and "LegLinen" in poor and ("BootPoor" in poor or "FootBare" in poor))
+		assert(not poor.any(func(piece): return piece.substr(0,2) in ["Sh","Hd","Ne","Bk","Lo","Cu"]))
+		assert(look.badges.size()<=2)
+		g.loot.worn[2] = 10
+		look.outfit(g)
+		assert(look.clad==[true,false,false,false,false])
+		var better: Array = Garb.choice(look,g.path.attire(),false,false)
+		assert(not "TopLinen" in better and "LegLinen" in better)
+		g.loot.worn[2] = -1
+	g.path.choose("guerriero")
+	g.path.job = 0
+	for step in [["LegForged",4,21],["ArmForged",3,16],["TopForged",2,11]]:
+		assert(not step[0] in Garb.choice(look,0,false,false))
+		g.loot.worn[step[1]] = step[2]
+		look.outfit(g)
+		assert(step[0] in Garb.choice(look,0,false,false))
+	assert(not "BootForged" in Garb.choice(look,0,false,false))
+	g.satchel.boots = true
+	look.outfit(g)
+	assert("BootForged" in Garb.choice(look,0,false,false) and not look.pieces.Boots.visible)
+	g.satchel.boots = false
+	g.loot.worn.fill(-1)
+	# In a group everybody wears the clothes of the class.
+	var mate = preload("res://party_look.gd").figure({"job":1,"vocation":"mago"},[0,[],""])
+	look.outfit(mate)
+	assert(look.clad==[true,true,true,true,true] and "TopMage" in Garb.choice(look,1,false,false))
+	look.outfit(g)
+	assert(Garb.SETS.size()==Vocations.ALL.size())
+	for id in Vocations.ALL:
+		var full = preload("res://heroes.gd").Portrait.new()
+		full.whole = true
+		full.path.choose(id)
+		g.path.choose(id)
 		for sex in 2:
-			g.path.visage[0] = sex
-			look.outfit(g)
+			full.path.visage[0] = sex
+			look.outfit(full)
 			var body: MeshInstance3D = look.pieces.Hero
 			assert(body.mesh.get_surface_count()>0 and body.mesh not in clothes)
 			assert(body.skin.get_bind_count()>0 and body.mesh.get_faces().size()/3<30000)
@@ -123,11 +167,12 @@ func run():
 				assert(Garb.piece(piece))
 			assert(sex==0 or not "TopStrap" in Garb.SETS[g.path.attire()][0] or "Bind" in Garb.choice(look,g.path.attire(),true,false))
 	# The forged steel of the warrior hangs on the bones of the other clothes, and
-	# gives way to the plate of old under what is found on the road.
+	# gives way to the plate of old under the bracer of a ring.
 	g.path.choose("guerriero")
 	look.outfit(g)
 	var forged := ["TopForged","ShForged","ArmForged","LegForged","BootForged"]
 	var had: Array = look.gear.duplicate()
+	look.clad.fill(true)
 	look.gear[1] = 0
 	look.gear[3] = -1
 	look.gear[5] = -1
@@ -144,8 +189,41 @@ func run():
 	look.gear[3] = 0
 	look.gear[5] = 0
 	var over: Array = Garb.choice(look,0,false,false)
-	assert("LegPlate" in over and "ArmPlate" in over and "TopForged" in over)
-	assert(not over.any(func(id): return id in ["LegForged","BootForged","ArmForged","ShForged"]))
+	assert("LegForged" in over and "BootForged" in over and "ArmPlate" in over and "TopForged" in over)
+	assert(not over.any(func(id): return id in ["ArmForged","ShForged"]))
+	# The leather of the thief and the coat of the mage hang on the same bones,
+	# and give way in the same places.
+	for row in [["ladro",2,"Thief","TopJerkin"],["mago",1,"Mage","TopRobe"]]:
+		g.path.choose(row[0])
+		look.outfit(g)
+		look.clad.fill(true)
+		assert(g.path.attire()==row[1])
+		look.gear[1] = 0
+		look.gear[3] = -1
+		look.gear[5] = -1
+		var kept: Array = look.trophies.duplicate()
+		look.trophies = [-1,-1,-1,-1,-1]
+		var own_: Array = Garb.choice(look,row[1],false,false)
+		for start in ["Top","Sh","Cuff","Boot"]:
+			assert(start+row[2] in own_ and Garb.painted(start+row[2])==row[2].to_lower())
+		assert(Garb.piece("Wp"+row[2]))
+		var file: Node3D = load("res://assets/characters/%s.glb"%row[2].to_lower()).instantiate()
+		for part: MeshInstance3D in file.find_children("*","MeshInstance3D",true,false):
+			if part.skin:
+				assert(part.skin.get_bind_count()==Garb.skin_.get_bind_count())
+				for i in part.skin.get_bind_count():
+					assert(part.skin.get_bind_name(i)==Garb.skin_.get_bind_name(i) and part.skin.get_bind_pose(i).is_equal_approx(Garb.skin_.get_bind_pose(i)))
+		file.free()
+		look.gear[1] = 1
+		look.gear[3] = 0
+		look.gear[5] = 0
+		look.trophies = [-1,-1,12,-1,-1]
+		var changed: Array = Garb.choice(look,row[1],false,false)
+		assert(row[3] in changed and not changed.any(func(id): return id in ["Top"+row[2],"Sh"+row[2],"Cuff"+row[2]]))
+		look.trophies = [-1,-1,10,-1,-1]
+		assert("Top"+row[2] in Garb.choice(look,row[1],false,false))
+		look.trophies = kept
+		look.gear = had.duplicate()
 	look.gear = had
 	# Armour is larger than life, with the same points, and clears the neck.
 	var Bulk = preload("res://bulk.gd")

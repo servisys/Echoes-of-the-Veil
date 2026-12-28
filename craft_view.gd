@@ -137,6 +137,7 @@ func raise(g,land: Node3D,m: Array,actor: Node3D) -> Dictionary:
 			node.look = Look.attach(node,kind,dye,hue.to_html(false))
 			if m[1]=="double" and actor.get("look") and actor.look.kind=="hero":
 				node.look.dress(actor.look.gear if actor.look.gear else Look.FULL)
+				node.look.clad = actor.look.clad.duplicate()
 				if actor.look.calling:
 					Calling.wear(node.look,actor.look.calling[0],actor.look.calling[1],false)
 					Look.Garb.copy(actor.look,node.look)
