@@ -78,12 +78,14 @@ const ENGINE = `class Engine {
     await plain.waitForFunction(() => !document.getElementById('status'), null, { timeout: 30000 })
     await plain.context().close()
     // Told at once, without downloading anything.
-    for (const [name, before, words] of [
+    const phone = { userAgent: 'Mozilla/5.0 (Linux; Android 14; Mobile; rv:110.0) Gecko/110.0 Firefox/110.0' }
+    for (const [name, before, words, look] of [
+      ['unpacked', () => { delete window.DecompressionStream }, /troppo vecchio/, phone],
       ['blocked', () => { delete window.WebAssembly }, /isolamento/],
       ['old', () => { WebAssembly.validate = () => false }, /troppo vecchio/],
       ['flat', () => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return kind === 'webgl2' ? null : get.call(this, kind, ...rest) } }, /accelerazione hardware/],
     ]) {
-      const page = await open(before), asked = []
+      const page = await open(before, look), asked = []
       page.on('request', r => { if (/wasm|pck/.test(r.url())) asked.push(r.url()) })
       await page.goto(process.argv[2])
       await page.locator('#status-notice').waitFor({ state: 'visible', timeout: 10000 })
