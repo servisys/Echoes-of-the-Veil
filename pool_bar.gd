@@ -52,9 +52,9 @@ func _draw():
 	var c = g.craft.c
 	var plan: Dictionary = c.trade.data().pool
 	var phone: bool = g.skin.arranged==1
-	var wide := 270.
+	var wide: float = g.duel.WIDE if phone else g.duel.NARROW
 	var tall := 13. if phone else 9.
-	var at := Vector2((size.x-wide)*.5-(40. if phone else 0.),size.y-(20. if phone else 105.))
+	var at := Vector2((size.x-wide)*.5-(40. if phone else 0.),size.y-(20. if phone else g.battle_bar.TALL+25.))
 	var tint := Color(plan.tint)
 	var pixels := 19 if phone else 15
 	var base := at.y+tall*.5+pixels*.34

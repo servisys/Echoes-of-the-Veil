@@ -19,7 +19,9 @@ const MOUTH_ := ["Naturale","Sottile","Carnosa","Larga","Piccola","Severa","Sorr
 # Pictures and meshes are numbered as in STYLES of art/visage.py.
 const STYLE := ["Della stirpe","Corti","Folti","Ciuffo","Rasati ai lati","Caschetto","Caschetto e ciuffo","Lunghi","Coda","Treccia","Ricci","Nessuno"]
 const BALD := 11
-const OWN_STYLE := [1,7,1,BALD,BALD]
+# One for each origin, men and women: two people of the same people must not
+# be taken for each other from behind.
+const OWN_STYLE := [[1,7,1,BALD,BALD],[7,7,10,7,5]]
 const BEARDS := [["Nessuna","Corta","Lunga"],[],["Intrecciata","Corta","Lunga","Nessuna"],[],["Nessuna","Corta","Lunga"]]
 # Colours, the first is the one of the origin.
 const SKINS := [
@@ -91,7 +93,7 @@ static func any(origin: int) -> Array:
 
 # The number of the style really worn, BALD for none.
 static func style(list: Array,origin: int) -> int:
-	return list[HAIR] if list[HAIR]>0 else OWN_STYLE[origin]
+	return list[HAIR] if list[HAIR]>0 else OWN_STYLE[list[SEX]][origin]
 
 # ------------------------------------------------------------------ meshes
 

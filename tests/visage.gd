@@ -56,6 +56,9 @@ func run():
 	for i in range(1,Visage.BALD):
 		assert(Visage.hair(i,0)!=Visage.hair(i,1) and Visage.hair(i,1).get_aabb().size.length()<1.6)
 
+	# A woman in the same clothes has a waist: the outline itself changes.
+	assert(Figure.cut(Vector3(.16,1.07,0.)).x<.16*.9 and Figure.cut(Vector3(.3,1.7,0.))==Vector3(.3,1.7,0.))
+
 	g = preload("res://world.tscn").instantiate()
 	g.file = "user://visage-world-%d.cfg"%Time.get_ticks_usec()
 	root.add_child(g)
@@ -116,6 +119,11 @@ func run():
 	pick(Visage.HAIR,8)
 	pick(Visage.DYE,3)
 	assert(figure.look.find_child("Hair",true,false).mesh==Visage.hair(8,0))
+	# The picture has the lines of the screen, not those of the interface.
+	var frame: Control = g.panel.find_child("Portrait",true,false)
+	var lines: int = figure.get_viewport().size.y
+	assert(lines==ceili(frame.size.y*maxf(1.,frame.get_viewport_transform().get_scale().y)),str(lines))
+	assert(figure.get_viewport().msaa_3d!=Viewport.MSAA_DISABLED)
 	shelf(2)
 	pick(Visage.EYES,2)
 	shelf(3)

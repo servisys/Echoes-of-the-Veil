@@ -143,7 +143,7 @@ static func shelf(g,parent: Control,view: Dictionary,field: int,origin: int,big:
 		order = STEPS.duplicate()
 	if field==Visage.HAIR:
 		# What the origin already wears is not offered twice.
-		order.erase(Visage.OWN_STYLE[origin])
+		order.erase(Visage.OWN_STYLE[view.list[Visage.SEX]][origin])
 	if tones or order.size()<6:
 		row = HBoxContainer.new()
 		row.add_theme_constant_override("separation",14 if tones else 8)
@@ -155,7 +155,7 @@ static func shelf(g,parent: Control,view: Dictionary,field: int,origin: int,big:
 	parent.add_child(row)
 	var names := words(field,origin)
 	for i in order:
-		var lit: bool = view.list[field]==i
+		var lit: bool = view.list[field]==i or (field==Visage.HAIR and i==0 and not view.list[field] in order)
 		var choose := func():
 			view.list[field] = i
 			show(g,view)
