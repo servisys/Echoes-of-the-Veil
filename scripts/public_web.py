@@ -3,6 +3,7 @@ from pathlib import Path
 from shutil import copyfile
 import re
 import sys
+from gzip import compress
 from hashlib import sha256
 from json import dumps
 
@@ -310,7 +311,8 @@ GATE = '''<div id="veil-age" role="dialog" aria-modal="true" aria-labelledby="ve
 # asks for one file as before and receives the parts one after the other. It
 # would wait for ever if a download broke or stood still, so what is missing is
 # asked again here, from where it stopped, the program of the engine included.
-# FILES has the address and the size of each part.
+# FILES has the address and the size of each part. The pack for phones travels
+# compressed, a quarter less to download, and is opened here on its way.
 PARTS = '''(() => {
 	const files = FILES, plain = window.fetch.bind(window), TRIES = 4, STILL = 20000;
 	async function* read(parts,options) {
@@ -360,7 +362,7 @@ PARTS = '''(() => {
 	window.fetch = async (file,options) => {
 		if (typeof file!=='string' || !Object.hasOwn(files,file)) return plain(file,options);
 		const parts = read(files[file],options);
-		return new Response(new ReadableStream({
+		const stream = new ReadableStream({
 			async pull(out) {
 				try {
 					const {done,value} = await parts.next();
@@ -372,13 +374,14 @@ PARTS = '''(() => {
 				}
 			},
 			cancel() { return parts.return(); }
-		}));
+		});
+		return new Response(file.startsWith('veil-phone-') ? stream.pipeThrough(new DecompressionStream('gzip')) : stream);
 	};
 })();
 '''
 # Starts the engine in place of the page of Godot, which says nothing while the
 # game prepares itself and shows its errors in English or not at all.
-START = '''if (veilLoad.able()) (async () => {
+START = '''if (veilLoad.able(GODOT_CONFIG.mainPack.startsWith('veil-phone-'))) (async () => {
 	const pack = GODOT_CONFIG.mainPack, sizes = GODOT_CONFIG.fileSizes;
 	veilLoad.start(sizes['index.wasm']+sizes[pack]);
 	await Promise.all([engine.init(GODOT_CONFIG.executable),engine.preloadFile(pack,pack)]);
@@ -420,7 +423,7 @@ pack = f'veil-{digest[:16]}.pck'
 # without unpacking them, see phone_pack.sh.
 phone = build/'phone.pck'
 light = f'veil-phone-{sha256(phone.read_bytes()).hexdigest()[:16]}.pck'
-copyfile(phone,out/light)
+(out/light).write_bytes(compress(phone.read_bytes(),9,mtime=0))
 files = {name:[(f'{name}.{i}',size) for i,size in enumerate(split(out/name))] for name in (pack,light)}
 files['index.wasm'] = [('index.wasm',(out/'index.wasm').stat().st_size)]
 assert '"index.pck":' in html and '"executable":"index"' in html
@@ -440,7 +443,7 @@ html = html.replace(start,PROBE.replace('VERSION',digest[:6])+MUSIC+PARTS.replac
 	}}
 	if (etc && pocket) {{
 		GODOT_CONFIG.mainPack = '{light}';
-		GODOT_CONFIG.fileSizes['{light}'] = {phone.stat().st_size};
+		GODOT_CONFIG.fileSizes['{light}'] = {sum(size for _,size in files[light])};
 	}}
 }})();
 {start}''')

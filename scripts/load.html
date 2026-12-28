@@ -154,15 +154,15 @@ window.veilLoad = (function () {
 	return {
 		// Whether this browser can run the game at all, asked before it downloads
 		// a hundred megabytes in vain.
-		able: function () {
+		able: function (packed) {
 			var simd = [0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11], gl = null;
 			var title = 'Questo browser non può avviare il gioco';
 			if (typeof WebAssembly==='undefined') {
 				over = true;
 				notice(title,'Il browser è troppo vecchio, oppure una protezione gli impedisce di eseguire giochi, come la modalità di isolamento dell’iPhone.',null,detail('WebAssembly'));
-			} else if (!WebAssembly.validate(new Uint8Array(simd))) {
+			} else if (!WebAssembly.validate(new Uint8Array(simd)) || (packed && typeof DecompressionStream==='undefined')) {
 				over = true;
-				notice(title,/iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'Serve Safari 16.4 o più recente. Aggiorna il sistema da Impostazioni, Generali, Aggiornamento Software.' : 'È troppo vecchio per il gioco. Aggiornalo, oppure apri questa pagina con un altro browser.',null,detail('WebAssembly SIMD'));
+				notice(title,/iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'Serve Safari 16.4 o più recente. Aggiorna il sistema da Impostazioni, Generali, Aggiornamento Software.' : 'È troppo vecchio per il gioco. Aggiornalo, oppure apri questa pagina con un altro browser.',null,detail('WebAssembly SIMD, DecompressionStream'));
 			} else {
 				try { gl = document.createElement('canvas').getContext('webgl2'); } catch (e) {}
 				if (!gl) {
