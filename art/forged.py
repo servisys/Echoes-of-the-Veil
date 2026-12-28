@@ -1,27 +1,34 @@
-# The steel of the warrior. Seven pieces are generated from pictures on a
+# The first gear of a class: the steel of the warrior, the leather of the thief,
+# the coat of the mage.
+# The pieces are generated from pictures on a
 # graphics card of our own (see assets/ASSETS.md) and arrive one by one, each
 # as large as a unit: here they are laid on the bones of the hero, lightened,
 # doubled where they come in pairs, painted on one picture and written as
-# forged.glb, in the same form as the clothes of garb.py.
-# usage: python forged.py <folder of the seven .glb> <garb.glb> <output folder>
+# forged.glb, thief.glb or mage.glb, in the same form as the clothes of garb.py.
+# usage: python forged.py <forged|thief|mage> <folder of the pieces> <garb.glb> <output folder>
 import bpy,bmesh,io,sys
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from scipy.spatial import cKDTree
 from PIL import Image
-SOURCE,GARB,OUT=sys.argv[-3:]
+KIND,SOURCE,GARB,OUT=sys.argv[-4:]
 I=np.interp
 SIZE=2048
 # Zones of garb.gd: the plates take the dye of metal, the lining the dark one.
-METAL,DARK=3,9
+METAL,OWN,DARK=3,7,9
 # The dye the warrior gives to metal, see garb.gd dyes_of: what is painted here
 # is divided by it, so that he wears the tones chosen below.
 DYE=(np.array([0xc4,0xc8,0xd0])/255)**1.65*.88
 GOLD=np.array([1.05,.80,.48])
 # place on the picture (x, y, side) and tone
-CELL={'corazza2':(0,0,1024,(.74,.75,.80)),'spallaccio':(1024,0,1024,(.64,.65,.70)),'braccio':(0,1024,1024,(.56,.57,.62)),
- 'gamba':(1024,1024,512,(.44,.45,.49)),'stivale':(1536,1024,512,(.60,.61,.66)),'spada':(1024,1536,480,(.80,.82,.88))}
+CELL={'forged':{'corazza2':(0,0,1024,(.74,.75,.80)),'spallaccio':(1024,0,1024,(.64,.65,.70)),'braccio':(0,1024,1024,(.56,.57,.62)),
+ 'gamba':(1024,1024,512,(.44,.45,.49)),'stivale':(1536,1024,512,(.60,.61,.66)),'spada':(1024,1536,480,(.80,.82,.88))},
+ # Leather keeps its own colour: how much light it gets.
+ 'thief':{'busto':(0,0,1024,(1.35,1.28,1.5)),'spalla':(1024,0,1024,(.98,.90,1.10)),'braccio':(0,1024,1024,(1.4,1.35,1.5)),'stivale':(1024,1024,512,(1.05,1.05,.74)),'pugnale':(1536,1024,512,(1.1,1.1,1.15))},
+ 'mage':{'busto':(0,0,1024,1.),'spalla':(1024,0,1024,1.),'bastone':(0,1024,1024,1.1),'braccio':(1024,1024,512,1.),'stivale':(1536,1024,512,1.)}}[KIND]
+# The five pieces came in five blues and three golds: all are brought to these.
+BLUE,BRASS=np.array([.115,.185,.46]),np.array([.80,.55,.22])
 WHITE=(1536,1536,512)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -83,6 +90,44 @@ def stivale(v,all_):
     return np.c_[v[:,0]*.37*k+.108,(v[:,1]-.215)*.36*k+.0524,(z+.267)*.38]
 def spada(v,all_):return np.c_[v[:,1]*1.25,v[:,0]*1.35,(.37-v[:,2])*1.25]
 
+# The leather of the thief.
+def busto(v,all_):
+    x=abs(v[:,0]);k=I(v[:,2],[-.5,-.3,-.1,.2],[.68,.68,.66,.62])
+    kx=np.where((v[:,2]>.12)&(x>.27),(.27+(x-.27)*.45)/np.maximum(x,.01),1)
+    return np.c_[v[:,0]*k*kx,v[:,1]*.64+I(v[:,2],[-.5,-.1,.4],[-.012,-.012,-.030]),v[:,2]*.61+1.180]
+def spallina(v,all_):
+    p=np.c_[-v[:,1]*.25+.200,v[:,0]*.29-.018,v[:,2]*.27+1.418]
+    a=np.radians(22);x,z=p[:,0]-.16,p[:,2]-1.42
+    return np.c_[x*np.cos(a)-z*np.sin(a)+.16,p[:,1],x*np.sin(a)+z*np.cos(a)+1.42]
+def bracciale(v,all_):
+    t=v[:,2];d=v[:,:2]-centre(all_,t);X=I(t,[-.5,.5],[.692,.440]);s=I(t,[-.5,0,.5],[.50,.54,.50])
+    return np.c_[X,I(X,[.44,.55,.7],[-.022,-.024,-.022])-d[:,1]*s,I(X,[.44,.55,.7],[1.380,1.384,1.384])-d[:,0]*s]
+def stivalone(v,all_):
+    z=v[:,2];k=I(z,[-.4,-.2,.5],[.46,.50,.50])
+    return np.c_[v[:,0]*k+.114,v[:,1]*k-.045+I(z,[-.42,-.22,.1,.5],[0,.050,.050,.028]),(z+.5)*.46+.002]
+def pugnale(v,all_):return np.c_[v[:,1]*.9,(v[:,0]+.045)*.72,(v[:,2]+.33)*.72]
+
+# The coat of the mage.
+def giubba(v,all_):
+    z=v[:,2];kx=I(z,[-.5,-.3,-.16,.15,.35,.5],[.96,1.02,.96,.74,.67,.62]);ky=I(z,[-.5,-.3,-.16,.15,.35,.5],[1.24,1.22,1.02,.74,.68,.68])
+    # Behind it stays under the cloak.
+    ky=ky*np.where(v[:,1]>0,I(z,[-.35,-.2],[.64,1.]),1)
+    return np.c_[v[:,0]*kx,v[:,1]*ky+I(z,[-.5,-.3,-.16,.15,.4,.5],[-.006,.018,.004,-.025,-.020,-.022]),I(z,[-.5,-.16,.36,.5],[.80,1.07,1.462,1.535])]
+def mantellina(v,all_):
+    # A saddle: it lies across the shoulder, one flap before and one behind.
+    p=np.c_[v[:,0]*.25+.195,v[:,1]*.31-.018,I(v[:,2],[-.49,.05,.5],[1.27,1.450,1.525])]
+    a=np.radians(20);x,z=p[:,0]-.16,p[:,2]-1.42
+    return np.c_[x*np.cos(a)+z*np.sin(a)+.16,p[:,1],-x*np.sin(a)+z*np.cos(a)+1.42]
+def polsino(v,all_):
+    t=v[:,2];d=v[:,:2]-centre(all_,t);X=I(t,[-.424,.489],[.688,.446])
+    return np.c_[X,I(X,[.44,.55,.7],[-.022,-.024,-.022])-d[:,1]*.52,I(X,[.44,.55,.7],[1.380,1.384,1.384])-d[:,0]*.37]
+def stivaletto(v,all_):
+    z=v[:,2];return np.c_[v[:,0]*.36+.114,v[:,1]*.30-.060+I(z,[-.35,-.1],[0,.055]),(z+.495)*.36+.002]
+def bastone(v,all_):return np.c_[v[:,0]*1.55,v[:,1]*1.55,I(v[:,2],[-.469,.21,.5],[-.78,.68,1.10])]
+
+def shaft(V):
+    c=np.clip((V[:,2]-.08)/.09,0,1)[:,None]
+    return between('foot_l','ball_l',(-.075-V[:,1])/.05)*(1-c)+one('calf_l')*c
 def trunk(V):
     W=near(TOP,V)
     for i,n in enumerate(B):
@@ -94,12 +139,22 @@ def foot(V):
 AXIS=lambda c,e:(e[0],e[1],c[2])
 # file, name in the game, place, bones, triangles, what is inside (None: the
 # axis of a tube, False: leave it).
-SET=[('corazza2','TopForged',corazza,trunk,4400,lambda c,e:(0,0,c[2])),
+SET={'forged':[('corazza2','TopForged',corazza,trunk,4400,lambda c,e:(0,0,c[2])),
  ('spallaccio','ShForged',spalla,lambda V:between('clavicle_l','upperarm_l',.24+np.clip((V[:,0]-.12)/.16,0,1)*.38),1500,lambda c,e:(c[0],c[1]*.5,-.35)),
  ('braccio','ArmForged',braccio,lambda V:between('upperarm_l','lowerarm_l',(V[:,0]-.415)/.046),2000,None),
  ('gamba','LegForged',gamba,lambda V:between('thigh_l','calf_l',(.535-V[:,2])/.05),1800,None),
  ('stivale','BootForged',stivale,foot,1400,False),
- ('spada','WpForged',spada,None,1300,False)]
+ ('spada','WpForged',spada,None,1300,False)],
+ 'thief':[('busto','TopThief',busto,trunk,4000,lambda c,e:(0,0,c[2])),
+ ('spalla','ShThief',spallina,lambda V:between('clavicle_l','upperarm_l',.24+np.clip((V[:,0]-.12)/.16,0,1)*.38),1200,lambda c,e:(c[0],c[1]*.5,-.4)),
+ ('braccio','CuffThief',bracciale,lambda V:np.tile(one('lowerarm_l'),(len(V),1)),1200,None),
+ ('stivale','BootThief',stivalone,shaft,2000,False),
+ ('pugnale','WpThief',pugnale,None,1100,False)],
+ 'mage':[('busto','TopMage',giubba,trunk,3800,lambda c,e:(0,0,c[2])),
+ ('spalla','ShMage',mantellina,lambda V:between('clavicle_l','upperarm_l',.24+np.clip((V[:,0]-.12)/.16,0,1)*.38),1200,lambda c,e:(c[0],0,-.45)),
+ ('braccio','CuffMage',polsino,lambda V:np.tile(one('lowerarm_l'),(len(V),1)),900,None),
+ ('stivale','BootMage',stivaletto,shaft,1400,False),
+ ('bastone','WpMage',bastone,None,2200,False)]}[KIND]
 
 page={k:np.zeros((SIZE,SIZE,3),'uint8') for k in('color','normal','orm')}
 x,y,s=WHITE
@@ -120,8 +175,26 @@ def paint(name,mat):
     step=lambda a,b,v:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1))
     gold=(step(.28,.5,sat)*step(.2,.4,hi))[...,None]
     dye=np.array(tone)*(1-gold)+GOLD*gold
-    page['color'][y:y+s,x:x+s]=np.clip(raw*dye/DYE,0,1)*255
-    page['normal'][y:y+s,x:x+s]=pic('Normal');orm=pic('Roughness').copy();orm[...,0]=255;page['orm'][y:y+s,x:x+s]=orm
+    if KIND=='forged':raw=raw*dye/DYE
+    # The game shows a picture at 1.3 times its light, and near black is lost at night.
+    elif KIND=='mage':
+        blue=step(1.35,1.8,raw[...,2]/np.maximum(raw[...,0],.02))*step(.45,.65,sat);warm=step(1.2,1.6,raw[...,0]/np.maximum(raw[...,2],.02))*step(.40,.60,hi)
+        for m,dye in((blue,BLUE),(warm,BRASS)):
+            if (m>.5).any():
+                rel=np.clip(hi/np.median(hi[m>.5]),.3,1.7)**.7;raw=raw*(1-m[...,None])+dye*rel[...,None]*m[...,None]
+        if name=='bastone':raw=raw*(1-blue[...,None])+np.array([.22,.52,1.05])*(np.clip(hi/.55,.35,1.5)*blue)[...,None]
+        raw=raw*tone
+    # The light is raised, not the channels one by one, or black leather turns green.
+    else:
+        near=np.maximum(hi,.02)[...,None];grey=raw.mean(2,keepdims=True);raw=grey+(raw-grey)*step(.03,.12,hi)[...,None]
+        raw=np.maximum(raw,.012)*near**-.25*np.array(tone)/1.3
+    page['color'][y:y+s,x:x+s]=np.clip(raw,0,1)*255
+    page['normal'][y:y+s,x:x+s]=pic('Normal');orm=pic('Roughness').copy();orm[...,0]=255
+    if KIND!='forged':
+        # Only what is pale is a buckle or a blade: the rest is leather, not steel.
+        steel=warm if KIND=='mage' else step(.10,.24,hi)*(1-step(.25,.5,sat));orm[...,2]=orm[...,2]*steel
+        orm[...,1]=np.clip(np.maximum(orm[...,1],(1-steel)*125),0,185)
+    page['orm'][y:y+s,x:x+s]=orm
 
 def rig(o,W,right):
     for i,row in enumerate(np.argsort(-W,1)[:,:4]):
@@ -140,7 +213,7 @@ def lining(R,keep):
     V=(R[0]-R[3]*.014)[used];me=bpy.data.meshes.new('lining');me.from_pydata(V.tolist(),[],[[at[i] for i in t] for t in f])
     n=np.array([l.vertex_index for l in me.loops]);u=np.stack([(WHITE[0]+100+V[n][:,0]*300)/SIZE,1-(WHITE[1]+200+V[n][:,2]*100)/SIZE],1)
     me.uv_layers.new(name='UVMap').data.foreach_set('uv',u.astype('f').ravel());zone(me,DARK);o=link(me,'lining');rig(o,R[1][used],False);return [o]
-LINE={'TopForged':(BUST,lambda c:c[2]>1.36),'LegForged':(LEG,lambda c:c[2]>.78 or .42<c[2]<.60),'ArmForged':(ARM,lambda c:.14<abs(c[0])<.30 or .40<abs(c[0])<.48)}
+LINE={'TopMage':(BUST,lambda c:c[2]>1.40),'TopThief':(BUST,lambda c:c[2]>1.30),'TopForged':(BUST,lambda c:c[2]>1.36),'LegForged':(LEG,lambda c:c[2]>.78 or .42<c[2]<.60),'ArmForged':(ARM,lambda c:.14<abs(c[0])<.30 or .40<abs(c[0])<.48)}
 
 def join(parts,name):
     for x in bpy.data.objects:x.select_set(x in parts)
@@ -172,13 +245,13 @@ for name,id_,fit,bones,count,mid in SET:
     for p in me.polygons:p.use_smooth=True
     me.materials.clear()
     for a in list(me.color_attributes):me.color_attributes.remove(a)
-    zone(me,METAL)
+    zone(me,METAL if KIND=='forged' else OWN)
     for z in new:
         if z is not o:bpy.data.objects.remove(z)
     parts=[o]
     if bones:
         W=bones(V)
-        if id_!='TopForged':
+        if not id_.startswith('Top'):
             r=link(me.copy(),'right');b=bmesh.new();b.from_mesh(r.data)
             for z in b.verts:z.co.x*=-1
             bmesh.ops.reverse_faces(b,faces=b.faces);b.to_mesh(r.data);b.free();rig(r,W,True);parts.append(r)
@@ -189,5 +262,5 @@ for name,id_,fit,bones,count,mid in SET:
     out.append(o);total+=len(o.data.loop_triangles) or sum(len(p.vertices)-2 for p in o.data.polygons);print(id_,sum(len(p.vertices)-2 for p in o.data.polygons))
 print('triangles',total)
 for x in bpy.data.objects:x.select_set(x in out)
-bpy.ops.export_scene.gltf(filepath=OUT+'/forged.glb',use_selection=True,export_animations=False,export_materials='NONE',export_vertex_color='ACTIVE',export_all_vertex_colors=True)
-for k,q in(('color',90),('normal',90),('orm',88)):Image.fromarray(page[k]).save(f'{OUT}/forged_{k}.webp',quality=q,method=6)
+bpy.ops.export_scene.gltf(filepath=f'{OUT}/{KIND}.glb',use_selection=True,export_animations=False,export_materials='NONE',export_vertex_color='ACTIVE',export_all_vertex_colors=True)
+for k,q in(('color',90),('normal',90),('orm',88)):Image.fromarray(page[k]).save(f'{OUT}/{KIND}_{k}.webp',quality=q,method=6)

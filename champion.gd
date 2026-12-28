@@ -37,6 +37,10 @@ var staff: Node3D
 var gear := []
 # Weapon, helm and armour found in the field, by catalogue index.
 var trophies := []
+# Which places of the body show the clothes of the class: chest, hands, legs,
+# feet and weapon. The player earns them by finding things (outfit); everybody
+# else is born dressed.
+var clad := [true,true,true,true,true]
 var extras := []
 # Skinned clothes over the body, and one stone for each hand with two rings.
 var garb := []
@@ -376,10 +380,13 @@ static func plated(tint: Color) -> StandardMaterial3D:
 # What the player wears decides what is visible. Called often, so an
 # unchanged outfit costs one comparison.
 func outfit(g):
+	var bag: Array = g.loot.worn
+	var whole: bool = g.get("whole")==true or g.get("party")!=null
+	clad = [whole or bag[2]>=0,whole or bag[3]>=0,whole or bag[4]>=0,whole or g.satchel.boots,whole or g.satchel.weapon>0 or bag[0]>=0]
 	dress([g.satchel.weapon,int(g.satchel.boots),g.satchel.charm,g.path.worn[0],g.path.worn[1],g.path.ring if g.path.ring>=0 else g.path.ring2,g.path.attire()])
 	bear(g.loot.worn)
 	pair(g.path.ring,g.path.ring2)
-	Kin.wear(self,g.path.origin,g.loot.worn[1]>=0,-1 if bare else Calling.hat(g.path.attire()),g.path.visage)
+	Kin.wear(self,g.path.origin,g.loot.worn[1]>=0,-1 if bare else (Calling.hat(g.path.attire()) if clad[Garb.CHEST] else 0),g.path.visage)
 	Calling.wear(self,g.path.attire(),bare or g.loot.worn[1]>=0,not plain_hand(),gear[0]==0)
 	Garb.wear(self,g.path.attire(),g.path.origin,g.path.visage,bare or g.loot.worn[1]>=0)
 	Figure.wear(self,g.path.origin,g.path.visage)
@@ -507,7 +514,7 @@ func bear(list: Array):
 		if next[slot]<0:
 			continue
 		var find: Array = Loot.FINDS[next[slot]]
-		if find[4]=="":
+		if find[4]=="" or slot==2 and gear[6]>=0 and Garb.suits(gear[6],2,find[4]):
 			continue
 		var seat: Node3D
 		if slot==0:
@@ -530,6 +537,8 @@ func bear(list: Array):
 		if next[slot]<0:
 			continue
 		var find: Array = Loot.FINDS[next[slot]]
+		if slot==4 and gear[6]>=0 and Garb.suits(gear[6],4,find[4]):
+			continue
 		for part in ["","Glow"]:
 			var mesh := clothe(find[4]+part,dyed(next[slot]) if part=="" else ember(Color(find[5] if find[5] else "ffffff")))
 			if mesh:
