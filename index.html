@@ -198,15 +198,15 @@ window.veilLoad = (function () {
 	return {
 		// Whether this browser can run the game at all, asked before it downloads
 		// a hundred megabytes in vain.
-		able: function () {
+		able: function (packed) {
 			var simd = [0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11], gl = null;
 			var title = 'Questo browser non può avviare il gioco';
 			if (typeof WebAssembly==='undefined') {
 				over = true;
 				notice(title,'Il browser è troppo vecchio, oppure una protezione gli impedisce di eseguire giochi, come la modalità di isolamento dell’iPhone.',null,detail('WebAssembly'));
-			} else if (!WebAssembly.validate(new Uint8Array(simd))) {
+			} else if (!WebAssembly.validate(new Uint8Array(simd)) || (packed && typeof DecompressionStream==='undefined')) {
 				over = true;
-				notice(title,/iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'Serve Safari 16.4 o più recente. Aggiorna il sistema da Impostazioni, Generali, Aggiornamento Software.' : 'È troppo vecchio per il gioco. Aggiornalo, oppure apri questa pagina con un altro browser.',null,detail('WebAssembly SIMD'));
+				notice(title,/iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'Serve Safari 16.4 o più recente. Aggiorna il sistema da Impostazioni, Generali, Aggiornamento Software.' : 'È troppo vecchio per il gioco. Aggiornalo, oppure apri questa pagina con un altro browser.',null,detail('WebAssembly SIMD, DecompressionStream'));
 			} else {
 				try { gl = document.createElement('canvas').getContext('webgl2'); } catch (e) {}
 				if (!gl) {
@@ -495,7 +495,7 @@ window.veilFull = (() => {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","mainPack":"veil-36109a17f0fc3373.pck","experimentalVK":false,"fileSizes":{"veil-36109a17f0fc3373.pck":76555792,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","mainPack":"veil-131df9ecde9a68be.pck","experimentalVK":false,"fileSizes":{"veil-131df9ecde9a68be.pck":76555840,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 window.veil = (() => {
 	const next = window.requestAnimationFrame.bind(window), log = [];
@@ -508,7 +508,7 @@ window.veil = (() => {
 	});
 	return { report() {
 		const now = performance.now(), os = (navigator.userAgent.match(/OS (\d+[_\d]*)|Android \d+/)||['?'])[0];
-		const text = `Lavoro ${(sum/Math.max(1,n)).toFixed(1)} ms, massimo ${top.toFixed(0)} ms   •   versione 36109a, ${os.replace(/_/g,'.')}, ${innerWidth}x${innerHeight}x${devicePixelRatio}\nScatti: `
+		const text = `Lavoro ${(sum/Math.max(1,n)).toFixed(1)} ms, massimo ${top.toFixed(0)} ms   •   versione 131df9, ${os.replace(/_/g,'.')}, ${innerWidth}x${innerHeight}x${devicePixelRatio}\nScatti: `
 			+ (window.veilDesk?.wrong ? `disegni persi ${veilDesk.wrong}, ` : '') + (log.map(([t,gap,w]) => `${((now-t)/1000).toFixed(0)} s fa ${gap.toFixed(0)} ms (lavoro ${w.toFixed(0)})`).join(', ')||'nessuno') + (window.veilLost?.report()||'');
 		sum = top = n = 0;
 		return text;
@@ -574,7 +574,7 @@ window.veilMusic = (() => {
 	return { decks, play(name,level,seconds) { want = [name,level,seconds]; change(); } };
 })();
 (() => {
-	const files = {"veil-36109a17f0fc3373.pck": [["veil-36109a17f0fc3373.pck.0", 41943040], ["veil-36109a17f0fc3373.pck.1", 34612752]], "veil-phone-7563d248cd25b7ae.pck": [["veil-phone-7563d248cd25b7ae.pck.0", 41943040], ["veil-phone-7563d248cd25b7ae.pck.1", 41943040], ["veil-phone-7563d248cd25b7ae.pck.2", 9187224]], "index.wasm": [["index.wasm", 39514754]]}, plain = window.fetch.bind(window), TRIES = 4, STILL = 20000;
+	const files = {"veil-131df9ecde9a68be.pck": [["veil-131df9ecde9a68be.pck.0", 41943040], ["veil-131df9ecde9a68be.pck.1", 34612800]], "veil-phone-fba9f6ae72078e18.pck": [["veil-phone-fba9f6ae72078e18.pck.0", 41943040], ["veil-phone-fba9f6ae72078e18.pck.1", 26734536]], "index.wasm": [["index.wasm", 39514754]]}, plain = window.fetch.bind(window), TRIES = 4, STILL = 20000;
 	async function* read(parts,options) {
 		for (const [url,size] of parts) {
 			let given = 0, turn = 0;
@@ -622,7 +622,7 @@ window.veilMusic = (() => {
 	window.fetch = async (file,options) => {
 		if (typeof file!=='string' || !Object.hasOwn(files,file)) return plain(file,options);
 		const parts = read(files[file],options);
-		return new Response(new ReadableStream({
+		const stream = new ReadableStream({
 			async pull(out) {
 				try {
 					const {done,value} = await parts.next();
@@ -634,7 +634,8 @@ window.veilMusic = (() => {
 				}
 			},
 			cancel() { return parts.return(); }
-		}));
+		});
+		return new Response(file.startsWith('veil-phone-') ? stream.pipeThrough(new DecompressionStream('gzip')) : stream);
 	};
 })();
 (() => {
@@ -791,12 +792,12 @@ window.veilDesk = (() => {
 
 	}
 	if (etc && pocket) {
-		GODOT_CONFIG.mainPack = 'veil-phone-7563d248cd25b7ae.pck';
-		GODOT_CONFIG.fileSizes['veil-phone-7563d248cd25b7ae.pck'] = 93073304;
+		GODOT_CONFIG.mainPack = 'veil-phone-fba9f6ae72078e18.pck';
+		GODOT_CONFIG.fileSizes['veil-phone-fba9f6ae72078e18.pck'] = 68677576;
 	}
 })();
 const engine = new Engine(GODOT_CONFIG);
-if (veilLoad.able()) (async () => {
+if (veilLoad.able(GODOT_CONFIG.mainPack.startsWith('veil-phone-'))) (async () => {
 	const pack = GODOT_CONFIG.mainPack, sizes = GODOT_CONFIG.fileSizes;
 	veilLoad.start(sizes['index.wasm']+sizes[pack]);
 	await Promise.all([engine.init(GODOT_CONFIG.executable),engine.preloadFile(pack,pack)]);
