@@ -1,7 +1,7 @@
 extends SceneTree
 
-# The forged steel of the warrior:
-# godot --script res://tests/capture_forged.gd -- <looks|gear|poses> <picture.png> [turn]
+# The first gear of a class, made by art/forged.py:
+# godot --script res://tests/capture_forged.gd -- <looks|gear|poses> <picture.png> [turn] [class]
 # looks: every origin, man and woman. gear: with things found on the road.
 # poses: moments of the animations.
 const Heroes = preload("res://heroes.gd")
@@ -15,6 +15,7 @@ func run():
 	var CS = load("res://character_sheet.gd")
 	var a := OS.get_cmdline_user_args()
 	var mode: String = a[0]
+	var job: String = a[3] if a.size()>3 else "guerriero"
 	var count := 10 if mode=="looks" else 14
 	var columns := 5 if mode=="looks" else 7
 	var size := Vector2(360,520)
@@ -22,7 +23,7 @@ func run():
 	for i in count:
 		var p := Heroes.Portrait.new()
 		if mode=="looks": p.path.origin = i%5
-		p.path.choose("guerriero")
+		p.path.choose(job)
 		var face = Visage.plain(); face[Visage.SEX] = i/5 if mode=="looks" else i%2
 		p.path.visage = face
 		if mode=="gear":

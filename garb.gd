@@ -15,7 +15,7 @@ const SETS := [
 	# The six of the beginning: guerriero, mago, ladro, ranger, chierico, negromante.
 	[["LegForged","BootForged","HandGlove","ArmForged","TopForged","LowKilt","ShForged"],"",["9c2a20","5a1512","c9a25c","c4c8d0","5a3826","","","ffffff","ff7a4a","3a3638"]],
 	[["LegSlim","BootSoft","HandBare","ArmBell","TopRobe","LowRobe","ShCape","WaSash"],"",["3c5ca8","1c2c60","e8c06a","c4c8d0","4a3428","","","fff6e0","6fb4ff","20222e"]],
-	[["LegHide","BootTall","HandGlove","ArmSleeve","TopJerkin","WaBelt","ShLeather"],"HdHood",["4a2e66","2c1d38","9a8a9c","9a98a8","4a3a44","","","ffffff","b06bff","2a2430"]],
+	[["LegHide","BootThief","HandGlove","ArmSleeve","CuffThief","TopThief","ShThief"],"HdHood",["4a2e66","2c1d38","9a8a9c","9a98a8","4a3a44","","","ffffff","b06bff","2a2430"]],
 	[["LegHide","BootTall","HandGlove","ArmSleeve","TopJerkin","LowTunic","ShCape","WaBelt","BkBow"],"HdHood",["3c5a34","2a4228","c0a468","a8a898","7a5432","","","fff0d0","8fe06a","4a4232"]],
 	[["LegSlim","BootTall","HandBare","ArmMail","TopMail","LowTabard","WaRope","ShCape"],"",["bdb39a","a8802e","e6b44e","d8d4c8","7a5a3a","","","fff4d8","ffd98a","6a6050"]],
 	[["LegSlim","BootTall","HandBare","ArmBell","TopBone","LowRag","ShBone","NeHigh","WaPlain"],"",["2a2834","1e4a40","5a7a70","70707c","38303a","","","f0e8d0","62ffb0","16151c"]],
@@ -39,6 +39,8 @@ const SETS := [
 	[["LegSlim","BootTall","HandGlove","ArmCoat","TopCoat","LowTail","WaBelt","BkMaps"],"HdTricorn",["17788e","e0c890","e8b860","c4c8d0","6e4a2e","","","fff0d0","6ae0ff","2a3038"]]]
 # Classes that show their back: the cloak comes only with a mantle found.
 const OPEN := [6,8,9,11,12,13,14,15,16,17,18,19,20]
+# The first gear made by art/forged.py: how its pieces end, and their picture.
+const FORGES := {"Forged":"forged","Thief":"thief"}
 # Pieces that hang around the neck and would fight with a collar of fur.
 const COLLARS := ["ShCape","ShRag","NeHigh","NeRuff","NeBeads"]
 static var pieces := {}
@@ -48,8 +50,8 @@ static var cloths := {}
 
 static func piece(id: String) -> Mesh:
 	if pieces.is_empty():
-		# The forged steel of art/forged.py hangs on the same bones, in the same order.
-		for file in ["garb","forged"]:
+		# What art/forged.py makes hangs on the same bones, in the same order.
+		for file in ["garb"]+FORGES.values():
 			var scene: Node3D = load("res://assets/characters/%s.glb"%file).instantiate()
 			for mesh: MeshInstance3D in scene.find_children("*","MeshInstance3D",true,false):
 				pieces[String(mesh.name)] = Bulk.grown(mesh.mesh,String(mesh.name))
@@ -68,17 +70,18 @@ static func cloth(set_: String) -> ShaderMaterial:
 		cloths[set_] = m
 	return cloths[set_]
 
-# Clothes and things that are carried are painted on two pictures, the forged
-# steel on a third.
+# Clothes and things that are carried are painted on two pictures, the first
+# gear of a class on one of its own.
 static func painted(id: String) -> String:
-	if id.ends_with("Forged"):
-		return "forged"
+	for end in FORGES:
+		if id.ends_with(end):
+			return FORGES[end]
 	return "gear" if id.substr(0,2) in ["Sh","Wa","Ne","Hd","Bk","Wp"] else "garb"
 
 # Sews the pieces together and dyes them.
 static func sew(ids: Array,dyes: Array) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
-	for set_ in ["garb","gear","forged"]:
+	for set_ in ["garb","gear"]+FORGES.values():
 		var points := PackedVector3Array()
 		var normals := PackedVector3Array()
 		var tangents := PackedFloat32Array()
@@ -176,6 +179,8 @@ static func choice(look: Node3D,job: int,woman: bool,helm: bool) -> Array:
 		swap.call("Leg","LegPlate")
 	if gear[5]>=0 and "ArmForged" in ids:
 		swap.call("Arm","ArmPlate")
+	if gear[5]>=0:
+		swap.call("Cuff","")
 	if gear[1]==1:
 		swap.call("Foot","")
 		swap.call("Boot","BootPlate" if robed(ids) else "")
@@ -188,13 +193,17 @@ static func choice(look: Node3D,job: int,woman: bool,helm: bool) -> Array:
 	if gear[5]>=0 and not "ArmPlate" in ids and not "ArmBare" in ids:
 		swap.call("Arm","ArmSleeve")
 	if worn.size()>4:
+		if worn[2]>=0 and "TopThief" in ids:
+			# Its buckles would come through a breastplate.
+			swap.call("Top","TopJerkin")
+			ids.append("WaBelt")
 		if worn[2]>=0 and not "TopPlate" in ids and not "TopForged" in ids:
 			ids.append("Breast")
 		if worn[3]>=0:
 			swap.call("Hand","")
 		if worn[4]>=0:
 			swap.call("Leg","")
-			var steel := "BootPlate" in ids or "BootForged" in ids
+			var steel := "BootPlate" in ids or "BootForged" in ids or "BootThief" in ids
 			swap.call("Boot" if steel else "?","BootTall" if steel else "")
 	if not helm and SETS[job][1]:
 		ids.append(SETS[job][1])
