@@ -5,7 +5,7 @@
 # as large as a unit: here they are laid on the bones of the hero, lightened,
 # doubled where they come in pairs, painted on one picture and written as
 # forged.glb, thief.glb or mage.glb, in the same form as the clothes of garb.py.
-# usage: python forged.py <forged|thief|mage> <folder of the pieces> <garb.glb> <output folder>
+# usage: python forged.py <forged|thief|mage|cleric> <folder of the pieces> <garb.glb> <output folder>
 import bpy,bmesh,io,sys
 import numpy as np
 from mathutils import Vector
@@ -26,9 +26,12 @@ CELL={'forged':{'corazza2':(0,0,1024,(.74,.75,.80)),'spallaccio':(1024,0,1024,(.
  'gamba':(1024,1024,512,(.44,.45,.49)),'stivale':(1536,1024,512,(.60,.61,.66)),'spada':(1024,1536,480,(.80,.82,.88))},
  # Leather keeps its own colour: how much light it gets.
  'thief':{'busto':(0,0,1024,(1.35,1.28,1.5)),'spalla':(1024,0,1024,(.98,.90,1.10)),'braccio':(0,1024,1024,(1.4,1.35,1.5)),'stivale':(1024,1024,512,(1.05,1.05,.74)),'pugnale':(1536,1024,512,(1.1,1.1,1.15))},
- 'mage':{'busto':(0,0,1024,1.),'spalla':(1024,0,1024,1.),'bastone':(0,1024,1024,1.1),'braccio':(1024,1024,512,1.),'stivale':(1536,1024,512,1.)}}[KIND]
+ 'mage':{'busto':(0,0,1024,1.),'spalla':(1024,0,1024,1.),'bastone':(0,1024,1024,1.1),'braccio':(1024,1024,512,1.),'stivale':(1536,1024,512,1.)},
+ 'cleric':{'busto':(0,0,1024,1.),'spalla':(1024,0,1024,1.),'braccio':(0,1024,1024,1.),'stivale':(1024,1024,512,1.),'mazza':(1536,1024,512,1.)}}[KIND]
 # The five pieces came in five blues and three golds: all are brought to these.
 BLUE,BRASS=np.array([.115,.185,.46]),np.array([.80,.55,.22])
+# What the cleric wears: ivory, the same on every piece, pale steel and gold.
+IVORY,STEEL,GILT=np.array([.60,.575,.51]),np.array([.46,.47,.50]),np.array([.74,.54,.25])
 WHITE=(1536,1536,512)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -125,6 +128,23 @@ def stivaletto(v,all_):
     z=v[:,2];return np.c_[v[:,0]*.36+.114,v[:,1]*.30-.060+I(z,[-.35,-.1],[0,.055]),(z+.495)*.36+.002]
 def bastone(v,all_):return np.c_[v[:,0]*1.55,v[:,1]*1.55,I(v[:,2],[-.469,.21,.5],[-.78,.68,1.10])]
 
+# The breastplate of the cleric.
+def usbergo(v,all_):
+    z=v[:,2];x=abs(v[:,0]);kx=I(z,[-.5,-.3,-.15,.15,.35,.5],[1.02,1.0,.90,.72,.66,.62]);ky=I(z,[-.5,-.3,-.15,.1,.35,.5],[1.24,1.16,.94,.70,.68,.68])
+    kx=kx*np.where((z>.05)&(x>.26),(.26+(x-.26)*.5)/np.maximum(x,.01),1)
+    return np.c_[v[:,0]*kx,v[:,1]*ky+I(z,[-.5,-.15,.1,.4,.5],[.004,-.004,-.018,-.030,-.030]),I(z,[-.5,-.15,.36,.5],[.82,1.07,1.462,1.530])]
+def spallone(v,all_):
+    p=np.c_[-v[:,1]*.30+.200,v[:,0]*.345-.018,v[:,2]*.31+1.412]
+    a=np.radians(30);x,z=p[:,0]-.16,p[:,2]-1.42
+    return np.c_[x*np.cos(a)-z*np.sin(a)+.16,p[:,1],x*np.sin(a)+z*np.cos(a)+1.42]
+def manica(v,all_):
+    # Its sun looks outwards when the arm hangs.
+    t=v[:,2];d=v[:,:2]-centre(all_,t);X=I(t,[-.5,.5],[.692,.440]);s=I(t,[-.5,-.3,0,.5],[.40,.46,.46,.42])
+    return np.c_[X,I(X,[.44,.55,.7],[-.022,-.024,-.022])+d[:,0]*s,I(X,[.44,.55,.7],[1.380,1.384,1.384])-d[:,1]*s]
+def schiniere(v,all_):
+    z=v[:,2];k=I(z,[-.4,-.2,.5],[.37,.43,.42]);return np.c_[v[:,0]*np.maximum(k,.44)+.112,(v[:,1]-.175)*k+.056,(z+.5)*.46+.002]
+def mazza(v,all_):return np.c_[v[:,1]*1.1,v[:,0]*.95,(v[:,2]+.36)*1.08]
+
 def shaft(V):
     c=np.clip((V[:,2]-.08)/.09,0,1)[:,None]
     return between('foot_l','ball_l',(-.075-V[:,1])/.05)*(1-c)+one('calf_l')*c
@@ -154,7 +174,12 @@ SET={'forged':[('corazza2','TopForged',corazza,trunk,4400,lambda c,e:(0,0,c[2]))
  ('spalla','ShMage',mantellina,lambda V:between('clavicle_l','upperarm_l',.24+np.clip((V[:,0]-.12)/.16,0,1)*.38),1200,lambda c,e:(c[0],0,-.45)),
  ('braccio','CuffMage',polsino,lambda V:np.tile(one('lowerarm_l'),(len(V),1)),900,None),
  ('stivale','BootMage',stivaletto,shaft,1400,False),
- ('bastone','WpMage',bastone,None,2200,False)]}[KIND]
+ ('bastone','WpMage',bastone,None,2200,False)],
+ 'cleric':[('busto','TopCleric',usbergo,trunk,4200,lambda c,e:(0,0,c[2])),
+ ('spalla','ShCleric',spallone,lambda V:between('clavicle_l','upperarm_l',.24+np.clip((V[:,0]-.12)/.16,0,1)*.38),1300,lambda c,e:(c[0],c[1]*.5,-.35)),
+ ('braccio','CuffCleric',manica,lambda V:np.tile(one('lowerarm_l'),(len(V),1)),1000,None),
+ ('stivale','BootCleric',schiniere,shaft,1900,False),
+ ('mazza','WpCleric',mazza,None,1900,False)]}[KIND]
 
 page={k:np.zeros((SIZE,SIZE,3),'uint8') for k in('color','normal','orm')}
 x,y,s=WHITE
@@ -184,6 +209,15 @@ def paint(name,mat):
                 rel=np.clip(hi/np.median(hi[m>.5]),.3,1.7)**.7;raw=raw*(1-m[...,None])+dye*rel[...,None]*m[...,None]
         if name=='bastone':raw=raw*(1-blue[...,None])+np.array([.22,.52,1.05])*(np.clip(hi/.55,.35,1.5)*blue)[...,None]
         raw=raw*tone
+    elif KIND=='cleric':
+        # Whites, steel and gold came out a little different on every piece.
+        warm=step(.24,.42,sat)*step(.12,.25,hi)
+        pale=IVORY if name!='stivale' else STEEL
+        base=~(warm>.5)&(hi>.35);rel=np.clip(hi/np.median(hi[base]),.12,1.35)[...,None]
+        side=np.clip(hi/max(np.median(hi[warm>.5]),.2),.25,1.6)[...,None]
+        # Boot soles and the grip of the mace stay brown.
+        brown=(step(.2,.35,sat)*(1-step(.30,.42,hi)))[...,None]
+        new=pale*rel*(1-warm[...,None])+GILT*side*warm[...,None];raw=(new*(1-brown)+raw*brown)*tone
     # The light is raised, not the channels one by one, or black leather turns green.
     else:
         near=np.maximum(hi,.02)[...,None];grey=raw.mean(2,keepdims=True);raw=grey+(raw-grey)*step(.03,.12,hi)[...,None]
@@ -192,7 +226,7 @@ def paint(name,mat):
     page['normal'][y:y+s,x:x+s]=pic('Normal');orm=pic('Roughness').copy();orm[...,0]=255
     if KIND!='forged':
         # Only what is pale is a buckle or a blade: the rest is leather, not steel.
-        steel=warm if KIND=='mage' else step(.10,.24,hi)*(1-step(.25,.5,sat));orm[...,2]=orm[...,2]*steel
+        steel=warm if KIND=='mage' else np.maximum(warm,(name=='stivale')*(1-brown[...,0])) if KIND=='cleric' else step(.10,.24,hi)*(1-step(.25,.5,sat));orm[...,2]=orm[...,2]*steel
         orm[...,1]=np.clip(np.maximum(orm[...,1],(1-steel)*125),0,185)
     page['orm'][y:y+s,x:x+s]=orm
 
@@ -213,7 +247,7 @@ def lining(R,keep):
     V=(R[0]-R[3]*.014)[used];me=bpy.data.meshes.new('lining');me.from_pydata(V.tolist(),[],[[at[i] for i in t] for t in f])
     n=np.array([l.vertex_index for l in me.loops]);u=np.stack([(WHITE[0]+100+V[n][:,0]*300)/SIZE,1-(WHITE[1]+200+V[n][:,2]*100)/SIZE],1)
     me.uv_layers.new(name='UVMap').data.foreach_set('uv',u.astype('f').ravel());zone(me,DARK);o=link(me,'lining');rig(o,R[1][used],False);return [o]
-LINE={'TopMage':(BUST,lambda c:c[2]>1.40),'TopThief':(BUST,lambda c:c[2]>1.30),'TopForged':(BUST,lambda c:c[2]>1.36),'LegForged':(LEG,lambda c:c[2]>.78 or .42<c[2]<.60),'ArmForged':(ARM,lambda c:.14<abs(c[0])<.30 or .40<abs(c[0])<.48)}
+LINE={'TopCleric':(BUST,lambda c:c[2]>1.40),'TopMage':(BUST,lambda c:c[2]>1.40),'TopThief':(BUST,lambda c:c[2]>1.30),'TopForged':(BUST,lambda c:c[2]>1.36),'LegForged':(LEG,lambda c:c[2]>.78 or .42<c[2]<.60),'ArmForged':(ARM,lambda c:.14<abs(c[0])<.30 or .40<abs(c[0])<.48)}
 
 def join(parts,name):
     for x in bpy.data.objects:x.select_set(x in parts)

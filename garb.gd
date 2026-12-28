@@ -18,7 +18,7 @@ const SETS := [
 	[["LegSlim","BootMage","HandBare","ArmCoat","CuffMage","TopMage","LowRobe","ShMage"],"",["3c5ca8","1c2c60","e8c06a","c4c8d0","4a3428","","","fff6e0","6fb4ff","20222e"]],
 	[["LegHide","BootThief","HandGlove","ArmSleeve","CuffThief","TopThief","ShThief"],"HdHood",["4a2e66","2c1d38","9a8a9c","9a98a8","4a3a44","","","ffffff","b06bff","2a2430"]],
 	[["LegHide","BootTall","HandGlove","ArmSleeve","TopJerkin","LowTunic","ShCape","WaBelt","BkBow"],"HdHood",["3c5a34","2a4228","c0a468","a8a898","7a5432","","","fff0d0","8fe06a","4a4232"]],
-	[["LegSlim","BootTall","HandBare","ArmMail","TopMail","LowTabard","WaRope","ShCape"],"",["bdb39a","a8802e","e6b44e","d8d4c8","7a5a3a","","","fff4d8","ffd98a","6a6050"]],
+	[["LegSlim","BootCleric","HandBare","ArmSleeve","CuffCleric","TopCleric","LowRobe","ShCleric"],"",["bdb39a","a8802e","e6b44e","d8d4c8","7a5a3a","","","fffaf0","ffd98a","6a6050"]],
 	[["LegSlim","BootTall","HandBare","ArmBell","TopBone","LowRag","ShBone","NeHigh","WaPlain"],"",["2a2834","1e4a40","5a7a70","70707c","38303a","","","f0e8d0","62ffb0","16151c"]],
 	# barbaro, paladino, monaco, stregone, warlock, druido.
 	[["LegHide","BootFur","HandBare","ArmBare","TopStrap","LowFur","ShFur","WaPlain"],"HdHorned",["8a4a24","5a3420","b08a50","a8a49c","5a3a26","","8a6a48","efe0c4","ff6a3c","2c2220"]],
@@ -41,7 +41,9 @@ const SETS := [
 # Classes that show their back: the cloak comes only with a mantle found.
 const OPEN := [6,8,9,11,12,13,14,15,16,17,18,19,20]
 # The first gear made by art/forged.py: how its pieces end, and their picture.
-const FORGES := {"Forged":"forged","Thief":"thief","Mage":"mage","Linen":"linen"}
+const FORGES := {"Forged":"forged","Thief":"thief","Mage":"mage","Cleric":"cleric","Linen":"linen"}
+# What goes under a breastplate found on the road in place of a piece of those.
+const OLDER := {"TopThief":["TopJerkin","WaBelt"],"TopMage":["TopRobe","WaSash"],"TopCleric":["TopMail","WaRope"]}
 # What of the class one has earned, see champion.gd clad: the places of the body.
 enum {CHEST,HANDS,LEGS,FEET,ARMS}
 # Pieces that hang around the neck and would fight with a collar of fur.
@@ -211,20 +213,19 @@ static func choice(look: Node3D,job: int,woman: bool,helm: bool) -> Array:
 		swap.call("Arm","ArmSleeve")
 	if worn.size()>4:
 		var apt: bool = worn[2]>=0 and suits(job,2,Loot.FINDS[worn[2]][4])
-		if worn[2]>=0 and "TopThief" in ids and not apt:
-			# Its buckles would come through a breastplate.
-			swap.call("Top","TopJerkin")
-			ids.append("WaBelt")
-		if worn[2]>=0 and "TopMage" in ids and not apt:
-			swap.call("Top","TopRobe")
-			ids.append("WaSash")
+		if worn[2]>=0 and not apt:
+			# Their buckles would come through a breastplate.
+			for id in OLDER:
+				if id in ids:
+					swap.call("Top",OLDER[id][0])
+					ids.append(OLDER[id][1])
 		if worn[2]>=0 and not "TopPlate" in ids and not apt:
 			ids.append("Breast")
 		if worn[3]>=0:
 			swap.call("Hand","")
 		if worn[4]>=0 and not suits(job,4,Loot.FINDS[worn[4]][4]):
 			swap.call("Leg","")
-			var steel := "BootPlate" in ids or "BootForged" in ids or "BootThief" in ids or "BootMage" in ids
+			var steel: bool = "BootPlate" in ids or ids.any(func(id): return id.begins_with("Boot") and forged(id) and id!="BootPoor")
 			swap.call("Boot" if steel else "?","BootTall" if steel else "")
 	if not helm and SETS[job][1] and clad[CHEST]:
 		ids.append(SETS[job][1])
