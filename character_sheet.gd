@@ -64,17 +64,30 @@ static func invest(g,branch: int,tier: int):
 	open(g,3)
 
 static func portrait(g,parent,frame: Vector2,bare:=false,tall:=false):
-	var container := SubViewportContainer.new()
+	var container := TextureRect.new()
 	container.name = "Portrait"
 	container.custom_minimum_size = frame
-	container.stretch = true
+	container.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	if tall:
 		container.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	parent.add_child(container)
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(frame)
 	viewport.own_world_3d = true
 	viewport.transparent_bg = true
+	# The interface is laid out on 648 lines and enlarged to the screen; a 3D
+	# picture has to be drawn with the lines the screen really has, or every
+	# pixel becomes a small square. Phones stop earlier, to spare memory.
+	var pocket := OS.has_feature("web_ios") or OS.has_feature("web_android") or OS.has_feature("mobile")
+	viewport.msaa_3d = Viewport.MSAA_2X if pocket else Viewport.MSAA_4X
+	var focused := func():
+		if container.is_inside_tree() and container.size.x>=1. and container.size.y>=1.:
+			var grain := clampf(container.get_viewport_transform().get_scale().y,1.,1.6 if pocket else 4.)
+			viewport.size = Vector2i((container.size*grain).ceil())
+	container.resized.connect(focused)
+	container.tree_entered.connect(func(): container.get_tree().root.size_changed.connect(focused))
+	container.tree_exiting.connect(func(): container.get_tree().root.size_changed.disconnect(focused))
+	container.texture = viewport.get_texture()
+	container.material = preload("res://plate.gd").veneer()
 	# A pool of warm light in a dark niche, behind the figure.
 	var niche := TextureRect.new()
 	var fade := Gradient.new()
@@ -87,10 +100,12 @@ static func portrait(g,parent,frame: Vector2,bare:=false,tall:=false):
 	halo.fill_to = Vector2(1.02,.95)
 	niche.texture = halo
 	niche.show_behind_parent = true
+	niche.material = CanvasItemMaterial.new()
 	niche.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	niche.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	container.add_child(niche)
 	container.add_child(viewport)
+	parent.add_child(container)
 	var scene := Node3D.new()
 	viewport.add_child(scene)
 	var actor = preload("res://wanderer.gd").new().build(scene,Vector3.ZERO,"79232a","879ba0")

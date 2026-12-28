@@ -12,7 +12,9 @@ const FINE := Viewport.MSAA_4X
 const SOFT := Viewport.MSAA_2X
 const STEPS := [[1000.,24.,2048,1.,SOFT],[800.,18.,1024,.7,FINE],[640.,14.,1024,.5,FINE],[520.,12.,512,.35,SOFT],[420.,10.,512,.2,Viewport.MSAA_DISABLED]]
 # On a computer every line of the screen is drawn until nothing else helps.
-const DESK := [[INF,24.,2048,1.,FINE],[INF,24.,2048,1.,SOFT],[INF,18.,1024,.7,Viewport.MSAA_DISABLED],[900.,14.,1024,.5,Viewport.MSAA_DISABLED],[640.,12.,512,.35,Viewport.MSAA_DISABLED]]
+# Fewer lines are enlarged to the screen: there the edges are smoothed again,
+# which costs less than what the missing lines spare.
+const DESK := [[INF,24.,2048,1.,FINE],[INF,24.,2048,1.,SOFT],[INF,18.,1024,.7,Viewport.MSAA_DISABLED],[900.,14.,1024,.5,SOFT],[640.,12.,512,.35,SOFT]]
 var steps := STEPS
 # The owner's choice in the diary: automatic, or one fixed step.
 const NAMES := ["Automatica","Alta","Media","Bassa"]
