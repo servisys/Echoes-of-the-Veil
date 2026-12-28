@@ -14,16 +14,22 @@ with TemporaryDirectory() as there:
         (build/f'index.{suffix}').write_bytes(b'x')
     (build/'phone.pck').write_bytes(b'x')
     (build/'index.html').write_text('''<!DOCTYPE html><html lang="en"><head>
-<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0"></head><body><p>gioco di prova</p><script>
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0"><style>
+#status, #status-splash, #status-progress {
+}
+</style></head><body><p>gioco di prova</p><div id="status"><div></div>
+</div><script>
 const GODOT_THREADS_ENABLED = false;
-const GODOT_CONFIG = {"executable":"index","fileSizes":{"index.pck":1}};
-class Engine {}
+const GODOT_CONFIG = {"executable":"index","args":[],"fileSizes":{"index.pck":1,"index.wasm":1}};
+// A game that never finishes to arrive: only the page around it is looked at.
+class Engine { init() { return new Promise(() => {}); } preloadFile() { return this.init(); } }
 const engine = new Engine(GODOT_CONFIG);
+engine.startGame({});
 </script></body></html>''')
     # The script looks for the export beside itself, so it runs from here.
     copy = there/'run'
     copy.mkdir()
-    for name in ['public_web.py','desk.js']:
+    for name in ['public_web.py','desk.js','load.html']:
         shutil.copy(root/'scripts'/name,copy/name)
     sys.argv = ['public_web.py',sys.argv[1]]
     runpy.run_path(str(copy/'public_web.py'),run_name='__main__')
