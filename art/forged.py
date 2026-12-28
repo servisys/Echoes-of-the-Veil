@@ -5,7 +5,7 @@
 # as large as a unit: here they are laid on the bones of the hero, lightened,
 # doubled where they come in pairs, painted on one picture and written as
 # forged.glb, thief.glb or mage.glb, in the same form as the clothes of garb.py.
-# usage: python forged.py <forged|thief|mage|cleric> <folder of the pieces> <garb.glb> <output folder>
+# usage: python forged.py <forged|thief|mage|cleric|warden> <folder of the pieces> <garb.glb> <output folder>
 import bpy,bmesh,io,sys
 import numpy as np
 from mathutils import Vector
@@ -27,11 +27,14 @@ CELL={'forged':{'corazza2':(0,0,1024,(.74,.75,.80)),'spallaccio':(1024,0,1024,(.
  # Leather keeps its own colour: how much light it gets.
  'thief':{'busto':(0,0,1024,(1.35,1.28,1.5)),'spalla':(1024,0,1024,(.98,.90,1.10)),'braccio':(0,1024,1024,(1.4,1.35,1.5)),'stivale':(1024,1024,512,(1.05,1.05,.74)),'pugnale':(1536,1024,512,(1.1,1.1,1.15))},
  'mage':{'busto':(0,0,1024,1.),'spalla':(1024,0,1024,1.),'bastone':(0,1024,1024,1.1),'braccio':(1024,1024,512,1.),'stivale':(1536,1024,512,1.)},
- 'cleric':{'busto':(0,0,1024,1.),'spalla':(1024,0,1024,1.),'braccio':(0,1024,1024,1.),'stivale':(1024,1024,512,1.),'mazza':(1536,1024,512,1.)}}[KIND]
+ 'cleric':{'busto':(0,0,1024,1.),'spalla':(1024,0,1024,1.),'braccio':(0,1024,1024,1.),'stivale':(1024,1024,512,1.),'mazza':(1536,1024,512,1.)},
+ 'warden':{'busto':(0,0,1024,1.),'spalla':(1024,0,1024,1.),'braccio':(0,1024,1024,1.),'stivale':(1024,1024,512,1.),'arco':(1536,1024,512,1.)}}[KIND]
 # The five pieces came in five blues and three golds: all are brought to these.
 BLUE,BRASS=np.array([.115,.185,.46]),np.array([.80,.55,.22])
 # What the cleric wears: ivory, the same on every piece, pale steel and gold.
 IVORY,STEEL,GILT=np.array([.60,.575,.51]),np.array([.46,.47,.50]),np.array([.74,.54,.25])
+# The leather of the ranger: moss and bark.
+MOSS,BARK=np.array([.125,.185,.095]),np.array([.235,.150,.092])
 WHITE=(1536,1536,512)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -145,6 +148,25 @@ def schiniere(v,all_):
     z=v[:,2];k=I(z,[-.4,-.2,.5],[.37,.43,.42]);return np.c_[v[:,0]*np.maximum(k,.44)+.112,(v[:,1]-.175)*k+.056,(z+.5)*.46+.002]
 def mazza(v,all_):return np.c_[v[:,1]*1.1,v[:,0]*.95,(v[:,2]+.36)*1.08]
 
+# The leather of the ranger.
+def farsetto(v,all_):
+    z=v[:,2];x=abs(v[:,0]);t=[-.5,-.3,-.09,.12,.33,.5];kx=I(z,t,[1.08,1.06,.98,.78,.72,.64]);ky=I(z,t,[1.30,1.24,1.10,.88,.86,.80])
+    # Behind it stays under the cloak.
+    ky=ky*np.where(v[:,1]>0,I(z,[-.3,-.1],[.66,1.]),1)
+    kx=kx*np.where((z>.05)&(x>.24),(.24+(x-.24)*.5)/np.maximum(x,.01),1)
+    return np.c_[v[:,0]*kx,v[:,1]*ky+I(z,t,[-.002,-.006,-.012,-.028,-.030,-.026]),I(z,[-.5,-.09,.36,.5],[.80,1.07,1.462,1.530])]
+def pelliccia(v,all_):
+    # This one looks behind: it is turned first.
+    p=np.c_[v[:,1]*.26+.195,-v[:,0]*.315-.018,v[:,2]*.29+1.415]
+    a=np.radians(28);x,z=p[:,0]-.16,p[:,2]-1.42
+    return np.c_[x*np.cos(a)-z*np.sin(a)+.16,p[:,1],x*np.sin(a)+z*np.cos(a)+1.42]
+def gambale(v,all_):
+    z=v[:,2];return np.c_[v[:,0]*I(z,[-.4,-.2,.5],[.48,.56,.56])+.112,(v[:,1]-.09)*I(z,[-.4,-.2,.5],[.50,.52,.50])+.050,(z+.5)*.50+.002]
+def arco(v,all_):
+    # Slung across the back, over the quiver.
+    a=np.radians(23.4);l,b=v[:,2]*1.22,v[:,1]*1.22
+    return np.c_[.025+l*np.sin(a)+b*np.cos(a),.268+v[:,0]*1.1,1.215+l*np.cos(a)-b*np.sin(a)]
+
 def shaft(V):
     c=np.clip((V[:,2]-.08)/.09,0,1)[:,None]
     return between('foot_l','ball_l',(-.075-V[:,1])/.05)*(1-c)+one('calf_l')*c
@@ -152,7 +174,8 @@ def trunk(V):
     W=near(TOP,V)
     for i,n in enumerate(B):
         if n.startswith(('upperarm','thigh','Head','lowerarm','calf')):W[:,i]=0
-    return W/np.maximum(W.sum(1,keepdims=True),1e-6)
+    W[W.sum(1)<1e-3]=one('pelvis')
+    return W/W.sum(1,keepdims=True)
 def foot(V):
     c=np.clip((V[:,2]-.11)/.07,0,1)[:,None]*.7
     return between('foot_l','ball_l',(-.075-V[:,1])/.05)*(1-c)+one('calf_l')*c
@@ -179,7 +202,12 @@ SET={'forged':[('corazza2','TopForged',corazza,trunk,4400,lambda c,e:(0,0,c[2]))
  ('spalla','ShCleric',spallone,lambda V:between('clavicle_l','upperarm_l',.24+np.clip((V[:,0]-.12)/.16,0,1)*.38),1300,lambda c,e:(c[0],c[1]*.5,-.35)),
  ('braccio','CuffCleric',manica,lambda V:np.tile(one('lowerarm_l'),(len(V),1)),1000,None),
  ('stivale','BootCleric',schiniere,shaft,1900,False),
- ('mazza','WpCleric',mazza,None,1900,False)]}[KIND]
+ ('mazza','WpCleric',mazza,None,1900,False)],
+ 'warden':[('busto','TopWarden',farsetto,trunk,4200,lambda c,e:(0,0,c[2])),
+ ('spalla','ShWarden',pelliccia,lambda V:between('clavicle_l','upperarm_l',.24+np.clip((V[:,0]-.12)/.16,0,1)*.38),1800,lambda c,e:(c[0],-c[1]*.5,-.35)),
+ ('braccio','CuffWarden',manica,lambda V:np.tile(one('lowerarm_l'),(len(V),1)),1200,None),
+ ('stivale','BootWarden',gambale,shaft,1700,False),
+ ('arco','BkWarden',arco,lambda V:np.tile(one('spine_03'),(len(V),1)),1000,False)]}[KIND]
 
 page={k:np.zeros((SIZE,SIZE,3),'uint8') for k in('color','normal','orm')}
 x,y,s=WHITE
@@ -218,6 +246,15 @@ def paint(name,mat):
         # Boot soles and the grip of the mace stay brown.
         brown=(step(.2,.35,sat)*(1-step(.30,.42,hi)))[...,None]
         new=pale*rel*(1-warm[...,None])+GILT*side*warm[...,None];raw=(new*(1-brown)+raw*brown)*tone
+    elif KIND=='warden':
+        green=step(1.08,1.35,raw[...,1]/np.maximum(raw[...,0],.02))*step(.10,.22,sat)
+        # Buckles: pale and grey.
+        bright=step(.30,.45,hi)*(1-step(.12,.25,sat));bright=bright*(name in('busto','stivale'))
+        new=np.zeros_like(raw)
+        for m,dye in((green,MOSS),(1-green,BARK)):
+            if (m>.5).any():
+                rel=np.clip(hi/max(np.median(hi[(m>.5)&(hi>.04)]),.05),.25,2.)**(.42 if dye is MOSS else .85);new+=dye*(rel*m)[...,None]
+        raw=(new*(1-bright[...,None])+raw*bright[...,None])*tone
     # The light is raised, not the channels one by one, or black leather turns green.
     else:
         near=np.maximum(hi,.02)[...,None];grey=raw.mean(2,keepdims=True);raw=grey+(raw-grey)*step(.03,.12,hi)[...,None]
@@ -226,7 +263,7 @@ def paint(name,mat):
     page['normal'][y:y+s,x:x+s]=pic('Normal');orm=pic('Roughness').copy();orm[...,0]=255
     if KIND!='forged':
         # Only what is pale is a buckle or a blade: the rest is leather, not steel.
-        steel=warm if KIND=='mage' else np.maximum(warm,(name=='stivale')*(1-brown[...,0])) if KIND=='cleric' else step(.10,.24,hi)*(1-step(.25,.5,sat));orm[...,2]=orm[...,2]*steel
+        steel=bright if KIND=='warden' else warm if KIND=='mage' else np.maximum(warm,(name=='stivale')*(1-brown[...,0])) if KIND=='cleric' else step(.10,.24,hi)*(1-step(.25,.5,sat));orm[...,2]=orm[...,2]*steel
         orm[...,1]=np.clip(np.maximum(orm[...,1],(1-steel)*125),0,185)
     page['orm'][y:y+s,x:x+s]=orm
 
@@ -247,7 +284,7 @@ def lining(R,keep):
     V=(R[0]-R[3]*.014)[used];me=bpy.data.meshes.new('lining');me.from_pydata(V.tolist(),[],[[at[i] for i in t] for t in f])
     n=np.array([l.vertex_index for l in me.loops]);u=np.stack([(WHITE[0]+100+V[n][:,0]*300)/SIZE,1-(WHITE[1]+200+V[n][:,2]*100)/SIZE],1)
     me.uv_layers.new(name='UVMap').data.foreach_set('uv',u.astype('f').ravel());zone(me,DARK);o=link(me,'lining');rig(o,R[1][used],False);return [o]
-LINE={'TopCleric':(BUST,lambda c:c[2]>1.40),'TopMage':(BUST,lambda c:c[2]>1.40),'TopThief':(BUST,lambda c:c[2]>1.30),'TopForged':(BUST,lambda c:c[2]>1.36),'LegForged':(LEG,lambda c:c[2]>.78 or .42<c[2]<.60),'ArmForged':(ARM,lambda c:.14<abs(c[0])<.30 or .40<abs(c[0])<.48)}
+LINE={'TopWarden':(BUST,lambda c:c[2]>1.40),'TopCleric':(BUST,lambda c:c[2]>1.40),'TopMage':(BUST,lambda c:c[2]>1.40),'TopThief':(BUST,lambda c:c[2]>1.30),'TopForged':(BUST,lambda c:c[2]>1.36),'LegForged':(LEG,lambda c:c[2]>.78 or .42<c[2]<.60),'ArmForged':(ARM,lambda c:.14<abs(c[0])<.30 or .40<abs(c[0])<.48)}
 
 def join(parts,name):
     for x in bpy.data.objects:x.select_set(x in parts)
@@ -259,11 +296,20 @@ for name,id_,fit,bones,count,mid in SET:
     had=set(bpy.data.objects);bpy.ops.import_scene.gltf(filepath=f'{SOURCE}/{name}.glb')
     new=[x for x in bpy.data.objects if x not in had];o=[x for x in new if x.type=='MESH'][0];me=o.data
     paint(name,me.materials[0])
-    v=np.array([o.matrix_world@x.co for x in me.vertices]);o.parent=None;o.matrix_world.identity()
+    v=np.array([o.matrix_world@x.co for x in me.vertices])
+    if KIND=='warden' and name=='busto':
+        # A brown patch without a reason on the hem behind becomes leather like the rest.
+        from PIL import ImageDraw
+        x,y,s,_=CELL[name];mark=Image.new('L',(s,s));pen=ImageDraw.Draw(mark);uv=me.uv_layers[0].data
+        for f in me.polygons:
+            c=v[list(f.vertices)].mean(0)
+            if c[1]>.03 and -.12<c[0]<.07 and -.475<c[2]<-.30:pen.polygon([(uv[l].uv[0]*s,(1-uv[l].uv[1])*s) for l in f.loop_indices],fill=255,outline=255)
+        m=np.asarray(mark)>0;cell=page['color'][y:y+s,x:x+s];rust=m&(cell[...,0].astype(int)>cell[...,1]*1.02);cell[rust]=np.median(cell[m&~rust],0)
+    o.parent=None;o.matrix_world.identity()
     me.vertices.foreach_set('co',v.astype('f').ravel());me.update();bpy.context.view_layer.objects.active=o
     for x in bpy.data.objects:x.select_set(x is o)
     if me.has_custom_normals:bpy.ops.mesh.customdata_custom_splitnormals_clear()
-    b=bmesh.new();b.from_mesh(me);bmesh.ops.remove_doubles(b,verts=b.verts,dist=1e-5);b.normal_update()
+    b=bmesh.new();b.from_mesh(me);bmesh.ops.remove_doubles(b,verts=b.verts,dist=.006 if id_=='ShWarden' else 1e-5);b.normal_update()
     if mid is not False:
         # Nobody sees the inside of a shell that is worn.
         tree=BVHTree.FromBMesh(b);c=np.array([f.calc_center_median() for f in b.faces]);e=centre(v,c[:,2]) if mid is None else np.zeros((len(c),2));dead=[]
@@ -273,6 +319,10 @@ for name,id_,fit,bones,count,mid in SET:
         bmesh.ops.delete(b,geom=dead,context='FACES')
     b.to_mesh(me);b.free()
     d=o.modifiers.new('d','DECIMATE');d.ratio=min(1,count/len(me.polygons));bpy.ops.object.modifier_apply(modifier='d');me=o.data
+    if len(me.polygons)>count*1.3:
+        # Fur stops the first pass halfway.
+        d=o.modifiers.new('d','DECIMATE');d.decimate_type='COLLAPSE';d.ratio=count/len(me.polygons);bpy.ops.object.modifier_apply(modifier='d');me=o.data
+    print('  ',name,len(me.polygons))
     V=fit(np.array([x.co for x in me.vertices]),v);me.vertices.foreach_set('co',V.astype('f').ravel());me.update()
     x,y,s,_=CELL[name];n=len(me.loops);u=np.zeros(n*2,'f');lay=me.uv_layers[0];lay.data.foreach_get('uv',u);u=np.clip(u.reshape(-1,2),.002,.998)
     lay.data.foreach_set('uv',np.c_[(x+u[:,0]*s)/SIZE,1-(y+(1-u[:,1])*s)/SIZE].astype('f').ravel());lay.name='UVMap'
@@ -285,7 +335,7 @@ for name,id_,fit,bones,count,mid in SET:
     parts=[o]
     if bones:
         W=bones(V)
-        if not id_.startswith('Top'):
+        if not id_.startswith(('Top','Bk')):
             r=link(me.copy(),'right');b=bmesh.new();b.from_mesh(r.data)
             for z in b.verts:z.co.x*=-1
             bmesh.ops.reverse_faces(b,faces=b.faces);b.to_mesh(r.data);b.free();rig(r,W,True);parts.append(r)
@@ -295,6 +345,25 @@ for name,id_,fit,bones,count,mid in SET:
     if bones:o.parent=arm;o.modifiers.new('a','ARMATURE').object=arm
     out.append(o);total+=len(o.data.loop_triangles) or sum(len(p.vertices)-2 for p in o.data.polygons);print(id_,sum(len(p.vertices)-2 for p in o.data.polygons))
 print('triangles',total)
+if KIND=='warden':
+    # The quiver of old stays, without its bow and its strap.
+    had=set(bpy.data.objects);bpy.ops.import_scene.gltf(filepath=GARB);new=[x for x in bpy.data.objects if x not in had]
+    o=next(x for x in new if x.type=='MESH' and x.name.split('.')[0]=='BkBow');b=bmesh.new();b.from_mesh(o.data);m=o.matrix_world
+    P=np.array([m@v.co for v in b.verts]);key={};own=np.arange(len(P))
+    def root(i):
+        while own[i]!=i:own[i]=own[own[i]];i=own[i]
+        return i
+    for i,q in enumerate(np.round(P,5)):own[root(i)]=root(key.setdefault(tuple(q),i))
+    for e in b.edges:own[root(e.verts[0].index)]=root(e.verts[1].index)
+    part=np.array([root(i) for i in range(len(P))]);gone=set()
+    for g in set(part):
+        q=P[part==g]
+        if q[:,0].max()>.12 or np.ptp(q[:,0])<.13 and q[:,1].min()>.239 and np.ptp(q[:,1])>.02:gone.add(g)
+    bmesh.ops.delete(b,geom=[v for v in b.verts if part[v.index] in gone],context='VERTS');b.to_mesh(o.data);b.free()
+    o.parent=arm;o.modifiers[0].object=arm
+    for x in new:
+        if x is not o:bpy.data.objects.remove(x)
+    o.name=o.data.name='BkQuiver';out.append(o);print('BkQuiver',len(o.data.polygons),tuple(round(v,2) for v in o.dimensions))
 for x in bpy.data.objects:x.select_set(x in out)
 bpy.ops.export_scene.gltf(filepath=f'{OUT}/{KIND}.glb',use_selection=True,export_animations=False,export_materials='NONE',export_vertex_color='ACTIVE',export_all_vertex_colors=True)
 for k,q in(('color',90),('normal',90),('orm',88)):Image.fromarray(page[k]).save(f'{OUT}/{KIND}_{k}.webp',quality=q,method=6)
