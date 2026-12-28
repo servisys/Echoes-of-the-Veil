@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+sdk="$(cygpath -u "$LOCALAPPDATA")/Android/Sdk"
+java="${VEIL_JAVA:-/c/Program Files/Android/Android Studio/jbr}/bin/java.exe"
+exec "$java" -jar "$(cygpath -m "$(ls -d "$sdk"/build-tools/*/lib/apksigner.jar | sort -V | tail -1)")" "$@"
