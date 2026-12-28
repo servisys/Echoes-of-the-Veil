@@ -21,6 +21,14 @@ METAL,OWN,DARK=3,7,9
 # is divided by it, so that he wears the tones chosen below.
 DYE=(np.array([0xc4,0xc8,0xd0])/255)**1.65*.88
 GOLD=np.array([1.05,.80,.48])
+# The classes after the first six need no fit of their own: the pieces are
+# measured and brought to the shape of the body (see fitted below). For each:
+# busto: height of the belt and of the shoulder line in the generated piece,
+# spalla: what lies behind this depth is a strap to cut, arma: height of the
+# grip, scale, and how light each piece is made (dark leather about .15).
+PLAIN={
+ 'warlock':dict(busto=(-.25,.30),spalla=.27,arma=(-.33,.62),light=dict(busto=.105,spalla=.13,braccio=.105,stivale=.10,arma=.34),steel='arma'),
+}
 # place on the picture (x, y, side) and tone
 CELL={'forged':{'corazza2':(0,0,1024,(.74,.75,.80)),'spallaccio':(1024,0,1024,(.64,.65,.70)),'braccio':(0,1024,1024,(.56,.57,.62)),
  'gamba':(1024,1024,512,(.44,.45,.49)),'stivale':(1536,1024,512,(.60,.61,.66)),'spada':(1024,1536,480,(.80,.82,.88))},
@@ -29,7 +37,8 @@ CELL={'forged':{'corazza2':(0,0,1024,(.74,.75,.80)),'spallaccio':(1024,0,1024,(.
  'mage':{'busto':(0,0,1024,1.),'spalla':(1024,0,1024,1.),'bastone':(0,1024,1024,1.1),'braccio':(1024,1024,512,1.),'stivale':(1536,1024,512,1.)},
  'cleric':{'busto':(0,0,1024,1.),'spalla':(1024,0,1024,1.),'braccio':(0,1024,1024,1.),'stivale':(1024,1024,512,1.),'mazza':(1536,1024,512,1.)},
  'warden':{'busto':(0,0,1024,1.),'spalla':(1024,0,1024,1.),'braccio':(0,1024,1024,1.),'stivale':(1024,1024,512,1.),'arco':(1536,1024,512,1.)},
- 'necro':{'busto':(0,0,1024,1.),'spalla':(1024,0,1024,1.),'braccio':(0,1024,1024,1.),'stivale':(1024,1024,512,1.),'falce':(1536,1024,512,1.)}}[KIND]
+ 'necro':{'busto':(0,0,1024,1.),'spalla':(1024,0,1024,1.),'braccio':(0,1024,1024,1.),'stivale':(1024,1024,512,1.),'falce':(1536,1024,512,1.)},
+ **{k:{'busto':(0,0,1024,1.),'spalla':(1024,0,1024,1.),'braccio':(0,1024,1024,1.),'stivale':(1024,1024,512,1.),'arma':(1536,1024,512,1.)} for k in PLAIN}}[KIND]
 # The five pieces came in five blues and three golds: all are brought to these.
 BLUE,BRASS=np.array([.115,.185,.46]),np.array([.80,.55,.22])
 # What the cleric wears: ivory, the same on every piece, pale steel and gold.
@@ -182,6 +191,36 @@ def scapola(v,all_):
     return np.c_[x*np.cos(a)-z*np.sin(a)+.16,p[:,1],x*np.sin(a)+z*np.cos(a)+1.42]
 def falce(v,all_):return np.c_[-v[:,1]*1.5,(v[:,0]+.19)*1.35,(v[:,2]+.5)*1.92-.84]
 
+# Any other class. The shape of a chest that suits everybody: height, half
+# width, depth before and behind.
+SHAPE=np.array([(.82,.300,.235,.165),(.95,.238,.210,.140),(1.07,.176,.190,.100),(1.15,.176,.185,.112),(1.25,.190,.187,.125),(1.33,.190,.165,.122),(1.40,.198,.130,.104),(1.46,.186,.092,.060),(1.53,.075,.100,.042)])
+def torso(v,all_):
+    belt,top=PLAIN[KIND]['busto'];Z=lambda t:I(t,[-.5,belt,top,.5],[.82,1.07,1.455,1.535])
+    ts=np.linspace(-.49,.49,29);m=[]
+    for t in ts:
+        q=all_[abs(all_[:,2]-t)<.03];m.append((np.percentile(abs(q[:,0]),98),np.percentile(q[:,1],7),np.percentile(q[:,1],93)))
+    m=np.array(m);k=np.array([.25,.5,.25]);m=np.array([np.convolve(np.pad(m[:,i],1,mode='edge'),k,'valid') for i in range(3)]).T
+    z=Z(v[:,2]);w,a,b=[I(v[:,2],ts,m[:,i]) for i in range(3)];W,F,B_=[I(z,SHAPE[:,0],SHAPE[:,i]) for i in(1,2,3)]
+    return np.c_[v[:,0]*W/w,-F+(v[:,1]-a)*(F+B_)/np.maximum(b-a,.05),z]
+def guard(v,all_):
+    # The deep side of the shell looks towards -y and hangs on the arm.
+    d=np.ptp(all_[:,1][all_[:,1]<PLAIN[KIND]['spalla']]);w=np.ptp(all_[:,0]);o=all_[:,1].min()+d/2
+    p=np.c_[-(v[:,1]-o)*.225/d+.195,v[:,0]*.268/w-.018,v[:,2]*.30+1.418]
+    a=np.radians(30);x,z=p[:,0]-.16,p[:,2]-1.42
+    return np.c_[x*np.cos(a)-z*np.sin(a)+.16,p[:,1],x*np.sin(a)+z*np.cos(a)+1.42]
+def wrist(v,all_):
+    t=v[:,2];c=centre(all_,all_[:,2]);ts=np.linspace(-.45,.45,10);e=np.hypot(*(all_[:,:2]-c).T)
+    r=I(t,ts,[np.percentile(e[abs(all_[:,2]-a)<.06],70) for a in ts]);s=I(t,[-.5,-.2,.5],[.066,.064,.078])/r
+    d=v[:,:2]-centre(all_,t);X=I(t,[-.5,.5],[.692,.440])
+    return np.c_[X,I(X,[.44,.55,.7],[-.022,-.024,-.022])+d[:,0]*s,I(X,[.44,.55,.7],[1.380,1.384,1.384])-d[:,1]*s]
+def boot(v,all_):
+    q=all_[(all_[:,2]>-.15)&(all_[:,2]<.35)];cy=(np.percentile(q[:,1],3)+np.percentile(q[:,1],97))/2
+    H=PLAIN[KIND].get('stivale',.49);kx=.082/np.percentile(abs(q[:,0]),97);ky=.090/(np.percentile(q[:,1],97)-cy)
+    foot=(all_[all_[:,2]<-.35][:,1]);kf=min(.30/np.ptp(foot),ky*1.1);z=v[:,2]
+    s=I(z,[-.38,-.2],[0,1]);return np.c_[v[:,0]*I(z,[-.4,-.2],[min(kx,.055/np.abs(all_[all_[:,2]<-.4][:,0]).max()),kx])+.112,(v[:,1]-cy)*(kf*(1-s)+ky*s)+.052,(z+.5)*H+.002]
+def held(v,all_):
+    g,k=PLAIN[KIND]['arma'];return np.c_[-v[:,1]*k,v[:,0]*k,(v[:,2]-g)*k]
+
 def shaft(V):
     c=np.clip((V[:,2]-.08)/.09,0,1)[:,None]
     return between('foot_l','ball_l',(-.075-V[:,1])/.05)*(1-c)+one('calf_l')*c
@@ -227,7 +266,12 @@ SET={'forged':[('corazza2','TopForged',corazza,trunk,4400,lambda c,e:(0,0,c[2]))
  ('spalla','ShNecro',scapola,lambda V:between('clavicle_l','upperarm_l',.24+np.clip((V[:,0]-.12)/.16,0,1)*.38),1400,lambda c,e:(c[0],c[1]*.5,-.35)),
  ('braccio','CuffNecro',manica,lambda V:np.tile(one('lowerarm_l'),(len(V),1)),1300,None),
  ('stivale','BootNecro',gambale,shaft,1700,False),
- ('falce','WpNecro',falce,None,1900,False)]}[KIND]
+ ('falce','WpNecro',falce,None,1900,False)],
+ **{k:[('busto','Top'+k.title(),torso,trunk,3200,lambda c,e:(0,0,c[2])),
+ ('spalla','Sh'+k.title(),guard,lambda V:between('clavicle_l','upperarm_l',.24+np.clip((V[:,0]-.12)/.16,0,1)*.38),1050,lambda c,e:(c[0],c[1]*.5,-.35)),
+ ('braccio','Cuff'+k.title(),wrist,lambda V:np.tile(one('lowerarm_l'),(len(V),1)),800,None),
+ ('stivale','Boot'+k.title(),boot,shaft,1050,False),
+ ('arma','Wp'+k.title(),held,None,1300,False)] for k in PLAIN}}[KIND]
 
 page={k:np.zeros((SIZE,SIZE,3),'uint8') for k in('color','normal','orm')}
 x,y,s=WHITE
@@ -281,6 +325,15 @@ def paint(name,mat):
         for m,dye,p in((bone,BONE,.9),(wood,WOOD,.8),(rest,IRON if name=='falce' else PITCH,.6)):
             if (m>.5).any():new+=dye*(np.clip(hi/max(np.median(hi[m>.5]),.02),.3,2.4)**p*m)[...,None]
         raw=new*tone
+    elif KIND in PLAIN:
+        # The hues stay, the light is brought to that of the other classes.
+        want=PLAIN[KIND]['light'][name];mid=max(np.median(hi[hi>.02]),.02);gain=(want/mid)*(np.maximum(hi,.01)/mid)**-.15
+        grey=raw.mean(2,keepdims=True);steady=step(.02,.09,hi)[...,None];raw=(grey+(raw-grey)*steady*PLAIN[KIND].get('hue',.85))*gain[...,None]
+        # What gets too bright is dimmed whole, or gold turns white.
+        peak=raw.max(2,keepdims=True);raw=raw*np.where(peak>.45,(.45+(peak-.45)*.45)/np.maximum(peak,.01),1)
+        gold=step(.30,.5,sat)*step(1.25,1.6,raw[...,0]/np.maximum(raw[...,2],.01))*step(1.6,2.4,hi/mid)
+        pale=(1-step(.12,.25,sat))*step(1.7,2.6,hi/mid)
+        bright=np.maximum(gold,pale) if name not in PLAIN[KIND].get('steel','') else 1-step(.30,.5,sat)*(1-step(1.6,2.4,hi/mid))
     # The light is raised, not the channels one by one, or black leather turns green.
     else:
         near=np.maximum(hi,.02)[...,None];grey=raw.mean(2,keepdims=True);raw=grey+(raw-grey)*step(.03,.12,hi)[...,None]
@@ -289,7 +342,7 @@ def paint(name,mat):
     page['normal'][y:y+s,x:x+s]=pic('Normal');orm=pic('Roughness').copy();orm[...,0]=255
     if KIND!='forged':
         # Only what is pale is a buckle or a blade: the rest is leather, not steel.
-        steel=bright if KIND in('warden','necro') else warm if KIND=='mage' else np.maximum(warm,(name=='stivale')*(1-brown[...,0])) if KIND=='cleric' else step(.10,.24,hi)*(1-step(.25,.5,sat));orm[...,2]=orm[...,2]*steel
+        steel=bright if KIND in PLAIN or KIND in('warden','necro') else warm if KIND=='mage' else np.maximum(warm,(name=='stivale')*(1-brown[...,0])) if KIND=='cleric' else step(.10,.24,hi)*(1-step(.25,.5,sat));orm[...,2]=orm[...,2]*steel
         orm[...,1]=np.clip(np.maximum(orm[...,1],(1-steel)*125),0,185)
     page['orm'][y:y+s,x:x+s]=orm
 
@@ -310,7 +363,7 @@ def lining(R,keep):
     V=(R[0]-R[3]*.014)[used];me=bpy.data.meshes.new('lining');me.from_pydata(V.tolist(),[],[[at[i] for i in t] for t in f])
     n=np.array([l.vertex_index for l in me.loops]);u=np.stack([(WHITE[0]+100+V[n][:,0]*300)/SIZE,1-(WHITE[1]+200+V[n][:,2]*100)/SIZE],1)
     me.uv_layers.new(name='UVMap').data.foreach_set('uv',u.astype('f').ravel());zone(me,DARK);o=link(me,'lining');rig(o,R[1][used],False);return [o]
-LINE={'TopNecro':(BUST,lambda c:c[2]>1.40),'TopWarden':(BUST,lambda c:c[2]>1.40),'TopCleric':(BUST,lambda c:c[2]>1.40),'TopMage':(BUST,lambda c:c[2]>1.40),'TopThief':(BUST,lambda c:c[2]>1.30),'TopForged':(BUST,lambda c:c[2]>1.36),'LegForged':(LEG,lambda c:c[2]>.78 or .42<c[2]<.60),'ArmForged':(ARM,lambda c:.14<abs(c[0])<.30 or .40<abs(c[0])<.48)}
+LINE={**{'Top'+k.title():(BUST,lambda c:c[2]>1.40) for k in PLAIN},'TopNecro':(BUST,lambda c:c[2]>1.40),'TopWarden':(BUST,lambda c:c[2]>1.40),'TopCleric':(BUST,lambda c:c[2]>1.40),'TopMage':(BUST,lambda c:c[2]>1.40),'TopThief':(BUST,lambda c:c[2]>1.30),'TopForged':(BUST,lambda c:c[2]>1.36),'LegForged':(LEG,lambda c:c[2]>.78 or .42<c[2]<.60),'ArmForged':(ARM,lambda c:.14<abs(c[0])<.30 or .40<abs(c[0])<.48)}
 
 def join(parts,name):
     for x in bpy.data.objects:x.select_set(x in parts)
@@ -337,6 +390,7 @@ for name,id_,fit,bones,count,mid in SET:
     if me.has_custom_normals:bpy.ops.mesh.customdata_custom_splitnormals_clear()
     b=bmesh.new();b.from_mesh(me);bmesh.ops.remove_doubles(b,verts=b.verts,dist=.006 if id_=='ShWarden' else 1e-5);b.normal_update()
     if id_=='ShNecro':bmesh.ops.delete(b,geom=[x for x in b.verts if x.co.y>.165],context='VERTS')
+    if KIND in PLAIN and name=='spalla':bmesh.ops.delete(b,geom=[x for x in b.verts if x.co.y>PLAIN[KIND]['spalla']],context='VERTS')
     if mid is not False:
         # Nobody sees the inside of a shell that is worn.
         tree=BVHTree.FromBMesh(b);c=np.array([f.calc_center_median() for f in b.faces]);e=centre(v,c[:,2]) if mid is None else np.zeros((len(c),2));dead=[]
