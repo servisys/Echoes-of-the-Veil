@@ -24,9 +24,18 @@ GOLD=np.array([1.05,.80,.48])
 # The classes after the first six need no fit of their own: the pieces are
 # measured and brought to the shape of the body (see fitted below). For each:
 # busto: height of the belt and of the shoulder line in the generated piece,
-# spalla: what lies behind this depth is a strap to cut, arma: height of the
-# grip, scale, and how light each piece is made (dark leather about .15).
+# spalla: what lies behind this depth is a strap to cut, tris: triangles
+# where fur needs more, fur: height from which its strands are welded, gem:
+# violet is crystal and not steel, scar: box behind where dark marks are painted
+# over and holes are closed, plate: everything that is not dark is metal,
+# apron: under the belt, how far the middle of the chest may stick out and for
+# what half width, because a cloth of the game hangs in front of it, arma: height of the
+# grip and scale, gamba: where the calf is measured when fur or a cuff is
+# wider than the leg, with its half width, and how light each piece is made (dark leather about .15).
 PLAIN={
+ 'barbarian':dict(busto=(-.25,.30),spalla=.45,arma=(-.36,.80),gamba=(-.15,.10,.068),hue=1.,tint=(1.12,.93,.80),tris=dict(stivale=1900),fur=dict(stivale=.11),light=dict(busto=.27,spalla=.25,braccio=.24,stivale=.21,arma=.30),steel='arma'),
+ 'sorcerer':dict(busto=(-.25,.30),spalla=.32,arma=(-.38,.62),gem=True,scar=(-.21,.21,-.24,.13),light=dict(busto=.34,spalla=.27,braccio=.25,stivale=.23,arma=.42),steel='arma'),
+ 'paladin':dict(busto=(-.15,.32),spalla=.45,arma=(-.30,1.05),gamba=(-.15,.10,.070),plate=True,apron=(.150,.12),hue=1.,light=dict(busto=.42,spalla=.42,braccio=.44,stivale=.42,arma=.48)),
  'warlock':dict(busto=(-.25,.30),spalla=.27,arma=(-.33,.62),light=dict(busto=.105,spalla=.13,braccio=.105,stivale=.10,arma=.34),steel='arma'),
 }
 # place on the picture (x, y, side) and tone
@@ -201,11 +210,15 @@ def torso(v,all_):
         q=all_[abs(all_[:,2]-t)<.03];m.append((np.percentile(abs(q[:,0]),98),np.percentile(q[:,1],7),np.percentile(q[:,1],93)))
     m=np.array(m);k=np.array([.25,.5,.25]);m=np.array([np.convolve(np.pad(m[:,i],1,mode='edge'),k,'valid') for i in range(3)]).T
     z=Z(v[:,2]);w,a,b=[I(v[:,2],ts,m[:,i]) for i in range(3)];W,F,B_=[I(z,SHAPE[:,0],SHAPE[:,i]) for i in(1,2,3)]
-    return np.c_[v[:,0]*W/w,-F+(v[:,1]-a)*(F+B_)/np.maximum(b-a,.05),z]
+    X=v[:,0]*W/w;Y=-F+(v[:,1]-a)*(F+B_)/np.maximum(b-a,.05)
+    if 'apron' in PLAIN[KIND]:
+        far,half=PLAIN[KIND]['apron'];Y=np.where((abs(X)<half)&(z<1.045)&(Y<-far),-far+(Y+far)*.08,Y)
+    return np.c_[X,Y,z]
 def guard(v,all_):
     # The deep side of the shell looks towards -y and hangs on the arm.
     d=np.ptp(all_[:,1][all_[:,1]<PLAIN[KIND]['spalla']]);w=np.ptp(all_[:,0]);o=all_[:,1].min()+d/2
-    p=np.c_[-(v[:,1]-o)*.225/d+.195,v[:,0]*.268/w-.018,v[:,2]*.30+1.418]
+    # What adorns the right half of the piece ends up in front.
+    p=np.c_[-(v[:,1]-o)*.225/d+.195,-v[:,0]*.268/w-.018,v[:,2]*.30+1.418]
     a=np.radians(30);x,z=p[:,0]-.16,p[:,2]-1.42
     return np.c_[x*np.cos(a)-z*np.sin(a)+.16,p[:,1],x*np.sin(a)+z*np.cos(a)+1.42]
 def wrist(v,all_):
@@ -214,8 +227,8 @@ def wrist(v,all_):
     d=v[:,:2]-centre(all_,t);X=I(t,[-.5,.5],[.692,.440])
     return np.c_[X,I(X,[.44,.55,.7],[-.022,-.024,-.022])+d[:,0]*s,I(X,[.44,.55,.7],[1.380,1.384,1.384])-d[:,1]*s]
 def boot(v,all_):
-    q=all_[(all_[:,2]>-.15)&(all_[:,2]<.35)];cy=(np.percentile(q[:,1],3)+np.percentile(q[:,1],97))/2
-    H=PLAIN[KIND].get('stivale',.49);kx=.082/np.percentile(abs(q[:,0]),97);ky=.090/(np.percentile(q[:,1],97)-cy)
+    lo,up,wide=PLAIN[KIND].get('gamba',(-.15,.35,.082));q=all_[(all_[:,2]>lo)&(all_[:,2]<up)];cy=(np.percentile(q[:,1],3)+np.percentile(q[:,1],97))/2
+    H=PLAIN[KIND].get('stivale',.49);kx=wide/np.percentile(abs(q[:,0]),97);ky=.090/(np.percentile(q[:,1],97)-cy)
     foot=(all_[all_[:,2]<-.35][:,1]);kf=min(.30/np.ptp(foot),ky*1.1);z=v[:,2]
     s=I(z,[-.38,-.2],[0,1]);return np.c_[v[:,0]*I(z,[-.4,-.2],[min(kx,.055/np.abs(all_[all_[:,2]<-.4][:,0]).max()),kx])+.112,(v[:,1]-cy)*(kf*(1-s)+ky*s)+.052,(z+.5)*H+.002]
 def held(v,all_):
@@ -328,12 +341,14 @@ def paint(name,mat):
     elif KIND in PLAIN:
         # The hues stay, the light is brought to that of the other classes.
         want=PLAIN[KIND]['light'][name];mid=max(np.median(hi[hi>.02]),.02);gain=(want/mid)*(np.maximum(hi,.01)/mid)**-.15
-        grey=raw.mean(2,keepdims=True);steady=step(.02,.09,hi)[...,None];raw=(grey+(raw-grey)*steady*PLAIN[KIND].get('hue',.85))*gain[...,None]
+        grey=raw.mean(2,keepdims=True);steady=step(.02,.09,hi)[...,None];raw=(grey+(raw-grey)*steady*PLAIN[KIND].get('hue',.85))*gain[...,None]*np.array(PLAIN[KIND].get('tint',(1,1,1)) if name not in PLAIN[KIND].get('steel','') else (1,1,1),'f')
         # What gets too bright is dimmed whole, or gold turns white.
         peak=raw.max(2,keepdims=True);raw=raw*np.where(peak>.45,(.45+(peak-.45)*.45)/np.maximum(peak,.01),1)
         gold=step(.30,.5,sat)*step(1.25,1.6,raw[...,0]/np.maximum(raw[...,2],.01))*step(1.6,2.4,hi/mid)
         pale=(1-step(.12,.25,sat))*step(1.7,2.6,hi/mid)
         bright=np.maximum(gold,pale) if name not in PLAIN[KIND].get('steel','') else 1-step(.30,.5,sat)*(1-step(1.6,2.4,hi/mid))
+        if PLAIN[KIND].get('plate'):bright=step(.14,.26,hi)*(1-step(.45,.6,sat)*(1-step(.38,.5,hi)))
+        if PLAIN[KIND].get('gem'):bright=bright*(1-step(1.06,1.16,raw[...,2]/np.maximum(raw[...,1],.01)))
     # The light is raised, not the channels one by one, or black leather turns green.
     else:
         near=np.maximum(hi,.02)[...,None];grey=raw.mean(2,keepdims=True);raw=grey+(raw-grey)*step(.03,.12,hi)[...,None]
@@ -372,6 +387,7 @@ def join(parts,name):
     o=parts[0];o.name=o.data.name=name;return o
 out=[arm];total=0
 for name,id_,fit,bones,count,mid in SET:
+    if KIND in PLAIN:count=PLAIN[KIND].get('tris',{}).get(name,count)
     had=set(bpy.data.objects);bpy.ops.import_scene.gltf(filepath=f'{SOURCE}/{name}.glb')
     new=[x for x in bpy.data.objects if x not in had];o=[x for x in new if x.type=='MESH'][0];me=o.data
     paint(name,me.materials[0])
@@ -384,11 +400,21 @@ for name,id_,fit,bones,count,mid in SET:
             c=v[list(f.vertices)].mean(0)
             if c[1]>.03 and -.12<c[0]<.07 and -.475<c[2]<-.30:pen.polygon([(uv[l].uv[0]*s,(1-uv[l].uv[1])*s) for l in f.loop_indices],fill=255,outline=255)
         m=np.asarray(mark)>0;cell=page['color'][y:y+s,x:x+s];rust=m&(cell[...,0].astype(int)>cell[...,1]*1.02);cell[rust]=np.median(cell[m&~rust],0)
+    if KIND in PLAIN and name=='busto' and 'scar' in PLAIN[KIND]:
+        from PIL import ImageDraw,ImageFilter
+        l_,r_,lo,up=PLAIN[KIND]['scar'];x,y,s,_=CELL[name];mark=Image.new('L',(s,s));pen=ImageDraw.Draw(mark);uv=me.uv_layers[0].data
+        for f in me.polygons:
+            c=v[list(f.vertices)].mean(0)
+            if c[1]>.02 and l_<c[0]<r_ and lo<c[2]<up:pen.polygon([(uv[l].uv[0]*s,(1-uv[l].uv[1])*s) for l in f.loop_indices],fill=255,outline=255)
+        m=np.asarray(mark)>0;cell=page['color'][y:y+s,x:x+s];lum=cell.max(2).astype(float);dark=m&(lum<np.median(lum[m])*.72)
+        dark=np.asarray(Image.fromarray((dark*255).astype('uint8')).filter(ImageFilter.MaxFilter(9)))>0;clean=m&~dark;cell[dark]=np.median(cell[clean],0)
+        page['normal'][y:y+s,x:x+s][dark]=(128,128,255);page['orm'][y:y+s,x:x+s][dark]=np.median(page['orm'][y:y+s,x:x+s][m&~dark],0)
     o.parent=None;o.matrix_world.identity()
     me.vertices.foreach_set('co',v.astype('f').ravel());me.update();bpy.context.view_layer.objects.active=o
     for x in bpy.data.objects:x.select_set(x is o)
     if me.has_custom_normals:bpy.ops.mesh.customdata_custom_splitnormals_clear()
     b=bmesh.new();b.from_mesh(me);bmesh.ops.remove_doubles(b,verts=b.verts,dist=.006 if id_=='ShWarden' else 1e-5);b.normal_update()
+    if KIND in PLAIN and name in PLAIN[KIND].get('fur',{}):bmesh.ops.remove_doubles(b,verts=[x for x in b.verts if x.co.z>PLAIN[KIND]['fur'][name]],dist=.02);b.normal_update()
     if id_=='ShNecro':bmesh.ops.delete(b,geom=[x for x in b.verts if x.co.y>.165],context='VERTS')
     if KIND in PLAIN and name=='spalla':bmesh.ops.delete(b,geom=[x for x in b.verts if x.co.y>PLAIN[KIND]['spalla']],context='VERTS')
     if mid is not False:
@@ -398,6 +424,18 @@ for name,id_,fit,bones,count,mid in SET:
             r=Vector(p-np.array((mid or AXIS)(p,q))).normalized()
             if f.normal.dot(r)<-.35 and tree.ray_cast(Vector(p)+r*.003,r,.12)[0] is not None:dead.append(f)
         bmesh.ops.delete(b,geom=dead,context='FACES')
+    if KIND in PLAIN and name=='busto' and 'scar' in PLAIN[KIND]:
+        # A panel just under the cloth of the back closes its holes.
+        l_,r_,lo,up=PLAIN[KIND]['scar'];tree=BVHTree.FromBMesh(b);X=np.linspace(l_,r_,15);Z=np.linspace(lo,up,13)
+        Y=np.array([[(lambda h:h[0].y if h[0] and h[0].y>0 else np.nan)(tree.ray_cast(Vector((a,1,c)),Vector((0,-1,0)))) for a in X] for c in Z])
+        for row in Y:k=np.isfinite(row);row[:]=I(X,X[k],row[k])
+        g=[[b.verts.new((a,Y[j,i]-.010,c)) for i,a in enumerate(X)] for j,c in enumerate(Z)];lay=b.loops.layers.uv.active
+        cell=page['color'][CELL[name][1]:,CELL[name][0]:][:CELL[name][2],:CELL[name][2]].astype(int);t=np.percentile(cell[clean],65,0);yy,xx=np.nonzero(clean);w=abs(cell[clean]-t).sum(1).argmin();s=CELL[name][2]
+        for j in range(12):
+            for i in range(14):
+                f=b.faces.new((g[j][i+1],g[j][i],g[j+1][i],g[j+1][i+1]));f.smooth=True
+                for l in f.loops:l[lay].uv=((xx[w]+.5)/s,1-(yy[w]+.5)/s)
+        b.normal_update()
     b.to_mesh(me);b.free()
     d=o.modifiers.new('d','DECIMATE');d.ratio=min(1,count/len(me.polygons));bpy.ops.object.modifier_apply(modifier='d');me=o.data
     if len(me.polygons)>count*1.3:
@@ -405,6 +443,7 @@ for name,id_,fit,bones,count,mid in SET:
         d=o.modifiers.new('d','DECIMATE');d.decimate_type='COLLAPSE';d.ratio=count/len(me.polygons);bpy.ops.object.modifier_apply(modifier='d');me=o.data
     print('  ',name,len(me.polygons))
     V=fit(np.array([x.co for x in me.vertices]),v);me.vertices.foreach_set('co',V.astype('f').ravel());me.update()
+    if KIND in PLAIN and name=='spalla':me.flip_normals()
     x,y,s,_=CELL[name];n=len(me.loops);u=np.zeros(n*2,'f');lay=me.uv_layers[0];lay.data.foreach_get('uv',u);u=np.clip(u.reshape(-1,2),.002,.998)
     lay.data.foreach_set('uv',np.c_[(x+u[:,0]*s)/SIZE,1-(y+(1-u[:,1])*s)/SIZE].astype('f').ravel());lay.name='UVMap'
     for p in me.polygons:p.use_smooth=True

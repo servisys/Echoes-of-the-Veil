@@ -21,10 +21,10 @@ const SETS := [
 	[["LegSlim","BootCleric","HandBare","ArmSleeve","CuffCleric","TopCleric","LowRobe","ShCleric"],"",["bdb39a","a8802e","e6b44e","d8d4c8","7a5a3a","","","fffaf0","ffd98a","6a6050"]],
 	[["LegSlim","BootNecro","HandBare","ArmSleeve","CuffNecro","TopNecro","LowRag","ShNecro"],"",["2a2834","1e4a40","5a7a70","70707c","38303a","","","ffffff","62ffb0","16151c"]],
 	# barbaro, paladino, monaco, stregone, warlock, druido.
-	[["LegHide","BootFur","HandBare","ArmBare","TopStrap","LowFur","ShFur","WaPlain"],"HdHorned",["8a4a24","5a3420","b08a50","a8a49c","5a3a26","","8a6a48","efe0c4","ff6a3c","2c2220"]],
-	[["LegPlate","BootPlate","HandGlove","ArmPlate","TopPlate","LowTabard","ShGreat","WaPlain"],"",["c0b79e","c89a34","ffcc5c","f4ecd8","8a6236","","","ffffff","ffe08a","5a5040"]],
+	[["LegHide","BootBarbarian","HandBare","ArmBare","CuffBarbarian","TopBarbarian","LowFur","ShBarbarian"],"HdHorned",["8a4a24","5a3420","b08a50","a8a49c","5a3a26","","8a6a48","ffffff","ff6a3c","2c2220"]],
+	[["LegPlate","BootPaladin","HandGlove","ArmSleeve","CuffPaladin","TopPaladin","LowTabard","ShPaladin"],"",["c0b79e","c89a34","ffcc5c","f4ecd8","8a6236","","","ffffff","ffe08a","5a5040"]],
 	[["LegBaggy","FootBare","HandBare","ArmWrap","TopGi","WaRope","NeBeads"],"HdBand",["e07a22","8a2c18","ffd890","c4c8d0","5a3826","","","f0e4c8","8fe0d0","3a2418"]],
-	[["LegSlim","BootTall","HandBare","ArmBare","TopVest","LowTail","ShCrystal"],"HdCirclet",["a82878","3a1444","ffb0d0","c4c8d0","4a2038","","","ffffff","ff7ad0","241424"]],
+	[["LegSlim","BootSorcerer","HandBare","ArmBare","CuffSorcerer","TopSorcerer","LowTail","ShSorcerer"],"HdCirclet",["a82878","3a1444","ffb0d0","c4c8d0","4a2038","","","ffffff","ff7ad0","241424"]],
 	[["LegSlim","BootWarlock","HandBare","ArmSleeve","CuffWarlock","TopWarlock","LowRag","ShWarlock"],"HdHorns",["263a26","4a1c50","8a9a50","70786c","30302a","","","ffffff","8dff6a","141a14"]],
 	[["LegBaggy","FootBare","HandBare","ArmBare","TopFur","LowLeaf","ShLeaf","WaRope"],"",["6c6230","5a4a2c","c0a060","a8a088","6a4c2c","","8a7454","e8dcb0","b8d86a","3a3422"]],
 	# bardo, emomante, tessitore, branco, onironauta, burattinaio.
@@ -41,9 +41,9 @@ const SETS := [
 # Classes that show their back: the cloak comes only with a mantle found.
 const OPEN := [6,8,9,11,12,13,14,15,16,17,18,19,20]
 # The first gear made by art/forged.py: how its pieces end, and their picture.
-const FORGES := {"Forged":"forged","Thief":"thief","Mage":"mage","Cleric":"cleric","Warden":"warden","Necro":"necro","Warlock":"warlock","Linen":"linen"}
+const FORGES := {"Forged":"forged","Thief":"thief","Mage":"mage","Cleric":"cleric","Warden":"warden","Necro":"necro","Warlock":"warlock","Barbarian":"barbarian","Paladin":"paladin","Sorcerer":"sorcerer","Linen":"linen"}
 # What goes under a breastplate found on the road in place of a piece of those.
-const OLDER := {"TopThief":["TopJerkin","WaBelt"],"TopMage":["TopRobe","WaSash"],"TopCleric":["TopMail","WaRope"],"TopWarden":["TopJerkin","WaBelt"],"TopNecro":["TopBone","WaPlain"],"TopWarlock":["TopRobe","NeHigh"]}
+const OLDER := {"TopThief":["TopJerkin","WaBelt"],"TopMage":["TopRobe","WaSash"],"TopCleric":["TopMail","WaRope"],"TopWarden":["TopJerkin","WaBelt"],"TopNecro":["TopBone","WaPlain"],"TopWarlock":["TopRobe","NeHigh"],"TopPaladin":["TopPlate","WaPlain"],"TopBarbarian":["TopStrap","WaPlain"],"TopSorcerer":["TopVest","WaSash"]}
 # What of the class one has earned, see champion.gd clad: the places of the body.
 enum {CHEST,HANDS,LEGS,FEET,ARMS}
 # Pieces that hang around the neck and would fight with a collar of fur.
