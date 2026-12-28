@@ -16,7 +16,7 @@
 #status-notice h2{margin:0 0 8px;font-size:20px;font-weight:normal;color:#ffdfaa}
 #status-notice p{margin:0 0 12px}
 #status-notice small{display:block;margin-top:14px;font-size:13px;color:#b9ab95;overflow-wrap:anywhere}
-#status-notice button{font:inherit;min-height:46px;padding:0 24px;border-radius:4px;border:1px solid #d08a58;background:#7c1620;color:#fff1da;cursor:pointer}
+#status button{margin-top:14px;font:inherit;min-height:46px;padding:0 24px;border-radius:4px;border:1px solid #d08a58;background:#7c1620;color:#fff1da;cursor:pointer}
 </style>
 <div id="status">
 	<img id="status-splash" src="index.icon.png" alt="">
@@ -106,6 +106,36 @@ window.veilLoad = (function () {
 		else
 			notice('Il gioco non è partito','Riprova. Se succede ancora, manda una foto di questa schermata a chi ti ha dato il gioco.',button('Riprova',reload),detail(words));
 	}
+	// While the engine starts the page cannot follow a phone that turns: it would
+	// stay cut and shifted, as if broken. So a phone held upright, which must be
+	// turned anyway, is asked to turn before. Some browsers are late in saying
+	// that it was turned: any sign is enough, and a touch goes on in any case.
+	function upright() {
+		var turned = window.orientation, view = screen.orientation && screen.orientation.type || '';
+		if (!(/iPhone|iPad|Android/.test(navigator.userAgent) || window.matchMedia('(pointer:coarse)').matches)) return false;
+		return window.innerWidth<window.innerHeight && turned!==90 && turned!==-90 && view.indexOf('landscape')!==0;
+	}
+	function turn() {
+		var hint = el('status-hint'), go = null;
+		if (!upright()) return Promise.resolve();
+		say('status-step','Il gioco è scaricato');
+		say('status-detail','Gira il telefono in orizzontale per avviarlo.');
+		say('status-hint','Se lo schermo non gira, togli il blocco della rotazione.');
+		el('status-turn').style.display = 'none';
+		fill(1);
+		return new Promise(function (next) {
+			var look = setInterval(function () { if (!upright()) on(); },200);
+			function on() {
+				clearInterval(look);
+				if (go.parentNode) go.parentNode.removeChild(go);
+				el('status-turn').style.display = '';
+				// The turn of the screen has its own movement: let it end.
+				setTimeout(next,700);
+			}
+			go = button('Avvia comunque',on);
+			hint.parentNode.insertBefore(go,hint.nextSibling);
+		});
+	}
 	function detail(words) { return words.slice(0,200)+' • '+navigator.userAgent; }
 	// What the engine never says by itself: it would leave the bar still for ever.
 	function wrong(event) {
@@ -170,6 +200,9 @@ window.veilLoad = (function () {
 			stage = 'start'; over = false;
 			clear();
 			clearInterval(drawn);
+			return turn().then(this.ready);
+		},
+		ready: function () {
 			say('status-step','2 di 2 • Preparo il gioco');
 			say('status-detail','Avvio…');
 			say('status-hint','Il primo avvio è il più lungo. Se la barra resta ferma per un po’, il gioco sta lavorando.');
