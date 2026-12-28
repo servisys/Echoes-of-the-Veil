@@ -1,0 +1,193 @@
+# The steel of the warrior. Seven pieces are generated from pictures on a
+# graphics card of our own (see assets/ASSETS.md) and arrive one by one, each
+# as large as a unit: here they are laid on the bones of the hero, lightened,
+# doubled where they come in pairs, painted on one picture and written as
+# forged.glb, in the same form as the clothes of garb.py.
+# usage: python forged.py <folder of the seven .glb> <garb.glb> <output folder>
+import bpy,bmesh,io,sys
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from scipy.spatial import cKDTree
+from PIL import Image
+SOURCE,GARB,OUT=sys.argv[-3:]
+I=np.interp
+SIZE=2048
+# Zones of garb.gd: the plates take the dye of metal, the lining the dark one.
+METAL,DARK=3,9
+# The dye the warrior gives to metal, see garb.gd dyes_of: what is painted here
+# is divided by it, so that he wears the tones chosen below.
+DYE=(np.array([0xc4,0xc8,0xd0])/255)**1.65*.88
+GOLD=np.array([1.05,.80,.48])
+# place on the picture (x, y, side) and tone
+CELL={'corazza2':(0,0,1024,(.74,.75,.80)),'spallaccio':(1024,0,1024,(.64,.65,.70)),'braccio':(0,1024,1024,(.56,.57,.62)),
+ 'gamba':(1024,1024,512,(.44,.45,.49)),'stivale':(1536,1024,512,(.60,.61,.66)),'spada':(1024,1536,480,(.80,.82,.88))}
+WHITE=(1536,1536,512)
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=GARB)
+arm=[x for x in bpy.data.objects if x.type=='ARMATURE'][0]
+B=[b.name for b in arm.data.bones]
+def ref(n):
+    x=[x for x in bpy.data.objects if x.type=='MESH' and x.name.split('.')[0]==n][0]
+    g=[y.name for y in x.vertex_groups]
+    p=np.array([x.matrix_world@y.co for y in x.data.vertices]);w=np.zeros((len(p),len(B)))
+    for i,y in enumerate(x.data.vertices):
+        for k in y.groups:w[i,B.index(g[k.group])]=k.weight
+    return p,w,[tuple(f.vertices) for f in x.data.polygons],np.array([x.matrix_world.to_3x3()@y.normal for y in x.data.vertices])
+TOP,LEG,ARM,BUST=[ref(n) for n in('TopPlate','LegSlim','ArmBare','TopBare')]
+for x in list(bpy.data.objects):
+    if x is not arm:bpy.data.objects.remove(x)
+
+def near(R,V):
+    d,n=cKDTree(R[0]).query(V,k=8);w=1/(d+.01)**2;w/=w.sum(1,keepdims=True)
+    return (R[1][n]*w[...,None]).sum(1)
+def one(name):
+    w=np.zeros(len(B));w[B.index(name)]=1;return w
+def between(a,b,u):
+    u=np.clip(u,0,1)[:,None];return one(a)*(1-u)+one(b)*u
+# The middle of a tube along its length.
+def centre(v,t):
+    ts=np.linspace(-.44,.36,17);m=[]
+    for a in ts:
+        q=v[abs(v[:,2]-a)<.035];m.append((q.max(0)[:2]+q.min(0)[:2])/2)
+    m=np.array(m);k=np.array([.25,.5,.25])
+    m=np.array([np.convolve(np.pad(m[:,i],1,mode='edge'),k,'valid') for i in(0,1)]).T
+    return np.c_[I(t,ts,m[:,0]),I(t,ts,m[:,1])]
+
+# Where each piece goes. Left side, arms straight out, z up, the front towards -y.
+def corazza(v,all_):
+    k=I(v[:,2],[-.36,-.27],[1.09,1.]);x=abs(v[:,0])
+    kx=np.where((v[:,2]>.12)&(x>.25),(.25+(x-.25)*.45)/np.maximum(x,.01),1)
+    return np.c_[v[:,0]*.69*k*kx,v[:,1]*.64*k+I(v[:,2],[-.4,0,.4],[-.010,-.022,-.030]),v[:,2]*.640+1.218]
+def spalla(v,all_):
+    p=np.c_[-v[:,1]*.32+.205,v[:,0]*.385-.016,v[:,2]*.36+1.418]
+    a=np.radians(26);x,z=p[:,0]-.16,p[:,2]-1.42
+    return np.c_[x*np.cos(a)-z*np.sin(a)+.16,p[:,1],x*np.sin(a)+z*np.cos(a)+1.42]
+def braccio(v,all_):
+    t=v[:,2];d=v[:,:2]-centre(all_,t);r=np.hypot(*d.T)
+    # The elbow came out with thorns: they are drawn in.
+    top=I(t,[-.16,-.10,.16,.22],[9,.125,.125,9]);d=d*np.where(r>top,(top+(r-top)*.3)/np.maximum(r,1e-6),1)[:,None]
+    X=I(t,[-.5,.05,.5],[.712,.438,.205]);s=I(t,[-.45,-.1,.05,.4],[.80,.80,.62,.54])
+    cy=I(X,[.21,.36,.44,.55,.7],[-.016,-.020,-.022,-.024,-.022]);cz=I(X,[.21,.26,.36,.44,.55,.7],[1.378,1.374,1.377,1.380,1.384,1.384])
+    return np.c_[X,cy-d[:,1]*s,cz-d[:,0]*s]
+def gamba(v,all_):
+    t=v[:,2];d=v[:,:2]-centre(all_,t);Z=I(t,[-.5,-.02,.5],[.10,.51,.885])
+    sx=I(t,[-.45,-.15,0,.3],[.74,.70,.62,.59]);sy=I(t,[-.45,-.15,0,.3],[.76,.76,.72,.76])
+    cx=I(Z,[.1,.3,.51,.72,.885],[.110,.111,.103,.096,.099]);cy=I(Z,[.1,.3,.51,.72,.885],[.066,.062,.028,-.013,-.005])
+    return np.c_[cx+d[:,0]*sx,cy+d[:,1]*sy,Z]
+def stivale(v,all_):
+    k=I(v[:,2],[-.05,.2],[1.,.86])
+    # A sabaton has no heel: the back sinks and its block is pressed flat.
+    z=np.maximum(v[:,2]-I(v[:,1],[-.1,.2],[0,.075]),-.267)
+    return np.c_[v[:,0]*.37*k+.108,(v[:,1]-.215)*.36*k+.0524,(z+.267)*.38]
+def spada(v,all_):return np.c_[v[:,1]*1.25,v[:,0]*1.35,(.37-v[:,2])*1.25]
+
+def trunk(V):
+    W=near(TOP,V)
+    for i,n in enumerate(B):
+        if n.startswith(('upperarm','thigh','Head','lowerarm','calf')):W[:,i]=0
+    return W/np.maximum(W.sum(1,keepdims=True),1e-6)
+def foot(V):
+    c=np.clip((V[:,2]-.11)/.07,0,1)[:,None]*.7
+    return between('foot_l','ball_l',(-.075-V[:,1])/.05)*(1-c)+one('calf_l')*c
+AXIS=lambda c,e:(e[0],e[1],c[2])
+# file, name in the game, place, bones, triangles, what is inside (None: the
+# axis of a tube, False: leave it).
+SET=[('corazza2','TopForged',corazza,trunk,4400,lambda c,e:(0,0,c[2])),
+ ('spallaccio','ShForged',spalla,lambda V:between('clavicle_l','upperarm_l',.24+np.clip((V[:,0]-.12)/.16,0,1)*.38),1500,lambda c,e:(c[0],c[1]*.5,-.35)),
+ ('braccio','ArmForged',braccio,lambda V:between('upperarm_l','lowerarm_l',(V[:,0]-.415)/.046),2000,None),
+ ('gamba','LegForged',gamba,lambda V:between('thigh_l','calf_l',(.535-V[:,2])/.05),1800,None),
+ ('stivale','BootForged',stivale,foot,1400,False),
+ ('spada','WpForged',spada,None,1300,False)]
+
+page={k:np.zeros((SIZE,SIZE,3),'uint8') for k in('color','normal','orm')}
+x,y,s=WHITE
+page['color'][y:y+s,x:x+s]=170;page['normal'][y:y+s,x:x+s]=(128,128,255);page['orm'][y:y+s,x:x+s]=(255,225,0)
+def paint(name,mat):
+    x,y,s,tone=CELL[name];node=next(n for n in mat.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
+    def pic(key):
+        # Walks back from the socket to the picture.
+        todo=[node.inputs[key]];seen=0
+        while todo and seen<40:
+            seen+=1;k=todo.pop(0)
+            for l in k.links:
+                if l.from_node.type=='TEX_IMAGE':
+                    im=l.from_node.image;return np.asarray(Image.open(io.BytesIO(im.packed_file.data)).convert('RGB').resize((s,s),Image.LANCZOS))
+                todo+=list(l.from_node.inputs)
+        raise SystemExit('no picture for '+key)
+    raw=pic('Base Color').astype('float32')/255;hi=raw.max(2);sat=(hi-raw.min(2))/np.maximum(hi,.05)
+    step=lambda a,b,v:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1))
+    gold=(step(.28,.5,sat)*step(.2,.4,hi))[...,None]
+    dye=np.array(tone)*(1-gold)+GOLD*gold
+    page['color'][y:y+s,x:x+s]=np.clip(raw*dye/DYE,0,1)*255
+    page['normal'][y:y+s,x:x+s]=pic('Normal');orm=pic('Roughness').copy();orm[...,0]=255;page['orm'][y:y+s,x:x+s]=orm
+
+def rig(o,W,right):
+    for i,row in enumerate(np.argsort(-W,1)[:,:4]):
+        r=W[i,row];r=r/r.sum()
+        for k,x in zip(row,r):
+            if x>.01:
+                n=B[k][:-2]+'_r' if right and B[k].endswith('_l') else B[k]
+                (o.vertex_groups.get(n) or o.vertex_groups.new(name=n)).add([i],float(x),'REPLACE')
+def zone(me,z):
+    c=me.color_attributes.new('Color','FLOAT_COLOR','POINT');c.data.foreach_set('color',np.tile([z/16,0,0,1.],len(me.vertices)).astype('f'))
+def link(me,n):
+    o=bpy.data.objects.new(n,me);bpy.context.scene.collection.objects.link(o);return o
+# Dark cloth where the plates leave a gap, a little thinner than the body.
+def lining(R,keep):
+    f=[t for t in R[2] if keep(R[0][list(t)].mean(0))];used=sorted({i for t in f for i in t});at={i:k for k,i in enumerate(used)}
+    V=(R[0]-R[3]*.014)[used];me=bpy.data.meshes.new('lining');me.from_pydata(V.tolist(),[],[[at[i] for i in t] for t in f])
+    n=np.array([l.vertex_index for l in me.loops]);u=np.stack([(WHITE[0]+100+V[n][:,0]*300)/SIZE,1-(WHITE[1]+200+V[n][:,2]*100)/SIZE],1)
+    me.uv_layers.new(name='UVMap').data.foreach_set('uv',u.astype('f').ravel());zone(me,DARK);o=link(me,'lining');rig(o,R[1][used],False);return [o]
+LINE={'TopForged':(BUST,lambda c:c[2]>1.36),'LegForged':(LEG,lambda c:c[2]>.78 or .42<c[2]<.60),'ArmForged':(ARM,lambda c:.14<abs(c[0])<.30 or .40<abs(c[0])<.48)}
+
+def join(parts,name):
+    for x in bpy.data.objects:x.select_set(x in parts)
+    bpy.context.view_layer.objects.active=parts[0]
+    if len(parts)>1:bpy.ops.object.join()
+    o=parts[0];o.name=o.data.name=name;return o
+out=[arm];total=0
+for name,id_,fit,bones,count,mid in SET:
+    had=set(bpy.data.objects);bpy.ops.import_scene.gltf(filepath=f'{SOURCE}/{name}.glb')
+    new=[x for x in bpy.data.objects if x not in had];o=[x for x in new if x.type=='MESH'][0];me=o.data
+    paint(name,me.materials[0])
+    v=np.array([o.matrix_world@x.co for x in me.vertices]);o.parent=None;o.matrix_world.identity()
+    me.vertices.foreach_set('co',v.astype('f').ravel());me.update();bpy.context.view_layer.objects.active=o
+    for x in bpy.data.objects:x.select_set(x is o)
+    if me.has_custom_normals:bpy.ops.mesh.customdata_custom_splitnormals_clear()
+    b=bmesh.new();b.from_mesh(me);bmesh.ops.remove_doubles(b,verts=b.verts,dist=1e-5);b.normal_update()
+    if mid is not False:
+        # Nobody sees the inside of a shell that is worn.
+        tree=BVHTree.FromBMesh(b);c=np.array([f.calc_center_median() for f in b.faces]);e=centre(v,c[:,2]) if mid is None else np.zeros((len(c),2));dead=[]
+        for f,p,q in zip(list(b.faces),c,e):
+            r=Vector(p-np.array((mid or AXIS)(p,q))).normalized()
+            if f.normal.dot(r)<-.35 and tree.ray_cast(Vector(p)+r*.003,r,.12)[0] is not None:dead.append(f)
+        bmesh.ops.delete(b,geom=dead,context='FACES')
+    b.to_mesh(me);b.free()
+    d=o.modifiers.new('d','DECIMATE');d.ratio=min(1,count/len(me.polygons));bpy.ops.object.modifier_apply(modifier='d');me=o.data
+    V=fit(np.array([x.co for x in me.vertices]),v);me.vertices.foreach_set('co',V.astype('f').ravel());me.update()
+    x,y,s,_=CELL[name];n=len(me.loops);u=np.zeros(n*2,'f');lay=me.uv_layers[0];lay.data.foreach_get('uv',u);u=np.clip(u.reshape(-1,2),.002,.998)
+    lay.data.foreach_set('uv',np.c_[(x+u[:,0]*s)/SIZE,1-(y+(1-u[:,1])*s)/SIZE].astype('f').ravel());lay.name='UVMap'
+    for p in me.polygons:p.use_smooth=True
+    me.materials.clear()
+    for a in list(me.color_attributes):me.color_attributes.remove(a)
+    zone(me,METAL)
+    for z in new:
+        if z is not o:bpy.data.objects.remove(z)
+    parts=[o]
+    if bones:
+        W=bones(V)
+        if id_!='TopForged':
+            r=link(me.copy(),'right');b=bmesh.new();b.from_mesh(r.data)
+            for z in b.verts:z.co.x*=-1
+            bmesh.ops.reverse_faces(b,faces=b.faces);b.to_mesh(r.data);b.free();rig(r,W,True);parts.append(r)
+        rig(o,W,False)
+        if id_ in LINE:parts+=lining(*LINE[id_])
+    o=join(parts,id_);o.data.update()
+    if bones:o.parent=arm;o.modifiers.new('a','ARMATURE').object=arm
+    out.append(o);total+=len(o.data.loop_triangles) or sum(len(p.vertices)-2 for p in o.data.polygons);print(id_,sum(len(p.vertices)-2 for p in o.data.polygons))
+print('triangles',total)
+for x in bpy.data.objects:x.select_set(x in out)
+bpy.ops.export_scene.gltf(filepath=OUT+'/forged.glb',use_selection=True,export_animations=False,export_materials='NONE',export_vertex_color='ACTIVE',export_all_vertex_colors=True)
+for k,q in(('color',90),('normal',90),('orm',88)):Image.fromarray(page[k]).save(f'{OUT}/forged_{k}.webp',quality=q,method=6)
