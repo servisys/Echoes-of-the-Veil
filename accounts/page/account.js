@@ -93,6 +93,7 @@
 	const warn = text => { const bad = panel.querySelector('.bad'); bad.textContent = text; bad.scrollIntoView({block:'nearest'}); };
 	function show(inside,message,...parts) {
 		root.classList.toggle('inside',inside);
+		root.classList.toggle('arriving',Boolean(load(sessionStorage,APP)));
 		const bad = say(message||'','bad');
 		bad.setAttribute('role','alert');
 		panel.replaceChildren(bad,...parts.filter(Boolean));
@@ -103,9 +104,17 @@
 	const day = ms => new Date(+ms).toLocaleDateString('it-IT',{day:'numeric',month:'long'});
 	const way = name => name ? (WAYS.find(([like]) => like.test(name))||[0,name])[1] : 'Codice via email';
 
+	const spelled = code => el('p',{className:'code',textContent:`${code.slice(0,4)}-${code.slice(4)}`});
 	function entrance(message) {
+		// Who comes from an app sees what is left to do and nothing else.
+		const code = load(sessionStorage,APP);
+		if (code) return show(true,message,
+			el('h2',{textContent:'Manca un passo per far entrare l’app'}),
+			spelled(code),
+			say('Entra qui con il tuo account di Layer3 Giochi. Subito dopo ti chiediamo di confermare questo codice, e l’app entra da sola.'),
+			row(button('ENTRA E CONFERMA',() => travel('enter','select_account'),'main'),button('CREA ACCOUNT',() => travel('enter','create')),
+				button('Annulla',() => { keep(sessionStorage,APP,null); entrance(); },'quiet')));
 		show(false,message,
-			load(sessionStorage,APP) && say('Per far entrare l’app, prima entra qui con il tuo account.','note'),
 			say('Un gioco di ruolo d’azione cupo, fra i vivi e chi non se n’è andato. Entra con il tuo account di Layer3 Giochi: i personaggi ti seguono su ogni dispositivo.'),
 			row(button('ENTRA',() => travel('enter','select_account'),'main'),button('CREA ACCOUNT',() => travel('enter','create')),free && button('Gioca senza account',play,'quiet')),
 			say('Usa lo stesso modo dell’altra volta: se cambi, Layer3 Giochi ti riporta a quello o ti chiede un codice via email.','small'),
@@ -136,7 +145,7 @@
 			row(button('GIOCA',play,'main')),
 			el('h2',{textContent:'I tuoi accessi'}),
 			el('ul',{},...me.ways.map(w => el('li',{},el('span',{},way(w.provider),el('small',{textContent:w.email||'senza email'}))))),
-			row(button('Collega un altro accesso',() => link(me)),button('Esci',leaving),button('Cancella il mio account',() => erasing(me),'quiet')),
+			row(button('Collega un altro accesso',() => link(me)),button('Collega un’app',() => typing()),button('Esci',leaving),button('Cancella il mio account',() => erasing(me),'quiet')),
 			me.apps.length && el('h2',{textContent:'App collegate'}),
 			me.apps.length && el('ul',{},...me.apps.map(a => el('li',{},el('span',{},`App per ${SYSTEMS[a.app]}`,el('small',{textContent:`dal ${day(a.creata)}`})),
 				button('Scollega',async () => { await call('api/app/close',{id:a.id}); await account('App scollegata. Per rientrare dovrà chiedere un nuovo codice.'); })))),
@@ -162,11 +171,29 @@
 		show(true,'',
 			el('h2',{textContent:`Fai entrare l’app per ${SYSTEMS[app]}?`}),
 			say('Nell’app devi vedere questo stesso codice:'),
-			el('p',{className:'code',textContent:`${code.slice(0,4)}-${code.slice(4)}`}),
+			spelled(code),
 			say('Conferma solo se hai aperto tu l’app adesso. Se il codice o il collegamento ti è arrivato da un’altra persona, premi No: entrerebbe nel tuo account.'),
 			email && say(`L’app userà l’account ${email}.`,'small'),
 			row(button('SÌ, È LO STESSO',() => answer('allow','App collegata. Torna all’app: entra da sola fra pochi secondi.'),'main'),
 				button('No',() => answer('deny','L’app non è stata collegata.'),'quiet')));
+	}
+	// For when the link of the app has not opened this page as it should.
+	function typing() {
+		const field = el('input',{type:'text',id:'codice',autocomplete:'off',spellcheck:false,maxLength:12,placeholder:'BCDF-GHJK'});
+		field.setAttribute('autocapitalize','characters');
+		const go = button('CONTINUA',() => {
+			const code = field.value.toUpperCase().replace(/[^A-Z]/g,'');
+			if (code.length!==8) throw Error('Il codice ha otto lettere: scrivilo come lo vedi nell’app.');
+			keep(sessionStorage,APP,code);
+			return admit(code);
+		},'main');
+		field.onkeydown = e => { if (e.key==='Enter') go.click(); };
+		show(true,'',
+			el('h2',{textContent:'Collega un’app'}),
+			el('label',{htmlFor:'codice',textContent:'Nell’app premi Entra e scrivi qui il codice che vedi.'}),
+			field,
+			row(go,button('Indietro',() => account(),'quiet')));
+		field.focus();
 	}
 	function link(me,message) {
 		show(true,message,

@@ -397,7 +397,7 @@ APPS = os.environ.get('VEIL_APPS','')
 APPS_AT = os.environ.get('VEIL_APPS_AT','')
 def places():
     """One box for each kind of device: the file to take, or how to do without."""
-    own = 'Per ora l’app non usa l’account: i personaggi restano su quel dispositivo, e si portano con Esporta e Importa.'
+    own = 'Premi Entra nell’app: si apre questa pagina, confermi il codice e giochi con gli stessi personaggi.'
     boxes = []
     for key,name,like,text in [
         ('windows','Windows',r'windows\.exe','Windows può avvisare che il file non è firmato: Ulteriori informazioni, poi Esegui comunque. '+own),
