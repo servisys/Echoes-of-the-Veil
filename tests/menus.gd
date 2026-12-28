@@ -45,8 +45,13 @@ func run():
 		if part:
 			g.land.road.rehearse(g,part)
 		for page in [2,3,5,6,7,8]:
-			g.CharacterSheet.open(g,page)
-			assert(await inspect(g)>=4)
+			var medals := 0
+			for leaf in (3 if page==6 else 1):
+				if page==6:
+					g.CharacterSheet.Calls.leaf[6] = leaf
+				g.CharacterSheet.open(g,page)
+				medals += await inspect(g)
+			assert(medals>=4)
 	g.path.verses = 4
 	g.path.mastery = 1
 	g.menu(true)

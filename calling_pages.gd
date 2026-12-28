@@ -198,8 +198,8 @@ static func about(g,parent: Control,view: Dictionary,again: Callable):
 # On a phone a page shows one of its parts at a time, chosen on top.
 static var leaf := {0:0,3:0,6:0,CLASS:0,VEIL:0}
 
-static func leaves(g,main: Control,page: int,names: Array) -> int:
-	if not g.panel.find_child("Halves",true,false):
+static func leaves(g,main: Control,page: int,names: Array,always:=false) -> int:
+	if not always and not g.panel.find_child("Halves",true,false):
 		return -1
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation",8)
@@ -209,7 +209,7 @@ static func leaves(g,main: Control,page: int,names: Array) -> int:
 			leaf[page] = i
 			g.CharacterSheet.open(g,page),Emblem.big)
 		b.name = "Leaf%d"%i
-		b.custom_minimum_size.y = 66
+		b.custom_minimum_size.y = 48 if always else 66
 		Look.dress(g,b,leaf[page]==i)
 		row.add_child(b)
 	return leaf[page]
@@ -364,8 +364,8 @@ static func veil(g,main: Control):
 	Folio.footer(g,VEIL,main,"Rise_"+p.rise if p.rise else "")
 
 static func seek(g,entry: Dictionary,what: String,open: bool):
-	var followed: bool = g.rise.want==what
-	entry.verb = "Lascia" if followed else "Cerca"
+	var followed: bool = g.rise.want==what and g.rise.guiding(g)
+	entry.verb = "Abbandona" if followed else "Cerca"
 	entry.act = g.rise.track.bind(g,what)
 	entry.off = not open or (not followed and not g.rise.can_track(g,what))
 	entry.badge = "!" if followed else ""

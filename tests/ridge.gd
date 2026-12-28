@@ -43,6 +43,7 @@ func run():
 		game.action(KEY_E)
 		assert(ridge.choice==0)
 		game.hero.position = game.land.START
+		game.CharacterSheet.Calls.leaf[6] = 1
 		game.action(KEY_B)
 		assert(game.CharacterSheet.Folio.use(game,"TrackRidge"))
 		assert(ridge.tracked and not game.panel)

@@ -94,12 +94,12 @@ func run():
 		g.hero.position = s.post()+Vector3(1.4,0,0)
 		assert(s.verb(g)=="Accendi","%d"%n)
 		g.interact()
-		assert(s.phase==1)
+		assert(s.stage[s.BELL]==1)
 		if n==0:
 			g.hero.position = s.post()+Vector3(0,0,8.)
 			for i in 260:
 				s.tick(g,1./30.)
-			assert(s.phase==0 and not s.mine(g))
+			assert(s.stage[s.BELL]==0 and not s.mine(g))
 			g.hero.position = s.post()+Vector3(1.4,0,0)
 			g.interact()
 		var seen := 0
@@ -109,9 +109,9 @@ func run():
 			for key in g.foes.keys():
 				if key>=s.FIRST:
 					g.land.road.remove(g,key)
-			if s.phase==2:
+			if s.stage[s.BELL]==2:
 				break
-		assert(seen==3 and s.phase==2)
+		assert(seen==3 and s.stage[s.BELL]==2)
 		meet(g,s.BELL)
 		assert(s.done[s.BELL]==n+1 and s.job==-1)
 		g.close()
@@ -135,7 +135,7 @@ func run():
 		press(g,"Smascheralo")
 		assert(g.foes.has(s.FIRST+50) and (g.foes[s.FIRST+50].vital>400)==(n==0))
 		slay(g,s.FIRST+50)
-		assert(s.phase==2)
+		assert(s.stage[s.WAX]==2)
 		meet(g,s.WAX)
 		assert(s.done[s.WAX]==n+1)
 	# The shore: bottles break with each wound. The last load is set free.
@@ -145,12 +145,12 @@ func run():
 		s.take(g,s.SHORE)
 		g.hero.position = s.STASH+Vector3(0,0,1.)
 		g.interact()
-		assert(s.phase==1 and s.flasks==3 and s.props.bag.visible)
+		assert(s.stage[s.SHORE]==1 and s.flasks==3 and s.props.bag.visible)
 		if n==0:
 			for i in 3:
 				g.health -= 10
 				s.tick(g,.03)
-			assert(s.phase==0)
+			assert(s.stage[s.SHORE]==0)
 			g.interact()
 		g.health -= 10
 		s.tick(g,.03)
@@ -234,6 +234,7 @@ func run():
 	bad.load(file)
 	bad.set_value("fazioni","esteem","x")
 	bad.set_value("fazioni","job",9)
+	bad.set_value("fazioni","stage",[7,"x",1])
 	bad.set_value("fazioni","sworn",-4)
 	bad.save(file)
 	g.free()

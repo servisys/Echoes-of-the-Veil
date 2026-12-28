@@ -2,6 +2,7 @@ extends RefCounted
 
 # What each menu page holds. A page is a list of medallions: their symbols,
 # states and what the card says and does. folio.gd draws them.
+const Quests = preload("res://quests.gd")
 const Folio = preload("res://folio.gd")
 const Emblem = preload("res://emblem.gd")
 const Bag = preload("res://satchel.gd")
@@ -111,7 +112,7 @@ static func master(g,entry: Dictionary):
 	entry.line = "Il cammino di %s, sepolto su un’isola del lago."%isle.NAMES[g.path.job]
 	entry.more = g.path.ARTS[g.path.job]
 	entry.locked = not isle.tracked
-	entry.verb = "Lascia" if isle.tracked else "Cerca"
+	entry.verb = "Non seguire" if isle.tracked else "Cerca"
 	entry.act = isle.track.bind(g)
 	entry.off = not isle.open(g) or g.spirit or isle.within(g.hero.position)
 	entry.badge = "!" if isle.tracked else ""
@@ -120,8 +121,8 @@ static func master(g,entry: Dictionary):
 # A curse is earned with its rite. Until then its medallion leads there.
 static func rite(g,entry: Dictionary,i: int):
 	var tracked: bool = g.bane.want==i
-	entry.line = "Rito in corso. "+g.words(g.quest.instruction) if tracked else ["","Una contessa dorme vicino all’abbazia. Ha sete.","Un lupo antico gira intorno all’abbazia."][i]
-	entry.verb = "Lascia" if tracked else "Cerca"
+	entry.line = ("Rito in corso. "+g.words(g.quest.instruction) if g.bane.guiding(g) else "Rito in corso, messo da parte.") if tracked else ["","Una contessa dorme vicino all’abbazia. Ha sete.","Un lupo antico gira intorno all’abbazia."][i]
+	entry.verb = "Abbandona" if tracked and g.bane.guiding(g) else ("Segui" if tracked else "Cerca")
 	entry.act = g.bane.track.bind(g,i)
 	entry.locked = not tracked
 	entry.off = not tracked and not g.bane.can_start(g)
@@ -233,25 +234,30 @@ static func bare(value: String) -> String:
 static func journal(g,main: Control):
 	var q = g.quest
 	var now: String = g.words(g.objective())
-	var at: int = g.CharacterSheet.Calls.leaves(g,main,6,["Missione","Luoghi","Sfide"] if not g.descent.level else ["Missione"])
-	if at>0 and not g.descent.level:
+	var phone: bool = g.panel.find_child("Halves",true,false)!=null
+	var at: int = g.CharacterSheet.Calls.leaves(g,main,6,["Missioni","Luoghi","Sfide"] if not g.descent.level else ["Missioni"],not phone)
+	if g.descent.level:
+		at = 0
+	if at>0 and not phone:
+		var space := Control.new()
+		space.custom_minimum_size.y = 10
+		main.add_child(space)
+		Folio.row(g,6,main,Folio.named(places(g) if at==1 else trials(g)),88.,22)
+		Folio.footer(g,6,main)
+		return
+	if at>0:
 		Folio.row(g,6,main,Folio.named(places(g) if at==1 else trials(g)),70.*Emblem.big,14)
 		Folio.footer(g,6,main)
 		return
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation",16)
 	main.add_child(top)
-	top.add_child(Folio.medal(g,6,{"id":"Quest","icon":"script-text","tint":"a8752f","title":q.chapter if not g.descent.level else g.descent.NAMES[g.descent.level-1],"line":q.detail,"caption":"Compito" if at>=0 else "","on":false},96.))
+	top.add_child(Folio.medal(g,6,{"id":"Quest","icon":"script-text","tint":"a8752f","title":q.chapter if not g.descent.level else g.descent.NAMES[g.descent.level-1],"line":q.detail,"caption":"Compito" if phone else "","on":false},72.))
 	var step := VBoxContainer.new()
 	step.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if at>=0:
-		# The task takes the whole width, what one can do stands below it.
-		main.add_child(step)
-		main.move_child(step,1)
 	step.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	step.add_theme_constant_override("separation",0)
-	if at<0:
-		top.add_child(step)
+	top.add_child(step)
 	step.add_child(Folio.words(q.chapter,17,"a8967a"))
 	var help := Folio.words(now,24,"ffdc96")
 	help.name = "CurrentQuest"
@@ -271,8 +277,8 @@ static func journal(g,main: Control):
 		orient.name = "QuestOrient"
 		orient.symbol = "compass-rose"
 		orient.tint = Color("2f8f86")
-		orient.side = 96.
-		if at>=0:
+		orient.side = 72.
+		if phone:
 			orient.caption = "Orienta"
 		orient.tooltip_text = "Orienta la visuale verso la meta"
 		orient.pressed.connect(func():
@@ -280,15 +286,27 @@ static func journal(g,main: Control):
 			g.action(KEY_N)
 			g.view())
 		top.add_child(orient)
-	if not g.descent.level and at<0:
-		var gap := Control.new()
-		gap.custom_minimum_size.y = 6
-		main.add_child(gap)
-		Folio.shelf(g,6,main,"map-marker-path",places(g),88.,20)
-		var air := Control.new()
-		air.custom_minimum_size.y = 6
-		main.add_child(air)
-		Folio.shelf(g,6,main,"sword-cross",trials(g),88.,20)
+	var hand := Quests.list(g) if not g.descent.level else []
+	# The story alone is already written above.
+	if hand.size()>1 or hand.size()==1 and not hand[0].followed:
+		Folio.heading(main,"MISSIONI IN CORSO   •   %d"%hand.size()).name = "InHand"
+		var rows := GridContainer.new()
+		rows.name = "Quests"
+		rows.columns = 1 if phone else 2
+		rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rows.add_theme_constant_override("h_separation",8)
+		rows.add_theme_constant_override("v_separation",6)
+		if phone:
+			main.add_child(rows)
+		else:
+			var scroll := ScrollContainer.new()
+			scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			scroll.size_flags_stretch_ratio = 40.
+			scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+			main.add_child(scroll)
+			scroll.add_child(rows)
+		for entry in hand:
+			Folio.line(g,6,rows,entry)
 	Folio.footer(g,6,main,"Quest")
 
 static func places(g) -> Array:
@@ -317,13 +335,13 @@ static func places(g) -> Array:
 			entry.pips = [0,0]
 	if not ridge.choice and not g.spirit and not g.archive.inside(g):
 		var tracked: bool = ridge.tracked or (g.land.Ridge.upon(g.hero.position) and not ridge.leaving)
-		list[0].verb = "Lascia" if tracked else "Segui"
+		list[0].verb = "Non seguire" if tracked else "Segui"
 		list[0].act = g.track_ridge
 	if g.isle.open(g) and g.isle.step<g.isle.DONE and not g.spirit and not g.archive.inside(g) and not g.isle.within(g.hero.position):
-		list[-2].verb = "Lascia" if g.isle.tracked else "Segui"
+		list[-2].verb = "Non seguire" if g.isle.tracked else "Segui"
 		list[-2].act = g.isle.track.bind(g)
 	if g.sea.open(g) and g.sea.step<g.sea.DONE and not g.spirit and not g.archive.inside(g) and not g.sea.within(g.hero.position):
-		list[-1].verb = "Lascia" if g.sea.tracked else "Segui"
+		list[-1].verb = "Non seguire" if g.sea.tracked else "Segui"
 		list[-1].act = g.sea.track.bind(g)
 	list += g.alba.entries(g)
 	for entry in list:
@@ -376,7 +394,7 @@ static func trials(g) -> Array:
 	list.append({"id":"Brina","icon":"paw","tint":"4f9fb8","title":"Brina","line":gift[1] if g.brina.bond else "Segui le orme turchesi nella neve.","on":g.brina.bond!=0,"locked":g.brina.step==0 and not g.brina.bond})
 	var raid := {"id":"Raid","icon":"anvil","tint":"c2662a","title":"Raid • La Fonderia","line":g.raid.journal(),"on":g.raid.wins>0,"locked":not g.raid.open(g)}
 	if g.raid.open(g) and not g.raid.on() and not g.spirit and not inside:
-		raid.verb = "Lascia" if g.raid.tracked else "Segui"
+		raid.verb = "Non seguire" if g.raid.tracked else "Segui"
 		raid.act = g.raid.track.bind(g)
 		raid.badge = "!" if g.raid.tracked else ""
 	list.append(raid)
@@ -675,7 +693,7 @@ static func bonds(g,main: Control):
 			if tracked:
 				entry.badge = "!"
 			if near or tracked:
-				entry.verb = "Lascia" if tracked else "Segui"
+				entry.verb = "Non seguire" if tracked else "Segui"
 				entry.act = Gear.track.bind(g,i)
 		items.append(entry)
 	var pairs := []

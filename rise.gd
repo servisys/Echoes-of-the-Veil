@@ -28,6 +28,8 @@ const TOUCH := 2.6
 const EASY := .2
 # "disc:<id>" or "rise:<id>" while a place is being followed.
 var want := ""
+# Whether the screen leads there. Another task only puts it aside.
+var followed := true
 # The trial under way: "", duel, vigil, trace, beat, rite.
 var trial := ""
 var clock := 0.
@@ -130,19 +132,13 @@ func lesson_open(g,d: String) -> bool:
 # -------------------------------------------------------------- following
 
 func track(g,what: String):
-	var stop := want==what
+	var stop := want==what and guiding(g)
 	end(g)
 	if not stop:
 		if not can_track(g,what):
 			return
-		if g.bane.want:
-			g.bane.end(g)
-		g.seeking = 0
-		g.isle.tracked = false
-		g.alba.tracked = -1
-		g.sides.tracked = false
-		g.land.ridge.tracked = false
-		g.satchel.destination = -1
+		g.quest.quiet(g)
+		followed = true
 		want = what
 		g.say("Cerca • "+spot()[1])
 	g.close()
@@ -222,6 +218,7 @@ func interact(g,alt: bool) -> bool:
 		g.say("C’è un nemico vicino • Prima abbattilo")
 		return true
 	want = here
+	followed = true
 	if disc():
 		var l: Dictionary = Lessons.ALL[id()]
 		var rows := []
@@ -469,7 +466,7 @@ func fail(g,why: String):
 # --------------------------------------------------------------- directions
 
 func guiding(g) -> bool:
-	return want!="" and open(g) and not g.spirit
+	return want!="" and (followed or trial!="") and open(g) and not g.spirit
 
 func target(_g) -> Vector3:
 	if trial=="trace":
@@ -477,7 +474,7 @@ func target(_g) -> Vector3:
 	return spot()[0]
 
 func guide(g,q):
-	var stop := " Per smettere, tocca di nuovo la voce nella pagina Velo."
+	var stop := " Per smettere, apri il Diario."
 	if trial in ["rite","duel"]:
 		var foe = g.foes.get(FIRST if trial=="rite" else TEACHER)
 		if foe:
