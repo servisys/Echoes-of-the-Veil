@@ -341,8 +341,10 @@ static func places(g) -> Array:
 		list[-2].verb = "Non seguire" if g.isle.tracked else "Segui"
 		list[-2].act = g.isle.track.bind(g)
 	if g.sea.open(g) and g.sea.step<g.sea.DONE and not g.spirit and not g.archive.inside(g) and not g.sea.within(g.hero.position):
-		list[-1].verb = "Non seguire" if g.sea.tracked else "Segui"
-		list[-1].act = g.sea.track.bind(g)
+		# It can wait behind something else: then the touch brings it forward.
+		var leads := Quests.now(g)=="SeaQuest"
+		list[-1].verb = "Non seguire" if leads else "Segui"
+		list[-1].act = Quests.rest.bind(g) if leads else Quests.follow.bind(g,"SeaQuest")
 	list += g.alba.entries(g)
 	for entry in list:
 		if entry.id=="Alba" and entry.get("locked",false):
