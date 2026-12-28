@@ -31,7 +31,7 @@ const ENGINE = `class Engine {
   }
   const picture = async (page, name) => { if (process.argv[3]) await page.screenshot({ path: `${process.argv[3]}/${name}.png` }) }
   try {
-    for (const [name, look] of [['wide', {}], ['upright', { viewport: { width: 393, height: 700 }, hasTouch: true }]]) {
+    for (const [name, look] of [['wide', {}], ['upright', { viewport: { width: 393, height: 700 }, hasTouch: true, isMobile: true }]]) {
       const page = await open(null, look)
       // The last part waits, so that the count can be read.
       let go
@@ -45,6 +45,15 @@ const ENGINE = `class Engine {
       if (await page.locator('#status-turn').isVisible() !== (name === 'upright')) throw Error(`${name}: the word about turning the phone`)
       await picture(page, `${name}-download`)
       go()
+      if (name === 'upright') {
+        // The engine must not start before the phone is turned.
+        await page.waitForFunction(() => /Gira il telefono/.test(document.getElementById('status-detail').textContent), null, { timeout: 30000 })
+        await page.waitForTimeout(1500)
+        if (await page.evaluate(() => window.told)) throw Error('The engine starts on an upright phone')
+        for (const id of ['status-detail', 'status-hint']) await see(page, id)
+        await picture(page, 'upright-turn')
+        await page.setViewportSize({ width: 700, height: 393 })
+      }
       await page.waitForFunction(() => window.told, null, { timeout: 30000 })
       if (!/^2 di 2/.test(await page.evaluate(() => told))) throw Error('The engine starts before the page says so')
       await page.evaluate(() => veilLoad.step(10,40))
@@ -56,6 +65,13 @@ const ENGINE = `class Engine {
       if (page.errors.length) throw Error(page.errors.join('\n'))
       await page.context().close()
     }
+    // A phone that does not say that it was turned: a touch is enough.
+    const still = await open(null, { viewport: { width: 393, height: 700 }, hasTouch: true, isMobile: true })
+    await still.goto(process.argv[2])
+    await still.locator('#status-work button').click({ timeout: 30000 })
+    await still.waitForFunction(() => window.told, null, { timeout: 10000 })
+    if (await still.locator('#status-work button').count()) throw Error('The button stays')
+    await still.context().close()
     // A game without an overture, as in a group.
     const plain = await open(() => { window.plain = true })
     await plain.goto(process.argv[2])
