@@ -113,10 +113,14 @@ static func wear(look: Node3D,origin: int,helm: bool,job:=-1,list:=[]):
 				iris.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 				iris.emission_energy_multiplier = 1.6
 			return iris),Visage.part("Eyes",origin,list))
-		# A hood hides the hair, a hat only its top.
-		if style!=Visage.BALD and job!=2:
-			put(seat,"Hair",Visage.locks(dye,Look.Calling.brim(job)),Visage.hair(style,list[Visage.SEX])).transform = Visage.crown(origin)
-	if (helm or job==2) and style in [7,8,9]:
+		# A hat hides the top of the hair. Under a hood it lies close to the
+		# head, but a forehead without any looks shaven.
+		if style!=Visage.BALD:
+			var hair := put(seat,"Hair",Visage.locks(dye,Look.Calling.brim(job)),Visage.hair(style,list[Visage.SEX]))
+			hair.transform = Visage.crown(origin)
+			if job==2:
+				hair.transform = Transform3D(Basis.from_scale(Vector3(.97,.98,.97)),Vector3(0.,.032,-.002))*hair.transform
+	if helm and style in [7,8,9]:
 		# Long hair falls out from under the helm.
 		var fall := put(seat,"Mane",Visage.locks(dye,1.60),Visage.hair(style,list[Visage.SEX]))
 		fall.transform = Transform3D(Basis.from_scale(Vector3(.96,.93,1.)),Vector3(0.,.02,-.045))*Visage.crown(origin)
