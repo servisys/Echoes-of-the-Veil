@@ -7,6 +7,7 @@ extends RefCounted
 # take the place of the piece they cover.
 const Visage = preload("res://visage.gd")
 const Bulk = preload("res://bulk.gd")
+const Loot = preload("res://loot.gd")
 # Zones of the pieces, in the order of art/garb.py: main cloth, second cloth,
 # trim, metal, leather, skin, fur, things with a colour of their own, light and
 # the dark cloth underneath.
@@ -40,7 +41,9 @@ const SETS := [
 # Classes that show their back: the cloak comes only with a mantle found.
 const OPEN := [6,8,9,11,12,13,14,15,16,17,18,19,20]
 # The first gear made by art/forged.py: how its pieces end, and their picture.
-const FORGES := {"Forged":"forged","Thief":"thief","Mage":"mage"}
+const FORGES := {"Forged":"forged","Thief":"thief","Mage":"mage","Linen":"linen"}
+# What of the class one has earned, see champion.gd clad: the places of the body.
+enum {CHEST,HANDS,LEGS,FEET,ARMS}
 # Pieces that hang around the neck and would fight with a collar of fur.
 const COLLARS := ["ShCape","ShRag","NeHigh","NeRuff","NeBeads"]
 static var pieces := {}
@@ -173,15 +176,29 @@ static func choice(look: Node3D,job: int,woman: bool,helm: bool) -> Array:
 		ids.append("Bind")
 	var worn: Array = look.trophies
 	var gear: Array = look.gear
-	# Things found on the road are cut on the plate of old: it comes back under
-	# greaves and bracers, or they would go through the forged steel.
-	if gear[1]==1 and "LegForged" in ids:
-		swap.call("Leg","LegPlate")
+	var clad: Array = look.clad
+	# Where nothing was found yet there are only linen, wool and plain shoes.
+	if not clad[CHEST]:
+		for start in ["Top","Low","Wa","Ne","Sh","Bk","Bind"]:
+			swap.call(start,"")
+		ids.append_array(["TopLinen","WaPlain"])
+		swap.call("Arm","ArmLinen" if not (clad[HANDS] and "ArmForged" in ids) else "ArmForged")
+	if not clad[HANDS]:
+		swap.call("Cuff","")
+		if "ArmForged" in ids or "ArmPlate" in ids:
+			swap.call("Arm","ArmSleeve")
+		swap.call("Hand","HandBare")
+	if not clad[LEGS]:
+		swap.call("Leg","LegLinen")
+	if not clad[FEET] and not "FootBare" in ids:
+		swap.call("Boot","BootPoor")
+	# The bracer of a ring is cut on the plate of old, or it would go through
+	# the forged steel.
 	if gear[5]>=0 and "ArmForged" in ids:
 		swap.call("Arm","ArmPlate")
 	if gear[5]>=0:
 		swap.call("Cuff","")
-	if gear[1]==1:
+	if gear[1]==1 and not shod(job):
 		swap.call("Foot","")
 		swap.call("Boot","BootPlate" if robed(ids) else "")
 	if gear[3]>=0:
@@ -190,27 +207,41 @@ static func choice(look: Node3D,job: int,woman: bool,helm: bool) -> Array:
 		for id in COLLARS:
 			ids.erase(id)
 	# Steel on the forearm does not go through a wide sleeve.
-	if gear[5]>=0 and not "ArmPlate" in ids and not "ArmBare" in ids:
+	if gear[5]>=0 and not "ArmPlate" in ids and not "ArmBare" in ids and not "ArmLinen" in ids:
 		swap.call("Arm","ArmSleeve")
 	if worn.size()>4:
-		if worn[2]>=0 and "TopThief" in ids:
+		var apt: bool = worn[2]>=0 and suits(job,2,Loot.FINDS[worn[2]][4])
+		if worn[2]>=0 and "TopThief" in ids and not apt:
 			# Its buckles would come through a breastplate.
 			swap.call("Top","TopJerkin")
 			ids.append("WaBelt")
-		if worn[2]>=0 and "TopMage" in ids:
+		if worn[2]>=0 and "TopMage" in ids and not apt:
 			swap.call("Top","TopRobe")
 			ids.append("WaSash")
-		if worn[2]>=0 and not "TopPlate" in ids and not "TopForged" in ids:
+		if worn[2]>=0 and not "TopPlate" in ids and not apt:
 			ids.append("Breast")
 		if worn[3]>=0:
 			swap.call("Hand","")
-		if worn[4]>=0:
+		if worn[4]>=0 and not suits(job,4,Loot.FINDS[worn[4]][4]):
 			swap.call("Leg","")
 			var steel := "BootPlate" in ids or "BootForged" in ids or "BootThief" in ids or "BootMage" in ids
 			swap.call("Boot" if steel else "?","BootTall" if steel else "")
-	if not helm and SETS[job][1]:
+	if not helm and SETS[job][1] and clad[CHEST]:
 		ids.append(SETS[job][1])
 	return ids
+
+# A class with a gear of its own (art/forged.py) wears that when it finds a
+# thing without a shape of its own: a plain breastplate, plain greaves.
+static func suits(job: int,slot: int,form: String) -> bool:
+	if slot==2:
+		return form in ["","Strap"] and SETS[job][0].any(func(id): return id.begins_with("Top") and forged(id))
+	return slot==4 and form=="LegPlate" and "LegForged" in SETS[job][0]
+
+static func shod(job: int) -> bool:
+	return job>=0 and SETS[job][0].any(func(id): return id.begins_with("Boot") and forged(id))
+
+static func forged(id: String) -> bool:
+	return FORGES.keys().any(func(end): return id.ends_with(end))
 
 static func robed(ids: Array) -> bool:
 	return "LowRobe" in ids or "LowRag" in ids
@@ -227,11 +258,11 @@ static func wear(look: Node3D,job: int,origin: int,list: Array,helm: bool):
 	var key := "%d/%d/%d/%s/%s"%[job,origin,list[Visage.SKIN],plate,"".join(ids)]
 	look.pieces.Skirt.visible = false
 	look.pieces.Shoes.visible = false
-	look.cape.visible = not job in OPEN or look.gear[4]>=0
+	look.cape.visible = not job in OPEN and look.clad[CHEST] or look.gear[4]>=0
 	# A wide skirt pushes the cloak away from the legs.
 	var wide := robed(ids) or "LowTail" in ids
 	# Found greaves reach the hips and would come through a robe.
-	look.pieces.Boots.visible = look.gear[1]==1 and not robed(ids)
+	look.pieces.Boots.visible = look.gear[1]==1 and not robed(ids) and not shod(job)
 	look.cape.material_override.set_shader_parameter("clear",.13 if wide else (.09 if "LowTabard" in ids else .05))
 	# A long beard lies over a breastplate, not through it.
 	var chin: Node = look.find_child("Chin",true,false)

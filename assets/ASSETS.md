@@ -72,6 +72,9 @@ All except the last two rows come through Debian `cdogs-sdl-data` 2.0.0+dfsg-1 u
 
 `characters/garb.glb`, `garb_*.webp` and `gear_*.webp` (clothes, headgear and weapons of the classes) are original work, modelled and baked by `art/garb.py`. The bare arms, hands, feet and chests among them come from the MakeHuman base mesh, shape library and skin described above (CC0 1.0), laid on the game's skeleton by `art/nude.py`. `materials/weave.webp` is original work made by `art/weave.py`.
 
+## Linen
+`characters/linen.glb` and `linen_*.webp` (shirt, trousers and plain shoes of those who found nothing yet) are original work made by `art/linen.py` on the body and shoes of `garb.glb`, without third-party sources.
+
 ## First gear of the warrior, the thief and the mage
 `characters/{forged,thief,mage}.glb` and their `_*.webp` were generated on the owner's own computer on 2026-12-28 with [ComfyUI](https://github.com/Comfy-Org/ComfyUI) 0.50.0: pictures from text with Z-Image-Turbo (Apache 2.0), background removed with BiRefNet (MIT), shapes and textures from those pictures with [TRELLIS.2](https://huggingface.co/Comfy-Org/TRELLIS.2) (MIT), which reads them through Meta's DINOv3 ([its licence](https://github.com/facebookresearch/dinov3/blob/main/LICENSE.md) binds the model, which is not distributed here, and sets no condition on ordinary results). No picture or model of others was used as a source. `art/forged.py` lays the pieces on the game's skeleton; the lining comes from the clothes above.
 
