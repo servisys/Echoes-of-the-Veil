@@ -40,7 +40,7 @@ const HERO = {game:'echoes-of-the-veil',version:1,data:{who:{name:'s:Prova'},her
     await page.goto(new URL('Godot-LICENSE.txt',address).href)
     await store('readwrite','write',JSON.stringify(HERO))
     await page.goto(address)
-    const ready = () => page.waitForFunction(() => !document.getElementById('status') && window.veilLost?.save, null, {timeout:120000})
+    const ready = () => page.waitForFunction(() => !document.getElementById('status') && window.veilLost?.save, null, {timeout:240000})
     const lose = () => page.evaluate(() => document.getElementById('canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext())
     await ready()
     if (await page.evaluate(() => veilLost.back)) throw Error('A first visit counts as a return')

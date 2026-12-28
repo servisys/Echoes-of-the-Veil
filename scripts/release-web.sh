@@ -49,6 +49,7 @@ server=$!
 for i in {1..100}; do [[ -s "$scratch/port" ]] && break; sleep .1; done
 node "$scratch/game/tests/render.cjs" "http://127.0.0.1:$(cat "$scratch/port")/"
 node "$scratch/game/tests/parts.cjs" "http://127.0.0.1:$(cat "$scratch/port")/"
+node "$scratch/game/tests/load.cjs" "http://127.0.0.1:$(cat "$scratch/port")/"
 node "$scratch/game/tests/lost.cjs" "http://127.0.0.1:$(cat "$scratch/port")/"
 kill "$server"
 server=
