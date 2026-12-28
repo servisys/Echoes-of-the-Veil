@@ -191,9 +191,9 @@ func run():
 	var over: Array = Garb.choice(look,0,false,false)
 	assert("LegForged" in over and "BootForged" in over and "ArmPlate" in over and "TopForged" in over)
 	assert(not over.any(func(id): return id in ["ArmForged","ShForged"]))
-	# The leather of the thief and the coat of the mage hang on the same bones,
-	# and give way in the same places.
-	for row in [["ladro",2,"Thief","TopJerkin"],["mago",1,"Mage","TopRobe"]]:
+	# What the other five of the beginning wear hangs on the same bones, and
+	# gives way in the same places.
+	for row in [["ladro",2,"Thief","TopJerkin"],["mago",1,"Mage","TopRobe"],["ranger",3,"Warden","TopJerkin"],["chierico",4,"Cleric","TopMail"],["negromante",5,"Necro","TopBone"]]:
 		g.path.choose(row[0])
 		look.outfit(g)
 		look.clad.fill(true)
@@ -206,7 +206,14 @@ func run():
 		var own_: Array = Garb.choice(look,row[1],false,false)
 		for start in ["Top","Sh","Cuff","Boot"]:
 			assert(start+row[2] in own_ and Garb.painted(start+row[2])==row[2].to_lower())
-		assert(Garb.piece("Wp"+row[2]))
+		assert(Garb.piece(("Bk" if row[1]==3 else "Wp")+row[2]))
+		if row[1]==3:
+			# The bow comes with the weapon, whatever covers the chest.
+			look.clad = [false,true,true,true,true]
+			assert("BkWarden" in Garb.choice(look,3,false,false) and "TopLinen" in Garb.choice(look,3,false,false))
+			look.clad = [true,true,true,true,false]
+			assert(not "BkWarden" in Garb.choice(look,3,false,false) and not "BkQuiver" in Garb.choice(look,3,false,false))
+			look.clad.fill(true)
 		var file: Node3D = load("res://assets/characters/%s.glb"%row[2].to_lower()).instantiate()
 		for part: MeshInstance3D in file.find_children("*","MeshInstance3D",true,false):
 			if part.skin:
