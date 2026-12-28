@@ -21,6 +21,7 @@ const SIGN := ["sword-cross","wizard-hat","domino-mask","crosshairs","cross-celt
 # A name after "+" is one of the finds of the road, one that starts with Wp or
 # Hd is in garb.gd. They all share the same bones.
 const KIT := {
+	0:{"cut":0,"back":["Back0"],"hip":"Hip0","weapon":"WpForged"},
 	3:{"cut":3,"weapon":"WpHunter"},
 	6:{"cut":5,"weapon":"+Axe","size":1.16},
 	7:{"cut":4,"back":["Back0"],"weapon":"Weapon0","size":1.06},

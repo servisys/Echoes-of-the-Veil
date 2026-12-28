@@ -74,6 +74,12 @@ func run():
 	# Before the first fight only the weapon and the Echo of the story.
 	g.view()
 	assert(g.deck.offered(KEY_U) and g.deck.offered(KEY_K) and not g.deck.offered(KEY_J) and not g.deck.offered(KEY_5))
+	# The bar of the computer shows the others closed, and says when they open.
+	var row = g.battle_bar
+	assert(row.locked(0) and not row.locked(1) and row.locked(2) and row.locked(6) and not row.locked(7))
+	assert(d.wins(g,KEY_J)==0 and d.wins(g,KEY_V)==1 and d.wins(g,KEY_5)==2 and d.wins(g,KEY_6)==3)
+	row.activate(2)
+	assert("Interrompi" in g.note.text and "prossimo scontro" in g.note.text and g.parry_wait==0.)
 	g.action(KEY_K)
 	assert(g.echo>3. and g.echo<=6. and d.energy==100.)
 	pass_time(1.)
@@ -92,6 +98,7 @@ func run():
 	# After the fight, the next two abilities. Nothing is lost by saving.
 	pass_time(3.)
 	assert(g.panel and d.lessons==2 and d.known(g,KEY_V) and d.known(g,KEY_L) and not d.known(g,KEY_5))
+	assert(not row.locked(0) and not row.locked(3) and row.locked(4) and d.wins(g,KEY_5)==1)
 	g.close()
 	assert(g.save())
 	var data := ConfigFile.new()

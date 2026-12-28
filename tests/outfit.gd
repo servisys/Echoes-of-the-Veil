@@ -14,7 +14,7 @@ func seen(look) -> Array:
 
 # The weapon of the class, in a hand that found nothing better.
 func own(look) -> MeshInstance3D:
-	return look.grip.find_child("Weapon%d"%look.gear[6],true,false)
+	return look.grip.find_child("WpForged" if look.gear[6]==0 else "Weapon%d"%look.gear[6],true,false)
 
 func run():
 	var g = preload("res://world.tscn").instantiate()
@@ -122,6 +122,31 @@ func run():
 			for piece in Garb.choice(look,g.path.attire(),sex==1,false):
 				assert(Garb.piece(piece))
 			assert(sex==0 or not "TopStrap" in Garb.SETS[g.path.attire()][0] or "Bind" in Garb.choice(look,g.path.attire(),true,false))
+	# The forged steel of the warrior hangs on the bones of the other clothes, and
+	# gives way to the plate of old under what is found on the road.
+	g.path.choose("guerriero")
+	look.outfit(g)
+	var forged := ["TopForged","ShForged","ArmForged","LegForged","BootForged"]
+	var had: Array = look.gear.duplicate()
+	look.gear[1] = 0
+	look.gear[3] = -1
+	look.gear[5] = -1
+	var bare_: Array = Garb.choice(look,0,false,false)
+	assert(forged.all(func(id): return id in bare_ and Garb.painted(id)=="forged"))
+	var scene_: Node3D = load("res://assets/characters/forged.glb").instantiate()
+	for part: MeshInstance3D in scene_.find_children("*","MeshInstance3D",true,false):
+		if part.skin:
+			assert(part.skin.get_bind_count()==Garb.skin_.get_bind_count())
+			for i in part.skin.get_bind_count():
+				assert(part.skin.get_bind_name(i)==Garb.skin_.get_bind_name(i) and part.skin.get_bind_pose(i).is_equal_approx(Garb.skin_.get_bind_pose(i)))
+	scene_.free()
+	look.gear[1] = 1
+	look.gear[3] = 0
+	look.gear[5] = 0
+	var over: Array = Garb.choice(look,0,false,false)
+	assert("LegPlate" in over and "ArmPlate" in over and "TopForged" in over)
+	assert(not over.any(func(id): return id in ["LegForged","BootForged","ArmForged","ShForged"]))
+	look.gear = had
 	# Armour is larger than life, with the same points, and clears the neck.
 	var Bulk = preload("res://bulk.gd")
 	var made: Node3D = load("res://assets/characters/garb.glb").instantiate()

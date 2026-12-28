@@ -1710,7 +1710,7 @@ func view():
 	buttons[KEY_X].visible = ride.offered(self) and not duel.trial
 	buttons[KEY_X].text = "X  "+ride.caption()
 	buttons[KEY_M].visible = not party
-	buttons[KEY_H].visible = buttons[KEY_5].visible and (not party or duel.on)
+	buttons[KEY_H].visible = buttons[KEY_5].visible and (duel.known(self,KEY_H) if duel.on else not party)
 	buttons[KEY_U].visible = buttons[KEY_5].visible and duel.on
 	if not party:
 		for i in [3,4]:

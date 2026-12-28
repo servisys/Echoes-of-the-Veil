@@ -13,7 +13,7 @@ const Bulk = preload("res://bulk.gd")
 enum {MAIN,SECOND,TRIM,METAL,LEATHER,SKIN,FUR,OWN,GLOW,DARK}
 const SETS := [
 	# The six of the beginning: guerriero, mago, ladro, ranger, chierico, negromante.
-	[["LegPlate","BootPlate","HandGlove","ArmPlate","TopPlate","LowKilt","ShPlate"],"",["9c2a20","5a1512","c9a25c","c4c8d0","5a3826","","","ffffff","ff7a4a","3a3638"]],
+	[["LegForged","BootForged","HandGlove","ArmForged","TopForged","LowKilt","ShForged"],"",["9c2a20","5a1512","c9a25c","c4c8d0","5a3826","","","ffffff","ff7a4a","3a3638"]],
 	[["LegSlim","BootSoft","HandBare","ArmBell","TopRobe","LowRobe","ShCape","WaSash"],"",["3c5ca8","1c2c60","e8c06a","c4c8d0","4a3428","","","fff6e0","6fb4ff","20222e"]],
 	[["LegHide","BootTall","HandGlove","ArmSleeve","TopJerkin","WaBelt","ShLeather"],"HdHood",["4a2e66","2c1d38","9a8a9c","9a98a8","4a3a44","","","ffffff","b06bff","2a2430"]],
 	[["LegHide","BootTall","HandGlove","ArmSleeve","TopJerkin","LowTunic","ShCape","WaBelt","BkBow"],"HdHood",["3c5a34","2a4228","c0a468","a8a898","7a5432","","","fff0d0","8fe06a","4a4232"]],
@@ -48,12 +48,14 @@ static var cloths := {}
 
 static func piece(id: String) -> Mesh:
 	if pieces.is_empty():
-		var scene: Node3D = load("res://assets/characters/garb.glb").instantiate()
-		for mesh: MeshInstance3D in scene.find_children("*","MeshInstance3D",true,false):
-			pieces[String(mesh.name)] = Bulk.grown(mesh.mesh,String(mesh.name))
-			if mesh.skin and not skin_:
-				skin_ = mesh.skin
-		scene.free()
+		# The forged steel of art/forged.py hangs on the same bones, in the same order.
+		for file in ["garb","forged"]:
+			var scene: Node3D = load("res://assets/characters/%s.glb"%file).instantiate()
+			for mesh: MeshInstance3D in scene.find_children("*","MeshInstance3D",true,false):
+				pieces[String(mesh.name)] = Bulk.grown(mesh.mesh,String(mesh.name))
+				if mesh.skin and not skin_:
+					skin_ = mesh.skin
+			scene.free()
 	return pieces.get(id)
 
 static func cloth(set_: String) -> ShaderMaterial:
@@ -66,14 +68,17 @@ static func cloth(set_: String) -> ShaderMaterial:
 		cloths[set_] = m
 	return cloths[set_]
 
-# Clothes and things that are carried are painted on two pictures.
+# Clothes and things that are carried are painted on two pictures, the forged
+# steel on a third.
 static func painted(id: String) -> String:
+	if id.ends_with("Forged"):
+		return "forged"
 	return "gear" if id.substr(0,2) in ["Sh","Wa","Ne","Hd","Bk","Wp"] else "garb"
 
 # Sews the pieces together and dyes them.
 static func sew(ids: Array,dyes: Array) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
-	for set_ in ["garb","gear"]:
+	for set_ in ["garb","gear","forged"]:
 		var points := PackedVector3Array()
 		var normals := PackedVector3Array()
 		var tangents := PackedFloat32Array()
@@ -165,6 +170,12 @@ static func choice(look: Node3D,job: int,woman: bool,helm: bool) -> Array:
 		ids.append("Bind")
 	var worn: Array = look.trophies
 	var gear: Array = look.gear
+	# Things found on the road are cut on the plate of old: it comes back under
+	# greaves and bracers, or they would go through the forged steel.
+	if gear[1]==1 and "LegForged" in ids:
+		swap.call("Leg","LegPlate")
+	if gear[5]>=0 and "ArmForged" in ids:
+		swap.call("Arm","ArmPlate")
 	if gear[1]==1:
 		swap.call("Foot","")
 		swap.call("Boot","BootPlate" if robed(ids) else "")
@@ -177,13 +188,14 @@ static func choice(look: Node3D,job: int,woman: bool,helm: bool) -> Array:
 	if gear[5]>=0 and not "ArmPlate" in ids and not "ArmBare" in ids:
 		swap.call("Arm","ArmSleeve")
 	if worn.size()>4:
-		if worn[2]>=0 and not "TopPlate" in ids:
+		if worn[2]>=0 and not "TopPlate" in ids and not "TopForged" in ids:
 			ids.append("Breast")
 		if worn[3]>=0:
 			swap.call("Hand","")
 		if worn[4]>=0:
 			swap.call("Leg","")
-			swap.call("Boot" if "BootPlate" in ids else "?","BootTall" if "BootPlate" in ids else "")
+			var steel := "BootPlate" in ids or "BootForged" in ids
+			swap.call("Boot" if steel else "?","BootTall" if steel else "")
 	if not helm and SETS[job][1]:
 		ids.append(SETS[job][1])
 	return ids
@@ -214,7 +226,11 @@ static func wear(look: Node3D,job: int,origin: int,list: Array,helm: bool):
 	if chin:
 		if not chin.has_meta("rest"):
 			chin.set_meta("rest",chin.position)
-		chin.position = chin.get_meta("rest")+(Vector3(0,.03,.045) if "Breast" in ids else Vector3.ZERO)
+		chin.position = chin.get_meta("rest")+(Vector3(0,.03,.045) if "Breast" in ids or "TopForged" in ids else Vector3.ZERO)
+	# The gorget closes the neck: no scarf.
+	var wrap: Node = look.find_child("Wrap",true,false)
+	if wrap:
+		wrap.visible = not "TopForged" in ids
 	if look.get_meta("garb","")!=key:
 		look.set_meta("garb",key)
 		if not sewn.has(key):

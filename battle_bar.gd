@@ -5,10 +5,16 @@ const RANGE := 28.
 const Emblem = preload("res://emblem.gd")
 const LABELS := ["Auto","Eco","Para","Schiva","","","","Punta"]
 const COLORS := ["eb984b","50d2ef","efc45c","85aeff","","","","f47c6d"]
-const WIDTH := 60
+# Kept small, so that the world stays in sight and other rows can stand above.
+# TALL is what the bar takes from the bottom of the screen: whatever lies over
+# it (hud_skin.gd, pool_bar.gd, duel_hud.gd) is measured from there.
+const WIDTH := 48
+const BOX := Vector2(44,46)
+const STRIP := 50
+const TALL := 72
 # The cells shown: the path and the evolution add theirs once earned.
 var cells := [0,1,2,3,4,5,6,7]
-var wide := 480
+var wide := WIDTH*8
 var selected := 0
 var auto := false
 var cooldown := 0.
@@ -43,7 +49,7 @@ func setup(game):
 	loot_button.name = "LootNotice"
 	loot_button.hide()
 	g.place(loot_button,14,259,268,67,0,0)
-	g.place(self,-wide/2,-88,wide,88,.5,1.)
+	g.place(self,-wide/2,-TALL,wide,TALL,.5,1.)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var mesh := TorusMesh.new()
 	mesh.inner_radius = .79
@@ -118,6 +124,9 @@ func activate(i: int):
 		return
 	if g.panel or g.spirit or g.archive.inside(g):
 		return
+	if locked(i):
+		g.say(promise(i))
+		return
 	match i:
 		0:
 			if g.duel.on:
@@ -135,6 +144,20 @@ func activate(i: int):
 		4,5,6: g.arts.use(g,i-4)
 		7: cycle()
 		KEY_8,KEY_9: g.arts.use(g,i-KEY_5)
+
+func key_of(i: int) -> int:
+	return i if i>7 else [KEY_J,KEY_K,KEY_V,KEY_L,KEY_5,KEY_6,KEY_7,0][i]
+
+# Not learnt yet: the slow fight teaches the abilities a few at a time.
+func locked(i: int) -> bool:
+	return key_of(i)!=0 and g.duel.on and not g.duel.known(g,key_of(i))
+
+func title(i: int) -> String:
+	return g.duel.Lore.title(g,key_of(i))
+
+func promise(i: int) -> String:
+	var left: int = g.duel.wins(g,key_of(i))
+	return title(i)+" • "+("La impari al primo nemico" if left<=0 else ("La impari vincendo il prossimo scontro" if left==1 else "La impari dopo altre %d vittorie"%left))
 
 func tick(dt: float):
 	loot_time = maxf(0.,loot_time-dt)
@@ -182,6 +205,7 @@ func sight() -> Array:
 		var slot: int = i-KEY_5 if i>7 else (i-4 if i in [4,5,6] else -1)
 		var left := waiting(i,slot)
 		now.append(snappedf(left,.1) if left>.05 else 0.)
+		now.append(locked(i))
 		if slot>=0:
 			now.append(g.arts.spec(g,slot))
 	return now
@@ -190,7 +214,7 @@ func waiting(i: int,slot: int) -> float:
 	return g.arts.wait(g,slot) if slot>=0 else [g.strike,g.echo,g.parry_wait,g.dash,0.,0.,0.,0.][i]
 
 func press(at: Vector2):
-	if at.y>=69:
+	if at.y>=STRIP:
 		if not g.party:
 			g.CharacterSheet.open(g,3)
 	else:
@@ -229,9 +253,11 @@ func emblem(id: String,c: Color,on: CanvasItem=self):
 	on.draw_texture_rect_region(Emblem.SHEET,Rect2(-17,-17,34,34),Emblem.piece(id),c)
 
 func _get_tooltip(at: Vector2) -> String:
-	if at.y>=69:
+	if at.y>=STRIP:
 		return "Apri i talenti • "+g.path.progress()
 	var i := cell(at.x)
+	if locked(i):
+		return promise(i)
 	if i>7:
 		return about(i-KEY_5+5)
 	return ["1 o clic destro • Attacco automatico sul bersaglio","2 • Seconda abilità della classe. Senza nemici, Eco" if g.duel.on else "2 • Eco ad area","3 • Interrompe il canto del nemico" if g.duel.on else "3 • Para al lampo dorato","4 • Schiva nella direzione di marcia",about(5),about(6),about(7),"Tab • Cambia bersaglio. Esc lo rimuove."][i]
@@ -275,17 +301,18 @@ func _draw():
 	var fill := 1.
 	if lv<thresholds.size():
 		fill = float(last_xp-thresholds[lv-1])/(thresholds[lv]-thresholds[lv-1])
-	draw_rect(Rect2(-6,-5,wide+12,79),Color("08070ad9"))
-	draw_rect(Rect2(-6,-5,wide+12,79),Color("6e5637"),false,1.)
-	draw_rect(Rect2(0,67,wide,4),Color("1a1420"))
-	draw_rect(Rect2(0,67,wide*fill,4),Color("a06be0"))
+	draw_rect(Rect2(-5,-4,wide+10,STRIP+8),Color("08070ad9"))
+	draw_rect(Rect2(-5,-4,wide+10,STRIP+8),Color("6e5637"),false,1.)
+	draw_rect(Rect2(0,STRIP,wide,3),Color("1a1420"))
+	draw_rect(Rect2(0,STRIP,wide*fill,3),Color("a06be0"))
 	for i in range(1,10):
-		draw_line(Vector2(wide*i/10.,67),Vector2(wide*i/10.,71),Color("08070a"),1.)
+		draw_line(Vector2(wide*i/10.,STRIP),Vector2(wide*i/10.,STRIP+3),Color("08070a"),1.)
 	var label: String = g.path.progress()
 	if g.path.available():
 		label += "    •    Talenti +%d"%g.path.available()
-	draw_string_outline(font,Vector2(0,85),notice if notice_time>0 else label,HORIZONTAL_ALIGNMENT_CENTER,wide,14,4,Color(0,0,0,.8))
-	draw_string(font,Vector2(0,85),notice if notice_time>0 else label,HORIZONTAL_ALIGNMENT_CENTER,wide,14,Color("ffe5a0" if notice_time>0 else "b9ab95"))
+	label = notice if notice_time>0 else label
+	draw_string_outline(font,Vector2(0,TALL-4),label,HORIZONTAL_ALIGNMENT_CENTER,wide,12,4,Color(0,0,0,.8))
+	draw_string(font,Vector2(0,TALL-4),label,HORIZONTAL_ALIGNMENT_CENTER,wide,12,Color("ffe5a0" if notice_time>0 else "b9ab95"))
 	for n in cells.size():
 		var i: int = cells[n]
 		var x := n*WIDTH
@@ -294,7 +321,7 @@ func _draw():
 		var glow: bool = (i==0 and auto) or (i==2 and g.encounter.can_parry)
 		var art: Array = g.arts.spec(g,slot) if slot>=0 else []
 		var c := Color(art[3] if art else COLORS[i])
-		if g.duel.on and g.duel.advised and g.duel.advised==(i if i>7 else [KEY_J,KEY_K,KEY_V,KEY_L,KEY_5,KEY_6,KEY_7,0][i]):
+		if g.duel.on and g.duel.advised and g.duel.advised==key_of(i):
 			glow = true
 		if slot>=0 and slot==g.pool.hint and not g.duel.on:
 			glow = true
@@ -306,23 +333,38 @@ func _draw():
 			word = g.duel.label(g,[KEY_J,KEY_K][i])
 		elif g.duel.on and i==2:
 			word = "Interrompi"
-		var box := Rect2(x+2,0,56,64)
+		var shut := locked(i)
+		if shut:
+			c = Color("5d5650")
+			glow = false
+			left = 0.
+		var box := Rect2(Vector2(x+(WIDTH-BOX.x)*.5,0),BOX)
 		var top := Color("17141a").lerp(c,.46 if glow else (.34 if hovered==i else .2))
 		var low := Color("070608").lerp(c,.12 if glow else .04)
+		if shut:
+			top = Color("121013")
+			low = Color("0a090b")
 		draw_polygon([box.position,box.position+Vector2(box.size.x,0),box.end,box.position+Vector2(0,box.size.y)],[top,top,low,low])
-		draw_line(box.position+Vector2(2,2),box.position+Vector2(box.size.x-2,2),Color(1,1,1,.13),1.)
-		draw_set_transform(Vector2(x+30,28),0.,Vector2.ONE*1.12)
-		draw_set_transform(Vector2(x+31,30),0.,Vector2.ONE*1.12)
-		mark(i,Color(0,0,0,.6))
-		draw_set_transform(Vector2(x+30,28),0.,Vector2.ONE*1.12)
-		mark(i,c)
+		draw_line(box.position+Vector2(2,2),box.position+Vector2(box.size.x-2,2),Color(1,1,1,.05 if shut else .13),1.)
+		var middle := Vector2(x+WIDTH*.5,20)
+		if shut:
+			draw_set_transform(middle,0.,Vector2.ONE*.66)
+			emblem("lock",c.lightened(.1))
+		else:
+			draw_set_transform(middle+Vector2(1,2),0.,Vector2.ONE*.84)
+			mark(i,Color(0,0,0,.6))
+			draw_set_transform(middle,0.,Vector2.ONE*.84)
+			mark(i,c)
 		draw_set_transform(Vector2.ZERO)
 		if left>.05:
-			draw_rect(Rect2(x+3,1,54,62),Color("060508c4"))
-			draw_string(font,Vector2(x,38),"%.1f"%left,HORIZONTAL_ALIGNMENT_CENTER,60,22)
-		draw_rect(box,Color("ffe39a") if glow else (Color("e0b977") if hovered==i else Color("5a4730")),false,2. if glow else 1.)
+			draw_rect(box.grow(-1.),Color("060508c4"))
+			draw_string(font,Vector2(x,28),"%.1f"%left,HORIZONTAL_ALIGNMENT_CENTER,WIDTH,18)
+		draw_rect(box,Color("ffe39a") if glow else (Color("e0b977") if hovered==i and not shut else Color("2f2820" if shut else "5a4730")),false,2. if glow else 1.)
 		var key := str(i+1) if i<7 else ("Tab" if i==7 else str(i-KEY_0))
-		draw_string_outline(font,Vector2(x+6,14),key,HORIZONTAL_ALIGNMENT_LEFT,28,14,4,Color(0,0,0,.8))
-		draw_string(font,Vector2(x+6,14),key,HORIZONTAL_ALIGNMENT_LEFT,28,14,Color("fff1cb"))
-		draw_string_outline(font,Vector2(x,60),word,HORIZONTAL_ALIGNMENT_CENTER,60,13 if word.length()<9 else 10,4,Color(0,0,0,.8))
-		draw_string(font,Vector2(x,60),word,HORIZONTAL_ALIGNMENT_CENTER,60,13 if word.length()<9 else 10,Color("e8dcc4"))
+		var pixels := 11
+		while pixels>8 and font.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x>BOX.x-1.:
+			pixels -= 1
+		draw_string_outline(font,Vector2(x+5,11),key,HORIZONTAL_ALIGNMENT_LEFT,28,11,4,Color(0,0,0,.8))
+		draw_string(font,Vector2(x+5,11),key,HORIZONTAL_ALIGNMENT_LEFT,28,11,Color("6f675e" if shut else "fff1cb"))
+		draw_string_outline(font,Vector2(x-6,BOX.y-4),word,HORIZONTAL_ALIGNMENT_CENTER,WIDTH+12,pixels,4,Color(0,0,0,.8))
+		draw_string(font,Vector2(x-6,BOX.y-4),word,HORIZONTAL_ALIGNMENT_CENTER,WIDTH+12,pixels,Color("7a7168" if shut else "e8dcc4"))
