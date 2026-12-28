@@ -17,6 +17,7 @@ func run():
 	d.enter(g,3)
 	d.enter(g,d.TRAIL)
 	assert(not d.level)
+	g.CharacterSheet.Calls.leaf[6] = 2
 	g.action(KEY_B)
 	assert(g.CharacterSheet.Folio.use(g,"Descent1"))
 	assert(d.level==1 and g.foes.size()==2)

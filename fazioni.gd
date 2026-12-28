@@ -60,13 +60,16 @@ var met := 0
 var sworn := 0
 var war := 0
 var ending := 0
-# The errand taken: side and how far it has gone.
+# One errand for each side: -1 not taken, 0 taken, 1 under way, 2 to be told.
+var stage := [-1,-1,-1]
+# What the screen follows: the errand of a side, or -1 for the banners.
 var job := -1
-var phase := 0
 var tracked := false
 var time := 0.
 var flame := 1.
 var wave := 0
+# The patrols that already came out against the bottles.
+var patrols := 0
 var flasks := 0
 var life := 0
 var heard := 0
@@ -82,8 +85,10 @@ var suspects := []
 var banners := []
 
 func store(data):
-	for key in ["esteem","done","met","sworn","war","ending","job","phase","tracked"]:
+	for key in ["esteem","done","met","sworn","war","ending","job","stage","tracked"]:
 		data.set_value("fazioni",key,get(key))
+	# Older versions of the game know one errand only.
+	data.set_value("fazioni","phase",maxi(0,stage[job]) if job>=0 else 0)
 
 func restore(data):
 	for key in ["esteem","done"]:
@@ -92,15 +97,27 @@ func restore(data):
 			for i in 3:
 				if list[i] is int:
 					get(key)[i] = clampi(list[i],-40 if key=="esteem" else 0,100 if key=="esteem" else 3)
-	for spec in [["met",7],["sworn",3],["war",3],["ending",2],["phase",2]]:
+	for spec in [["met",7],["sworn",3],["war",3],["ending",2]]:
 		var v = data.get_value("fazioni",spec[0],0)
 		set(spec[0],clampi(v,0,spec[1]) if v is int else 0)
 	var j = data.get_value("fazioni","job",-1)
 	job = clampi(j,-1,2) if j is int else -1
-	if job>=0 and done[job]>2:
+	stage = [-1,-1,-1]
+	var list = data.get_value("fazioni","stage",[])
+	if list is Array and list.size()==3:
+		for i in 3:
+			stage[i] = clampi(list[i],-1,2) if list[i] is int else -1
+	elif job>=0:
+		# A journey saved when only one errand could be taken.
+		var p = data.get_value("fazioni","phase",0)
+		stage[job] = clampi(p,0,2) if p is int else 0
+	for i in 3:
+		if done[i]>2:
+			stage[i] = -1
+		elif stage[i]==1 or i==SHORE and stage[i]==2:
+			stage[i] = 0
+	if job>=0 and stage[job]<0:
 		job = -1
-	if phase==1 or job<0:
-		phase = 0
 	if not sworn:
 		war = 0
 	elif war==0 or war==2:
@@ -144,27 +161,19 @@ func text(i: int) -> String:
 # ------------------------------------------------------------- the errands
 
 func take(g,i: int):
-	drop(g)
-	job = i
-	phase = 0
-	follow(g,true)
+	halt(g,i)
+	stage[i] = 0
+	follow(g,i)
 	Foley.play(g.land,"bell",-8.,[.8,1.3,.6][i])
 	g.say("Incarico • "+TASKS[i][done[i]])
 	finish(g)
 
-func follow(g,on: bool):
-	tracked = on
-	if on:
-		if g.bane.want:
-			g.bane.end(g)
-		if g.rise.want:
-			g.rise.end(g)
-		g.isle.tracked = false
-		g.alba.tracked = -1
-		g.seeking = 0
-		g.land.ridge.tracked = false
-		g.land.ridge.leaving = g.land.Ridge.upon(g.hero.position)
-		g.satchel.destination = -1
+# The errand of a side, or -1 for the night of the banners.
+func follow(g,i: int):
+	g.quest.quiet(g)
+	job = i
+	tracked = true
+	g.land.ridge.leaving = g.land.Ridge.upon(g.hero.position)
 
 func finish(g):
 	g.close()
@@ -172,22 +181,49 @@ func finish(g):
 	g.save()
 	g.view()
 
-# Leaves an errand halfway. It starts again from its first step.
-func drop(g):
+# The first and the last key of the enemies of an errand.
+const KEYS := [[0,49],[50,99],[300,399]]
+
+func dismiss(g,first: int,last: int):
 	for key in g.foes.keys():
-		if key>=FIRST and key<HUNT:
+		if key>=FIRST+first and key<=FIRST+last:
 			g.land.road.remove(g,key)
-	if phase==1:
-		phase = 0
+
+# Leaves an errand halfway. It starts again from its first step.
+func halt(g,i: int):
+	if stage[i]==1:
+		dismiss(g,KEYS[i][0],KEYS[i][1])
+		stage[i] = 0
+	match i:
+		BELL:
+			time = 0.
+			flame = 1.
+			wave = 0
+		WAX:
+			heard = 0
+		SHORE:
+			flasks = 0
+			patrols = 0
+
+func retreat(g):
 	if war==2:
+		dismiss(g,0,299)
 		war = 1
-	time = 0.
-	flame = 1.
-	wave = 0
-	flasks = 0
-	heard = 0
 	round = 0
 	pause = 0.
+
+func drop(g):
+	for i in 3:
+		halt(g,i)
+	retreat(g)
+
+# The errand is over, told or given up.
+func clear(g,i: int):
+	halt(g,i)
+	stage[i] = -1
+	if job==i:
+		job = -1
+		tracked = false
 
 func fallback(g):
 	drop(g)
@@ -199,25 +235,25 @@ func fallback(g):
 func place(i: int) -> Vector3:
 	return PLACES[i]
 
-func post() -> Vector3:
-	match job:
+func post(i:=job) -> Vector3:
+	match i:
 		BELL:
 			return VIGILS[mini(done[BELL],2)]
 		WAX:
 			return LINE[1]
 	return STASH
 
-func arrived() -> bool:
-	return job==SHORE and phase==1 or phase==2
+func arrived(i: int) -> bool:
+	return stage[i]==2 or i==SHORE and stage[i]==1
 
 func target(g) -> Vector3:
 	if war in [1,2] and job<0:
 		return nearest(g,ARENA)
 	if job<0:
 		return g.hero.position
-	if arrived():
+	if arrived(job):
 		return PLACES[job]
-	if phase==1:
+	if stage[job]==1:
 		return post() if job==BELL else nearest(g,post())
 	return unheard(g) if job==WAX else post()
 
@@ -254,16 +290,16 @@ func tick(g,dt: float):
 	attend(g,dt)
 	if not calm(g):
 		return
-	if job==BELL and phase==1:
+	if stage[BELL]==1:
 		watch(g,dt)
-	elif job==SHORE:
+	if stage[SHORE]>=0:
 		smuggle(g,dt)
 	if war==2:
 		battle(g)
 	ambush(g,dt)
 
 func watch(g,dt: float):
-	var at := post()
+	var at := post(BELL)
 	var gap: float = g.hero.position.distance_to(at)
 	if gap<RING:
 		time += dt
@@ -274,7 +310,7 @@ func watch(g,dt: float):
 		props.flame.scale = Vector3.ONE*(.45+.75*maxf(0.,flame))*(1.+.06*sin(clock*11.))
 		props.light.light_energy = 2.2*maxf(.1,flame)*(1.+.08*sin(clock*13.))
 	if flame<=0.:
-		drop(g)
+		halt(g,BELL)
 		g.say("La fiamma si è spenta • Riaccendi la lampada")
 		Foley.play(g.land,"gush",-6.,1.6)
 		g.refresh()
@@ -288,8 +324,8 @@ func watch(g,dt: float):
 			f.title = "Dimenticata" if weeper else "Dimenticato"
 			g.impact.sparks(g.land,f.actor.position+Vector3.UP,Color("ffd68a"))
 		wave += 1
-	if time>=VIGIL and not mine(g):
-		phase = 2
+	if time>=VIGIL and not mine(g,KEYS[BELL]):
+		stage[BELL] = 2
 		for i in 3:
 			g.impact.sparks(g.land,at+Vector3.UP*(1.+i*.7),Color("ffe2a0"))
 		Foley.play(g.land,"bell",2.,.7)
@@ -298,16 +334,16 @@ func watch(g,dt: float):
 		g.refresh()
 		g.save()
 
-func mine(g) -> bool:
-	return g.foes.keys().any(func(k): return k>=FIRST and k<HUNT)
+func mine(g,keys:=[0,299]) -> bool:
+	return g.foes.keys().any(func(k): return k>=FIRST+keys[0] and k<=FIRST+keys[1])
 
 func smuggle(g,dt: float):
 	# The patrols walk only while the errand is on.
 	for i in WATCH.size():
 		var key := FIRST+300+i
 		var gap: float = g.hero.position.distance_to(WATCH[i])
-		if phase==1 and gap<34. and not g.foes.has(key) and not wave&(1<<i):
-			wave |= 1<<i
+		if stage[SHORE]==1 and gap<34. and not g.foes.has(key) and not patrols&(1<<i):
+			patrols |= 1<<i
 			var f = soldier(g,key,BELL,WATCH[i],false)
 			f.notice = 5.8
 			f.walk = 7.2
@@ -316,14 +352,14 @@ func smuggle(g,dt: float):
 				var other = soldier(g,key+10,BELL,WATCH[i]+Vector3(0,0,2.),false)
 				other.notice = 5.
 				other.walk = -7.2
-	if phase!=1:
+	if stage[SHORE]!=1:
 		return
 	if g.health<life-1:
 		flasks -= 1
 		g.impact.sparks(g.land,g.hero.position+Vector3.UP*1.2,Color("79e8ff"))
 		Foley.play(g.land,"gush",-4.,1.7)
 		if flasks<=0:
-			drop(g)
+			halt(g,SHORE)
 			g.say("L’ultima bottiglia si è rotta • Ce ne sono altre in fondo a Valbruma")
 			g.refresh()
 			return
@@ -366,7 +402,7 @@ func ambush(g,dt: float):
 		if key>=HUNT and key<g.lands.FIRST and not g.foes[key].alert:
 			g.land.road.remove(g,key)
 	var side := rival(g)
-	if side<0 or war in [1,2] or phase==1 or g.bane.want or g.panel:
+	if side<0 or war in [1,2] or 1 in stage or g.bane.guiding(g) or g.panel:
 		return
 	var at: Vector3 = g.hero.position
 	if absf(at.x)>13. or at.z< -140. or at.z>112. or not g.foes.values().all(func(f): return f.actor.position.distance_to(at)>24.):
@@ -422,11 +458,11 @@ func fell(g,key: int,at: Vector3) -> bool:
 			g.path.renown += 3
 			g.say(CHIEFS[(key-FIRST)/100]+" cade   •   Fama +3")
 			g.land.road.spoils(g,at,2,1.,30)
-	elif job==WAX and phase==1:
-		phase = 2
+	elif key==FIRST+KEYS[WAX][0] and stage[WAX]==1:
+		stage[WAX] = 2
 		g.say("Il volto è intatto • Riportalo a "+PEOPLE[WAX])
 		g.refresh.call_deferred()
-	elif job==SHORE:
+	elif key>=FIRST+KEYS[SHORE][0]:
 		g.land.road.spoils(g,at,0,g.loot.SCANT,4)
 	return true
 
@@ -437,7 +473,7 @@ func others() -> Array:
 
 func battle(g):
 	if g.hero.position.distance_to(ARENA)>27.:
-		drop(g)
+		retreat(g)
 		g.say("Hai lasciato il tuo stendardo • Torna a piantarlo")
 		g.refresh()
 		return
@@ -467,7 +503,7 @@ func plant_banner(g):
 	war = 2
 	round = 0
 	pause = 2.
-	wave = 0
+	follow(g,-1)
 	g.cancel_motion()
 	Foley.play(g.land,"bell",3.,.5)
 	g.impact.play(g.land,3)
@@ -483,7 +519,8 @@ func choice_page(g):
 func settle(g,which: int):
 	ending = which
 	war = 3
-	tracked = false
+	if job<0:
+		tracked = false
 	if which==1:
 		change(sworn-1,30)
 		for i in others():
@@ -504,7 +541,7 @@ func swear(g,i: int):
 	change(i,10)
 	for j in others():
 		change(j,-20)
-	follow(g,true)
+	follow(g,-1)
 	Foley.play(g.land,"bell",2.,.6)
 	g.impact.sparks(g.land,g.hero.position+Vector3.UP,Color(TINTS[i]))
 	g.say(POWERS[i])
@@ -521,7 +558,7 @@ func at(g) -> int:
 # The closest of the three, when close enough to be heard.
 func suspect(g) -> int:
 	var best := -1
-	if job==WAX and phase==0:
+	if stage[WAX]==0:
 		var least := EARSHOT
 		for i in 3:
 			var gap: float = g.hero.position.distance_to(LINE[i])
@@ -546,13 +583,15 @@ func verb(g) -> String:
 		return ""
 	if at(g)>=0:
 		return "Parla"
-	if job==BELL and phase==0 and g.near(post(),2.4):
+	if war==2:
+		return ""
+	if stage[BELL]==0 and g.near(post(BELL),2.4):
 		return "Accendi"
 	if suspect(g)>=0:
 		return "Ascolta"
-	if job==SHORE and phase==0 and g.near(STASH,2.4):
+	if stage[SHORE]==0 and g.near(STASH,2.4):
 		return "Prendi"
-	if war==1 and job<0 and g.near(ARENA,2.6):
+	if war==1 and g.near(ARENA,2.6):
 		return "Pianta"
 	return ""
 
@@ -562,22 +601,27 @@ func interact(g,alt: bool) -> bool:
 	var i := at(g)
 	if i>=0:
 		talk(g,i)
-	elif war==1 and job<0:
-		plant_banner(g)
-	elif job==BELL:
-		phase = 1
+	elif war==1 and g.near(ARENA,2.6):
+		if 1 in stage:
+			g.say("Prima finisci l’incarico in corso • "+TASKS[stage.find(1)][done[stage.find(1)]])
+		else:
+			plant_banner(g)
+	elif stage[BELL]==0 and g.near(post(BELL),2.4):
+		stage[BELL] = 1
+		follow(g,BELL)
 		time = 0.
 		flame = 1.
 		wave = 0
 		Foley.play(g.land,"echo",-3.,.6)
 		g.say("La lampada è accesa • Resta nella sua luce")
 		g.refresh()
-	elif job==WAX:
+	elif suspect(g)>=0:
 		question(g,suspect(g))
 	else:
-		phase = 1
+		stage[SHORE] = 1
+		follow(g,SHORE)
 		flasks = 3
-		wave = 0
+		patrols = 0
 		life = g.health
 		g.say("Tre bottiglie, tiepide • Evita le lanterne dei Custodi")
 		g.refresh()
@@ -596,7 +640,8 @@ func accuse(g,i: int):
 	for j in 3:
 		if VOICES[done[WAX]][j][1]:
 			thief = j
-	phase = 1
+	stage[WAX] = 1
+	follow(g,WAX)
 	var f = foe(g,FIRST+50,Husk.THIEF,LINE[thief],int((230 if right else 420)*(1.+.2*done[WAX])))
 	f.wait = 1.6 if right else .2
 	if right:
@@ -625,15 +670,15 @@ func talk(g,i: int):
 			[["«Che cosa ti serve?»",talk.bind(g,i)],leave])
 		g.save()
 		return
-	if job==i and arrived():
+	if stage[i]>=0 and arrived(i):
 		if i==SHORE:
 			g.land.road.sheet(g,head,"Sauro guarda le bottiglie, poi te. %s\n\n«Dammele, e siamo pari. Oppure fai quello che stai pensando. Ce l’hai scritto in faccia.»"%["","Ne è rimasta una sola.","Ne mancano all’appello.","Ci sono tutte."][flasks],
 				[["Consegna le bottiglie",deliver.bind(g,i)],["Aprile • Lascia andare le anime",betray.bind(g)],leave])
 		else:
 			deliver(g,i)
 		return
-	if job==i:
-		g.land.road.sheet(g,head,ASKS[i][done[i]],[["Vado",g.close],["Lascia l’incarico",abandon.bind(g)]])
+	if stage[i]>=0:
+		g.land.road.sheet(g,head,ASKS[i][done[i]],[["Vado",g.close],["Lascia l’incarico",abandon.bind(g,i)]])
 		return
 	if sworn==i+1:
 		if war==1:
@@ -662,17 +707,11 @@ func gift(g,i: int):
 	talk(g,i)
 
 func march(g):
-	drop(g)
-	job = -1
-	phase = 0
-	follow(g,true)
+	follow(g,-1)
 	finish(g)
 
-func abandon(g):
-	drop(g)
-	job = -1
-	phase = 0
-	tracked = false
+func abandon(g,i: int):
+	clear(g,i)
 	finish(g)
 
 func deliver(g,i: int):
@@ -699,10 +738,7 @@ func deliver(g,i: int):
 func reward(g,i: int,share: int):
 	done[i] += 1
 	change(i,share)
-	drop(g)
-	job = -1
-	phase = 0
-	tracked = false
+	clear(g,i)
 	g.path.renown += 2
 	g.satchel.coins = mini(9999,g.satchel.coins+20+10*done[i])
 	Foley.play(g.land,"coins",-6.)
@@ -715,10 +751,7 @@ func betray(g):
 	done[SHORE] += 1
 	change(SHORE,-15)
 	change(BELL,6+3*freed)
-	drop(g)
-	job = -1
-	phase = 0
-	tracked = false
+	clear(g,SHORE)
 	g.path.renown += 3
 	for i in 4:
 		g.impact.sparks(g.land,g.hero.position+Vector3(0,1.+i*.6,0),Color("79e8ff"))
@@ -735,22 +768,22 @@ func guiding(g) -> bool:
 func guide(g,q):
 	var goal := target(g)
 	var combat = preload("res://combat_guide.gd")
-	var stop := " Per lasciare l’incarico, apri Legami."
+	var stop := " Per abbandonarlo, apri il Diario."
 	if job<0:
 		if war==1:
 			return q.step(g,"La notte dei tre stendardi",ARENA,2.6,"Vai sulla strada davanti all’abbazia","T Pianta lo stendardo",[KEY_E],"Le altre due fazioni arriveranno una dopo l’altra, ognuna con il suo capo. Porta qualche tonico.")
 		return combat.describe(q,g,"La notte dei tre stendardi • %d/4"%round,goal,"Difendi lo stendardo","Prima gli uomini, poi il capo. Resta vicino allo stendardo.")
 	var name: String = TASKS[job][done[job]]
-	if arrived():
+	if arrived(job):
 		return q.step(g,name+("" if job!=SHORE else " • %d/3"%flasks),PLACES[job],2.7,"Torna da "+PEOPLE[job]+("" if job!=SHORE else " • Evita le lanterne"),"T Parla a "+PEOPLE[job],[KEY_E],["Riferisci a Suor Dorotea, al borgo.","Riporta il volto a Cerasa, dentro Senzavolto.","Ogni colpo che prendi rompe una bottiglia. Passa lungo i bordi della strada, lontano dalle lanterne."][job]+stop)
 	match job:
 		BELL:
-			if phase==0:
+			if stage[job]==0:
 				return q.step(g,name,goal,2.4,"Raggiungi la lampada spenta","T Accendi la lampada",[KEY_E],"Accendi la lampada e difendila finché non arde da sola."+stop)
 			var gone: bool = g.hero.position.distance_to(goal)>RING
 			return combat.describe(q,g,name+" • %d%%"%mini(99,int(100.*time/VIGIL)),goal,"La fiamma si spegne • Torna nella luce!" if gone else "Resta nella luce della lampada","La fiamma cresce solo se le stai vicino. Se ti allontani si spegne in pochi secondi."+stop)
 		WAX:
-			if phase==0:
+			if stage[job]==0:
 				return q.step(g,name+" • %d/3"%[0,1,1,2,1,2,2,3][heard],goal,EARSHOT,"Raggiungi i tre davanti alla porta di Senzavolto" if not heard else ("Avvicinati a chi non hai ancora ascoltato" if heard!=7 else "Torna da chi vuoi smascherare"),"T Ascolta" if heard!=7 else "T Ascolta e smaschera il ladro",[KEY_E],"Uno dei tre è un ladro di volti. Ascoltali tutti, poi smaschera quello che parla senza ricordare. Se sbagli, il ladro sarà più forte."+stop)
 			return combat.describe(q,g,name,goal,"Raggiungi il ladro di volti","Tre colpi di fila, poi un lungo respiro."+stop)
 	return q.step(g,name,STASH,2.4,"Raggiungi le bottiglie in fondo a Valbruma","T Prendi le bottiglie",[KEY_E],"Tre bottiglie piene di anime, a sud del pozzo."+stop)
@@ -770,26 +803,45 @@ func entries(g) -> Array:
 		elif sworn==i+1:
 			entry.more = STRONG[i] if ending==1 else POWERS[i]
 			entry.pips = [0,0]
-		if there and (job==i or sworn==i+1 and war==1 and job<0):
+		if there and stage[i]>=0:
 			entry.badge = "!"
-			entry.line = TASKS[i][done[i]] if job==i else "La notte dei tre stendardi"
-			entry.verb = "Lascia" if tracked else "Segui"
-			entry.act = func():
-				if tracked and job>=0:
-					abandon(g)
-				else:
-					follow(g,not tracked)
-					finish(g)
+			entry.line = TASKS[i][done[i]]
+		elif there and sworn==i+1 and war in [1,2]:
+			entry.badge = "!"
+			entry.line = "La notte dei tre stendardi"
+			entry.more = "La trovi nel Diario, tra le missioni in corso."
 		list.append(entry)
+	return list
+
+func tally(i: int) -> String:
+	if stage[i]<0 or stage[i]==2:
+		return ""
+	if i==BELL:
+		return "%d%%"%mini(99,int(100.*time/VIGIL)) if stage[i]==1 else ""
+	if i==WAX:
+		return "" if stage[i] else "%d/3"%[0,1,1,2,1,2,2,3][heard]
+	return "%d/3"%flasks if stage[i]==1 else ""
+
+# The errands in hand and the banners, for the list of the diary.
+func errands(g) -> Array:
+	var list := []
+	if not open(g):
+		return list
+	for i in 3:
+		if stage[i]>=0:
+			var told: bool = stage[i]==2
+			list.append({"id":"Task%d"%i,"icon":ICONS[i],"tint":TINTS[i],"title":TASKS[i][done[i]],"line":"Torna da "+PEOPLE[i] if arrived(i) else ["Accendi la lampada e restale vicino.","Trova il ladro di volti davanti alla porta di Senzavolto.","Prendi le bottiglie in fondo a Valbruma."][i],"more":NAMES[i],"badge":"!" if told else "","tally":tally(i),"quit":abandon.bind(g,i)})
+	if war in [1,2]:
+		list.append({"id":"Banners","icon":"sword-cross","tint":TINTS[sworn-1],"title":"La notte dei tre stendardi","line":"Pianta lo stendardo sulla strada davanti all’abbazia.","more":NAMES[sworn-1],"tally":"%d/4"%round if war==2 else ""})
 	return list
 
 # --------------------------------------------------------------- the place
 
 # The same marks as every other resident: something to ask, something to give.
 func sign_of(i: int) -> String:
-	if job==i:
-		return "?" if arrived() else ""
-	if job>=0 or sworn and sworn!=i+1:
+	if stage[i]>=0:
+		return "?" if arrived(i) else ""
+	if sworn and sworn!=i+1:
 		return ""
 	return "!" if not met&(1<<i) or done[i]<3 or sworn==i+1 and war==1 or not sworn and rank(i)==3 else ""
 
@@ -927,16 +979,16 @@ func refresh(g):
 	banners[3].visible = war>=2
 	if sworn:
 		dye(banners[3],sworn-1)
-	props.lamp.visible = job==BELL and not g.spirit
+	props.lamp.visible = stage[BELL]>=0 and not g.spirit
 	props.lamp.position = g.land.walkable(VIGILS[mini(done[BELL],2)],VIGILS[mini(done[BELL],2)])
-	props.flame.visible = phase>0
-	props.light.visible = phase>0
-	props.box.visible = job==SHORE and phase==0 and not g.spirit
+	props.flame.visible = stage[BELL]>0
+	props.light.visible = stage[BELL]>0
+	props.box.visible = stage[SHORE]==0 and not g.spirit
 	line_up(g)
 	carry(g)
 
 func line_up(g):
-	var now: bool = job==WAX and phase==0 and not g.spirit
+	var now: bool = stage[WAX]==0 and not g.spirit
 	if now and suspects.is_empty():
 		for i in 3:
 			var s: Node3D = g.land.figure(LINE[i],"3a4450","79e8ff")
@@ -949,7 +1001,7 @@ func line_up(g):
 		s.rotation.y = PI
 
 func carry(g):
-	var holding: bool = job==SHORE and phase==1 and not g.spirit
+	var holding: bool = stage[SHORE]==1 and not g.spirit
 	if holding and not props.has("bag"):
 		var hook := BoneAttachment3D.new()
 		g.hero.look.skeleton.add_child(hook)

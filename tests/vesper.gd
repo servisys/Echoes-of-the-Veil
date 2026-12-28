@@ -25,6 +25,7 @@ func run():
 	game.archive.notes = 3
 	game.archive.choice = 1
 	game.hero.position = game.land.ABBEY
+	game.CharacterSheet.Calls.leaf[6] = 2
 	game.action(KEY_B)
 	assert(game.CharacterSheet.Folio.use(game,"Vesper"))
 	assert(not game.panel and game.foes.size()==1)
