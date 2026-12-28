@@ -620,3 +620,9 @@ Published f635e79 as gh-pages 0ba6de5, Pages run 52332552782, pull request 29; a
 
 ## Finds sold at the counters • 2026-12-28
 The owner could not sell things to the merchants: the counters bought only the four wares of the road and silver, while the 40 finds of the field were not even listed. Now Rugo, Ada and the ragman of Senzavolto buy them for `WORTH` in loot.gd, once for every copy. A find goes with all its temper; rare and tempered ones ask for one more touch; what is worn stands last and cannot be sold. The bag at the counter scrolls, and a window that changes size, or a phone that turns, no longer sends the hero out of the shop. Checks: test_ui_layout, menus.
+
+## Many tasks at once • 2026-12-28
+The owner chose one list of the tasks in hand in the diary, and an errand for each of the three sides at the same time. `fazioni.gd` keeps a step for each side (`stage`); journeys saved before are read as they were, and `job` and `phase` are still written for the installed games of before. A curse rite and a place of Velo stay where they are when something else is followed. The diary has its three pages on the computer too. `tests/quests.gd` tries the list, what the screen follows, the errands side by side, the rites and the old journeys.
+
+## A loading page that says what happens • 2026-12-28
+Some players said that the game did not work; which devices they use is not known. The old page had a bar without numbers or words, hidden on an upright phone by the invitation to turn it, and nothing for the preparation after the download. Behind it there were real faults: a break while `index.wasm` arrived, or a browser too old for it, left the bar still for ever, and a page open during a release asked for packs that were gone. See ARCHITECTURE.md, "The loading page" and "Packs in parts". Checks: load, parts, lost and render in Chromium; Safari and real phones not tried.

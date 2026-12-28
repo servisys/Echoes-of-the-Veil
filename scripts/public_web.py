@@ -280,13 +280,14 @@ GATE = '''<div id="veil-age" role="dialog" aria-modal="true" aria-labelledby="ve
 #veil-age .mark{display:inline-block;width:74px;height:74px;line-height:70px;border:3px solid #b3202a;border-radius:50%;color:#f3d9b0;font-size:31px;font-weight:bold;box-shadow:0 0 34px #7a0f1688}
 #veil-age h1{font-size:23px;font-weight:normal;letter-spacing:.06em;margin:12px 0 6px;color:#ffdfaa}
 #veil-age p{margin:0 0 18px}
+#veil-age #veil-age-load{margin:12px 0 0;min-height:1.5em;font-size:15px;color:#b9ab95}
 #veil-age button{font:inherit;min-height:46px;padding:0 24px;margin:4px 6px;border-radius:4px;border:1px solid #8d6a3c;background:#1c1418;color:#e9dcc6;cursor:pointer}
 #veil-age button.yes{background:#7c1620;border-color:#d08a58;color:#fff1da}
 #veil-age button:focus-visible{outline:3px solid #ffdfaa;outline-offset:2px}
 </style>
 <div><span class="mark" aria-hidden="true">18+</span><h1 id="veil-age-title">Vietato ai minori di 18 anni</h1>
 <p id="veil-age-text">Questo gioco mostra violenza esplicita, sangue e mutilazioni.</p>
-<div id="veil-age-choice"><button class="yes" type="button">Ho almeno 18 anni</button><button class="no" type="button">Esci</button></div></div>
+<div id="veil-age-choice"><button class="yes" type="button">Ho almeno 18 anni</button><button class="no" type="button">Esci</button></div><p id="veil-age-load"></p></div>
 </div>
 <script>
 (() => {
@@ -300,6 +301,7 @@ GATE = '''<div id="veil-age" role="dialog" aria-modal="true" aria-labelledby="ve
 	if (left) {
 		document.getElementById('veil-age-text').textContent = 'Il gioco è stato chiuso. Puoi chiudere questa pagina.';
 		document.getElementById('veil-age-choice').remove();
+		document.getElementById('veil-age-load').remove();
 		// Nothing below this point is read: the game never starts.
 		window.stop();
 		return;
@@ -321,37 +323,58 @@ GATE = '''<div id="veil-age" role="dialog" aria-modal="true" aria-labelledby="ve
 '''
 # GitHub refuses a file above 100 MiB, so the packs travel in parts. The engine
 # asks for one file as before and receives the parts one after the other. It
-# would wait for ever if a download broke half way, so a part that is missing,
-# cut short or interrupted is asked again here, from where it stopped.
+# would wait for ever if a download broke or stood still, so what is missing is
+# asked again here, from where it stopped, the program of the engine included.
+# FILES has the address and the size of each part.
 PARTS = '''(() => {
-	const packs = PACKS, plain = window.fetch.bind(window), TRIES = 4;
-	async function* read(file,sizes,options) {
-		for (let i=0;i<sizes.length;i++) {
-			let given = 0;
-			for (let turn=1;given<sizes[i];turn++) {
+	const files = FILES, plain = window.fetch.bind(window), TRIES = 4, STILL = 20000;
+	async function* read(parts,options) {
+		for (const [url,size] of parts) {
+			let given = 0, turn = 0;
+			while (given<size) {
+				const cut = new AbortController(), before = given;
+				let timer = 0;
+				// Twenty seconds without a byte: the connection is dead.
+				const live = job => { timer = setTimeout(() => cut.abort(),STILL); return job.finally(() => clearTimeout(timer)); };
 				try {
-					const reply = await plain(`${file}.${i}`,options);
-					if (!reply.ok) throw new Error(`Part ${i} of ${file}: ${reply.status}`);
+					// Only the rest, where the server can. The program travels
+					// compressed, and there a place in the file means nothing. Every
+					// other time the whole, in case a proxy refuses the question.
+					const rest = given && turn%2 && !url.endsWith('.wasm') ? {headers:{Range:`bytes=${given}-`}} : {};
+					const reply = await live(plain(url,{...options,...rest,signal:cut.signal}));
+					if (reply.status===404 || reply.status===410) {
+						veilLoad.stale();
+						throw Object.assign(new Error(`${url}: ${reply.status}`),{lost:true});
+					}
+					if (!reply.ok) throw new Error(`${url}: ${reply.status}`);
 					const reader = reply.body.getReader();
-					let skip = given;
+					let skip = reply.status===206 ? 0 : given;
 					for (;;) {
-						const {done,value} = await reader.read();
+						const {done,value} = await live(reader.read());
 						if (done) break;
 						const fresh = value.subarray(Math.min(skip,value.length));
 						skip -= value.length-fresh.length;
-						if (fresh.length) { given += fresh.length; yield fresh; }
+						if (!fresh.length) continue;
+						given += fresh.length;
+						if (given>size) { cut.abort(); throw Object.assign(new Error(`${url} has the wrong size`),{lost:true}); }
+						veilLoad.add(fresh.length);
+						yield fresh;
 					}
-					if (given!==sizes[i]) throw new Error(`Part ${i} of ${file} has the wrong size`);
+					if (given<size) throw new Error(`${url} was cut short`);
 				} catch (e) {
-					if (turn>=TRIES || given>sizes[i]) throw e;
-					await new Promise(next => setTimeout(next,1000));
+					if (e.lost) throw e;
+					cut.abort();
+					veilLoad.again();
+					turn = given>before ? 1 : turn+1;
+					if (turn>=TRIES) { await veilLoad.stuck(); turn = 0; }
+					else await new Promise(next => setTimeout(next,1000*turn));
 				}
 			}
 		}
 	}
 	window.fetch = async (file,options) => {
-		if (typeof file!=='string' || !Object.hasOwn(packs,file)) return plain(file,options);
-		const parts = read(file,packs[file],options);
+		if (typeof file!=='string' || !Object.hasOwn(files,file)) return plain(file,options);
+		const parts = read(files[file],options);
 		return new Response(new ReadableStream({
 			async pull(out) {
 				try {
@@ -359,10 +382,7 @@ PARTS = '''(() => {
 					if (done) out.close(); else out.enqueue(value);
 				} catch (e) {
 					// The engine does not notice a broken stream: say it on the page.
-					document.getElementById('status-progress').style.display = 'none';
-					const notice = document.getElementById('status-notice');
-					notice.textContent = 'Il gioco non si è scaricato per intero. Controlla la connessione e ricarica la pagina.';
-					notice.style.display = 'block';
+					veilLoad.fail(e);
 					out.error(e);
 				}
 			},
@@ -412,6 +432,17 @@ def places():
     boxes += [('iphone','iPhone e iPad',home+'Entra da Safari, poi tocca Condividi e Aggiungi alla schermata Home.','',''),
               ('mac','Mac',home+'Entra da Safari, poi scegli File e Aggiungi al Dock.','','')]
     return ''.join(f'<article class="place" id="{key}"><h3>{name}</h3><p>{version}{text}</p>{link}</article>' for key,name,text,link,version in boxes)
+# Starts the engine in place of the page of Godot, which says nothing while the
+# game prepares itself and shows its errors in English or not at all.
+START = '''if (veilLoad.able()) (async () => {
+	const pack = GODOT_CONFIG.mainPack, sizes = GODOT_CONFIG.fileSizes;
+	veilLoad.start(sizes['index.wasm']+sizes[pack]);
+	await Promise.all([engine.init(GODOT_CONFIG.executable),engine.preloadFile(pack,pack)]);
+	await veilLoad.begin();
+	await engine.start({args:['--main-pack',pack,...GODOT_CONFIG.args]});
+	veilLoad.running();
+})().catch(veilLoad.fail);
+'''
 PART = 40 << 20
 LIMIT = 95 << 20
 HEAVY = 235e6
@@ -447,7 +478,8 @@ pack = f'veil-{digest[:16]}.pck'
 phone = build/'phone.pck'
 light = f'veil-phone-{sha256(phone.read_bytes()).hexdigest()[:16]}.pck'
 copyfile(phone,out/light)
-packs = {name:split(out/name) for name in (pack,light)}
+files = {name:[(f'{name}.{i}',size) for i,size in enumerate(split(out/name))] for name in (pack,light)}
+files['index.wasm'] = [('index.wasm',(out/'index.wasm').stat().st_size)]
 assert '"index.pck":' in html and '"executable":"index"' in html
 html = html.replace('"index.pck":', f'"{pack}":').replace(
     '"executable":"index"', f'"executable":"index","mainPack":"{pack}"')
@@ -455,7 +487,7 @@ html = html.replace('"index.pck":', f'"{pack}":').replace(
 desk = Path(__file__).with_name('desk.js').read_text()
 start = 'const engine = new Engine(GODOT_CONFIG);'
 assert start in html
-html = html.replace(start,PROBE.replace('VERSION',digest[:6])+MUSIC+PARTS.replace('PACKS',dumps(packs))+f'''(() => {{
+html = html.replace(start,PROBE.replace('VERSION',digest[:6])+MUSIC+PARTS.replace('FILES',dumps(files))+f'''(() => {{
 	const gl = document.createElement('canvas').getContext('webgl2');
 	const etc = gl && gl.getExtension('WEBGL_compressed_texture_etc');
 	const pocket = /iPhone|iPad|Android/.test(navigator.userAgent) || (gl && !gl.getExtension('WEBGL_compressed_texture_s3tc'));
@@ -469,6 +501,15 @@ html = html.replace(start,PROBE.replace('VERSION',digest[:6])+MUSIC+PARTS.replac
 	}}
 }})();
 {start}''')
+# From here the page of Godot is replaced: its way to start and what it shows.
+first, last = html.index(start)+len(start), html.rindex('</script>')
+assert 'engine.startGame({' in html[first:last]
+html = html[:first]+'\n'+START+html[last:]
+html, found = re.subn(r'<div id="status">.*?</div>\s*</div>','',html,flags=re.S)
+assert found==1
+html, found = re.subn(r'#status, #status-splash, #status-progress \{.*?(?=</style>)','',html,count=1,flags=re.S)
+assert found==1
+html = html.replace('Your browser does not support JavaScript.','Per giocare serve JavaScript: attivalo nelle impostazioni del browser e ricarica la pagina.')
 # Let the picture reach under the notch. The interface keeps its own margins.
 view = 'width=device-width, user-scalable=no, initial-scale=1.0'
 assert view in html
@@ -479,13 +520,8 @@ html = html.replace('lang="en"','lang="it"').replace('</head>', '''<meta name="r
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#101522">
 <style>
-#status { background:#101522 }
-#status-splash.fullsize--true { width:34vmin;height:34vmin;bottom:15% }
-#status-progress { accent-color:#e6bd77;bottom:15%;width:min(360px,60%) }
-#status::after { content:"ECHOES OF THE VEIL";position:absolute;bottom:24%;font:4vmin Georgia,serif;color:#ffdfaa;letter-spacing:.18em }
-#status:has(#status-notice[style*="block"])::after { display:none }
 @media(orientation:portrait){
- body::after {content:"Ruota il telefono per giocare in orizzontale";position:fixed;inset:0;
+ body::after {content:"Ruota il telefono per giocare in orizzontale.\\A Se lo schermo non gira, togli il blocco della rotazione.";white-space:pre-line;position:fixed;inset:0;
  display:grid;place-items:center;padding:12%;text-align:center;background:#101522;
  color:#ffdfaa;font:22px/1.5 Georgia,serif;z-index:5}
 }
@@ -516,7 +552,7 @@ if ACCOUNT!='off':
     assert text.count('APPS</div>')==1
     text = text.replace('APPS</div>',places()+'</div>')
     (entrance/'index.html').write_text(text.replace('<header>',GATE+'<header>'))
-html = html.replace('<body>','<body>'+account+LOST+DIALOG+FULL+GATE)
+html = html.replace('<body>','<body>'+Path(__file__).with_name('load.html').read_text()+account+LOST+DIALOG+FULL+GATE)
 (out/'index.html').write_text(html)
 (out/'.nojekyll').touch()
 for file in out.rglob('*'):

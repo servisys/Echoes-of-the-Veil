@@ -192,6 +192,58 @@ static func row(g,page: int,parent: Control,entries: Array,side:=78.,gap:=12) ->
 		flow.add_child(medal(g,page,entry,side))
 	return flow
 
+# A task as a line: its medallion, what it asks, how far it is, one touch to
+# follow it. The card tells the rest.
+static func line(g,page: int,parent: Control,entry: Dictionary):
+	var frame := PanelContainer.new()
+	frame.name = "Line_"+String(entry.id)
+	frame.mouse_filter = Control.MOUSE_FILTER_PASS
+	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var back = g.style("2a2014f0" if entry.followed else "17120fd0")
+	back.set_content_margin_all(6)
+	back.border_color = Color("d9a84e") if entry.followed else Color("3d3023")
+	frame.add_theme_stylebox_override("panel",back)
+	parent.add_child(frame)
+	var row_ := HBoxContainer.new()
+	row_.mouse_filter = Control.MOUSE_FILTER_PASS
+	row_.add_theme_constant_override("separation",12)
+	frame.add_child(row_)
+	var icon := entry.duplicate()
+	icon.erase("caption")
+	var b := medal(g,page,icon,54.)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row_.add_child(b)
+	# A touch anywhere on the line opens its card; a finger that moves scrolls.
+	var down := [Vector2.INF]
+	frame.gui_input.connect(func(event):
+		if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				down[0] = event.global_position
+			elif down[0].distance_to(event.global_position)<14.:
+				show(g,page,b))
+	var text := VBoxContainer.new()
+	text.mouse_filter = Control.MOUSE_FILTER_PASS
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	text.add_theme_constant_override("separation",0)
+	row_.add_child(text)
+	var tally: String = entry.get("tally","")
+	text.add_child(words(entry.title+("   •   "+tally if tally else ""),19,"ffdc96" if entry.followed else "e9dcc2"))
+	text.add_child(words(g.words(entry.line),16,"a99c88"))
+	if entry.followed:
+		var here := words("Sullo schermo",16,"d9b26a")
+		here.autowrap_mode = TextServer.AUTOWRAP_OFF
+		here.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row_.add_child(here)
+	elif entry.has("act"):
+		var go = g.button("Segui",entry.act)
+		go.name = "Follow"
+		go.disabled = entry.get("off",false)
+		go.mouse_filter = Control.MOUSE_FILTER_PASS
+		go.custom_minimum_size = Vector2(110,60 if paired(g) else 46)
+		go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row_.add_child(go)
+
 # The name of a row, for pages where two rows look alike.
 static func heading(parent: Control,value: String) -> Label:
 	var l := words(value,17,"d9b26a")
@@ -306,6 +358,19 @@ static func show(g,page: int,b: Emblem):
 		act.add_theme_stylebox_override("disabled",g.style("1c191b"))
 		act.add_theme_color_override("font_disabled_color",Color("6f675d"))
 		line.add_child(act)
+	if e.has("quit"):
+		var quit = g.button("Abbandona",func(): pass)
+		quit.name = "Quit"
+		quit.custom_minimum_size = Vector2(150,60 if paired(g) else 62)
+		quit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		# What was done is lost, so it asks once more.
+		quit.pressed.connect(func():
+			if quit.has_meta("sure"):
+				e.quit.call()
+			else:
+				quit.set_meta("sure",true)
+				quit.text = "Sicuro?")
+		line.add_child(quit)
 
 # Where a waystone leads: a row of places, one touch goes there.
 # Rows: [name, symbol, tint, call, here].
