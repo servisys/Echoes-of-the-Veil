@@ -601,3 +601,6 @@ Published 039c9a7 as gh-pages a1883d7, Pages run 52082146327, pull request 22, a
 
 ## People who vanished when approached • 2026-12-27
 The owner found that people often vanish when walked up to. Whoever stood between the camera and the hero faded, and the skinned bodies went out altogether: it happened at 6 of 48 directions of approach, at every zoom, whenever the hero walked towards the camera. Now a resident is hidden only when the lens is inside the body, and `sightline.gd` turns the camera round the hero, at most 1.8 radians a second and without touching the yaw, until both are seen (`detour`). In the same 48 approaches nobody is missing at talking distance; at the closest zoom one body in 48 still goes out for a moment while the lens passes through it.
+
+## A smaller action bar, closed abilities • 2026-12-28
+Published 632cfda as gh-pages 1192608, Pages run 52291795926, pull request 26, approved by the owner; all 81 release checks passed. The owner found that every ability looked ready from the start and that the bar took too much room. It carries pull request 27 too (the figure of the menus). The installed games still have the older bar. Not tried on a real computer.
