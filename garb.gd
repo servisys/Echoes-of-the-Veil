@@ -6,6 +6,7 @@ extends RefCounted
 # dressed hero costs two draw calls whatever it wears. Things found on the road
 # take the place of the piece they cover.
 const Visage = preload("res://visage.gd")
+const Bulk = preload("res://bulk.gd")
 # Zones of the pieces, in the order of art/garb.py: main cloth, second cloth,
 # trim, metal, leather, skin, fur, things with a colour of their own, light and
 # the dark cloth underneath.
@@ -49,7 +50,7 @@ static func piece(id: String) -> Mesh:
 	if pieces.is_empty():
 		var scene: Node3D = load("res://assets/characters/garb.glb").instantiate()
 		for mesh: MeshInstance3D in scene.find_children("*","MeshInstance3D",true,false):
-			pieces[String(mesh.name)] = mesh.mesh
+			pieces[String(mesh.name)] = Bulk.grown(mesh.mesh,String(mesh.name))
 			if mesh.skin and not skin_:
 				skin_ = mesh.skin
 		scene.free()

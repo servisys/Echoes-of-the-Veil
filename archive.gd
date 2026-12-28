@@ -104,6 +104,13 @@ func build(land):
 		fire.light_energy = p[2]
 		fire.omni_range = p[3]
 		fire.omni_attenuation = .8
+	# Moonlight and amber through the lancets, down to the flags.
+	for i in 4:
+		for side in [-1,1]:
+			land.air.blade(room,Vector3(side*19.6,9.6,i*7.6-11.4),Vector3(side*9.4,.1,i*7.6-10.2),1.9,Color("2c8f98") if side<0 else Color("b0672a"),.40)
+	for s in [-1,1]:
+		land.air.blade(room,Vector3(s*2.6,7.6,-19.4),Vector3(s*3.4,.1,-7.5),1.7,Color("2c8f98"),.42)
+	land.air.blade(room,Vector3(0,10.6,-19.2),Vector3(0,.1,-4.5),2.2,Color("4aa0ac"),.30)
 	glow = OmniLight3D.new()
 	room.add_child(glow)
 	glow.light_color = Color("ffb45e")

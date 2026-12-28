@@ -69,6 +69,7 @@ var path := Path.new()
 var forms := preload("res://forms.gd").new()
 const Heroes = preload("res://heroes.gd")
 const Roster = preload("res://roster.gd")
+const Rescue = preload("res://rescue.gd")
 # Empty: one of the characters of this device, see heroes.gd.
 var file := ""
 var who := ""
@@ -286,6 +287,10 @@ func welcome():
 		duel.welcome(self)
 	if raid.trial:
 		raid.audition(self)
+	Rescue.setup(self)
+	# After a loss of the graphics the journey goes on where it was.
+	if Rescue.back() and Heroes.exists(Heroes.current):
+		Heroes.greeted = true
 	if rostered and not Heroes.greeted:
 		Roster.open(self)
 
@@ -1699,7 +1704,7 @@ func view():
 	buttons[KEY_X].visible = ride.offered(self) and not duel.trial
 	buttons[KEY_X].text = "X  "+ride.caption()
 	buttons[KEY_M].visible = not party
-	buttons[KEY_H].visible = buttons[KEY_5].visible and (not party or duel.on)
+	buttons[KEY_H].visible = buttons[KEY_5].visible and (duel.known(self,KEY_H) if duel.on else not party)
 	buttons[KEY_U].visible = buttons[KEY_5].visible and duel.on
 	if not party:
 		for i in [3,4]:

@@ -20,12 +20,16 @@ done
     # run resumes it; the export and every check below stay strict.
     godot --headless --import || godot --headless --import
     godot --headless --export-release Web
-    for test in art touch guardians journey traversal salt salt_route residents sigils profiles chorus scenery stride ridge cloister wake archive impact vesper guide party_guide guided_walk resonance paths brina relics treasure sightline collector combat_guide movement satchel descent test_ui_layout camera_keys outfit loot road senzavolto corte torre quality breakage menus gore forms passage bane isola mare secca stiva score factions heroes arts atlas ride lande cenere sale tale duel slow afar craft callings rise party_classes party_fight duel_classes glass visage auras champions champions_fight raid alba; do
-        # Only a guard against a hang: the slowest check takes 47 s on a slow machine.
-        timeout 150 godot --headless --script "res://tests/$test.gd" 2>&1 | tee "$scratch/test.log"
-        grep -q "^PASS $test" "$scratch/test.log"
-        if grep -Eq "^(SCRIPT )?ERROR:" "$scratch/test.log"; then exit 1; fi
-    done
+    # Four at a time, each with its own saves. The timeout is only a guard
+    # against a hang: the slowest check takes 47 s on a slow machine.
+    check() {
+        mkdir -p "$1/logs" "$1/data/$2/godot"
+        XDG_DATA_HOME="$1/data/$2" timeout 200 godot --headless --script "res://tests/$2.gd" > "$1/logs/$2" 2>&1
+        if grep -q "^PASS $2" "$1/logs/$2" && ! grep -Eq "^(SCRIPT )?ERROR:" "$1/logs/$2"; then echo "PASS $2"; else cat "$1/logs/$2"; echo "FAILED $2"; exit 255; fi
+    }
+    export -f check
+    printf '%s\n' art touch guardians journey traversal salt salt_route residents sigils profiles chorus scenery stride ridge cloister wake archive impact vesper guide party_guide guided_walk resonance paths brina relics treasure sightline collector combat_guide movement satchel descent test_ui_layout camera_keys outfit loot road senzavolto corte torre quality breakage menus gore forms passage bane isola mare secca stiva score factions heroes arts atlas ride lande cenere sale tale duel slow afar craft callings rise party_classes party_fight duel_classes glass visage auras champions champions_fight raid alba mood |
+        xargs -P 4 -I{} bash -c 'check "$0" {}' "$scratch"
     mkdir "$scratch/phone"
     git -C "$OLDPWD" archive "$source_sha" | tar -x -C "$scratch/phone"
     bash scripts/phone_pack.sh "$scratch/phone" "$scratch/game/build/phone.pck"
@@ -45,6 +49,7 @@ server=$!
 for i in {1..100}; do [[ -s "$scratch/port" ]] && break; sleep .1; done
 node "$scratch/game/tests/render.cjs" "http://127.0.0.1:$(cat "$scratch/port")/"
 node "$scratch/game/tests/parts.cjs" "http://127.0.0.1:$(cat "$scratch/port")/"
+node "$scratch/game/tests/lost.cjs" "http://127.0.0.1:$(cat "$scratch/port")/"
 kill "$server"
 server=
 tree=$(

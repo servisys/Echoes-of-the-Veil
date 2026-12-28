@@ -17,18 +17,24 @@ func run():
 	assert(solid.albedo_color.a==1.)
 	g.Relics.track(g,2)
 	assert(g.speaker.current==mira and mira.visible and "Parla" in g.buttons[KEY_E].text)
-	assert(mesh.material_override.albedo_color.a<.2 and not g.speaker.visible)
-	var faded = mesh.material_override
+	# Mira stands between the camera and the hero, and stays in the picture.
+	var look = mira.get_meta("look")
+	assert(mesh.material_override==solid and look.visible)
+	assert(Sight.obstruction(g.camera.global_position,g.hero.global_position,mira.global_position)>.9)
+	# The camera steps aside until both are seen, without touching the yaw.
 	var direction = g.yaw
-	g.yaw = 0.
-	g.view()
-	assert(mesh.material_override==solid and mesh.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+	for i in 90:
+		g._physics_process(1./60)
+		assert(look.visible)
+	assert(g.yaw==direction and absf(g.land.sightline.aside)>.2)
+	assert(Sight.obstruction(g.camera.global_position,g.hero.global_position,mira.global_position)<.1)
+	assert(g.speaker.visible)
+	# Seen from the other side there is nobody to avoid.
+	g.yaw = direction+PI
+	for i in 90:
+		g._physics_process(1./60)
+	assert(is_zero_approx(g.land.sightline.aside) and mesh.material_override==solid)
 	g.yaw = direction
-	g.view()
-	assert(mesh.material_override==faded)
-	g.zoom = 14
-	g.view()
-	assert(mesh.material_override==solid)
 	g.zoom = 5
 	g.hero.position = g.land.CHESTS[1]+Vector3(1.3,0,-1.9)
 	g.action(KEY_N)
@@ -46,11 +52,13 @@ func run():
 		var actor = entry.actor
 		actor.visible = true
 		var point = actor.global_position
-		var eye = point+Vector3(0,1.9,2)
-		g.land.sightline.update(eye,point+Vector3.FORWARD*3)
-		assert(entry.mesh.material_override==entry.faded)
-		g.land.sightline.update(eye,point+Vector3.RIGHT*5)
-		assert(entry.mesh.material_override==entry.solid)
+		var body = actor.get_meta("look")
+		# Only a lens inside the body hides it, and it comes back at once.
+		g.land.sightline.update(point+Vector3(0,1.6,.3),point+Vector3.FORWARD*3)
+		assert(entry.mesh.material_override==entry.faded and not body.visible)
+		g.land.sightline.update(point+Vector3(0,1.9,2),point+Vector3.FORWARD*3)
+		assert(entry.mesh.material_override==entry.solid and body.visible)
+		assert(entry.mesh.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
 	assert(Sight.obstruction(Vector3(0,2,5),Vector3.ZERO,Vector3(0,0,-1))==0.)
 	assert(Sight.obstruction(Vector3(0,2,5),Vector3.ZERO,Vector3(0,0,6))==0.)
 	assert(Sight.obstruction(Vector3(0,8,5),Vector3.ZERO,Vector3(0,0,4))==0.)

@@ -19,7 +19,7 @@ PROBE = '''window.veil = (() => {
 	return { report() {
 		const now = performance.now(), os = (navigator.userAgent.match(/OS (\\d+[_\\d]*)|Android \\d+/)||['?'])[0];
 		const text = `Lavoro ${(sum/Math.max(1,n)).toFixed(1)} ms, massimo ${top.toFixed(0)} ms   •   versione VERSION, ${os.replace(/_/g,'.')}, ${innerWidth}x${innerHeight}x${devicePixelRatio}\\nScatti: `
-			+ (window.veilDesk?.wrong ? `disegni persi ${veilDesk.wrong}, ` : '') + (log.map(([t,gap,w]) => `${((now-t)/1000).toFixed(0)} s fa ${gap.toFixed(0)} ms (lavoro ${w.toFixed(0)})`).join(', ')||'nessuno');
+			+ (window.veilDesk?.wrong ? `disegni persi ${veilDesk.wrong}, ` : '') + (log.map(([t,gap,w]) => `${((now-t)/1000).toFixed(0)} s fa ${gap.toFixed(0)} ms (lavoro ${w.toFixed(0)})`).join(', ')||'nessuno') + (window.veilLost?.report()||'');
 		sum = top = n = 0;
 		return text;
 	} };
@@ -185,6 +185,74 @@ window.veilFull = (() => {
 			if (want) enter(); else document.exitFullscreen().catch(() => {});
 		}
 	};
+})();
+</script>
+'''
+# A phone may take the graphics away from a page at any time: little memory, a
+# change of app, a locked screen. The engine cannot take them back, it only
+# shows an alert. Here the game saves (world.gd gives veilLost.save), the page
+# opens again by itself and the game goes back to the same character without
+# passing by the list. What happened is kept for the readout and for
+# quality.gd, which asks less of a phone where it happened lately.
+LOST = '''<style>
+#veil-lost{position:fixed;inset:0;z-index:95;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#101522;color:#ffdfaa;font:20px/1.5 Georgia,'Times New Roman',serif;text-align:center;padding:24px}
+#veil-lost button{font:inherit;min-height:46px;padding:0 24px;border-radius:4px;border:1px solid #d08a58;background:#7c1620;color:#fff1da}
+</style>
+<script>
+window.veilLost = (() => {
+	const key = 'veil-lost', born = Date.now();
+	let turned = 0, gone = false, log = [], back = false;
+	try { const kept = JSON.parse(localStorage.getItem(key)); if (Array.isArray(kept)) log = kept.filter(e => e && Number.isFinite(e.at)); } catch (e) {}
+	try { back = sessionStorage.getItem('veil-back')==='1'; sessionStorage.removeItem('veil-back'); } catch (e) {}
+	document.addEventListener('visibilitychange',() => { turned = Date.now(); });
+	const api = {
+		// The game opens again after a loss: straight to the character.
+		back,
+		// Days since the last loss on this device.
+		days() { return log.length ? (Date.now()-log.at(-1).at)/864e5 : 999; },
+		report() {
+			const e = log.at(-1);
+			return e ? `\\nGrafica persa ${log.length} volte, l’ultima ${new Date(e.at).toLocaleString('it')} dopo ${e.minutes} min` + (e.hidden ? ', a schermo nascosto' : e.returned<60 ? `, ${e.returned} s dopo il ritorno al gioco` : ', mentre si giocava') + `, gradino ${e.step}, ${e.memory} MB` : '';
+		},
+		// Set by the game.
+		save: null, now: '{}'
+	};
+	function again() {
+		try { sessionStorage.setItem('veil-back','1'); } catch (e) {}
+		location.reload();
+	}
+	window.addEventListener('webglcontextlost',event => {
+		if (event.target?.id!=='canvas') return;
+		// Neither the alert of the engine nor a second round.
+		event.stopImmediatePropagation(); event.preventDefault();
+		if (gone) return;
+		gone = true;
+		const now = Date.now(), before = log.at(-1);
+		let state = {};
+		try { api.save?.(); state = JSON.parse(api.now); } catch (e) {}
+		log.push({at:now,minutes:Math.round((now-born)/60000),hidden:document.hidden,returned:turned ? Math.round((now-turned)/1000) : 9999,step:state.step??'?',memory:state.memory??'?'});
+		log = log.slice(-5);
+		try { localStorage.setItem(key,JSON.stringify(log)); } catch (e) {}
+		const page = document.createElement('div'), text = document.createElement('p');
+		page.id = 'veil-lost'; page.setAttribute('role','alert');
+		text.textContent = 'Il telefono ha chiuso la grafica del gioco. Il viaggio è salvato: riparto da qui…';
+		page.append(text); document.body.append(page);
+		// Twice within two minutes: opening again by itself could go on for ever.
+		if (before && now-before.at<120000) {
+			text.textContent = 'Il telefono ha chiuso di nuovo la grafica del gioco. Il viaggio è salvato. Chiudi le altre app e poi riprendi.';
+			const button = document.createElement('button');
+			button.type = 'button'; button.textContent = 'Riprendi'; button.onclick = again;
+			page.append(button);
+			return;
+		}
+		// The browser needs a moment to write the save. A page that is not on
+		// the screen waits until it is.
+		setTimeout(() => {
+			if (!document.hidden) return again();
+			document.addEventListener('visibilitychange',() => { if (!document.hidden) again(); });
+		},1500);
+	},true);
+	return api;
 })();
 </script>
 '''
@@ -365,7 +433,7 @@ html = html.replace('lang="en"','lang="it"').replace('</head>', '''<meta name="r
 }
 </style></head>''')
 assert html.count('<body>')==1
-html = html.replace('<body>','<body>'+DIALOG+FULL+GATE)
+html = html.replace('<body>','<body>'+LOST+DIALOG+FULL+GATE)
 (out/'index.html').write_text(html)
 (out/'.nojekyll').touch()
 for file in out.rglob('*'):
