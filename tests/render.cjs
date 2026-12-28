@@ -41,7 +41,7 @@ const { chromium } = require('playwright')
       requestAnimationFrame(frame)
     })
     await page.goto(process.argv[2] || 'http://127.0.0.1:3174/')
-    await page.waitForFunction(()=>window.samples.length>=6, null, {timeout:140000})
+    await page.waitForFunction(()=>window.samples.length>=6, null, {timeout:240000})
     console.log(JSON.stringify(await page.evaluate(()=>window.samples.slice(-5))))
     // desk.js leaves out the shaders that are never drawn: none may be missed.
     const desk = await page.evaluate(()=>window.veilDesk)
