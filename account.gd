@@ -298,6 +298,7 @@ func door(why:=""):
 	if waiting():
 		words(middle,"Hint","Conferma questo codice nella pagina che si è aperta nel browser",21)
 		words(middle,"Code",kept.code.left(4)+"-"+kept.code.right(4),52,"ffdfaa").add_theme_font_override("font",g.skin.TITLE)
+		words(middle,"First","Se il browser te lo chiede, prima entra con il tuo account.",18,"d8c9a8")
 		words(middle,"Care","Conferma solo il codice che vedi qui, mai uno ricevuto da altri.",17,"ffb98a")
 		act(middle,"Browser","Apri di nuovo la pagina",func(): browser(kept.page))
 		act(middle,"Stop","Annulla",func(): give_up())

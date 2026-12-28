@@ -111,10 +111,14 @@ static func frame(g,title: String,columns:=false) -> VBoxContainer:
 	g.panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	# Clear of the notch and of the gesture bar.
 	var free := Glass.room(g)
+	# On a computer the bar of the window is right above.
+	if g.Native.desk():
+		free = free.grow(-12.)
 	var glass: Vector2 = g.hud.get_viewport().get_visible_rect().size
 	var edge := MarginContainer.new()
 	edge.add_theme_constant_override("margin_left",roundi(free.position.x))
 	edge.add_theme_constant_override("margin_right",roundi(glass.x-free.end.x))
+	edge.add_theme_constant_override("margin_top",roundi(free.position.y))
 	edge.add_theme_constant_override("margin_bottom",roundi(glass.y-free.end.y))
 	g.panel.add_child(edge)
 	var middle := CenterContainer.new()
