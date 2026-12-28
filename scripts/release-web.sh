@@ -28,7 +28,7 @@ done
         if grep -q "^PASS $2" "$1/logs/$2" && ! grep -Eq "^(SCRIPT )?ERROR:" "$1/logs/$2"; then echo "PASS $2"; else cat "$1/logs/$2"; echo "FAILED $2"; exit 255; fi
     }
     export -f check
-    printf '%s\n' art touch guardians journey traversal salt salt_route residents sigils profiles chorus scenery stride ridge cloister wake archive impact vesper guide party_guide guided_walk resonance paths brina relics treasure sightline collector combat_guide movement satchel descent test_ui_layout camera_keys outfit loot road senzavolto corte torre quality breakage menus gore forms passage bane isola mare secca stiva score factions heroes arts atlas ride lande cenere sale tale duel slow afar craft callings rise party_classes party_fight duel_classes glass visage auras champions champions_fight raid alba mood |
+    printf '%s\n' art touch guardians journey traversal salt salt_route residents sigils profiles chorus scenery stride ridge cloister wake archive impact vesper guide party_guide guided_walk resonance paths brina relics treasure sightline collector combat_guide movement satchel descent test_ui_layout camera_keys outfit loot road senzavolto corte torre quality breakage menus gore forms passage bane isola mare secca stiva score factions heroes arts atlas ride lande cenere sale tale duel slow afar craft callings rise party_classes party_fight duel_classes glass visage auras champions champions_fight raid alba mood native |
         xargs -P 4 -I{} bash -c 'check "$0" {}' "$scratch"
     mkdir "$scratch/phone"
     git -C "$OLDPWD" archive "$source_sha" | tar -x -C "$scratch/phone"
@@ -58,6 +58,7 @@ node "$scratch/game/tests/lost.cjs" "http://127.0.0.1:$(cat "$scratch/port")/"
     node --test accounts/test.mjs
     node accounts/page.test.cjs
     XDG_DATA_HOME="$scratch/data" node tests/cloud.mjs
+    node tests/app.mjs
     VEIL_ACCOUNT=required VEIL_TRIAL=1 VEIL_ENTRA=https://veil-pretended.ciamlogin.com python3 scripts/public_web.py "$scratch/door"
     node tests/account.cjs "$scratch/door"
 )

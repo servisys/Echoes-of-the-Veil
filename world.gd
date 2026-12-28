@@ -7,6 +7,7 @@ var hero: Node3D
 var camera := Camera3D.new()
 const Relics = preload("res://relics.gd")
 const Overture = preload("res://overture.gd")
+const Native = preload("res://native.gd")
 const CharacterSheet = preload("res://character_sheet.gd")
 var satchel := preload("res://satchel.gd").new()
 var heft := preload("res://heft.gd").new()
@@ -70,6 +71,7 @@ var forms := preload("res://forms.gd").new()
 const Heroes = preload("res://heroes.gd")
 const Roster = preload("res://roster.gd")
 const Cloud = preload("res://cloud.gd")
+const Account = preload("res://account.gd")
 const Rescue = preload("res://rescue.gd")
 # Empty: one of the characters of this device, see heroes.gd.
 var file := ""
@@ -205,6 +207,7 @@ func _ready():
 		file = "user://prova-%s.cfg"%trial
 	elif not file:
 		rostered = true
+		Account.begin(self)
 		Cloud.begin(self)
 		file = Heroes.begin()
 	var data := Heroes.read(file) if file else null
@@ -276,6 +279,7 @@ func _ready():
 		atlas.recall(self)
 	refresh()
 	view()
+	Native.setup(self)
 	if Overture.wanted():
 		Overture.new().setup(self)
 	else:
@@ -1393,7 +1397,7 @@ func _exit_tree():
 	craft.release()
 
 func _notification(what):
-	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_WM_CLOSE_REQUEST] and is_node_ready():
 		reset_touch()
 		if not party:
 			save()

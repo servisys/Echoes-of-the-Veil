@@ -12,9 +12,12 @@ const WAITS := [15.,30.,60.,120.,300.]
 # where there is none. Asked first because looking for it would log an error.
 # Tests put their own here.
 static var service = JavaScriptBridge.get_interface("veilAccount") if OS.has_feature("web") and JavaScriptBridge.eval("!!window.veilAccount") else null
-# Outside a browser, for the tests: where the service is and who one is.
+# Outside a browser, for the installed game (account.gd) and the tests: where
+# the service is and who one is.
 static var address := ""
 static var headers := PackedStringArray()
+# How the service knows a page of its own from an installed game.
+static var badge := "1"
 # One for the whole visit: it outlives the world, which is built again for
 # each character.
 static var one
@@ -144,7 +147,7 @@ func go():
 	for p in body.push:
 		sent.sums[p.id] = p.data.sha256_text()
 	var where: String = address if address else str(JavaScriptBridge.eval("new URL('api/',document.baseURI).href"))
-	busy = ask.request(where+"sync",PackedStringArray(["Content-Type: application/json","X-Veil: 1"])+headers,HTTPClient.METHOD_POST,JSON.stringify(body))==OK
+	busy = ask.request(where+"sync",PackedStringArray(["Content-Type: application/json","X-Veil: "+badge])+headers,HTTPClient.METHOD_POST,JSON.stringify(body))==OK
 	if not busy:
 		answered(HTTPRequest.RESULT_CANT_CONNECT,0,[],PackedByteArray())
 

@@ -659,11 +659,13 @@ static func options(g,main: Control):
 	var screen = Folio.Glass.page()
 	if screen and screen.can():
 		var full: bool = screen.on()
-		tools.insert(1,{"id":"Full","icon":"image-size-select-actual","tint":"5a6a8a","title":"Schermo intero   •   "+("Acceso" if full else "Spento"),"line":"Toglie le barre del telefono e del browser: il gioco è più grande.","caption":"Schermo","on":full,"verb":"Esci" if full else "Accendi","act":func():
+		tools.insert(1,{"id":"Full","icon":"image-size-select-actual","tint":"5a6a8a","title":"Schermo intero   •   "+("Acceso" if full else "Spento"),"line":"Anche con F11. In finestra il gioco occupa parte dello schermo." if g.Native.desk() else "Toglie le barre del telefono e del browser: il gioco è più grande.","caption":"Schermo","on":full,"verb":"Esci" if full else "Accendi","act":func():
 			screen.turn()
 			g.get_tree().create_timer(.6).timeout.connect(func():
 				if g.panel and g.panel.find_child("Full",true,false):
 					again.call())})
+	if g.Native.on():
+		tools.append({"id":"Leave","icon":"door-open","tint":"8a2c20","title":"Esci dal gioco","line":"Salva e chiude. Versione %s."%g.Native.version(),"caption":"Esci","verb":"Salva ed esci","act":g.Native.leave.bind(g)})
 	var moves := [
 		["door-open","T","Agisci","Parla, apre e raccoglie ciò che hai vicino."],["run-fast","L","Schiva","Una capriola. All’ultimo istante è una schivata perfetta."],
 		["compass-rose","N","Orienta","Gira la visuale verso la meta."],["sword","Clic","Attacca","Il sinistro sceglie un nemico, il destro lo attacca."],
@@ -680,7 +682,9 @@ static func options(g,main: Control):
 	var room := Control.new()
 	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	main.add_child(room)
-	Folio.shelf(g,7,main,"cog",tools,116.,44)
+	# Seven in one row are smaller: a second row would push the card out.
+	var many: bool = tools.size()>6
+	Folio.shelf(g,7,main,"cog",tools,100. if many else 116.,30 if many else 44)
 	var space := Control.new()
 	space.custom_minimum_size.y = 14
 	main.add_child(space)
