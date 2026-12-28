@@ -63,6 +63,18 @@ func run():
 					g.CharacterSheet.open(g)
 					var id: String = {"bag":"DropSlot8","bagring":"Ring0","bagglove":"DrinkTonic"}[shot]
 					g.panel.find_child(id,true,false).pressed.emit()
+				"worn": g.outfit()
+				"wornfull":
+					g.loot.owned.fill(1)
+					g.loot.worn = SETS.dusk.duplicate()
+					g.satchel.ring = 3
+					g.satchel.ring2 = 4
+					g.satchel.owned.fill(true)
+					g.satchel.boots = true
+					g.satchel.charm = 2
+					g.path.owned.fill(true)
+					g.path.worn = [0,2]
+					g.outfit()
 				"market": g.CharacterSheet.open(g,2)
 				"market2":
 					g.land.road.town.met = true

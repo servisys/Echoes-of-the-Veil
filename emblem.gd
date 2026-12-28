@@ -121,6 +121,6 @@ func marks(over: Control):
 	if price:
 		var cost := str(price)
 		var long := BOLD.get_string_size(cost,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+22.
-		var from := Vector2(mid.x-long*.5,side+(letters+5 if caption else 1))
+		var from := Vector2(mid.x-long*.5,side+(letters*(1.+caption.count("\n")*1.05)+5 if caption else 1))
 		over.draw_texture_rect_region(SHEET,Rect2(from,Vector2(20,20)),piece("circle-multiple"),Color("ffc659"))
 		over.draw_string(BOLD,from+Vector2(23,16),cost,HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color("f3e6cb"))

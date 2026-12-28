@@ -61,6 +61,11 @@ static func bold(g) -> float:
 static func wide(g) -> bool:
 	return room(g).size.x>=WIDE or letters(g)>1.
 
+# A phone in the hand, where the hero and the bag do not fit beside each other.
+# A computer never is one, however low or wide its window.
+static func pocket(g) -> bool:
+	return g.skin.touch and wide(g) and (letters(g)>1. or OS.has_feature("mobile"))
+
 # Draws the page again when the phone turns or the bar of the browser goes away.
 static func watch(g,call: Callable):
 	var w = new()

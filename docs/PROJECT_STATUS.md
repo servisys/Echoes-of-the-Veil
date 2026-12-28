@@ -614,3 +614,9 @@ Version 0.1.360.808 from d38d74dac0 enters with the account of the player, at th
 
 ## Sharp figure in the menus, women told from men • 2026-12-28
 Published 632cfda as gh-pages 1192608, Pages run 52291795926, pull request 27 together with pull request 26 (the smaller action bar); all release checks passed. The owner found the picture on the computer made of small squares and men and women alike. The figure of the menus was drawn on the 648 lines of the interface: it now has the lines of the screen, with smoothed edges. Women have an outline of their own under any clothes and hair of their own when none was chosen; hair shows under hoods. See "The looks of a character" in ARCHITECTURE. The world on the two lightest steps for computers is smoothed too. Frame rates on a slow computer and memory on a real phone were not measured.
+
+## Equipment with C, hero and bag together • 2026-12-28
+Published f635e79 as gh-pages 0ba6de5, Pages run 52332552782, pull request 29; all release checks passed. The owner wanted C to show what is worn, and found hero and bag on two screens: on a computer window wider than 1.82 to 1 the page took the layout of a phone. See "Glass.pocket" in ARCHITECTURE. The run toggle moved from C to Y. Not tried on a real phone nor in the owner's browser.
+
+## Finds sold at the counters • 2026-12-28
+The owner could not sell things to the merchants: the counters bought only the four wares of the road and silver, while the 40 finds of the field were not even listed. Now Rugo, Ada and the ragman of Senzavolto buy them for `WORTH` in loot.gd, once for every copy. A find goes with all its temper; rare and tempered ones ask for one more touch; what is worn stands last and cannot be sold. The bag at the counter scrolls, and a window that changes size, or a phone that turns, no longer sends the hero out of the shop. Checks: test_ui_layout, menus.

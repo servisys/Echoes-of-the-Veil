@@ -383,6 +383,10 @@ static func pocket(g,body: Control,worn: Array):
 		flow.add_theme_constant_override("v_separation",10)
 		body.add_child(flow)
 		fill(g,flow,inside,worn,70.*big)
+		# The hero stays in sight, to see each thing as it is worn.
+		var halves: Control = g.panel.find_child("Halves",true,false)
+		g.CharacterSheet.portrait(g,halves,Vector2(clampf(room.x*.18,190.,250.),200),false,true)
+		halves.move_child(halves.get_child(-1),0)
 	else:
 		body.add_child(g.CharacterSheet.text(g.path.title()+"  •  Livello %d"%g.path.level(),20,"e7d3a8"))
 		var grid := GridContainer.new()
@@ -453,8 +457,7 @@ static func card(g):
 		row.add_child(pane if tall else words)
 		row.add_child(foot)
 		if place<0:
-			words.add_child(g.CharacterSheet.text("Tocca un oggetto",20,"e7d3a8"))
-			words.add_child(g.CharacterSheet.text("Due tocchi lo indossano. La freccia verde segna ciò che è più forte.",16,"b8ad9b"))
+			roll(g,words,worn,1 if tall else 2)
 			return
 		words.add_child(g.CharacterSheet.text("%s   •   %s"%[TITLES[place],PLAIN[place]],20,"e7d3a8"))
 		var here := every().any(func(i): return owns(g,i) and slot_of(i)==kind(place))
@@ -545,6 +548,49 @@ static func card(g):
 		act.hide()
 	elif id!=11 and act.disabled and not safe:
 		words.add_child(g.CharacterSheet.text("Prima allontanati dai nemici.",16,"ff9a7a"))
+
+# Nothing chosen yet: the name and the worth of everything worn.
+static func roll(g,words: Control,worn: Array,columns: int):
+	var heading: Label = g.CharacterSheet.text("Indossi",20,"e7d3a8")
+	words.add_child(heading)
+	var list := GridContainer.new()
+	list.name = "Worn"
+	list.columns = columns
+	list.add_theme_constant_override("h_separation",14)
+	list.add_theme_constant_override("v_separation",0)
+	words.add_child(list)
+	var count := 0
+	for column in DOLL:
+		for slot in column:
+			var id: int = worn[slot]
+			if id<0:
+				continue
+			count += 1
+			var row := HBoxContainer.new()
+			row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_theme_constant_override("separation",7)
+			list.add_child(row)
+			var tint := Color(g.CharacterSheet.QUALITY_COLOR[g.CharacterSheet.rank(id)])
+			row.add_child(line(title(g,id),tint.lightened(.15).to_html(false),16))
+			var worth := line(brief(g,id),"b8ad9b",14)
+			worth.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			worth.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			row.add_child(worth)
+	# Beside a full bag the card holds seven lines.
+	heading.visible = columns==1 or count<11
+	if count<9:
+		words.add_child(g.CharacterSheet.text("Tocca un oggetto per i dettagli. Due tocchi lo indossano o lo ripongono.",15,"8f8678"))
+
+# The worth of a thing on one short line.
+static func brief(g,id: int) -> String:
+	var mine := numbers(g,id)
+	var parts := []
+	for key in NAMES:
+		if mine.has(key):
+			parts.append("%s +%d%s"%[NAMES[key],mine[key],"%" if key=="critico" else ""])
+	if gift(id):
+		parts.append(gift(id))
+	return " • ".join(parts)
 
 static func line(value: String,color: String,pixels: int) -> Label:
 	var l := Label.new()

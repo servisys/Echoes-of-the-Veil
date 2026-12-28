@@ -1152,7 +1152,7 @@ var vitals := Trim.new()
 var cooldowns := {}
 
 # Key, caption, offset and anchor of every action button.
-const SEATS = [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"C  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1],[KEY_5,"Abilità",-380,-250,1,1],[KEY_6,"Abilità",-504,-250,1,1],[KEY_7,"Origine",-504,-169,1,1],[KEY_8,"Percorso",-752,-250,1,1],[KEY_9,"Evoluzione",-752,-169,1,1],[KEY_O,"Zaino",14,136,0,0],[KEY_U,"U   Arma",-628,-250,1,1],[KEY_H,"H   Tonico",-628,-88,1,1],[KEY_X,"X  Cavallo",-628,-169,1,1],[KEY_M,"M   Mappa",14,197,0,0]]
+const SEATS = [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"Y  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1],[KEY_5,"Abilità",-380,-250,1,1],[KEY_6,"Abilità",-504,-250,1,1],[KEY_7,"Origine",-504,-169,1,1],[KEY_8,"Percorso",-752,-250,1,1],[KEY_9,"Evoluzione",-752,-169,1,1],[KEY_O,"C   Equipaggiamento",14,136,0,0],[KEY_U,"U   Arma",-628,-250,1,1],[KEY_H,"H   Tonico",-628,-88,1,1],[KEY_X,"X  Cavallo",-628,-169,1,1],[KEY_M,"M   Mappa",14,197,0,0]]
 
 func layout():
 	ornaments.lay(self)
@@ -1263,6 +1263,23 @@ func track_ridge():
 
 func menu(profile):
 	CharacterSheet.open(self,5 if profile else 6)
+
+# The C key: what the hero wears, from any page of the menu. Again closes it.
+func outfit():
+	if choosing:
+		return
+	if party:
+		if not panel:
+			say("L’equipaggiamento si apre nella tua campagna")
+		return
+	# Conversations and choices are answered first.
+	if panel and not panel.has_meta("page"):
+		return
+	if panel and panel.get_meta("page")==0:
+		close()
+		return
+	CharacterSheet.Calls.leaf[0] = 0
+	CharacterSheet.open(self)
 
 func action(key):
 	if choosing:
@@ -1553,7 +1570,12 @@ func _unhandled_input(event):
 		# KEY_E is also the internal id of the interact action, on T.
 		if event.is_action(&"camera_left") or event.is_action(&"camera_right") or event.keycode in [KEY_Q,KEY_E]:
 			return
-		action(event.keycode)
+		# KEY_C is likewise the id of the run toggle, on Y. C opens the equipment.
+		if event.keycode==KEY_C:
+			outfit()
+			get_viewport().set_input_as_handled()
+			return
+		action(KEY_C if event.keycode==KEY_Y else event.keycode)
 	if panel:
 		return
 	if event is InputEventScreenTouch and event.pressed and not event.canceled:
@@ -1684,7 +1706,7 @@ func view():
 	if buttons[KEY_V].text!=prompt:
 		buttons[KEY_V].text = prompt
 		buttons[KEY_V].add_theme_color_override("font_color",Color("fff794" if encounter.can_parry else "ffdfaa"))
-	buttons[KEY_C].text = "C  Passo" if running else "C  Corri"
+	buttons[KEY_C].text = "Y  Passo" if running else "Y  Corri"
 	buttons[KEY_SPACE].disabled = jump>0 or roll>0
 	buttons[KEY_L].disabled = dash>0
 	buttons[KEY_J].visible = not spirit and not archive.inside(self)

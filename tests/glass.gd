@@ -72,6 +72,7 @@ func run():
 	root.add_child(g)
 	await process_frame
 	g.set_physics_process(false)
+	g.skin.touch = true
 	# An iPhone 16 Pro Max on the whole screen and in Safari, a Pixel 8 Pro with the
 	# bar of the browser, a low one, a small old one.
 	for phone in [[Vector2i(1408,648),[62,62,21,440]],[Vector2i(1152,648),[0,0,0,375]],[Vector2i(1670,648),[0,0,24,368]],[Vector2i(1548,648),[59,59,21,390]],[Vector2i(1300,648),[0,0,24,330]]]:
@@ -158,7 +159,17 @@ func run():
 						if b.name.begins_with(start):
 							var tall: float = b.side if "side" in b else b.size.y
 							assert(tall*unit>=(33. if start in ["Leaf","Act","Pick"] else 36.),"page %s: %s of %.0f"%[page,b.name,tall*unit])
+			if tab==0 and page[1]<2:
+				assert(g.panel.find_child("Portrait",true,false))
 		await bag()
+		# The same glass on a computer: hero and bag stay on one page.
+		g.skin.touch = false
+		g.CharacterSheet.open(g,0)
+		await process_frame
+		await process_frame
+		assert(not g.panel.find_child("Halves",true,false))
+		assert(g.panel.find_child("Portrait",true,false) and g.panel.find_child("Stash",true,false))
+		g.skin.touch = true
 	# The bar of the browser goes away: the page is drawn again by itself.
 	Roster.forge(g)
 	var before = g.panel
