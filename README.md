@@ -120,7 +120,7 @@ Torna in valle con **F** e apri **P Patto**. Fuori dal combattimento scegli una 
 
 Al terzo attacco la Guardia dei pini esegue una spazzata frontale. Passale alle spalle. La Tessitrice alterna due rune mirate a un anello con il centro sicuro. Puoi entrare nel cerchio interno o saltare all’impatto.
 
-Per vendere, apri la bottega con **T Commercia** e trascina un oggetto da **Il tuo zaino** su **Trascina qui per vendere**. Puoi anche toccare l’oggetto e poi **Vendi**. Rugo e Ada pagano 4 corone per un tonico, 12 per la lama di ferro o il bastone e 9 per gli stivali. Ogni vendita trasferisce un solo pezzo. Riponi prima gli oggetti indossati. Rilascia fuori dal riquadro per annullare.
+Per vendere, apri la bottega con **T Commercia**, tocca un oggetto sotto **I tuoi oggetti** e poi **Vendi**, oppure trascinalo sulla mano **Vendi**. Si vendono anche gli oggetti trovati nei combattimenti, da Rugo, da Ada e dal rigattiere di Senzavolto: 5 corone un oggetto comune, 10 non comune, 20 raro, 45 epico, 90 leggendario, per ogni copia che lo ha temprato. L’oggetto va via con tutta la sua tempra. Per i rari e per quelli temprati serve un tocco in più di conferma. I mercanti pagano 4 corone per un tonico, 12 per la lama di ferro o il bastone e 9 per gli stivali. Riponi prima gli oggetti indossati.
 
 Da **Personaggio → Mercanti** puoi confrontare prezzi e distanze. Tocca **Segui** e usa **Orienta** ai cambi di direzione. La tenda rossa indica il fabbro, quella verde la speziale. Premi **T Commercia** al banco. Quando apri la bottega o annulli il percorso dalla scheda, il rombo torna alla meta precedente. Il percorso è temporaneo e si interrompe anche in prossimità dei nemici.
 

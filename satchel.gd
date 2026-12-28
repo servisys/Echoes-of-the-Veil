@@ -47,6 +47,9 @@ const RINGS := [
 	["Patto delle botteghe","Colpo +3 ed Eco +6","Rugo e Ada",2]
 ]
 const SHARD := 12
+# Finds follow the things above, and the ragman the two merchants of the road.
+const FIND := 100
+const RAGMAN := 2
 var ring := -1
 # The ring on the other hand.
 var ring2 := -1
@@ -292,20 +295,33 @@ func wear(g,item: int):
 	apply(g)
 	g.save()
 
+# At the counter of Rugo, of Ada or, in Senzavolto, of the ragman.
+func at_counter(g,merchant: int) -> bool:
+	if merchant==RAGMAN:
+		return not g.party and g.near(g.land.road.town.RAGMAN,3.2)
+	return merchant in [0,1] and nearby(g)==merchant
+
+# What a merchant pays. Finds are counted from FIND: they go with all their
+# temper, and are paid once for every copy that made it.
 func offer(g,merchant: int,item) -> int:
-	if not item is int or item<0 or (item>=STOCK.size() and item!=SHARD):
+	if not item is int or not at_counter(g,merchant) or not safe(g):
 		return 0
-	if merchant not in [0,1] or nearby(g)!=merchant or not safe(g):
-		return 0
+	var price := worth(g,item)
+	return 0 if using(g,item) or coins+price>9999 else price
+
+func worth(g,item: int) -> int:
 	if item==SHARD:
-		return 3 if fragments>0 and coins<=9996 else 0
-	if item==0:
-		if tonics<=0:
-			return 0
-	elif not owned[item] or weapon==item or (item==3 and boots):
+		return 3 if fragments>0 else 0
+	if item>=FIND and item<FIND+g.loot.FINDS.size():
+		return g.loot.WORTH[g.loot.FINDS[item-FIND][2]]*g.loot.owned[item-FIND]
+	if item<0 or item>=STOCK.size() or (tonics<=0 if item==0 else not owned[item]):
 		return 0
-	var price := int(STOCK[item][2]/2)
-	return price if coins+price<=9999 else 0
+	return int(STOCK[item][2]/2)
+
+func using(g,item: int) -> bool:
+	if item>=FIND:
+		return item-FIND in g.loot.worn
+	return item>0 and item!=SHARD and (boots if item==3 else weapon==item)
 
 func sell(g,merchant: int,item) -> bool:
 	var price := offer(g,merchant,item)
@@ -313,7 +329,10 @@ func sell(g,merchant: int,item) -> bool:
 		return false
 	var balance := coins
 	var rewards := paid
-	if item==SHARD:
+	var copies: int = g.loot.owned[item-FIND] if item>=FIND else 0
+	if item>=FIND:
+		g.loot.owned[item-FIND] = 0
+	elif item==SHARD:
 		fragments -= 1
 	elif item==0:
 		tonics -= 1
@@ -321,7 +340,9 @@ func sell(g,merchant: int,item) -> bool:
 		owned[item] = false
 	coins += price
 	if not g.save():
-		if item==SHARD:
+		if item>=FIND:
+			g.loot.owned[item-FIND] = copies
+		elif item==SHARD:
 			fragments += 1
 		elif item==0:
 			tonics += 1
