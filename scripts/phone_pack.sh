@@ -18,5 +18,6 @@ for file in $(find assets -name '*.webp.import' -o -name '*.png.import'); do
     esac
     sed -i -e 's/^compress\/mode=1$/compress\/mode=2/' -e "s/^process\/size_limit=0$/process\/size_limit=$limit/" "$file"
 done
-godot --headless --import
+# A crash of the engine while it reads the pictures is resumed, as in release-web.sh.
+godot --headless --import || godot --headless --import
 godot --headless --export-pack WebPhone "$2"
