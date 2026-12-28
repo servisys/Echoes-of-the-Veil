@@ -14,6 +14,9 @@ var bar := ColorRect.new()
 var acts: Array[Callable] = []
 var done := 0
 var lamps := []
+# The page of the browser shows its own bar over this curtain, see
+# scripts/load.html. Without it, as in Echoes.html, the bar here is seen.
+var page: JavaScriptObject
 
 static func wanted() -> bool:
 	return OS.has_feature("web")
@@ -40,11 +43,15 @@ func setup(game):
 	bar.size = Vector2(0,5)
 	curtain.add_child(bar)
 	g.add_child(self)
+	if OS.has_feature("web"):
+		page = JavaScriptBridge.get_interface("veilLoad")
 	g.set_physics_process(false)
 	g.land.add_child(stage)
 	var ahead: Vector3 = Vector3.FORWARD.rotated(Vector3.UP,g.yaw)
 	stage.position = g.hero.position+ahead*2.
 	plan()
+	if page:
+		page.step(0,acts.size())
 	run()
 
 func plan():
@@ -226,6 +233,8 @@ func run():
 		act.call()
 		done += 1
 		bar.size.x = 360.*done/acts.size()
+		if page:
+			page.step(done,acts.size())
 		await get_tree().process_frame
 		await get_tree().process_frame
 	g.impact.clear()
@@ -237,4 +246,6 @@ func run():
 	stage.queue_free()
 	g.set_physics_process(true)
 	g.welcome()
+	if page:
+		page.done()
 	queue_free()
