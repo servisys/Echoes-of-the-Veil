@@ -16,6 +16,8 @@ native() { if command -v cygpath >/dev/null; then cygpath -m "$1"; else echo "$1
 work="$(mktemp -d)"
 server=
 clean() {
+    # Windows does not remove a folder in use.
+    cd "$repo"
     [ -z "$server" ] || kill "$server" 2>/dev/null || true
     git -C "$repo" worktree remove --force "$work/game" 2>/dev/null || true
     git -C "$repo" worktree remove --force "$work/apps" 2>/dev/null || true
