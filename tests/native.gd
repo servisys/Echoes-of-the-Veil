@@ -75,8 +75,9 @@ func run():
 	assert(g.panel.find_child("Leave",true,false) and g.panel.find_child("Full",true,false))
 	await process_frame
 	await process_frame
-	var row := g.panel.find_child("Leave",true,false) as Control
-	assert(row.global_position.y==g.panel.find_child("Quality",true,false).global_position.y)
+	var way := g.panel.find_child("Leave",true,false) as Button
+	assert(way.text.strip_edges()=="Chiudi il gioco" and way.is_visible_in_tree())
+	assert(g.panel.get_global_rect().grow(1).encloses(g.panel.find_child("Card",true,false).get_global_rect()))
 	Native.screen.turn()
 	var again := Native.Screen.new()
 	again.begin()

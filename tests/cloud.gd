@@ -224,6 +224,7 @@ func run():
 	play(901)
 	Roster.leave(current_scene)
 	assert("scaduto" in seen("Weather").text)
+	assert(not seen("SignOut"))
 	press("Account")
 	await settle()
 	assert(page.left=="")

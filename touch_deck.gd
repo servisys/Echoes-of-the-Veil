@@ -30,11 +30,11 @@ const RING := {
 # evolution: arts.gd names and paints them. The last two appear once earned.
 const ARTS := [KEY_5,KEY_6,KEY_7,KEY_8,KEY_9]
 # Centre from the top right corner.
-const MENU := {KEY_O:[Vector2(-190,46),31.],KEY_B:[Vector2(-262,46),31.],KEY_P:[Vector2(-334,46),31.],KEY_M:[Vector2(-80,184),31.]}
+const MENU := {KEY_O:[Vector2(-190,46),31.],KEY_B:[Vector2(-262,46),31.],KEY_P:[Vector2(-334,46),31.],KEY_ESCAPE:[Vector2(-406,46),31.],KEY_M:[Vector2(-80,184),31.]}
 const PILLS := {KEY_E:Vector2(-316,-330),KEY_F:Vector2(-316,-404)}
 const PILL := Vector2(204,62)
 # These open a page or change the scene, so they answer when the finger lifts.
-const LATE := [KEY_O,KEY_B,KEY_P,KEY_M,KEY_E,KEY_F,KEY_N]
+const LATE := [KEY_ESCAPE,KEY_O,KEY_B,KEY_P,KEY_M,KEY_E,KEY_F,KEY_N]
 var g
 var margin := Vector2.ZERO
 var measured := Vector2.ZERO
@@ -261,6 +261,9 @@ func symbol(key: int,c: Color):
 			on.draw_arc(Vector2(0,-5),6.5,PI,TAU,16,c,2.6,true)
 			on.draw_line(Vector2(-12,2),Vector2(12,2),Color("2a2018"),2.)
 			on.draw_circle(Vector2(0,4),2.6,Color("2a2018"),true,-1,true)
+		KEY_ESCAPE:
+			# The word, since the ways out of the game are behind it.
+			letters(Vector2(0,6),"Menu",18,c,on)
 		KEY_B:
 			for s in [-1,1]:
 				on.draw_colored_polygon(PackedVector2Array([Vector2(s*1.2,-8),Vector2(s*13,-11),Vector2(s*13,8),Vector2(s*1.2,11)]),c)

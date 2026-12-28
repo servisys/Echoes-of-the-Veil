@@ -178,6 +178,17 @@ func run():
 	press("Account")
 	await until(func(): return seen("Desk"))
 	assert(not seen("Late"))
+	press("Back")
+	# Straight out of the game: saved, sent, asked once, then outside.
+	press("BackToGame")
+	assert(not current_scene.choosing)
+	current_scene.satchel.coins = 78
+	current_scene.action(KEY_ESCAPE)
+	press("SignOut")
+	await until(func(): return seen("Desk"))
+	await inside()
+	assert(not seen("Late") and not seen("Page") and not Cloud.one.pending())
+	assert(Heroes.read(Heroes.path(0)).get_value("satchel","coins",-1)==78)
 	press("Out")
 	await scene_changed
 	await settle()
@@ -201,7 +212,7 @@ func run():
 	await browser("/auth/app/allow",{"code":word})
 	await poll()
 	await at_ease()
-	assert(Heroes.seats()==[0] and Heroes.read(Heroes.path(0)).get_value("satchel","coins",-1)==77)
+	assert(Heroes.seats()==[0] and Heroes.read(Heroes.path(0)).get_value("satchel","coins",-1)==78)
 
 	# The session is closed from the page while one plays: one plays on, enters
 	# again from the list, and what was played meanwhile arrives.

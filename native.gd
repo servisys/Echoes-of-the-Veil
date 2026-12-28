@@ -118,10 +118,7 @@ static func leave(g):
 	var cloud = g.Cloud.one
 	if cloud and cloud.state!="out" and cloud.pending():
 		g.say("Mando i progressi al tuo account…")
-		cloud.go()
-		if cloud.busy:
-			g.get_tree().create_timer(4.).timeout.connect(func(): cloud.settled.emit())
-			await cloud.settled
+		await cloud.deliver(4.)
 	g.get_tree().quit()
 
 static func version() -> String:

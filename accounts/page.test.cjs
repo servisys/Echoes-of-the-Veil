@@ -156,9 +156,12 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     assert.equal(await d.inGame(), player)
 
     // Leaving: this game only, then all of them.
-    await b.page.goto(`${env.SITE}/accesso/`)
-    await b.press('Esci')
-    await b.press('Esci dal gioco')
+    // From the menu of the game the question comes at once, and nothing else.
+    await b.page.goto(`${env.SITE}/accesso/?esci`)
+    await b.page.getByRole('button', { name: 'Torna al gioco' }).waitFor()
+    assert.equal(b.page.url(), `${env.SITE}/accesso/`)
+    assert.equal(await b.page.evaluate(() => fetch('/api/me').then(r => r.status)), 200)
+    await b.press('Esci da Echoes of the Veil')
     await b.alert('Sei uscito')
     await b.page.goto(env.SITE)
     await b.page.waitForURL('**/accesso/')
@@ -222,7 +225,7 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     await files(a.page, true)
     await a.page.evaluate(() => veilAccount?.unsaved(true)).catch(() => a.page.evaluate(() => localStorage.setItem('veil-unsaved', '1')))
     await a.page.goto(`${env.SITE}/accesso/`)
-    await a.press('Esci')
+    await a.press('Esci dall’account')
     await a.alert('non ancora arrivati')
     await a.press('Esci da tutti i giochi')
     await a.page.getByRole('button', { name: 'CREA ACCOUNT' }).waitFor()
@@ -231,8 +234,8 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     await a.inGame()
     await a.page.evaluate(() => veilAccount.unsaved(false))
     await a.page.goto(`${env.SITE}/accesso/`)
-    await a.press('Esci')
-    await a.press('Esci dal gioco')
+    await a.press('Esci dall’account')
+    await a.press('Esci da Echoes of the Veil')
     await a.alert('Sei uscito')
     assert.equal(await files(a.page), 1)
 

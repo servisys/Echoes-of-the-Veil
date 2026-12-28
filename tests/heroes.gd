@@ -102,8 +102,15 @@ func run():
 	var coins: int = g.satchel.coins
 
 	# A second one begins from nothing and leaves the first alone.
-	g.CharacterSheet.open(g,7)
-	assert(g.CharacterSheet.Folio.use(g,"Heroes"))
+	# Esc leads to the ways out, which say in words where they go. Leaving saves.
+	assert(g.buttons[KEY_ESCAPE].visible and "Menu" in g.buttons[KEY_ESCAPE].text)
+	g.action(KEY_ESCAPE)
+	assert(g.panel.find_child("Heroes",true,false).text.strip_edges()=="Torna ai personaggi" and not g.panel.find_child("SignOut",true,false))
+	await inside()
+	g.satchel.coins += 5
+	coins += 5
+	press("Heroes")
+	assert(g.choosing and Heroes.read(Heroes.path(0)).get_value("satchel","coins",0)==coins)
 	var kept := FileAccess.get_file_as_bytes(Heroes.path(0))
 	press("Seat1")
 	press("Create")

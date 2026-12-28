@@ -111,7 +111,7 @@ func leave(why: String):
 	elif g.Cloud.one and g.Cloud.one.state=="out":
 		door("L’accesso è scaduto. Entra di nuovo per mandare i progressi al tuo account.")
 	else:
-		desk()
+		desk(why=="esci")
 
 func ready_cloud():
 	var Cloud = load("res://cloud.gd")
@@ -314,12 +314,13 @@ func door(why:=""):
 	if who():
 		act(middle,"Back","Torna ai personaggi",func(): g.Roster.open(g))
 
-# For who is inside.
-func desk():
-	var middle := sheet("Il tuo account","Desk")
-	words(middle,"Hint","Accessi, dispositivi e personaggi messi da parte sono nella pagina dell’account, nel browser.",21)
+# For who is inside. Whoever asked to leave sees only that.
+func desk(leaving:=false):
+	var middle := sheet("Esci dall’account" if leaving else "Il tuo account","Desk")
+	words(middle,"Hint","Su questo dispositivo dovrai entrare di nuovo per giocare. I personaggi restano nel tuo account." if leaving else "Accessi, dispositivi e personaggi messi da parte sono nella pagina dell’account, nel browser.",21)
 	if late:
 		words(middle,"Late","Ci sono progressi non ancora arrivati all’account. Se esci restano su questo dispositivo e partono quando rientri.",17,"ffb98a")
-	act(middle,"Page","Apri la pagina dell’account",func(): browser(site+"/accesso/"))
+	if not leaving:
+		act(middle,"Page","Apri la pagina dell’account",func(): browser(site+"/accesso/"))
 	act(middle,"Out","Esci dall’account",out)
 	act(middle,"Back","Torna ai personaggi",func(): g.Roster.open(g))

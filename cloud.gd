@@ -269,11 +269,21 @@ func choose(seat: int,mine: bool):
 	service.unsaved(true)
 	go()
 
-# To the page of the account, after sending what is new, if that is quick.
-func visit():
-	if state!="out" and pending():
+# Sends what is new before one leaves, if that is quick.
+func deliver(seconds: float):
+	# A trip already on its way may not carry the last save.
+	for i in 2:
+		if state=="out" or i and state=="away" or not pending():
+			return
 		go()
 		if busy:
-			get_tree().create_timer(6.).timeout.connect(func(): settled.emit())
+			get_tree().create_timer(seconds).timeout.connect(func(): settled.emit())
 			await settled
-	service.leave("")
+
+# To the page of the account, or with "esci" to the way out of it.
+func visit(why:=""):
+	await deliver(6.)
+	if OS.has_feature("web"):
+		# The browser takes a moment to keep the files.
+		await get_tree().create_timer(.6).timeout
+	service.leave(why)

@@ -145,7 +145,7 @@
 			row(button('GIOCA',play,'main')),
 			el('h2',{textContent:'I tuoi accessi'}),
 			el('ul',{},...me.ways.map(w => el('li',{},el('span',{},way(w.provider),el('small',{textContent:w.email||'senza email'}))))),
-			row(button('Collega un altro accesso',() => link(me)),button('Collega un’app',() => typing()),button('Esci',leaving),button('Cancella il mio account',() => erasing(me),'quiet')),
+			row(button('Collega un altro accesso',() => link(me)),button('Collega un’app',() => typing()),button('Esci dall’account',leaving),button('Cancella il mio account',() => erasing(me),'quiet')),
 			me.apps.length && el('h2',{textContent:'App collegate'}),
 			me.apps.length && el('ul',{},...me.apps.map(a => el('li',{},el('span',{},`App per ${SYSTEMS[a.app]}`,el('small',{textContent:`dal ${day(a.creata)}`})),
 				button('Scollega',async () => { await call('api/app/close',{id:a.id}); await account('App scollegata. Per rientrare dovrà chiedere un nuovo codice.'); })))),
@@ -205,9 +205,9 @@
 	async function leaving() {
 		const late = load(localStorage,LATE);
 		show(true,late ? 'Su questo dispositivo ci sono progressi non ancora arrivati al tuo account. Resteranno qui e partiranno quando rientri. Per mandarli adesso torna al gioco con la rete accesa.' : '',
-			el('h2',{textContent:'Esci'}),
-			say('Puoi chiudere solo Echoes of the Veil, oppure anche Layer3 Giochi: in quel caso esci da tutti i nostri giochi su questo dispositivo.'),
-			row(button('Esci dal gioco',() => goodbye(false),'main'),button('Esci da tutti i giochi',() => goodbye(true)),button('Indietro',() => account(),'quiet')));
+			el('h2',{textContent:'Esci dall’account'}),
+			say('Puoi uscire solo da Echoes of the Veil, oppure anche da Layer3 Giochi: in quel caso esci da tutti i nostri giochi su questo dispositivo.'),
+			row(button('Esci da Echoes of the Veil',() => goodbye(false),'main'),button('Esci da tutti i giochi',() => goodbye(true)),button('Torna al gioco',play,'quiet'),button('Il mio account',() => account(),'quiet')));
 	}
 	async function goodbye(everywhere) {
 		const {client,authority} = everywhere ? await call('auth/nonce?purpose=enter') : {};
@@ -271,6 +271,8 @@
 			const message = {linked:'Accesso collegato.',already:'Questo accesso è già collegato.'}[back?.result] || back?.message;
 			if (code && !back?.message) return await admit(code);
 			if (back?.result==='proven') { const me = await call('api/me',{}); return then ? erasing(me) : link(me); }
+			// From "Esci dall’account" in the game: still a question, never a deed.
+			if (!back && new URLSearchParams(location.search).has('esci')) { history.replaceState(null,'',HERE); await call('api/me',{}); return leaving(); }
 			await account(message);
 		} catch (e) {
 			if (['session','blocked'].includes(e.code)) { left(); return entrance(e.message); }

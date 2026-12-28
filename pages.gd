@@ -716,8 +716,7 @@ static func options(g,main: Control):
 		{"id":"Gauge","icon":"speedometer","tint":"5a8a4a","title":"Diagnosi","line":"Mostra a schermo quanto lavora il telefono.","caption":"Accesa" if g.gauge.visible else "Spenta","on":g.gauge.visible,"verb":"Spegni" if g.gauge.visible else "Accendi","act":func():
 			g.gauge.turn(not g.gauge.visible)
 			again.call()},
-		{"id":"Company","icon":"account-group","tint":"8a5a9c","title":"Compagnia privata","line":"Gioca con amici che ti hanno mandato un invito.","caption":"Amici","verb":"Entra","act":g.invite_menu,"off":g.descent.level>0,"why":"Prima torna in valle."},
-		{"id":"Heroes","icon":"drama-masks","tint":"a8752f","title":"Personaggi","line":"Cambia personaggio, creane uno nuovo o porta una partita su un altro dispositivo.","caption":"Personaggi","verb":"Apri","act":g.Roster.leave.bind(g),"off":not g.rostered,"why":"Questa è una prova: apri l’indirizzo normale del gioco."}]
+		{"id":"Company","icon":"account-group","tint":"8a5a9c","title":"Compagnia privata","line":"Gioca con amici che ti hanno mandato un invito.","caption":"Amici","verb":"Entra","act":g.invite_menu,"off":g.descent.level>0,"why":"Prima torna in valle."}]
 	var screen = Folio.Glass.page()
 	if screen and screen.can():
 		var full: bool = screen.on()
@@ -726,8 +725,6 @@ static func options(g,main: Control):
 			g.get_tree().create_timer(.6).timeout.connect(func():
 				if g.panel and g.panel.find_child("Full",true,false):
 					again.call())})
-	if g.Native.on():
-		tools.append({"id":"Leave","icon":"door-open","tint":"8a2c20","title":"Esci dal gioco","line":"Salva e chiude. Versione %s."%g.Native.version(),"caption":"Esci","verb":"Salva ed esci","act":g.Native.leave.bind(g)})
 	var moves := [
 		["door-open","T","Agisci","Parla, apre e raccoglie ciò che hai vicino."],["run-fast","L","Schiva","Una capriola. All’ultimo istante è una schivata perfetta."],
 		["compass-rose","N","Orienta","Gira la visuale verso la meta."],["sword","Clic","Attacca","Il sinistro sceglie un nemico, il destro lo attacca."],
@@ -741,6 +738,7 @@ static func options(g,main: Control):
 	var hands := []
 	for i in moves.size():
 		hands.append({"id":"Move%d"%i,"icon":moves[i][0],"tint":"6a5236","title":moves[i][2],"line":moves[i][3],"caption":moves[i][1]})
+	main.add_child(g.Roster.ways_out(g))
 	var room := Control.new()
 	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	main.add_child(room)

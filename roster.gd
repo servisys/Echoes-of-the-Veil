@@ -51,11 +51,17 @@ static func open(g,message:=""):
 	var entry := account(g)
 	if entry:
 		if Cloud.one:
-			main.get_child(0).add_child(weather())
+			# On a line of its own: the ways out fill the first.
+			var sky := weather()
+			sky.visible = sky.text!=""
+			main.add_child(sky)
 		main.get_child(0).add_child(entry)
+		if Cloud.one and Cloud.one.state!="out":
+			main.get_child(0).add_child(plain(g,"SignOut","Esci dall’account",sign_out.bind(g)))
 	if Heroes.exists(Heroes.current) and g.file==Heroes.path(Heroes.current):
-		var back := seal("BackToGame","close-thick","8a2c20",58.,"Torna al gioco",play.bind(g,Heroes.current))
-		main.get_child(0).add_child(back)
+		main.get_child(0).add_child(plain(g,"BackToGame","Torna al gioco",play.bind(g,Heroes.current)))
+	if g.Native.desk():
+		main.get_child(0).move_child(main.get_child(0).get_node("Leave"),-1)
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation",20)
@@ -144,12 +150,49 @@ static func frame(g,title: String,columns:=false) -> VBoxContainer:
 	heading.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(heading)
 	if g.Native.desk():
-		var out: Button = g.button("Esci",g.Native.leave.bind(g))
-		out.name = "Leave"
-		out.custom_minimum_size = Vector2(110*Emblem.big,58)
-		out.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		top.add_child(out)
+		top.add_child(plain(g,"Leave","Chiudi il gioco",g.Native.leave.bind(g)))
 	return main
+
+# A way out says in words where it leads: a symbol alone was not found.
+static func plain(g,id: String,text: String,call: Callable) -> Button:
+	var b: Button = g.button("  %s  "%text,call)
+	b.name = id
+	b.custom_minimum_size.y = 58
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.add_theme_font_size_override("font_size",roundi(18*Emblem.big))
+	return b
+
+# The ways out of the game, for the top of the options.
+static func ways_out(g) -> HBoxContainer:
+	var line := HBoxContainer.new()
+	line.name = "WaysOut"
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.add_theme_constant_override("separation",16)
+	if g.rostered:
+		line.add_child(plain(g,"Heroes","Torna ai personaggi",leave.bind(g)))
+		if Cloud.one:
+			line.add_child(plain(g,"SignOut","Rientra nell’account" if Cloud.one.state=="out" else "Esci dall’account",sign_out.bind(g)))
+	if g.Native.on():
+		var out := plain(g,"Leave","Chiudi il gioco",g.Native.leave.bind(g))
+		out.tooltip_text = "Versione "+g.Native.version()
+		line.add_child(out)
+	return line
+
+# Out of the account. What was played is kept and sent first. Among the
+# characters it is already: the world behind may hold an older name.
+static func sign_out(g):
+	if not g.choosing and not g.save():
+		return
+	if Cloud.one.state=="out":
+		Cloud.one.visit()
+		return
+	var main := frame(g,"Esci dall’account")
+	var line := Folio.words("Salvo i progressi e li mando al tuo account…",22,"e9dcc2")
+	line.name = "Sending"
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	line.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
+	main.add_child(line)
+	Cloud.one.visit("esci")
 
 static func seal(id: String,symbol: String,tint: String,side: float,title: String,call: Callable,caption:="") -> Emblem:
 	var b := Emblem.new()
