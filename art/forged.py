@@ -36,6 +36,7 @@ PLAIN={
  'barbarian':dict(busto=(-.25,.30),spalla=.45,arma=(-.36,.80),gamba=(-.15,.10,.068),hue=1.,tint=(1.12,.93,.80),tris=dict(stivale=1900),fur=dict(stivale=.11),light=dict(busto=.27,spalla=.25,braccio=.24,stivale=.21,arma=.30),steel='arma'),
  'sorcerer':dict(busto=(-.25,.30),spalla=.32,arma=(-.38,.62),gem=True,scar=(-.21,.21,-.24,.13),light=dict(busto=.34,spalla=.27,braccio=.25,stivale=.23,arma=.42),steel='arma'),
  'paladin':dict(busto=(-.15,.32),spalla=.45,arma=(-.30,1.05),gamba=(-.15,.10,.070),plate=True,apron=(.150,.12),hue=1.,light=dict(busto=.42,spalla=.42,braccio=.44,stivale=.42,arma=.48)),
+ 'monk':dict(busto=(-.24,.30),spalla=.45,arma=(0,1.5),gamba=(-.15,.10,.080),stivale=.35,scar=(-.2,.2,-.2,.2),hue=1.1,light=dict(busto=.62,spalla=.60,braccio=.50,stivale=.46,arma=.24)),
  'warlock':dict(busto=(-.25,.30),spalla=.27,arma=(-.33,.62),light=dict(busto=.105,spalla=.13,braccio=.105,stivale=.10,arma=.34),steel='arma'),
 }
 # place on the picture (x, y, side) and tone
