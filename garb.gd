@@ -14,7 +14,7 @@ enum {MAIN,SECOND,TRIM,METAL,LEATHER,SKIN,FUR,OWN,GLOW,DARK}
 const SETS := [
 	# The six of the beginning: guerriero, mago, ladro, ranger, chierico, negromante.
 	[["LegForged","BootForged","HandGlove","ArmForged","TopForged","LowKilt","ShForged"],"",["9c2a20","5a1512","c9a25c","c4c8d0","5a3826","","","ffffff","ff7a4a","3a3638"]],
-	[["LegSlim","BootSoft","HandBare","ArmBell","TopRobe","LowRobe","ShCape","WaSash"],"",["3c5ca8","1c2c60","e8c06a","c4c8d0","4a3428","","","fff6e0","6fb4ff","20222e"]],
+	[["LegSlim","BootMage","HandBare","ArmCoat","CuffMage","TopMage","LowRobe","ShMage"],"",["3c5ca8","1c2c60","e8c06a","c4c8d0","4a3428","","","fff6e0","6fb4ff","20222e"]],
 	[["LegHide","BootThief","HandGlove","ArmSleeve","CuffThief","TopThief","ShThief"],"HdHood",["4a2e66","2c1d38","9a8a9c","9a98a8","4a3a44","","","ffffff","b06bff","2a2430"]],
 	[["LegHide","BootTall","HandGlove","ArmSleeve","TopJerkin","LowTunic","ShCape","WaBelt","BkBow"],"HdHood",["3c5a34","2a4228","c0a468","a8a898","7a5432","","","fff0d0","8fe06a","4a4232"]],
 	[["LegSlim","BootTall","HandBare","ArmMail","TopMail","LowTabard","WaRope","ShCape"],"",["bdb39a","a8802e","e6b44e","d8d4c8","7a5a3a","","","fff4d8","ffd98a","6a6050"]],
@@ -40,7 +40,7 @@ const SETS := [
 # Classes that show their back: the cloak comes only with a mantle found.
 const OPEN := [6,8,9,11,12,13,14,15,16,17,18,19,20]
 # The first gear made by art/forged.py: how its pieces end, and their picture.
-const FORGES := {"Forged":"forged","Thief":"thief"}
+const FORGES := {"Forged":"forged","Thief":"thief","Mage":"mage"}
 # Pieces that hang around the neck and would fight with a collar of fur.
 const COLLARS := ["ShCape","ShRag","NeHigh","NeRuff","NeBeads"]
 static var pieces := {}
@@ -197,13 +197,16 @@ static func choice(look: Node3D,job: int,woman: bool,helm: bool) -> Array:
 			# Its buckles would come through a breastplate.
 			swap.call("Top","TopJerkin")
 			ids.append("WaBelt")
+		if worn[2]>=0 and "TopMage" in ids:
+			swap.call("Top","TopRobe")
+			ids.append("WaSash")
 		if worn[2]>=0 and not "TopPlate" in ids and not "TopForged" in ids:
 			ids.append("Breast")
 		if worn[3]>=0:
 			swap.call("Hand","")
 		if worn[4]>=0:
 			swap.call("Leg","")
-			var steel := "BootPlate" in ids or "BootForged" in ids or "BootThief" in ids
+			var steel := "BootPlate" in ids or "BootForged" in ids or "BootThief" in ids or "BootMage" in ids
 			swap.call("Boot" if steel else "?","BootTall" if steel else "")
 	if not helm and SETS[job][1]:
 		ids.append(SETS[job][1])

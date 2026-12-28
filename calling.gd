@@ -22,6 +22,7 @@ const SIGN := ["sword-cross","wizard-hat","domino-mask","crosshairs","cross-celt
 # Hd is in garb.gd. They all share the same bones.
 const KIT := {
 	0:{"cut":0,"back":["Back0"],"hip":"Hip0","weapon":"WpForged"},
+	1:{"cut":1,"back":["Back1"],"hip":"Hip1","head":"Head1","weapon":"WpMage"},
 	2:{"cut":2,"back":["Back2"],"hip":"Hip2","weapon":"WpThief","pair":true},
 	3:{"cut":3,"weapon":"WpHunter"},
 	6:{"cut":5,"weapon":"+Axe","size":1.16},
