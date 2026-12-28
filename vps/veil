@@ -67,6 +67,8 @@ publish() {
     id="$(cat "$work/new/VERSIONE")"
     [[ "$id" =~ ^[0-9a-zA-Z.-]+$ ]] || stop "versione senza nome"
     chmod -R u=rwX,go=rX "$work/new"
+    # Windows, where packages are made, has no mark for what may be run.
+    chmod 755 "$work/new/host/game.x86_64"
     id="$(date -u +%Y%m%d-%H%M%S)-$id"
     new="/srv/veil/$env/releases/$id"
     old="$(running "$env")"

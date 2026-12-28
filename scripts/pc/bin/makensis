@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# It wants the paths of Windows, also inside -DNAME=PATH.
+args=()
+for one in "$@"; do
+    case "$one" in
+        -D*=/*) args+=("${one%%=*}=$(cygpath -w "${one#*=}")") ;;
+        *) args+=("$one") ;;
+    esac
+done
+MSYS2_ARG_CONV_EXCL="*" exec "$VEIL_TOOLS/nsis/makensis.exe" "${args[@]}"
