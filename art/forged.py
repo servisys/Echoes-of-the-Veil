@@ -393,4 +393,4 @@ if KIND=='warden':
     o.name=o.data.name='BkQuiver';out.append(o);print('BkQuiver',len(o.data.polygons),tuple(round(v,2) for v in o.dimensions))
 for x in bpy.data.objects:x.select_set(x in out)
 bpy.ops.export_scene.gltf(filepath=f'{OUT}/{KIND}.glb',use_selection=True,export_animations=False,export_materials='NONE',export_vertex_color='ACTIVE',export_all_vertex_colors=True)
-for k,q in(('color',90),('normal',90),('orm',88)):Image.fromarray(page[k]).save(f'{OUT}/{KIND}_{k}.webp',quality=q,method=6)
+for k,q in(('color',90),('normal',90),('orm',88)):Image.fromarray(page[k]).resize((SIZE if k=='color' else SIZE//2,)*2,Image.LANCZOS).save(f'{OUT}/{KIND}_{k}.webp',quality=q,method=6)
