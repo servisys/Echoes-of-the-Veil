@@ -160,7 +160,7 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     await b.page.goto(`${env.SITE}/accesso/?esci`)
     await b.page.getByRole('button', { name: 'Torna al gioco' }).waitFor()
     assert.equal(b.page.url(), `${env.SITE}/accesso/`)
-    assert.equal(await b.page.evaluate(() => fetch('/api/me').then(r => r.status)), 200)
+    assert.equal(await b.page.evaluate(() => fetch('/api/me', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Veil': '1' }, body: '{}' }).then(r => r.status)), 200)
     await b.press('Esci da Echoes of the Veil')
     await b.alert('Sei uscito')
     await b.page.goto(env.SITE)
