@@ -64,7 +64,8 @@ Apri **B Diario** per leggere il passaggio attivo e gli indizi. Usa **Orienta** 
 
 - T interagisce, F sceglie la seconda risposta.
 - J colpisce, K scatena Eco, L esegue una capriola nella direzione del movimento.
-- **Corri** o **C** alterna la corsa e il passo. Puoi anche tenere premuto **Maiusc** per correre.
+- **C** apre e chiude l’equipaggiamento: la figura, i nomi e i valori di ciò che indossi, lo zaino accanto.
+- **Corri** o **Y** alterna la corsa e il passo. Puoi anche tenere premuto **Maiusc** per correre.
 - **Salta** o **Spazio** supera le onde ad anello del Campanaro e della Serafide e le onde della cripta se sei abbastanza in alto al momento dell’impatto. **Schiva** interrompe il salto e avvia la capriola.
 - Schiva il sole della Guardia dei pini, esci dai quadrati della Tessitrice e raggiungi il centro vuoto quando il Campanaro evoca l’anello. Il blu indica un attacco temporaneamente bloccato.
 - B apre diario, inventario e allenamento. I attiva o rimuove il sigillo di bronzo.
