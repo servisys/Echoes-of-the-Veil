@@ -51,6 +51,7 @@ python3 -m http.server "$port" --bind 127.0.0.1 --directory "$(native "$work/pla
 sleep 2
 run render node tests/render.cjs "http://127.0.0.1:$port/"
 run parts node tests/parts.cjs "http://127.0.0.1:$port/"
+[ ! -f tests/load.cjs ] || run load node tests/load.cjs "http://127.0.0.1:$port/"
 kill "$server"; server=
 
 say 'Page and package'
