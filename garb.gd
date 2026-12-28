@@ -19,7 +19,7 @@ const SETS := [
 	[["LegHide","BootThief","HandGlove","ArmSleeve","CuffThief","TopThief","ShThief"],"HdHood",["4a2e66","2c1d38","9a8a9c","9a98a8","4a3a44","","","ffffff","b06bff","2a2430"]],
 	[["LegHide","BootWarden","HandGlove","ArmSleeve","CuffWarden","TopWarden","ShWarden","BkWarden","BkQuiver"],"HdHood",["3c5a34","2a4228","c0a468","a8a898","7a5432","","","ffffff","8fe06a","4a4232"]],
 	[["LegSlim","BootCleric","HandBare","ArmSleeve","CuffCleric","TopCleric","LowRobe","ShCleric"],"",["bdb39a","a8802e","e6b44e","d8d4c8","7a5a3a","","","fffaf0","ffd98a","6a6050"]],
-	[["LegSlim","BootTall","HandBare","ArmBell","TopBone","LowRag","ShBone","NeHigh","WaPlain"],"",["2a2834","1e4a40","5a7a70","70707c","38303a","","","f0e8d0","62ffb0","16151c"]],
+	[["LegSlim","BootNecro","HandBare","ArmSleeve","CuffNecro","TopNecro","LowRag","ShNecro"],"",["2a2834","1e4a40","5a7a70","70707c","38303a","","","ffffff","62ffb0","16151c"]],
 	# barbaro, paladino, monaco, stregone, warlock, druido.
 	[["LegHide","BootFur","HandBare","ArmBare","TopStrap","LowFur","ShFur","WaPlain"],"HdHorned",["8a4a24","5a3420","b08a50","a8a49c","5a3a26","","8a6a48","efe0c4","ff6a3c","2c2220"]],
 	[["LegPlate","BootPlate","HandGlove","ArmPlate","TopPlate","LowTabard","ShGreat","WaPlain"],"",["c0b79e","c89a34","ffcc5c","f4ecd8","8a6236","","","ffffff","ffe08a","5a5040"]],
@@ -41,9 +41,9 @@ const SETS := [
 # Classes that show their back: the cloak comes only with a mantle found.
 const OPEN := [6,8,9,11,12,13,14,15,16,17,18,19,20]
 # The first gear made by art/forged.py: how its pieces end, and their picture.
-const FORGES := {"Forged":"forged","Thief":"thief","Mage":"mage","Cleric":"cleric","Warden":"warden","Linen":"linen"}
+const FORGES := {"Forged":"forged","Thief":"thief","Mage":"mage","Cleric":"cleric","Warden":"warden","Necro":"necro","Linen":"linen"}
 # What goes under a breastplate found on the road in place of a piece of those.
-const OLDER := {"TopThief":["TopJerkin","WaBelt"],"TopMage":["TopRobe","WaSash"],"TopCleric":["TopMail","WaRope"],"TopWarden":["TopJerkin","WaBelt"]}
+const OLDER := {"TopThief":["TopJerkin","WaBelt"],"TopMage":["TopRobe","WaSash"],"TopCleric":["TopMail","WaRope"],"TopWarden":["TopJerkin","WaBelt"],"TopNecro":["TopBone","WaPlain"]}
 # What of the class one has earned, see champion.gd clad: the places of the body.
 enum {CHEST,HANDS,LEGS,FEET,ARMS}
 # Pieces that hang around the neck and would fight with a collar of fur.
@@ -183,8 +183,14 @@ static func choice(look: Node3D,job: int,woman: bool,helm: bool) -> Array:
 	if not clad[CHEST]:
 		for start in ["Top","Low","Wa","Ne","Sh","Bk","Bind"]:
 			swap.call(start,"")
+		if clad[ARMS] and "BkWarden" in SETS[job][0]:
+			ids.append_array(["BkWarden","BkQuiver"])
 		ids.append_array(["TopLinen","WaPlain"])
 		swap.call("Arm","ArmLinen" if not (clad[HANDS] and "ArmForged" in ids) else "ArmForged")
+	# The bow is a weapon, though it hangs on the back.
+	if not clad[ARMS]:
+		ids.erase("BkWarden")
+		ids.erase("BkQuiver")
 	if not clad[HANDS]:
 		swap.call("Cuff","")
 		if "ArmForged" in ids or "ArmPlate" in ids:

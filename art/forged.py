@@ -5,7 +5,7 @@
 # as large as a unit: here they are laid on the bones of the hero, lightened,
 # doubled where they come in pairs, painted on one picture and written as
 # forged.glb, thief.glb or mage.glb, in the same form as the clothes of garb.py.
-# usage: python forged.py <forged|thief|mage|cleric|warden> <folder of the pieces> <garb.glb> <output folder>
+# usage: python forged.py <forged|thief|mage|warden|cleric|necro> <folder of the pieces> <garb.glb> <output folder>
 import bpy,bmesh,io,sys
 import numpy as np
 from mathutils import Vector
@@ -28,13 +28,16 @@ CELL={'forged':{'corazza2':(0,0,1024,(.74,.75,.80)),'spallaccio':(1024,0,1024,(.
  'thief':{'busto':(0,0,1024,(1.35,1.28,1.5)),'spalla':(1024,0,1024,(.98,.90,1.10)),'braccio':(0,1024,1024,(1.4,1.35,1.5)),'stivale':(1024,1024,512,(1.05,1.05,.74)),'pugnale':(1536,1024,512,(1.1,1.1,1.15))},
  'mage':{'busto':(0,0,1024,1.),'spalla':(1024,0,1024,1.),'bastone':(0,1024,1024,1.1),'braccio':(1024,1024,512,1.),'stivale':(1536,1024,512,1.)},
  'cleric':{'busto':(0,0,1024,1.),'spalla':(1024,0,1024,1.),'braccio':(0,1024,1024,1.),'stivale':(1024,1024,512,1.),'mazza':(1536,1024,512,1.)},
- 'warden':{'busto':(0,0,1024,1.),'spalla':(1024,0,1024,1.),'braccio':(0,1024,1024,1.),'stivale':(1024,1024,512,1.),'arco':(1536,1024,512,1.)}}[KIND]
+ 'warden':{'busto':(0,0,1024,1.),'spalla':(1024,0,1024,1.),'braccio':(0,1024,1024,1.),'stivale':(1024,1024,512,1.),'arco':(1536,1024,512,1.)},
+ 'necro':{'busto':(0,0,1024,1.),'spalla':(1024,0,1024,1.),'braccio':(0,1024,1024,1.),'stivale':(1024,1024,512,1.),'falce':(1536,1024,512,1.)}}[KIND]
 # The five pieces came in five blues and three golds: all are brought to these.
 BLUE,BRASS=np.array([.115,.185,.46]),np.array([.80,.55,.22])
 # What the cleric wears: ivory, the same on every piece, pale steel and gold.
 IVORY,STEEL,GILT=np.array([.60,.575,.51]),np.array([.46,.47,.50]),np.array([.74,.54,.25])
 # The leather of the ranger: moss and bark.
 MOSS,BARK=np.array([.125,.185,.095]),np.array([.235,.150,.092])
+# Black leather that the night does not swallow, and old bone.
+PITCH,BONE,IRON,WOOD=np.array([.088,.098,.102]),np.array([.60,.54,.42]),np.array([.27,.29,.31]),np.array([.17,.095,.065])
 WHITE=(1536,1536,512)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -146,7 +149,7 @@ def manica(v,all_):
     return np.c_[X,I(X,[.44,.55,.7],[-.022,-.024,-.022])+d[:,0]*s,I(X,[.44,.55,.7],[1.380,1.384,1.384])-d[:,1]*s]
 def schiniere(v,all_):
     z=v[:,2];k=I(z,[-.4,-.2,.5],[.37,.43,.42]);return np.c_[v[:,0]*np.maximum(k,.44)+.112,(v[:,1]-.175)*k+.056,(z+.5)*.46+.002]
-def mazza(v,all_):return np.c_[v[:,1]*1.1,v[:,0]*.95,(v[:,2]+.36)*1.08]
+def mazza(v,all_):return np.c_[-v[:,1]*1.1,v[:,0]*.95,(v[:,2]+.36)*1.08]
 
 # The leather of the ranger.
 def farsetto(v,all_):
@@ -166,6 +169,18 @@ def arco(v,all_):
     # Slung across the back, over the quiver.
     a=np.radians(23.4);l,b=v[:,2]*1.22,v[:,1]*1.22
     return np.c_[.025+l*np.sin(a)+b*np.cos(a),.268+v[:,0]*1.1,1.215+l*np.cos(a)-b*np.sin(a)]
+
+# Leather and bones of the necromancer.
+def costole(v,all_):
+    z=v[:,2];x=abs(v[:,0]);t=[-.5,-.35,-.19,.1,.33,.5];kx=I(z,t,[1.10,1.08,1.0,.80,.72,.64]);ky=I(z,t,[1.24,1.20,1.10,.84,.80,.78])
+    ky=ky*np.where(v[:,1]>0,I(z,[-.35,-.19],[.68,1.]),1)
+    kx=kx*np.where((z>.05)&(x>.24),(.24+(x-.24)*.5)/np.maximum(x,.01),1)
+    return np.c_[v[:,0]*kx,v[:,1]*ky+I(z,t,[-.002,-.004,-.012,-.028,-.030,-.026]),I(z,[-.5,-.19,.355,.5],[.82,1.07,1.462,1.530])]
+def scapola(v,all_):
+    p=np.c_[-v[:,1]*.29+.195,v[:,0]*.30-.018,v[:,2]*.30+1.418]
+    a=np.radians(30);x,z=p[:,0]-.16,p[:,2]-1.42
+    return np.c_[x*np.cos(a)-z*np.sin(a)+.16,p[:,1],x*np.sin(a)+z*np.cos(a)+1.42]
+def falce(v,all_):return np.c_[-v[:,1]*1.5,(v[:,0]+.19)*1.35,(v[:,2]+.5)*1.92-.84]
 
 def shaft(V):
     c=np.clip((V[:,2]-.08)/.09,0,1)[:,None]
@@ -207,7 +222,12 @@ SET={'forged':[('corazza2','TopForged',corazza,trunk,4400,lambda c,e:(0,0,c[2]))
  ('spalla','ShWarden',pelliccia,lambda V:between('clavicle_l','upperarm_l',.24+np.clip((V[:,0]-.12)/.16,0,1)*.38),1800,lambda c,e:(c[0],-c[1]*.5,-.35)),
  ('braccio','CuffWarden',manica,lambda V:np.tile(one('lowerarm_l'),(len(V),1)),1200,None),
  ('stivale','BootWarden',gambale,shaft,1700,False),
- ('arco','BkWarden',arco,lambda V:np.tile(one('spine_03'),(len(V),1)),1000,False)]}[KIND]
+ ('arco','BkWarden',arco,lambda V:np.tile(one('spine_03'),(len(V),1)),1000,False)],
+ 'necro':[('busto','TopNecro',costole,trunk,4600,lambda c,e:(0,0,c[2])),
+ ('spalla','ShNecro',scapola,lambda V:between('clavicle_l','upperarm_l',.24+np.clip((V[:,0]-.12)/.16,0,1)*.38),1400,lambda c,e:(c[0],c[1]*.5,-.35)),
+ ('braccio','CuffNecro',manica,lambda V:np.tile(one('lowerarm_l'),(len(V),1)),1300,None),
+ ('stivale','BootNecro',gambale,shaft,1700,False),
+ ('falce','WpNecro',falce,None,1900,False)]}[KIND]
 
 page={k:np.zeros((SIZE,SIZE,3),'uint8') for k in('color','normal','orm')}
 x,y,s=WHITE
@@ -255,6 +275,12 @@ def paint(name,mat):
             if (m>.5).any():
                 rel=np.clip(hi/max(np.median(hi[(m>.5)&(hi>.04)]),.05),.25,2.)**(.42 if dye is MOSS else .85);new+=dye*(rel*m)[...,None]
         raw=(new*(1-bright[...,None])+raw*bright[...,None])*tone
+    elif KIND=='necro':
+        bone=step(.26,.42,hi)*step(.05,.12,sat);wood=step(.35,.5,sat)*(1-bone)*(name=='falce');rest=np.clip(1-bone-wood,0,1)
+        bright=rest*(name=='falce');new=np.zeros_like(raw)
+        for m,dye,p in((bone,BONE,.9),(wood,WOOD,.8),(rest,IRON if name=='falce' else PITCH,.6)):
+            if (m>.5).any():new+=dye*(np.clip(hi/max(np.median(hi[m>.5]),.02),.3,2.4)**p*m)[...,None]
+        raw=new*tone
     # The light is raised, not the channels one by one, or black leather turns green.
     else:
         near=np.maximum(hi,.02)[...,None];grey=raw.mean(2,keepdims=True);raw=grey+(raw-grey)*step(.03,.12,hi)[...,None]
@@ -263,7 +289,7 @@ def paint(name,mat):
     page['normal'][y:y+s,x:x+s]=pic('Normal');orm=pic('Roughness').copy();orm[...,0]=255
     if KIND!='forged':
         # Only what is pale is a buckle or a blade: the rest is leather, not steel.
-        steel=bright if KIND=='warden' else warm if KIND=='mage' else np.maximum(warm,(name=='stivale')*(1-brown[...,0])) if KIND=='cleric' else step(.10,.24,hi)*(1-step(.25,.5,sat));orm[...,2]=orm[...,2]*steel
+        steel=bright if KIND in('warden','necro') else warm if KIND=='mage' else np.maximum(warm,(name=='stivale')*(1-brown[...,0])) if KIND=='cleric' else step(.10,.24,hi)*(1-step(.25,.5,sat));orm[...,2]=orm[...,2]*steel
         orm[...,1]=np.clip(np.maximum(orm[...,1],(1-steel)*125),0,185)
     page['orm'][y:y+s,x:x+s]=orm
 
@@ -284,7 +310,7 @@ def lining(R,keep):
     V=(R[0]-R[3]*.014)[used];me=bpy.data.meshes.new('lining');me.from_pydata(V.tolist(),[],[[at[i] for i in t] for t in f])
     n=np.array([l.vertex_index for l in me.loops]);u=np.stack([(WHITE[0]+100+V[n][:,0]*300)/SIZE,1-(WHITE[1]+200+V[n][:,2]*100)/SIZE],1)
     me.uv_layers.new(name='UVMap').data.foreach_set('uv',u.astype('f').ravel());zone(me,DARK);o=link(me,'lining');rig(o,R[1][used],False);return [o]
-LINE={'TopWarden':(BUST,lambda c:c[2]>1.40),'TopCleric':(BUST,lambda c:c[2]>1.40),'TopMage':(BUST,lambda c:c[2]>1.40),'TopThief':(BUST,lambda c:c[2]>1.30),'TopForged':(BUST,lambda c:c[2]>1.36),'LegForged':(LEG,lambda c:c[2]>.78 or .42<c[2]<.60),'ArmForged':(ARM,lambda c:.14<abs(c[0])<.30 or .40<abs(c[0])<.48)}
+LINE={'TopNecro':(BUST,lambda c:c[2]>1.40),'TopWarden':(BUST,lambda c:c[2]>1.40),'TopCleric':(BUST,lambda c:c[2]>1.40),'TopMage':(BUST,lambda c:c[2]>1.40),'TopThief':(BUST,lambda c:c[2]>1.30),'TopForged':(BUST,lambda c:c[2]>1.36),'LegForged':(LEG,lambda c:c[2]>.78 or .42<c[2]<.60),'ArmForged':(ARM,lambda c:.14<abs(c[0])<.30 or .40<abs(c[0])<.48)}
 
 def join(parts,name):
     for x in bpy.data.objects:x.select_set(x in parts)
@@ -310,6 +336,7 @@ for name,id_,fit,bones,count,mid in SET:
     for x in bpy.data.objects:x.select_set(x is o)
     if me.has_custom_normals:bpy.ops.mesh.customdata_custom_splitnormals_clear()
     b=bmesh.new();b.from_mesh(me);bmesh.ops.remove_doubles(b,verts=b.verts,dist=.006 if id_=='ShWarden' else 1e-5);b.normal_update()
+    if id_=='ShNecro':bmesh.ops.delete(b,geom=[x for x in b.verts if x.co.y>.165],context='VERTS')
     if mid is not False:
         # Nobody sees the inside of a shell that is worn.
         tree=BVHTree.FromBMesh(b);c=np.array([f.calc_center_median() for f in b.faces]);e=centre(v,c[:,2]) if mid is None else np.zeros((len(c),2));dead=[]
