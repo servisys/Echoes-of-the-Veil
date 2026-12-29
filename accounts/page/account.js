@@ -85,7 +85,7 @@
 		if (bad) bad.textContent = '';
 		e.target.disabled = true;
 		try { await act(); }
-		catch (error) { if (['session','blocked'].includes(error.code)) { left(); entrance(error.message); } else warn(error.message); }
+		catch (error) { if (['session','blocked','moved'].includes(error.code)) { left(); entrance(error.message); } else warn(error.message); }
 		finally { busy = false; e.target.disabled = false; }
 	}});
 	const row = (...all) => el('div',{className:'row'},...all.filter(Boolean));
@@ -143,6 +143,7 @@
 		if (me.choice) return choose(me.choice,message);
 		show(true,message,
 			row(button('GIOCA',play,'main')),
+			say('Si gioca da un dispositivo alla volta: se cominci qui, l’altro si scollega e i suoi progressi restano salvati.','small'),
 			el('h2',{textContent:'I tuoi accessi'}),
 			el('ul',{},...me.ways.map(w => el('li',{},el('span',{},way(w.provider),el('small',{textContent:w.email||'senza email'}))))),
 			row(button('Collega un altro accesso',() => link(me)),button('Collega un’app',() => typing()),button('Esci dall’account',leaving),button('Cancella il mio account',() => erasing(me),'quiet')),
@@ -279,9 +280,11 @@
 			if (back?.result==='proven') { const me = await call('api/me',{}); return then ? erasing(me) : link(me); }
 			// From "Esci dall’account" in the game: still a question, never a deed.
 			if (!back && new URLSearchParams(location.search).has('esci')) { history.replaceState(null,'',HERE); await call('api/me',{}); return leaving(); }
-			await account(message);
+			const away = new URLSearchParams(location.search).has('altrove');
+			if (away) history.replaceState(null,'',HERE);
+			await account(message || (away ? 'Hai cominciato a giocare da un altro dispositivo, quindi qui il gioco si è chiuso. I progressi fatti qui non sono persi.' : ''));
 		} catch (e) {
-			if (['session','blocked'].includes(e.code)) { left(); return entrance(e.message); }
+			if (['session','blocked','moved'].includes(e.code)) { left(); return entrance(e.message); }
 			show(true,e.message,row(button('GIOCA',play,'main'),button('Riprova',() => account(),'quiet')));
 		}
 	})();

@@ -9,7 +9,7 @@ import { api, database, listen, trial } from '../accounts/local.mjs'
 import { answer } from '../accounts/service.mjs'
 
 const SITE = 'https://echoes.example.test'
-const { env, world } = trial(SITE, { oda: { oid: 'aaaaaaaa-0000-4000-8000-000000000001', email: 'oda@example.org' } }, await database())
+const base = await database(), { env, world } = trial(SITE, { oda: { oid: 'aaaaaaaa-0000-4000-8000-000000000001', email: 'oda@example.org' } }, base)
 let on = true
 const port = await listen(createServer(async (req, res) => {
 	if (req.url === '/network') {
@@ -18,7 +18,11 @@ const port = await listen(createServer(async (req, res) => {
 		on = JSON.parse(text).on
 		return res.end('{}')
 	}
-	return on ? api(req, res, env) : req.destroy()
+	if (!on) return req.destroy()
+	// The other device of cloud.gd speaks without sending this one out:
+	// what is tried here is how the characters travel.
+	await base.q`UPDATE sessioni SET gioca = 1`
+	return api(req, res, env)
 }))
 async function device() {
 	const post = async (path, body, cookie = '') => {

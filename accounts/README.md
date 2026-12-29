@@ -24,6 +24,12 @@ L'app non incontra mai Entra e non ha cookie: la fa entrare la persona, dalla pa
 
 Ogni richiesta dell'app è un POST con JSON, `X-Veil: app` e, dopo la prima, `Authorization: Bearer <segreto>`. Non deve avere `Origin`: una pagina web ne ha sempre uno, e così nessun sito può fingersi un'app. L'app arriva solo a `/auth/app/ask`, `/auth/app/ready`, `/api/sync` e `/auth/leave`: non può unire né cancellare account. Dell'account conosce i personaggi e l'email (`null` se non c'è), che `/api/sync` ripete e il gioco mostra a chi gioca; nell'app sta nello stesso file cifrato del segreto. Il segreto non va nei registri né nei file che si esportano.
 
+## Un dispositivo alla volta
+
+Con un account si gioca da un posto solo, e vince l'ultimo che comincia. Il gioco che si apre manda `"start": true` nel primo `/api/sync`; un'app comincia anche quando la persona conferma il suo codice. Le altre sessioni che giocavano finiscono: alla prima richiesta ricevono 401 `moved`, il gioco salva, si chiude e dice perché. Un gioco aperto senza niente da mandare chiede ogni minuto. Ciò che non era ancora arrivato resta sul dispositivo e parte quando si rientra da lì; se intanto lo stesso personaggio è andato avanti altrove, sceglie la persona.
+
+Stare nella pagina dell'account non è giocare e non scollega nessuno. Il browser che conferma un'app resta dentro la pagina, ma se vi si apre il gioco è l'app a uscire. Senza rete un dispositivo continua a giocare e lo scopre quando la rete torna.
+
 ## Regole
 
 
@@ -46,7 +52,7 @@ Una parola sola, `ACCOUNT` in `scripts/public_web.py` o la variabile `VEIL_ACCOU
 | `utenti` | un identificativo nostro, casuale; se è bloccato | cancellazione dell'account |
 | `accessi` | `tid`, `oid`, email in minuscolo, fornitore, data | cancellazione dell'account |
 | `indirizzi` | quale utente ha quale email | cancellazione dell'account |
-| `sessioni` | impronta del cookie o del segreto dell'app, scadenze, quale app | uscita, o 30 giorni senza giocare |
+| `sessioni` | impronta del cookie o del segreto dell'app, scadenze, quale app, se gioca | uscita, o 30 giorni senza giocare |
 | `nonce` | i viaggi verso Entra in corso | mezz'ora |
 | `richieste` | impronte del codice e del segreto di un'app che chiede di entrare | dieci minuti |
 | `personaggi` | i salvataggi, al massimo dieci | finché il giocatore li tiene |
@@ -78,7 +84,7 @@ npx wrangler login
 npx wrangler d1 create echoes-prova --jurisdiction=eu
 ```
 
-La giurisdizione europea si sceglie solo alla creazione. L'ID che esce va in `wrangler.jsonc`, insieme all'ID dell'applicazione di Entra. Nessuno dei due è segreto. Poi, a ogni versione:
+La giurisdizione europea si sceglie solo alla creazione. L'ID che esce va in `wrangler.jsonc`, insieme all'ID dell'applicazione di Entra. Nessuno dei due è segreto. Poi, a ogni versione, prima le tabelle e dopo il Worker:
 
 ```
 npx wrangler d1 migrations apply echoes-prova --env prova --remote

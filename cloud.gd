@@ -7,6 +7,8 @@ extends Node
 # The other side is accounts/service.mjs.
 const Heroes = preload("res://heroes.gd")
 const SOON := 12.
+# How often a game with nothing to send asks whether it is still the only one.
+const LOOK := 60.
 const WAITS := [15.,30.,60.,120.,300.]
 # The account of the page around the game, see scripts/public_web.py; null
 # where there is none. Asked first because looking for it would log an error.
@@ -32,6 +34,8 @@ var clock := Timer.new()
 # network, "out" when the session has ended.
 var state := "first"
 var tries := 0
+# Whether the account knows that one plays here now, and nowhere else.
+var begun := false
 var busy := false
 # What was sent, to know what has changed meanwhile.
 var sent := {}
@@ -153,6 +157,7 @@ func go():
 	# While the game opens, a slow device does not look at the answer for long.
 	ask.timeout = 60. if state=="first" else 25.
 	var body := collect()
+	body.start = not begun
 	sent = {"drop":body.drop.size(),"aside":body.aside.size(),"sums":{}}
 	for p in body.push:
 		sent.sums[p.id] = p.data.sha256_text()
@@ -165,6 +170,12 @@ func answered(result: int,code: int,_headers,raw: PackedByteArray):
 	busy = false
 	var before := state
 	var reply = JSON.parse_string(raw.get_string_from_utf8()) if result==HTTPRequest.RESULT_SUCCESS else null
+	if reply is Dictionary and reply.get("error")=="moved":
+		state = "out"
+		clock.stop()
+		settled.emit()
+		moved()
+		return
 	if reply is Dictionary and reply.get("error") in ["session","blocked"]:
 		state = "out"
 		clock.stop()
@@ -176,11 +187,13 @@ func answered(result: int,code: int,_headers,raw: PackedByteArray):
 	elif code==200 and reply is Dictionary:
 		state = "well"
 		tries = 0
+		begun = true
 		learn(reply)
 		if pending():
 			clock.start(SOON)
 		else:
 			service.unsaved(false)
+			clock.start(LOOK)
 	else:
 		state = "away"
 		clock.start(WAITS[mini(tries,WAITS.size()-1)])
@@ -189,6 +202,17 @@ func answered(result: int,code: int,_headers,raw: PackedByteArray):
 	var Roster = load("res://roster.gd")
 	if Roster.listing and is_instance_valid(g) and (before!=state or code==200 and changes(reply)):
 		Roster.open(g)
+
+# The same person began to play elsewhere: here the game stops. What was done
+# is kept on this device, and goes to the account when they enter here again.
+func moved():
+	while not is_instance_valid(g):
+		await get_tree().process_frame
+	if playing() and not g.save():
+		return
+	if OS.has_feature("web"):
+		await get_tree().create_timer(.6).timeout
+	service.leave("altrove")
 
 static func changes(reply: Dictionary) -> bool:
 	return ["fresh","gone","shelved","conflicts"].any(func(k): return not reply[k].is_empty())

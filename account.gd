@@ -107,7 +107,11 @@ func unsaved(yes: bool):
 	late = yes
 
 func leave(why: String):
-	if why=="scaduto":
+	if why=="altrove":
+		remember({})
+		said = "Hai cominciato a giocare con questo account da un altro dispositivo, quindi qui sei uscito. I progressi fatti qui non sono persi: arrivano all’account quando rientri."
+		again()
+	elif why=="scaduto":
 		# Nobody is playing yet: back to the entrance, the characters stay here.
 		remember({})
 		said = "L’accesso è scaduto. Entra di nuovo: i personaggi ti aspettano."

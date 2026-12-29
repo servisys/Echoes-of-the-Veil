@@ -17,10 +17,16 @@ const port = await listen(createServer(async (req, res) => {
 		on = JSON.parse(text).on
 		return res.end('{}')
 	}
+	// What the account holds, without playing from there.
+	if (req.url === '/held') {
+		let text = ''
+		for await (const part of req) text += part
+		return res.end(JSON.stringify({ fresh: await base.q`SELECT dati AS data FROM personaggi WHERE utente = ${JSON.parse(text).player}` }))
+	}
 	if (req.headers['x-veil'] === 'app') seen.push(req.headers)
 	return on ? api(req, res, env) : req.destroy()
 }))
-const SITE = `http://127.0.0.1:${port}`, made = trial(SITE, { oda: { oid: 'aaaaaaaa-0000-4000-8000-000000000001', email: 'oda@example.org' }, ugo: { oid: 'aaaaaaaa-0000-4000-8000-000000000002', email: 'ugo@example.org' } }, await database())
+const SITE = `http://127.0.0.1:${port}`, base = await database(), made = trial(SITE, { oda: { oid: 'aaaaaaaa-0000-4000-8000-000000000001', email: 'oda@example.org' }, ugo: { oid: 'aaaaaaaa-0000-4000-8000-000000000002', email: 'ugo@example.org' } }, base)
 env = made.env
 async function browser(name) {
 	const post = async (path, body, cookie = '') => {

@@ -184,6 +184,16 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     assert.deepEqual([other.result, other.email, other.player === player], ['in', PEOPLE.apple.email, false])
     who = 'google'
 
+    // One plays from one place: d began, then b does, and d reads why it is out.
+    const start = { push: [], drop: [], hold: [], aside: [], start: true }
+    assert.equal((await d.post('sync', start)).player, player)
+    assert.equal((await b.post('sync', start)).player, player)
+    assert.equal((await d.post('sync', start)).error, 'moved')
+    await d.page.goto(`${env.SITE}/accesso/?altrove`)
+    await d.alert('da un altro dispositivo')
+    await d.page.getByRole('button', { name: 'ENTRA', exact: true }).waitFor()
+    await d.shot('altrove')
+
     // Leaving: this game only, then all of them.
     // From the menu of the game the question comes at once, and nothing else.
     await b.page.goto(`${env.SITE}/accesso/?esci`)
@@ -199,7 +209,7 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     who = 'apple'
     await b.press('ENTRA')
     assert.notEqual(await b.inGame(), player)
-    const push = (n, name) => ({ push: [{ id: String(n).padStart(32, '0'), base: 0, data: hero(name), note: 'Livello 5 • Ranger' }], drop: [], hold: [], aside: [] })
+    const push = (n, name) => ({ push: [{ id: String(n).padStart(32, '0'), base: 0, data: hero(name), note: 'Livello 5 • Ranger' }], drop: [], hold: [], aside: [], start: true })
     await b.post('sync', push(1, 'Mela'))
     await a.post('sync', push(2, 'Oda'))
     env.now = () => Date.now() + 20 * 60e3

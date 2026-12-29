@@ -58,6 +58,16 @@ const { readFileSync } = require('node:fs')
     assert.ok((await files()).includes('0.json'))
     away = false
     await until('it finds the account by itself', async () => asked > before + 1, 60)
+    // The same person begins on another device: the open game learns it by
+    // itself, closes and says why. Then they come back here.
+    await db.q`UPDATE sessioni SET gioca = 2`
+    await page.waitForURL('**/accesso/**', { timeout: 150000 })
+    await page.locator('.bad', { hasText: 'da un altro dispositivo' }).waitFor()
+    await page.getByRole('button', { name: 'ENTRA', exact: true }).click()
+    await page.waitForURL(`${env.SITE}/`)
+    const seen = asked
+    await until('the game begins here again', async () => asked > seen && (await files()).includes('0.json'))
+    assert.equal((await db.q`SELECT gioca FROM sessioni WHERE gioca = 1`).length, 1)
     // The session is closed from elsewhere: back to the entrance.
     await db.q`DELETE FROM sessioni`
     await page.reload()

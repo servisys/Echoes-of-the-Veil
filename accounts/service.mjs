@@ -31,6 +31,7 @@ const WORDS = {
 	origin: 'Origine non ammessa.',
 	missing: 'Pagina inesistente.',
 	session: 'Accesso scaduto. Entra di nuovo.',
+	moved: 'Hai cominciato a giocare con questo account da un altro dispositivo, quindi qui sei uscito. I progressi fatti qui non sono persi: arrivano all’account quando rientri.',
 	token: 'L’accesso non è riuscito. Riprova da ENTRA.',
 	entra: 'Layer3 Giochi in questo momento non risponde. Riprova fra poco.',
 	taken: 'Questa email è già usata da un altro accesso. Entra nel modo che hai usato la prima volta.',
@@ -168,8 +169,8 @@ const routes = {
 		if (!app) throw new Refusal(409, 'code')
 		return { app }
 	} },
-	'POST /auth/app/allow': { async act({ env, body, now, player }) {
-		const app = await env.store.allow(player, await coded(body), now)
+	'POST /auth/app/allow': { async act({ env, body, now, player, key }) {
+		const app = await env.store.allow(player, await coded(body), key, now)
 		if (!app) throw new Refusal(409, 'code')
 		return { app }
 	} },
@@ -197,12 +198,15 @@ const routes = {
 		return { player, proven: proven >= now - PROOF, ...await env.store.about(player, now), choice: wait ? await env.store.sides(player, await digest(wait), now) : null }
 	} },
 
-	'POST /api/sync': { app: 'too', async act({ env, body, now, player }) {
+	// The first exchange of a game that opens says "start", and takes the place
+	// of any other that was open with this account.
+	'POST /api/sync': { app: 'too', async act({ env, body, now, player, key, plays }) {
 		const push = list(body.push, SEATS).map(({ id, base, data, note, chosen }) => { must(ID.test(id) && whole(base)); return { id, base, chosen: chosen === true, ...character(data, note) } })
 		const drop = list(body.drop, 100).map(({ id, base }) => { must(ID.test(id) && whole(base)); return { id, base } })
 		const hold = list(body.hold, SEATS).map(({ id, version }) => { must(ID.test(id) && whole(version)); return { id, version } })
 		const aside = list(body.aside, SEATS).map(({ data, note }) => character(data, note))
 		must(new Set(push.map(p => p.id)).size === push.length)
+		if (body.start === true ? !await env.store.play(player, key) : !plays) throw new Refusal(401, 'moved')
 		const done = await env.store.sync(player, { push, drop, hold, aside }, now)
 		if (!done) throw new Refusal(401, 'session')
 		return { player, email: await env.store.email(player), ...done }
@@ -262,6 +266,7 @@ export async function answer(request, env) {
 		// The secret of an app is no cookie, and a cookie is no secret of an app.
 		if (!known || Boolean(known.app) !== app) throw new Refusal(401, 'session')
 		if (known.blocked) throw new Refusal(403, 'blocked')
+		if (known.moved) throw new Refusal(401, 'moved')
 		// Whoever plays stays inside, up to the longest. A day more or less does
 		// not matter; a write for each request would.
 		const until = Math.min(now + SESSION, known.last)

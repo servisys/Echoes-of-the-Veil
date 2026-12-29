@@ -51,7 +51,7 @@ func browser(path: String,body: Dictionary,who:="") -> Dictionary:
 	return JSON.parse_string(reply[3].get_string_from_utf8())
 
 func account(who:="") -> Array:
-	return (await browser("/api/sync",{"push":[],"hold":[],"drop":[],"aside":[]},who)).fresh.map(func(h): return Heroes.called(Heroes.decode(h.data)))
+	return (await browser("/held",{"player":OS.get_environment("VEIL_PLAYER"+who)})).fresh.map(func(h): return Heroes.called(Heroes.decode(h.data)))
 
 func network(on: bool):
 	await browser("/network",{"on":on})
@@ -216,6 +216,26 @@ func run():
 	await poll()
 	await at_ease()
 	assert(Heroes.seats()==[0] and Heroes.read(Heroes.path(0)).get_value("satchel","coins",-1)==78)
+
+	# The same person begins to play in the browser: the app saves, says why it
+	# stops, and what it had done without a network arrives when they enter again.
+	press("Play")
+	await until(func(): return current_scene and not current_scene.choosing)
+	await network(false)
+	current_scene.satchel.coins = 79
+	assert(current_scene.save())
+	await network(true)
+	await browser("/api/sync",{"push":[],"hold":[],"drop":[],"aside":[],"start":true})
+	current_scene.satchel.coins = 80
+	Cloud.one.go()
+	await until(func(): return Account.outside() and seen("Door"))
+	assert("altro dispositivo" in seen("Notice").text and not Cloud.one and not FileAccess.file_exists(Account.FILE))
+	await inside()
+	word = await code()
+	await browser("/auth/app/allow",{"code":word})
+	await poll()
+	await at_ease()
+	assert(Heroes.read(Heroes.path(0)).get_value("satchel","coins",-1)==80 and not Account.one.late)
 
 	# The session is closed from the page while one plays: one plays on, enters
 	# again from the list, and what was played meanwhile arrives.

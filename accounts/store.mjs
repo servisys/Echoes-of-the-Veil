@@ -39,7 +39,7 @@ export function store(db) {
 	const crowd = person => q`DELETE FROM sessioni WHERE utente = ${person} AND chiave NOT IN
 		(SELECT chiave FROM sessioni WHERE utente = ${person} ORDER BY MAX(provata, creata) DESC, chiave LIMIT ${SESSIONS})`
 	const session = (person, { token, now }) => [
-		q`INSERT INTO sessioni (chiave, utente, creata, scade, provata) VALUES (${token}, ${person}, ${now}, ${now + SESSION}, ${now})`,
+		q`INSERT INTO sessioni (chiave, utente, creata, scade, provata, gioca) VALUES (${token}, ${person}, ${now}, ${now + SESSION}, ${now}, 0)`,
 		crowd(person)]
 	const shelve = (person, { nome, cenno, dati }, why, now) =>
 		q`INSERT INTO riserva (id, utente, nome, cenno, dati, motivo, fino) VALUES (${crypto.randomUUID()}, ${person}, ${nome}, ${cenno}, ${dati}, ${why}, ${now + KEPT})`
@@ -104,9 +104,14 @@ export function store(db) {
 		}),
 
 		async known(token, now) {
-			const s = await q`SELECT utente, creata, scade, provata, app, bloccato FROM sessioni JOIN utenti ON id = utente WHERE chiave = ${token} AND scade > ${now}`.first()
-			return s && { player: s.utente, until: s.scade, last: s.creata + LONGEST, proven: s.provata, app: s.app, blocked: s.bloccato !== 0 }
+			const s = await q`SELECT utente, creata, scade, provata, app, gioca, bloccato FROM sessioni JOIN utenti ON id = utente WHERE chiave = ${token} AND scade > ${now}`.first()
+			return s && { player: s.utente, until: s.scade, last: s.creata + LONGEST, proven: s.provata, app: s.app, plays: s.gioca === 1, moved: s.gioca === 2, blocked: s.bloccato !== 0 }
 		},
+		// Who begins to play here stops everywhere else. False if somebody else
+		// began in the same moment.
+		play: async (person, token) => (await q`UPDATE sessioni SET gioca = CASE WHEN chiave = ${token} THEN 1 ELSE 2 END
+			WHERE utente = ${person} AND (chiave = ${token} OR gioca = 1) AND (SELECT gioca FROM sessioni WHERE chiave = ${token}) <> 2
+			RETURNING chiave`.all()).results.some(r => r.chiave === token),
 		stay: (token, until) => q`UPDATE sessioni SET scade = ${until} WHERE chiave = ${token}`.run(),
 		leave: token => q`DELETE FROM sessioni WHERE chiave = ${token}`.run(),
 		erase: person => q`DELETE FROM utenti WHERE id = ${person}`.run(),
@@ -118,10 +123,13 @@ export function store(db) {
 			q`INSERT INTO richieste (codice, chiave, app, scade) VALUES (${code}, ${key}, ${app}, ${until})`]),
 		asking: async (code, now) => (await q`SELECT app FROM richieste WHERE codice = ${code} AND scade > ${now}`.first())?.app,
 		waits: async (key, now) => (await q`SELECT 1 AS yes FROM richieste WHERE chiave = ${key} AND scade > ${now}`.first()) !== null,
-		async allow(person, code, now) {
-			const [born] = await read(
-				q`INSERT INTO sessioni (chiave, utente, creata, scade, provata, app)
-					SELECT chiave, ${person}, ${now}, ${now + SESSION}, 0, app FROM richieste WHERE codice = ${code} AND scade > ${now} RETURNING app`,
+		// The app plays from now on. The browser that said yes stays inside.
+		async allow(person, code, token, now) {
+			const [, born] = await read(
+				q`UPDATE sessioni SET gioca = CASE WHEN chiave = ${token} THEN 0 ELSE 2 END WHERE utente = ${person} AND gioca = 1
+					AND EXISTS (SELECT 1 FROM richieste WHERE codice = ${code} AND scade > ${now})`,
+				q`INSERT INTO sessioni (chiave, utente, creata, scade, provata, app, gioca)
+					SELECT chiave, ${person}, ${now}, ${now + SESSION}, 0, app, 1 FROM richieste WHERE codice = ${code} AND scade > ${now} RETURNING app`,
 				q`DELETE FROM richieste WHERE codice = ${code}`, crowd(person))
 			return born[0]?.app
 		},
@@ -176,7 +184,7 @@ export function store(db) {
 				q`SELECT provider, email, creato FROM accessi WHERE utente = ${person} ORDER BY creato, oid`,
 				q`SELECT COUNT(*) AS n FROM personaggi WHERE utente = ${person}`,
 				q`SELECT id, nome, cenno, motivo, fino FROM riserva WHERE utente = ${person} AND fino > ${now} ORDER BY fino DESC, nome`,
-				q`SELECT substr(chiave, 1, 16) AS id, app, creata FROM sessioni WHERE utente = ${person} AND app IS NOT NULL AND scade > ${now} ORDER BY creata DESC, chiave`)
+				q`SELECT substr(chiave, 1, 16) AS id, app, creata FROM sessioni WHERE utente = ${person} AND app IS NOT NULL AND gioca <> 2 AND scade > ${now} ORDER BY creata DESC, chiave`)
 			return { ways, count: n, shelf, apps }
 		},
 		// How a person is told which account this is: the address of the oldest

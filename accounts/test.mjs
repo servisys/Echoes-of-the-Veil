@@ -52,7 +52,8 @@ async function open() {
 		const start = purpose => post(`auth/nonce?purpose=${purpose}`, null)
 		const bring = id_token => post('auth/entra', { id_token })
 		const trip = async (purpose, name, more) => bring(world.token(name, (await start(purpose)).nonce, more))
-		const sync = more => post('sync', { push: [], drop: [], hold: [], aside: [], ...more })
+		// Several devices speak in turn here: who may play is tested on its own.
+		const sync = async more => { await base.q`UPDATE sessioni SET gioca = 1`; return post('sync', { push: [], drop: [], hold: [], aside: [], ...more }) }
 		return { jar, post, start, bring, trip, enter: (name, more) => trip('enter', name, more), sync,
 			save: (n, name, base_ = 0, more = 0) => sync({ push: [{ id: id(n), base: base_, data: hero(name, more), note: 'Livello 3' }] }) }
 	}
@@ -550,6 +551,8 @@ test('the session of an app renews, is closed alone from the page, and falls wit
 	const { env, clock, enter, post, count } = await open(), one = installed(env), two = installed(env, 'android'), three = installed(env)
 	await enter('google')
 	for (const app of [one, two, three]) { await post('auth/app/allow', { code: (await app.ask()).code }); clock.now += 1000 }
+	// As if they had entered before one alone could play.
+	await base.q`UPDATE sessioni SET gioca = 1`
 	const { apps } = await post('me')
 	assert.deepEqual(apps.map(a => a.app), ['windows', 'android', 'windows'])
 	assert.ok(!one.key.startsWith(apps[0].id) && one.key.startsWith(apps[2].id))
@@ -579,6 +582,51 @@ test('an app enters even when the person already has twenty devices', async () =
 	await post('auth/app/allow', { code: (await app.ask()).code })
 	assert.equal((await app.ready()).result, 'in')
 	assert.equal(await count('sessioni'), 20)
+})
+
+test('one plays from one place at a time, and the last who begins stays', async () => {
+	const { env, enter, post, browser, save } = await open(), other = browser(), app = installed(env), second = installed(env), stranger = browser()
+	const start = { ...EMPTY, start: true }
+	await enter('google')
+	await stranger.enter('other')
+	assert.equal((await stranger.post('sync', start)).status, 200)
+	// Inside, but not at play yet.
+	assert.equal((await post('sync', EMPTY)).error, 'moved')
+	assert.equal((await post('sync', start)).status, 200)
+	assert.equal((await post('sync', EMPTY)).status, 200)
+	// To look at the account elsewhere sends nobody out; to play does.
+	await other.enter('google')
+	assert.equal((await other.post('me')).status, 200)
+	assert.equal((await post('sync', EMPTY)).status, 200)
+	assert.equal((await other.post('sync', start)).status, 200)
+	const gone = await post('sync', start)
+	assert.deepEqual([gone.status, gone.error], [401, 'moved'])
+	assert.equal((await post('me')).error, 'moved')
+	// An app with its yes: the browser that gave it stays inside and does not play.
+	const { code } = await app.ask()
+	assert.equal((await other.post('sync', EMPTY)).status, 200)
+	await other.post('auth/app/allow', { code })
+	assert.equal((await app.post('api/sync', EMPTY)).status, 200)
+	assert.equal((await other.post('me')).apps.length, 1)
+	assert.equal((await other.post('sync', EMPTY)).error, 'moved')
+	assert.equal((await app.post('api/sync', start)).status, 200)
+	// A code that is worth nothing sends nobody out.
+	assert.equal((await other.post('auth/app/allow', { code })).error, 'code')
+	assert.equal((await app.post('api/sync', EMPTY)).status, 200)
+	// Another app, then the game in the browser.
+	await other.post('auth/app/allow', { code: (await second.ask()).code })
+	assert.equal((await app.post('api/sync', start)).error, 'moved')
+	assert.equal((await other.post('me')).apps.length, 1)
+	assert.equal((await other.post('sync', start)).status, 200)
+	assert.equal((await second.post('api/sync', EMPTY)).error, 'moved')
+	assert.equal((await second.post('auth/leave')).status, 200)
+	// Two at the same moment: one stays. Who is out enters again and plays.
+	await enter('google')
+	const both = await Promise.all([post('sync', start), other.post('sync', start)])
+	assert.ok(both.some(r => r.status === 200))
+	const after = [await post('sync', EMPTY), await other.post('sync', EMPTY)]
+	assert.equal(after.filter(r => r.status === 200).length, 1)
+	assert.equal((await stranger.post('sync', EMPTY)).status, 200)
 })
 
 test('nobody closes the app of another', async () => {
@@ -636,7 +684,7 @@ test('the Worker, as wrangler packs it and with the settings of the trial', asyn
 		const entered = await ask('/auth/entra', { id_token: world.token('google', nonce) }, trip.headers.getSetCookie()[0].split(';')[0])
 		assert.equal(entered.status, 200, await entered.clone().text())
 		const cookie = entered.headers.getSetCookie().find(c => c.startsWith('__Host-veil=')).split(';')[0]
-		const save = await ask('/api/sync', { push: [{ id: id(1), base: 0, data: hero('Oda'), note: '' }], drop: [], hold: [], aside: [] }, cookie)
+		const save = await ask('/api/sync', { push: [{ id: id(1), base: 0, data: hero('Oda'), note: '' }], drop: [], hold: [], aside: [], start: true }, cookie)
 		assert.deepEqual((await save.json()).kept, { [id(1)]: 1 })
 		assert.equal((await ask('/api/me', {})).status, 401)
 		// One line that knocks too often waits; another one enters.
