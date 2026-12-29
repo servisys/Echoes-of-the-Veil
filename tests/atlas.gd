@@ -32,21 +32,31 @@ func run():
 		assert(Atlas.space_at(p[2])==p[1],p[0])
 		assert(Atlas.bounds(p[1]).has_point(Vector2(p[2].x,p[2].z)),p[0])
 		assert(p[3] in preload("res://emblem_names.gd").NAMES,p[0])
-	for i in Atlas.REGIONS.size():
-		var r: Array = Atlas.REGIONS[i]
-		assert(Atlas.region_of(Atlas.space_at(r[5]),r[5].z)==i)
-		assert(Rect2(Vector2.ZERO,Atlas.WORLD).has_point(Atlas.globe(r[5])))
-		assert(Atlas.globe(r[5]).distance_to(r[6])<90.,r[0])
+	# Every place lies in a zone, every zone has places, and no two overlap.
+	var held := 0
+	for i in Atlas.ZONES.size():
+		var z: Array = Atlas.ZONES[i]
+		assert(z[3] in preload("res://emblem_names.gd").NAMES,z[0])
+		var many: int = a.places(i).y
+		held += many
+		assert(many>0 and Atlas.plot(i).size()>=Atlas.ENOUGH*2,z[0])
+		for p in Atlas.border(i):
+			assert(Rect2(Vector2.ZERO,Atlas.WORLD).has_point(Atlas.onto(z[1],p)),z[0])
+	assert(held==Atlas.PLACES.size())
+	for p in Atlas.PLACES:
+		assert(Atlas.zone_on(Atlas.globe(p[2]))==Atlas.zone_of(p[2]),p[0])
+		var there := Atlas.ground(p[1],Atlas.globe(p[2]))
+		assert(there.distance_to(Vector2(p[2].x,p[2].z))<.01)
 	for s in Atlas.SPACES:
 		for name_ in s[0]:
 			assert(ResourceLoader.exists("res://assets/atlas/%s.webp"%name_))
-	# On the picture of the world the road never jumps.
-	for z in range(-285,175):
-		assert(Atlas.along(z).distance_to(Atlas.along(z+1))<6.)
+	var zone := {}
+	for i in Atlas.ZONES.size():
+		zone[Atlas.ZONES[i][0]] = i
 	# A new journey knows the village only.
 	a.recall(g)
 	assert(a.known(Vector3(0,0,8)) and not a.known(Vector3(0,0,120)) and not a.known(Vector3(0,0,-150)))
-	assert(a.visited(2) and not a.visited(3) and not a.visited(4))
+	assert(a.visited(zone["Valle di Mira"]) and not a.visited(zone["Valbruma"]) and not a.visited(zone["Pineta Vecchia"]) and not a.visited(zone["Isola dei Sei"]))
 	# Walking uncovers it, and only around the steps.
 	g.hero.position = Vector3(0,0,60)
 	a.clock = 0.
@@ -91,9 +101,9 @@ func run():
 	data.set_value("map","seen",old)
 	data.set_value("map","breadth",68)
 	a.restore(g,data)
-	assert(a.known(Vector3(-5,0,9)) and a.known(Vector3(15,0,9)) and not a.known(Vector3(-469,0,33)) and not a.visited(8))
+	assert(a.known(Vector3(-5,0,9)) and a.known(Vector3(15,0,9)) and not a.known(Vector3(-469,0,33)) and not a.visited(zone["Monte Corvo"]))
 	a.reveal(Vector3(-469,92,33),72.)
-	assert(a.known(Vector3(-469,0,33)) and a.known(Vector3(-520,0,33)) and a.visited(8) and not a.known(Vector3(-320,0,33)))
+	assert(a.known(Vector3(-469,0,33)) and a.known(Vector3(-520,0,33)) and a.visited(zone["Monte Corvo"]) and not a.known(Vector3(-320,0,33)))
 	g.hero.position = g.land.terra.on(-469,40)
 	assert(Atlas.title(a.area_of(g))[0]=="Monte Corvo" and Atlas.space_at(g.hero.position)==Atlas.MONTE)
 	kept = a.seen.duplicate()
@@ -136,7 +146,9 @@ func run():
 		await process_frame
 		await process_frame
 		var page = g.panel
-		assert(page.name=="Atlas" and page.pins.size()>=1)
+		assert(page.name=="Atlas" and page.whole and absf(page.scale_-page.cover())<.001)
+		page.look(false)
+		assert(not page.whole and page.pins.size()>=1)
 		var middle: Vector2 = page.desk.size*.5
 		var was: Vector2 = page.middle
 		finger(page,0,middle,true)
@@ -158,13 +170,52 @@ func run():
 		assert(page.chosen.title=="Borgo di Mira")
 		page.find_child("Act",true,false).pressed.emit()
 		assert(a.marked and a.pinned_here(g)==(Atlas.space_at(before)==0))
+		# The world: every zone has its name, one touch goes in where one has been.
+		page.find_child("AtlasWorld",true,false).pressed.emit()
+		page.land()
+		assert(page.whole and page.labels.size()>=Atlas.ZONES.size()-4)
+		var tap := func(at: Vector3):
+			var on: Vector2 = page.to_screen(Atlas.globe(at))
+			finger(page,0,on,true)
+			finger(page,0,on,false)
+		tap.call(Vector3(5,0,30))
+		assert(page.flight and page.whole)
+		await create_timer(.7).timeout
+		assert(not page.whole and page.space==0 and page.current()==zone["Valle di Mira"] and not page.flight)
+		# One never visited stays dark: only its name, how wide, and where.
+		page.find_child("AtlasWorld",true,false).pressed.emit()
+		page.land()
+		tap.call(Vector3(0,0,-3900))
+		assert(page.whole and page.chosen.title=="Bassa dei Lumi" and page.chosen.line.begins_with("Mai visitata") and not page.find_child("Act",true,false))
+		for k in 30:
+			page.move(Vector2.ZERO,1.2,page.to_screen(Atlas.globe(Vector3(0,0,-3900))))
+		assert(page.whole)
+		# Two fingers: close enough one is inside, stepping back one is out,
+		# and the ground under the fingers stays where it was.
 		page.look(true)
-		await process_frame
-		assert(page.whole and page.pins.size()==Atlas.REGIONS.size())
-		var land: Dictionary = page.pins.filter(func(p): return p.region==2)[0]
-		page.touch(land.at)
-		page.touch(land.at)
-		assert(not page.whole and page.space==0)
+		var spot := Atlas.globe(Vector3(0,0,8))
+		var on: Vector2 = page.to_screen(spot)
+		var turns := 0
+		while page.whole and turns<40:
+			page.move(Vector2.ZERO,1.12,on)
+			turns += 1
+		assert(not page.whole and page.space==0 and page.to_screen(Vector2(0,8)).distance_to(on)<60.)
+		turns = 0
+		while not page.whole and turns<40:
+			page.move(Vector2.ZERO,1./1.12,on)
+			turns += 1
+		assert(page.whole and page.scale_>page.cover())
+		# The two buttons do the same.
+		page.look(true)
+		page.find_child("AtlasNear",true,false).pressed.emit()
+		page.land()
+		assert(page.scale_>page.cover()*1.6)
+		page.find_child("AtlasFar",true,false).pressed.emit()
+		page.land()
+		assert(absf(page.scale_-page.cover())<.01)
+		page.find_child("AtlasRegion",true,false).pressed.emit()
+		page.land()
+		assert(not page.whole and page.space==Atlas.space_at(before))
 		assert(g.hero.position==before)
 		g.action(KEY_M)
 		await process_frame
