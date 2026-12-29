@@ -241,7 +241,7 @@ def boot(v,all_):
     # The heel and the calf stay inside, whatever the shape of the boot.
     if v is not all_:
         whole=boot(all_,all_);h=np.linspace(.02,.46,23);back=np.array([np.percentile(whole[abs(whole[:,2]-a)<.02][:,1],97) if (abs(whole[:,2]-a)<.02).any() else .14 for a in h])
-        need=I(h,[.02,.06,.10,.15,.20,.28,.36,.46],[.118,.133,.139,.133,.134,.138,.137,.133]);k=I(out[:,2],h,np.clip((need-.055)/np.maximum(back-.055,.02),1,2))
+        need=I(h,[.02,.06,.10,.15,.20,.28,.36,.46],[.118,.133,.142,.148,.156,.160,.157,.150]);k=I(out[:,2],h,np.clip((need-.055)/np.maximum(back-.055,.02),1,2))
         out[:,1]=np.where(out[:,1]>.055,.055+(out[:,1]-.055)*k,out[:,1])
     return out
 def held(v,all_):
@@ -430,6 +430,14 @@ for name,id_,fit,bones,count,mid in SET:
     if KIND in PLAIN and name in PLAIN[KIND].get('fur',{}):bmesh.ops.remove_doubles(b,verts=[x for x in b.verts if x.co.z>PLAIN[KIND]['fur'][name]],dist=.02);b.normal_update()
     if id_=='ShNecro':bmesh.ops.delete(b,geom=[x for x in b.verts if x.co.y>.165],context='VERTS')
     if KIND in PLAIN and name=='spalla':bmesh.ops.delete(b,geom=[x for x in b.verts if x.co.y>PLAIN[KIND]['spalla']],context='VERTS')
+    if KIND in PLAIN and name=='stivale':
+        # The lining of the shaft would come through the wall once simplified:
+        # it goes, but for the rim that is seen from above.
+        tree=BVHTree.FromBMesh(b);c=np.array([f.calc_center_median() for f in b.faces]);e=centre(v,c[:,2]);dead=[]
+        for f,p,q in zip(list(b.faces),c,e):
+            r=Vector((p[0]-q[0],p[1]-q[1],0)).normalized()
+            if -.28<p[2]<.38 and f.normal.dot(r)<-.2 and tree.ray_cast(Vector(p)+r*.002,r,.12)[0] is not None:dead.append(f)
+        bmesh.ops.delete(b,geom=dead,context='FACES')
     if mid is not False:
         # Nobody sees the inside of a shell that is worn.
         tree=BVHTree.FromBMesh(b);c=np.array([f.calc_center_median() for f in b.faces]);e=centre(v,c[:,2]) if mid is None else np.zeros((len(c),2));dead=[]
