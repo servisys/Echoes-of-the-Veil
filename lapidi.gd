@@ -70,7 +70,7 @@ func restore(data):
 static func trial() -> String:
 	if OS.has_feature("web"):
 		var query := str(JavaScriptBridge.eval("window.location.search",true))
-		for chapter in ["origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","archivio","lande","monte","cenere","campioni","sale","raid","quadrante","alba","nevi","evaristo","palude","smemora","scontro","classi"]:
+		for chapter in ["origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","archivio","lande","monte","cenere","campioni","sale","raid","quadrante","alba","nevi","evaristo","palude","smemora","scontro","classi","valbruma"]:
 			if query.contains("prova="+chapter):
 				return chapter
 	return ""
@@ -110,6 +110,13 @@ func rehearse(g,chapter:="strada"):
 		g.loot.owned[id] = 1
 		g.loot.worn[g.loot.FINDS[id][1]] = id
 	g.hero.position = Vector3(0,0,-31)
+	if chapter=="valbruma":
+		names = NEED
+		keeper = true
+		if not g.duel.on:
+			g.duel.begin(g,null)
+		g.hero.position = g.viva.scene.at(Vector2(14,98))
+		return
 	if chapter in ["scontro","classi"]:
 		names = NEED
 		keeper = true
@@ -311,7 +318,7 @@ func fell(g,key: int,foe):
 		return
 	var at: Vector3 = foe.actor.position
 	fallen = foe.kind
-	if g.land.realms.any(func(r): return r.fell(g,key,foe)) or g.rise.fell(g,key,at) or g.lands.fell(g,key,foe) or g.sea.fell(g,key,at) or g.sides.fell(g,key,at) or g.isle.fell(g,key,at) or g.bane.fell(g,key,at):
+	if g.viva.fell(g,key,foe) or g.land.realms.any(func(r): return r.fell(g,key,foe)) or g.rise.fell(g,key,at) or g.lands.fell(g,key,foe) or g.sea.fell(g,key,at) or g.sides.fell(g,key,at) or g.isle.fell(g,key,at) or g.bane.fell(g,key,at):
 		return
 	if tower.fell(g,key,at):
 		return

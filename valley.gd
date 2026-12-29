@@ -510,7 +510,7 @@ func hamlet():
 			peaks.append(shape(self,at,Vector3(18 if z>=122 else 27,tall,18 if z>=122 else 24),"303146","stone"))
 		for i in 44:
 			var pos := Vector3(side*rng.randf_range(14.5,20),0,rng.randf_range(62,122))
-			if terra.track(pos.x,pos.z)>0. or pos.z>114.:
+			if terra.track(pos.x,pos.z)>0. or pos.z>114. or Terra.Viva.clear(Vector2(pos.x,pos.z)):
 				continue
 			pos.y = terra.at(pos.x,pos.z)
 			terra.block(pos,.6)

@@ -386,7 +386,8 @@ func tick(g,dt: float):
 		if key>=FIRST and key<=LAST and g.foes[key].gone:
 			if g.foes[key].purse:
 				g.say("Il Gabelliere è sparito • Le corone sono perse")
-			rests[key] = REST
+			var span: float = g.viva.pause(g,key)
+			rests[key] = REST if span<0. else span
 			g.land.road.remove(g,key)
 
 # Out in the open the eye goes further.
@@ -516,14 +517,17 @@ func settle_camps(g):
 		if gap>FORGET+20.:
 			continue
 		var first := base(c)
-		var reach := 9.5 if plan[2] else NEAR
+		# In living Valbruma nobody comes back within sight, see living.gd.
+		var quiet_: bool = g.viva.OLDER.has(c) and not plan[2] and not g.party
+		var reach: float = 9.5 if plan[2] else (g.viva.WAKE if quiet_ else NEAR)
+		var close: float = g.viva.Living.SIGHT if quiet_ and g.viva.landing<=0. else 16.
 		var rose := false
 		for i in plan[1].size():
 			var key: int = first+i
 			if g.foes.has(key):
-				if gap>FORGET and not g.foes[key].alert:
+				if gap>(FORGET if not quiet_ else FORGET+18.) and not g.foes[key].alert:
 					g.land.road.remove(g,key)
-			elif not came and gap<reach and rests.get(key,0.)<=0. and (plan[2] or gap>16. or not rests.has(key)):
+			elif not came and gap<reach and rests.get(key,0.)<=0. and (plan[2] or gap>close or not rests.has(key) and not quiet_):
 				if plan[2] and rests.has(key) and gap<5.:
 					continue
 				rests.erase(key)
@@ -594,7 +598,8 @@ func fell(g,key: int,foe) -> bool:
 	if key<FIRST or key>LAST:
 		return false
 	var at: Vector3 = foe.actor.position
-	rests[key] = REST
+	var span: float = g.viva.pause(g,key)
+	rests[key] = REST if span<0. else span
 	if foe.purse:
 		g.satchel.coins = mini(9999,g.satchel.coins+foe.purse)
 		g.say("Ripreso il maltolto • +%d corone"%foe.purse)
