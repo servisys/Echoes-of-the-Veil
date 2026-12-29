@@ -633,3 +633,6 @@ Published 83ee952 as gh-pages fb55edd, Pages run 52471920022, pull request 39; a
 
 ## The silent snow and the low land of lights • 2026-12-29
 Published 296668b as gh-pages 1e641fa, Pages run 52475216839, pull request 23, approved by the owner. Two far lands on a common base; rules in ARCHITECTURE.md, "Far lands on a common base", stories in GAME_DESIGN.md. All 82 release checks, `tests/party.sh`, `tests/render.cjs` and `tests/parts.cjs` pass. In Chromium at 956 x 440 both journeys were made with touches only and both last fights open; no real phone has run it. The balance was judged by the automatic checks, not by a player. Their errands are in the list of the diary. Older saves load, the shore of the dawn is unchanged.
+
+## A map that begins with the world • 2026-12-29
+Published ceace54 as gh-pages ff010dd, Pages run 52479007568; all 82 release checks passed. The owner wanted to see how large the world is, go into a zone by touching it, zoom in both maps, and see the details only of zones already visited. The page now opens on a picture of the world put together from those of the lands, to scale, with 25 zones; the ones never visited are dark shapes with a name and a size. See "The map" in ARCHITECTURE.md. Tried in Chromium at 956 x 440 with touches and a two-finger pinch, not on a real phone.
