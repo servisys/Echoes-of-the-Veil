@@ -345,9 +345,10 @@ static func places(g) -> Array:
 		var leads := Quests.now(g)=="SeaQuest"
 		list[-1].verb = "Non seguire" if leads else "Segui"
 		list[-1].act = Quests.rest.bind(g) if leads else Quests.follow.bind(g,"SeaQuest")
-	list += g.alba.entries(g)
+	for realm in g.land.realms:
+		list += realm.entries(g)
 	for entry in list:
-		if entry.id=="Alba" and entry.get("locked",false):
+		if entry.id in ["Alba","Nevi","Palude"] and entry.get("locked",false):
 			veil(entry)
 	return g.lands.entries(g)+list if g.lands.scene else list
 

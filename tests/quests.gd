@@ -30,7 +30,7 @@ func choose(id: String):
 	assert(Quests.now(g)==id,id+" but "+Quests.now(g))
 	assert(followed()==[id],str(followed()))
 	g.quest.describe(g)
-	if not id in ["Story","SeaQuest","IsleQuest","AlbaStory","Voice","Rite","RaidQuest"]:
+	if not id in ["Story","SeaQuest","IsleQuest","AlbaStory","NeviStory","PaludeStory","Voice","Rite","RaidQuest"]:
 		assert(g.quest.chapter.begins_with(title(id)),"%s: %s"%[id,g.quest.chapter])
 	assert(g.quest.destination.distance_to(g.waypoint())<1.,id)
 

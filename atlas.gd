@@ -15,7 +15,7 @@ const Page = preload("res://atlas_page.gd")
 const Herald = preload("res://herald.gd")
 const Lande = preload("res://lande.gd")
 const Ground = preload("res://lande_terra.gd")
-const Dawn = preload("res://alba_terra.gd")
+const Reame = preload("res://reame_terra.gd")
 const Ridge = preload("res://observatory.gd")
 const TERRA := 0
 const ISOLA := 1
@@ -26,9 +26,12 @@ const STIVA := 4
 const MONTE := 5
 # Beyond the lake.
 const ALBA := 6
+# And the lands after it, in the order of reame_terra.gd.
+const NEVI := 7
+const PALUDE := 8
 # Each stretch of the world: its pictures from north to south, the northern
 # edge, and how many rows of ten metres it takes.
-const SPACES := [[["terra0","terra1","terra2","terra3"],-285.,48],[["isola"],-1309.375,12],[["riva"],-1759.375,12],[["secca"],-2059.375,12],[["stiva"],-2359.375,12],[["monte"],-48.,17],[["alba"],-2880.,36]]
+const SPACES := [[["terra0","terra1","terra2","terra3"],-285.,48],[["isola"],-1309.375,12],[["riva"],-1759.375,12],[["secca"],-2059.375,12],[["stiva"],-2359.375,12],[["monte"],-48.,17],[["alba"],-2880.,36],[["nevi"],-3480.,36],[["palude"],-4080.,36]]
 const STRIP := 118.75
 # Metres each side of the road, for the mainland and for the other lands.
 const HALF := 340.
@@ -42,13 +45,17 @@ const COLUMNS := 68
 const PART := 34
 # The columns that the smaller lands use begin here.
 const ASIDE := 25
-const ROWS := 149
+const ROWS := 221
 # So many there were before the mountain.
 const FORMER := 96
 # And before the eastern shore.
 const BEFORE := 113
-# The eastern shore: western edge, breadth, length.
+# And before the two after it.
+const SINCE := 149
+# The far lands: western edge, northern edge from the middle, breadth, length.
 const DAWN := Vector3(-220,440,360)
+# Their point on the picture of the world.
+const AFAR := [Vector2(1938,520),Vector2(806,196),Vector2(1500,806)]
 const SIGHT := 26.
 # Regions: name, stretch, northern and southern edge, symbol, where to look first,
 # its point on the picture of the world.
@@ -63,6 +70,8 @@ const REGIONS := [
 	["Nave di Saverna",STIVA,-2360.,-2240.,"compass-rose",Stiva.C,Vector2(372,440)],
 	["Monte Corvo",MONTE,-48.,122.,"snowflake",Vector3(-440,0,30),Vector2(745,478)],
 	["Terre dell’Alba",ALBA,-2880.,-2520.,"candelabra",Vector3(-82,0,-2690),Vector2(1938,520)],
+	["Nevi Mute",NEVI,-3480.,-3120.,"snowflake",Vector3(-96,0,-3240),Vector2(806,196)],
+	["Bassa dei Lumi",PALUDE,-4080.,-3720.,"mushroom",Vector3(-86,0,-3828),Vector2(1500,806)],
 ]
 # The road of the mainland on the picture of the world: z, x, y. The same as
 # in art/atlas.py.
@@ -87,7 +96,7 @@ const EXTRA := [["Osservatorio di Alise",0,0.,0.,"Valle di Mira"],["Archivio del
 	["Monte Corvo",0,0.,0.,"Sopra la Selva Alta"],
 	["Dune di Cenere",0,0.,0.,"A ovest della Strada delle lapidi"],["Terre Spaccate",0,0.,0.,"A est della Strada delle lapidi"],
 	["Saline di Ponente",0,0.,0.,"A ovest del Passo del Sale"],["Calanchi",0,0.,0.,"A est del Passo del Sale"],
-	["Terre dell’Alba",0,0.,0.,"Oltre il lago"]]
+	["Terre dell’Alba",0,0.,0.,"Oltre il lago"],["Nevi Mute",0,0.,0.,"A nord di Monte Corvo"],["Bassa dei Lumi",0,0.,0.,"Dove il fiume lascia il lago"]]
 # Name, stretch, point, symbol, colour, what one finds, weight when names collide.
 const PLACES := [
 	["Prima campana",TERRA,Vector3(0,0,-239),"bell","c79a3a","La torre in cima alla Cittadella.",7],
@@ -219,6 +228,37 @@ const PLACES := [
 	["Vedetta del primo sole",ALBA,Vector3(184,0,-2836),"torch","c07a2a","Da accesa, mostra la terra intorno.",6],
 	["Vedetta delle dune",ALBA,Vector3(102,0,-2556),"torch","c07a2a","Da accesa, mostra la terra intorno.",6],
 	["Vedetta del canneto",ALBA,Vector3(-176,0,-2804),"torch","c07a2a","Da accesa, mostra la terra intorno.",6],
+	["Posta della slitta",NEVI,Vector3(-176,0,-3188),"door-open","6f7f95","La slitta aspetta senza suonare il campanello.",6],
+	["Sottovoce",NEVI,Vector3(-96,0,-3240),"candelabra","c08a4a","Un paese dove si parla scrivendo.",8],
+	["Lago di Vetro",NEVI,Vector3(20,0,-3266),"snowflake","4f86b4","Regge chi cammina, non chi si ferma.",7],
+	["Canne di Ghiaccio",NEVI,Vector3(104,0,-3384),"music-note","5a4a9c","Quattro canne e una frase da ripetere.",7],
+	["Il Fischio",NEVI,Vector3(-62,0,-3436),"feather","6f7f95","In cima al canalone, sopra le ondate di neve.",7],
+	["Coro di ghiaccio",NEVI,Vector3(156,0,-3274),"drama-masks","5a6c8a","Quaranta bocche aperte, nessun suono.",7],
+	["Priorato sepolto",NEVI,Vector3(26,0,-3450),"church","6f7f95","Della chiesa è rimasto fuori il campanile.",5],
+	["Bosco bianco",NEVI,Vector3(52,0,-3168),"forest","5f7a4a","Un fuoco per chi si perde.",5],
+	["Bivacco della Contralto",NEVI,Vector3(148,0,-3182),"music-note","77707f","Qualcuno canta da solo.",4],
+	["Ghiaione",NEVI,Vector3(-138,0,-3408),"paw","6a5a5a","Il Basso fa tremare i sassi.",4],
+	["Cresta del Tenore",NEVI,Vector3(172,0,-3412),"music-note","77707f","L’ultima nota non finisce mai.",4],
+	["Vedetta del ghiaione",NEVI,Vector3(-168,0,-3370),"torch","c07a2a","Da accesa, mostra la terra intorno.",6],
+	["Vedetta del bosco bianco",NEVI,Vector3(96,0,-3168),"torch","c07a2a","Da accesa, mostra la terra intorno.",6],
+	["Vedetta delle canne",NEVI,Vector3(66,0,-3438),"torch","c07a2a","Da accesa, mostra la terra intorno.",6],
+	["Vedetta del coro",NEVI,Vector3(184,0,-3208),"torch","c07a2a","Da accesa, mostra la terra intorno.",6],
+	["Pontile di Fondolume",PALUDE,Vector3(-160,0,-3788),"waves","3f7f8a","La barca nera aspetta qui.",6],
+	["Fondolume",PALUDE,Vector3(-86,0,-3828),"candelabra","c08a4a","Un paese sulle palafitte che ha dimenticato qualcosa.",8],
+	["Fuochi fatui",PALUDE,Vector3(-112,0,-3926),"flare","3f8f86","Tre luci. Una sola è vera.",7],
+	["Via dei bracieri",PALUDE,Vector3(14,0,-3962),"torch","a0503a","Una fiamma da portare a mano.",7],
+	["Grande braciere",PALUDE,Vector3(110,0,-3996),"torch","a0503a","L’ultimo, e il più grande.",5],
+	["Cerchio dei funghi",PALUDE,Vector3(98,0,-3822),"mushroom","8a4f9c","Cinque funghi che si guardano a vicenda.",7],
+	["Palco spento",PALUDE,Vector3(160,0,-3918),"drama-masks","5a4a9c","La nebbia siede al centro.",7],
+	["Barca rovesciata",PALUDE,Vector3(-150,0,-3834),"waves","6a5a5a","Non ha trovato il pontile.",5],
+	["Falò di Zelinda",PALUDE,Vector3(-34,0,-3920),"heart","b0506a","Si vede dal fiume, se qualcuno lo accende.",5],
+	["L’Ultimo Remo",PALUDE,Vector3(150,0,-4016),"skull","77707f","Rema anche senza barca.",4],
+	["La Sposa dell’acqua",PALUDE,Vector3(158,0,-3774),"ring","77707f","Aspetta con il velo bagnato.",4],
+	["Il Doganiere affogato",PALUDE,Vector3(-34,0,-4036),"hand-coin","77707f","Vuole ancora essere pagato.",4],
+	["Vedetta del fiume",PALUDE,Vector3(-150,0,-3886),"torch","c07a2a","Da accesa, mostra la terra intorno.",6],
+	["Vedetta dei cappelli",PALUDE,Vector3(64,0,-3758),"torch","c07a2a","Da accesa, mostra la terra intorno.",6],
+	["Vedetta dei giunchi",PALUDE,Vector3(-60,0,-4028),"torch","c07a2a","Da accesa, mostra la terra intorno.",6],
+	["Vedetta del vuoto",PALUDE,Vector3(180,0,-3844),"torch","c07a2a","Da accesa, mostra la terra intorno.",6],
 ]
 # Where carts and boats stop. ride.gd owns the list once it is there.
 const STOPS := [["Molo",Vector3(9.4,0,23.6),"barca"]]
@@ -242,8 +282,8 @@ func _init():
 static func space_at(at: Vector3) -> int:
 	if Ground.Monte.within(at):
 		return MONTE
-	if at.z<Dawn.C.z+Dawn.LONG+20.:
-		return ALBA
+	if at.z< -2500.:
+		return ALBA+clampi(int((-2400.-at.z)/600.),0,2)
 	if Mare.C.z+80.>at.z:
 		for i in [RIVA,SECCA,STIVA]:
 			if absf(at.z-[Mare.C.z,Secca.C.z,Stiva.C.z][i-RIVA])<80.:
@@ -270,14 +310,14 @@ static func surface(g,at: Vector3) -> Vector3:
 	return at
 
 static func base(space: int) -> int:
-	return 0 if space==TERRA else 48+12*(space-1) if space<MONTE else (FORMER if space==MONTE else BEFORE)
+	return 0 if space==TERRA else 48+12*(space-1) if space<MONTE else (FORMER if space==MONTE else BEFORE+36*(space-ALBA))
 
 # Where the first column begins.
 static func west(space: int) -> float:
 	return PEAK.x if space==MONTE else -HALF
 
 static func bounds(space: int) -> Rect2:
-	if space==ALBA:
+	if space>=ALBA:
 		return Rect2(DAWN.x,SPACES[space][1],DAWN.y,DAWN.z)
 	if space==MONTE:
 		return Rect2(PEAK.x,SPACES[space][1],PEAK.y,PEAK.z)
@@ -299,8 +339,8 @@ func area_of(g) -> int:
 	var space := space_at(at)
 	if space==MONTE:
 		return LANDS+8
-	if space==ALBA:
-		return LANDS+13
+	if space>=ALBA:
+		return LANDS+13+space-ALBA
 	if space==TERRA and Ridge.upon(at):
 		return RIDGE
 	if space==TERRA and Ground.Cenere.within(at) and absf(at.x)>16.:
@@ -425,7 +465,7 @@ func store(data: ConfigFile):
 func restore(g,data: ConfigFile):
 	recall(g)
 	var rows = data.get_value("map","seen",[])
-	if rows is Array and rows.size() in [FORMER,FORMER*2,BEFORE*2,ROWS*2] and rows.all(func(n): return n is int and n>=0 and n<1<<36):
+	if rows is Array and rows.size() in [FORMER,FORMER*2,BEFORE*2,SINCE*2,ROWS*2] and rows.all(func(n): return n is int and n>=0 and n<1<<36):
 		if rows.size()==ROWS*2:
 			for i in rows.size():
 				seen[i] = rows[i]&((1<<PART)-1)
@@ -475,9 +515,10 @@ static func stops() -> Array:
 
 # A point of the game on the picture of the world.
 static func globe(at: Vector3) -> Vector2:
+	if space_at(at)>=ALBA:
+		var far := space_at(at)-ALBA
+		return AFAR[far]+Vector2(at.x,at.z-Reame.MIDDLES[far].z)*.24
 	match space_at(at):
-		ALBA:
-			return Vector2(1938,520)+Vector2(at.x,at.z-Dawn.C.z)*.24
 		ISOLA:
 			return Vector2(1640,560)+Vector2(at.x,at.z-Isola.C.z)*1.5
 		RIVA:

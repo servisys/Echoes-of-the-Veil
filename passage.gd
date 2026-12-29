@@ -91,7 +91,8 @@ func interact(g,alt: bool) -> bool:
 		g.isle.fallback(g)
 		g.sides.fallback(g)
 		g.sea.fallback(g)
-		g.alba.fallback(g)
+		for realm in g.land.realms:
+			realm.fallback(g)
 		g.say("Di nuovo in vita • I nemici si sono ripresi")
 		return true
 	if not ready(g):
