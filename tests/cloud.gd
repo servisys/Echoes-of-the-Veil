@@ -97,7 +97,7 @@ func run():
 	assert(Heroes.create(0,"Oda",0,0))
 	assert(page.late)
 	await exchange()
-	assert(not page.late)
+	assert(not page.late and Cloud.one.clock.time_left>Cloud.LOOK-5. and not Cloud.one.clock.is_stopped())
 	var there := await elsewhere()
 	assert(there.fresh.size()==1 and Heroes.called(Heroes.decode(there.fresh[0].data))=="Oda")
 	Roster.picked = 0

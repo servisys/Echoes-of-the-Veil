@@ -58,9 +58,12 @@ const { readFileSync } = require('node:fs')
     assert.ok((await files()).includes('0.json'))
     away = false
     await until('it finds the account by itself', async () => asked > before + 1, 60)
-    // The same person begins on another device: the open game learns it by
-    // itself, closes and says why. Then they come back here.
+    // The same person began on another device: the game closes and says why.
+    // Then they come back here. An open game asks by itself every minute, but
+    // here a frame lasts seconds and the clock of the game crawls: cloud.gd
+    // looks at that.
     await db.q`UPDATE sessioni SET gioca = 2`
+    await page.reload()
     await page.waitForURL('**/accesso/**', { timeout: 150000 })
     await page.locator('.bad', { hasText: 'da un altro dispositivo' }).waitFor()
     await page.getByRole('button', { name: 'ENTRA', exact: true }).click()
