@@ -27,7 +27,7 @@ GOLD=np.array([1.05,.80,.48])
 # spalla: what lies behind this depth is a strap to cut, tris: triangles
 # where fur needs more, fur: height from which its strands are welded, gem:
 # violet is crystal and not steel, scar: box behind where dark marks are painted
-# over and holes are closed, plate: everything that is not dark is metal,
+# over and holes are closed, dark: how dark such a mark is, plate: everything that is not dark is metal,
 # wolf: a head on the shoulder made grey (half width, heights, how far it sticks out),
 # puff: a shoulder that is a whole ball (place along the arm, height, size),
 # apron: under the belt, how far the middle of the chest may stick out and for
@@ -44,6 +44,8 @@ PLAIN={
  'druid':dict(busto=(-.27,.30),spalla=.45,arma=(-.05,1.40,-.01),hue=1.,light=dict(busto=.30,spalla=.29,braccio=.32,stivale=.26,arma=.36)),
  'hemomancer':dict(busto=(-.17,.30),spalla=.45,arma=(-.10,.68,.04),gamba=(-.2,.15,.080),hue=1.,light=dict(busto=.13,spalla=.12,braccio=.13,stivale=.125,arma=.34),steel='arma'),
  'weaver':dict(busto=(-.22,.30),spalla=.45,arma=(-.30,1.05),hue=.95,light=dict(busto=.52,spalla=.52,braccio=.52,stivale=.42,arma=.56),steel='arma spalla braccio'),
+ 'dreamer':dict(busto=(-.27,.30),spalla=.43,arma=(-.05,1.45),gem=True,hue=1.,light=dict(busto=.33,spalla=.33,braccio=.34,stivale=.30,arma=.34)),
+ 'puppeteer':dict(busto=(-.23,.30),spalla=.45,arma=(-.30,.64),gamba=(-.25,.0,.068),scar=(-.2,.2,-.2,.3),dark=.2,hue=.95,light=dict(busto=.50,spalla=.52,braccio=.50,stivale=.20,arma=.46),steel='arma'),
  'warlock':dict(busto=(-.25,.30),spalla=.27,arma=(-.33,.62),light=dict(busto=.105,spalla=.13,braccio=.105,stivale=.10,arma=.34),steel='arma'),
 }
 # place on the picture (x, y, side) and tone
@@ -424,7 +426,7 @@ for name,id_,fit,bones,count,mid in SET:
         for f in me.polygons:
             c=v[list(f.vertices)].mean(0)
             if c[1]>.02 and l_<c[0]<r_ and lo<c[2]<up:pen.polygon([(uv[l].uv[0]*s,(1-uv[l].uv[1])*s) for l in f.loop_indices],fill=255,outline=255)
-        m=np.asarray(mark)>0;cell=page['color'][y:y+s,x:x+s];lum=cell.max(2).astype(float);dark=m&(lum<np.median(lum[m])*.72)
+        m=np.asarray(mark)>0;cell=page['color'][y:y+s,x:x+s];lum=cell.max(2).astype(float);dark=m&(lum<np.median(lum[m])*PLAIN[KIND].get('dark',.72))
         dark=np.asarray(Image.fromarray((dark*255).astype('uint8')).filter(ImageFilter.MaxFilter(9)))>0;clean=m&~dark;cell[dark]=np.median(cell[clean],0)
         page['normal'][y:y+s,x:x+s][dark]=(128,128,255);page['orm'][y:y+s,x:x+s][dark]=np.median(page['orm'][y:y+s,x:x+s][m&~dark],0)
     if KIND in PLAIN and name=='spalla' and 'wolf' in PLAIN[KIND]:
