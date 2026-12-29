@@ -36,6 +36,8 @@ copy() {
 windows() {
     local at="$scratch/windows" name="Echoes-of-the-Veil-$version-windows"
     copy "$at"
+    # Finer models and pictures, only here: see rich_pack.sh.
+    bash scripts/rich_pack.sh "$at" rich
     mkdir -p "$at/build/windows"
     (cd "$at"; godot --headless --import || godot --headless --import; godot --headless --export-release Windows)
     [[ -s "$at/build/windows/Echoes.exe" && -s "$at/build/windows/Echoes.pck" ]]

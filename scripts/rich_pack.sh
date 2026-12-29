@@ -20,7 +20,7 @@ def look(path):
     bones = [[j['nodes'][i]['name'] for i in s['joints']] for s in j.get('skins', [])]
     return pieces, bones, sorted(a['name'] for a in j.get('animations', []))
 
-files = [f for f in sorted(new.rglob('*')) if f.is_file()]
+files = [f for f in sorted(new.rglob('*')) if f.is_file() and not f.name.startswith('.')]
 assert files, 'Nothing to lay over'
 for f in files:
     at = old/f.relative_to(new)
