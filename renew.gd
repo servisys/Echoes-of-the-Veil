@@ -37,6 +37,8 @@ var trouble := ""
 var gone := false
 var quiet := 0.
 var seen := 0
+# When the game was there, 0 once its pack is known to be good.
+var begun := 0
 
 static func begin(world):
 	if not world.Account.on():
@@ -65,11 +67,18 @@ func _ready():
 	pull.download_chunk_size = 1<<20
 	pull.request_completed.connect(func(result,code,_headers,body): ended.emit(code if result==HTTPRequest.RESULT_SUCCESS else 0,body))
 	add_child(ota)
-	# Whoever got so far has a game that starts.
-	get_tree().create_timer(5.).timeout.connect(Ota.proven)
+	begun = Time.get_ticks_msec()
 	check()
 
+func prove():
+	if begun:
+		begun = 0
+		Ota.proven()
+
 func _notification(what):
+	# Closed by its owner, not by a fault.
+	if what==NOTIFICATION_WM_CLOSE_REQUEST or what==NOTIFICATION_WM_GO_BACK_REQUEST:
+		prove()
 	# A phone keeps a game open for days.
 	if what==NOTIFICATION_APPLICATION_RESUMED and is_inside_tree() and next.is_empty() and Time.get_unix_time_from_system()-asked_at>HOURS*3600.:
 		check()
@@ -159,6 +168,9 @@ func turn(to: String,why:=""):
 		show()
 
 func _process(delta):
+	# By the clock: the engine shortens the time of slow pictures.
+	if begun and Time.get_ticks_msec()-begun>5000:
+		prove()
 	if stage!="pull":
 		return
 	if ota.stage:

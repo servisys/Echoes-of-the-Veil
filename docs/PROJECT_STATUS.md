@@ -655,3 +655,6 @@ Published 0046ba7 as gh-pages 48b2d8d, Pages run 52484182545, pull requests 40 a
 
 ## Every client asks for the newest version • 2026-12-29
 The owner asked for it: Windows, Android and the page. How it works is in docs/ARCHITECTURE.md, "The installed game" (`renew.gd`, `versione.json`, `FRESH` in `scripts/public_web.py`). Tried: `tests/renew.mjs`, `tests/renew.cjs`, and under Wine a real installed 0.1.362.587 that became 0.1.362.597 by itself and opened again. Not tried: a real Windows, a real phone. The games installed before this one do not ask, so the first update is still by hand.
+
+## Installed games take only what changed • 2026-12-29
+The owner asked for it: the installer only for who has never installed, updates by themselves for the others. See docs/ARCHITECTURE.md, "Updates in pieces". Updates are signed with a key that is on no server. The first version with it still arrives as a whole installer, because 0.1.362.627 does not know the pieces. Tried under Wine with real installers: 0.1.362.832 opened as 0.1.362.842 after two seconds and 80 kB, then as 0.1.362.863 with a new class and a new picture; a pack broken on purpose was given up at the third start. On Android the packages were compared, but none was run: no real phone and no real Windows has tried it.
