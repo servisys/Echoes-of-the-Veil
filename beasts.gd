@@ -36,7 +36,7 @@ static func coat(fox: bool) -> ShaderMaterial:
 		fur.shader = preload("res://fur.gdshader")
 		fur.set_shader_parameter("layers",float(LAYERS))
 		fur.set_shader_parameter("reach",.034 if fox else .075)
-		fur.set_shader_parameter("grain",95. if fox else 52.)
+		fur.set_shader_parameter("grain",150. if fox else 84.)
 		fur.set_shader_parameter("ghost",.5 if fox else 0.)
 		fur.set_shader_parameter("lift",1. if fox else 2.6)
 		coats[fox] = fur

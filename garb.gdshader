@@ -6,6 +6,9 @@ uniform sampler2D normal_map : hint_normal,filter_linear_mipmap;
 uniform sampler2D orm_map : filter_linear_mipmap;
 // Woven cloth that repeats: relief in red and green, shade in blue.
 uniform sampler2D weave : filter_linear_mipmap,repeat_enable;
+// How often it repeats over the picture: more where the picture is spread wider
+// on the body, or a thread is as thick as a finger and looks like a pixel.
+uniform float threads = 70.;
 
 void fragment(){
 	vec3 dye=COLOR.rgb;
@@ -13,7 +16,7 @@ void fragment(){
 	vec3 orm=texture(orm_map,UV).rgb;
 	// Only what is rough and is not metal is cloth.
 	float woven=smoothstep(.74,.86,orm.g)*(1.-orm.b);
-	vec3 yarn=texture(weave,UV*70.).rgb;
+	vec3 yarn=texture(weave,UV*threads).rgb;
 	ALBEDO=base*dye*mix(1.,.45+yarn.b*1.05,woven);
 	ROUGHNESS=orm.g;
 	METALLIC=orm.b*.8;
