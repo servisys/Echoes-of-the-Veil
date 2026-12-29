@@ -28,6 +28,7 @@ GOLD=np.array([1.05,.80,.48])
 # where fur needs more, fur: height from which its strands are welded, gem:
 # violet is crystal and not steel, scar: box behind where dark marks are painted
 # over and holes are closed, plate: everything that is not dark is metal,
+# puff: a shoulder that is a whole ball (place along the arm, height, size),
 # apron: under the belt, how far the middle of the chest may stick out and for
 # what half width, because a cloth of the game hangs in front of it, arma: height of the
 # grip and scale, gamba: where the calf is measured when fur or a cuff is
@@ -37,6 +38,7 @@ PLAIN={
  'sorcerer':dict(busto=(-.25,.30),spalla=.32,arma=(-.38,.62),gem=True,scar=(-.21,.21,-.24,.13),light=dict(busto=.34,spalla=.27,braccio=.25,stivale=.23,arma=.42),steel='arma'),
  'paladin':dict(busto=(-.15,.32),spalla=.45,arma=(-.30,1.05),gamba=(-.15,.10,.070),plate=True,apron=(.150,.12),hue=1.,light=dict(busto=.42,spalla=.42,braccio=.44,stivale=.42,arma=.48)),
  'monk':dict(busto=(-.24,.30),spalla=.45,arma=(0,1.5),gamba=(-.15,.10,.080),stivale=.35,scar=(-.2,.2,-.2,.2),hue=1.1,light=dict(busto=.62,spalla=.60,braccio=.50,stivale=.46,arma=.24)),
+ 'bard':dict(busto=(-.25,.30),spalla=9,puff=(.215,1.425,.24),arma=(-.35,1.),hue=1.,light=dict(busto=.42,spalla=.42,braccio=.34,stivale=.30,arma=.42),steel='arma'),
  'warlock':dict(busto=(-.25,.30),spalla=.27,arma=(-.33,.62),light=dict(busto=.105,spalla=.13,braccio=.105,stivale=.10,arma=.34),steel='arma'),
 }
 # place on the picture (x, y, side) and tone
@@ -216,6 +218,10 @@ def torso(v,all_):
         far,half=PLAIN[KIND]['apron'];Y=np.where((abs(X)<half)&(z<1.045)&(Y<-far),-far+(Y+far)*.08,Y)
     return np.c_[X,Y,z]
 def guard(v,all_):
+    if 'puff' in PLAIN[KIND]:
+        # Its band closes round the arm, its top looks towards the neck.
+        x,z,k=PLAIN[KIND]['puff'];a=np.radians(28);q=v*k
+        return np.c_[x+q[:,0]*np.sin(a)-q[:,2]*np.cos(a),-q[:,1]-.018,z+q[:,0]*np.cos(a)+q[:,2]*np.sin(a)]
     # The deep side of the shell looks towards -y and hangs on the arm.
     d=np.ptp(all_[:,1][all_[:,1]<PLAIN[KIND]['spalla']]);w=np.ptp(all_[:,0]);o=all_[:,1].min()+d/2
     # What adorns the right half of the piece ends up in front.
@@ -231,7 +237,13 @@ def boot(v,all_):
     lo,up,wide=PLAIN[KIND].get('gamba',(-.15,.35,.082));q=all_[(all_[:,2]>lo)&(all_[:,2]<up)];cy=(np.percentile(q[:,1],3)+np.percentile(q[:,1],97))/2
     H=PLAIN[KIND].get('stivale',.49);kx=wide/np.percentile(abs(q[:,0]),97);ky=.090/(np.percentile(q[:,1],97)-cy)
     foot=(all_[all_[:,2]<-.35][:,1]);kf=min(.30/np.ptp(foot),ky*1.1);z=v[:,2]
-    s=I(z,[-.38,-.2],[0,1]);return np.c_[v[:,0]*I(z,[-.4,-.2],[min(kx,.055/np.abs(all_[all_[:,2]<-.4][:,0]).max()),kx])+.112,(v[:,1]-cy)*(kf*(1-s)+ky*s)+.052,(z+.5)*H+.002]
+    s=I(z,[-.38,-.2],[0,1]);out=np.c_[v[:,0]*I(z,[-.4,-.2],[min(kx,.055/np.abs(all_[all_[:,2]<-.4][:,0]).max()),kx])+.112,(v[:,1]-cy)*(kf*(1-s)+ky*s)+.052,(z+.5)*H+.002]
+    # The heel and the calf stay inside, whatever the shape of the boot.
+    if v is not all_:
+        whole=boot(all_,all_);h=np.linspace(.02,.46,23);back=np.array([np.percentile(whole[abs(whole[:,2]-a)<.02][:,1],97) if (abs(whole[:,2]-a)<.02).any() else .14 for a in h])
+        need=I(h,[.02,.06,.10,.15,.20,.28,.36,.46],[.118,.133,.139,.133,.134,.138,.137,.133]);k=I(out[:,2],h,np.clip((need-.055)/np.maximum(back-.055,.02),1,2))
+        out[:,1]=np.where(out[:,1]>.055,.055+(out[:,1]-.055)*k,out[:,1])
+    return out
 def held(v,all_):
     g,k=PLAIN[KIND]['arma'];return np.c_[-v[:,1]*k,v[:,0]*k,(v[:,2]-g)*k]
 
@@ -345,7 +357,7 @@ def paint(name,mat):
         grey=raw.mean(2,keepdims=True);steady=step(.02,.09,hi)[...,None];raw=(grey+(raw-grey)*steady*PLAIN[KIND].get('hue',.85))*gain[...,None]*np.array(PLAIN[KIND].get('tint',(1,1,1)) if name not in PLAIN[KIND].get('steel','') else (1,1,1),'f')
         # What gets too bright is dimmed whole, or gold turns white.
         peak=raw.max(2,keepdims=True);raw=raw*np.where(peak>.45,(.45+(peak-.45)*.45)/np.maximum(peak,.01),1)
-        gold=step(.30,.5,sat)*step(1.25,1.6,raw[...,0]/np.maximum(raw[...,2],.01))*step(1.6,2.4,hi/mid)
+        gold=step(.30,.5,sat)*step(1.25,1.6,raw[...,0]/np.maximum(raw[...,2],.01))*step(1.6,2.4,hi/mid)*step(.45,.6,raw[...,1]/np.maximum(raw[...,0],.01))
         pale=(1-step(.12,.25,sat))*step(1.7,2.6,hi/mid)
         bright=np.maximum(gold,pale) if name not in PLAIN[KIND].get('steel','') else 1-step(.30,.5,sat)*(1-step(1.6,2.4,hi/mid))
         if PLAIN[KIND].get('plate'):bright=step(.14,.26,hi)*(1-step(.45,.6,sat)*(1-step(.38,.5,hi)))

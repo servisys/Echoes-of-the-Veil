@@ -28,7 +28,7 @@ const SETS := [
 	[["LegSlim","BootWarlock","HandBare","ArmSleeve","CuffWarlock","TopWarlock","LowRag","ShWarlock"],"HdHorns",["263a26","4a1c50","8a9a50","70786c","30302a","","","ffffff","8dff6a","141a14"]],
 	[["LegBaggy","FootBare","HandBare","ArmBare","TopFur","LowLeaf","ShLeaf","WaRope"],"",["6c6230","5a4a2c","c0a060","a8a088","6a4c2c","","8a7454","e8dcb0","b8d86a","3a3422"]],
 	# bardo, emomante, tessitore, branco, onironauta, burattinaio.
-	[["LegSlim","BootTall","HandBare","ArmPuff","TopDoublet","WaBelt","BkLute"],"HdBeret",["d03468","f0c05a","ffd070","c4c8d0","7a4a30","","","fff4e8","ffb0d8","4a2440"]],
+	[["LegSlim","BootBard","HandBare","ArmSleeve","CuffBard","TopBard","ShBard","BkLute"],"HdBeret",["d03468","f0c05a","ffd070","c4c8d0","7a4a30","","","ffffff","ffb0d8","4a2440"]],
 	[["LegSlim","BootTall","HandGlove","ArmCoat","TopCoat","LowTail","NeHigh","WaVials"],"",["2a1418","a01020","c89a58","98989c","241418","","","ffffff","ff2038","1a1214"]],
 	[["LegSlim","BootSoft","HandBare","ArmWrap","TopGi","LowRobe","WaSash","BkStorm"],"HdVeil",["a8cce4","3c6490","f4faff","dce8f4","5a6a78","","","eaf6ff","9ad0ff","38506a"]],
 	[["LegHide","BootFur","HandBare","ArmBare","TopFur","ShFur","WaBelt"],"HdWolf",["8a602e","5a3c1c","c0a070","a8a49c","5a4030","","a8a4a0","f0e4cc","ffb040","30261e"]],
@@ -41,9 +41,9 @@ const SETS := [
 # Classes that show their back: the cloak comes only with a mantle found.
 const OPEN := [6,8,9,11,12,13,14,15,16,17,18,19,20]
 # The first gear made by art/forged.py: how its pieces end, and their picture.
-const FORGES := {"Forged":"forged","Thief":"thief","Mage":"mage","Cleric":"cleric","Warden":"warden","Necro":"necro","Warlock":"warlock","Barbarian":"barbarian","Monk":"monk","Paladin":"paladin","Sorcerer":"sorcerer","Linen":"linen"}
+const FORGES := {"Forged":"forged","Thief":"thief","Mage":"mage","Cleric":"cleric","Warden":"warden","Necro":"necro","Warlock":"warlock","Barbarian":"barbarian","Bard":"bard","Monk":"monk","Paladin":"paladin","Sorcerer":"sorcerer","Linen":"linen"}
 # What goes under a breastplate found on the road in place of a piece of those.
-const OLDER := {"TopThief":["TopJerkin","WaBelt"],"TopMage":["TopRobe","WaSash"],"TopCleric":["TopMail","WaRope"],"TopWarden":["TopJerkin","WaBelt"],"TopNecro":["TopBone","WaPlain"],"TopWarlock":["TopRobe","NeHigh"],"TopMonk":["TopGi","WaRope"],"TopPaladin":["TopPlate","WaPlain"],"TopBarbarian":["TopStrap","WaPlain"],"TopSorcerer":["TopVest","WaSash"]}
+const OLDER := {"TopThief":["TopJerkin","WaBelt"],"TopMage":["TopRobe","WaSash"],"TopCleric":["TopMail","WaRope"],"TopWarden":["TopJerkin","WaBelt"],"TopNecro":["TopBone","WaPlain"],"TopWarlock":["TopRobe","NeHigh"],"TopMonk":["TopGi","WaRope"],"TopBard":["TopDoublet","WaBelt"],"TopPaladin":["TopPlate","WaPlain"],"TopBarbarian":["TopStrap","WaPlain"],"TopSorcerer":["TopVest","WaSash"]}
 # What of the class one has earned, see champion.gd clad: the places of the body.
 enum {CHEST,HANDS,LEGS,FEET,ARMS}
 # Pieces that hang around the neck and would fight with a collar of fur.
