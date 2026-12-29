@@ -74,6 +74,17 @@ is "curl -skI $site/app/$app-0.11-android.apk" 'content-type: application/vnd.an
 is "curl -skI $site/app/$app-0.11-android.apk | grep -ci access-control || true" '0'
 is "curl -skI $site/app/$app-0.9-android.apk | tr -d '\\r'" 'HTTP/2 404'
 is "curl -skI $site/app/$app-0.9-android.apk | grep -ci disposition || true" '0'
+# The pieces of an update: taken in ranges, and as many as the installers.
+for v in 0.9 0.10 0.11; do
+    for kind in windows android; do
+        head -c 300000 /dev/urandom >"$work/app/$app-$v-$kind.pezzi"
+        at "veil app prova /pacchi/app/$app-$v-$kind.pezzi $(of "$work/app/$app-$v-$kind.pezzi")" >/dev/null
+    done
+done
+is 'ls /srv/veil/prova/app | tr "\n" " "' "$app-0.10-android.apk $app-0.10-android.pezzi $app-0.10-windows.pezzi $app-0.11-android.apk $app-0.11-android.pezzi $app-0.11-windows.pezzi "
+is "curl -sk -r 1000-1999 -o /tmp/piece -w '%{http_code} %{size_download} ' $site/app/$app-0.11-windows.pezzi; cmp /tmp/piece <(tail -c +1001 /pacchi/app/$app-0.11-windows.pezzi | head -c 1000) && echo uguali" '206 1000 uguali'
+is "curl -skI -H 'Accept-Encoding: gzip, zstd' $site/app/$app-0.11-windows.pezzi | grep -ci content-encoding || true" '0'
+is "curl -sk -o /dev/null -w '%{http_code}' $site/app/$app-0.9-windows.pezzi" '404'
 is "curl -sk -o /dev/null -w '%{http_code}' $site/app/; curl -sk -o /dev/null -w '%{http_code}' $site/app/gioco.exe" '404404'
 echo 'PASS publish'
 
