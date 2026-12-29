@@ -173,8 +173,14 @@
 			say('Nell’app devi vedere questo stesso codice:'),
 			spelled(code),
 			say('Conferma solo se hai aperto tu l’app adesso. Se il codice o il collegamento ti è arrivato da un’altra persona, premi No: entrerebbe nel tuo account.'),
-			email && say(`L’app userà l’account ${email}.`,'small'),
+			say(email ? `L’app userà l’account ${email}.` : 'L’app userà il tuo account, che non ha un’email.'),
 			row(button('SÌ, È LO STESSO',() => answer('allow','App collegata. Torna all’app: entra da sola fra pochi secondi.'),'main'),
+				button('Usa un altro account',async () => {
+					// The code waits here, and is asked again to whoever comes in.
+					await call('auth/leave',{});
+					await left();
+					await travel('enter','select_account');
+				}),
 				button('No',() => answer('deny','L’app non è stata collegata.'),'quiet')));
 	}
 	// For when the link of the app has not opened this page as it should.

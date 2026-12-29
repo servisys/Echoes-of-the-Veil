@@ -97,6 +97,12 @@ static func base64url(bytes: PackedByteArray) -> String:
 func who() -> String:
 	return str(kept.get("player",""))
 
+# Kept with the secret, to be said without a network too.
+func known(email: String):
+	if who() and kept.get("email","")!=email:
+		kept.email = email
+		remember(kept)
+
 func unsaved(yes: bool):
 	late = yes
 
@@ -116,6 +122,7 @@ func leave(why: String):
 func ready_cloud():
 	var Cloud = load("res://cloud.gd")
 	Cloud.service = self
+	Cloud.email = str(kept.get("email",""))
 	Cloud.badge = "app"
 	Cloud.address = site+"/api/"
 	Cloud.headers = PackedStringArray(["Authorization: Bearer "+str(kept.get("secret",""))])
@@ -162,7 +169,8 @@ func poll():
 	if not waiting() or kept.secret!=secret:
 		return
 	if reply.code==200 and reply.body.get("result")=="in" and str(reply.body.get("player","")):
-		entered(str(reply.body.player))
+		var email = reply.body.get("email")
+		entered(str(reply.body.player),email if email is String else "")
 	elif reply.code in [401,403]:
 		give_up("Il codice è scaduto o è stato rifiutato. Ricomincia da Entra." if reply.code==401 else trouble(reply))
 	elif Time.get_unix_time_from_system()>kept.until+60.:
@@ -181,8 +189,8 @@ func give_up(why:=""):
 	else:
 		door(why)
 
-func entered(player: String):
-	remember({"secret":kept.secret,"player":player})
+func entered(player: String,email: String):
+	remember({"secret":kept.secret,"player":player,"email":email})
 	adopt(player)
 	# The browser is still in front.
 	if Native.desk():
@@ -298,7 +306,7 @@ func door(why:=""):
 	if waiting():
 		words(middle,"Hint","Conferma questo codice nella pagina che si è aperta nel browser",21)
 		words(middle,"Code",kept.code.left(4)+"-"+kept.code.right(4),52,"ffdfaa").add_theme_font_override("font",g.skin.TITLE)
-		words(middle,"First","Se il browser te lo chiede, prima entra con il tuo account.",18,"d8c9a8")
+		words(middle,"First","La pagina dice quale account userà: lì puoi anche sceglierne un altro.",18,"d8c9a8")
 		words(middle,"Care","Conferma solo il codice che vedi qui, mai uno ricevuto da altri.",17,"ffb98a")
 		act(middle,"Browser","Apri di nuovo la pagina",func(): browser(kept.page))
 		act(middle,"Stop","Annulla",func(): give_up())
@@ -317,7 +325,9 @@ func door(why:=""):
 # For who is inside. Whoever asked to leave sees only that.
 func desk(leaving:=false):
 	var middle := sheet("Esci dall’account" if leaving else "Il tuo account","Desk")
-	words(middle,"Hint","Su questo dispositivo dovrai entrare di nuovo per giocare. I personaggi restano nel tuo account." if leaving else "Accessi, dispositivi e personaggi messi da parte sono nella pagina dell’account, nel browser.",21)
+	if g.Roster.whose():
+		words(middle,"Who",g.Roster.whose(),23,"ffdfaa")
+	words(middle,"Hint","Su questo dispositivo dovrai entrare di nuovo per giocare. I personaggi restano nel tuo account. Per usarne un altro, dopo Entra sceglilo nel browser." if leaving else "Accessi, dispositivi e personaggi messi da parte sono nella pagina dell’account, nel browser.",21)
 	if late:
 		words(middle,"Late","Ci sono progressi non ancora arrivati all’account. Se esci restano su questo dispositivo e partono quando rientri.",17,"ffb98a")
 	if not leaving:

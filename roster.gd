@@ -166,7 +166,9 @@ static func plain(g,id: String,text: String,call: Callable) -> Button:
 	return b
 
 # The ways out of the game, for the top of the options.
-static func ways_out(g) -> HBoxContainer:
+static func ways_out(g) -> VBoxContainer:
+	var all := VBoxContainer.new()
+	all.add_theme_constant_override("separation",6)
 	var line := HBoxContainer.new()
 	line.name = "WaysOut"
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -179,7 +181,19 @@ static func ways_out(g) -> HBoxContainer:
 		var out := plain(g,"Leave","Chiudi il gioco",g.Native.leave.bind(g))
 		out.tooltip_text = "Versione "+g.Native.version()
 		line.add_child(out)
-	return line
+	all.add_child(line)
+	if g.rostered and whose():
+		var name := Folio.words(whose(),16,"d8c9a8")
+		name.name = "Who"
+		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		all.add_child(name)
+	return all
+
+# Which account one is in, by its e-mail; nothing while it is not known.
+static func whose() -> String:
+	if not Cloud.one or not Cloud.email and Cloud.one.state!="well":
+		return ""
+	return "Sei nell’account "+(Cloud.email if Cloud.email.length()<=50 else Cloud.email.left(49)+"…") if Cloud.email else "Sei in un account senza email"
 
 # Out of the account. What was played is kept and sent first. Among the
 # characters it is already: the world behind may hold an older name.
@@ -508,9 +522,11 @@ static func account(g) -> Button:
 	b.add_theme_font_size_override("font_size",roundi(18*Emblem.big))
 	return b
 
-# In a few words, whether the characters are safe in the account.
+# In a few words, which account it is and whether the characters are safe there.
 static func weather() -> Label:
-	var line := Folio.words({"first":"Leggo il tuo account…","well":"","away":"Senza rete: tutto resta qui e parte al ritorno","out":"Accesso scaduto: rientra da Account"}[Cloud.one.state],16,"ffb98a" if Cloud.one.state in ["away","out"] else "a99c88")
+	var sky: String = {"first":"Leggo il tuo account…","well":"","away":"Senza rete: tutto resta qui e parte al ritorno","out":"Accesso scaduto: rientra da Account"}[Cloud.one.state]
+	sky = "  •  ".join([whose(),sky].filter(func(part): return part!=""))
+	var line := Folio.words(sky,16,"ffb98a" if Cloud.one.state in ["away","out"] else "a99c88")
 	line.name = "Weather"
 	line.autowrap_mode = TextServer.AUTOWRAP_OFF
 	line.size_flags_vertical = Control.SIZE_SHRINK_CENTER

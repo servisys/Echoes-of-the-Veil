@@ -489,7 +489,8 @@ test('an app enters with the yes of its person, and with the same characters', a
 	assert.equal((await app.ready()).result, 'wait')
 	assert.equal((await post('auth/app/allow', { code: asked.code })).app, 'windows')
 	// However often it asks: an answer lost on the way does no harm.
-	for (let i = 0; i < 2; i++) assert.deepEqual(await app.ready(), { status: 200, result: 'in', player })
+	for (let i = 0; i < 2; i++) assert.deepEqual(await app.ready(), { status: 200, result: 'in', player, email: (await post('api/me')).ways[0].email })
+	assert.match((await app.post('api/sync', EMPTY)).email, /@/)
 	assert.equal((await app.post('api/sync', EMPTY)).fresh[0].data, hero('Oda'))
 	// The code served, and neither code nor secret is written anywhere.
 	assert.equal((await post('auth/app/allow', { code: asked.code })).error, 'code')

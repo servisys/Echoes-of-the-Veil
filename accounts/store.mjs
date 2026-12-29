@@ -179,6 +179,9 @@ export function store(db) {
 				q`SELECT substr(chiave, 1, 16) AS id, app, creata FROM sessioni WHERE utente = ${person} AND app IS NOT NULL AND scade > ${now} ORDER BY creata DESC, chiave`)
 			return { ways, count: n, shelf, apps }
 		},
+		// How a person is told which account this is: the address of the oldest
+		// way in that has one, the same the page shows to who lets an app in.
+		email: async person => (await q`SELECT email FROM accessi WHERE utente = ${person} AND email IS NOT NULL ORDER BY creato, oid`.first())?.email ?? null,
 		restore: (person, id, now) => change([person], async write => {
 			const [[one], [{ n }]] = await read(
 				q`SELECT nome, cenno, dati FROM riserva WHERE id = ${id} AND utente = ${person} AND fino > ${now}`,

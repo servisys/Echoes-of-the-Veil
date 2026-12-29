@@ -21,6 +21,9 @@ static var badge := "1"
 # One for the whole visit: it outlives the world, which is built again for
 # each character.
 static var one
+# The e-mail of the account, to tell the person which one it is. Empty until the
+# account has said it, or when it has none.
+static var email := ""
 
 var g
 var ask := HTTPRequest.new()
@@ -74,6 +77,13 @@ func touched():
 		return
 	if clock.is_stopped() or clock.time_left>SOON:
 		clock.start(SOON)
+
+# Whose account it is, as the service says.
+static func meet(reply: Dictionary):
+	var said = reply.get("email")
+	email = said if said is String else ""
+	if service is Node:
+		service.known(email)
 
 # --------------------------------------------------------------- the ledger
 
@@ -199,6 +209,7 @@ func release(seat: int):
 			g.file = ""
 
 func learn(reply: Dictionary):
+	meet(reply)
 	var page := ledger()
 	var at := {}
 	for key in page.seats:

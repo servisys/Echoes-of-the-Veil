@@ -133,8 +133,16 @@ static func race(g,draft: Dictionary):
 	var first: bool = Heroes.seats().is_empty()
 	# On a new device this is the first page, and the list has the same button.
 	var entry: Button = desk().account(g) if first else null
+	# Whoever has no character yet finds the way out only here.
+	if entry and desk().Cloud.one:
+		entry.text = "Account • Esci"
 	if entry:
 		top.add_child(entry)
+	# In the wrong account there are no characters: this says why.
+	if entry and desk().whose():
+		var whose := Folio.words(desk().whose(),16,"d8c9a8")
+		whose.name = "Who"
+		column.add_child(whose)
 	var plan: Array = g.arts.ORIGIN[draft.origin]
 	var words := pane(column)
 	var root := Folio.words(Path.ROOTS[draft.origin]+".",18,"e9dcc2")

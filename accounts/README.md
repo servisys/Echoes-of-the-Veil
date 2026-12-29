@@ -19,10 +19,10 @@ L'app non incontra mai Entra e non ha cookie: la fa entrare la persona, dalla pa
 1. L'app genera un segreto, 32 byte casuali in base64url (43 caratteri), e manda `POST /auth/app/ask` con `{"app": "windows" | "android", "key": <SHA-256 del segreto, in base64url senza =>}`. Riceve `code`, `page`, `seconds` (600) ed `every` (5).
 2. Mostra il codice come `BCDF-GHJK` e apre `page` nel browser del sistema.
 3. La persona entra come sempre, confronta il codice e conferma. La pagina non conferma mai da sola. Il codice arriva nell'indirizzo e la pagina lo toglie subito; se il collegamento non si apre, si scrive a mano da COLLEGA UN'APP, nella pagina dell'account.
-4. L'app chiede `POST /auth/app/ready` ogni `every` secondi: `{"result": "wait"}`, poi `{"result": "in", "player": …}`. Un 401 dice che il codice è scaduto o rifiutato: si ricomincia con un segreto nuovo.
+4. L'app chiede `POST /auth/app/ready` ogni `every` secondi: `{"result": "wait"}`, poi `{"result": "in", "player": …, "email": …}`. Un 401 dice che il codice è scaduto o rifiutato: si ricomincia con un segreto nuovo.
 5. Da allora il segreto è la sessione dell'app: 30 giorni, rinnovata giocando, al massimo 180. Si chiude con `POST /auth/leave`, o dalla pagina dell'account con SCOLLEGA.
 
-Ogni richiesta dell'app è un POST con JSON, `X-Veil: app` e, dopo la prima, `Authorization: Bearer <segreto>`. Non deve avere `Origin`: una pagina web ne ha sempre uno, e così nessun sito può fingersi un'app. L'app arriva solo a `/auth/app/ask`, `/auth/app/ready`, `/api/sync` e `/auth/leave`: non può unire né cancellare account. Il segreto non va nei registri né nei file che si esportano.
+Ogni richiesta dell'app è un POST con JSON, `X-Veil: app` e, dopo la prima, `Authorization: Bearer <segreto>`. Non deve avere `Origin`: una pagina web ne ha sempre uno, e così nessun sito può fingersi un'app. L'app arriva solo a `/auth/app/ask`, `/auth/app/ready`, `/api/sync` e `/auth/leave`: non può unire né cancellare account. Dell'account conosce i personaggi e l'email (`null` se non c'è), che `/api/sync` ripete e il gioco mostra a chi gioca; nell'app sta nello stesso file cifrato del segreto. Il segreto non va nei registri né nei file che si esportano.
 
 ## Regole
 

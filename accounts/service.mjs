@@ -160,7 +160,8 @@ const routes = {
 	} },
 	'POST /auth/app/ready': { open: true, app: 'only', async act({ env, request, now, session }) {
 		if (await env.store.waits(await digest(bearer(request)), now)) return { result: 'wait' }
-		return { result: 'in', player: (await session()).player }
+		const { player } = await session()
+		return { result: 'in', player, email: await env.store.email(player) }
 	} },
 	'POST /auth/app/look': { async act({ env, body, now }) {
 		const app = await env.store.asking(await coded(body), now)
@@ -204,7 +205,7 @@ const routes = {
 		must(new Set(push.map(p => p.id)).size === push.length)
 		const done = await env.store.sync(player, { push, drop, hold, aside }, now)
 		if (!done) throw new Refusal(401, 'session')
-		return { player, ...done }
+		return { player, email: await env.store.email(player), ...done }
 	} },
 
 	'POST /api/choose': { async act({ env, request, body, now, set, player }) {

@@ -130,7 +130,7 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     await d.page.goto(asked.page)
     await d.press('SÌ, È LO STESSO')
     await d.alert('App collegata')
-    assert.deepEqual(await app('ready'), { result: 'in', player })
+    assert.deepEqual(await app('ready'), { result: 'in', player, email: 'oda@example.org' })
     await d.shot('app-collegata')
     // The code written by hand, when the link did not bring it.
     app.secret = randomBytes(32).toString('base64url')
@@ -144,7 +144,7 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     await d.page.keyboard.press('Enter')
     await d.press('SÌ, È LO STESSO')
     await d.alert('App collegata')
-    assert.deepEqual(await app('ready'), { result: 'in', player })
+    assert.deepEqual(await app('ready'), { result: 'in', player, email: 'oda@example.org' })
     // The same link again, and closing the app from here.
     await d.page.goto('about:blank')
     await d.page.goto(asked.page)
@@ -154,6 +154,28 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     assert.equal((await app('ready')).error, 'session')
     await d.press('GIOCA')
     assert.equal(await d.inGame(), player)
+
+    // The browser is in one account and the app is wanted in another: the same
+    // code goes on with whoever comes in.
+    const e = await visitor()
+    await e.adult()
+    await e.press('ENTRA')
+    assert.equal(await e.inGame(), player)
+    app.secret = randomBytes(32).toString('base64url')
+    asked = await app('ask')
+    await e.page.goto(asked.page)
+    await e.page.getByText('L’app userà l’account oda@example.org.').waitFor()
+    who = 'apple'
+    await e.press('Usa un altro account')
+    await e.page.getByText('L’app userà l’account x7k2@privaterelay.appleid.com.').waitFor()
+    assert.equal(wanted.prompt, 'select_account')
+    assert.equal(await e.page.locator('.code').textContent(), `${asked.code.slice(0, 4)}-${asked.code.slice(4)}`)
+    assert.equal((await app('ready')).result, 'wait')
+    await e.press('SÌ, È LO STESSO')
+    await e.alert('App collegata')
+    const other = await app('ready')
+    assert.deepEqual([other.result, other.email, other.player === player], ['in', PEOPLE.apple.email, false])
+    who = 'google'
 
     // Leaving: this game only, then all of them.
     // From the menu of the game the question comes at once, and nothing else.
