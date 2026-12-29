@@ -10,9 +10,11 @@ extends Node
 # smoothing of edges, which costs little on the chips of phones.
 const FINE := Viewport.MSAA_4X
 const SOFT := Viewport.MSAA_2X
-const STEPS := [[1000.,24.,2048,1.,FINE],[800.,18.,1024,.7,FINE],[640.,14.,1024,.5,FINE],[520.,12.,512,.35,SOFT],[420.,10.,512,.2,Viewport.MSAA_DISABLED]]
+const STEPS := [[1000.,24.,2048,1.,SOFT],[800.,18.,1024,.7,FINE],[640.,14.,1024,.5,FINE],[520.,12.,512,.35,SOFT],[420.,10.,512,.2,Viewport.MSAA_DISABLED]]
 # On a computer every line of the screen is drawn until nothing else helps.
-const DESK := [[INF,24.,2048,1.,FINE],[INF,24.,2048,1.,SOFT],[INF,18.,1024,.7,Viewport.MSAA_DISABLED],[900.,14.,1024,.5,Viewport.MSAA_DISABLED],[640.,12.,512,.35,Viewport.MSAA_DISABLED]]
+# Fewer lines are enlarged to the screen: there the edges are smoothed again,
+# which costs less than what the missing lines spare.
+const DESK := [[INF,24.,2048,1.,FINE],[INF,24.,2048,1.,SOFT],[INF,18.,1024,.7,Viewport.MSAA_DISABLED],[900.,14.,1024,.5,SOFT],[640.,12.,512,.35,SOFT]]
 var steps := STEPS
 # The owner's choice in the diary: automatic, or one fixed step.
 const NAMES := ["Automatica","Alta","Media","Bassa"]
@@ -23,6 +25,9 @@ const SLOW := 1./42.
 const SMOOTH := 1./56.
 var g
 var step := -1
+# The best step the automatic choice may reach. Where the phone took the
+# graphics away lately it stays on lighter pictures, which need less memory.
+var best := 0
 var span := 0.
 var times := PackedFloat32Array()
 var calm := 0
@@ -51,6 +56,8 @@ func setup(game):
 	var pocket := OS.has_feature("web_ios") or OS.has_feature("web_android") or OS.has_feature("mobile") or tablet()
 	if OS.has_feature("web") and not pocket:
 		steps = DESK
+	if pocket and preload("res://rescue.gd").lately():
+		best = 2
 	if pocket or OS.has_feature("web"):
 		begin()
 
@@ -66,7 +73,7 @@ func begin():
 		settle()
 
 func settle():
-	apply(FIXED[choice] if choice else 1)
+	apply(FIXED[choice] if choice else maxi(1,best))
 	ceiling = 0
 	patience = 12
 	doubts = 0
@@ -152,6 +159,6 @@ func judge(usual: float):
 		doubts = 0
 		base = -1
 		calm = calm+1 if usual<SMOOTH else 0
-		if step>0 and calm>=(4 if step>ceiling else patience):
+		if step>best and calm>=(4 if step>ceiling else patience):
 			calm = 0
 			apply(step-1)

@@ -64,7 +64,8 @@ Apri **B Diario** per leggere il passaggio attivo e gli indizi. Usa **Orienta** 
 
 - T interagisce, F sceglie la seconda risposta.
 - J colpisce, K scatena Eco, L esegue una capriola nella direzione del movimento.
-- **Corri** o **C** alterna la corsa e il passo. Puoi anche tenere premuto **Maiusc** per correre.
+- **C** apre e chiude l’equipaggiamento: la figura, i nomi e i valori di ciò che indossi, lo zaino accanto.
+- **Corri** o **Y** alterna la corsa e il passo. Puoi anche tenere premuto **Maiusc** per correre.
 - **Salta** o **Spazio** supera le onde ad anello del Campanaro e della Serafide e le onde della cripta se sei abbastanza in alto al momento dell’impatto. **Schiva** interrompe il salto e avvia la capriola.
 - Schiva il sole della Guardia dei pini, esci dai quadrati della Tessitrice e raggiungi il centro vuoto quando il Campanaro evoca l’anello. Il blu indica un attacco temporaneamente bloccato.
 - B apre diario, inventario e allenamento. I attiva o rimuove il sigillo di bronzo.
@@ -119,7 +120,7 @@ Torna in valle con **F** e apri **P Patto**. Fuori dal combattimento scegli una 
 
 Al terzo attacco la Guardia dei pini esegue una spazzata frontale. Passale alle spalle. La Tessitrice alterna due rune mirate a un anello con il centro sicuro. Puoi entrare nel cerchio interno o saltare all’impatto.
 
-Per vendere, apri la bottega con **T Commercia** e trascina un oggetto da **Il tuo zaino** su **Trascina qui per vendere**. Puoi anche toccare l’oggetto e poi **Vendi**. Rugo e Ada pagano 4 corone per un tonico, 12 per la lama di ferro o il bastone e 9 per gli stivali. Ogni vendita trasferisce un solo pezzo. Riponi prima gli oggetti indossati. Rilascia fuori dal riquadro per annullare.
+Per vendere, apri la bottega con **T Commercia**, tocca un oggetto sotto **I tuoi oggetti** e poi **Vendi**, oppure trascinalo sulla mano **Vendi**. Si vendono anche gli oggetti trovati nei combattimenti, da Rugo, da Ada e dal rigattiere di Senzavolto: 5 corone un oggetto comune, 10 non comune, 20 raro, 45 epico, 90 leggendario, per ogni copia che lo ha temprato. L’oggetto va via con tutta la sua tempra. Per i rari e per quelli temprati serve un tocco in più di conferma. I mercanti pagano 4 corone per un tonico, 12 per la lama di ferro o il bastone e 9 per gli stivali. Riponi prima gli oggetti indossati.
 
 Da **Personaggio → Mercanti** puoi confrontare prezzi e distanze. Tocca **Segui** e usa **Orienta** ai cambi di direzione. La tenda rossa indica il fabbro, quella verde la speziale. Premi **T Commercia** al banco. Quando apri la bottega o annulli il percorso dalla scheda, il rombo torna alla meta precedente. Il percorso è temporaneo e si interrompe anche in prossimità dei nemici.
 

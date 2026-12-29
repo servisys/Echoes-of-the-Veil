@@ -13,7 +13,7 @@ const RACE := [
 	{"size":1.09,"legs":.74,"trunk":.93,"neck":.72,"arms":.92,"shoulders":1.16,"chest":1.24,"waist":1.30,"hips":1.16,"limb":1.30,"head":1.14},
 	{"size":1.21,"legs":.97,"trunk":1.04,"neck":.92,"arms":1.05,"shoulders":1.17,"chest":1.17,"waist":1.02,"hips":1.02,"limb":1.20,"head":1.04},
 	{"size":1.11,"legs":1.06,"trunk":1.04,"neck":1.12,"arms":1.10,"shoulders":.98,"chest":.94,"waist":.84,"hips":.92,"limb":.86,"head":1.}]
-const WOMAN := {"size":.955,"legs":1.02,"trunk":.98,"neck":1.03,"arms":.96,"shoulders":.87,"chest":.90,"waist":.84,"hips":1.03,"limb":.86,"head":.97}
+const WOMAN := {"size":.935,"legs":1.04,"trunk":.97,"neck":1.06,"arms":.95,"shoulders":.80,"chest":.86,"waist":.76,"hips":1.06,"limb":.78,"head":.97}
 const KEYS := ["size","legs","trunk","neck","arms","shoulders","chest","waist","hips","limb","head"]
 # How much one step of build adds to each part.
 const HEAVY := {"shoulders":.03,"chest":.07,"waist":.10,"hips":.06,"limb":.09}
@@ -68,7 +68,7 @@ static func wear(look: Node3D,origin: int,list: Array):
 				mesh.set_meta("flat",mesh.mesh)
 			mesh.skin = fit(mesh.get_meta("pattern"),look.skeleton,p,key)
 			if mesh==look.pieces.get("Hero"):
-				mesh.mesh = bust(mesh.get_meta("flat")) if list[Visage.SEX]==1 else mesh.get_meta("flat")
+				mesh.mesh = tailored(mesh.get_meta("flat")) if list[Visage.SEX]==1 else mesh.get_meta("flat")
 
 static func stand(bones: Skeleton3D,p: Dictionary):
 	var long: Dictionary = measure(p)[0]
@@ -100,7 +100,7 @@ static func fit(pattern: Skin,bones: Skeleton3D,p: Dictionary,key: String) -> Sk
 	return cut
 
 # A breastplate made for a woman.
-static func bust(mesh: Mesh) -> Mesh:
+static func tailored(mesh: Mesh) -> Mesh:
 	if not breasts.has(mesh):
 		if breasts.size()>8:
 			breasts.clear()
@@ -117,15 +117,31 @@ static func swell(mesh: Mesh,part: int,made: ArrayMesh):
 	var touched := PackedByteArray()
 	touched.resize(before.size())
 	for i in before.size():
-		var v := before[i]
-		if v.z<.02 or v.y<1.1 or v.y>1.46 or absf(v.x)>.17:
-			continue
-		var d := Vector2((absf(v.x)-.072)/.062,(v.y-1.285)/(.085 if v.y>1.285 else .058))
-		var rise := exp(-d.length_squared())*.034
-		if rise>.0004:
-			after[i] = v+Vector3(signf(v.x)*rise*.16,0.,rise)
+		var v := cut(before[i])
+		if v.z>.02 and v.y>1.1 and v.y<1.46 and absf(v.x)<.17:
+			var d := Vector2((absf(v.x)-.072)/.062,(v.y-1.285)/(.085 if v.y>1.285 else .058))
+			var rise := exp(-d.length_squared())*.046
+			v += Vector3(signf(v.x)*rise*.16,0.,rise)
+		if v.distance_squared_to(before[i])>.0000002:
+			after[i] = v
 			touched[i] = 1
 	arrays[Mesh.ARRAY_VERTEX] = after
 	arrays[Mesh.ARRAY_NORMAL] = Visage.bend(arrays[Mesh.ARRAY_NORMAL],before,after,arrays[Mesh.ARRAY_INDEX],touched)
 	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},mesh.surface_get_format(part) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
 	made.surface_set_material(part,mesh.surface_get_material(part))
+
+# A narrow waist over full hips, small shoulder pieces, thin sleeves. Heights
+# are those of the hero as he was modelled, with the arms straight out.
+static func cut(v: Vector3) -> Vector3:
+	var wide := absf(v.x)
+	if v.y<1.24:
+		if wide<.42:
+			var waist := exp(-pow((v.y-1.07)/.085,2.))
+			var hips := exp(-pow((v.y-.90)/.12,2.))
+			return Vector3(v.x*(1.-.15*waist+.13*hips),v.y,v.z*(1.-.08*waist+.09*hips))
+	elif wide>.13 and v.y<1.56:
+		# Towards the joint, so that the inner edge stays where it was.
+		var much := smoothstep(.13,.21,wide)*.24
+		var joint := Vector3(signf(v.x)*minf(wide,.17),1.385,.012)
+		return v.lerp(Vector3(v.x if wide>.30 else joint.x,joint.y,joint.z),much)
+	return v

@@ -25,6 +25,8 @@ const LAST := 149
 # Said by each land.
 var index := 0
 var id := ""
+# The name of its lines in the diary.
+var tag := ""
 var zone := ""
 var first := 0
 var T
@@ -117,6 +119,7 @@ func moments(_g,_dt: float):
 const KEPT := ["step","nails","ending","tasks","marks","answers","lit","opened","tracked","spoken"]
 
 func empty_lists():
+	tag = id.capitalize()
 	tasks.resize(T.ERRANDS.size())
 	marks.resize(tasks.size())
 	answers.resize(tasks.size())
@@ -237,19 +240,8 @@ func refuge(at: Vector3) -> Vector3:
 func track(g,what:=MAIN):
 	tracked = -1 if tracked==what else what
 	if tracked>=0:
-		if g.bane.want:
-			g.bane.end(g)
-		if g.rise.want:
-			g.rise.end(g)
-		g.seeking = 0
-		g.isle.tracked = false
-		g.sea.tracked = false
-		g.raid.tracked = false
-		g.sides.tracked = false
-		g.lands.tracked = -1
-		g.land.ridge.tracked = false
-		g.satchel.destination = -1
-		g.land.untrack(self)
+		g.quest.quiet(g)
+		tracked = what
 	finish(g)
 
 func finish(g):
@@ -902,7 +894,7 @@ func errand(g,q,goal: Vector3) -> String:
 	var i := tracked
 	var e: Dictionary = T.ERRANDS[i]
 	var who: String = T.FOLK[i][0]
-	var help: String = e.hint+" Per lasciare l’incarico, parla di nuovo con %s."%who
+	var help: String = e.hint+" Per abbandonarlo, apri il Diario."
 	if tasks[i]==2:
 		return q.step(g,e.task,goal,2.8,"Torna da "+who,"T Parla a "+who,[KEY_E],"Hai fatto quello che serviva. Torna a raccontarlo.")
 	if e.kind!="watch" and Combat.focus(g):
@@ -932,20 +924,36 @@ func journal(_g) -> String:
 
 func entries(g) -> Array:
 	var free: bool = not g.spirit and not g.archive.inside(g)
-	var name_ := id.capitalize()
-	var out := [{"id":name_,"icon":T.ICON,"tint":T.TINT,"title":T.TITLE,"line":journal(g),"more":"" if step<TRIALS else "Vedette %d/%d • Forzieri %d/%d • Incarichi %d/%d"%[bits(lit),T.TOWERS.size(),bits(opened),T.HOARDS.size(),tasks.count(3),tasks.size()],"on":step==DONE,"locked":not open(g),"pips":[bits(nails) if step==TRIALS else 0,3 if step==TRIALS else 0]}]
+	var out := [{"id":tag,"icon":T.ICON,"tint":T.TINT,"title":T.TITLE,"line":journal(g),"more":"" if step<TRIALS else "Vedette %d/%d • Forzieri %d/%d • Incarichi %d/%d"%[bits(lit),T.TOWERS.size(),bits(opened),T.HOARDS.size(),tasks.count(3),tasks.size()],"on":step==DONE,"locked":not open(g),"pips":[bits(nails) if step==TRIALS else 0,3 if step==TRIALS else 0]}]
 	if not open(g):
 		return out
 	if step<DONE and free:
-		out[0].verb = "Lascia" if tracked==MAIN else "Segui"
+		out[0].verb = "Non seguire" if tracked==MAIN else "Segui"
 		out[0].act = track.bind(g,MAIN)
+	return out
+
+func tally(i: int) -> String:
+	var e: Dictionary = T.ERRANDS[i]
+	if tasks[i]!=1:
+		return ""
+	match e.kind:
+		"gather":
+			return "%d/%d"%[bits(marks[i]),e.points.size()]
+		"hunt":
+			return "%d/%d"%[bits(marks[i]),e.camps.size()]
+		"seek":
+			return "%d/%d"%[marks[i],e.points.size()]
+	return ""
+
+# The errands in hand, for the list of the diary.
+func errands(g) -> Array:
+	var out := []
 	for i in tasks.size():
 		if tasks[i] in [1,2]:
 			var e: Dictionary = T.ERRANDS[i]
-			var entry := {"id":name_+str(i),"icon":e.icon,"tint":e.tint,"title":e.task,"line":"Torna da "+T.FOLK[i][0] if tasks[i]==2 else e.hint.get_slice(". ",0).trim_suffix(".")+".","on":false,"badge":"!","pips":[0,0]}
-			if free:
-				entry.verb = "Lascia" if tracked==i else "Segui"
-				entry.act = track.bind(g,i)
+			var entry := {"id":tag+str(i),"icon":e.icon,"tint":e.tint,"title":e.task,"line":"Torna da "+T.FOLK[i][0] if tasks[i]==2 else e.hint.get_slice(". ",0).trim_suffix(".")+".","on":false,"badge":"!" if tasks[i]==2 else "","tally":tally(i)}
+			if tasks[i]==1:
+				entry.quit = abandon.bind(g,i)
 			out.append(entry)
 	return out
 

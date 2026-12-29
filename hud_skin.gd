@@ -9,6 +9,8 @@ const GOLD := Color("e3bd7c")
 const BONE := Color("eee3cf")
 const ASH := Color("a89a86")
 const TINTS := ["1fa6bd","6a4be0","c23a5c","2fa866","d6a233","49b894"]
+# Side of the two globes beside the desktop bar.
+const ORB := 84.
 const CLUSTER := [KEY_J,KEY_K,KEY_L,KEY_V,KEY_SPACE,KEY_C]
 var g
 var touch := false
@@ -111,27 +113,25 @@ func arrange():
 		g.note.enlarge()
 		g.speaker.add_theme_font_size_override("font_size",28)
 		return
-	seat(life,-356,-120,112,112,.5,1.)
-	seat(veil,244,-120,112,112,.5,1.)
-	for key in [KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_O]:
+	for key in [KEY_5,KEY_6,KEY_7,KEY_8,KEY_9]:
 		g.buttons[key].modulate.a = 0.
 		g.buttons[key].mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for key in CLUSTER:
 		g.buttons[key].modulate.a = 0.
 		g.buttons[key].mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for key in [KEY_E,KEY_F,KEY_R,KEY_H,KEY_U,KEY_X]:
+	for key in [KEY_E,KEY_F]:
 		dress(g.buttons[key],4,19)
+	for key in [KEY_R,KEY_H,KEY_U,KEY_X]:
+		dress(g.buttons[key],4,16)
 	seat(g.buttons[KEY_P],14,14,92,34,0.,0.)
 	seat(g.buttons[KEY_B],112,14,92,34,0.,0.)
 	seat(g.buttons[KEY_M],210,14,92,34,0.,0.)
+	seat(g.buttons[KEY_O],308,14,186,34,0.,0.)
 	seat(g.buttons[KEY_Z],-150,150,68,28,1.,0.)
 	seat(g.buttons[KEY_N],-78,150,68,28,1.,0.)
-	for key in [KEY_P,KEY_B,KEY_M,KEY_Z,KEY_N]:
+	for key in [KEY_P,KEY_B,KEY_M,KEY_O,KEY_Z,KEY_N]:
 		g.buttons[key].custom_minimum_size.y = 0.
 		dress(g.buttons[key],3,16)
-	seat(g.buttons[KEY_R],370,-60,114,44,.5,1.)
-	seat(g.buttons[KEY_H],-496,-60,126,44,.5,1.)
-	seat(g.buttons[KEY_U],494,-60,114,44,.5,1.)
 	widen(g.battle_bar.wide)
 	for key in [KEY_R,KEY_H,KEY_U,KEY_X]:
 		g.buttons[key].custom_minimum_size.y = 0.
@@ -144,14 +144,15 @@ func widen(wide: int):
 	if arranged!=0:
 		return
 	var half := wide*.5
-	seat(g.battle_bar,-half,-88,wide,88,.5,1.)
-	seat(life,-half-116,-120,112,112,.5,1.)
-	seat(veil,half+4,-120,112,112,.5,1.)
-	seat(g.buttons[KEY_R],half+122,-60,100,44,.5,1.)
-	seat(g.buttons[KEY_X],half+130,-112,114,44,.5,1.)
-	seat(g.buttons[KEY_H],-half-256,-60,126,44,.5,1.)
+	var tall: float = g.battle_bar.TALL
+	seat(g.battle_bar,-half,-tall,wide,tall,.5,1.)
+	seat(life,-half-ORB-6,-ORB-4,ORB,ORB,.5,1.)
+	seat(veil,half+6,-ORB-4,ORB,ORB,.5,1.)
+	seat(g.buttons[KEY_R],half+ORB+16,-44,92,36,.5,1.)
+	seat(g.buttons[KEY_X],half+ORB+16,-86,106,36,.5,1.)
+	seat(g.buttons[KEY_H],-half-ORB-126,-44,110,36,.5,1.)
 	# With a long bar the weapon would leave a screen of common shape.
-	seat(g.buttons[KEY_U],minf(half+230,g.get_viewport().get_visible_rect().size.x*.5-108),-60,100,44,.5,1.)
+	seat(g.buttons[KEY_U],minf(half+ORB+116,g.get_viewport().get_visible_rect().size.x*.5-100),-44,92,36,.5,1.)
 	drawn = []
 
 # A finger on the glass brings the thumb controls.
@@ -214,8 +215,13 @@ func context():
 	for pair in [[use,a],[other,b]]:
 		pair[0].modulate.a = 1. if pair[1] else 0.
 		pair[0].mouse_filter = Control.MOUSE_FILTER_STOP if pair[1] else Control.MOUSE_FILTER_IGNORE
-	seat(use,-120 if b else -57,-164,114,42,.5,1.)
-	seat(other,6 if a else -57,-164,114,42,.5,1.)
+	# Beside the bars of life and energy while they are shown, never over them.
+	var y: float = -g.battle_bar.TALL-80.
+	var x: float = -120. if a and b else -57.
+	if g.duel.on and g.duel.hud.vital():
+		x = g.duel.hud.width()*.5+20.
+	seat(use,x,y,114,42,.5,1.)
+	seat(other,x+126. if a else x,y,114,42,.5,1.)
 
 func letters(font: Font,at: Vector2,text: String,align: int,width: float,size_px: int,color: Color):
 	draw_string_outline(font,at,text,align,width,size_px,6,Color(0,0,0,.75))
@@ -225,10 +231,12 @@ func _draw():
 	if not g or arranged==2:
 		return
 	var orb := life.position+Vector2(56,62)
-	letters(BOLD,orb-Vector2(50,0),str(g.health),HORIZONTAL_ALIGNMENT_CENTER,100,25,BONE)
 	if arranged==0:
-		orb = veil.position+Vector2(56,62)
-		letters(BOLD,orb-Vector2(50,0),"Eco" if g.echo_available() else ("%.1f"%g.echo if g.echo>0. else "—"),HORIZONTAL_ALIGNMENT_CENTER,100,22,BONE)
+		orb = life.position+Vector2(ORB*.5,ORB*.5+6.)
+	letters(BOLD,orb-Vector2(50,0),str(g.health),HORIZONTAL_ALIGNMENT_CENTER,100,25 if arranged==1 else 20,BONE)
+	if arranged==0:
+		orb = veil.position+Vector2(ORB*.5,ORB*.5+6.)
+		letters(BOLD,orb-Vector2(50,0),"Eco" if g.echo_available() else ("%.1f"%g.echo if g.echo>0. else "—"),HORIZONTAL_ALIGNMENT_CENTER,100,18,BONE)
 	else:
 		growth(orb)
 	tracker()
@@ -294,4 +302,4 @@ func boons():
 	list.remove_at(0)
 	if list.is_empty():
 		return
-	letters(BOLD,Vector2(size.x*.5-200,size.y-(160 if g.pool.visible else 98) if arranged==0 else size.y-(76 if g.pool.visible else 52)),"   ".join(list),HORIZONTAL_ALIGNMENT_CENTER,400,18,Color("9fe8ff"))
+	letters(BOLD,Vector2(size.x*.5-200,size.y-g.battle_bar.TALL-(72 if g.pool.visible else 12) if arranged==0 else size.y-(76 if g.pool.visible else 52)),"   ".join(list),HORIZONTAL_ALIGNMENT_CENTER,400,18,Color("9fe8ff"))

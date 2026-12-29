@@ -55,7 +55,7 @@ func _process(dt):
 		for i in 4:
 			home.append(g.note.get_offset(i))
 	# Sentences stand over the two bars, clear of the plates of the enemies.
-	var rise := -204. if g.skin.arranged==1 else -250.
+	var rise: float = -204. if g.skin.arranged==1 else -g.battle_bar.TALL-160.
 	if g.note.anchor_top!=1. or g.note.offset_top!=rise:
 		var tall: float = g.note.size.y
 		g.note.anchor_top = 1.
@@ -123,7 +123,7 @@ func _draw():
 	for foe in g.foes.values():
 		if foe!=chosen and g.duel.engaged(g,foe) and foe.actor.visible:
 			plate(foe)
-	if g.duel.trial or g.duel.fighting or g.duel.energy<g.duel.FULL or g.health<100:
+	if vital():
 		own()
 	if g.raid.on():
 		company()
@@ -303,21 +303,32 @@ func plate(f):
 		if f.singing():
 			letters(BOLD,at+Vector2(-90,46),"Interrompi!" if g.parry_wait<=0. else f.verse(),180,big(17,25),GOLD)
 
+func width() -> float:
+	return g.duel.WIDE if g.skin.arranged==1 else g.duel.NARROW
+
+# Whether life and energy are worth two bars in the middle.
+func vital() -> bool:
+	return visible and (g.duel.trial or g.duel.fighting or g.duel.energy<g.duel.FULL or g.health<100)
+
 func own():
-	var wide := 270.
-	var at := Vector2((size.x-wide)*.5-(40. if g.skin.arranged==1 else 0.),size.y-(66. if g.skin.arranged==1 else 160.))
+	var phone: bool = g.skin.arranged==1
+	var wide := width()
+	var tall := 16. if phone else 13.
+	var thin := 14. if phone else 11.
+	var at := Vector2((size.x-wide)*.5-(40. if phone else 0.),size.y-(66. if phone else g.battle_bar.TALL+70.))
 	counsel(at,wide)
-	bar(Rect2(at,Vector2(wide,16)),g.skin.shown_life,Color("d0352c"))
+	bar(Rect2(at,Vector2(wide,tall)),g.skin.shown_life,Color("d0352c"))
 	if g.duel.shell>=1.:
 		# What a shield still takes, in white over the life.
-		draw_rect(Rect2(at,Vector2(wide*minf(1.,g.duel.shell/100.),16)),Color(.85,.93,1.,.6))
-	letters(BOLD,at+Vector2(0,14),"%d"%g.health+("  +%d"%int(g.duel.shell) if g.duel.shell>=1. else ""),wide,big(16,19),Color("ffeede"))
-	bar(Rect2(at+Vector2(0,22),Vector2(wide,14)),g.duel.energy/g.duel.FULL,AMBER)
-	letters(BOLD,at+Vector2(0,35),"%d"%int(g.duel.energy),wide,big(15,18),Color("fff6df"))
+		draw_rect(Rect2(at,Vector2(wide*minf(1.,g.duel.shell/100.),tall)),Color(.85,.93,1.,.6))
+	letters(BOLD,at+Vector2(0,tall-2.),"%d"%g.health+("  +%d"%int(g.duel.shell) if g.duel.shell>=1. else ""),wide,big(14,19),Color("ffeede"))
+	at.y += tall+(6. if phone else 5.)
+	bar(Rect2(at,Vector2(wide,thin)),g.duel.energy/g.duel.FULL,AMBER)
+	letters(BOLD,at+Vector2(0,thin-1.),"%d"%int(g.duel.energy),wide,big(13,18),Color("fff6df"))
 	# Time to the next blow of the weapon.
 	if g.duel.fighting:
 		var part: float = 1.-g.duel.swing/g.duel.rhythm(g)
-		draw_rect(Rect2(at+Vector2(0,40),Vector2(wide*part,3)),Color("e9dcc0"))
+		draw_rect(Rect2(at+Vector2(0,thin+4.),Vector2(wide*part,3)),Color("e9dcc0"))
 
 # The sentence that explains the control which is glowing.
 func counsel(at: Vector2,wide: float):

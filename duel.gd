@@ -51,6 +51,9 @@ const PACKS := [
 	[Vector3(-2,0,-84),["svuotato","prefica"],"La Prefica guarisce il compagno • Chi colpisci per primo?"],
 	[Vector3(2,0,-106),["becchino"],"Il Becchino • Conserva Interrompi per il Nome sepolto"],
 	[Vector3(0,0,-132),["giurato"],"Il Giurato • Sotto metà vita giura di nuovo: spezza quel canto"]]
+# Bars of life, energy and class resource, on a phone and on a computer.
+const WIDE := 270.
+const NARROW := 224.
 const HOME := Vector3(0,0,-52)
 var on := false
 # The trial of ?prova=scontro, with its own road and nothing to save.
@@ -240,6 +243,14 @@ func reach_far(g) -> float:
 
 func voice(g) -> float:
 	return role(g).far if far(g) else BREAK_REACH
+
+# Fights still to be won before an ability is taught, 0 for the first enemy met.
+func wins(g,key: int) -> int:
+	var step := PACKS.size()-2
+	for i in PACKS.size():
+		if key in Lore.steps(g)[i]:
+			step = i
+	return step+1-maxi(lessons,1)
 
 func known(g,key: int) -> bool:
 	if key in [KEY_8,KEY_9]:

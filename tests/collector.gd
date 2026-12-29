@@ -22,6 +22,7 @@ func run():
 		g.village.started = true
 		g.village.found = 7
 		g.refresh()
+		g.CharacterSheet.Calls.leaf[6] = 2
 		g.action(KEY_B)
 		assert(g.CharacterSheet.Folio.use(g,"Collector"))
 		assert(not g.panel and g.next_point()==Vector3(0,0,24))

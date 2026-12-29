@@ -109,15 +109,8 @@ func hold(target: Vector3) -> Vector3:
 func track(g):
 	tracked = not tracked
 	if tracked:
-		if g.bane.want:
-			g.bane.end(g)
-		if g.rise.want:
-			g.rise.end(g)
-		g.seeking = 0
-		g.sides.tracked = false
-		g.land.untrack()
-		g.land.ridge.tracked = false
-		g.satchel.destination = -1
+		g.quest.quiet(g)
+		tracked = true
 		g.say("Sei rintocchi, dal lago • Uno non risponde.")
 		Foley.play(g.land,"bell",-6.,.7)
 	g.close()

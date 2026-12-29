@@ -127,16 +127,7 @@ func hold(target: Vector3) -> Vector3:
 func track(g):
 	tracked = not tracked
 	if tracked:
-		if g.bane.want:
-			g.bane.end(g)
-		if g.rise.want:
-			g.rise.end(g)
-		g.seeking = 0
-		g.isle.tracked = false
-		g.sides.tracked = false
-		g.land.untrack()
-		g.land.ridge.tracked = false
-		g.satchel.destination = -1
+		g.quest.quiet(g)
 	g.close()
 	g.save()
 	g.refresh()

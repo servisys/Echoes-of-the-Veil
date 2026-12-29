@@ -1186,21 +1186,10 @@ func drop(g,i: int):
 	finish(g)
 
 func follow(g,i: int):
+	if i>=0:
+		g.quest.quiet(g)
+		g.land.ridge.leaving = Ridge.upon(g.hero.position)
 	tracked = i
-	if i<0:
-		return
-	if g.bane.want:
-		g.bane.end(g)
-	if g.rise.want:
-		g.rise.end(g)
-	g.isle.tracked = false
-	g.sides.tracked = false
-	g.sea.tracked = false
-	g.land.untrack()
-	g.seeking = 0
-	g.land.ridge.tracked = false
-	g.land.ridge.leaving = Ridge.upon(g.hero.position)
-	g.satchel.destination = -1
 
 func finish(g):
 	g.close()
@@ -1255,7 +1244,7 @@ func closest(g,list: Array,done: int) -> Vector3:
 func guide(g,q):
 	var i := tracked
 	var goal := target(g)
-	var stop := " Per lasciare l’incarico, parla di nuovo con %s."%PEOPLE[i]
+	var stop := " Per abbandonarlo, apri il Diario."
 	if tasks[i]==2:
 		return q.step(g,TASKS[i],goal,2.8,"Torna da "+PEOPLE[i],"T Parla a "+PEOPLE[i],[KEY_E],"Hai fatto quello che serviva. Torna a raccontarlo.")
 	var help: String = HINTS[i]+stop
@@ -1263,13 +1252,13 @@ func guide(g,q):
 	if i==1:
 		if combat.focus(g):
 			return combat.describe(q,g,"La farina di Berta",goal,"Prendi i sacchi con la spiga",help)
-		return q.step(g,TASKS[1]+" • %d/3"%[0,1,1,2,1,2,2,3][carried],goal,2.,"Raggiungi i sacchi nel campo dei Gabellieri","T Prendi il sacco",[KEY_E],help)
+		return q.step(g,TASKS[1]+" • "+tally(1),goal,2.,"Raggiungi i sacchi nel campo dei Gabellieri","T Prendi il sacco",[KEY_E],help)
 	if i==2 and not combat.focus(g):
-		return q.step(g,TASKS[2]+" • %d/3"%rings,goal,2.6,"Raggiungi il campanile a ovest" if rings<3 else "Affronta gli Annegati","T Suona la campana" if rings<3 else "Affronta gli Annegati",[KEY_E] if rings<3 else [],help)
+		return q.step(g,TASKS[2]+" • "+tally(2),goal,2.6,"Raggiungi il campanile a ovest" if rings<3 else "Affronta gli Annegati","T Suona la campana" if rings<3 else "Affronta gli Annegati",[KEY_E] if rings<3 else [],help)
 	if i>3 and not combat.focus(g):
-		var count: String = ["%d/4"%steps,"%d/3"%bits(herd),"%d/3"%bits(burning)+(" • %d s"%ceili(oil) if burning else ""),"%d/4"%names,"%d/3"%bits(cairns),"alla miniera","","","","al forte","","","","alle nozze"][i-4]
-		if i in THREES:
-			count = "%d/3"%bits(marks>>THREES.find(i)*3&7)
+		var count: String = {9:"alla miniera",13:"al forte",17:"alle nozze"}.get(i,tally(i))
+		if i==6 and burning:
+			count += " • %d s"%ceili(oil)
 		return q.step(g,TASKS[i]+" • "+count,goal,7. if i in [7,9,13,17] else (3.2 if i==5 else (2.4 if i in THREES else 2.6)),["Cerca la prossima traccia","Raggiungi la pecora","Raggiungi la lanterna","Raggiungi le quattro lapidi in disparte","Raggiungi l’ometto caduto","Raggiungi la miniera sulla parete di ponente","Raggiungi il cippo da leggere","Raggiungi il focolaio","Raggiungi la scheggia che brilla","Raggiungi il forte in fondo alle dune","Raggiungi la chiusa abbassata","Raggiungi il compagno di Mirta","Raggiungi l’osso che brilla","Raggiungi l’arco delle nozze, in fondo alle saline"][i-4],["T Osserva la traccia","T Richiama la pecora","T Accendi la lanterna","T Tocca le lapidi nell’ordine giusto" if stone(g)>=0 else "Avvicinati a una lapide • Toccale nell’ordine giusto","T Rialza l’ometto","Abbatti il Ricevitore","T Leggi il nome","T Spegni il focolaio","T Raccogli la scheggia","Abbatti il Fonditore","T Alza la chiusa","T Libera il compagno","T Raccogli l’osso","Spezza la crosta della Voltata"][i-4],[KEY_E] if errand(g)>=0 else [],help)
 	if i>3:
 		return combat.describe(q,g,TASKS[i],goal,"Prima difenditi",help)
@@ -1282,20 +1271,30 @@ static func bits(n: int) -> int:
 		n >>= 1
 	return sum
 
-# Lines of the diary: the lands as a whole, then every errand in hand.
+# How far an errand has gone, where there is something to count.
+func tally(i: int) -> String:
+	if tasks[i]!=1:
+		return ""
+	if i in THREES:
+		return "%d/3"%bits(marks>>THREES.find(i)*3&7)
+	return {1:"%d/3"%bits(carried),2:"%d/3"%rings,4:"%d/4"%steps,5:"%d/3"%bits(herd),6:"%d/3"%bits(burning),7:"%d/4"%names,8:"%d/3"%bits(cairns)}.get(i,"")
+
+# The lands as a whole, for the places of the diary.
 func entries(g) -> Array:
 	var whole := bits(lit)==17 and bits(opened)==34 and tasks.all(func(t): return t==3)
 	var list := [{"id":"Lande","icon":"forest","tint":"5a7a46","title":"Terre aperte","line":"Vedette %d/17 • Forzieri %d/34 • Incarichi %d/18"%[bits(lit),bits(opened),tasks.count(3)],"more":"A ovest la pineta e le paludi, a est i campi e le vigne. Più lontano la Selva Alta, la piana, il delta e i colli. A ponente il Monte Corvo, che si sale girandogli intorno. A nord dell’abbazia, ai lati della Strada delle lapidi, le dune di cenere e le terre spaccate. A sud, quando il vento del Passo cala, le saline e i calanchi. Dalle vedette accese si vede lontano: la mappa si apre tutto intorno.","on":whole,"pips":[0 if whole else bits(lit),0 if whole else 17]}]
 	var hunted := range(NAMED.size()).map(func(i): return ("✓ " if beaten&(1<<i) else "")+NAMED[i][0]+", "+NAMED[i][2])
 	list.append({"id":"Champions","icon":"crown","tint":"b8862f","title":"Campioni","line":"Con un nome: %d su %d"%[bits(beaten),NAMED.size()],"more":"; ".join(hunted)+". Altri campioni, senza nome, guidano ogni tanto un gruppo di nemici.","on":beaten==(1<<NAMED.size())-1,"badge":"","pips":[bits(beaten),NAMED.size()]})
+	return list
+
+# The errands in hand, for the list of the diary.
+func errands(g) -> Array:
+	var list := []
 	for i in PEOPLE.size():
 		if tasks[i] in [1,2]:
-			var entry := {"id":"Lande%d"%i,"icon":ICONS[i],"tint":TINTS[i],"title":TASKS[i],"line":"Torna da "+PEOPLE[i] if tasks[i]==2 else HINTS[i].get_slice(". ",0).trim_suffix(".")+".","on":false,"badge":"!","pips":[0,0]}
-			if calm(g):
-				entry.verb = "Lascia" if tracked==i else "Segui"
-				entry.act = func():
-					follow(g,-1 if tracked==i else i)
-					finish(g)
+			var entry := {"id":"Lande%d"%i,"icon":ICONS[i],"tint":TINTS[i],"title":TASKS[i],"line":"Torna da "+PEOPLE[i] if tasks[i]==2 else HINTS[i].get_slice(". ",0).trim_suffix(".")+".","on":false,"badge":"!" if tasks[i]==2 else "","tally":tally(i)}
+			if tasks[i]==1:
+				entry.quit = drop.bind(g,i)
 			list.append(entry)
 	return list
 

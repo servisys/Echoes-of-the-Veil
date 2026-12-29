@@ -22,6 +22,8 @@ const PACE := 10.5
 enum {VAMPIRE=1,WOLF=2}
 const TITLES := ["","Il calice di Ysolde","La caccia al Vecchio Morso"]
 var want := 0
+# Whether the screen leads there. A rite put aside waits where it was.
+var followed := true
 var step := 0
 var chalice := 0
 var refused := 0
@@ -41,7 +43,7 @@ var cup: Node3D
 var drops: MultiMeshInstance3D
 
 func store(data):
-	for key in ["want","step","chalice","refused"]:
+	for key in ["want","followed","step","chalice","refused"]:
 		data.set_value("bane",key,get(key))
 
 func restore(data):
@@ -51,6 +53,7 @@ func restore(data):
 		values[spec[0]] = clampi(v,0,spec[1]) if v is int else 0
 	want = values.want
 	refused = values.refused
+	followed = data.get_value("bane","followed",true)!=false
 	step = mini(values.step,3 if want==VAMPIRE else 6) if want else 0
 	chalice = values.chalice if want==VAMPIRE else 0
 	if want==VAMPIRE and step==1:
@@ -64,26 +67,37 @@ func can_start(g) -> bool:
 	return g.stage>=3 and not g.party and not g.spirit and not g.descent.level and not g.archive.inside(g) and g.chorus.remaining<=0 and g.foes.is_empty() and not g.isle.within(g.hero.position) and not g.sea.within(g.hero.position) and not g.land.abroad(g.hero.position) and not g.raid.on()
 
 func track(g,kind: int):
+	if want==kind and not guiding(g):
+		resume(g)
+		return
 	var stop := want==kind
 	end(g)
 	if not stop:
 		if not can_start(g):
 			return
 		want = kind
-		g.rise.end(g)
-		g.seeking = 0
-		g.isle.tracked = false
-		g.land.untrack()
-		g.sides.tracked = false
-		g.land.ridge.tracked = false
+		g.quest.quiet(g)
+		followed = true
 		g.land.ridge.leaving = g.land.Ridge.upon(g.hero.position)
-		g.satchel.destination = -1
 		g.say("Una voce fredda • «Vieni dove la terra è smossa.»" if kind==VAMPIRE else "Un ululato lontano, a est del sentiero.")
 		Foley.play(g.land,"heart" if kind==VAMPIRE else "howl",-6.)
 	g.close()
 	g.save()
 	g.refresh()
 	g.view()
+
+# Back to the rite where it was left.
+func resume(g):
+	g.quest.quiet(g)
+	followed = true
+	g.land.ridge.leaving = g.land.Ridge.upon(g.hero.position)
+	g.close()
+	g.save()
+	g.refresh()
+	g.view()
+
+func guiding(g) -> bool:
+	return want>0 and followed and not g.spirit
 
 func end(g):
 	sweep(g)
@@ -258,7 +272,7 @@ func lay(run: int,from:=Vector3.INF):
 	way.append(path[-1])
 
 func guide(g,q):
-	var stop := " Per lasciare il rito, tocca di nuovo la maledizione nel Patto."
+	var stop := " Per abbandonare il rito, apri il Diario."
 	var name: String = TITLES[want]
 	if want==VAMPIRE:
 		if step==0:

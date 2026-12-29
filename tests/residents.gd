@@ -16,6 +16,15 @@ func run():
 		var game = start(filename)
 		assert(game.speaker.heading=="Mira" and game.speaker.verb=="Parla")
 		assert(game.land.mira.has_node("Resident"))
+		# Nobody in the valley is drawn as the armour of the first version.
+		for old in game.find_children("Armour","MeshInstance3D",true,false):
+			assert(old.layers==0)
+		var guide = game.land.guide
+		guide.show()
+		preload("res://pilgrim.gd").attend(guide,guide.position+Vector3(0,0,3),.1)
+		assert(guide.look.clip=="folk/Talk" and guide.look.player.has_animation("folk/Wait"))
+		assert(guide.get_meta("lamp").position.y>.3 and guide.get_meta("lamp").position.y<1.6)
+		guide.hide()
 		var mira = game.land.mira
 		assert(mira.get_bone_count()==10 and mira.get_node("Resident").skin.get_bind_count()==10)
 		var greet = preload("res://resident.gd")

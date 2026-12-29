@@ -210,7 +210,21 @@ func run():
 	key(KEY_B,false)
 	g._physics_process(.2)
 	assert(g.panel and is_zero_approx(g.yaw))
-	g.close()
+	# C shows what is worn from any page and closes it again; Y runs and walks.
+	var pace: bool = g.running
+	for page in [6,2]:
+		g.CharacterSheet.open(g,page)
+		key(KEY_C,true)
+		key(KEY_C,false)
+		assert(g.panel.get_meta("page")==0)
+	assert(g.panel.find_child("Worn",true,false).get_child_count()==1 and g.running==pace)
+	key(KEY_C,true)
+	key(KEY_C,false)
+	assert(not g.panel)
+	key(KEY_Y,true)
+	key(KEY_Y,false)
+	assert(g.running!=pace and not g.panel)
+	g.running = pace
 	key(KEY_W,true)
 	for i in 12:
 		g._physics_process(1./60.)

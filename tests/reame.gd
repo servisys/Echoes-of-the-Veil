@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Quests = preload("res://quests.gd")
 # What every newer land must do: the journey without a stop in the picture,
 # nobody out of bounds, every place within reach, the errands, the save and
 # the map. nevi.gd and palude.gd add their trials and their last fight.
@@ -205,6 +206,19 @@ func take(i: int):
 	if g.panel:
 		g.close()
 	g.quest.describe(g)
+	diary(i)
+
+# The errand is in the list of the diary, which can put it aside and take it up.
+func diary(i: int):
+	var id: String = s.tag+str(i)
+	var lines := Quests.list(g)
+	assert(lines[0].id==id and lines[0].followed and lines[0].has("quit"),str(lines[0].id))
+	assert(lines.any(func(e): return e.id==s.tag+"Story" and not e.followed) or s.step==s.DONE)
+	assert(lines.all(func(e): return e.off==not e.id.begins_with(s.tag)))
+	Quests.rest(g)
+	assert(s.tracked<0 and s.tasks[i]==1)
+	Quests.follow(g,id)
+	assert(s.tracked==i and Quests.now(g)==id)
 
 func finish(i: int):
 	var e: Dictionary = s.T.ERRANDS[i]
