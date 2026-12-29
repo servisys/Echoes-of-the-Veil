@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Build the pack for phones from a disposable copy of the project: pictures at
 # half size, in the compressed form that phone graphics chips read directly.
-# usage: phone_pack.sh <project copy> <output.pck>
+# With the name Android it builds the whole unsigned package instead.
+# usage: phone_pack.sh <project copy> <output> [Android]
 set -euo pipefail
 cd "$1"
 [[ ! -e .git ]] || { echo 'Use a disposable copy, not the working tree' >&2; exit 2; }
@@ -18,5 +19,10 @@ for file in $(find assets -name '*.webp.import' -o -name '*.png.import'); do
     esac
     sed -i -e 's/^compress\/mode=1$/compress\/mode=2/' -e "s/^process\/size_limit=0$/process\/size_limit=$limit/" "$file"
 done
-godot --headless --import
-godot --headless --export-pack WebPhone "$2"
+# A crash of the engine while it reads the pictures is resumed, as in release-web.sh.
+godot --headless --import || godot --headless --import
+if [[ "${3:-}" == Android ]]; then
+    godot --headless --export-release Android "$2"
+else
+    godot --headless --export-pack WebPhone "$2"
+fi

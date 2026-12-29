@@ -737,12 +737,11 @@ static func options(g,main: Control):
 		{"id":"Gauge","icon":"speedometer","tint":"5a8a4a","title":"Diagnosi","line":"Mostra a schermo quanto lavora il telefono.","caption":"Accesa" if g.gauge.visible else "Spenta","on":g.gauge.visible,"verb":"Spegni" if g.gauge.visible else "Accendi","act":func():
 			g.gauge.turn(not g.gauge.visible)
 			again.call()},
-		{"id":"Company","icon":"account-group","tint":"8a5a9c","title":"Compagnia privata","line":"Gioca con amici che ti hanno mandato un invito.","caption":"Amici","verb":"Entra","act":g.invite_menu,"off":g.descent.level>0,"why":"Prima torna in valle."},
-		{"id":"Heroes","icon":"drama-masks","tint":"a8752f","title":"Personaggi","line":"Cambia personaggio, creane uno nuovo o porta una partita su un altro dispositivo.","caption":"Personaggi","verb":"Apri","act":g.Roster.leave.bind(g),"off":not g.rostered,"why":"Questa è una prova: apri l’indirizzo normale del gioco."}]
+		{"id":"Company","icon":"account-group","tint":"8a5a9c","title":"Compagnia privata","line":"Gioca con amici che ti hanno mandato un invito.","caption":"Amici","verb":"Entra","act":g.invite_menu,"off":g.descent.level>0,"why":"Prima torna in valle."}]
 	var screen = Folio.Glass.page()
 	if screen and screen.can():
 		var full: bool = screen.on()
-		tools.insert(1,{"id":"Full","icon":"image-size-select-actual","tint":"5a6a8a","title":"Schermo intero   •   "+("Acceso" if full else "Spento"),"line":"Toglie le barre del telefono e del browser: il gioco è più grande.","caption":"Schermo","on":full,"verb":"Esci" if full else "Accendi","act":func():
+		tools.insert(1,{"id":"Full","icon":"image-size-select-actual","tint":"5a6a8a","title":"Schermo intero   •   "+("Acceso" if full else "Spento"),"line":"Anche con F11. In finestra il gioco occupa parte dello schermo." if g.Native.desk() else "Toglie le barre del telefono e del browser: il gioco è più grande.","caption":"Schermo","on":full,"verb":"Esci" if full else "Accendi","act":func():
 			screen.turn()
 			g.get_tree().create_timer(.6).timeout.connect(func():
 				if g.panel and g.panel.find_child("Full",true,false):
@@ -760,10 +759,13 @@ static func options(g,main: Control):
 	var hands := []
 	for i in moves.size():
 		hands.append({"id":"Move%d"%i,"icon":moves[i][0],"tint":"6a5236","title":moves[i][2],"line":moves[i][3],"caption":moves[i][1]})
+	main.add_child(g.Roster.ways_out(g))
 	var room := Control.new()
 	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	main.add_child(room)
-	Folio.shelf(g,7,main,"cog",tools,116.,44)
+	# Seven in one row are smaller: a second row would push the card out.
+	var many: bool = tools.size()>6
+	Folio.shelf(g,7,main,"cog",tools,100. if many else 116.,30 if many else 44)
 	var space := Control.new()
 	space.custom_minimum_size.y = 14
 	main.add_child(space)

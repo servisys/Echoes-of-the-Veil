@@ -7,6 +7,7 @@ var hero: Node3D
 var camera := Camera3D.new()
 const Relics = preload("res://relics.gd")
 const Overture = preload("res://overture.gd")
+const Native = preload("res://native.gd")
 const CharacterSheet = preload("res://character_sheet.gd")
 var satchel := preload("res://satchel.gd").new()
 var heft := preload("res://heft.gd").new()
@@ -69,6 +70,9 @@ var path := Path.new()
 var forms := preload("res://forms.gd").new()
 const Heroes = preload("res://heroes.gd")
 const Roster = preload("res://roster.gd")
+const Cloud = preload("res://cloud.gd")
+const Account = preload("res://account.gd")
+const Renew = preload("res://renew.gd")
 const Rescue = preload("res://rescue.gd")
 # Empty: one of the characters of this device, see heroes.gd.
 var file := ""
@@ -204,6 +208,9 @@ func _ready():
 		file = "user://prova-%s.cfg"%trial
 	elif not file:
 		rostered = true
+		Account.begin(self)
+		Renew.begin(self)
+		Cloud.begin(self)
 		file = Heroes.begin()
 	var data := Heroes.read(file) if file else null
 	if data:
@@ -275,6 +282,7 @@ func _ready():
 		atlas.recall(self)
 	refresh()
 	view()
+	Native.setup(self)
 	if Overture.wanted():
 		Overture.new().setup(self)
 	else:
@@ -1149,7 +1157,7 @@ var vitals := Trim.new()
 var cooldowns := {}
 
 # Key, caption, offset and anchor of every action button.
-const SEATS = [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"Y  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1],[KEY_5,"Abilità",-380,-250,1,1],[KEY_6,"Abilità",-504,-250,1,1],[KEY_7,"Origine",-504,-169,1,1],[KEY_8,"Percorso",-752,-250,1,1],[KEY_9,"Evoluzione",-752,-169,1,1],[KEY_O,"C   Equipaggiamento",14,136,0,0],[KEY_U,"U   Arma",-628,-250,1,1],[KEY_H,"H   Tonico",-628,-88,1,1],[KEY_X,"X  Cavallo",-628,-169,1,1],[KEY_M,"M   Mappa",14,197,0,0]]
+const SEATS = [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"Y  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1],[KEY_5,"Abilità",-380,-250,1,1],[KEY_6,"Abilità",-504,-250,1,1],[KEY_7,"Origine",-504,-169,1,1],[KEY_8,"Percorso",-752,-250,1,1],[KEY_9,"Evoluzione",-752,-169,1,1],[KEY_O,"C   Equipaggiamento",14,136,0,0],[KEY_U,"U   Arma",-628,-250,1,1],[KEY_H,"H   Tonico",-628,-88,1,1],[KEY_X,"X  Cavallo",-628,-169,1,1],[KEY_M,"M   Mappa",14,197,0,0],[KEY_ESCAPE,"Esc  Menu",14,258,0,0]]
 
 func layout():
 	ornaments.lay(self)
@@ -1306,6 +1314,7 @@ func action(key):
 		KEY_P,KEY_B: menu(key==KEY_P)
 		KEY_O: CharacterSheet.open(self)
 		KEY_M: atlas.open(self)
+		KEY_ESCAPE: CharacterSheet.open(self,7)
 		KEY_R:
 			if not spirit and path.curse and (forms.left>0 or forms.charge==3):
 				forms.toggle()
@@ -1411,7 +1420,7 @@ func _exit_tree():
 	craft.release()
 
 func _notification(what):
-	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_WM_CLOSE_REQUEST] and is_node_ready():
 		reset_touch()
 		if not party:
 			save()
@@ -1729,6 +1738,7 @@ func view():
 	buttons[KEY_X].visible = ride.offered(self) and not duel.trial
 	buttons[KEY_X].text = "X  "+ride.caption()
 	buttons[KEY_M].visible = not party
+	buttons[KEY_ESCAPE].visible = not party
 	buttons[KEY_H].visible = buttons[KEY_5].visible and (duel.known(self,KEY_H) if duel.on else not party)
 	buttons[KEY_U].visible = buttons[KEY_5].visible and duel.on
 	if not party:
