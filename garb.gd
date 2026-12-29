@@ -21,29 +21,29 @@ const SETS := [
 	[["LegSlim","BootCleric","HandBare","ArmSleeve","CuffCleric","TopCleric","LowRobe","ShCleric"],"",["bdb39a","a8802e","e6b44e","d8d4c8","7a5a3a","","","fffaf0","ffd98a","6a6050"]],
 	[["LegSlim","BootNecro","HandBare","ArmSleeve","CuffNecro","TopNecro","LowRag","ShNecro"],"",["2a2834","1e4a40","5a7a70","70707c","38303a","","","ffffff","62ffb0","16151c"]],
 	# barbaro, paladino, monaco, stregone, warlock, druido.
-	[["LegHide","BootFur","HandBare","ArmBare","TopStrap","LowFur","ShFur","WaPlain"],"HdHorned",["8a4a24","5a3420","b08a50","a8a49c","5a3a26","","8a6a48","efe0c4","ff6a3c","2c2220"]],
-	[["LegPlate","BootPlate","HandGlove","ArmPlate","TopPlate","LowTabard","ShGreat","WaPlain"],"",["c0b79e","c89a34","ffcc5c","f4ecd8","8a6236","","","ffffff","ffe08a","5a5040"]],
-	[["LegBaggy","FootBare","HandBare","ArmWrap","TopGi","WaRope","NeBeads"],"HdBand",["e07a22","8a2c18","ffd890","c4c8d0","5a3826","","","f0e4c8","8fe0d0","3a2418"]],
-	[["LegSlim","BootTall","HandBare","ArmBare","TopVest","LowTail","ShCrystal"],"HdCirclet",["a82878","3a1444","ffb0d0","c4c8d0","4a2038","","","ffffff","ff7ad0","241424"]],
-	[["LegSlim","BootTall","HandBare","ArmBell","TopRobe","LowRag","ShHorn","NeHigh"],"HdHorns",["263a26","4a1c50","8a9a50","70786c","30302a","","","b8a88c","8dff6a","141a14"]],
-	[["LegBaggy","FootBare","HandBare","ArmBare","TopFur","LowLeaf","ShLeaf","WaRope"],"",["6c6230","5a4a2c","c0a060","a8a088","6a4c2c","","8a7454","e8dcb0","b8d86a","3a3422"]],
+	[["LegHide","BootBarbarian","HandBare","ArmBare","CuffBarbarian","TopBarbarian","LowFur","ShBarbarian"],"HdHorned",["8a4a24","5a3420","b08a50","a8a49c","5a3a26","","8a6a48","ffffff","ff6a3c","2c2220"]],
+	[["LegPlate","BootPaladin","HandGlove","ArmSleeve","CuffPaladin","TopPaladin","LowTabard","ShPaladin"],"",["c0b79e","c89a34","ffcc5c","f4ecd8","8a6236","","","ffffff","ffe08a","5a5040"]],
+	[["LegBaggy","BootMonk","HandBare","ArmBare","CuffMonk","TopMonk","ShMonk"],"HdBand",["e07a22","8a2c18","ffd890","c4c8d0","5a3826","","","ffffff","8fe0d0","3a2418"]],
+	[["LegSlim","BootSorcerer","HandBare","ArmBare","CuffSorcerer","TopSorcerer","LowTail","ShSorcerer"],"HdCirclet",["a82878","3a1444","ffb0d0","c4c8d0","4a2038","","","ffffff","ff7ad0","241424"]],
+	[["LegSlim","BootWarlock","HandBare","ArmSleeve","CuffWarlock","TopWarlock","LowRag","ShWarlock"],"HdHorns",["263a26","4a1c50","8a9a50","70786c","30302a","","","ffffff","8dff6a","141a14"]],
+	[["LegHide","BootDruid","HandBare","ArmBare","CuffDruid","TopDruid","LowLeaf","ShDruid"],"",["6c6230","5a4a2c","c0a060","a8a088","6a4c2c","","8a7454","ffffff","b8d86a","3a3422"]],
 	# bardo, emomante, tessitore, branco, onironauta, burattinaio.
-	[["LegSlim","BootTall","HandBare","ArmPuff","TopDoublet","WaBelt","BkLute"],"HdBeret",["d03468","f0c05a","ffd070","c4c8d0","7a4a30","","","fff4e8","ffb0d8","4a2440"]],
-	[["LegSlim","BootTall","HandGlove","ArmCoat","TopCoat","LowTail","NeHigh","WaVials"],"",["2a1418","a01020","c89a58","98989c","241418","","","ffffff","ff2038","1a1214"]],
-	[["LegSlim","BootSoft","HandBare","ArmWrap","TopGi","LowRobe","WaSash","BkStorm"],"HdVeil",["a8cce4","3c6490","f4faff","dce8f4","5a6a78","","","eaf6ff","9ad0ff","38506a"]],
-	[["LegHide","BootFur","HandBare","ArmBare","TopFur","ShFur","WaBelt"],"HdWolf",["8a602e","5a3c1c","c0a070","a8a49c","5a4030","","a8a4a0","f0e4cc","ffb040","30261e"]],
-	[["LegSlim","BootSoft","HandBare","ArmBell","TopVest","LowRobe","ShCape","BkMoon"],"HdMoon",["4a34a0","1c1650","e0d0ff","c4c8d0","2c2450","","","ffffff","c0a8ff","1c1838"]],
-	[["LegSlim","BootSoft","HandGlove","ArmPuff","TopDoublet","LowTail","NeRuff","BkPuppet"],"HdMask",["5a1c34","e8d8b8","e8c078","c4c8d0","2c1c20","","","fff4e0","ffe8c0","241a20"]],
+	[["LegSlim","BootBard","HandBare","ArmSleeve","CuffBard","TopBard","ShBard","BkLute"],"HdBeret",["d03468","f0c05a","ffd070","c4c8d0","7a4a30","","","ffffff","ffb0d8","4a2440"]],
+	[["LegSlim","BootHemomancer","HandGlove","ArmSleeve","CuffHemomancer","TopHemomancer","LowTail","ShHemomancer"],"",["2a1418","a01020","c89a58","98989c","241418","","","ffffff","ff2038","1a1214"]],
+	[["LegSlim","BootWeaver","HandBare","ArmSleeve","CuffWeaver","TopWeaver","LowRobe","ShWeaver","BkStorm"],"HdVeil",["a8cce4","3c6490","f4faff","dce8f4","5a6a78","","","ffffff","9ad0ff","38506a"]],
+	[["LegHide","BootPack","HandBare","ArmBare","CuffPack","TopPack","ShPack"],"HdWolf",["8a602e","5a3c1c","c0a070","a8a49c","5a4030","","a8a4a0","ffffff","ffb040","30261e"]],
+	[["LegSlim","BootDreamer","HandBare","ArmSleeve","CuffDreamer","TopDreamer","LowRobe","ShDreamer","BkMoon"],"HdMoon",["4a34a0","1c1650","e0d0ff","c4c8d0","2c2450","","","ffffff","c0a8ff","1c1838"]],
+	[["LegSlim","BootPuppeteer","HandGlove","ArmSleeve","CuffPuppeteer","TopPuppeteer","LowTail","ShPuppeteer","BkPuppet"],"HdMask",["5a1c34","e8d8b8","e8c078","c4c8d0","2c1c20","","","ffffff","ffe8c0","241a20"]],
 	# forgiatore, architetto, cartografo.
-	[["LegHide","BootTall","HandGlove","ArmBare","TopStrap","LowApron","ShOne","WaPlain","BkForge"],"HdGoggles",["6c3c1a","4a2c18","d08a3c","8c8a8c","6a4026","","","d8b890","ff8a2a","2a2422"]],
-	[["LegSlim","BootFur","HandBare","ArmSleeve","TopBone","LowRagTab","ShRag","WaPlain","BkSpine"],"HdBone",["8a7e64","5a5038","a89868","98948c","5a4a3a","","b0a48c","fff4dc","ffe8b0","3c352c"]],
-	[["LegSlim","BootTall","HandGlove","ArmCoat","TopCoat","LowTail","WaBelt","BkMaps"],"HdTricorn",["17788e","e0c890","e8b860","c4c8d0","6e4a2e","","","fff0d0","6ae0ff","2a3038"]]]
+	[["LegHide","BootForgeman","HandGlove","ArmBare","CuffForgeman","TopForgeman","LowApron","ShForgeman","BkForge"],"HdGoggles",["6c3c1a","4a2c18","d08a3c","8c8a8c","6a4026","","","ffffff","ff8a2a","2a2422"]],
+	[["LegSlim","BootOssuary","HandBare","ArmSleeve","CuffOssuary","TopOssuary","LowRag","ShOssuary","BkSpine"],"HdBone",["8a7e64","5a5038","a89868","98948c","5a4a3a","","b0a48c","ffffff","ffe8b0","3c352c"]],
+	[["LegSlim","BootMapmaker","HandGlove","ArmCoat","CuffMapmaker","TopMapmaker","LowTail","ShMapmaker","BkMaps"],"HdTricorn",["17788e","e0c890","e8b860","c4c8d0","6e4a2e","","","ffffff","6ae0ff","2a3038"]]]
 # Classes that show their back: the cloak comes only with a mantle found.
 const OPEN := [6,8,9,11,12,13,14,15,16,17,18,19,20]
 # The first gear made by art/forged.py: how its pieces end, and their picture.
-const FORGES := {"Forged":"forged","Thief":"thief","Mage":"mage","Cleric":"cleric","Warden":"warden","Necro":"necro","Linen":"linen"}
+const FORGES := {"Forged":"forged","Thief":"thief","Mage":"mage","Cleric":"cleric","Warden":"warden","Necro":"necro","Warlock":"warlock","Barbarian":"barbarian","Ossuary":"ossuary","Mapmaker":"mapmaker","Forgeman":"forgeman","Dreamer":"dreamer","Puppeteer":"puppeteer","Pack":"pack","Druid":"druid","Hemomancer":"hemomancer","Weaver":"weaver","Bard":"bard","Monk":"monk","Paladin":"paladin","Sorcerer":"sorcerer","Linen":"linen"}
 # What goes under a breastplate found on the road in place of a piece of those.
-const OLDER := {"TopThief":["TopJerkin","WaBelt"],"TopMage":["TopRobe","WaSash"],"TopCleric":["TopMail","WaRope"],"TopWarden":["TopJerkin","WaBelt"],"TopNecro":["TopBone","WaPlain"]}
+const OLDER := {"TopThief":["TopJerkin","WaBelt"],"TopMage":["TopRobe","WaSash"],"TopCleric":["TopMail","WaRope"],"TopWarden":["TopJerkin","WaBelt"],"TopNecro":["TopBone","WaPlain"],"TopWarlock":["TopRobe","NeHigh"],"TopMonk":["TopGi","WaRope"],"TopBard":["TopDoublet","WaBelt"],"TopDruid":["TopFur","WaRope"],"TopHemomancer":["TopCoat","WaVials"],"TopWeaver":["TopGi","WaSash"],"TopPack":["TopFur","WaBelt"],"TopDreamer":["TopVest","WaSash"],"TopPuppeteer":["TopDoublet","NeRuff"],"TopForgeman":["TopStrap","WaPlain"],"TopMapmaker":["TopCoat","WaBelt"],"TopOssuary":["TopBone","WaPlain"],"TopPaladin":["TopPlate","WaPlain"],"TopBarbarian":["TopStrap","WaPlain"],"TopSorcerer":["TopVest","WaSash"]}
 # What of the class one has earned, see champion.gd clad: the places of the body.
 enum {CHEST,HANDS,LEGS,FEET,ARMS}
 # Pieces that hang around the neck and would fight with a collar of fur.
