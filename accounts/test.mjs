@@ -12,8 +12,8 @@ import { fileURLToPath } from 'node:url'
 import { convertV4MiniflareOptions, Miniflare, Response as Reply } from 'miniflare'
 import { answer } from './service.mjs'
 import { store } from './store.mjs'
-import { gatekeeper } from './entra.mjs'
-import { CLIENT, HOST, TENANT, database, migrations, pretend, trial } from './local.mjs'
+import { gatekeeper, workplace } from './entra.mjs'
+import { CLIENT, FIRM, HOST, OFFICE, TENANT, WORK_CLIENT, database, migrations, pretend, trial } from './local.mjs'
 
 const SITE = 'https://echoes.example.test', MINUTE = 60e3, DAY = 86400e3
 const PEOPLE = {
@@ -51,10 +51,11 @@ async function open() {
 		}
 		const start = purpose => post(`auth/nonce?purpose=${purpose}`, null)
 		const bring = id_token => post('auth/entra', { id_token })
+		const work = async (purpose, name, more, how) => post('auth/entra', { id_token: world.token(name, (await post(`auth/nonce?purpose=${purpose}&door=azienda`, null)).nonce, more, how), door: 'azienda' })
 		const trip = async (purpose, name, more) => bring(world.token(name, (await start(purpose)).nonce, more))
 		// Several devices speak in turn here: who may play is tested on its own.
 		const sync = async more => { await base.q`UPDATE sessioni SET gioca = 1`; return post('sync', { push: [], drop: [], hold: [], aside: [], ...more }) }
-		return { jar, post, start, bring, trip, enter: (name, more) => trip('enter', name, more), sync,
+		return { jar, post, start, bring, work, trip, enter: (name, more) => trip('enter', name, more), sync,
 			save: (n, name, base_ = 0, more = 0) => sync({ push: [{ id: id(n), base: base_, data: hero(name, more), note: 'Livello 3' }] }) }
 	}
 	return { world, env, clock, count, browser, ...browser() }
@@ -627,6 +628,59 @@ test('one plays from one place at a time, and the last who begins stays', async 
 	const after = [await post('sync', EMPTY), await other.post('sync', EMPTY)]
 	assert.equal(after.filter(r => r.status === 200).length, 1)
 	assert.equal((await stranger.post('sync', EMPTY)).status, 200)
+})
+
+test('the account of any company enters, and its word on the address proves nothing', async () => {
+	const { world, env, enter, work, post, start, bring, browser, count } = await open()
+	const other = '33333333-4444-4555-8666-777777777777'
+	Object.assign(world.people, {
+		clerk: { oid: 'bbbbbbbb-0000-4000-8000-000000000001', email: 'Ada@firm.example', firm: FIRM },
+		twin: { oid: 'bbbbbbbb-0000-4000-8000-000000000001', email: 'ada@other.example', firm: other },
+		liar: { oid: 'bbbbbbbb-0000-4000-8000-000000000002', email: 'oda.vera+gioco@example.org', firm: other },
+		early: { oid: 'aaaaaaaa-0000-4000-8000-00000000000a', email: 'ada@firm.example' }
+	})
+	const asked = await post('auth/nonce?purpose=enter&door=azienda', null)
+	assert.deepEqual([asked.client, asked.authority], [WORK_CLIENT, `${OFFICE}/organizations`])
+	assert.equal((await post('auth/nonce?purpose=enter&door=x', null)).status, 400)
+	const { player } = await work('enter', 'clerk')
+	assert.match(player, /^[0-9a-f-]{36}$/)
+	assert.equal((await browser().work('enter', 'clerk')).player, player)
+	const [way] = (await post('me')).ways
+	assert.deepEqual([way.provider, way.email], ['azienda', 'ada@firm.example'])
+	// The same number in another company is another person.
+	assert.notEqual((await browser().work('enter', 'twin')).player, player)
+	// What a company writes keeps nobody else out of their own address.
+	assert.equal(await count('indirizzi'), 0)
+	const owner = browser(), early = await owner.enter('early')
+	assert.equal(early.status, 200)
+	assert.notEqual(early.player, player)
+	// And it does not open the account of who has that address.
+	await browser().enter('google')
+	assert.equal((await browser().work('enter', 'liar')).error, 'taken')
+	// Each door takes only its own tokens, also of the right person.
+	assert.equal((await bring(world.token('clerk', (await start('enter')).nonce))).error, 'token')
+	assert.equal((await work('enter', 'google')).error, 'token')
+	const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
+	for (const [more, how] of [
+		[{ iss: `${OFFICE}/${other}/v2.0` }], [{ tid: other }], [{ iss: `${OFFICE}/{tenantid}/v2.0` }], [{ iss: `https://sts.windows.net/${FIRM}/` }], [{ aud: CLIENT }], [{ nonce: 'x' }],
+		[{ tid: '9188040d-6c67-4c5b-b112-36a304b66dad', iss: `${OFFICE}/9188040d-6c67-4c5b-b112-36a304b66dad/v2.0` }], [{ tid: '../x', iss: `${OFFICE}/../x/v2.0` }], [{}, { key: privateKey }]
+	]) assert.equal((await browser().work('enter', 'clerk', more, how)).error, 'token', JSON.stringify(more))
+	// A key that Microsoft gives to one issuer alone signs for no other.
+	world.pairs[0].issuer = `${OFFICE}/${other}/v2.0`
+	const strict = trial(SITE, world.people, base).env.work, { nonce } = asked
+	strict.gate = workplace({ client: WORK_CLIENT, keys: `${OFFICE}/organizations/discovery/v2.0/keys` }, () => world.keys())
+	await assert.rejects(strict.gate(world.token('clerk', nonce), nonce, env.now()), /another issuer/)
+	assert.equal((await strict.gate(world.token('twin', nonce), nonce, env.now())).tid, other)
+	delete world.pairs[0].issuer
+	// Joined to another way in, it opens the same characters.
+	assert.equal((await owner.trip('prove', 'early')).result, 'proven')
+	world.people.second = { oid: 'bbbbbbbb-0000-4000-8000-000000000009', email: 'ada@firm.example', firm: FIRM }
+	assert.equal((await owner.work('link', 'second')).result, 'linked')
+	assert.equal((await browser().work('enter', 'second')).player, early.player)
+	assert.equal((await owner.work('prove', 'second')).result, 'proven')
+	// Where there is no such door, nobody knocks.
+	delete env.work
+	assert.equal((await post('auth/nonce?purpose=enter&door=azienda', null)).status, 400)
 })
 
 test('nobody closes the app of another', async () => {

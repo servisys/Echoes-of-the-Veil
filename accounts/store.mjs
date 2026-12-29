@@ -46,7 +46,7 @@ export function store(db) {
 	const trim = person => q`DELETE FROM riserva WHERE utente = ${person} AND id NOT IN (SELECT id FROM riserva WHERE utente = ${person} ORDER BY fino DESC, id LIMIT ${SHELF})`
 	const attach = (person, who, now) => [
 		q`INSERT INTO accessi (tid, oid, utente, email, provider, creato) VALUES (${who.tid}, ${who.oid}, ${person}, ${who.email}, ${who.provider}, ${now})`,
-		...(who.email ? [q`INSERT INTO indirizzi (email, utente) SELECT ${who.email}, ${person}
+		...(who.email && who.owned ? [q`INSERT INTO indirizzi (email, utente) SELECT ${who.email}, ${person}
 			WHERE NOT EXISTS (SELECT 1 FROM indirizzi WHERE email = ${who.email} AND utente = ${person})`] : [])]
 	const register = (person, proven, added, now) => q`INSERT INTO unioni (utente, quando, provato, aggiunto) VALUES (${person}, ${now}, ${proven ?? null}, ${added})`
 	const access = who => q`SELECT utente, email, provider, bloccato FROM accessi JOIN utenti ON id = utente WHERE tid = ${who.tid} AND oid = ${who.oid}`
@@ -82,7 +82,8 @@ export function store(db) {
 		// The reason of the trip, the first time only.
 		spend: async (nonce, now) => (await q`DELETE FROM nonce WHERE nonce = ${nonce} AND scade > ${now} RETURNING scopo`.first())?.scopo,
 
-		// "who" is what a checked token says.
+		// "who" is what a checked token says. An address that is not "owned" is
+		// only what a company says: it keeps nobody else from using it.
 		enter: (who, entry) => change([], async write => {
 			const [[known], [taken]] = await read(access(who), owner(who))
 			if (known?.bloccato) return { result: 'blocked' }
@@ -91,7 +92,7 @@ export function store(db) {
 				if (known.email !== who.email || known.provider !== who.provider) {
 					write(q`UPDATE accessi SET email = ${who.email}, provider = ${who.provider} WHERE tid = ${who.tid} AND oid = ${who.oid}`)
 					// It follows only if nobody has the new address.
-					if (who.email && !taken) write(q`INSERT INTO indirizzi (email, utente) VALUES (${who.email}, ${person})`)
+					if (who.email && who.owned && !taken) write(q`INSERT INTO indirizzi (email, utente) VALUES (${who.email}, ${person})`)
 					write(q`DELETE FROM indirizzi WHERE utente = ${person} AND email NOT IN (SELECT email FROM accessi WHERE utente = ${person} AND email IS NOT NULL)`)
 				}
 			} else {

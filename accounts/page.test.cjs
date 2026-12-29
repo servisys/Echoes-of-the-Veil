@@ -15,7 +15,7 @@ const PEOPLE = {
 }
 const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, data: { who: { name: `s:${name}` } } })
 ;(async () => {
-  const { database, trial, serve, listen, HOST } = await import('./local.mjs')
+  const { database, trial, serve, listen, HOST, OFFICE, FIRM } = await import('./local.mjs')
   const folder = mkdtempSync(join(tmpdir(), 'veil-'))
   // The true page, as scripts/public_web.py prepares it, beside a small game.
   // Of two versions of an app the newer is offered, and nothing else is told.
@@ -28,8 +28,9 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     writeFileSync(join(apps, `Echoes-of-the-Veil-0.1.10.1-${tipo}.pezzi`), Buffer.concat([words, end]))
   }
   mkdirSync(join(apps, 'chiave-di-prova'))
-  execFileSync('python3', [join(__dirname, 'page.test.py'), folder], { env: { VEIL_APPS: apps, VEIL_APPS_AT: 'https://files.example.test/app', ...process.env, VEIL_ACCOUNT: 'required', VEIL_TRIAL: '1', VEIL_ENTRA: HOST } })
+  execFileSync('python3', [join(__dirname, 'page.test.py'), folder], { env: { VEIL_APPS: apps, VEIL_APPS_AT: 'https://files.example.test/app', ...process.env, VEIL_ACCOUNT: 'required', VEIL_TRIAL: '1', VEIL_ENTRA: HOST, VEIL_WORK: '1' } })
   const db = await database()
+  PEOPLE.clerk = { oid: 'bbbbbbbb-0000-4000-8000-000000000001', email: 'ada@firm.example', firm: FIRM }
   const { world, env } = trial('', PEOPLE, db)
   const server = serve(folder, env)
   env.SITE = `http://localhost:${await listen(server)}`
@@ -44,7 +45,7 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
       page.on('console', m => seen.push(m.text()))
       page.on('framenavigated', f => seen.push(f.url().slice(0, 160)))
       context.setDefaultTimeout(10000)
-      await context.route(`${HOST}/**`, async route => {
+      await context.route(url => [HOST, OFFICE].includes(url.origin), async route => {
         const request = route.request()
         if (world.down) return route.abort()
         const headers = { 'Access-Control-Allow-Origin': env.SITE }
@@ -63,7 +64,7 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     const a = await visitor()
     // Without an account: only the entrance, both doors at once on a phone.
     await a.adult()
-    for (const name of ['ENTRA', 'CREA ACCOUNT']) {
+    for (const name of ['ENTRA', 'CREA ACCOUNT', 'ACCOUNT AZIENDALE']) {
       const box = await a.page.getByRole('button', { name, exact: true }).boundingBox()
       assert.ok(box.y > 0 && box.y + box.height < 372 && box.height >= 44, name)
     }
@@ -174,6 +175,7 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     await e.page.getByText('L’app userà l’account oda@example.org.').waitFor()
     who = 'apple'
     await e.press('Usa un altro account')
+    await e.press('ENTRA E CONFERMA')
     await e.page.getByText('L’app userà l’account x7k2@privaterelay.appleid.com.').waitFor()
     assert.equal(wanted.prompt, 'select_account')
     assert.equal(await e.page.locator('.code').textContent(), `${asked.code.slice(0, 4)}-${asked.code.slice(4)}`)
@@ -250,6 +252,31 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     await c.press('ENTRA')
     assert.equal(await c.inGame(), player)
 
+    // The account of a company, and then a proof of who one is by the same door.
+    who = 'clerk'
+    const f = await visitor()
+    await f.adult()
+    await f.press('ACCOUNT AZIENDALE')
+    const clerk = await f.inGame()
+    assert.notEqual(clerk, player)
+    assert.equal(wanted.prompt, 'select_account')
+    await f.page.goto(`${env.SITE}/accesso/`)
+    await f.page.getByText('Account aziendale Microsoft').waitFor()
+    await f.page.getByText('ada@firm.example').waitFor()
+    await f.shot('azienda')
+    env.now = world.now = () => Date.now() + 60 * 60e3
+    await f.page.reload()
+    await f.press('Collega un altro accesso')
+    assert.equal(await f.page.getByRole('button', { name: 'CONFERMA CHI SONO', exact: true }).count(), 0)
+    await f.press('CONFERMA CON L’ACCOUNT AZIENDALE')
+    await f.page.getByRole('button', { name: 'ENTRA CON L’ALTRO' }).waitFor()
+    assert.ok(await f.page.getByRole('button', { name: 'ACCOUNT AZIENDALE', exact: true }).isVisible())
+    // Who says no there may need the administrator of the company.
+    who = null
+    await f.press('ACCOUNT AZIENDALE')
+    await f.alert('approvazione del suo amministratore')
+    who = 'google'
+
     // The copies on this device: they stay while something has not been sent,
     // and go away with the session otherwise.
     const files = (page, act) => page.evaluate(([p, write]) => new Promise(done => {
@@ -287,8 +314,9 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     await c.shot('cancella')
     await c.press('Cancella per sempre')
     await c.alert('Account cancellato')
-    assert.equal((await db.q`SELECT COUNT(*) AS n FROM utenti`)[0].n, 0)
-    for (const v of [a, b, c, d]) assert.deepEqual(v.errors, [])
+    // Only the clerk is left.
+    assert.deepEqual((await db.q`SELECT id FROM utenti`).map(u => u.id), [clerk])
+    for (const v of [a, b, c, d, e, f]) assert.deepEqual(v.errors, [])
     console.log('PASS page')
   } catch (e) {
     console.error(seen.slice(-12).join('\n'))

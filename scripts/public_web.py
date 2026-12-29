@@ -579,6 +579,8 @@ if ACCOUNT!='off':
     entrance = out/'accesso'
     entrance.mkdir(exist_ok=True)
     page = build.parent/'accounts/page'
+    # The door for the accounts of companies is there when the service has it.
+    WORK = 'https://login.microsoftonline.com' if os.environ.get('VEIL_WORK') or re.search(r'"WORK_CLIENT": "[0-9a-f-]{36}"',(build.parent/'accounts/wrangler.jsonc').read_text()) else ''
     for file in page.iterdir():
         copyfile(file,entrance/file.name)
     copyfile(build.parent/'assets/fonts/cinzel-latin-700-normal.woff2',entrance/'cinzel.woff2')
@@ -587,9 +589,9 @@ if ACCOUNT!='off':
     # Nothing runs there but these files and the question about the age.
     script = re.search('<script>(.*?)</script>',GATE,re.S)[1]
     seal = b64encode(sha256(script.encode()).digest()).decode()
-    policy = f"default-src 'none'; script-src 'self' 'sha256-{seal}'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self' {ENTRA}; form-action 'none'; base-uri 'none'"
+    policy = f"default-src 'none'; script-src 'self' 'sha256-{seal}'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self' {ENTRA}{WORK and ' '+WORK}; form-action 'none'; base-uri 'none'"
     text = (page/'index.html').read_text()
-    for word,value in [('POLICY',policy),('MODE',ACCOUNT),('PRIVACY',PRIVACY)]:
+    for word,value in [('POLICY',policy),('MODE',ACCOUNT),('PRIVACY',PRIVACY),('WORK',WORK and '1')]:
         assert text.count(f'"{word}"')==1
         text = text.replace(f'"{word}"',f'"{escape(value)}"')
     assert text.count('APPS</div>')==1

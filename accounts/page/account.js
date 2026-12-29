@@ -6,7 +6,9 @@
 	const PLAYER = 'veil-player', TRIP = 'veil-trip', LATE = 'veil-unsaved', APP = 'veil-app';
 	const GAME = '../', HERE = location.origin+location.pathname;
 	const free = root.dataset.mode==='free';
-	const WAYS = [[/google/i,'Google'],[/apple/i,'Apple'],[/live\.com|microsoft/i,'Microsoft'],[/facebook/i,'Facebook']];
+	// The second door, for the accounts of companies, where the service has it.
+	const WORK = 'azienda', offices = root.dataset.work==='1';
+	const WAYS = [[/^azienda$/,'Account aziendale Microsoft'],[/google/i,'Google'],[/apple/i,'Apple'],[/live\.com|microsoft/i,'Microsoft'],[/facebook/i,'Facebook']];
 
 	const load = (box,key) => { try { return box.getItem(key); } catch (e) { return null; } };
 	const keep = (box,key,value) => { try { value===null ? box.removeItem(key) : box.setItem(key,value); } catch (e) {} };
@@ -36,15 +38,15 @@
 		try { for (const key of Object.keys(sessionStorage)) if (key.startsWith('msal.')) sessionStorage.removeItem(key); } catch (e) {}
 		keep(sessionStorage,TRIP,null);
 	}
-	const CLOSED = 'Layer3 Giochi in questo momento non risponde. Riprova fra poco.';
-	async function travel(purpose,prompt) {
+	const CLOSED = 'Layer3 Giochi in questo momento non risponde. Riprova fra poco.', SHUT = 'Microsoft in questo momento non risponde. Riprova fra poco.';
+	async function travel(purpose,prompt,by) {
 		forget();
-		const {nonce,client,authority} = await call(`auth/nonce?purpose=${purpose}`);
+		const {nonce,client,authority} = await call(`auth/nonce?purpose=${purpose}${by ? `&door=${by}` : ''}`);
 		try {
 			const app = await door({client,authority});
-			keep(sessionStorage,TRIP,JSON.stringify({purpose,client,authority}));
+			keep(sessionStorage,TRIP,JSON.stringify({purpose,client,authority,by}));
 			await app.loginRedirect({scopes:['openid','profile','email'],nonce,prompt,redirectUri:HERE});
-		} catch (e) { forget(); console.warn(e.errorCode||e.name,e.message); throw Error(CLOSED); }
+		} catch (e) { forget(); console.warn(e.errorCode||e.name,e.message); throw Error(by ? SHUT : CLOSED); }
 		// The page is about to go away.
 		await new Promise(() => {});
 	}
@@ -64,13 +66,13 @@
 			token = (await app.handleRedirectPromise())?.idToken;
 		} catch (e) {
 			const said = `${e.errorCode} ${e.errorMessage}`;
-			return {purpose:trip.purpose,message:/access_denied|cancel/i.test(said) ? 'Accesso annullato.' : e.errorCode==='network_error' || /endpoints|network|fetch/i.test(said) ? CLOSED : 'L’accesso non è riuscito. Riprova da ENTRA.'};
+			return {purpose:trip.purpose,message:/access_denied|cancel/i.test(said) ? (trip.by ? 'Accesso annullato. Se la tua azienda non permette di usare il gioco, serve l’approvazione del suo amministratore.' : 'Accesso annullato.') : e.errorCode==='network_error' || /endpoints|network|fetch/i.test(said) ? (trip.by ? SHUT : CLOSED) : 'L’accesso non è riuscito. Riprova da ENTRA.'};
 		} finally {
 			forget();
 			history.replaceState(null,'',HERE);
 		}
 		if (!token) return {purpose:trip.purpose,message:'L’accesso non è riuscito. Riprova da ENTRA.'};
-		try { return {purpose:trip.purpose,...await call('auth/entra',{id_token:token})}; }
+		try { return {purpose:trip.purpose,...await call('auth/entra',{id_token:token,...(trip.by && {door:trip.by})})}; }
 		catch (e) { return {purpose:trip.purpose,message:e.message,code:e.code}; }
 	}
 
@@ -105,6 +107,10 @@
 	const way = name => name ? (WAYS.find(([like]) => like.test(name))||[0,name])[1] : 'Codice via email';
 
 	const spelled = code => el('p',{className:'code',textContent:`${code.slice(0,4)}-${code.slice(4)}`});
+	const office = (purpose,prompt,text='ACCOUNT AZIENDALE') => offices && Object.assign(button(text,() => travel(purpose,prompt,WORK)),{title:'Account Microsoft 365 di lavoro o di scuola'});
+	// With a way in that they already have.
+	const confirming = (me,before) => [me.ways.some(w => w.provider!==WORK) && button('CONFERMA CHI SONO',() => { before?.(); return travel('prove','login'); },'main'),
+		me.ways.some(w => w.provider===WORK) && button('CONFERMA CON L’ACCOUNT AZIENDALE',() => { before?.(); return travel('prove','login',WORK); },'main')];
 	function entrance(message) {
 		// Who comes from an app sees what is left to do and nothing else.
 		const code = load(sessionStorage,APP);
@@ -112,11 +118,11 @@
 			el('h2',{textContent:'Manca un passo per far entrare l’app'}),
 			spelled(code),
 			say('Entra qui con il tuo account di Layer3 Giochi. Subito dopo ti chiediamo di confermare questo codice, e l’app entra da sola.'),
-			row(button('ENTRA E CONFERMA',() => travel('enter','select_account'),'main'),button('CREA ACCOUNT',() => travel('enter','create')),
+			row(button('ENTRA E CONFERMA',() => travel('enter','select_account'),'main'),button('CREA ACCOUNT',() => travel('enter','create')),office('enter','select_account'),
 				button('Annulla',() => { keep(sessionStorage,APP,null); entrance(); },'quiet')));
 		show(false,message,
 			say('Un gioco di ruolo d’azione cupo, fra i vivi e chi non se n’è andato. Entra con il tuo account di Layer3 Giochi: i personaggi ti seguono su ogni dispositivo.'),
-			row(button('ENTRA',() => travel('enter','select_account'),'main'),button('CREA ACCOUNT',() => travel('enter','create')),free && button('Gioca senza account',play,'quiet')),
+			row(button('ENTRA',() => travel('enter','select_account'),'main'),button('CREA ACCOUNT',() => travel('enter','create')),office('enter','select_account'),free && button('Gioca senza account',play,'quiet')),
 			say('Usa lo stesso modo dell’altra volta: se cambi, Layer3 Giochi ti riporta a quello o ti chiede un codice via email.','small'),
 			places());
 	}
@@ -180,6 +186,8 @@
 					// The code waits here, and is asked again to whoever comes in.
 					await call('auth/leave',{});
 					await left();
+					// With both doors open the person chooses one.
+					if (offices) return entrance();
 					await travel('enter','select_account');
 				}),
 				button('No',() => answer('deny','L’app non è stata collegata.'),'quiet')));
@@ -207,7 +215,7 @@
 			el('h2',{textContent:'Collega un altro accesso'}),
 			say('Serve se entri in più modi, per esempio con l’email nascosta di Apple: tutti porteranno agli stessi personaggi.'),
 			say(me.proven ? 'Adesso entra con l’altro accesso.' : 'Prima conferma chi sei con l’accesso che usi già, poi entra con l’altro.'),
-			row(button(me.proven ? 'ENTRA CON L’ALTRO' : 'CONFERMA CHI SONO',() => travel(me.proven ? 'link' : 'prove','login'),'main'),button('Indietro',() => account(),'quiet')));
+			row(...(me.proven ? [button('ENTRA CON L’ALTRO',() => travel('link','login'),'main'),office('link','login')] : confirming(me)),button('Indietro',() => account(),'quiet')));
 	}
 	async function leaving() {
 		const late = load(localStorage,LATE);
@@ -254,7 +262,7 @@
 			say('Spariscono per sempre i tuoi personaggi, quelli messi da parte e tutto ciò che il gioco sa di te. Non si può annullare. Se vuoi conservarne uno, prima usa Esporta nel gioco.'),
 			say('Il tuo accesso a Layer3 Giochi è una cosa a parte: vale anche per gli altri giochi e non viene toccato.'),
 			me.proven ? row(button('Cancella per sempre',async () => { await call('api/erase',{}); await left(true); entrance('Account cancellato. Non è rimasto niente.'); },'main'),button('Annulla',() => account(),'quiet'))
-				: row(button('CONFERMA CHI SONO',() => { keep(sessionStorage,'veil-then','erase'); return travel('prove','login'); },'main'),button('Annulla',() => account(),'quiet')));
+				: row(...confirming(me,() => keep(sessionStorage,'veil-then','erase')),button('Annulla',() => account(),'quiet')));
 	}
 
 	// ----------------------------------------------------------------- start

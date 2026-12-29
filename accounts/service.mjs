@@ -15,7 +15,7 @@
 //
 // It reaches only the routes that say "app", and sends the secret in the
 // Authorization header; no cookie counts there.
-import { refused } from './entra.mjs'
+import { refused, WORK } from './entra.mjs'
 import { SEATS, SESSION } from './store.mjs'
 
 const MINUTE = 60e3, DAY = 86400e3
@@ -111,10 +111,12 @@ const routes = {
 	// browser only: a token got for one reason, or by another, serves for nothing.
 	'GET /auth/nonce': { open: true, async act({ env, url, now, set }) {
 		const purpose = url.searchParams.get('purpose')
-		must(PURPOSES.includes(purpose))
+		const work = url.searchParams.get('door')
+		must(PURPOSES.includes(purpose) && (work === null || work === WORK && env.work))
 		const nonce = random()
 		await env.store.issue(nonce, purpose, now, now + TRIP)
 		set(cookie('trip', nonce, TRIP))
+		if (work) return { nonce, client: env.work.client, authority: env.work.authority }
 		return { nonce, client: env.ENTRA_CLIENT, authority: env.ENTRA_AUTHORITY }
 	} },
 
@@ -122,8 +124,9 @@ const routes = {
 		const nonce = read(request, 'trip')
 		if (!nonce || typeof body.id_token !== 'string') throw new Refusal(401, 'token')
 		set(drop('trip'))
+		must(body.door === undefined || body.door === WORK && env.work)
 		let who
-		try { who = await env.gate(body.id_token, nonce, now) } catch (e) {
+		try { who = await (body.door ? env.work.gate : env.gate)(body.id_token, nonce, now) } catch (e) {
 			note(env, e)
 			throw refused(e) ? new Refusal(401, 'token') : new Refusal(503, 'entra')
 		}
@@ -255,6 +258,7 @@ async function content(request) {
 const line = ip => ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip
 
 // env: SITE, ENTRA_CLIENT, ENTRA_AUTHORITY, gate (entra.mjs), store (store.mjs),
+// work (client, authority and gate of the accounts of companies, or nothing),
 // LIMIT (how often one line may knock)
 export async function answer(request, env) {
 	const now = env.now ? env.now() : Date.now(), cookies = [], set = one => cookies.push(one)

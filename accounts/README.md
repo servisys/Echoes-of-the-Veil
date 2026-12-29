@@ -74,6 +74,19 @@ Poi consenso amministratore, e l'applicazione va aggiunta al flusso utente Acces
 
 Provato il 26 dicembre 2026, con la stessa email per due strade: prima codice e poi Google, Entra chiede un codice ed entra nello stesso account; prima Google e poi codice, Entra dice che l'account esiste già e rimanda a Google. In nessuno dei due casi arriva al gioco un `oid` nuovo. Con Apple e Microsoft non è ancora provato.
 
+## Gli account aziendali Microsoft
+
+Un tenant External ID accetta le aziende solo una per una: per ognuna vuole un'app, un segreto e un consenso nel suo tenant. Per farle entrare tutte c'è una seconda porta, ACCOUNT AZIENDALE, che non passa da Layer3 Giochi:
+
+1. Nel tenant aziendale di Layer3 si registra un'app per account di più tenant (Multiple Entra ID tenants), con lo stesso indirizzo di ritorno qui sopra, di tipo Single-page application. Niente segreti e niente permessi in più.
+2. Il suo ID va in `WORK_CLIENT` di `wrangler.jsonc`. Finché è vuoto la porta non esiste e la pagina non mostra il pulsante.
+
+`workplace` in `entra.mjs` accetta il token di ogni azienda, se `iss` nomina proprio il suo `tid` e se la chiave della firma vale per quell'azienda. Rifiuta gli account personali, che hanno l'altra porta. La persona è `tid` con `oid`, come sempre.
+
+L'email la scrive l'amministratore dell'azienda e può essere falsa. Quindi si mostra, ma non prenota l'indirizzo: chi lo possiede davvero può ancora entrare da Layer3 Giochi, con un account suo. Se l'indirizzo è già di un altro account, la porta aziendale risponde che è già usato. Le due strade si uniscono solo con COLLEGA UN ALTRO ACCESSO.
+
+Un'azienda può vietare ai suoi di autorizzare app esterne. Il suo amministratore approva il gioco per tutti da `https://login.microsoftonline.com/organizations/adminconsent?client_id=<WORK_CLIENT>`.
+
 ## Su Cloudflare
 
 Serve Node 22.19 o più recente. In `accounts/`, una volta sola per ambiente:
