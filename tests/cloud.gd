@@ -113,10 +113,23 @@ func run():
 	Heroes.greeted = false
 	assert(not Cloud.one.played(0))
 	Heroes.greeted = true
+	# The errands of the far lands travel with the rest.
+	for land in [current_scene.land.nevi,current_scene.land.palude]:
+		land.step = 1
+		land.tasks[0] = 1
+		land.lit = 1
+		land.opened = 1
+		land.spoken = true
 	play(41)
 	await exchange()
 	there = await elsewhere()
 	assert(coins(there.fresh[0].data)==41 and there.fresh[0].version==2)
+	var copy := Heroes.decode(there.fresh[0].data)
+	for land in [current_scene.land.nevi,current_scene.land.palude]:
+		var twin = land.get_script().new()
+		twin.restore(copy)
+		for key in land.KEPT:
+			assert(twin.get(key)==land.get(key) and copy.get_value(land.id,key)==land.get(key),key)
 
 	# The network falls: one plays on, and at its return nothing is missing.
 	await network(false)
