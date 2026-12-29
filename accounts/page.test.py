@@ -29,7 +29,8 @@ engine.startGame({});
     # The script looks for the export beside itself, so it runs from here.
     copy = there/'run'
     copy.mkdir()
-    for name in ['public_web.py','desk.js','load.html']:
+    for name in ['public_web.py','pieces.py','desk.js','load.html']:
         shutil.copy(root/'scripts'/name,copy/name)
+    sys.path.insert(0,str(copy))
     sys.argv = ['public_web.py',sys.argv[1]]
     runpy.run_path(str(copy/'public_web.py'),run_name='__main__')

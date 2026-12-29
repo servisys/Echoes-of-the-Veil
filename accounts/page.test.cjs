@@ -2,6 +2,7 @@
 // pretended Entra and a pretended game:
 //   npm ci --prefix accounts && node accounts/page.test.cjs [folder for pictures]
 const { chromium } = require('playwright')
+const { createHash } = require('node:crypto')
 const { execFileSync } = require('node:child_process')
 const { mkdtempSync, mkdirSync, writeFileSync } = require('node:fs')
 const { tmpdir } = require('node:os')
@@ -20,6 +21,12 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
   // Of two versions of an app the newer is offered, and nothing else is told.
   const apps = mkdtempSync(join(tmpdir(), 'veil-apps-'))
   for (const name of ['0.1.9.2-windows.exe', '0.1.10.1-windows.exe', '0.1.10.1-windows.zip', '0.1.10.1-android.apk']) writeFileSync(join(apps, `Echoes-of-the-Veil-${name}`), Buffer.alloc(2e6))
+  // The signed words, as scripts/pieces.py leaves them at the end of its file.
+  for (const tipo of ['windows', 'android']) {
+    const words = Buffer.from(JSON.stringify({ testo: JSON.stringify({ tipo, versione: '0.1.10.1', installatore: { sha256: createHash('sha256').update(Buffer.alloc(2e6)).digest('hex') } }), firma: 'x' })), end = Buffer.alloc(8, 'VEILVEIL')
+    end.writeUInt32LE(words.length)
+    writeFileSync(join(apps, `Echoes-of-the-Veil-0.1.10.1-${tipo}.pezzi`), Buffer.concat([words, end]))
+  }
   mkdirSync(join(apps, 'chiave-di-prova'))
   execFileSync('python3', [join(__dirname, 'page.test.py'), folder], { env: { VEIL_APPS: apps, VEIL_APPS_AT: 'https://files.example.test/app', ...process.env, VEIL_ACCOUNT: 'required', VEIL_TRIAL: '1', VEIL_ENTRA: HOST } })
   const db = await database()
