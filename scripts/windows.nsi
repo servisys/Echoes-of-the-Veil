@@ -2,6 +2,8 @@
 ; only: no administrator is asked for. Characters stay in %APPDATA%.
 Unicode true
 !include MUI2.nsh
+!include FileFunc.nsh
+!include LogicLib.nsh
 !define NAME "Echoes of the Veil"
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\EchoesOfTheVeil"
 Name "${NAME}"
@@ -37,7 +39,35 @@ VIAddVersionKey "LegalCopyright" ""
     FileClose $0
 !macroend
 
+; With /S /RENEW the game itself asks for its update (renew.gd): wait up to a
+; minute until it is closed, then open it again.
+Var RENEW
+Function .onInit
+    StrCpy $RENEW 0
+    ${GetParameters} $1
+    ClearErrors
+    ${GetOptions} $1 "/RENEW" $2
+    IfErrors +2 0
+    StrCpy $RENEW 1
+FunctionEnd
+
 Section
+    ${If} $RENEW == 1
+        StrCpy $1 0
+        ${While} $1 < 120
+            ${IfNot} ${FileExists} "$INSTDIR\Echoes.exe"
+                ${Break}
+            ${EndIf}
+            ClearErrors
+            FileOpen $0 "$INSTDIR\Echoes.exe" a
+            ${IfNot} ${Errors}
+                FileClose $0
+                ${Break}
+            ${EndIf}
+            Sleep 500
+            IntOp $1 $1 + 1
+        ${EndWhile}
+    ${EndIf}
     !insertmacro CLOSED
     SetOutPath "$INSTDIR"
     File "${SOURCE}\*.*"
@@ -51,6 +81,9 @@ Section
     WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Disinstalla.exe"'
     WriteRegDWORD HKCU "${KEY}" "NoModify" 1
     WriteRegDWORD HKCU "${KEY}" "NoRepair" 1
+    ${If} $RENEW == 1
+        Exec '"$INSTDIR\Echoes.exe"'
+    ${EndIf}
 SectionEnd
 
 Section Uninstall

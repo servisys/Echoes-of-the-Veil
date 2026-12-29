@@ -60,8 +60,10 @@ node "$scratch/game/tests/lost.cjs" "http://127.0.0.1:$(cat "$scratch/port")/"
     node accounts/page.test.cjs
     XDG_DATA_HOME="$scratch/data" node tests/cloud.mjs
     node tests/app.mjs
+    node tests/renew.mjs
     VEIL_ACCOUNT=required VEIL_TRIAL=1 VEIL_ENTRA=https://veil-pretended.ciamlogin.com python3 scripts/public_web.py "$scratch/door"
     node tests/account.cjs "$scratch/door"
+    node tests/renew.cjs "$scratch/door"
 )
 kill "$server"
 server=

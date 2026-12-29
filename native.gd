@@ -95,6 +95,9 @@ func back():
 	elif g.choosing:
 		var roster = g.Roster
 		var listed: bool = g.panel and g.panel.find_child("Seats",true,false)
+		if g.Renew.due() and g.panel and g.panel.find_child("Renew",true,false):
+			leave(g)
+			return
 		if g.Account.one and g.Account.one.waiting():
 			g.Account.one.give_up()
 			return

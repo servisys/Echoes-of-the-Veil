@@ -31,6 +31,9 @@ static func leave(g):
 
 static func open(g,message:=""):
 	Heroes.greeted = true
+	if g.Renew.due():
+		g.Renew.one.show()
+		return
 	if g.Account.outside():
 		g.Account.one.door()
 		return

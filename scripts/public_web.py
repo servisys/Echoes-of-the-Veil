@@ -418,6 +418,33 @@ window.veilAccount = (() => {
 # scripts/apps.sh makes, and the address where they will be found.
 APPS = os.environ.get('VEIL_APPS','')
 APPS_AT = os.environ.get('VEIL_APPS_AT','')
+# What is online now, for whoever starts an older version: the page below, and
+# the installed games through renew.gd. It goes out with the page, so after the
+# installers it names.
+def newest(like):
+    """The latest installer of one kind: its version and its file, or None."""
+    found = [(tuple(map(int,m[1].split('.'))),m[1],f) for f in (Path(APPS).iterdir() if APPS else [])
+             if (m := re.fullmatch(r'Echoes-of-the-Veil-(\d+(?:\.\d+)+)-'+like,f.name))]
+    return max(found)[1:] if found else None
+def apps():
+    return {key:{'versione':found[0],'file':f'{APPS_AT}/{found[1].name}','peso':found[1].stat().st_size,'sha256':sha256(found[1].read_bytes()).hexdigest()}
+            for key,like in [('windows',r'windows\.exe'),('android',r'android\.apk')] if (found := newest(like))}
+# A browser may open the page it kept, above all from an icon on the Home
+# Screen. Asked while the game loads, without waiting: an old page takes the new
+# one and starts again, once for each version, so that it can never go round.
+FRESH = '''<script>
+(() => {
+	const key = 'veil-renewed', limit = new AbortController(), tried = sessionStorage.getItem(key) || '';
+	setTimeout(() => limit.abort(),8000);
+	fetch('versione.json',{cache:'no-store',signal:limit.signal}).then(reply => reply.ok ? reply.json() : null).then(async now => {
+		if (!/^[0-9a-f]{16}$/.test(now?.pagina) || now.pagina==='PAGE-ID' || tried.includes(now.pagina)) return;
+		sessionStorage.setItem(key,tried+' '+now.pagina);
+		await Promise.all([location.href.split('#')[0],'index.js'].map(file => fetch(file,{cache:'reload',signal:limit.signal})));
+		location.reload();
+	}).catch(() => {});
+})();
+</script>
+'''
 def places():
     """One box for each kind of device: the file to take, or how to do without."""
     own = 'Premi Entra nell’app: si apre questa pagina, confermi il codice e giochi con gli stessi personaggi.'
@@ -425,10 +452,8 @@ def places():
     for key,name,like,text in [
         ('windows','Windows',r'windows\.exe','Windows può avvisare che il file non è firmato: Ulteriori informazioni, poi Esegui comunque. '+own),
         ('android','Android',r'android\.apk','Apri il file scaricato e consenti l’installazione da questa fonte. '+own)]:
-        found = [(tuple(map(int,m[1].split('.'))),m[1],f) for f in (Path(APPS).iterdir() if APPS else [])
-                 if (m := re.fullmatch(r'Echoes-of-the-Veil-(\d+(?:\.\d+)+)-'+like,f.name))]
-        if found:
-            _,version,file = max(found)
+        if found := newest(like):
+            version,file = found
             assert re.fullmatch(r'https://[a-z0-9.-]+(/[a-z0-9-]+)*',APPS_AT), 'VEIL_APPS needs VEIL_APPS_AT'
             boxes.append((key,name,text,f'<a class="get" href="{APPS_AT}/{file.name}">Scarica per {name} • {file.stat().st_size/1e6:.0f} MB</a>',f'Versione di prova {version}. '))
     home = 'L’app non c’è ancora, ma si installa dal browser e usa il tuo account. '
@@ -558,7 +583,11 @@ if ACCOUNT!='off':
     assert text.count('APPS</div>')==1
     text = text.replace('APPS</div>',places()+'</div>')
     (entrance/'index.html').write_text(text.replace('<header>',GATE+'<header>'))
-html = html.replace('<body>','<body>'+Path(__file__).with_name('load.html').read_text()+account+LOST+DIALOG+FULL+GATE)
+html = html.replace('<body>','<body>'+FRESH+Path(__file__).with_name('load.html').read_text()+account+LOST+DIALOG+FULL+GATE)
+assert html.count('PAGE-ID')==1
+page_id = sha256(html.encode()+b''.join(f.read_bytes() for f in sorted(out.glob('index.*')) if f.name!='index.html')).hexdigest()[:16]
+html = html.replace('PAGE-ID',page_id)
+(out/'versione.json').write_text(dumps({'pagina':page_id,'app':apps()}))
 (out/'index.html').write_text(html)
 (out/'.nojekyll').touch()
 for file in out.rglob('*'):

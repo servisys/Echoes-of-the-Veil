@@ -72,6 +72,7 @@ const Heroes = preload("res://heroes.gd")
 const Roster = preload("res://roster.gd")
 const Cloud = preload("res://cloud.gd")
 const Account = preload("res://account.gd")
+const Renew = preload("res://renew.gd")
 const Rescue = preload("res://rescue.gd")
 # Empty: one of the characters of this device, see heroes.gd.
 var file := ""
@@ -208,6 +209,7 @@ func _ready():
 	elif not file:
 		rostered = true
 		Account.begin(self)
+		Renew.begin(self)
 		Cloud.begin(self)
 		file = Heroes.begin()
 	var data := Heroes.read(file) if file else null
