@@ -163,3 +163,5 @@ The official committed release gate repeated all 32 checks and both touch tests 
 Physical mobile testing, iOS compilation, Android package refresh and real-device profiling were not performed for this Web revision. Characters and buildings remain procedural stylized assets. Source and deployment details are recorded in PROJECT_STATUS.md.
 
 Twenty-one classes, 2026-12-25, branch at f7b83d0. `release-web.sh --check`: all 70 tests PASS, Web export and drawing in Chromium passed, rc 0. `tests/party.sh` PASS for both clients (battle, classes, sigils, restart), `tests/private.sh` and `tests/access.sh` PASS; run them one at a time, they share a port and a loaded machine makes them time out. `tests/duel_classes.gd -- --all` 63 of 63 paths win, `-- --rise` 30 of 30 fights with evolutions. The site as a phone sees it (950×368, Android) opened the new creation, chose a class by touch, went to the whole screen at the first touch and did not go back in after leaving it; no console errors. The single file opened `?prova=classi` from disk. Not tried: a real Pixel or iPhone, balance by a person.
+
+@@V@@

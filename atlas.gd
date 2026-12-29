@@ -279,6 +279,13 @@ const PLACES := [
 	["Vedetta dei cappelli",PALUDE,Vector3(64,0,-3758),"torch","c07a2a","Da accesa, mostra la terra intorno.",6],
 	["Vedetta dei giunchi",PALUDE,Vector3(-60,0,-4028),"torch","c07a2a","Da accesa, mostra la terra intorno.",6],
 	["Vedetta del vuoto",PALUDE,Vector3(180,0,-3844),"torch","c07a2a","Da accesa, mostra la terra intorno.",6],
+	# Living Valbruma, see valbruma_viva.gd.
+	["Al Quarto Rintocco",TERRA,Vector3(25,0,100),"candelabra","b5803f","La locanda. Si dorme fino al mattino.",6],
+	["Mercato di Valbruma",TERRA,Vector3(18.4,0,94.2),"sack","c0a050","Sabina compra erbe e vende tonici.",4],
+	["Bosco dei nati",TERRA,Vector3(-40,0,101),"tree","5a7a46","Un albero per ogni bambino del villaggio.",9],
+	["Campana capovolta",TERRA,Vector3(-94,0,104),"bell","4f86b4","Una cappella senza tetto, e una voce.",8],
+	["Radura rossa",TERRA,Vector3(-127,0,106),"skull","a03038","Chi ci va, lo fa apposta.",9],
+	["Dogana sulla collina",TERRA,Vector3(133,0,97),"castle","8a3a3e","Lo steccato dei Gabellieri.",13]
 ]
 # Where carts and boats stop. ride.gd owns the list once it is there.
 const STOPS := [["Molo",Vector3(9.4,0,23.6),"barca"]]

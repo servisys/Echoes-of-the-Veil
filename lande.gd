@@ -511,6 +511,7 @@ func divide(g,foe,sort: int,part: float,many:=2):
 func settle_camps(g):
 	# One newcomer at a time, or the picture stops for a moment.
 	var came := false
+	g.viva.arrive(g)
 	for c in CAMPS.size()+LAIRS.size():
 		var plan: Array = CAMPS[c] if c<PLAIN else LAIRS[c-PLAIN]
 		var gap: float = Vector2(g.hero.position.x,g.hero.position.z).distance_to(plan[0])
@@ -518,7 +519,8 @@ func settle_camps(g):
 			continue
 		var first := base(c)
 		# In living Valbruma nobody comes back within sight, see living.gd.
-		var quiet_: bool = g.viva.OLDER.has(c) and not plan[2] and not g.party
+		# Whoever an errand asks for is there at once, as before.
+		var quiet_: bool = g.viva.OLDER.has(c) and not plan[2] and not g.party and not (c==CHOIR and tasks[3]==1)
 		var reach: float = 9.5 if plan[2] else (g.viva.WAKE if quiet_ else NEAR)
 		var close: float = g.viva.Living.SIGHT if quiet_ and g.viva.landing<=0. else 16.
 		var rose := false
@@ -527,7 +529,7 @@ func settle_camps(g):
 			if g.foes.has(key):
 				if gap>(FORGET if not quiet_ else FORGET+18.) and not g.foes[key].alert:
 					g.land.road.remove(g,key)
-			elif not came and gap<reach and rests.get(key,0.)<=0. and (plan[2] or gap>close or not rests.has(key) and not quiet_):
+			elif not came and gap<reach and rests.get(key,0.)<=0. and (plan[2] or gap>close or not rests.has(key) and (not quiet_ or g.viva.landing>0.)):
 				if plan[2] and rests.has(key) and gap<5.:
 					continue
 				rests.erase(key)

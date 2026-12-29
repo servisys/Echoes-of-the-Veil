@@ -211,7 +211,7 @@ func wood():
 	for i in 18:
 		var a := i*2.4
 		var out := 2.2+.14*i
-		s.put(r,Vector3(sin(a)*out,3.1+.5*sin(i*1.7),cos(a)*out),Vector3(.1,.9+.3*sin(i*2.),.02),["b5803f","8a3a3e","c8c4c0","4f86b4"][i%4],"box",Vector3(0,a,.1))
+		s.put(r,Vector3(sin(a)*out,3.9+.5*sin(i*1.7),cos(a)*out),Vector3(.06,.6+.2*sin(i*2.),.02),["b5803f","8a3a3e","c8c4c0","4f86b4"][i%4],"box",Vector3(0,a,.1))
 	s.seal(r,70.)
 	for i in 3:
 		oak(T.NAMED[i],1.25)
@@ -267,6 +267,7 @@ func wood():
 	flies = CPUParticles3D.new()
 	flies.amount = 26
 	flies.lifetime = 5.
+	flies.preprocess = 5.
 	flies.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	flies.emission_box_extents = Vector3(11,1.4,11)
 	flies.gravity = Vector3(0,.03,0)
@@ -274,15 +275,9 @@ func wood():
 	flies.initial_velocity_max = .5
 	flies.spread = 180.
 	flies.mesh = Hearth.mote()
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	glow.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	glow.albedo_color = Color("c8e87a")
-	flies.material_override = glow
-	flies.scale_amount_min = .8
-	flies.scale_amount_max = 1.6
+	flies.color = Color("c8e87a")
+	flies.scale_amount_min = .13
+	flies.scale_amount_max = .24
 	flies.emitting = false
 	flies.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	s.stage.add_child(flies)

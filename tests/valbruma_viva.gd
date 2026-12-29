@@ -140,6 +140,13 @@ func run():
 	await open()
 	check(g.viva.camp==g.viva.FREED,"un capo morto è tornato")
 
+	# Taken out to a file and brought back into another place of the roster.
+	var out: ConfigFile = g.snapshot()
+	out.set_value("who","name","Prova")
+	var packed: String = Heroes.encode(out)
+	var back = Heroes.inspect(packed,g.snapshot())
+	check(back is ConfigFile and back.get_value("viva","camp",-1)==out.get_value("viva","camp",-2) and str(back.get_value("viva","clock",{}))==str(out.get_value("viva","clock",{})) and str(back.get_value("viva","tales",{}))==str(out.get_value("viva","tales",{})),"l’esportazione perde la regione")
+
 	# A journey from before: the section is missing.
 	g.save()
 	g.file = ""

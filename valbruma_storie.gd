@@ -21,12 +21,12 @@ const SEAL := Vector2(19.6,80.6)
 const OATH := Vector2(5.6,112.6)
 const TALES := {
 	"notte":{"title":"Chi suona di notte?","icon":"bell","tint":"b5803f","giver":"rosalba"},
-	"dogana":{"title":"La Dogana sulla collina","icon":"tower","tint":"8a3a3e","giver":"nives"},
+	"dogana":{"title":"La Dogana sulla collina","icon":"castle","tint":"8a3a3e","giver":"nives"},
 	"campana":{"title":"La campana capovolta","icon":"bell","tint":"4f86b4","giver":"oria"},
 	"spiriti":{"title":"Tre che non passano","icon":"skull","tint":"6a5a9a","giver":"oria","trade":"negromante"},
 	"giuramento":{"title":"Chi resta tiene la porta","icon":"shield","tint":"c0a050","giver":"nives","trade":"paladino"},
 	"sigillo":{"title":"Il sigillo di ceralacca","icon":"key","tint":"5a4a6a","giver":"sabina","trade":"ladro"},
-	"ritorno":{"title":"Sono tornati","icon":"tower","tint":"a03a2a","giver":""},
+	"ritorno":{"title":"Sono tornati","icon":"castle","tint":"a03a2a","giver":""},
 }
 const GRAVES := [Vector2(-8.6,113.4),Vector2(-44.5,104.5),Vector2(-73,90.2)]
 const GRAVE_NAMES := ["Il mugnaio annegato","La balia sotto la quercia","Il figlio di nessuno"]
@@ -51,7 +51,15 @@ var wake := 0.
 # --------------------------------------------------------------- the save
 
 func store() -> Dictionary:
-	return {"stage":stage.duplicate(),"marks":marks.duplicate(),"picks":picks.duplicate(),"tracked":tracked}
+	return {"stage":plainly(stage),"marks":plainly(marks),"picks":plainly(picks),"tracked":tracked}
+
+# A character taken out to a file may only hold plain words as names, and
+# "stage.notte = 1" would write another kind of word.
+static func plainly(from: Dictionary) -> Dictionary:
+	var out := {}
+	for id in from:
+		out[String(id)] = from[id]
+	return out
 
 func restore(data):
 	stage = {}
@@ -359,12 +367,12 @@ func night_talk(g,who: String):
 			else:
 				got = reward(g,30,2,7)
 				text = "Le dici che la campanella non farà del male a nessuno. Rosalba ti guarda, poi guarda la pentola.\n\n«Va bene. Vuol dire che stasera ne faccio una porzione in più, e che la lascio fuori. Per i fantasmi.»"
-			picks.notte_giorno = viva.clock.days
+			picks["notte_giorno"] = viva.clock.days
 			go(g,"notte",DONE)
 			page(g,"ROSALBA   •   LOCANDIERA",text+"\n\n"+got,[["Buona notte, Rosalba",g.close]])
 
 func duilio(g,how: int):
-	picks.duilio = how
+	picks["duilio"] = how
 	go(g,"notte",3)
 	page(g,"DUILIO   •   DISPENSIERE",("«Un uomo. Non un ladro: un uomo.» Si siede su un sacco. «Sta nel capanno qui dietro. Parlaci tu, che io so solo contare.»" if how==1 else "Il colore gli va via dalla faccia. «Nel capanno. Qui dietro.» Poi, piano: «Credevo che fossi diverso da quelli della collina.»"),[["Vado al capanno",g.close]])
 
@@ -372,7 +380,7 @@ func ennio(g,how: int):
 	if how==0:
 		viva.mark("ennio_consegnato")
 		viva.lasting *= 1.3
-		picks.notte_giorno = viva.clock.days
+		picks["notte_giorno"] = viva.clock.days
 	else:
 		viva.mark("ennio_nascosto")
 		if how==2:
@@ -522,7 +530,7 @@ func besieged(g) -> bool:
 	return g.foes.keys().any(func(k): return k>=viva.RITE+10 and k<viva.RITE+20)
 
 func hold(g):
-	marks.giuramento = 1
+	marks["giuramento"] = 1
 	raiders(g,0)
 
 func raiders(g,n: int):
@@ -561,7 +569,7 @@ func tick(g,dt: float):
 		# The defence of the custom house enters the diary by itself.
 		var wanted: bool = viva.camp==viva.THREATENED
 		if wanted!=active("ritorno"):
-			stage.ritorno = 1 if wanted else 0
+			stage["ritorno"] = 1 if wanted else 0
 			if not wanted and tracked=="ritorno":
 				tracked = ""
 	if at("giuramento")==2 and marks.get("giuramento",0)>0:
@@ -571,7 +579,7 @@ func tick(g,dt: float):
 				raiders(g,1)
 		elif not besieged(g):
 			# Left halfway, or beaten: the gate waits, nothing is lost.
-			marks.giuramento = 0
+			marks["giuramento"] = 0
 	if at("sigillo")==1:
 		sneak(g,dt)
 	else:
@@ -617,7 +625,7 @@ func fell(g,key: int,foe):
 		g.say("Il piccolo smette di piangere • I tre ti aspettano sotto la quercia grande")
 	elif key>=viva.RITE+10 and key<viva.RITE+20 and at("giuramento")==2 and not besieged(g):
 		if marks.get("giuramento",0)==1:
-			marks.giuramento = 2
+			marks["giuramento"] = 2
 			wave = 5.
 			g.say("La porta tiene • Ne arrivano altri")
 		else:

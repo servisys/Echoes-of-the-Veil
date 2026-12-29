@@ -139,7 +139,8 @@ func _init():
 						before = h
 					var p: Vector3 = level[k]
 					var d := Vector2(x-p.x,z-p.y).length()
-					if d<p.z+9.:
+					# Past z 119 the ground belongs to the salt road, level to the last inch.
+					if d<p.z+9. and (k<last_pad or z<119.):
 						h = lerpf(pads[k],h,smoothstep(p.z,p.z+9.,d))
 				# Through the marsh the tracks run on low banks of earth.
 				var walked := tracks[j*COLUMNS+i]

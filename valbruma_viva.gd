@@ -109,8 +109,8 @@ func store(data):
 	data.set_value("viva","clock",clock.store())
 	for key in ["camp","burnt","defended","esteem","found","herbs","wares_shut"]:
 		data.set_value("viva",key,int(get(key)))
-	data.set_value("viva","since",float(since))
-	data.set_value("viva","lasting",float(lasting))
+	data.set_value("viva","since",Living.short(since))
+	data.set_value("viva","lasting",Living.short(lasting))
 	data.set_value("viva","flags",flags.duplicate())
 	data.set_value("viva","tales",tales.store())
 	data.set_value("viva","camps",neighbours)
@@ -216,13 +216,12 @@ func dress(g):
 func tick(g,dt: float):
 	if not ready or g.party:
 		return
-	clock.tick(dt)
-	since += dt
+	if clock.days or clock.hour!=8. or T.within(g.hero.position):
+		# The first morning waits for whoever comes to see it.
+		clock.tick(dt)
+		since += dt
 	var here: Vector3 = g.hero.position
-	if last==Vector3.INF or here.distance_to(last)>25.:
-		# Just arrived, by a load or by a road that does not cross the ground.
-		landing = 1.5
-	last = here
+	arrive(g)
 	landing = maxf(0.,landing-dt)
 	light(g,dt)
 	if g.spirit:
@@ -255,6 +254,14 @@ func tick(g,dt: float):
 	happen(g,dt)
 	tales.tick(g,dt)
 	folk.tick(g,dt)
+
+# Just arrived, by a load or by a road that does not cross the ground. The
+# older camps ask it too, before their turn.
+func arrive(g):
+	var here: Vector3 = g.hero.position
+	if last==Vector3.INF or here.distance_to(last)>25.:
+		landing = 1.5
+	last = here
 
 func leave(g):
 	inside = false
@@ -550,7 +557,7 @@ func remember(g):
 	neighbours = {}
 	for key in g.lands.rests:
 		if OLDER.has((key-7000)/10) and g.lands.rests[key]>0.:
-			neighbours[key] = float(g.lands.rests[key])
+			neighbours[key] = Living.short(g.lands.rests[key])
 
 func hand_back(g):
 	for key in neighbours:
@@ -702,6 +709,7 @@ func light(g,dt: float):
 		keep()
 	lent = move_toward(lent,on,dt*.8) if on>0. else 0.
 	fog = move_toward(fog,1. if event=="nebbia" else 0.,dt*.25) if on>0. else 0.
+	paint_sky(0. if lent<=0. else lent*(1.-clock.night()))
 	if lent<=0.:
 		land.moon.light_color = base[0]
 		land.moon.light_energy = base[1]
@@ -723,6 +731,17 @@ func light(g,dt: float):
 		land.atmosphere.fog_density = g.land.HAZE*lerpf(1.,lerpf(1.,.72,1.-clock.night()),lent)
 	land.atmosphere.fog_density *= 1.+1.5*fog+1.1*red
 
+# The sky is drawn again only when it has changed enough to be seen.
+var painted := 0
+func paint_sky(day: float):
+	var step_ := roundi(day*40.)*100+roundi(20.*maxf(smoothstep(2.2,.4,absf(clock.hour-6.8)),smoothstep(2.6,.5,absf(clock.hour-18.6))))
+	if step_==painted or step_<100 and painted<100:
+		return
+	painted = step_
+	var above: ShaderMaterial = land.atmosphere.sky.sky_material
+	above.set_shader_parameter("daylight",(step_/100)/40.)
+	above.set_shader_parameter("ember",(step_%100)/20.)
+
 # Things that need no more than five looks a second.
 func atmosphere(g):
 	var here: Vector3 = g.hero.position
@@ -730,6 +749,9 @@ func atmosphere(g):
 	for l in scene.evening:
 		l.visible = dark>.12
 		l.light_energy = l.get_meta("force")*dark
+	for key in g.foes:
+		if key>=FIRST and key<=LAST:
+			folk.shade(g.foes[key].actor,g.foes[key].actor.position.distance_to(here)<17.)
 	var woods: bool = here.x<-24. and here.x>-150. and here.z>78.
 	scene.flies.emitting = woods and dark>.45 and g.quality.choice!=3
 	if scene.flies.emitting:

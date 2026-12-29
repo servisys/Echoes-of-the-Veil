@@ -84,11 +84,16 @@ func fresh(ids: Array,back:=3) -> String:
 	var list := ids.filter(func(id): return id not in past.slice(-back))
 	return list[rng.randi()%list.size()] if list else ""
 
+# Two decimals: a number with all of its digits changes its last one on the way
+# through the file of a character, and the two copies would not be the same.
+static func short(n: float) -> float:
+	return snappedf(n,.01)
+
 func store() -> Dictionary:
 	var left := {}
 	for key in rests:
-		left[key] = float(minf(rests[key],NEVER))
-	return {"hour":float(hour),"days":days,"rests":left,"past":past.duplicate()}
+		left[key] = short(minf(rests[key],NEVER))
+	return {"hour":short(hour),"days":days,"rests":left,"past":past.duplicate()}
 
 func restore(data):
 	if not data is Dictionary:

@@ -151,3 +151,12 @@ From `tests/craft.gd -- --table`, a minute against targets that strike back, lev
 | Cartografo del Vuoto | Viandante | 4.0 | 5.4 | 5.3 | 31% | 10 |
 | Cartografo del Vuoto | Geometra | 3.6 | 4.5 | 5.1 | 86% | 10 |
 | Cartografo del Vuoto | Fratturatore | 3.7 | 5.0 | 5.5 | 83% | 16 |
+
+## What still makes classes alike (Valbruma, 2026-12-29)
+
+Written down while the new enemies were tried with all 21 classes; nothing was rebalanced.
+- All classes share the same backbone: open cracks, burst them at three, interrupt, step out. The new enemies ask for it at different moments (a raised shield, a song, a hammer in the ground), but the answer is the same key for everybody. What differs is keys 5, 6 and 7 and the resource.
+- Classes that fight from afar have little reason to come close, and enemies rarely punish distance: only the hammer and the charge of the pack reach them.
+- Alone, those who heal or protect others are only sturdier: nobody is there to be healed. The guards of the village do not take healing.
+- In Valbruma a trade counts outside fights: thieves and rangers are noticed from less far, druids gather twice, necromancers, paladins and thieves have a story of their own. The other eighteen have only words.
+- The group of the custom house costs most to the weaver, the necromancer, the emomancer, the barbarian and the ranger: following the advice they still lost 74 to 105 of life in all, the druid 0, the puppeteer 19.

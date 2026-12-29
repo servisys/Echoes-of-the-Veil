@@ -11,6 +11,7 @@ const Look = preload("res://champion.gd")
 const Foley = preload("res://foley.gd")
 const HEART := Vector2(3,97)
 const SEEN := 62.
+const DRAWN := 44.
 const LIVELY := 30.
 const PACE := 1.55
 const REACH := 2.7
@@ -266,7 +267,9 @@ func plan(g,id: String,s: Dictionary,here: Vector2):
 		s.path = []
 	var arrived: bool = s.path.is_empty()
 	s.in = arrived and place!="perso" and PLACES[place][2]
-	var show: bool = away<SEEN and not s.in
+	# A phone on the lowest quality draws fewer bodies, and nobody far throws a
+	# shadow: it would cost as much as the body and nobody would see it.
+	var show: bool = away<(DRAWN if g.quality.choice!=3 else DRAWN*.62) and not s.in
 	if show:
 		var actor := body(id)
 		if not actor.visible:
@@ -278,8 +281,16 @@ func plan(g,id: String,s: Dictionary,here: Vector2):
 		var plate: Label3D = actor.get_node("plate")
 		plate.text = (news+"\n" if news else "")+PEOPLE[id][0]
 		plate.visibility_range_end = 32. if news else 13.
+		shade(actor,away<15.)
 	elif actors.has(id):
 		actors[id].hide()
+
+func shade(actor: Node3D,on: bool):
+	if actor.has_meta("shade") and actor.get_meta("shade")==on:
+		return
+	actor.set_meta("shade",on)
+	for mesh: MeshInstance3D in actor.look.find_children("*","MeshInstance3D",true,false):
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func live(g,id: String,s: Dictionary,dt: float,gap: float):
 	if not shown(id):

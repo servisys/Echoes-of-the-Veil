@@ -143,6 +143,70 @@ func fight(id: String,group: String,level: int,smart: bool,dice: int) -> Diction
 			left += g.remaining[key]/float(g.foes[key].vital)/list.size()
 	return {"time":clock,"won":falls==0 and clock<150.,"lost":lost,"left":left}
 
+# One rule at a time: what a mistake costs and what a right answer gives.
+func rules() -> Array:
+	var v = g.viva
+	var bad := []
+	fight("guerriero","vidone",5,true,1)
+	for key in g.foes.keys():
+		g.land.road.remove(g,key)
+	var at: Vector3 = v.scene.at(T.CAMP)
+	var say := func(ok: bool,text: String):
+		if not ok:
+			bad.append(text)
+	# The shield: weak blows die on it and are answered, a burst breaks it.
+	var blade = v.summon(g,10701,Foe.BLADE,T.CAMP+Vector2(0,-3))
+	blade.raise()
+	say.call(blade.cover>0. and blade.ward(g,{"duel":"heavy"},0)<.3,"lo scudo non ferma niente")
+	blade.ward(g,{"duel":"heavy"},0)
+	say.call(blade.reply,"chi insiste sullo scudo non riceve risposta")
+	blade.lower()
+	blade.rested = 0.
+	blade.raise()
+	say.call(blade.ward(g,{"duel":"heavy"},2)>1. and blade.root>2. and blade.cover<=0.,"due crepe non spezzano lo scudo")
+	# The singer behind the blade, and what it does if nobody stops it.
+	blade.root = 0.
+	var singer = v.summon(g,10702,Foe.SINGER,T.CAMP+Vector2(0,-6))
+	say.call(singer.ward(g,{},0)<.6,"la lama non protegge la voce")
+	g.remaining[10701] = 20
+	singer.finish(g)
+	say.call(g.remaining[10701]>20,"il canto finito non cura nessuno")
+	# The one in command, alone.
+	var head = v.summon(g,10703,Foe.HEAD,T.CAMP+Vector2(3,-4))
+	head.alert = true
+	head.measure(g)
+	say.call(not head.alone and blade.ward(g,{},0)<1.,"il caporale non protegge i suoi")
+	for key in [10701,10702]:
+		g.land.road.remove(g,key)
+	head.measure(g)
+	say.call(head.alone and head.ward(g,{},0)>1.2,"il caporale solo non è più esposto")
+	g.land.road.remove(g,10703)
+	# The officer: his three blows, the hammer left empty, the second half.
+	var boss = v.summon(g,10700,Foe.OFFICER,T.CAMP+Vector2(0,-3))
+	boss.alert = true
+	var pages := []
+	for i in 3:
+		boss.weigh(at)
+		pages.append([boss.page,boss.fan,boss.inner>0.,boss.duration])
+	say.call(pages[0][1] and pages[2][2] and pages.all(func(p): return p[3]>=.8),"i tre colpi non si annunciano: %s"%[pages])
+	say.call(boss.contains(boss.actor.position+Vector3(5,0,0)) and not boss.contains(boss.actor.position+Vector3(1,0,0)),"dentro il giro di catena non si è al sicuro")
+	boss.page = 1
+	boss.root = 0.
+	boss.weigh(at)
+	g.hero.position = v.scene.at(T.CAMP+Vector2(9,6))
+	for i in 60:
+		boss.tick(g,STEP)
+		if boss.root>.5:
+			break
+	say.call(boss.root>2. and boss.ward(g,{},0)>1.5,"il maglio a vuoto non apre una finestra (%.1f)"%boss.root)
+	say.call(boss.song[0]!="" and not boss.second,"manca la sentenza da interrompere")
+	boss.root = 0.
+	g.remaining[10700] = boss.vital/2-1
+	boss.turnover(g)
+	say.call(boss.second and v.pools.size()==2 and g.foes.has(10008) and v.burning(v.pools[0][0]),"manca la seconda fase")
+	# Nobody reads the keys: far and unseen, a guard stays where it is.
+	return bad
+
 func run():
 	g = preload("res://world.tscn").instantiate()
 	g.file = "user://valbruma-scontro-%d.cfg"%Time.get_ticks_usec()
@@ -174,6 +238,7 @@ func run():
 			bad.append(group+": chi legge deve poter vincere")
 		if sum[false][0]>=sum[true][0] and sum[false][2]<sum[true][2]*1.5:
 			bad.append(group+": capire non conviene abbastanza")
+	bad += rules()
 	for b in bad:
 		print("  - ",b)
 	print("PASS valbruma_scontro" if bad.is_empty() else "FAILED valbruma_scontro %d"%bad.size())

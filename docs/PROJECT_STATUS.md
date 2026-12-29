@@ -638,3 +638,6 @@ Published 296668b as gh-pages 1e641fa, Pages run 52475216839, pull request 23, a
 
 ## A map that begins with the world • 2026-12-29
 Published ceace54 as gh-pages ff010dd, Pages run 52479007568; all 82 release checks passed. The owner wanted to see how large the world is, go into a zone by touching it, zoom in both maps, and see the details only of zones already visited. The page now opens on a picture of the world put together from those of the lands, to scale, with 25 zones; the ones never visited are dark shapes with a name and a size. See "The map" in ARCHITECTURE.md. Tried in Chromium at 956 x 440 with touches and a two-finger pinch, not on a real phone.
+
+## Living Valbruma • 2026-12-29
+Not published, not pushed: local branch claude/project-thread-i6yo0o, waiting for the owner. The owner found the fights won by pressing anything, enemies back too soon, the same missions for everybody. Valbruma now has hours, thirteen people with a day of their own, a wood, a custom house in five states, a ruin of the Veil, an optional red glade, six events, three chains and three class stories, and enemies with four habits led by Vidone Lamanera. See "Living Valbruma" in ARCHITECTURE.md. Only automatic players have tried it.
