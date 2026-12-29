@@ -11,10 +11,11 @@ extends Node
 const FINE := Viewport.MSAA_4X
 const SOFT := Viewport.MSAA_2X
 const STEPS := [[1000.,24.,2048,1.,SOFT],[800.,18.,1024,.7,FINE],[640.,14.,1024,.5,FINE],[520.,12.,512,.35,SOFT],[420.,10.,512,.2,Viewport.MSAA_DISABLED]]
-# On a computer every line of the screen is drawn until nothing else helps.
-# Fewer lines are enlarged to the screen: there the edges are smoothed again,
-# which costs less than what the missing lines spare.
-const DESK := [[INF,24.,2048,1.,FINE],[INF,24.,2048,1.,SOFT],[INF,18.,1024,.7,Viewport.MSAA_DISABLED],[900.,14.,1024,.5,SOFT],[640.,12.,512,.35,SOFT]]
+# On a computer the edges are smoothed at every step: without it stairs show on
+# everything. Shadows and grass go first, then some lines, and by itself the
+# picture never goes under the 1080 of a common screen. The last row is only for
+# those who choose the low one.
+const DESK := [[INF,24.,2048,1.,FINE],[INF,24.,2048,1.,SOFT],[INF,14.,1024,.5,SOFT],[1080.,12.,1024,.35,SOFT],[640.,12.,512,.35,SOFT]]
 var steps := STEPS
 # The owner's choice in the diary: automatic, or one fixed step.
 const NAMES := ["Automatica","Alta","Media","Bassa"]
@@ -28,6 +29,8 @@ var step := -1
 # The best step the automatic choice may reach. Where the phone took the
 # graphics away lately it stays on lighter pictures, which need less memory.
 var best := 0
+# The lightest one it may reach.
+var last := STEPS.size()-1
 var span := 0.
 var times := PackedFloat32Array()
 var calm := 0
@@ -55,11 +58,15 @@ func setup(game):
 		choice = kept if kept is int and kept in range(NAMES.size()) else 0
 	var pocket := OS.has_feature("web_ios") or OS.has_feature("web_android") or OS.has_feature("mobile") or tablet()
 	if OS.has_feature("web") and not pocket:
-		steps = DESK
+		desk()
 	if pocket and preload("res://rescue.gd").lately():
 		best = 2
 	if pocket or OS.has_feature("web"):
 		begin()
+
+func desk():
+	steps = DESK
+	last = DESK.size()-2
 
 # An iPad presents itself as a Mac, but no Mac has a glass to touch.
 func tablet() -> bool:
@@ -141,7 +148,7 @@ func judge(usual: float):
 		if doubts<2 and base<0:
 			return
 		doubts = 0
-		if step<steps.size()-1:
+		if step<last:
 			if base<0:
 				base = step
 				origin = usual
