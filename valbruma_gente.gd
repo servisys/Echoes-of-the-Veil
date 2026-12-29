@@ -433,7 +433,7 @@ func at_hand(g) -> String:
 	var best := ""
 	var least := REACH
 	for id in actors:
-		if shown(id) and state[id].fear<=0.:
+		if shown(id) and (state[id].fear<=0. or state[id].place=="perso"):
 			var gap: float = g.hero.position.distance_to(actors[id].position)
 			if gap<least:
 				least = gap

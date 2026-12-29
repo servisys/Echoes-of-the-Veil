@@ -14,6 +14,8 @@ const GROUPS := {
 	"dogana":[Foe.HEAD,Foe.BLADE,Foe.SINGER],
 	"vidone":[Foe.OFFICER],
 	"voce":[Foe.ECHO],
+	# For those who go looking for it: two levels above, and not in the usual run.
+	"rossa":[Foe.PREY,Foe.PREY,Foe.PREY],
 }
 var g
 
@@ -84,7 +86,7 @@ func fight(id: String,group: String,level: int,smart: bool,dice: int) -> Diction
 	v.flags.clear()
 	var list: Array = GROUPS[group]
 	for i in list.size():
-		var foe = v.summon(g,10700+i,list[i],T.CAMP+Vector2(-1+i*2.4,-3.5))
+		var foe = v.summon(g,(v.RED if group=="rossa" else 10700)+i,list[i],T.CAMP+Vector2(-1+i*2.4,-3.5))
 		foe.alert = true
 	var clock := 0.
 	var lost := 0

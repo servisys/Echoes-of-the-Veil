@@ -79,10 +79,15 @@ func note(id: String):
 	if past.size()>12:
 		past = past.slice(-12)
 
-# One of these that did not happen lately, or nothing.
+# One of these that did not happen lately, or nothing. Where little can happen
+# it looks less far back, or the land would fall silent for ever: only the
+# very last one never comes twice in a row.
 func fresh(ids: Array,back:=3) -> String:
-	var list := ids.filter(func(id): return id not in past.slice(-back))
-	return list[rng.randi()%list.size()] if list else ""
+	for k in range(back,0,-1):
+		var list := ids.filter(func(id): return id not in past.slice(-k))
+		if list:
+			return list[rng.randi()%list.size()]
+	return ""
 
 # Two decimals: a number with all of its digits changes its last one on the way
 # through the file of a character, and the two copies would not be the same.

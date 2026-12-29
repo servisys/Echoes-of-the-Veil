@@ -62,7 +62,7 @@ const HAPPENS := {
 	"carro":[Vector2(66,83),260.],
 	"lupi":[Vector2(-40,86),240.],
 	"strappo":[Vector2(-66,104),300.],
-	"tino":[Vector2(-58,100),420.],
+	"tino":[Vector2(-50.6,107.6),420.],
 	"nebbia":[Vector2(0,90),200.],
 	"pellegrino":[Vector2(-29,84.6),300.],
 }
@@ -584,9 +584,9 @@ func happen(g,dt: float):
 	for id in HAPPENS:
 		var p: Vector2 = HAPPENS[id][0]
 		var gap := here.distance_to(p)
-		if id!="nebbia" and (gap<54. or gap>150.):
+		if id!="nebbia" and (gap<50. or gap>150.):
 			continue
-		if id=="strappo" and tales.at("campana")>=tales.DONE or id=="nebbia" and clock.night()<.6 or id=="tino" and (clock.night()>.4 or tales.at("campana") in [3,4]) or id=="carro" and camp in [FREED,REBUILT] and clock.rng.randf()<.6:
+		if id=="strappo" and tales.at("campana")>=tales.DONE or id=="nebbia" and clock.night()<.6 or id=="tino" and (clock.night()>.4 or here.distance_to(folk.spot("tino"))<22. or tales.at("campana") in [3,4]) or id=="carro" and camp in [FREED,REBUILT] and clock.rng.randf()<.6:
 			continue
 		list.append(id)
 	var id := clock.fresh(list)
@@ -619,6 +619,10 @@ func start_event(g,id: String):
 			g.say("L’aria si strappa • Una luce fredda, "+("nel bosco" if event_at.x<0. else "verso le vigne"))
 			Foley.play(g.land,"echo",-4.,.5)
 		"tino":
+			# He went in a while ago: nobody saw him go.
+			folk.state.tino.place = "perso"
+			folk.state.tino.path = []
+			folk.state.tino.at = tales.LOST
 			g.say("Una donna chiama un nome • Tino è entrato nel bosco e non è tornato")
 		"nebbia":
 			g.say("La nebbia sale dal fiume • Si vede poco, e si è visti poco. Le erbe rendono il doppio")
