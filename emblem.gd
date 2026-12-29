@@ -83,7 +83,7 @@ func _draw():
 	var box := Rect2(mid-Vector2(half,half),Vector2(half,half)*2.)
 	disc(self,0,box,Color(.55,.52,.5) if locked else (Color(1.12,1.06,.95) if on or is_hovered() else Color(.82,.78,.74)))
 	disc(self,1,box,Color("2b272d") if locked else tint.darkened(.12 if on else .5))
-	if item<0:
+	if item<0 and symbol:
 		var r := half*.66
 		var ink := Color("7d766d") if locked else (Color("fff3d6") if on else tint.lerp(Color("f3d9a4"),.72))
 		draw_texture_rect_region(SHEET,Rect2(mid-Vector2(r,r),Vector2(r,r)*2.),piece(symbol).grow(-4),ink)
