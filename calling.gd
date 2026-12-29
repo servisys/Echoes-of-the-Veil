@@ -39,12 +39,12 @@ const KIT := {
 	15:{"cut":5,"weapon":"WpPack"},
 	16:{"cut":2,"weapon":"WpDreamer"},
 	17:{"cut":2,"weapon":"WpPuppeteer","off":"WpCross"},
-	18:{"cut":0,"weapon":"WpMaul"},
+	18:{"cut":0,"weapon":"WpForgeman"},
 	19:{"cut":3,"weapon":"Weapon5"},
 	20:{"cut":1,"weapon":"WpCompass"}}
 
 # Those with a generated weapon have a better weapon to find: they leave home with a plain one.
-const PLAIN := {0:"Weapon0",1:"Weapon1",2:"Weapon2",4:"Weapon4",5:"Weapon5",10:"Weapon2",6:"+Axe",16:"Weapon1",17:"Weapon2",15:"WpSpear",11:"Weapon3",13:"WpSickle",14:"WpNeedle",12:"WpRapier",8:"Weapon3",7:"Weapon0",9:"+Astral"}
+const PLAIN := {0:"Weapon0",1:"Weapon1",2:"Weapon2",4:"Weapon4",5:"Weapon5",10:"Weapon2",6:"+Axe",18:"WpMaul",16:"Weapon1",17:"Weapon2",15:"WpSpear",11:"Weapon3",13:"WpSickle",14:"WpNeedle",12:"WpRapier",8:"Weapon3",7:"Weapon0",9:"+Astral"}
 
 # 1 a hat, 2 a hood, that the hair has to make room for.
 static func hat(job: int) -> int:
