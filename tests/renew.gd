@@ -4,6 +4,7 @@ extends SceneTree
 const Native = preload("res://native.gd")
 const Account = preload("res://account.gd")
 const Renew = preload("res://renew.gd")
+const Ota = preload("res://ota.gd")
 const Heroes = preload("res://heroes.gd")
 var site := OS.get_environment("VEIL_SITE")
 var opened := []
@@ -71,19 +72,10 @@ func run():
 		return works
 	Native.trial = "android"
 	FileAccess.open(Native.ADULT,FileAccess.WRITE).store_string("[adulto]\n\nsi=true\n")
-	# Numbers, not letters: 0.1.99 comes before 0.1.362.
-	Renew.mine = "0.1.362.524 (abc)"
-	assert(Renew.numbers("0.1.99.3")<Renew.numbers("0.1.362.524 (abc)") and Renew.numbers("0.1.362.524")<Renew.numbers("0.1.363.2"))
-
-	# From a machine of the same domain, and from no other.
-	var home := "https://echoes-prova.layertre.it"
-	for file in ["https://echoes-prova-vps.layertre.it/app/a.exe","https://a.layertre.it/a.exe"]:
-		assert(Renew.neighbour(file,home),file)
-	for file in ["http://a.layertre.it/a.exe","https://a.layertre.it.example.test/a.exe","https://layertre.it@example.test/a.exe","https://a.layertreXit/a.exe","https://example.test/a.layertre.it/a.exe"]:
-		assert(not Renew.neighbour(file,home),file)
+	Ota.trial = {"account_site":site,"update_key":OS.get_environment("VEIL_KEY"),"version":"0.1.362.524 (abc)","shell":"conchiglia","kind":"android"}
 
 	# No server, no sense, the same, an older one, a foreign name: one enters.
-	for page in [{"away":true},{"text":"<html>"},{"text":"[]"},{"text":"{\"app\":{\"android\":3}}"},{"version":"0.1.362.524"},{"version":"0.1.361.1286"},{"version":"0.1.400.1","more":{"file":site+"/app/altro.apk"}},{"version":"0.1.400.1","more":{"file":"http://example.test/Echoes-of-the-Veil-0.1.400.1-android.apk"}},{"version":"0.1.400.1","more":{"sha256":"x"}}]:
+	for page in [{"away":true},{"text":"<html>"},{"text":"[]"},{"text":"{\"app\":{\"android\":3}}"},{"version":"0.1.362.524"},{"version":"0.1.361.1286"},{"version":"0.1.400.1","more":{"file":"http://example.test/Echoes-of-the-Veil-0.1.400.1-android.apk"}},{"version":"0.1.400.1","more":{"firma":"AAAA"}}]:
 		await mode(page)
 		await reopen()
 		assert(not Renew.due() and seen("Door"),str(page))
@@ -140,6 +132,7 @@ func run():
 
 	# On a computer it starts by itself, once. If that did not help it waits.
 	Native.trial = "windows"
+	Ota.trial.kind = "windows"
 	works = false
 	# This server knows no pieces, either.
 	await mode({"version":"0.1.363.12","whole":true})
@@ -150,14 +143,40 @@ func run():
 	assert(seen("Install") and seen("Notice") and opened.size()==3)
 	await inside()
 
+	# When the changed files are enough, a game that is already open takes those,
+	# and opens again with them. A phone has to be closed by its owner.
+	works = true
+	await mode({"version":"0.1.363.13","light":true})
+	Native.trial = "android"
+	Ota.trial.kind = "android"
+	await reopen()
+	assert(seen("Install") and not seen("Notice"))
+	press("Install")
+	await until(func(): return seen("Shut"))
+	assert(opened.size()==3 and Ota.laid().version=="0.1.363.13")
+	await inside()
+	await mode({"version":"0.1.363.14","light":true})
+	Native.trial = "windows"
+	Ota.trial.kind = "windows"
+	works = false
+	await reopen()
+	await until(func(): return opened.size()==4 and seen("Shut"))
+	assert(opened.pop_back()=="" and Ota.laid().version=="0.1.363.14")
+	# Not on the server: said, with a way out.
+	await mode({"version":"0.1.363.15","light":true,"lost":true})
+	await reopen()
+	await until(func(): return seen("Notice"))
+	assert("non è sul server" in seen("Notice").text and seen("Install") and seen("Browser"))
+
 	# Whoever is playing is not disturbed, and finds it at the list.
 	await mode({"version":"0.1.362.524"})
 	await reopen()
-	assert(not Renew.due() and not DirAccess.get_files_at(Renew.PLACE))
+	assert(not Renew.due() and Array(DirAccess.get_files_at(Renew.PLACE)).all(func(n): return not n.begins_with("Echoes") and n!="tentativo"))
 	current_scene.close()
 	current_scene.choosing = false
 	await mode({"version":"0.1.363.12"})
 	Native.trial = "android"
+	Ota.trial.kind = "android"
 	await Renew.one.check()
 	assert(Renew.due() and not current_scene.panel)
 	current_scene.Roster.open(current_scene)

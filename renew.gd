@@ -1,11 +1,13 @@
 extends Node
 
-# The installed game asks at every start whether a newer one is out, and does
-# not let one in before it is installed. The page of the game publishes the
-# answer, versione.json, see scripts/public_web.py: version, address, size and
-# digest of each installer. Without a network, or without that answer, one
-# plays: the game never waits for it.
+# The installed game does not let one in while a newer one is out. Usually
+# boot.gd has already taken the files that changed before the game opened; this
+# is for the rest: a version that needs a whole new installer, an answer that
+# came late, a game that stays open for days. The page of the game publishes the
+# answer, versione.json, see ota.gd. Without a network, or without that answer,
+# one plays: the game never waits for it.
 const Native = preload("res://native.gd")
+const Ota = preload("res://ota.gd")
 const PLACE := "user://aggiornamento"
 # Which version was already tried: a second try waits for the person, so that
 # an installer that fails cannot close the game for ever.
@@ -18,13 +20,13 @@ const STILL := 30.
 const HOURS := 6.
 static var one
 # Tests write their own here.
-static var mine := ""
 static var started := Callable()
 
 signal ended(code: int,body: PackedByteArray)
 var g
 var ask := HTTPRequest.new()
 var pull := HTTPRequest.new()
+var ota := Ota.new()
 # The newer version, empty when there is none.
 var next := {}
 var asked_at := -INF
@@ -35,6 +37,8 @@ var trouble := ""
 var gone := false
 var quiet := 0.
 var seen := 0
+# When the game was there, 0 once its pack is known to be good.
+var begun := 0
 
 static func begin(world):
 	if not world.Account.on():
@@ -62,9 +66,19 @@ func _ready():
 	pull.use_threads = true
 	pull.download_chunk_size = 1<<20
 	pull.request_completed.connect(func(result,code,_headers,body): ended.emit(code if result==HTTPRequest.RESULT_SUCCESS else 0,body))
+	add_child(ota)
+	begun = Time.get_ticks_msec()
 	check()
 
+func prove():
+	if begun:
+		begun = 0
+		Ota.proven()
+
 func _notification(what):
+	# Closed by its owner, not by a fault.
+	if what==NOTIFICATION_WM_CLOSE_REQUEST or what==NOTIFICATION_WM_GO_BACK_REQUEST:
+		prove()
 	# A phone keeps a game open for days.
 	if what==NOTIFICATION_APPLICATION_RESUMED and is_inside_tree() and next.is_empty() and Time.get_unix_time_from_system()-asked_at>HOURS*3600.:
 		check()
@@ -87,51 +101,24 @@ func check():
 # The newer version in an array, or an empty array without a network.
 func latest() -> Array:
 	asked_at = Time.get_unix_time_from_system()
+	# boot.gd has just asked.
+	if Engine.has_meta("veil_answer"):
+		var text: String = Engine.get_meta("veil_answer")
+		Engine.remove_meta("veil_answer")
+		return [Ota.newer(text)]
 	if ask.request(g.Account.site+"/versione.json",["Cache-Control: no-cache"])!=OK:
 		return []
 	var came: Array = await ask.request_completed
 	if came[0]!=HTTPRequest.RESULT_SUCCESS:
 		return []
 	# A hotel network may answer with a page of its own.
-	var page := JSON.new()
-	return [newer(page.data) if came[1]==200 and page.parse(came[3].get_string_from_utf8())==OK else {}]
+	return [Ota.newer(came[3].get_string_from_utf8()) if came[1]==200 else {}]
 
-# ---------------------------------------------------------------- the answer
-
-static func kind() -> String:
-	return "android" if Native.phone() else "windows"
-
-static func numbers(version: String) -> Array:
-	return Array(version.get_slice(" ",0).split(".")).map(func(n): return int(n))
-
-static func newer(page) -> Dictionary:
-	var apps = page.get("app") if page is Dictionary else null
-	var it = apps.get(kind()) if apps is Dictionary else null
-	if not it is Dictionary:
-		return {}
-	for key in ["versione","file","sha256"]:
-		if not it.get(key) is String:
-			return {}
-	var name_ := "Echoes-of-the-Veil-%s-%s"%[it.versione,"android.apk" if Native.phone() else "windows.exe"]
-	var shape := RegEx.create_from_string("^[0-9]{1,9}(\\.[0-9]{1,9}){1,5}$")
-	var site: String = load("res://account.gd").site
-	if not shape.search(it.versione) or not RegEx.create_from_string("^[0-9a-f]{64}$").search(it.sha256) or not it.get("peso") is float or it.peso<1. or it.peso>2e9:
-		return {}
-	if it.file.get_file()!=name_ or not (it.file.begins_with(site+"/") or neighbour(it.file,site)):
-		return {}
-	# Only forwards: an older one online never replaces what is here.
-	if not numbers(mine if mine else Native.version())<numbers(it.versione):
-		return {}
-	return {"version":it.versione,"file":it.file,"name":name_,"size":int(it.peso),"sum":it.sha256}
-
-# The installers lie on another machine of the same domain, and nowhere else.
-static func neighbour(file: String,site: String) -> bool:
-	var home := RegEx.create_from_string("^https://[a-z0-9-]+\\.([a-z0-9-]+(\\.[a-z0-9-]+)+)$").search(site)
-	return home!=null and RegEx.create_from_string("^https://[a-z0-9-]+\\.%s(/[A-Za-z0-9.-]+)+$"%home.get_string(1).replace(".","\\.")).search(file)!=null
-
-static func clear():
+# Installers only: the packs beside them belong to ota.gd.
+static func clear(but:=""):
 	for file in DirAccess.get_files_at(PLACE) if DirAccess.dir_exists_absolute(PLACE) else PackedStringArray():
-		DirAccess.remove_absolute(PLACE+"/"+file)
+		if file.begins_with("Echoes") and file!=but or file==TRIED.get_file() and not but:
+			DirAccess.remove_absolute(PLACE+"/"+file)
 
 func tried() -> bool:
 	return FileAccess.file_exists(TRIED) and FileAccess.get_file_as_string(TRIED)==next.version
@@ -141,33 +128,38 @@ func tried() -> bool:
 func show():
 	var page = g.Account.one
 	var middle: VBoxContainer = page.sheet("C’è una versione nuova","Renew")
-	page.words(middle,"Hint","Per continuare a giocare va installata la versione %s."%next.version,21)
+	var light := Ota.light(next)
+	page.words(middle,"Hint","Per continuare a giocare serve la versione %s."%next.version,21)
 	page.words(middle,"Safe","I tuoi personaggi restano al loro posto.",17,"d8c9a8")
 	if stage:
 		page.words(middle,"Stage",words(),21,"ffdfaa")
+		if stage=="shut":
+			page.act(middle,"Shut","Chiudi il gioco",func(): Native.leave(g))
 		if stage=="pull":
 			var bar := ProgressBar.new()
 			bar.name = "Bar"
-			bar.max_value = next.size
-			bar.value = seen
+			bar.max_value = ota.total if light else next.size
+			bar.value = ota.so_far() if light else seen
 			bar.show_percentage = false
 			bar.custom_minimum_size = Vector2(460,14)
 			bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			middle.add_child(bar)
 		return
-	if Native.desk() and not trouble and not tried():
+	if Native.desk() and not trouble and (light or not tried()):
 		# On a computer it goes on by itself; a phone may be on a paid network.
 		install.call_deferred()
 		return
-	if not trouble and tried():
+	if not light and not trouble and tried():
 		trouble = "Se l’installazione non è andata a buon fine, riprova o scarica il file dal browser."
 	if trouble:
 		page.words(middle,"Notice",trouble,18,"ffb98a")
-	page.act(middle,"Install","Riprova" if trouble else "Aggiorna • %d MB"%roundi(next.size/1e6),install)
-	page.act(middle,"Browser","Scarica dal browser",func(): page.browser(g.Account.site+"/accesso/" if gone else next.file))
+	page.act(middle,"Install","Riprova" if trouble else "Aggiorna" if light else "Aggiorna • %d MB"%roundi(next.size/1e6),install)
+	page.act(middle,"Browser","Scarica dal browser",func(): page.browser(g.Account.site+"/accesso/" if gone or light else next.file))
 
 func words() -> String:
-	return {"pull":"Scarico… %d di %d MB"%[roundi(seen/1e6),roundi(next.size/1e6)],"check":"Controllo il file…","start":"Il gioco si chiude, si aggiorna e si riapre da solo."}.get(stage,"")
+	if ota.stage:
+		return ota.words()
+	return {"shut":"È pronta. Chiudi il gioco e riaprilo.","pull":"Scarico… %d di %d MB"%[roundi(seen/1e6),roundi(next.size/1e6)],"check":"Controllo il file…","start":"Il gioco si chiude, si aggiorna e si riapre da solo."}.get(stage,"")
 
 func turn(to: String,why:=""):
 	stage = to
@@ -176,7 +168,13 @@ func turn(to: String,why:=""):
 		show()
 
 func _process(delta):
+	# By the clock: the engine shortens the time of slow pictures.
+	if begun and Time.get_ticks_msec()-begun>5000:
+		prove()
 	if stage!="pull":
+		return
+	if ota.stage:
+		paint(ota.so_far())
 		return
 	var now := size(next.name)+pull.get_downloaded_bytes()
 	quiet = 0. if now!=seen else quiet+delta
@@ -185,11 +183,14 @@ func _process(delta):
 		quiet = 0.
 		pull.cancel_request()
 		ended.emit(0,PackedByteArray())
+	paint(seen)
+
+func paint(value: int):
 	var panel = g.panel if is_instance_valid(g) else null
 	var line = panel.find_child("Stage",true,false) if panel else null
 	if line:
 		line.text = words()
-		panel.find_child("Bar",true,false).value = seen
+		panel.find_child("Bar",true,false).value = value
 
 # --------------------------------------------------------------- the download
 
@@ -200,13 +201,14 @@ static func size(name_: String) -> int:
 func install():
 	if stage:
 		return
+	if Ota.light(next):
+		pieces()
+		return
 	gone = false
 	seen = size(next.name)
 	turn("pull")
 	DirAccess.make_dir_recursive_absolute(PLACE)
-	for file in DirAccess.get_files_at(PLACE):
-		if not file.begins_with(next.name) and file!=TRIED.get_file():
-			DirAccess.remove_absolute(PLACE+"/"+file)
+	clear(next.name)
 	var where: String = PLACE+"/"+next.name
 	var turns := 0
 	while size(next.name)<next.size and turns<TRIES and not gone:
@@ -218,22 +220,7 @@ func install():
 			turns += 1
 			await get_tree().create_timer(minf(turns,3.)).timeout
 	if gone:
-		# A newer one took its place meanwhile, or this one was withdrawn.
-		var was: String = next.version
-		var came: Array = await latest()
-		if came and came[0].is_empty():
-			next = {}
-			stage = ""
-			clear()
-			if g.choosing:
-				g.Roster.open(g)
-			return
-		if came and came[0].version!=was:
-			next = came[0]
-			stage = ""
-			install()
-			return
-		turn("","Il file della versione nuova non è sul server. Riprova più tardi o scaricala dalla pagina del gioco.")
+		await missing()
 		return
 	if size(next.name)<next.size:
 		turn("","Il download si è interrotto. Controlla la rete e riprova: riparte da dove era arrivato.")
@@ -257,17 +244,69 @@ func install():
 			turn("","Android non ha aperto il file. Scaricalo dal browser.")
 		return
 	turn("start")
-	if g.Cloud.one and g.Cloud.one.state!="out" and g.Cloud.one.pending():
-		await g.Cloud.one.deliver(4.)
+	await parting()
 	if not launch(file):
 		turn("","Windows non ha avviato l’installazione. Scarica il file dal browser.")
 		return
 	get_tree().quit()
 
+# A newer one took its place meanwhile, or this one was withdrawn.
+func missing():
+	var was: String = next.version
+	var came: Array = await latest()
+	if came and came[0].is_empty():
+		next = {}
+		stage = ""
+		clear()
+		if g.choosing:
+			g.Roster.open(g)
+		return
+	if came and came[0].version!=was:
+		next = came[0]
+		stage = ""
+		install()
+		return
+	turn("","Il file della versione nuova non è sul server. Riprova più tardi o scaricala dalla pagina del gioco.")
+
+# Only the files that changed. They are laid over at the next start: a game that
+# runs cannot change the code it runs with.
+func pieces():
+	gone = false
+	turn("pull")
+	if not await ota.compare(next):
+		gone = ota.gone
+	else:
+		turn("pull")
+		if await ota.bring(next):
+			ota.stage = ""
+			if not Native.desk():
+				turn("shut")
+				return
+			turn("start")
+			await parting()
+			if not launch(""):
+				turn("shut")
+				return
+			get_tree().quit()
+			return
+		gone = ota.gone
+	if gone:
+		await missing()
+	else:
+		turn("",ota.trouble)
+
+# The last changes of the character leave first.
+func parting():
+	if g.Cloud.one and g.Cloud.one.state!="out" and g.Cloud.one.pending():
+		await g.Cloud.one.deliver(4.)
+
 # scripts/windows.nsi waits until the game is closed and opens it again.
 static func launch(file: String) -> bool:
 	if started.is_valid():
 		return started.call(file)
+	if not file:
+		OS.set_restart_on_exit(true)
+		return true
 	if Native.phone():
 		return OS.shell_open(file)==OK
 	return OS.create_process(file,["/S","/RENEW"])>0

@@ -4,6 +4,8 @@
 # With the name Android it builds the whole unsigned package instead.
 # usage: phone_pack.sh <project copy> <output> [Android]
 set -euo pipefail
+steady=$(cd "$(dirname "$0")" && pwd)/steady.gd
+if command -v cygpath >/dev/null; then steady=$(cygpath -m "$steady"); fi
 cd "$1"
 [[ ! -e .git ]] || { echo 'Use a disposable copy, not the working tree' >&2; exit 2; }
 rm -rf .godot
@@ -22,6 +24,7 @@ done
 # A crash of the engine while it reads the pictures is resumed, as in release-web.sh.
 godot --headless --import || godot --headless --import
 if [[ "${3:-}" == Android ]]; then
+    godot --headless --script "$steady"
     godot --headless --export-release Android "$2"
 else
     godot --headless --export-pack WebPhone "$2"

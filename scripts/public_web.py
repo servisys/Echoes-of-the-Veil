@@ -8,7 +8,8 @@ from hashlib import sha256
 from html import escape
 from base64 import b64encode
 import re
-from json import dumps
+from json import dumps, loads
+from pieces import words
 
 # Who may play. One word decides, here or in VEIL_ACCOUNT:
 #   off       no accounts, as on GitHub Pages, which has no server
@@ -427,8 +428,19 @@ def newest(like):
              if (m := re.fullmatch(r'Echoes-of-the-Veil-(\d+(?:\.\d+)+)-'+like,f.name))]
     return max(found)[1:] if found else None
 def apps():
-    return {key:{'versione':found[0],'file':f'{APPS_AT}/{found[1].name}','peso':found[1].stat().st_size,'sha256':sha256(found[1].read_bytes()).hexdigest()}
-            for key,like in [('windows',r'windows\.exe'),('android',r'android\.apk')] if (found := newest(like))}
+    """The newest version of each app. The apps believe only the signed words,
+    written by scripts/pieces.py; the rest is for those up to 0.1.362.627."""
+    all_ = {}
+    for key,like in [('windows',r'windows\.exe'),('android',r'android\.apk')]:
+        if found := newest(like):
+            version,file = found
+            signed = words(file.with_name(f'Echoes-of-the-Veil-{version}-{key}.pezzi'))
+            told = loads(signed['testo'])
+            digest = sha256(file.read_bytes()).hexdigest()
+            assert (told['tipo'],told['versione'],told['installatore']['sha256'])==(key,version,digest), f'{file.name} is not the one that was signed'
+            # The address of the pieces is for scripts/pc/build.sh: the apps know the signed name.
+            all_[key] = {'versione':version,'file':f'{APPS_AT}/{file.name}','pezzi':f'{APPS_AT}/{told["pezzi"]["nome"]}','peso':file.stat().st_size,'sha256':digest,**signed}
+    return all_
 # A browser may open the page it kept, above all from an icon on the Home
 # Screen. Asked while the game loads, without waiting: an old page takes the new
 # one and starts again, once for each version, so that it can never go round.
