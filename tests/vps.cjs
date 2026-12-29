@@ -21,6 +21,12 @@ const GAME = 'https://echoes-prova.layertre.it'
           let size = 0
           for (const name of names.filter(n => n !== 'index.wasm')) size += (await (await fetch(name)).arrayBuffer()).byteLength
           await WebAssembly.compileStreaming(fetch('index.wasm'))
+          // A download that broke goes on from where it was, and a version that
+          // is gone says so: the loading page needs to read both answers.
+          const rest = await fetch(names[0],{ headers: { Range: 'bytes=1500000-' } })
+          if (rest.status !== 206 || (await rest.arrayBuffer()).byteLength !== 500000) return `The rest of a part: ${rest.status}`
+          const gone = await fetch(new URL('veil-0123456789abcdef.pck.0',rest.url).href)
+          if (gone.status !== 404) return `A part that is gone: ${gone.status}`
           return size
         } catch (e) { return e.message }
       }, names)
