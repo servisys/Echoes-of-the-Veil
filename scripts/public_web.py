@@ -479,8 +479,11 @@ pack = f'veil-{digest[:16]}.pck'
 # Phones receive the same game with pictures their graphics chip can read
 # without unpacking them, see phone_pack.sh.
 phone = build/'phone.pck'
-light = f'veil-phone-{sha256(phone.read_bytes()).hexdigest()[:16]}.pck'
-(out/light).write_bytes(compress(phone.read_bytes(),9,mtime=0))
+# The name is that of the bytes that travel: another zlib may press the same
+# pack differently, and what has a name online never changes.
+pressed = compress(phone.read_bytes(),9,mtime=0)
+light = f'veil-phone-{sha256(pressed).hexdigest()[:16]}.pck'
+(out/light).write_bytes(pressed)
 files = {name:[(f'{name}.{i}',size) for i,size in enumerate(split(out/name))] for name in (pack,light)}
 files['index.wasm'] = [('index.wasm',(out/'index.wasm').stat().st_size)]
 assert '"index.pck":' in html and '"executable":"index"' in html
