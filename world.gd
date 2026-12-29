@@ -1884,6 +1884,7 @@ func _physics_process(dt):
 		preload("res://resident.gd").greet(resident,gesture_time,gap,look)
 		if resident.has_meta("look"):
 			resident.get_meta("look").converse(resident,dt,gap)
+	preload("res://pilgrim.gd").attend(land.guide,hero.position,dt)
 	var previous_phase: float = hero.phase
 	hero.threatened = encounter.visible and not spirit
 	hero.look.course = (dir if roll_step<=0. else Vector3.ZERO).rotated(Vector3.UP,-hero.rotation.y)

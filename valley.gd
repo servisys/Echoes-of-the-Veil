@@ -372,7 +372,8 @@ func _ready():
 			var courses := 14 if z==-36 else rng.randi_range(3,9)
 			pillars[Vector2i(int(x),z)] = courses*.6
 			for j in courses:
-				shape(self,Vector3(x,0.3+j*0.6,z),Vector3(1.32,0.58,1.32),"676379",1)
+				# Any gap between two courses shows the sky through the pillar.
+				shape(self,Vector3(x,0.3+j*0.6,z),Vector3(1.32,0.602,1.32),"676379",1)
 		for j in 10:
 			shape(self,Vector3(side*(4.8-0.48*j),8.4+j*0.43,-36),Vector3(0.68,1.15,1.55),"817988").rotation.z = side*0.73
 		for j in 17:
@@ -423,11 +424,11 @@ func _ready():
 	road.town.settle(self)
 	mira.rotation.y = PI
 	ivo = resident(PORT,1)
-	guide = figure(GUIDE,"36747a","79fff1")
+	guide = preload("res://pilgrim.gd").build(self,GUIDE)
 	add_child(lights)
 	for i in 14:
 		shape(lights,ABBEY.lerp(GUIDE,i/14.0)+Vector3.UP*0.3,Vector3.ONE*0.13,"79fff1","sphere")
-	shape(guide,Vector3.UP*2.45,Vector3(0.24,0.24,0.24),"ffcb78").rotation.z = PI/4
+	shape(guide,Vector3.UP*2.98,Vector3(0.24,0.24,0.24),"ffcb78").rotation.z = PI/4
 	for p in BEACONS:
 		var fire := Node3D.new()
 		add_child(fire)
