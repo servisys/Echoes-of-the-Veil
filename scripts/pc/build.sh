@@ -60,10 +60,11 @@ VEIL_ACCOUNT=required VEIL_TRIAL=1 VEIL_APPS="$(native "$out/app")" VEIL_APPS_AT
     run site python3 scripts/public_web.py "$work/site"
 run package bash scripts/vps-package.sh prova "$work/site" "$out"
 
-# The page must ask only for what this very build gives to the VPS.
+# The page must ask only for what this very build gives to the VPS. The pieces
+# of an update are named only where the installed games look, in versione.json.
 package="$(cd "$out"; ls veil-prova-*.tar.gz)"
 (cd "$out"; tar -tzf "$package" | sed -n 's|^files/||p' | grep . | sort) >"$work/given"
-grep -ohE "$files/(app/)?[A-Za-z0-9._-]+" "$out/pagina/index.html" "$out/pagina/accesso/index.html" | sed "s|$files/||" | sort -u >"$work/asked"
+grep -ohE "$files/(app/)?[A-Za-z0-9._-]+" "$out/pagina/index.html" "$out/pagina/accesso/index.html" "$out/pagina/versione.json" | sed "s|$files/||" | sort -u >"$work/asked"
 (cat "$work/given"; cd "$out"; ls app/*) | sort >"$work/all"
 diff "$work/asked" "$work/all" || { echo 'The page and the files do not match' >&2; exit 1; }
 (cd "$out"; sha256sum "$package" app/* $(find pagina -type f | sort) >SHA256.txt)

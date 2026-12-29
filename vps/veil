@@ -7,7 +7,7 @@ usage() {
     cat <<'TXT'
 veil stato                                   che cosa gira, spazio, ultima copia
 veil pubblica AMBIENTE FILE|URL SHA256       installa una versione e la controlla
-veil app AMBIENTE FILE|URL SHA256            mette in linea un installatore, Windows o Android
+veil app AMBIENTE FILE|URL SHA256            mette in linea un installatore o i pezzi di un aggiornamento
 veil torna AMBIENTE                          rimette la versione precedente
 veil copia AMBIENTE|tutti                    copia cifrata, anche fuori se configurato
 veil ripristina AMBIENTE COPIA CHIAVE        rimette i dati di una copia
@@ -90,14 +90,15 @@ publish() {
     tidy "$env"
     echo "Pubblicata $id su $(value "$env" HOST). Ora si può pubblicare la pagina."
 }
-# Installers have a life of their own: they change less often than the game.
+# Installers have a life of their own: they change less often than the game. So
+# do the pieces (.pezzi), from which an installed game takes only what changed.
 app() {
     local env="$1" from="$2" sum="$3" name kind work got
     known "$env"
     [[ "$sum" =~ ^[0-9a-f]{64}$ ]] || stop "lo SHA256 ha 64 cifre"
     name="$(basename "$from")"
-    [[ "$name" =~ ^Echoes-of-the-Veil-[0-9]+(\.[0-9]+)*-(windows\.exe|windows\.zip|android\.apk)$ ]] ||
-        stop "il nome «$name» non è di un installatore: serve Echoes-of-the-Veil-VERSIONE-windows.exe, -windows.zip o -android.apk"
+    [[ "$name" =~ ^Echoes-of-the-Veil-[0-9]+(\.[0-9]+)*-(windows\.(exe|zip|pezzi)|android\.(apk|pezzi))$ ]] ||
+        stop "il nome «$name» non è di un installatore: serve Echoes-of-the-Veil-VERSIONE- e poi windows.exe, windows.zip, windows.pezzi, android.apk o android.pezzi"
     kind="${BASH_REMATCH[2]}"
     [ "$(df --output=avail -m /srv | tail -1)" -gt 2000 ] || stop "servono almeno 2 GB liberi"
     work="$(mktemp -d "/srv/veil/$env/.work.XXXXXX")"
