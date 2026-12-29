@@ -70,6 +70,8 @@ func run():
 	DirAccess.remove_absolute(Native.FILE)
 	Native.trial = "windows"
 	g = await world(file)
+	# The automatic choice never goes below 1080 lines there either.
+	assert(g.quality.steps[g.quality.last][0]==1080.)
 	assert(g.quality.steps==g.quality.DESK and Glass.page()==Native.screen and Native.screen.on())
 	g.CharacterSheet.open(g,7)
 	assert(g.panel.find_child("Leave",true,false) and g.panel.find_child("Full",true,false))

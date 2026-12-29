@@ -67,14 +67,24 @@ func run():
 	q.apply(4)
 	assert(not g.land.atmosphere.glow_enabled and g.land.air.dust.multimesh.visible_instance_count<40)
 	q.apply(0)
-	# A computer gives up smoothing, shadows and grass before any line.
-	q.steps = q.DESK
+	# A computer gives up shadows and grass before any line, smooths the edges
+	# at every step and by itself never goes under 1080 lines.
+	q.desk()
 	assert(q.DESK.size()==q.STEPS.size())
 	for i in 3:
 		q.apply(i)
 		assert(root.scaling_3d_scale==1.)
-	assert(root.msaa_3d==Viewport.MSAA_DISABLED and bed.visible_instance_count<bed.instance_count)
+	assert(bed.visible_instance_count<bed.instance_count)
+	assert(q.DESK.all(func(row): return row[4]!=Viewport.MSAA_DISABLED))
+	q.settle()
+	for i in 3:
+		q.judge(1./30)
+	assert(q.step==3 and q.DESK[3][0]==1080.)
+	# No faster there either: the better picture comes back, as on a phone.
+	q.judge(1./30)
+	assert(q.step==1 and q.capped>0)
 	q.steps = q.STEPS
+	q.last = q.STEPS.size()-1
 	q.settle()
 	# The bar of the arts is drawn again only when something on it changes.
 	var bar = g.battle_bar

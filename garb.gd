@@ -72,6 +72,7 @@ static func cloth(set_: String) -> ShaderMaterial:
 		for map in ["color","normal","orm"]:
 			m.set_shader_parameter(map+"_map",load("res://assets/characters/%s_%s.webp"%[set_,map]))
 		m.set_shader_parameter("weave",load("res://assets/materials/weave.webp"))
+		m.set_shader_parameter("threads",{"garb":240.,"gear":150.}.get(set_,70.))
 		cloths[set_] = m
 	return cloths[set_]
 
