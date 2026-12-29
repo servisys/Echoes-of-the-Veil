@@ -7,8 +7,9 @@ extends RefCounted
 static func now(g) -> String:
 	if g.seeking and g.Relics.available(g,g.seeking):
 		return "Relic"
-	if g.alba.guiding(g):
-		return "Alba%d"%g.alba.tracked if g.alba.tracked>=0 and g.alba.tracked<g.alba.MAIN else "AlbaStory"
+	var far = g.land.guide_of(g)
+	if far:
+		return far.tag+(str(far.tracked) if far.tracked>=0 and far.tracked<far.MAIN else "Story")
 	if g.raid.guiding(g):
 		return "RaidQuest"
 	if g.isle.guiding(g):
@@ -39,8 +40,9 @@ static func bar(g) -> String:
 # A shore of its own leads by itself: from there only its tasks can be chosen.
 static func abroad(g,id: String) -> String:
 	var at: Vector3 = g.hero.position
-	if g.alba.within(at):
-		return "" if id.begins_with("Alba") else "Prima torna in valle con la barca."
+	var far = g.land.abroad(at)
+	if far:
+		return "" if id.begins_with(far.tag) else "Prima torna in valle con la %s."%("slitta" if far.gate else "barca")
 	if g.isle.within(at):
 		return "" if id=="IsleQuest" else "Prima torna in valle con la barca."
 	if g.sea.within(at):
@@ -52,11 +54,12 @@ static func follow(g,id: String):
 		return
 	g.quest.quiet(g)
 	g.land.ridge.leaving = g.land.Ridge.upon(g.hero.position)
-	var n := id.trim_prefix("Lande").trim_prefix("Alba").trim_prefix("Task").to_int()
+	var far = g.land.realm_of(id)
+	var n := id.trim_prefix(far.tag if far else "Lande").trim_prefix("Task").to_int()
 	if id=="Story":
 		g.sea.tracked = false
-	elif id=="AlbaStory":
-		g.alba.tracked = g.alba.MAIN
+	elif far:
+		far.tracked = far.MAIN if id.ends_with("Story") else n
 	elif id=="RaidQuest":
 		g.raid.tracked = true
 	elif id=="IsleQuest":
@@ -76,8 +79,6 @@ static func follow(g,id: String):
 		g.sides.follow(g,n)
 	elif id.begins_with("Lande"):
 		g.lands.follow(g,n)
-	elif id.begins_with("Alba"):
-		g.alba.tracked = n
 	settle(g)
 
 # Back to the story, with the task still in hand.
@@ -125,8 +126,10 @@ static func list(g) -> Array:
 		out.append({"id":"IsleQuest","icon":"grave-stone","tint":"3f7f8c","title":"L’isola dei Sei","line":g.isle.journal(g)})
 	if g.sea.open(g) and g.sea.step<g.sea.DONE:
 		out.append({"id":"SeaQuest","icon":"waves","tint":"7f98a4","title":"Il mare senza acqua","line":g.sea.journal(g)})
-	if g.alba.open(g) and g.alba.step<g.alba.DONE:
-		out.append({"id":"AlbaStory","icon":"candelabra","tint":"c07a5a","title":g.alba.T.TITLE,"line":g.alba.journal(g)})
+	for far in g.land.realms:
+		if far.open(g) and far.step<far.DONE:
+			var own: Dictionary = far.entries(g)[0]
+			out.append({"id":far.tag+"Story","icon":own.icon,"tint":own.tint,"title":own.title,"line":own.line})
 	out += g.sides.errands(g)
 	if g.bane.want:
 		var wolf: bool = g.bane.want==g.bane.WOLF
@@ -135,7 +138,8 @@ static func list(g) -> Array:
 		out.append({"id":"Voice","icon":"star-crescent","tint":"6a5a9c","title":g.rise.spot()[1],"line":"Un luogo che hai scelto nella pagina Velo.","quit":give_up.bind(g,false)})
 	if g.lands.scene:
 		out += g.lands.errands(g)
-	out += g.alba.errands(g)
+	for far in g.land.realms:
+		out += far.errands(g)
 	if g.seeking and on=="Relic":
 		out.append({"id":"Relic","icon":"treasure-chest","tint":"b08a3a","title":g.Path.ITEMS[g.seeking][0],"line":"Un legame da cercare, scelto nella pagina Legami."})
 	if on=="RaidQuest":
@@ -145,7 +149,7 @@ static func list(g) -> Array:
 		var id: String = entry.id
 		entry.followed = id==on
 		var why := shut if shut else abroad(g,id)
-		var place: bool = id=="IsleQuest" and g.isle.within(g.hero.position) or id=="SeaQuest" and g.sea.within(g.hero.position) or id=="AlbaStory" and g.alba.within(g.hero.position)
+		var place: bool = id=="IsleQuest" and g.isle.within(g.hero.position) or id=="SeaQuest" and g.sea.within(g.hero.position) or id.ends_with("Story") and g.land.realm_of(id) and g.land.realm_of(id)==g.land.abroad(g.hero.position)
 		if id=="Story" and id==on or place and id==on:
 			pass
 		elif id==on:

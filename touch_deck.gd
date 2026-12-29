@@ -45,9 +45,10 @@ var due := 0.
 var resting := true
 var laid := {}
 var laid_at := {}
-# Menu strip and thumb cluster, in interface units.
+# Menu strip and thumb cluster, in interface units. The sheet is cut at BAND:
+# every control has to lie whole on one side, shadow included.
 const BAND := 220.
-const SHEET := Vector2(520,640)
+const SHEET := Vector2(520,664)
 var sheet := preload("res://plate.gd").new()
 var face := Control.new()
 var on: CanvasItem = self

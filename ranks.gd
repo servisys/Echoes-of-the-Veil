@@ -5,7 +5,7 @@ extends RefCounted
 # gifts. Every gift is a rule the player can read and answer.
 # Lowest and highest level of the enemies of each land. In between they keep
 # the level of the hero, so a land can be too hard, right, and then easy.
-const RANGES := {"valle":[1,6],"alta":[3,8],"cenere":[4,9],"monte":[5,10],"sale":[6,11],"isola":[1,9],"mare":[6,12],"lago":[8,11],"raid":[12,12]}
+const RANGES := {"valle":[1,6],"alta":[3,8],"cenere":[4,9],"monte":[5,10],"sale":[6,11],"isola":[1,9],"mare":[6,12],"lago":[8,11],"nevi":[7,12],"palude":[9,12],"raid":[12,12]}
 # Enemies with a life of their own, written by hand: only the number is shown.
 const GUARDS := {-5:1,-16:2,-30:3,90:4,-23:4}
 const BELOW := {-5:4,-16:4,-30:5,-51:6,-52:6,-40:7}

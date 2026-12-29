@@ -6,6 +6,8 @@ uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform vec3 player_chest;
 // Birches: white bark, and no rime on their gold.
 uniform float pale = 0.;
+// Snow lying on the boughs.
+uniform float snow = 0.;
 varying vec3 branch_position;
 varying float living;
 void vertex(){
@@ -36,6 +38,7 @@ void fragment(){
 		// A cold rime on whatever faces the sky.
 		float rime=smoothstep(.55,.95,leaf.r)*.55;
 		ALBEDO=mix(COLOR.rgb*(.35+1.35*leaf.r),vec3(.42,.49,.54),rime*(1.-pale));
+		ALBEDO=mix(ALBEDO,vec3(.70,.78,.88)*(.45+.65*leaf.r),snow*smoothstep(.28,.62,leaf.r));
 		NORMAL=normalize(FRONT_FACING?NORMAL:-NORMAL);
 		BACKLIGHT=COLOR.rgb*.35;
 		ROUGHNESS=.9;

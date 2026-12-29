@@ -6,10 +6,10 @@ extends SceneTree
 # wider, it is taken apart, six dots a metre: --resolution 4128x713 and the
 # names terra0 terra1 terra2 terra3 after the folder. The mountain, six dots a
 # metre too: --resolution 1680x1020 and the name monte. The eastern shore, five dots a metre:
-# --resolution 2200x1800 and the name alba.
+# --resolution 2200x1800 and the names alba nevi palude.
 const VIEWS := {
 	"terra0":Vector3(0,0,-225.625),"terra1":Vector3(0,0,-106.875),"terra2":Vector3(0,0,11.875),"terra3":Vector3(0,0,130.625),
-	"isola":Vector3(0,0,-1250),"riva":Vector3(0,0,-1700),"secca":Vector3(0,0,-2000),"stiva":Vector3(0,0,-2300),"monte":Vector3(-470,0,37),"alba":Vector3(0,0,-2700),
+	"isola":Vector3(0,0,-1250),"riva":Vector3(0,0,-1700),"secca":Vector3(0,0,-2000),"stiva":Vector3(0,0,-2300),"monte":Vector3(-470,0,37),"alba":Vector3(0,0,-2700),"nevi":Vector3(0,0,-3300),"palude":Vector3(0,0,-3900),
 }
 var g
 
@@ -37,14 +37,15 @@ func run():
 func shoot(view: String,out: String):
 	var land = g.land
 	var middle: Vector3 = VIEWS[view]
-	var wide := 688. if view.begins_with("terra") else (280. if view=="monte" else (440. if view=="alba" else 230.))
-	if view=="alba":
-		land.alba.prepare()
+	var far = {"alba":land.alba,"nevi":land.nevi,"palude":land.palude}.get(view)
+	var wide := 688. if view.begins_with("terra") else (280. if view=="monte" else (440. if far else 230.))
+	if far:
+		far.prepare()
 	g.hero.position = middle
 	g.refresh()
 	# What lies far away is asleep until the hero is there.
-	for owner_ in [land.isle,land.sea]+([land.alba] if view=="alba" else []):
-		owner_.inside = owner_==land.alba or owner_.inside
+	for owner_ in [land.isle,land.sea]+([far] if far else []):
+		owner_.inside = owner_==far or owner_.inside
 		owner_.show(g)
 	for stand in [[land.isle.scene,"isola"],[land.sea.scene,"riva"],[land.sea.town.scene,"secca"],[land.sea.ship.scene,"stiva"]]:
 		stand[0].stage.visible = stand[1]==view
@@ -57,10 +58,11 @@ func shoot(view: String,out: String):
 	# The carpet of grass that follows the eye would be a square on the map.
 	for carpet in land.open.grass:
 		carpet.hide()
-	if view=="alba":
-		for part in land.alba.scene.beams:
-			part.hide()
-		for part in land.alba.scene.grass:
+	if far:
+		if view=="alba":
+			for part in far.scene.beams:
+				part.hide()
+		for part in far.scene.grass:
 			part.hide()
 	for sheet in [land.open.monte.clouds,land.open.monte.ranges,land.open.monte.flakes]:
 		sheet.hide()
@@ -87,10 +89,10 @@ func shoot(view: String,out: String):
 	land.atmosphere.ambient_light_color = Color.WHITE
 	land.moon.light_color = Color("fff0dc")
 	land.atmosphere.fog_enabled = false
-	land.atmosphere.ambient_light_energy = .5 if view in ["riva","secca"] else (3. if view=="isola" else 1.2)
-	var pale := view in ["riva","secca"]
+	land.atmosphere.ambient_light_energy = .5 if view in ["riva","secca","nevi"] else (3. if view=="isola" else 1.2)
+	var pale := view in ["riva","secca","nevi"]
 	land.moon.light_energy = .55 if pale else 1.7
-	land.moon.rotation_degrees = Vector3(-42,142,0)
+	land.moon.rotation_degrees = Vector3(-24 if view=="nevi" else -42,142,0)
 	land.moon.directional_shadow_max_distance = 420.
 	var eye := Camera3D.new()
 	g.add_child(eye)
@@ -98,7 +100,7 @@ func shoot(view: String,out: String):
 	eye.keep_aspect = Camera3D.KEEP_WIDTH
 	eye.size = wide
 	eye.near = 1.
-	eye.far = 220. if view!="alba" else 170.
+	eye.far = 170. if far else 220.
 	eye.position = middle+Vector3.UP*160.
 	eye.rotation = Vector3(-PI*.5,0,0)
 	eye.make_current()

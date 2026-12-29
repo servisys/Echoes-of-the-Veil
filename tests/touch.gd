@@ -42,6 +42,13 @@ func run():
 			assert(a==b or deck.center(a).distance_to(deck.center(b))>deck.reach(a)+deck.reach(b))
 		for b in deck.PILLS:
 			assert(not deck.area(b).intersects(deck.area(a)))
+	# The picture they are painted on is shown in two pieces: none is cut.
+	for a in deck.PILLS:
+		assert(deck.spot_of(a).y-deck.PILL.y*.5-8.>=deck.BAND)
+	for a in deck.RING:
+		assert(deck.spot_of(a).y-deck.reach(a)-5.>=deck.BAND)
+	for a in deck.MENU:
+		assert(deck.spot_of(a).y+deck.reach(a)+5.<=deck.BAND)
 	assert(deck.plain("T Parla a Mira")=="Parla a Mira")
 	assert(deck.plain("In mischia • Tieni J")=="In mischia • Tieni premuto Colpo")
 	assert("premi" not in deck.plain("Alla campana premi F. Sotto l’arco premi T e poi F."))

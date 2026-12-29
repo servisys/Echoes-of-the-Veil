@@ -634,3 +634,12 @@ Published 71c38f3 as gh-pages 83696ed, Pages run 52351671211, pull request 31; a
 
 ## Gear for the ranger, the cleric and the necromancer • 2026-12-28
 Published 551c3ce as gh-pages b677adb, Pages run 52385528401, pull request 35; all release checks passed. The six classes of the beginning now all have generated pieces, each shown when something is worn in its place; the bow of the ranger comes with the weapon. The pieces were made on the owner's second computer, whose card has 8 GB: free memory of the computer, not of the card, is the limit there. Not tried on a real phone.
+
+## A new Guide beyond the Veil • 2026-12-29
+Published 7dd284b as gh-pages 5cfec01, Pages run 52469981540, pull request 37; all release checks passed. The owner found the Guide still drawn as the blocky knight of the first version. `pilgrim.gd` now draws a hooded keeper of the border with a lantern, only from pieces already in the game. In the same release the "Torna" button is no longer cut in two on phones and the broken pillars have no gaps. Not tried on a real phone. The hound and the moth of the crypt, the last beasts of the first version, follow in a release of their own.
+
+## New bodies for the hound and the moth of the crypt • 2026-12-29
+Published 83ee952 as gh-pages fb55edd, Pages run 52471920022, pull request 39; all release checks passed. They were the last beasts of the first version. No new files to download; fights and movements are unchanged. Not tried on a real phone.
+
+## The silent snow and the low land of lights • 2026-12-29
+Approved by the owner on 2026-12-29, pull request 23. Two far lands on a common base; rules in ARCHITECTURE.md, "Far lands on a common base", stories in GAME_DESIGN.md. All 82 release checks, `tests/party.sh`, `tests/render.cjs` and `tests/parts.cjs` pass. In Chromium at 956 x 440 both journeys were made with touches only and both last fights open; no real phone has run it. The balance was judged by the automatic checks, not by a player. Their errands are in the list of the diary. Older saves load, the shore of the dawn is unchanged.

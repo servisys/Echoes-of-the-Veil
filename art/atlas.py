@@ -122,6 +122,21 @@ def dawn():
     out=mix(out,crags(h,w,150,np.ones((h,w,3),np.float32)*rgb('6e5f5c'),1.4),rim)
     save('alba',painted(out,.8,.3,.95),76)
 
+def far(name,ground,warm,dark):
+    # The newer lands, 440 by 360 metres: the picture, hills at the rim.
+    im=Image.open(f'{SRC}/{name}.png').convert('RGBA').resize((1760,1440),Image.LANCZOS)
+    out=np.asarray(im,np.float32)[...,:3]/255
+    h,w=out.shape[:2]
+    Y,X=np.mgrid[0:h,0:w].astype(np.float32);x=X/4-220;z=Y/4-180
+    west=-np.inf if name=='nevi' else 0
+    rim=smooth(8,26,np.maximum(np.maximum((x if west==0 else np.abs(x))-206,0)*1.4,np.maximum(np.abs(z)-164,0)*1.6)+9*(noise(h,w,90,3)-.5))
+    if name=='palude':
+        # The river on the west side, and its bank.
+        out=mix(np.clip(out*np.array([.62,.86,.84],np.float32),0,1),rgb('1d4046')*(.8+.35*noise(h,w,200)[...,None]),smooth(-158,-166,x+4*np.sin(z*.05))*~((np.abs(z-112)<1.6)&(x>-168)))
+        rim=rim*smooth(-166,-150,x)
+    out=mix(out,crags(h,w,150,np.ones((h,w,3),np.float32)*rgb(ground),1.4),rim)
+    save(name,painted(out,.8,warm,dark),76)
+
 def alone(name,ground,dark,fade,warm=.42):
     img,alpha=load(name);h,w=alpha.shape
     if name=='isola':
@@ -176,6 +191,10 @@ def world():
     # Monte Corvo, alone above the western woods.
     cone=np.clip(1-np.hypot((wx-745)/92,(wy-478)/74),0,1)
     height=np.maximum(height,cone**.8*(1.25+.7*ridge));sea=sea*(1-smooth(0,.12,cone))
+    # The Nevi Mute behind it, the bog where the river leaves the lake.
+    cold=np.clip(1-np.hypot((wx-806)/150,(wy-196)/112),0,1);bog=smooth(1.,.75,np.hypot((wx-1500)/135,(wy-806)/82))
+    height=np.maximum(height,smooth(0,.35,cold)*(.25+.75*ridge));sea=sea*(1-smooth(0,.12,cold))
+    height=height*(1-.92*bog)
     # Dunes and old shoals on the sea bed.
     bed=.05*np.sin(wy/9.+3*noise(H,W,90,3)*6)+.25*noise(H,W,120,5)
     height=height*(1-sea)+(bed*.35-.12)*sea
@@ -186,6 +205,8 @@ def world():
     ground=mix(np.broadcast_to(ash,(H,W,3)),valley,smooth(330,420,wy));ground=mix(ground,salt,smooth(690,760,wy))
     rock=mix(ground*.6+.4*rgb('6f6a6c'),np.broadcast_to(rgb('d9d6d2'),(H,W,3)),smooth(1.02,1.2,height+.1*noise(H,W,30,3)))
     col=mix(ground,rock,smooth(.3,.62,height))
+    col=mix(col,np.broadcast_to(rgb('cfd8e4'),(H,W,3)),smooth(.04,.3,cold)*(.55+.45*smooth(.35,.6,noise(H,W,40,4))))
+    pools=smooth(.50,.56,noise(H,W,26,3));col=mix(col,mix(np.broadcast_to(rgb('3f5a40'),(H,W,3)),np.broadcast_to(rgb('16363c'),(H,W,3)),pools),bog)
     cracks=noise(H,W,34,4,True);pan=np.ones((H,W,3),np.float32)*rgb('a39b8f')*(.72+.4*noise(H,W,60,4))[...,None]*(1-.4*smooth(.80,.93,cracks))[...,None]
     col=mix(col,pan,sea)
     col=col*(.25+1.1*s)[...,None]
@@ -196,6 +217,14 @@ def world():
     ry=520+16*np.sin(X/47.)+9*np.sin(X/19.+1)+smooth(1100,1420,X)*24
     rv=smooth(6.5,4.,np.abs(Y-ry))*smooth(coast.mean()+30,coast.mean()+70,X)*smooth(1402,1392,X)
     col=mix(col,np.broadcast_to(rgb('2b626c'),(H,W,3)),rv)
+    # And the one that leaves it, down to the bog.
+    dx=1540+7*np.sin(Y/11.)-(Y-712)*.35;down=smooth(6.5,4.,np.abs(X-dx))*smooth(704,712,Y)*smooth(790,774,Y)
+    col=mix(col,np.broadcast_to(rgb('2b626c'),(H,W,3)),down)
+    # The lake of glass, and lights in the bog.
+    col=mix(col,np.broadcast_to(rgb('6fa6c2'),(H,W,3)),smooth(1.1,.9,np.hypot((wx-811)/16,(wy-204)/10)))
+    for _ in range(70):
+        a=rng.uniform(0,2*np.pi);q=rng.uniform(0,.8)**.5;px=int(1500+125*q*np.cos(a));py=int(806+74*q*np.sin(a))
+        g=np.exp(-((X-px)**2+(Y-py)**2)/rng.uniform(4,12))[...,None];col=col+g*rgb(('5fe8c0','b08cff','ffd27a')[_%3])*.8
     # Ink along the coasts.
     for m in (sea,pool):
         d=np.abs(m-.5);col=col*(1-.65*smooth(.42,.1,d))[...,None]
@@ -235,11 +264,13 @@ def world():
 
 if __name__=='__main__':
     import os;os.makedirs(OUT,exist_ok=True)
-    which=sys.argv[2:] or ['mondo','terra','isola','riva','secca','stiva','monte','alba']
+    which=sys.argv[2:] or ['mondo','terra','isola','riva','secca','stiva','monte','alba','nevi','palude']
     if 'mondo' in which:world()
     if 'terra' in which:mainland()
     if 'monte' in which:peak()
     if 'alba' in which:dawn()
+    if 'nevi' in which:far('nevi','7a8494',.22,.92)
+    if 'palude' in which:far('palude','3f5048',.3,1.05)
     if 'isola' in which:alone('isola','173b44',1.15,(.8,1.15))
     if 'riva' in which:alone('riva','8d867b',.8,(.62,.95))
     if 'secca' in which:alone('secca','8d867b',.8,(.62,.95))
