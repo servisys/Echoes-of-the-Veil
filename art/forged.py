@@ -28,6 +28,7 @@ GOLD=np.array([1.05,.80,.48])
 # where fur needs more, fur: height from which its strands are welded, gem:
 # violet is crystal and not steel, scar: box behind where dark marks are painted
 # over and holes are closed, dark: how dark such a mark is, plate: everything that is not dark is metal, iron: pieces where grey is metal,
+# bone: nothing is metal,
 # wolf: a head on the shoulder made grey (half width, heights, how far it sticks out),
 # puff: a shoulder that is a whole ball (place along the arm, height, size),
 # apron: under the belt, how far the middle of the chest may stick out and for
@@ -47,6 +48,8 @@ PLAIN={
  'dreamer':dict(busto=(-.27,.30),spalla=.43,arma=(-.05,1.45),gem=True,hue=1.,light=dict(busto=.33,spalla=.33,braccio=.34,stivale=.30,arma=.34)),
  'puppeteer':dict(busto=(-.23,.30),spalla=.45,arma=(-.30,.64),gamba=(-.25,.0,.068),scar=(-.2,.2,-.2,.3),dark=.2,hue=.95,light=dict(busto=.50,spalla=.52,braccio=.50,stivale=.20,arma=.46),steel='arma'),
  'forgeman':dict(busto=(-.27,.30),spalla=.45,arma=(-.30,.86),gamba=(-.2,.15,.080),apron=(.150,.17),iron='busto stivale braccio',hue=1.,light=dict(busto=.28,spalla=.24,braccio=.27,stivale=.25,arma=.28),steel='arma spalla'),
+ 'ossuary':dict(busto=(-.22,.30),spalla=.41,arma=(-.25,.95,.075),gamba=(-.2,.15,.080),bone=True,tint=(1.10,.97,.83),light=dict(busto=.55,spalla=.50,braccio=.46,stivale=.26,arma=.50)),
+ 'mapmaker':dict(busto=(-.25,.31),spalla=.36,arma=(-.05,1.40),gamba=(-.25,.10,.075),hue=.8,light=dict(busto=.29,spalla=.29,braccio=.32,stivale=.29,arma=.38),steel='arma'),
  'warlock':dict(busto=(-.25,.30),spalla=.27,arma=(-.33,.62),light=dict(busto=.105,spalla=.13,braccio=.105,stivale=.10,arma=.34),steel='arma'),
 }
 # place on the picture (x, y, side) and tone
@@ -370,6 +373,7 @@ def paint(name,mat):
         bright=np.maximum(gold,pale) if name not in PLAIN[KIND].get('steel','') else 1-step(.30,.5,sat)*(1-step(1.6,2.4,hi/mid))
         if PLAIN[KIND].get('plate'):bright=step(.14,.26,hi)*(1-step(.45,.6,sat)*(1-step(.38,.5,hi)))
         if name in PLAIN[KIND].get('iron',''):bright=np.maximum(bright,(1-step(.20,.32,sat))*step(.24,.34,hi))
+        if PLAIN[KIND].get('bone'):bright=bright*0
         if PLAIN[KIND].get('gem'):bright=bright*(1-step(1.06,1.16,raw[...,2]/np.maximum(raw[...,1],.01)))
     # The light is raised, not the channels one by one, or black leather turns green.
     else:
