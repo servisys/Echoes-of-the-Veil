@@ -3,8 +3,10 @@
 import math
 import numpy as np
 from PIL import Image
-S=1024;rng=np.random.default_rng(5);Y,X=np.mgrid[0:S,0:S]/S
+import os
+Q=int(os.environ.get('BIG','1'));S=1024*Q;rng=np.random.default_rng(5);Y,X=np.mgrid[0:S,0:S]/S
 def blur(a,s):
+    s=s*Q
     f=np.fft.rfft2(a);ky=np.fft.fftfreq(S)[:,None];kx=np.fft.rfftfreq(S)[None];return np.fft.irfft2(f*np.exp(-2*(np.pi*s)**2*(kx**2+ky**2)),s=a.shape)
 def noise(fx,fy=None,oct=5,g=.55,seed=0):
     r=np.random.default_rng(seed);fy=fy or fx;o=np.zeros((S,S));a=1
@@ -29,7 +31,7 @@ def strokes(layers,r,q=7.):
     means=[blur(a,r*.55) for a in layers];spread=sum(np.maximum(blur(a*a,r*.55)-m*m,0) for a,m in zip(layers,means));spread/=spread.mean()+1e-12
     total=0;done=[0 for _ in layers]
     for k in range(8):
-        dy,dx=round(r*math.sin(k*math.pi/4)),round(r*math.cos(k*math.pi/4));w=1/(1e-3+np.roll(spread,(dy,dx),(0,1)))**(q/2);total=total+w
+        dy,dx=round(Q*r*math.sin(k*math.pi/4)),round(Q*r*math.cos(k*math.pi/4));w=1/(1e-3+np.roll(spread,(dy,dx),(0,1)))**(q/2);total=total+w
         for i,m in enumerate(means):done[i]=done[i]+w*np.roll(m,(dy,dx),(0,1))
     return [d/total for d in done]
 def paint(c,h,edge,grain):
@@ -37,7 +39,7 @@ def paint(c,h,edge,grain):
     # border, cold shade in the hollows, and a stroke that follows the material.
     before=c.mean();light=c.mean(2);line=np.clip((blur(light,4)-light)/(blur(light,4)+.02)*2.2-.35,0,1)
     c=np.dstack(strokes([c[...,i] for i in range(3)],7));wide=h-blur(h,9);near=h-blur(h,3)
-    gx=np.roll(h,-3,1)-np.roll(h,3,1);gy=np.roll(h,-3,0)-np.roll(h,3,0);lit=np.clip((gx*.55+gy*.85)*edge*1.6,-1,1)
+    gx=np.roll(h,-3*Q,1)-np.roll(h,3*Q,1);gy=np.roll(h,-3*Q,0)-np.roll(h,3*Q,0);lit=np.clip((gx*.55+gy*.85)*edge*1.6,-1,1)
     stroke=noise(*grain,oct=3,g=.6,seed=61);band=ss(.42,.47,stroke)*.5+ss(.60,.64,stroke)*.5
     c=c*(.76+.46*band)[...,None]
     c=lerp(c,c*[.50,.52,.72],np.clip(-wide*edge*1.5,0,.75));c=lerp(c,c*[.62,.64,.80],np.clip(-lit,0,1)*.6)
@@ -69,9 +71,9 @@ rows=9;y=Y*rows;ri=np.floor(y).astype(int)%rows;fy=y%1;cols=8;x=X*cols+.5*(ri%2)
 # 5 forest floor: earth, pebbles, dead leaves
 p1,p2,pi_=voronoi(26,26,.95,51);peb=(pick(pi_,10)>.8)*ss(.42,.18,p1);n=noise(12,oct=7,g=.62,seed=52);c=lerp([.045,.038,.028],[.155,.125,.082],n)*(.7+.5*fine)[...,None];c=lerp(c,[.075,.085,.036],ss(.5,.72,noise(6,oct=6,seed=53))*.75);h=.45*n+.12*fine+.35*peb;c=lerp(c,lerp([.18,.17,.155],[.30,.275,.24],pick(pi_,11)),peb)
 for q in range(620):
-    cx,cy,a,l=rng.random()*S,rng.random()*S,rng.random()*np.pi,rng.uniform(9,21);R=int(l)+2;yy,xx_=np.mgrid[-R:R+1,-R:R+1];u=(xx_*np.cos(a)+yy*np.sin(a))/l;v=(-xx_*np.sin(a)+yy*np.cos(a))/(l*.42);mk=(np.abs(v)<(1-u*u)*.95)&(np.abs(u)<1);iy=(int(cy)+yy)%S;ix=(int(cx)+xx_)%S;k=[(.13,.07,.03),(.10,.055,.028),(.08,.055,.035),(.15,.095,.04)][q%4];sh=(.65+.5*(1-np.abs(v))+.25*u)*rng.uniform(.5,1);c[iy[mk],ix[mk]]=np.array(k)*sh[mk][:,None];h[iy[mk],ix[mk]]=.62+.12*(1-np.abs(v[mk]))+.1*u[mk]
+    cx,cy,a,l=rng.random()*S,rng.random()*S,rng.random()*np.pi,rng.uniform(9,21)*Q;R=int(l)+2;yy,xx_=np.mgrid[-R:R+1,-R:R+1];u=(xx_*np.cos(a)+yy*np.sin(a))/l;v=(-xx_*np.sin(a)+yy*np.cos(a))/(l*.42);mk=(np.abs(v)<(1-u*u)*.95)&(np.abs(u)<1);iy=(int(cy)+yy)%S;ix=(int(cx)+xx_)%S;k=[(.13,.07,.03),(.10,.055,.028),(.08,.055,.035),(.15,.095,.04)][q%4];sh=(.65+.5*(1-np.abs(v))+.25*u)*rng.uniform(.5,1);c[iy[mk],ix[mk]]=np.array(k)*sh[mk][:,None];h[iy[mk],ix[mk]]=.62+.12*(1-np.abs(v[mk]))+.1*u[mk]
 add(c,h,.02,.95-.1*n,.7,(26,26))
-D='/home/claude/Echoes-of-the-Veil/assets/materials/';import os;os.makedirs(D,exist_ok=True)
+D=os.environ.get('RICH','/home/claude/Echoes-of-the-Veil/assets/')+'materials/';os.makedirs(D,exist_ok=True)
 col=np.concatenate([np.dstack([np.clip(c,0,1)**(1/2.2)]) for c,_,_ in out]);Image.fromarray((col*255).astype(np.uint8)).save(D+'surfaces_color.webp',quality=86,method=5)
-nr=np.concatenate([np.array(Image.fromarray((np.dstack([n[...,0]*.5+.5,n[...,1]*.5+.5,r])*255).astype(np.uint8)).resize((512,512),Image.LANCZOS)) for _,n,r in out]);Image.fromarray(nr).save(D+'surfaces_relief.webp',quality=92,method=5)
+nr=np.concatenate([np.array(Image.fromarray((np.dstack([n[...,0]*.5+.5,n[...,1]*.5+.5,r])*255).astype(np.uint8)).resize((512*Q,512*Q),Image.LANCZOS)) for _,n,r in out]);Image.fromarray(nr).save(D+'surfaces_relief.webp',quality=92,method=5)
 Image.fromarray((np.concatenate([np.concatenate([(np.clip(o[0],0,1)**(1/2.2)*255).astype(np.uint8)[::2,::2] for o in out[a:a+3]],1) for a in(0,3)])).astype(np.uint8)).save('/tmp/art/tiles.jpg')

@@ -6,7 +6,7 @@ import numpy as np,bpy,bmesh
 from mathutils import Vector
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from skimage.measure import marching_cubes
-OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','characters','horse.glb')
+OUT=os.environ['RICH']+'characters/horse.glb' if 'RICH' in os.environ else os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','characters','horse.glb')
 rng=np.random.default_rng(7)
 def smin(a,b,k):
     h=np.clip(.5+.5*(b-a)/k,0,1);return b*(1-h)+a*h-k*h*(1-h)
@@ -144,7 +144,9 @@ def emit(name,V,F,rgb,W,smooth=True,rough=None):
     o.parent=rig;mod=o.modifiers.new('rig','ARMATURE');mod.object=rig
     print(name,len(V),len(F));return o
 
+MORE=float(os.environ.get('MORE','1'))
 def mesh_of(f,lo,hi,h,tris):
+    if MORE>1:h*=.65;tris=int(tris*MORE)
     ax=[np.arange(l,u+h,h) for l,u in zip(lo,hi)];p=np.stack(np.meshgrid(*ax,indexing='ij'),-1).astype(np.float32)
     v,t,_,_=marching_cubes(f(p),0,spacing=(h,)*3);v=v+np.array(lo)
     me=bpy.data.meshes.new('t');me.from_pydata([tuple(q) for q in v],[],[tuple(int(i) for i in q) for q in t])

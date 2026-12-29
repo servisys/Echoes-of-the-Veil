@@ -8,7 +8,8 @@ from mathutils import noise,Vector
 from PIL import Image,ImageFilter
 from scipy.spatial import cKDTree
 GARB,OUT=sys.argv[-2:]
-SIZE=512
+import os
+Q=int(os.environ.get('BIG','1'));SIZE=512*Q
 LEATHER,SKIN,OWN=4,5,7
 I=np.interp
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -169,10 +170,10 @@ half=np.arange(SIZE)<SIZE//2
 tone=np.where(half[None,:,None],np.array([.37,.315,.235]),np.array([.50,.46,.43]))
 dirt=I(np.linspace(1,0,SIZE),[0,.16,.4],[.72,.9,1])[:,None]
 col=tone*(shade*np.where(half[None],dirt,I(np.linspace(1,0,SIZE),[0,.3,.6],[.65,.9,1])[:,None]))[...,None]
-col[:12]=.667
+col[:12*Q]=.667
 Image.fromarray((np.clip(col,0,1)*255).astype('uint8')).save(OUT+'/linen_color.webp',quality=90,method=6)
-nm[:12]=(0,0,1);Image.fromarray(((nm*.5+.5)*255).astype('uint8')).save(OUT+'/linen_normal.webp',quality=90,method=6)
-orm=np.zeros((SIZE,SIZE,3),'uint8');orm[...,0]=255;orm[...,1]=232;orm[:12,:,1]=150
+nm[:12*Q]=(0,0,1);Image.fromarray(((nm*.5+.5)*255).astype('uint8')).save(OUT+'/linen_normal.webp',quality=90,method=6)
+orm=np.zeros((SIZE,SIZE,3),'uint8');orm[...,0]=255;orm[...,1]=232;orm[:12*Q,:,1]=150
 Image.fromarray(orm).save(OUT+'/linen_orm.webp',quality=90,method=6)
 for x in bpy.data.objects:x.select_set(True)
 bpy.ops.export_scene.gltf(filepath=OUT+'/linen.glb',use_selection=True,export_animations=False,export_materials='NONE',export_vertex_color='ACTIVE',export_all_vertex_colors=True)

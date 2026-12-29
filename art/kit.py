@@ -125,13 +125,16 @@ def join(objs,name):
     active(objs[0])
     for o in objs:o.select_set(True)
     bpy.ops.object.join();o=bpy.context.view_layer.objects.active;o.name=name;o.data.name=name;return o
+import os
+BIG=int(os.environ.get("BIG","1"));MORE=float(os.environ.get("MORE","1"))
 def bake(o,path,size=1024,samples=12,margin=.004,uv=True):
+    size=size*BIG
     active(o)
     if uv:
         while o.data.uv_layers:o.data.uv_layers.remove(o.data.uv_layers[0])
         o.data.uv_layers.new(name='UVMap');bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT')
         bpy.ops.uv.smart_project(angle_limit=math.radians(62),island_margin=margin,area_weight=.3);bpy.ops.object.mode_set(mode='OBJECT')
-    s=bpy.context.scene;s.render.engine='CYCLES';s.cycles.samples=samples;s.render.bake.margin=6
+    s=bpy.context.scene;s.render.engine='CYCLES';s.cycles.samples=samples;s.render.bake.margin=6*BIG
     mats=[m for m in o.data.materials];out={}
     def run(kind,typ,cs,**kw):
         im=bpy.data.images.new(name=o.name+kind,width=size,height=size);im.colorspace_settings.name=cs

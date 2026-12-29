@@ -15,7 +15,7 @@ for n,parts in K.items():
             p.data.uv_layers.new(name='flesh')
         for m in p.data.uv_layers[:]:
             if m.name!='flesh':p.data.uv_layers.remove(m)
-    o=join(parts,n);n0=sum(len(p.vertices)-2 for p in o.data.polygons);lim=LIMIT.get(n,3000)
+    o=join(parts,n);n0=sum(len(p.vertices)-2 for p in o.data.polygons);lim=int(LIMIT.get(n,3000)*MORE)
     mods(o,('TRIANGULATE',{}))
     if n0>lim:mods(o,('DECIMATE',dict(ratio=lim/n0)))
     K[n]=o;TOTAL[n]=(n0,len(o.data.polygons))

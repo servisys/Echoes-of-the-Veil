@@ -13,7 +13,10 @@ def chain(p,pts,k):
     for a,b in zip(pts,pts[1:]):
         e=cone(p,a[:3],b[:3],a[3],b[3]);d=e if d is None else smin(d,e,k)
     return d
+import os
+MORE=float(os.environ.get('MORE','1'))
 def solid(f,lo,hi,h,tris,name,paint):
+    if name.startswith('Wolf') and MORE>1:h*=.6;tris=int(tris*MORE)
     ax=[np.arange(l,u+h,h) for l,u in zip(lo,hi)];p=np.stack(np.meshgrid(*ax,indexing='ij'),-1)
     v,t,_,_=marching_cubes(f(p),0,spacing=(h,)*3);v=v+np.array(lo)
     me=bpy.data.meshes.new(name);me.from_pydata([(x,-z,y) for x,y,z in v],[],[tuple(int(i) for i in q) for q in t]);me.update()
@@ -86,4 +89,4 @@ def wolf():
         x,y,z=p.T;c=mix(np.tile(H('514450'),(len(p),1)),H('221e29'),st(-.2,.8,n[:,1]));return mix(c,H('14121a'),st(.55,.8,z)),1.+.5*st(.1,.4,z),0*x
     solid(lambda p:chain(p,[(0,.0,-.06,.09),(0,-.08,.2,.1),(0,-.25,.48,.13),(0,-.42,.72,.09),(0,-.53,.9,.015)],.1),(-.2,-.6,-.2),(.2,.15,.97),.02,600,'WolfTail',tp)
 bpy.ops.wm.read_factory_settings(use_empty=True);fox();wolf()
-bpy.ops.export_scene.gltf(filepath='/home/claude/Echoes-of-the-Veil/assets/characters/beasts.glb',export_format='GLB',export_vertex_color='ACTIVE',export_all_vertex_colors=True,export_materials='PLACEHOLDER')
+bpy.ops.export_scene.gltf(filepath=os.environ.get('RICH','/home/claude/Echoes-of-the-Veil/assets/')+'characters/beasts.glb',export_format='GLB',export_vertex_color='ACTIVE',export_all_vertex_colors=True,export_materials='PLACEHOLDER')

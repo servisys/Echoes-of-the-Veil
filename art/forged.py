@@ -14,7 +14,8 @@ from scipy.spatial import cKDTree
 from PIL import Image
 KIND,SOURCE,GARB,OUT=sys.argv[-4:]
 I=np.interp
-SIZE=2048
+import os
+BIG=int(os.environ.get('BIG','1'));SIZE=2048*BIG
 # Zones of garb.gd: the plates take the dye of metal, the lining the dark one.
 METAL,OWN,DARK=3,7,9
 # The dye the warrior gives to metal, see garb.gd dyes_of: what is painted here
@@ -70,7 +71,8 @@ IVORY,STEEL,GILT=np.array([.60,.575,.51]),np.array([.46,.47,.50]),np.array([.74,
 MOSS,BARK=np.array([.125,.185,.095]),np.array([.235,.150,.092])
 # Black leather that the night does not swallow, and old bone.
 PITCH,BONE,IRON,WOOD=np.array([.088,.098,.102]),np.array([.60,.54,.42]),np.array([.27,.29,.31]),np.array([.17,.095,.065])
-WHITE=(1536,1536,512)
+CELL={k:(x*BIG,y*BIG,s*BIG,t) for k,(x,y,s,t) in CELL.items()}
+WHITE=(1536*BIG,1536*BIG,512*BIG)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=GARB)
@@ -402,7 +404,7 @@ def link(me,n):
 def lining(R,keep):
     f=[t for t in R[2] if keep(R[0][list(t)].mean(0))];used=sorted({i for t in f for i in t});at={i:k for k,i in enumerate(used)}
     V=(R[0]-R[3]*.014)[used];me=bpy.data.meshes.new('lining');me.from_pydata(V.tolist(),[],[[at[i] for i in t] for t in f])
-    n=np.array([l.vertex_index for l in me.loops]);u=np.stack([(WHITE[0]+100+V[n][:,0]*300)/SIZE,1-(WHITE[1]+200+V[n][:,2]*100)/SIZE],1)
+    n=np.array([l.vertex_index for l in me.loops]);u=np.stack([(WHITE[0]+(100+V[n][:,0]*300)*BIG)/SIZE,1-(WHITE[1]+(200+V[n][:,2]*100)*BIG)/SIZE],1)
     me.uv_layers.new(name='UVMap').data.foreach_set('uv',u.astype('f').ravel());zone(me,DARK);o=link(me,'lining');rig(o,R[1][used],False);return [o]
 LINE={**{'Top'+k.title():(BUST,lambda c:c[2]>1.40) for k in PLAIN},'TopNecro':(BUST,lambda c:c[2]>1.40),'TopWarden':(BUST,lambda c:c[2]>1.40),'TopCleric':(BUST,lambda c:c[2]>1.40),'TopMage':(BUST,lambda c:c[2]>1.40),'TopThief':(BUST,lambda c:c[2]>1.30),'TopForged':(BUST,lambda c:c[2]>1.36),'LegForged':(LEG,lambda c:c[2]>.78 or .42<c[2]<.60),'ArmForged':(ARM,lambda c:.14<abs(c[0])<.30 or .40<abs(c[0])<.48)}
 
@@ -414,6 +416,7 @@ def join(parts,name):
 out=[arm];total=0
 for name,id_,fit,bones,count,mid in SET:
     if KIND in PLAIN:count=PLAIN[KIND].get('tris',{}).get(name,count)
+    count=int(count*float(os.environ.get('MORE','1')))
     had=set(bpy.data.objects);bpy.ops.import_scene.gltf(filepath=f'{SOURCE}/{name}.glb')
     new=[x for x in bpy.data.objects if x not in had];o=[x for x in new if x.type=='MESH'][0];me=o.data
     paint(name,me.materials[0])

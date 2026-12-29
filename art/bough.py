@@ -1,8 +1,9 @@
 # A spruce bough seen from above: root on the left, tip on the right.
 # Grey needles with alpha. The game multiplies them by the tree's own colour.
-import random, math, sys
+import os, random, math, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+Q = int(os.environ.get('BIG', '1'))
 random.seed(3); S = 2048
 rgb = Image.new('L', (S, S), 60); a = Image.new('L', (S, S), 0)
 D = ImageDraw.Draw(rgb); A = ImageDraw.Draw(a)
@@ -28,10 +29,10 @@ for layer in range(2):
             twig(x + random.uniform(-25, 25), S / 2, s * random.uniform(.75, .98), reach, 1)
 twig(20, S / 2, 0, S - 120, 0)
 D.line([(0, S / 2), (S * .8, S / 2)], fill=40, width=16); A.line([(0, S / 2), (S * .8, S / 2)], fill=255, width=16)
-im = Image.merge('RGBA', (rgb, rgb, rgb, a)).resize((512, 512), Image.LANCZOS)
+im = Image.merge('RGBA', (rgb, rgb, rgb, a)).resize((512*Q, 512*Q), Image.LANCZOS)
 p = np.asarray(im).astype(np.float32)
 # Bleed colour under the transparent area so mipmaps keep clean edges.
-al = p[..., 3:] / 255; blur = Image.fromarray((p[..., 0] * al[..., 0]).astype(np.uint8)).filter(ImageFilter.GaussianBlur(9)); wa = Image.fromarray((al[..., 0] * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(9))
+al = p[..., 3:] / 255; blur = Image.fromarray((p[..., 0] * al[..., 0]).astype(np.uint8)).filter(ImageFilter.GaussianBlur(9*Q)); wa = Image.fromarray((al[..., 0] * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(9*Q))
 fill = np.asarray(blur) / np.maximum(1, np.asarray(wa)) * 255
 g = p[..., 0] * al[..., 0] + fill * (1 - al[..., 0]); out = np.dstack([g, g, g, p[..., 3]]).clip(0, 255).astype(np.uint8)
 Image.fromarray(out, 'RGBA').save(sys.argv[1], quality=88, method=6, exact=True)
