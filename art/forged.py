@@ -5,7 +5,7 @@
 # as large as a unit: here they are laid on the bones of the hero, lightened,
 # doubled where they come in pairs, painted on one picture and written as
 # forged.glb, thief.glb or mage.glb, in the same form as the clothes of garb.py.
-# usage: python forged.py <forged|thief|mage|warden|cleric|necro> <folder of the pieces> <garb.glb> <output folder>
+# usage: python forged.py <forged|thief|mage|warden|cleric|necro, or a name in PLAIN> <folder of the pieces> <garb.glb> <output folder>
 import bpy,bmesh,io,sys
 import numpy as np
 from mathutils import Vector
