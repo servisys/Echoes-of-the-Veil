@@ -35,7 +35,7 @@ GOLD=np.array([1.05,.80,.48])
 # wider than the leg, with its half width, and how light each piece is made (dark leather about .15).
 PLAIN={
  'barbarian':dict(busto=(-.25,.30),spalla=.45,arma=(-.36,.80),gamba=(-.15,.10,.068),hue=1.,tint=(1.12,.93,.80),tris=dict(stivale=1900),fur=dict(stivale=.11),light=dict(busto=.27,spalla=.25,braccio=.24,stivale=.21,arma=.30),steel='arma'),
- 'sorcerer':dict(busto=(-.25,.30),spalla=.32,arma=(-.38,.62),gem=True,scar=(-.21,.21,-.24,.13),light=dict(busto=.34,spalla=.27,braccio=.25,stivale=.23,arma=.42),steel='arma'),
+ 'sorcerer':dict(busto=(-.25,.30),spalla=.32,gamba=(-.25,.02,.070),arma=(-.38,.62),gem=True,scar=(-.21,.21,-.24,.13),light=dict(busto=.34,spalla=.27,braccio=.25,stivale=.23,arma=.42),steel='arma'),
  'paladin':dict(busto=(-.15,.32),spalla=.45,arma=(-.30,1.05),gamba=(-.15,.10,.070),plate=True,apron=(.150,.12),hue=1.,light=dict(busto=.42,spalla=.42,braccio=.44,stivale=.42,arma=.48)),
  'monk':dict(busto=(-.24,.30),spalla=.45,arma=(0,1.5),gamba=(-.15,.10,.080),stivale=.35,scar=(-.2,.2,-.2,.2),hue=1.1,light=dict(busto=.62,spalla=.60,braccio=.50,stivale=.46,arma=.24)),
  'bard':dict(busto=(-.25,.30),spalla=9,puff=(.215,1.425,.24),arma=(-.35,1.),hue=1.,light=dict(busto=.42,spalla=.42,braccio=.34,stivale=.30,arma=.42),steel='arma'),
