@@ -1,5 +1,6 @@
 # The map: aerial pictures of the game painted over as an old relief map, and
-# the picture of the whole world, which is invented here from nothing.
+# the picture of the whole world, in which they lie to scale among
+# hills and a dry sea that are invented here.
 # usage: atlas.py <folder with the pictures of tests/capture_atlas.gd>
 import sys,numpy as np
 from PIL import Image
@@ -122,6 +123,21 @@ def dawn():
     out=mix(out,crags(h,w,150,np.ones((h,w,3),np.float32)*rgb('6e5f5c'),1.4),rim)
     save('alba',painted(out,.8,.3,.95),76)
 
+def far(name,ground,warm,dark):
+    # The newer lands, 440 by 360 metres: the picture, hills at the rim.
+    im=Image.open(f'{SRC}/{name}.png').convert('RGBA').resize((1760,1440),Image.LANCZOS)
+    out=np.asarray(im,np.float32)[...,:3]/255
+    h,w=out.shape[:2]
+    Y,X=np.mgrid[0:h,0:w].astype(np.float32);x=X/4-220;z=Y/4-180
+    west=-np.inf if name=='nevi' else 0
+    rim=smooth(8,26,np.maximum(np.maximum((x if west==0 else np.abs(x))-206,0)*1.4,np.maximum(np.abs(z)-164,0)*1.6)+9*(noise(h,w,90,3)-.5))
+    if name=='palude':
+        # The river on the west side, and its bank.
+        out=mix(np.clip(out*np.array([.62,.86,.84],np.float32),0,1),rgb('1d4046')*(.8+.35*noise(h,w,200)[...,None]),smooth(-158,-166,x+4*np.sin(z*.05))*~((np.abs(z-112)<1.6)&(x>-168)))
+        rim=rim*smooth(-166,-150,x)
+    out=mix(out,crags(h,w,150,np.ones((h,w,3),np.float32)*rgb(ground),1.4),rim)
+    save(name,painted(out,.8,warm,dark),76)
+
 def alone(name,ground,dark,fade,warm=.42):
     img,alpha=load(name);h,w=alpha.shape
     if name=='isola':
@@ -140,107 +156,114 @@ def alone(name,ground,dark,fade,warm=.42):
 
 # ---------------------------------------------------------------- the world
 
-W,H=2048,944
-# Where the road of the mainland runs on the picture: atlas.gd has the same.
-ROAD=[(-285,1130,30),(-235,1118,100),(-203,1096,168),(-155,1030,252),(-97,968,322),(-47,1040,394),(-35,1050,412),(10,1010,482),(31,1004,520),(71,1040,590),(111,992,668),(139,950,726),(175,900,796)]
-SEA=[(820,846),(700,838),(590,780),(470,700),(400,560),(372,440)]
-LAKE=(1640,560)
+W,H=2560,1180
+# Where each land lies: the point of the picture that is the middle of the land,
+# that middle in metres, dots a metre. BOARD in atlas.gd holds the same.
+BOARD={'terra':((1290,656.25),(0,0),1.25),'monte':((1290,656.25),(0,0),1.25),'nevi':((640,370),(0,-3300),1.),'alba':((2270,560),(0,-2700),1.),'palude':((1960,975),(0,-3900),1.),
+    'isola':((1890,600),(0,-1250),1.25),'riva':((1130,1036),(0,-1700),1.25),'secca':((740,1010),(0,-2000),1.25),'stiva':((390,900),(0,-2300),1.25)}
+GROUND={'terra':(-340,-285,680,475),'monte':(-610,-48,280,170),'nevi':(-220,-3480,440,360),'alba':(-220,-2880,440,360),'palude':(-220,-4080,440,360),
+    'isola':(-90,-1309.375,180,118.75),'riva':(-90,-1759.375,180,118.75),'secca':(-90,-2059.375,180,118.75),'stiva':(-90,-2359.375,180,118.75)}
+LAKE=(1905,610)
 
-# A smooth line through the points; atlas.gd bends its marker the same way.
-def curve(p,k,t):
-    i=np.clip(np.searchsorted(k,t,'right')-1,0,len(k)-2);u=(t-k[i])/(k[i+1]-k[i]);u=u[:,None]
+def spline(points,n=1600):
+    p=np.array(points,float);k=np.concatenate([[0],np.cumsum(np.hypot(*np.diff(p,axis=0).T))]);k/=k[-1];t=np.linspace(0,1,n)
+    i=np.clip(np.searchsorted(k,t,'right')-1,0,len(k)-2);u=((t-k[i])/(k[i+1]-k[i]))[:,None]
     a,b,c,d=p[np.maximum(i-1,0)],p[i],p[i+1],p[np.minimum(i+2,len(p)-1)]
-    q=.5*(2*b+(c-a)*u+(2*a-5*b+4*c-d)*u*u+(3*b-a-3*c+d)*u**3)
-    return q[:,0],q[:,1]
+    return .5*(2*b+(c-a)*u+(2*a-5*b+4*c-d)*u*u+(3*b-a-3*c+d)*u**3)
+
+def away(points):
+    q=spline(points);m=np.ones((H,W),bool)
+    m[np.clip(q[:,1].round().astype(int),0,H-1),np.clip(q[:,0].round().astype(int),0,W-1)]=False
+    return distance_transform_edt(m)
 
 def world():
     Y,X=np.mgrid[0:H,0:W].astype(np.float32)
-    wx=X+90*(noise(H,W,170,4)-.5);wy=Y+90*(noise(H,W,170,4)-.5)
-    zs=[p[0] for p in ROAD];ys=[p[2] for p in ROAD]
-    road=gaussian_filter(np.interp(Y,ys,[p[1] for p in ROAD]),(26,0)).astype(np.float32)
-    near=np.abs(wx-road)
-    # The dried sea fills the west and the south, the lake lies east.
-    coast=700-150*np.sin(Y/210.)+smooth(660,900,Y)*330
-    sea=smooth(14,-14,wx-coast)
-    lake=np.hypot((wx-LAKE[0])/250,(wy-LAKE[1])/165)
+    wx=X+110*(noise(H,W,200,5)-.5);wy=Y+110*(noise(H,W,200,5)-.5)
+    # The dried sea fills the west and the south.
+    coast=np.interp(Y,[0,200,420,600,760,900,1000,1180],[250,330,400,470,640,900,1330,1560]).astype(np.float32)
+    sea=smooth(16,-16,wx-gaussian_filter(coast,(22,0)))
+    lake=np.hypot((wx-LAKE[0])/188,(wy-LAKE[1])/200)
     pool=smooth(1.03,.97,lake)
-    isle=smooth(1.06,.94,np.hypot((wx-LAKE[0])/46,(wy-LAKE[1])/58))
-    pool=pool*(1-isle)
-    ridge=noise(H,W,150,7,True,.55)
-    # The valley opens around Mira and Valbruma.
-    open_=smooth(392,432,wy)*smooth(712,668,wy)
-    lift=smooth(34+130*open_,150+120*open_,near)*(1-sea)*smooth(1.0,1.5,lake)
-    spur=np.exp(-((X-1165)/62)**2-((Y-560)/34)**2)            # Alise's ridge
-    lift=np.maximum(lift*(1-.75*spur),.35*spur)
-    height=ridge*(.12+.95*lift)+.35*lift
-    # Monte Corvo, alone above the western woods.
-    cone=np.clip(1-np.hypot((wx-745)/92,(wy-478)/74),0,1)
-    height=np.maximum(height,cone**.8*(1.25+.7*ridge));sea=sea*(1-smooth(0,.12,cone))
-    # Dunes and old shoals on the sea bed.
+    ridge=noise(H,W,170,7,True,.55)
+    # How far a point lies from the lands one can walk: there the hills rise.
+    walk=np.ones((H,W),bool)
+    for n,(at,mid,k) in BOARD.items():
+        if n in('isola','riva','secca','stiva'):continue
+        x,z,w,h=GROUND[n];x0=int(at[0]+(x-mid[0])*k);y0=int(at[1]+(z-mid[1])*k);walk[y0:y0+int(h*k),x0:x0+int(w*k)]=False
+    far=distance_transform_edt(walk).astype(np.float32)
+    lift=(.35+.65*smooth(0,130,far))*(1-sea)*smooth(1.0,1.45,lake)
+    height=(ridge*(.12+.95*lift)+.35*lift)*(1-sea)*(1-pool)
     bed=.05*np.sin(wy/9.+3*noise(H,W,90,3)*6)+.25*noise(H,W,120,5)
-    height=height*(1-sea)+(bed*.35-.12)*sea
-    flat=pool
-    height=height*(1-flat)
-    s=np.minimum(shade(gaussian_filter(height,1.6),46.),.95)
-    ash,valley,salt=rgb('57484a'),rgb('6d7050'),rgb('a98474')
-    ground=mix(np.broadcast_to(ash,(H,W,3)),valley,smooth(330,420,wy));ground=mix(ground,salt,smooth(690,760,wy))
-    rock=mix(ground*.6+.4*rgb('6f6a6c'),np.broadcast_to(rgb('d9d6d2'),(H,W,3)),smooth(1.02,1.2,height+.1*noise(H,W,30,3)))
+    height+=(bed*.35-.12)*sea
+    s=np.minimum(shade(gaussian_filter(height,1.6),50.),.95)
+    ash,valley,salt,snow=rgb('4c4144'),rgb('5c5d47'),rgb('9c7a6a'),rgb('b9c4d2')
+    ground=mix(np.broadcast_to(ash,(H,W,3)),valley,smooth(560,640,wy));ground=mix(ground,salt,smooth(780,840,wy))
+    east=smooth(1700,1950,wx);ground=mix(ground,mix(np.broadcast_to(rgb('8a6b42'),(H,W,3)),np.broadcast_to(rgb('3c4a3a'),(H,W,3)),smooth(740,820,wy)),east*smooth(180,420,wy))
+    cold=smooth(1.35,.85,np.hypot((wx-640)/300,(wy-340)/250));ground=mix(ground,snow,cold)
+    rock=mix(ground*.6+.4*rgb('6f6a6c'),np.broadcast_to(rgb('d9d6d2'),(H,W,3)),smooth(1.05,1.25,height+.1*noise(H,W,30,3)))
     col=mix(ground,rock,smooth(.3,.62,height))
     cracks=noise(H,W,34,4,True);pan=np.ones((H,W,3),np.float32)*rgb('a39b8f')*(.72+.4*noise(H,W,60,4))[...,None]*(1-.4*smooth(.80,.93,cracks))[...,None]
-    col=mix(col,pan,sea)
-    col=col*(.25+1.1*s)[...,None]
-    edge=np.exp(-(np.abs(lake-1)/.05)**2)
-    lakecol=np.ones((H,W,3),np.float32)*rgb('1f4c56')*(.75+.4*noise(H,W,40,3)+.35*edge)[...,None]
-    col=mix(col,lakecol,pool)
-    # The river, from the western peaks to the lake.
-    ry=520+16*np.sin(X/47.)+9*np.sin(X/19.+1)+smooth(1100,1420,X)*24
-    rv=smooth(6.5,4.,np.abs(Y-ry))*smooth(coast.mean()+30,coast.mean()+70,X)*smooth(1402,1392,X)
-    col=mix(col,np.broadcast_to(rgb('2b626c'),(H,W,3)),rv)
-    # Ink along the coasts.
+    col=mix(col,pan,sea)*(.25+1.1*s)[...,None]
+    water=np.ones((H,W,3),np.float32)*rgb('244f58')*(.75+.4*noise(H,W,40,3)+.35*np.exp(-(np.abs(lake-1)/.05)**2))[...,None]
+    col=mix(col,water,pool)
     for m in (sea,pool):
         d=np.abs(m-.5);col=col*(1-.65*smooth(.42,.1,d))[...,None]
-    # Forests: small round crowns with their shadow.
-    forest=noise(H,W,120,3)
-    n=0
-    for _ in range(9000):
-        px,py=rng.integers(10,W-10),rng.integers(400,680)
-        if sea[py,px]>.1 or pool[py,px]>.02 or lake[py,px]<1.1 or height[py,px]>.6 or forest[py,px]<.47 or abs(px-road[py,px])<16 or rv[py,px]>0:continue
-        r=rng.uniform(2.6,4.6);y0,x0=py-7,px-7;yy,xx=np.mgrid[y0:y0+15,x0:x0+15]
-        q=np.hypot(xx-px-1.6,yy-py-1.8);col[y0:y0+15,x0:x0+15]*=(1-.55*np.clip(r+.5-q,0,1))[...,None]
-        q=np.hypot(xx-px,yy-py);k=np.clip(r-q,0,1);lit=.6+.55*np.clip(((px-xx)+(py-yy))/(2*r)+.4,0,1)
-        col[y0:y0+15,x0:x0+15]=mix(col[y0:y0+15,x0:x0+15],rgb('46603a')*lit[...,None]*rng.uniform(.75,1.05),k);n+=1
     # Hulls stranded on the pan.
-    for _ in range(26):
-        px,py=rng.integers(60,W//2-120),rng.integers(60,H-50)
-        if sea[max(0,py-20):py+20,max(0,px-20):px+20].min()<.95 or min(np.hypot(px-a,py-b) for a,b in SEA)<44:continue
-        a=rng.uniform(0,np.pi);L=rng.uniform(8,15);yy,xx=np.mgrid[py-20:py+20,px-20:px+20];u=(xx-px)*np.cos(a)+(yy-py)*np.sin(a);v=-(xx-px)*np.sin(a)+(yy-py)*np.cos(a)
+    n=0
+    while n<30:
+        px,py=rng.integers(60,1300),rng.integers(60,H-50)
+        if sea[max(0,py-20):py+20,px-20:px+20].min()<.95 or min(np.hypot(px-BOARD[k][0][0],py-BOARD[k][0][1]) for k in('riva','secca','stiva'))<120:continue
+        n+=1;a=rng.uniform(0,np.pi);L=rng.uniform(8,15);yy,xx=np.mgrid[py-20:py+20,px-20:px+20];u=(xx-px)*np.cos(a)+(yy-py)*np.sin(a);v=-(xx-px)*np.sin(a)+(yy-py)*np.cos(a)
         e=np.hypot(u/L,v/(L*.3));P=col[py-20:py+20,px-20:px+20];P*=(1-.4*np.clip(1.5-np.hypot((u-2)/L,(v-3)/(L*.34)),0,1))[...,None]
         col[py-20:py+20,px-20:px+20]=mix(P,rgb('4a382d')*np.where(np.abs(v)<.8,1.5,1.)[...,None],np.clip((1-e)*5,0,1))
-    # Roads: a worn line, dark at the edges.
-    def trace(points,wide):
-        t=np.linspace(0,1,2400);p=np.array(points,float);k=np.concatenate([[0],np.cumsum(np.hypot(*np.diff(p,axis=0).T))]);k/=k[-1]
-        cx,cy=curve(p,k,t);m=np.ones((H,W),bool)
-        m[np.clip(cy.round().astype(int),0,H-1),np.clip(cx.round().astype(int),0,W-1)]=False
-        return distance_transform_edt(m)
-    for pts in ([p[1:] for p in ROAD[1:]],[ROAD[-1][1:]]+SEA,[(1018,556),(1070,566),(1120,556),(1172,560)]):
-        d=trace(pts,3)
-        col=col*(1-.5*smooth(6.,3.,d))[...,None]
-        col=mix(col,np.broadcast_to(rgb('d0ae7c'),(H,W,3)),.85*smooth(3.1,1.7,d))
     col*=(1+.16*(noise(H,W,6,3)-.5))[...,None]
     grey=(col@np.array([.3,.59,.11],np.float32))[...,None]*np.array([1.1,.98,.8],np.float32)
-    col=col*.72+grey*.28
-    rim=np.minimum(np.minimum(X,W-X)/170,np.minimum(Y,H-Y)/100)
+    col=col*.75+grey*.25
+    # The lands themselves, from the pictures of their own pages.
+    for n,(at,mid,k) in BOARD.items():
+        x,z,w,h=GROUND[n];names=[f'terra{i}' for i in range(4)] if n=='terra' else [n]
+        im=np.concatenate([np.asarray(Image.open(f'{OUT}{q}.webp').convert('RGB')) for q in names])
+        w,h=round(w*k),round(h*k);x0=round(at[0]+(x-mid[0])*k);y0=round(at[1]+(z-mid[1])*k)
+        im=np.asarray(Image.fromarray(im).resize((w,h),Image.LANCZOS),np.float32)/255
+        yy,xx=np.mgrid[0:h,0:w].astype(np.float32);wob=26*(noise(h,w,46,4)-.5)
+        # No land ends in a straight line: the corners are round, the rim frays.
+        a=np.abs(xx-w/2)/(w/2);b=np.abs(yy-h/2)/(h/2);round_=7. if n in('terra','monte') else 4.
+        edge=(1-(a**round_+b**round_)**(1/round_))*min(w,h)/2
+        fray=1. if n in('terra','monte') else 1.7
+        t=smooth(1,16*fray,edge+fray*wob*1.3)*smooth(0,5,np.minimum(np.minimum(xx,w-1-xx),np.minimum(yy,h-1-yy)))
+        if n=='terra':
+            # Beside the citadel only its own rocks.
+            gz=yy/k-285;t=t*np.maximum(smooth(-156,-142,gz+wob*.4),smooth(62,40,np.abs(xx/k-340)+wob*.5))
+        if n in('isola','stiva'):
+            lum=im.max(-1);r=np.hypot((xx-w/2)/(w*.3),(yy-h/2)/(h*.47))
+            keep=(im[...,0]>im[...,2]*1.02)&(lum>.2) if n=='isola' else (lum>.33)
+            t=t*smooth(.25,.6,gaussian_filter(keep.astype(np.float32),2. if n=='isola' else 1.))*smooth(1.05,.95,r)
+        if n in('riva','secca'):t=t*smooth(1.,.55,np.hypot((xx-w/2)/(w/2),(yy-h/2)/(h/2)))
+        P=col[y0:y0+h,x0:x0+w]
+        shadow=gaussian_filter(t,5);P*=(1-.35*shadow*(1-t))[...,None]
+        col[y0:y0+h,x0:x0+w]=mix(P,im*1.06,t)
+    # The river goes on to the lake, and leaves it for the bog.
+    for pts,wide in (([(1690,703),(1712,706),(1738,700),(1762,694)],7.),([(1862,786),(1840,812),(1806,838),(1780,866)],9.)):
+        d=away(pts);col=col*(1-.5*smooth(wide+4,wide,d))[...,None];col=mix(col,np.broadcast_to(rgb('1f444c'),(H,W,3)),smooth(wide,wide-2,d))
+    # The track over the pan, from the salt arch to the ship.
+    for pts in ([(1290,878),(1286,930),(1240,985),(1135,1012),(1128,1060),(1040,1092),(900,1080),(770,1050),(742,1000),(690,955),(560,962),(470,950),(396,930)],):
+        d=away(pts);seen=smooth(0,.6,sea+smooth(890,930,Y))
+        col=col*(1-.45*seen*smooth(6.,3.,d))[...,None];col=mix(col,np.broadcast_to(rgb('cdb083'),(H,W,3)),.75*seen*smooth(3.1,1.7,d))
+    rim=np.minimum(np.minimum(X,W-X)/90,np.minimum(Y,H-Y)/70)
     col=mix(np.broadcast_to(rgb('0c0a0c'),(H,W,3)),col,smooth(-.1,1.,rim+.35*(noise(H,W,90,4)-.5)))
-    save('mondo',col,86)
+    save('mondo',col,82)
 
 if __name__=='__main__':
     import os;os.makedirs(OUT,exist_ok=True)
-    which=sys.argv[2:] or ['mondo','terra','isola','riva','secca','stiva','monte','alba']
-    if 'mondo' in which:world()
+    which=sys.argv[2:] or ['mondo','terra','isola','riva','secca','stiva','monte','alba','nevi','palude']
     if 'terra' in which:mainland()
     if 'monte' in which:peak()
     if 'alba' in which:dawn()
+    if 'nevi' in which:far('nevi','7a8494',.22,.92)
+    if 'palude' in which:far('palude','3f5048',.3,1.05)
     if 'isola' in which:alone('isola','173b44',1.15,(.8,1.15))
     if 'riva' in which:alone('riva','8d867b',.8,(.62,.95))
     if 'secca' in which:alone('secca','8d867b',.8,(.62,.95))
     if 'stiva' in which:alone('stiva','0b2a2a',.95,(2,3))
+    # Last, since it is put together from the others.
+    if 'mondo' in which:world()

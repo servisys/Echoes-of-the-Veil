@@ -39,6 +39,25 @@ func step(game,title,goal,range_m,travel,action,inputs,help):
 			instruction = "Resta qui • Eco disponibile tra %.1f s"%(ceilf(game.echo*10)/10)
 	return instruction
 
+# The sea without water waits behind anything else that was chosen.
+func seaward(g) -> bool:
+	return g.sea.guiding(g) and (g.sea.within(g.hero.position) or not (g.sides.guiding(g) or g.bane.guiding(g) or g.rise.guiding(g) or g.lands.guiding(g) or g.land.ridge.tracked))
+
+# Nothing chosen: whoever starts to lead calls this first. Tasks and rites
+# stay in hand, only the screen stops pointing at them.
+func quiet(g):
+	g.seeking = 0
+	g.satchel.destination = -1
+	g.bane.followed = false
+	g.rise.followed = false
+	g.isle.tracked = false
+	g.raid.tracked = false
+	for realm in g.land.realms:
+		realm.tracked = -1
+	g.sides.tracked = false
+	g.lands.tracked = -1
+	g.land.ridge.tracked = false
+
 func describe(g):
 	var v = g.land
 	var a = g.archive
@@ -57,17 +76,18 @@ func describe(g):
 		return step(g,"Archivio • Campana %d di 3"%(a.notes+1),a.target(),2.8,"Raggiungi la campana di "+name,a.caption(g),both,"Segui il rombo fino alla campana. Giorno e alba indicano Sole. Stelle e notte indicano Luna. Puoi riprovare senza perdere le voci.")
 	if g.passage.walking:
 		return g.passage.guide(g,self)
-	if g.alba.guiding(g):
-		return g.alba.guide(g,self)
+	var realm = v.guide_of(g)
+	if realm:
+		return realm.guide(g,self)
 	if g.raid.guiding(g):
 		return g.raid.guide(g,self)
 	if g.isle.guiding(g):
 		return g.isle.guide(g,self)
-	if g.sea.guiding(g) and (g.sea.within(here) or not g.sides.guiding(g) and not g.bane.want and not g.rise.want):
+	if seaward(g):
 		return g.sea.guide(g,self)
 	if g.sides.guiding(g):
 		return g.sides.guide(g,self)
-	if g.bane.want and not g.spirit:
+	if g.bane.guiding(g):
 		return g.bane.guide(g,self)
 	if g.rise.guiding(g):
 		return g.rise.guide(g,self)
@@ -98,6 +118,16 @@ func describe(g):
 	if g.foes.has(g.Collector.KEY):
 		var story := "L’Esattore vuole riprendersi i nomi dei vivi." if village.choice==1 else "L’Esattore vuole spezzare il riposo dei morti."
 		return Combat.describe(self,g,"Il debito di Valbruma",g.foes[g.Collector.KEY].actor.position,"Vai dall’Esattore vicino alla scuola",story+" Esci dal ventaglio, poi cerca lo spicchio libero. Sotto metà vita attacca più in fretta. Puoi abbandonare la sfida qui.")
+	return tale(g)
+
+# The story in the valley, whatever else is being followed.
+func tale(g):
+	var v = g.land
+	var a = g.archive
+	var village = g.village
+	var salt = g.salt
+	var here: Vector3 = g.hero.position
+	var both := [KEY_E,KEY_F]
 	if g.foes.has(g.Vesper.KEY) or g.stage==1:
 		var target = g.waypoint()
 		var boss: bool = g.foes.has(g.Vesper.KEY)
@@ -140,7 +170,7 @@ func describe(g):
 	if g.land.road.guiding(g):
 		return g.land.road.describe(g,self)
 	if not g.feather:
-		return step(g,"Il Vespro",here,0,"","B Diario • Invoca la Serafide del Vespro",[KEY_B],"Apri il Diario e premi Invoca. La Serafide compare a sud della campana.")
+		return step(g,"Il Vespro",here,0,"","B Diario • Invoca la Serafide del Vespro",[KEY_B],"Apri il Diario, pagina Sfide, e premi Invoca. La Serafide compare a sud della campana.")
 	if not g.brina.bond:
 		return g.brina.guide(g,self)
 	return step(g,"Esplorazione libera",here,0,"","Archivio concluso • B Diario per le attività",[KEY_B],"Restano le attività facoltative. Al pozzo premi F per il Coro. Alla campana usa F per il Chiostro o T per riaffrontare i custodi.")

@@ -1,7 +1,9 @@
 extends PanelContainer
 
-# The map on the whole screen. One finger moves it, two change the distance,
-# a touch on a symbol says what it is. Nothing here moves the hero.
+# The map on the whole screen. It opens on the world, divided in zones; a touch
+# on a zone, or coming close enough, goes into it, and stepping back leads
+# out again. One finger moves the paper, two change the distance, a touch on a
+# symbol says what it is. Nothing here moves the hero.
 const Emblem = preload("res://emblem.gd")
 const Folio = preload("res://folio.gd")
 const TITLE = preload("res://assets/fonts/cinzel-latin-700-normal.woff2")
@@ -12,12 +14,9 @@ const NIGHT := Color("0b090b")
 const GOLD := Color("ffdf9e")
 const TEAL := Color("7df0dc")
 const NEAREST := 26.
-const FARTHEST := 5.2
-# The mainland is wide: one may step further back.
-const WIDEST := 3.4
 const SLACK := 12.
 # Cells of the mist on the picture of the world.
-const WIDE := Vector2i(128,59)
+const WIDE := Vector2i(256,118)
 var g
 var atlas
 var desk := Control.new()
@@ -33,7 +32,9 @@ var space := 0
 var middle := Vector2.ZERO
 var scale_ := 9.
 var pictures := {}
+var around: Texture2D
 var pins := []
+var labels := []
 var chosen := {}
 var fingers := {}
 var travelled := 0.
@@ -41,6 +42,13 @@ var pressed := false
 var clock := 0.
 var goal := Vector3.INF
 var here := Vector3.ZERO
+# One for each zone: has one been there, how many places were found.
+var been := []
+var count := []
+# Every border on the picture of the world.
+static var lines := []
+var flight: Tween
+var landing := Callable()
 
 static func open(game,book):
 	game.close()
@@ -70,15 +78,25 @@ func _ready():
 	live.draw.connect(draw_live)
 	here = atlas.spot(g)
 	goal = find_goal()
+	var home: int = atlas.zone_of(here)
+	for i in atlas.ZONES.size():
+		been.append(i==home or atlas.visited(i))
+		count.append(atlas.places(i))
+		if lines.size()<=i:
+			var line := PackedVector2Array()
+			for p in atlas.border(i):
+				line.append(atlas.onto(atlas.ZONES[i][1],p))
+			line.append(line[0])
+			lines.append(line)
 	var side: Vector2 = g.deck.margin if g.skin.arranged==1 else Vector2.ZERO
-	for spec in [["AtlasWorld","image-size-select-actual","Mondo",true],["AtlasRegion","map-marker-path","Regione",false]]:
+	for spec in [["AtlasWorld","image-size-select-actual","Mondo",true],["AtlasRegion","crosshairs","Dove sei",false]]:
 		var b := Emblem.new()
 		b.name = spec[0]
 		b.symbol = "compass-rose" if spec[3] else spec[1]
 		b.caption = spec[2]
 		b.tooltip_text = spec[2]
 		b.side = 70.
-		b.pressed.connect(look.bind(spec[3]))
+		b.pressed.connect(away if spec[3] else home_)
 		desk.add_child(b)
 		b.position = Vector2(18.+side.x,16.+tabs.size()*104.)
 		tabs.append(b)
@@ -93,10 +111,31 @@ func _ready():
 	leave.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	leave.offset_left = -88.-side.y
 	leave.offset_top = 16.
+	for near in [true,false]:
+		var b := Emblem.new()
+		b.name = "AtlasNear" if near else "AtlasFar"
+		b.symbol = ""
+		b.tint = Color("4d4038")
+		b.side = 70.
+		b.tooltip_text = "Avvicina" if near else "Allontana"
+		b.pressed.connect(step.bind(1.7 if near else 1./1.7))
+		var cross := Control.new()
+		cross.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cross.draw.connect(func():
+			cross.draw_line(Vector2(22,35),Vector2(48,35),Color("f3d9a4"),5.)
+			if near:
+				cross.draw_line(Vector2(35,22),Vector2(35,48),Color("f3d9a4"),5.))
+		b.add_child(cross)
+		desk.add_child(b)
+		b.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		b.offset_left = -88.-side.y
+		b.offset_top = -186. if near else -98.
+		b.offset_right = -18.-side.y
+		b.offset_bottom = b.offset_top+70.
 	desk.resized.connect(move.bind(Vector2.ZERO))
 	# The valley behind the page need not be drawn.
 	get_viewport().disable_3d = true
-	look(false)
+	look(true)
 
 func _exit_tree():
 	get_viewport().disable_3d = false
@@ -109,32 +148,153 @@ func find_goal() -> Vector3:
 
 # The whole world, or the stretch where the hero stands.
 func look(world: bool,at:=Vector3.INF):
-	whole = world
+	rest()
 	choose({})
+	var to: Vector3 = here if at==Vector3.INF else at
+	space = atlas.space_at(to)
+	whole = world
 	if whole:
 		scale_ = cover()
-		middle = atlas.globe(here)
+		middle = atlas.globe(to)
 	else:
-		var to: Vector3 = here if at==Vector3.INF else at
-		space = atlas.space_at(to)
 		middle = Vector2(to.x,to.z)
-		scale_ = [8.,11.,11.,11.,11.,6.,6.][space]
+		scale_ = usual(space)
+	dress()
+
+# Pictures, mist and medallions for what is on the table now.
+func dress():
 	for i in 2:
-		tabs[i].lit = whole==(i==0)
-		tabs[i].on = false
+		tabs[i].lit = whole and i==0
 		tabs[i].tint = Color("a8752f") if tabs[i].lit else Color("4d4038")
 		tabs[i].queue_redraw()
 	pictures.clear()
 	for name_ in (["mondo"] if whole else atlas.SPACES[space][0]):
 		pictures[name_] = load(FOLDER%name_)
+	# Around the smaller lands one sees where they lie.
+	around = null if whole or space==atlas.TERRA else load(FOLDER%"mondo")
 	veil()
 	move(Vector2.ZERO)
+
+func usual(of: int) -> float:
+	return clampf([8.,11.,11.,11.,11.,6.,4.,4.,4.][of],lowest(of),NEAREST)
 
 func cover() -> float:
 	return maxf(.05,maxf(desk.size.x/atlas.WORLD.x,desk.size.y/atlas.WORLD.y))
 
 func extent() -> Rect2:
 	return Rect2(Vector2.ZERO,atlas.WORLD) if whole else atlas.bounds(space)
+
+# At which distance a zone fills the screen, between the medallions.
+func fit(zone: int) -> float:
+	var box: Rect2 = atlas.frame(zone)
+	return clampf(minf((desk.size.x-250.)/box.size.x,(desk.size.y-150.)/box.size.y),1.,12.)
+
+# Further away than this a stretch is left for the world.
+func lowest(of: int) -> float:
+	if of==atlas.TERRA:
+		return 2.9
+	for i in atlas.ZONES.size():
+		if atlas.ZONES[i][1]==of:
+			return fit(i)*.8
+	return 3.
+
+# Nearer than this a zone of the world opens.
+func gate(zone: int) -> float:
+	return maxf(lowest(atlas.ZONES[zone][1])*1.12,minf(fit(zone)*.95,4.2))
+
+# The same view, seen as world or as land: nothing moves on the screen.
+func enter(of: int):
+	middle = atlas.ground(of,middle)
+	scale_ *= atlas.BOARD[of][2]
+	space = of
+	whole = false
+	choose({})
+	dress()
+
+func leave():
+	middle = atlas.onto(space,middle)
+	scale_ /= atlas.BOARD[space][2]
+	whole = true
+	choose({})
+	dress()
+
+# ---------------------------------------------------------------- flights
+
+func rest():
+	if flight:
+		flight.kill()
+		flight = null
+
+# To another view of the same picture, closer or further, in a short glide.
+func fly(to: Vector2,scale_to: float,then:=Callable()):
+	rest()
+	landing = func():
+		flight = null
+		middle = to
+		scale_ = scale_to
+		if then:
+			then.call()
+		else:
+			move(Vector2.ZERO)
+	var from := middle
+	var near := scale_
+	flight = create_tween()
+	flight.tween_method(func(t: float):
+		scale_ = near*pow(scale_to/near,t)
+		middle = from.lerp(to,t if absf(scale_to/near-1.)<.01 else (1./near-1./scale_)/(1./near-1./scale_to))
+		place()
+	,0.,1.,.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	flight.tween_callback(landing)
+
+# A finger does not wait for the end of it.
+func land():
+	if flight:
+		rest()
+		landing.call()
+
+func visit(zone: int):
+	land()
+	var of: int = atlas.ZONES[zone][1]
+	var near := maxf(fit(zone),lowest(of))
+	fly_into(of,atlas.frame(zone).get_center()-Vector2(0,32./near),near)
+
+func fly_into(of: int,at: Vector2,near: float):
+	if not whole:
+		if space==of:
+			fly(at,near)
+			return
+		leave()
+	choose({})
+	fly(atlas.onto(of,at),near/atlas.BOARD[of][2],enter.bind(of))
+
+func home_():
+	land()
+	var of: int = atlas.space_at(here)
+	fly_into(of,Vector2(here.x,here.z),usual(of))
+
+func away():
+	land()
+	if not whole:
+		leave()
+	choose({})
+	fly(atlas.WORLD*.5,cover())
+
+func step(by: float):
+	land()
+	var done := [1.]
+	var centre := desk.size*.5
+	flight = create_tween()
+	landing = func():
+		flight = null
+		if done[0]!=by:
+			move(Vector2.ZERO,by/done[0],centre)
+	flight.tween_method(func(t: float):
+		var now := pow(by,t)
+		var part: float = now/done[0]
+		done[0] = now
+		move(Vector2.ZERO,part,centre)
+	,0.,1.,.22)
+	flight.tween_callback(landing)
 
 func to_screen(p: Vector2) -> Vector2:
 	return (p-middle)*scale_+desk.size*.5
@@ -152,15 +312,24 @@ func place_of(at: Vector3) -> Vector2:
 func on_page(at: Vector3) -> bool:
 	return at!=Vector3.INF and (whole or atlas.space_at(at)==space)
 
-func move(by: Vector2,zoom:=1.,around:=Vector2.INF):
+func move(by: Vector2,zoom:=1.,focus:=Vector2.INF):
 	if desk.size.x<8.:
 		return
 	middle -= by/scale_
 	if zoom!=1.:
-		var fixed := to_map(around)
-		var low := cover() if whole else (WIDEST if space in [0,atlas.MONTE,atlas.ALBA] else FARTHEST)
-		scale_ = clampf(scale_*zoom,low,cover()*3. if whole else NEAREST)
-		middle += fixed-to_map(around)
+		if not whole and zoom<1. and scale_*zoom<lowest(space):
+			leave()
+		var fixed := to_map(focus)
+		var zone: int = atlas.zone_on(fixed) if whole else -1
+		scale_ *= zoom
+		if whole:
+			scale_ = clampf(scale_,cover(),maxf(cover(),4.2))
+		else:
+			scale_ = clampf(scale_,lowest(space),NEAREST)
+		middle += fixed-to_map(focus)
+		if zoom>1. and zone>=0 and been[zone] and scale_*atlas.BOARD[atlas.ZONES[zone][1]][2]>=gate(zone):
+			enter(atlas.ZONES[zone][1])
+			return
 	if whole:
 		scale_ = maxf(scale_,cover())
 	# Never lose the paper from sight.
@@ -170,6 +339,10 @@ func move(by: Vector2,zoom:=1.,around:=Vector2.INF):
 		var low: float = box.position[axis]+half[axis]
 		var high: float = box.end[axis]-half[axis]
 		middle[axis] = clampf(middle[axis],low,high) if low<high else box.get_center()[axis]
+	place()
+
+func place():
+	var box := extent()
 	var m: ShaderMaterial = mist.material
 	m.set_shader_parameter("from",(to_map(Vector2.ZERO)-box.position)/box.size)
 	m.set_shader_parameter("span",desk.size/scale_/box.size)
@@ -179,43 +352,44 @@ func move(by: Vector2,zoom:=1.,around:=Vector2.INF):
 
 # ------------------------------------------------------------------ mist
 
+# Red: seen. Green: how thick the mist is where it was not. A zone where one
+# has been shows its ground through a thin veil, the others are only a shadow.
 func veil():
 	var img: Image
 	if whole:
-		img = Image.create_empty(WIDE.x,WIDE.y,false,Image.FORMAT_L8)
+		img = Image.create_empty(WIDE.x,WIDE.y,false,Image.FORMAT_RG8)
+		img.fill(Color(0,.12,0))
 		var unit: float = atlas.WORLD.x/WIDE.x
-		var clear := PackedVector2Array()
-		for s in atlas.SPACES.size():
-			for row in atlas.SPACES[s][2]:
-				if not atlas.touched(s,row):
-					continue
-				var z: float = atlas.SPACES[s][1]+(row+.5)*atlas.CELL
-				clear.append(atlas.globe(Vector3(-470. if s==atlas.MONTE else 0.,0,z)))
-				if s==0 and z>39. and z<62. and atlas.lit(0,row,38):
-					clear.append(atlas.globe(Vector3(46,0,z)))
-				if s==0 and row%3==0:
-					for column in [2,7,12,17,22,27,40,45,50,55,60,65]:
-						if atlas.lit(0,row,column):
-							clear.append(atlas.globe(Vector3((column+.5)*atlas.CELL-atlas.HALF,0,z)))
-		for y in WIDE.y:
-			for x in WIDE.x:
-				var at := Vector2(x+.5,y+.5)*unit
-				var near := INF
-				for c in clear:
-					near = minf(near,at.distance_squared_to(c))
-				# The world beyond is a shadow in the mist, not a black hole.
-				img.set_pixel(x,y,Color(1,1,1)*maxf(.3,smoothstep(165.,60.,sqrt(near))))
+		for i in atlas.ZONES.size():
+			var of: int = atlas.ZONES[i][1]
+			var line: PackedVector2Array = lines[i]
+			var box: Rect2 = atlas.frame(i)
+			var from := Vector2i((atlas.onto(of,box.position)/unit).floor())
+			var to := Vector2i((atlas.onto(of,box.end)/unit).ceil())
+			for y in range(from.y,to.y):
+				for x in range(from.x,to.x):
+					if Geometry2D.is_point_in_polygon((Vector2(x,y)+Vector2(.5,.5))*unit,line):
+						img.set_pixel(x,y,Color(1,0,0) if been[i] else Color(0,1,0))
 	else:
 		var rows: int = atlas.SPACES[space][2]
-		var from: int = 0 if space in [0,atlas.MONTE] else (int((atlas.DAWN.x+atlas.HALF)/atlas.CELL) if space==atlas.ALBA else atlas.ASIDE)
+		var from: int = 0 if space in [0,atlas.MONTE] else (int((atlas.DAWN.x+atlas.HALF)/atlas.CELL) if space>=atlas.ALBA else atlas.ASIDE)
 		var many: int = int(atlas.PEAK.y/atlas.CELL) if space==atlas.MONTE else atlas.COLUMNS-2*from
-		img = Image.create_empty(many,rows,false,Image.FORMAT_L8)
+		img = Image.create_empty(many,rows,false,Image.FORMAT_RG8)
+		img.fill(Color(0,.6,0))
+		for i in atlas.ZONES.size():
+			if atlas.ZONES[i][1]==space:
+				for cell in atlas.plot(i):
+					if cell.x>=from and cell.x<from+many:
+						img.set_pixel(cell.x-from,cell.y,Color(0,.18 if been[i] else 1.,0))
 		for row in rows:
 			for column in many:
-				img.set_pixel(column,row,Color.WHITE if atlas.lit(space,row,column+from) else Color.BLACK)
+				if atlas.lit(space,row,column+from):
+					img.set_pixel(column,row,Color(1,0,0))
 	var m: ShaderMaterial = mist.material
 	m.set_shader_parameter("known",ImageTexture.create_from_image(img))
-	m.set_shader_parameter("cells",Vector2(26,12) if whole else Vector2(img.get_width(),atlas.SPACES[space][2]))
+	m.set_shader_parameter("seam",0. if around==null else 9.*atlas.BOARD[space][2])
+	m.set_shader_parameter("ground",Vector2.ONE if whole else extent().size)
+	m.set_shader_parameter("cells",Vector2(52,24) if whole else Vector2(img.get_width(),atlas.SPACES[space][2]))
 
 # ------------------------------------------------------------------ signs
 
@@ -223,40 +397,79 @@ func veil():
 # until one looks closer.
 func gather():
 	pins.clear()
-	if whole:
-		for i in atlas.REGIONS.size():
-			var r: Array = atlas.REGIONS[i]
-			var open_: bool = atlas.visited(i)
-			pins.append({"at":to_screen(r[6]),"icon":r[4] if open_ else "help-circle","tint":"8a6a3f" if open_ else "3a3436","title":r[0] if open_ else "Terra sconosciuta","line":"Tocca di nuovo per guardarla da vicino." if open_ else "Nessuno ci ha ancora messo piede.","side":60. if open_ else 40.,"weight":9 if open_ else 1,"region":i if open_ else -1,"dim":not open_})
-	else:
-		for p in atlas.PLACES:
-			if p[1]==space and atlas.known(p[2]):
-				pins.append({"at":place_of(p[2]),"icon":p[3],"tint":p[4],"title":p[0],"line":p[5],"side":46.,"weight":p[6],"spot":p[2]})
-		var stops: Array = atlas.stops()
-		for i in stops.size():
-			var s: Array = stops[i]
-			var boat: bool = s[2]=="barca"
-			if atlas.space_at(s[1])==space and atlas.known(s[1]) and g.ride.open(g,i):
-				pins.append({"at":place_of(s[1]),"icon":s[2],"tint":"3f7f8a" if boat else "8a6236","title":"Barca" if boat else "Carro","line":"%s • Da qui parte %s."%[s[0],"la barca" if boat else "il carro"],"side":36.,"weight":5,"spot":s[1]})
+	var near: float = scale_*(1.25 if whole else 1.)
+	for p in atlas.PLACES:
+		if (whole or p[1]==space) and atlas.known(p[2]) and (not whole or near>=1.7 and p[6]>=(6 if near<2.6 else 4)):
+			pins.append({"at":place_of(p[2]),"icon":p[3],"tint":p[4],"title":p[0],"line":p[5],"side":30. if whole else 46.,"weight":p[6],"spot":p[2]})
+	var stops: Array = atlas.stops() if not whole else []
+	for i in stops.size():
+		var s: Array = stops[i]
+		var boat: bool = s[2]=="barca"
+		if atlas.space_at(s[1])==space and atlas.known(s[1]) and g.ride.open(g,i):
+			pins.append({"at":place_of(s[1]),"icon":s[2],"tint":"3f7f8a" if boat else "8a6236","title":"Barca" if boat else "Carro","line":"%s • Da qui parte %s."%[s[0],"la barca" if boat else "il carro"],"side":36.,"weight":5,"spot":s[1]})
+	name_zones()
 	pins.sort_custom(func(a,b): return a.weight>b.weight)
 	var taken := []
-	var spoken := []
+	var spoken: Array = labels.map(func(l): return l.box)
 	for pin in pins:
 		var half: float = pin.side*.5
 		var disc := Rect2(pin.at-Vector2(half,half),Vector2(half,half)*2.)
 		# The strip of the heading stays free.
-		pin.shown = pin.at.y>92.+half and not taken.any(func(other): return other.get_center().distance_to(pin.at)<(other.size.x*.5+half)*.72)
+		pin.shown = pin.at.y>92.+half and not taken.any(func(other): return other.get_center().distance_to(pin.at)<(other.size.x*.5+half)*.72) and not (whole and spoken.any(func(box): return box.intersects(disc)))
 		pin.named = false
 		if not pin.shown:
 			continue
-		var wide := BOLD.get_string_size(pin.title,HORIZONTAL_ALIGNMENT_LEFT,-1,20 if whole else 18).x
+		var wide := BOLD.get_string_size(pin.title,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x
 		var words := Rect2(pin.at.x-wide*.5,pin.at.y+half+1.,wide,20.)
-		pin.named = not pin.get("dim",false) and not (taken+spoken).any(func(box): return box.intersects(words))
+		pin.named = not whole and not (taken+spoken).any(func(box): return box.intersects(words))
 		taken.append(disc)
 		if pin.named:
 			spoken.append(words)
 
+# The names of the zones, broken in short lines to stay inside them.
+func name_zones():
+	labels.clear()
+	var near: float = scale_/cover()
+	for i in atlas.ZONES.size():
+		var z: Array = atlas.ZONES[i]
+		if not whole and (z[1]!=space or been[i]):
+			continue
+		var box: Rect2 = atlas.frame(i)
+		var from := to_screen(atlas.onto(z[1],box.position) if whole else box.position)
+		var room: Vector2 = box.size*scale_*(atlas.BOARD[z[1]][2] if whole else 1.)
+		if not Rect2(Vector2.ZERO,desk.size).intersects(Rect2(from,room)):
+			continue
+		var pixels := int(clampf(15.+near*2.,17.,26.)) if whole else 24
+		var parts := []
+		for word in z[0].split(" "):
+			var longer: String = parts[-1]+" "+word if parts else word
+			if parts and (BOLD.get_string_size(longer,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x<room.x-10. or parts[-1].length()<4):
+				parts[-1] = longer
+			else:
+				parts.append(word)
+		var wide := 0.
+		for part in parts:
+			wide = maxf(wide,BOLD.get_string_size(part,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x)
+		var size_ := Vector2(wide,parts.size()*pixels*.98)
+		var at := from+room*.5
+		# The signs of the hero and of the goal are not to be written over: the
+		# name moves aside, and waits for a closer look where it has no room.
+		var room_left := true
+		for sign_ in ([here,goal,atlas.mark if atlas.marked else Vector3.INF] if whole else []):
+			if not on_page(sign_):
+				continue
+			var me := place_of(sign_)
+			if Rect2(at-size_*.5,size_).grow(15.).has_point(me):
+				at.y = me.y+20.+size_.y*.5 if me.y<=at.y else me.y-20.-size_.y*.5
+				room_left = room_left and at.y-size_.y*.5>from.y-4. and at.y+size_.y*.5<from.y+room.y+4.
+		if not room_left:
+			continue
+		labels.append({"box":Rect2(at-size_*.5,size_),"parts":parts,"pixels":pixels,"dim":not been[i]})
+
 func draw_art():
+	if around:
+		var k: float = scale_/atlas.BOARD[space][2]
+		art.draw_texture_rect(around,Rect2(to_screen(atlas.ground(space,Vector2.ZERO)),atlas.WORLD*k),false)
 	if whole:
 		art.draw_texture_rect(pictures.mondo,Rect2(to_screen(Vector2.ZERO),atlas.WORLD*scale_),false)
 		return
@@ -275,7 +488,28 @@ func letters(on: Control,font: Font,at: Vector2,text: String,pixels: int,color: 
 	on.draw_string_outline(font,from,text,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,7,Color(0,0,0,.85))
 	on.draw_string(font,from,text,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,color)
 
+# Borders: gold where one has been, grey elsewhere, brightest around the hero.
+func draw_borders():
+	var home: int = atlas.zone_of(here)
+	var to := Transform2D(0.,Vector2(scale_,scale_),0.,desk.size*.5-middle*scale_)
+	if not whole:
+		var k: float = 1./atlas.BOARD[space][2]
+		to = to*Transform2D(0.,Vector2(k,k),0.,atlas.ground(space,Vector2.ZERO))
+	for pass_ in 2:
+		for i in atlas.ZONES.size():
+			if not whole and atlas.ZONES[i][1]!=space or (pass_==1)!=(been[i] and (whole and i==home)):
+				continue
+			var line: PackedVector2Array = to*lines[i]
+			if whole:
+				over.draw_polyline(line,Color(0,0,0,.55),5.)
+			var ink := Color("ffe3a0") if pass_==1 else (Color("d9b56e",.85) if been[i] else Color("8c8494",.75))
+			over.draw_polyline(line,ink if whole else Color(ink,.4),3. if pass_==1 else 1.8,true)
+
 func draw_pins():
+	draw_borders()
+	for l in labels:
+		for i in l.parts.size():
+			letters(over,BOLD,Vector2(l.box.get_center().x,l.box.position.y+(i+.8)*l.pixels*.98),l.parts[i],l.pixels,Color("a59dab") if l.dim else Color("ffeecb"))
 	for i in range(pins.size()-1,-1,-1):
 		var pin: Dictionary = pins[i]
 		if not pin.shown:
@@ -283,10 +517,9 @@ func draw_pins():
 		var r: float = pin.side*.5
 		var box := Rect2(pin.at-Vector2(r,r),Vector2(r,r)*2.)
 		var tint := Color(pin.tint)
-		var dim: bool = pin.get("dim",false)
 		for k in 2:
-			over.draw_texture_rect_region(Emblem.SHEET,box,Rect2(k*256.,Emblem.LOW,256,256),(Color(.6,.57,.55) if dim else Color(1.05,1.,.92)) if k==0 else tint.darkened(.35))
-		var ink := Color("8d857b") if dim else tint.lerp(Color("fff0cd"),.78)
+			over.draw_texture_rect_region(Emblem.SHEET,box,Rect2(k*256.,Emblem.LOW,256,256),Color(1.05,1.,.92) if k==0 else tint.darkened(.35))
+		var ink := tint.lerp(Color("fff0cd"),.78)
 		if pin.icon in ["carro","barca"]:
 			vehicle(over,pin.at,r*.052,pin.icon,ink)
 		else:
@@ -294,12 +527,20 @@ func draw_pins():
 		if chosen and chosen.get("title")==pin.title and chosen.get("icon")==pin.icon:
 			over.draw_texture_rect_region(Emblem.SHEET,box.grow(r*.1),Rect2(512,Emblem.LOW,256,256),Color("ffd27a"))
 		if pin.named:
-			letters(over,BOLD,pin.at+Vector2(0,r+17.),pin.title,20 if whole else 18,Color("ffeecb"))
+			letters(over,BOLD,pin.at+Vector2(0,r+17.),pin.title,18,Color("ffeecb"))
 	# Which land this is, and where in it one stands.
 	over.draw_polygon([Vector2.ZERO,Vector2(desk.size.x,0),Vector2(desk.size.x,112),Vector2(0,112)],[Color(NIGHT,.94),Color(NIGHT,.94),Color(NIGHT,0.),Color(NIGHT,0.)])
-	var head := "Il mondo" if whole else String(atlas.REGIONS[atlas.region_of(space,middle.y)][0])
+	var now := -1 if whole else current()
+	var head: String = "Il mondo" if whole else atlas.ZONES[now][0]
+	var note := "Zone visitate: %d di %d"%[been.count(true),been.size()]
+	if not whole:
+		note = "Luoghi trovati: %d di %d"%[count[now].x,count[now].y] if been[now] else "Mai visitata"
 	letters(over,TITLE,Vector2(desk.size.x*.5,46.),head,34,Color("f3dcae"))
-	letters(over,BOLD,Vector2(desk.size.x*.5,74.),"Sei qui: "+atlas.title(atlas.area_of(g))[0],19,Color("cdbf9f"))
+	letters(over,BOLD,Vector2(desk.size.x*.5,74.),"Sei qui: "+atlas.title(atlas.area_of(g))[0]+"   •   "+note,19,Color("cdbf9f"))
+
+# The zone in the middle of the page.
+func current() -> int:
+	return atlas.zone_at(space,to_map(desk.size*.5+Vector2(0,32)))
 
 # A wheel or a hull, for the places where one can get on.
 func vehicle(on: Control,at: Vector2,k: float,kind: String,ink: Color):
@@ -353,13 +594,14 @@ func draw_live():
 	if on_page(here):
 		var where := place_of(here)
 		var at := edge(where)
+		var k := .8 if whole else 1.
 		live.draw_arc(at,16.+20.*beat,0,TAU,36,Color(1,1,1,.75*(1.-beat)),2.5,true)
-		live.draw_circle(at,17.,Color("120d10d0"),true,-1,true)
-		live.draw_arc(at,17.,0,TAU,36,Color("f6e3b8"),2.2,true)
+		live.draw_circle(at,17.*k,Color("120d10d0"),true,-1,true)
+		live.draw_arc(at,17.*k,0,TAU,36,Color("f6e3b8"),2.2,true)
 		var turn: float = -g.hero.rotation.y if at==where else Vector2.UP.angle_to(where-at)
 		var arrow := PackedVector2Array()
 		for p in [Vector2(0,-12),Vector2(8.5,9),Vector2(0,4),Vector2(-8.5,9)]:
-			arrow.append(at+p.rotated(turn))
+			arrow.append(at+p.rotated(turn)*k)
 		live.draw_colored_polygon(arrow,Color.WHITE)
 
 func flag(at: Vector2):
@@ -386,6 +628,7 @@ func _input(event):
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			if not on_control(event.position) and fingers.size()<2:
+				land()
 				if fingers.is_empty():
 					travelled = 0.
 				fingers[event.index] = event.position
@@ -408,12 +651,15 @@ func _input(event):
 		if event.button_index==MOUSE_BUTTON_LEFT:
 			if event.pressed:
 				pressed = not on_control(event.position)
+				if pressed:
+					land()
 				travelled = 0.
 			elif pressed:
 				pressed = false
 				if travelled<SLACK:
 					touch(event.position)
 		elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+			land()
 			move(Vector2.ZERO,1.15 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1./1.15,event.position)
 	elif event is InputEventMouseMotion and pressed:
 		drag(event.relative)
@@ -424,29 +670,55 @@ func drag(by: Vector2):
 	if travelled>=SLACK:
 		move(by if before>=SLACK else by.normalized()*(travelled-SLACK))
 
+# A finger is wider than the smallest zones.
+func zone_under(at: Vector2) -> int:
+	var best: int = atlas.zone_on(to_map(at))
+	var gap := 26.
+	if best<0:
+		for i in atlas.ZONES.size():
+			var box: Rect2 = atlas.frame(i)
+			var of: int = atlas.ZONES[i][1]
+			var from := to_screen(atlas.onto(of,box.position))
+			var to := to_screen(atlas.onto(of,box.end))
+			if at.distance_to(at.clamp(from,to))<gap:
+				gap = at.distance_to(at.clamp(from,to))
+				best = i
+	return best
+
+# A zone where nobody has been says only how wide it is and where it lies.
+func stranger(zone: int) -> Dictionary:
+	var box: Rect2 = atlas.frame(zone)
+	return {"icon":"lock","tint":"4d4038","title":atlas.ZONES[zone][0],"zone":zone,"line":"Mai visitata, circa %d × %d metri. %s."%[roundi(box.size.x/10.)*10,roundi(box.size.y/10.)*10,atlas.ZONES[zone][4]]}
+
 func touch(at: Vector2):
+	if whole:
+		var zone := zone_under(at)
+		if zone<0:
+			choose({})
+		elif been[zone]:
+			visit(zone)
+		else:
+			choose(stranger(zone))
+		return
 	var best := {}
 	var gap := 40.
 	for pin in pins:
 		if pin.shown and at.distance_to(pin.at)<maxf(gap if best.is_empty() else 0.,minf(gap,pin.side*.7)):
 			best = pin
 			gap = at.distance_to(pin.at)
-	if best and whole and best.region>=0:
-		if chosen.get("title")==best.title:
-			var r: Array = atlas.REGIONS[best.region]
-			look(false,here if atlas.space_at(here)==r[1] and atlas.region_of(r[1],here.z)==best.region else r[5])
-			return
 	if best.is_empty():
 		# The goal and one's own sign can be asked as well.
 		if on_page(goal) and at.distance_to(edge(place_of(goal)))<34.:
 			best = {"icon":"star-four-points","tint":"a8752f","title":g.quest.chapter if g.quest.chapter else "La tua meta","line":g.words(g.quest.instruction),"spot":goal,"goal":true}
 		elif atlas.marked and on_page(atlas.mark) and at.distance_to(edge(place_of(atlas.mark))-Vector2(0,14))<34.:
 			best = {"icon":"map-marker-path","tint":"2f8f86","title":"Il tuo segno","line":"La bussola lo mostra in turchese.","spot":atlas.mark}
-		elif not whole and not chosen:
+		elif not chosen:
 			var p := to_map(at)
 			var spot := Vector3(p.x,0,p.y)
-			if atlas.known(spot) and (absf(p.x)<14. or space==atlas.ALBA and absf(p.x)<206. and absf(p.y+2700.)<166. or space==atlas.MONTE and p.x>-600. and p.y>-36. and p.y<112. and not g.land.terra.sheer(p.x,p.y) or space==0 and (atlas.Ridge.upon(spot) and p.x<55. or atlas.Lande.outside(spot) and absf(p.x)<326. and (p.y>-38. and p.y<114. or p.y>-147. and p.y< -54. or p.y>129. and p.y<187.))):
-				best = {"icon":"map-marker-path","tint":"2f8f86","title":"Un punto del monte" if space==atlas.MONTE else "Un punto della riva" if space==atlas.ALBA else "Un punto della strada" if absf(p.x)<14. else "Un punto delle terre aperte","line":"Lascia un segno per ritrovarlo.","spot":spot,"free":true}
+			if atlas.known(spot) and (absf(p.x)<14. or space>=atlas.ALBA and absf(p.x)<206. and absf(p.y-atlas.Reame.MIDDLES[space-atlas.ALBA].z)<166. or space==atlas.MONTE and p.x>-600. and p.y>-36. and p.y<112. and not g.land.terra.sheer(p.x,p.y) or space==0 and (atlas.Ridge.upon(spot) and p.x<55. or atlas.Lande.outside(spot) and absf(p.x)<326. and (p.y>-38. and p.y<114. or p.y>-147. and p.y< -54. or p.y>129. and p.y<187.))):
+				best = {"icon":"map-marker-path","tint":"2f8f86","title":"Un punto del monte" if space==atlas.MONTE else "Un punto lontano" if space>=atlas.ALBA else "Un punto della strada" if absf(p.x)<14. else "Un punto delle terre aperte","line":"Lascia un segno per ritrovarlo.","spot":spot,"free":true}
+			elif not been[atlas.zone_at(space,p)]:
+				best = stranger(atlas.zone_at(space,p))
 	choose(best)
 
 # ------------------------------------------------------------------ card
@@ -497,19 +769,15 @@ func choose(what: Dictionary):
 	body.add_child(Folio.words(what.title+away,23,"f6dfae"))
 	body.add_child(Folio.words(what.line,18,"cfc2ab"))
 	var verb := ""
-	if what.get("region",-1)>=0:
-		verb = "Guarda"
-	elif what.has("spot") and not what.get("goal",false):
+	if what.has("spot") and not what.get("goal",false):
 		verb = "Togli" if atlas.marked and atlas.mark.distance_to(Vector3(what.spot.x,0,what.spot.z))<1. else "Segna"
 	if verb:
 		var act = g.button(verb,func():
 			match verb:
-				"Guarda": touch(chosen.at)
 				"Segna": atlas.pin(what.spot)
 				"Togli": atlas.unpin()
-			if verb!="Guarda":
-				g.save()
-				choose({}))
+			g.save()
+			choose({}))
 		act.name = "Act"
 		act.custom_minimum_size = Vector2(124,62)
 		act.size_flags_vertical = Control.SIZE_SHRINK_CENTER

@@ -361,6 +361,7 @@ func places():
 	g.atlas.open(g)
 	assert(g.panel.name=="Atlas" and g.panel.space==g.atlas.ALBA)
 	await process_frame
+	g.panel.look(false)
 	assert(g.panel.pins.size()>4,str(g.panel.pins.size()))
 	g.panel.look(true)
 	g.close()

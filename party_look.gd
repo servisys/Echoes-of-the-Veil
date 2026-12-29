@@ -10,6 +10,8 @@ const Path = preload("res://path.gd")
 # A figure to dress, as every menu shows a character that is not in play.
 static func figure(me: Dictionary,look: Array) -> Heroes.Portrait:
 	var hero := Heroes.Portrait.new()
+	# A group plays with what the class gives, without finds.
+	hero.whole = true
 	hero.path.origin = look[0]
 	hero.path.visage = Visage.tidy(look[1],look[0])
 	hero.path.job = me.get("job",-1)

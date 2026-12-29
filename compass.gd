@@ -42,7 +42,7 @@ func _draw():
 		return
 	center = game.hero.position
 	angle = game.yaw
-	var crypt: bool = center.z< -300 and not game.land.road.tower.within(center) and not game.isle.within(center) and not game.sea.within(center) and not game.alba.within(center)
+	var crypt: bool = center.z< -300 and not game.land.road.tower.within(center) and not game.isle.within(center) and not game.sea.within(center) and not game.land.abroad(center)
 	var sheet = game.ornaments
 	sheet.put(self,sheet.DIAL,MID)
 	sheet.put(self,sheet.GROUND,MID,0.,Color("2e211d") if game.raid.on() else Color("39304b" if crypt else ("5b4a46" if center.z>=119 else ("3b3331" if center.z<-47 else ("4b5160" if center.y>game.land.terra.Monte.SNOW and center.x<game.land.terra.Monte.EDGE else "394728")))))
@@ -54,8 +54,8 @@ func _draw():
 		for site in game.cloister.SHRINES:
 			dot(site,Color("79fff1"),3.5)
 		dot(game.cloister.CENTER,GOLD,4)
-	elif game.alba.within(center):
-		var ground = game.alba.terra
+	elif game.land.abroad(center):
+		var ground = game.land.abroad(center).terra
 		for x in range(floori(center.x/2.)*2-18,ceili(center.x)+19,2) if ground else []:
 			for z in range(floori(center.z/2.)*2-18,ceili(center.z)+19,2):
 				if ground.at(x,z)<-.3:

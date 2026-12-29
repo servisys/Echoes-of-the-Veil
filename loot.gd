@@ -130,7 +130,7 @@ func describe(id: int) -> String:
 func bonus(g,key: String) -> int:
 	if g.party:
 		return 0
-	var total: int = g.land.road.tower.bonus(key)+g.sea.ship.bonus(g,key)+g.alba.bonus(key)
+	var total: int = g.land.road.tower.bonus(key)+g.sea.ship.bonus(g,key)+g.land.realms.reduce(func(sum,r): return sum+r.bonus(key),0)
 	for id in worn:
 		if id>=0:
 			total += amounts(id).get(key,0)
@@ -200,6 +200,11 @@ func choose(rank: int,kinds:=[]) -> int:
 	if not apt.is_empty() and randf()<.6:
 		all = apt
 	var fresh := all.filter(func(id): return not owned[id])
+	# While a part of the body still wears only linen, what covers it comes first:
+	# the first finds are those one sees.
+	var plain := fresh.filter(func(id): return FINDS[id][1] in [0,2,3,4] and worn[FINDS[id][1]]<0)
+	if not plain.is_empty():
+		fresh = plain
 	if not fresh.is_empty() and randf()<.75:
 		return fresh.pick_random()
 	var useful := all.filter(func(id): return owned[id]<PEAK)

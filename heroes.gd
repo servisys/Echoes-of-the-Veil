@@ -9,7 +9,7 @@ const Loot = preload("res://loot.gd")
 const Torre = preload("res://torre.gd")
 const Isola = preload("res://isola.gd")
 const Mare = preload("res://mare.gd")
-const Alba = preload("res://alba_terra.gd")
+const Reame = preload("res://reame_terra.gd")
 const Guardian = preload("res://guardian.gd")
 const Valley = preload("res://valley.gd")
 const SEATS := 10
@@ -236,7 +236,7 @@ static func inspect(text: String,model: ConfigFile) -> ConfigFile:
 			elif typeof(data.get_value(section,key))!=typeof(model.get_value(section,key)):
 				return null
 	var at = data.get_value("hero","position",Valley.START)
-	if absf(at.x)>620. or absf(at.y)>110. or absf(at.z)>2900.:
+	if absf(at.x)>620. or absf(at.y)>110. or absf(at.z)>4200.:
 		return null
 	var left: Dictionary = data.get_value("battle","remaining",{})
 	for key in left.keys():
@@ -250,6 +250,8 @@ static func inspect(text: String,model: ConfigFile) -> ConfigFile:
 
 # What a menu needs to show a character that is not in play.
 class Portrait:
+	# In the clothes of the class, whatever was found: see champion.gd outfit().
+	var whole := false
 	var stage := 0
 	var path := Path.new()
 	var satchel := Bag.new()
@@ -278,8 +280,8 @@ static func where(data: ConfigFile) -> String:
 		return "Oltre il Velo"
 	if Isola.within(at):
 		return "Isola dei Sei"
-	if Alba.within(at):
-		return "Terre dell’Alba"
+	if Reame.which(at)>=0:
+		return Reame.NAMES[Reame.which(at)]
 	if Mare.within(at):
 		return ["Mare senza acqua","Secca","Nave di Saverna"][maxi(0,Mare.place(at))]
 	if Torre.within(at):

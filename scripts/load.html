@@ -1,0 +1,240 @@
+<style>
+#status{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;padding:12px 24px;overflow:auto;background:#101522;color:#e9dcc6;font:17px/1.45 Georgia,'Times New Roman',serif;text-align:center}
+#status-splash{width:26vmin;max-height:26vmin;object-fit:contain}
+#status-title{margin:0 0 18px;font-size:22px;font-size:max(20px,4vmin);letter-spacing:.18em;color:#ffdfaa}
+#status-work{width:420px;max-width:100%}
+#status-step{margin:0 0 8px;font-size:19px;color:#ffdfaa}
+#status-bar{position:relative;height:14px;overflow:hidden;border:1px solid #8d6a3c;border-radius:8px;background:#0b090c}
+#status-fill{position:absolute;top:0;bottom:0;left:0;width:0;background:#e6bd77}
+#status-sheen{position:absolute;top:0;bottom:0;left:0;width:30%;background:linear-gradient(90deg,#fff0,#fff9,#fff0);will-change:transform;animation:veil-sheen 1.8s linear infinite}
+@keyframes veil-sheen{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
+#status-detail{margin:8px 0 0;min-height:1.45em;font-variant-numeric:tabular-nums}
+#status-hint{margin:10px 0 0;font-size:15px;color:#b9ab95}
+#status-turn{display:none;margin:18px 0 0;color:#ffdfaa}
+@media(orientation:portrait){#status-turn{display:block}}
+#status-notice{display:none;width:520px;max-width:100%}
+#status-notice h2{margin:0 0 8px;font-size:20px;font-weight:normal;color:#ffdfaa}
+#status-notice p{margin:0 0 12px}
+#status-notice small{display:block;margin-top:14px;font-size:13px;color:#b9ab95;overflow-wrap:anywhere}
+#status button{margin-top:14px;font:inherit;min-height:46px;padding:0 24px;border-radius:4px;border:1px solid #d08a58;background:#7c1620;color:#fff1da;cursor:pointer}
+</style>
+<div id="status">
+	<img id="status-splash" src="index.icon.png" alt="">
+	<p id="status-title">ECHOES OF THE VEIL</p>
+	<div id="status-work">
+		<p id="status-step">Apro il gioco</p>
+		<div id="status-bar" role="progressbar" aria-labelledby="status-step" aria-valuemin="0" aria-valuemax="100"><div id="status-fill"></div><div id="status-sheen"></div></div>
+		<p id="status-detail"></p>
+		<p id="status-hint">La prima volta può volerci qualche minuto. Lascia aperta questa pagina.</p>
+		<p id="status-turn">Si gioca in orizzontale: intanto puoi girare il telefono.</p>
+	</div>
+	<div id="status-notice" role="alert"></div>
+</div>
+<script>
+// What is seen from the first moment until the game can be played: how much is
+// downloaded, what is being prepared, and in plain words what went wrong. It is
+// written for old browsers too, because those are the ones that must be told.
+window.veilLoad = (function () {
+	var STEP = 'veil-renewed', FINE = 'La prima volta può volerci qualche minuto. Lascia aperta questa pagina.';
+	var got = 0, total = 0, marks = [], stage = 'download', steps = false, over = false, retry = false, drawn = 0, awake = null, halt = null;
+	function el(id) { return document.getElementById(id); }
+	function say(id,text) { var e = el(id); if (e && e.textContent!==text) e.textContent = text; }
+	function fill(part) {
+		var bar = el('status-bar'), percent = Math.floor(Math.max(0,Math.min(1,part))*100);
+		if (!bar) return percent;
+		el('status-fill').style.width = percent+'%';
+		bar.setAttribute('aria-valuenow',percent);
+		// The question about the age covers this page: the count goes on there.
+		say('veil-age-load',stage==='download' ? 'Intanto il gioco si scarica: '+percent+'%' : 'Il gioco è scaricato e si sta preparando.');
+		return percent;
+	}
+	// From the speed of the last ten seconds.
+	function left(now) {
+		var first = marks[0], seconds;
+		if (!first || now-first[0]<3000 || got<=first[1]) return '';
+		seconds = (total-got)*(now-first[0])/(got-first[1])/1000;
+		if (seconds<8) return ' • pochi secondi';
+		if (seconds<55) return ' • circa '+Math.ceil(seconds/10)*10+' secondi';
+		if (seconds<90) return ' • circa un minuto';
+		return ' • circa '+Math.round(seconds/60)+' minuti';
+	}
+	function draw() {
+		var now = Date.now(), percent;
+		if (stage!=='download' || !total) return;
+		marks.push([now,got]);
+		while (marks.length>2 && now-marks[1][0]>10000) marks.shift();
+		percent = fill(got/total);
+		say('status-detail',retry ? percent+'% • la connessione si è fermata, riprovo…'
+			: percent+'% • '+Math.floor(got/1e6)+' di '+Math.ceil(total/1e6)+' MB'+left(now));
+	}
+	function button(text,act) {
+		var b = document.createElement('button');
+		b.type = 'button'; b.textContent = text; b.onclick = act;
+		return b;
+	}
+	function notice(title,text,b,detail) {
+		var box = el('status-notice'), h = document.createElement('h2'), p = document.createElement('p'), small;
+		if (!box) return;
+		while (box.lastChild) box.removeChild(box.lastChild);
+		h.textContent = title; p.textContent = text;
+		box.appendChild(h); box.appendChild(p);
+		if (b) box.appendChild(b);
+		if (detail) { small = document.createElement('small'); small.textContent = detail; box.appendChild(small); }
+		box.style.display = 'block';
+		el('status-work').style.display = 'none';
+	}
+	function clear() {
+		if (!el('status')) return;
+		el('status-notice').style.display = 'none';
+		el('status-work').style.display = '';
+	}
+	function reload() { location.reload(); }
+	// The screen must not go dark while a phone downloads.
+	function light() {
+		if (over || document.hidden || !navigator.wakeLock) return;
+		navigator.wakeLock.request('screen').then(function (lock) { if (over) lock.release(); else awake = lock; },function () {});
+	}
+	function fail(error) {
+		var words = String(error && error.message || error), name = error && error.name || '';
+		if (over) return;
+		over = true;
+		if (window.console) console.error(error);
+		if (name==='CompileError' || name==='LinkError' || name==='SyntaxError')
+			notice('Questo browser non può avviare il gioco','È troppo vecchio per il gioco. Aggiorna il browser, o il sistema del telefono, e riprova.',button('Riprova',reload),detail(words));
+		else if (name==='RangeError' || /memory/i.test(words))
+			notice('Manca memoria per avviare il gioco','Chiudi le altre schede e le altre app, poi riprova.',button('Riprova',reload),detail(words));
+		else
+			notice('Il gioco non è partito','Riprova. Se succede ancora, manda una foto di questa schermata a chi ti ha dato il gioco.',button('Riprova',reload),detail(words));
+	}
+	// While the engine starts the page cannot follow a phone that turns: it would
+	// stay cut and shifted, as if broken. So a phone held upright, which must be
+	// turned anyway, is asked to turn before. Some browsers are late in saying
+	// that it was turned: any sign is enough, and a touch goes on in any case.
+	function upright() {
+		var turned = window.orientation, view = screen.orientation && screen.orientation.type || '';
+		if (!(/iPhone|iPad|Android/.test(navigator.userAgent) || window.matchMedia('(pointer:coarse)').matches)) return false;
+		return window.innerWidth<window.innerHeight && turned!==90 && turned!==-90 && view.indexOf('landscape')!==0;
+	}
+	function turn() {
+		var hint = el('status-hint'), go = null;
+		if (!upright()) return Promise.resolve();
+		say('status-step','Il gioco è scaricato');
+		say('status-detail','Gira il telefono in orizzontale per avviarlo.');
+		say('status-hint','Se lo schermo non gira, togli il blocco della rotazione.');
+		el('status-turn').style.display = 'none';
+		fill(1);
+		return new Promise(function (next) {
+			var look = setInterval(function () { if (!upright()) on(); },200);
+			function on() {
+				clearInterval(look);
+				if (go.parentNode) go.parentNode.removeChild(go);
+				el('status-turn').style.display = '';
+				// The turn of the screen has its own movement: let it end.
+				setTimeout(next,700);
+			}
+			go = button('Avvia comunque',on);
+			hint.parentNode.insertBefore(go,hint.nextSibling);
+		});
+	}
+	function detail(words) { return words.slice(0,200)+' • '+navigator.userAgent; }
+	// What the engine never says by itself: it would leave the bar still for ever.
+	function wrong(event) {
+		var from = event.filename;
+		if (over || (steps && event.type==='error')) return;
+		if (event.type==='unhandledrejection') return fail(event.reason);
+		if (event.target && event.target.tagName==='SCRIPT') return fail('Manca '+event.target.src.split('/').pop());
+		// Only this page: a browser may add scripts of its own.
+		if (from && from.indexOf(location.origin)===0) fail(event.error || event.message);
+	}
+	window.addEventListener('error',wrong,true);
+	window.addEventListener('unhandledrejection',wrong);
+	document.addEventListener('visibilitychange',light);
+	light();
+	drawn = setInterval(draw,250);
+	return {
+		// Whether this browser can run the game at all, asked before it downloads
+		// a hundred megabytes in vain.
+		able: function (packed) {
+			var simd = [0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11], gl = null;
+			var title = 'Questo browser non può avviare il gioco';
+			if (typeof WebAssembly==='undefined') {
+				over = true;
+				notice(title,'Il browser è troppo vecchio, oppure una protezione gli impedisce di eseguire giochi, come la modalità di isolamento dell’iPhone.',null,detail('WebAssembly'));
+			} else if (!WebAssembly.validate(new Uint8Array(simd)) || (packed && typeof DecompressionStream==='undefined')) {
+				over = true;
+				notice(title,/iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'Serve Safari 16.4 o più recente. Aggiorna il sistema da Impostazioni, Generali, Aggiornamento Software.' : 'È troppo vecchio per il gioco. Aggiornalo, oppure apri questa pagina con un altro browser.',null,detail('WebAssembly SIMD, DecompressionStream'));
+			} else {
+				try { gl = document.createElement('canvas').getContext('webgl2'); } catch (e) {}
+				if (!gl) {
+					over = true;
+					notice(title,'La grafica 3D (WebGL 2) non è disponibile. Su un computer attiva l’accelerazione hardware nelle impostazioni del browser e aggiorna il driver della scheda video, oppure prova un altro browser.',null,detail('WebGL2'));
+				} else if (gl.getExtension('WEBGL_lose_context')) gl.getExtension('WEBGL_lose_context').loseContext();
+			}
+			return !over;
+		},
+		start: function (bytes) { total = bytes; say('status-step','1 di 2 • Scarico il gioco'); draw(); },
+		add: function (bytes) { got += bytes; retry = false; },
+		again: function () { retry = true; marks = []; },
+		// The network does not come back by itself: wait for it, or for a touch.
+		stuck: function () {
+			// Both downloads may stop: one notice, and one touch for the two.
+			return halt = halt || new Promise(function (go) {
+				function on() { window.removeEventListener('online',on); halt = null; marks = []; clear(); go(); }
+				window.addEventListener('online',on);
+				notice('La connessione si è interrotta','Il gioco non si è scaricato per intero. Quello che è già arrivato non va perso: controlla la rete e riprendi.',button('Riprendi',on));
+			});
+		},
+		// A new version took the place of this one while the page was open.
+		stale: function () {
+			var before = false;
+			over = true;
+			try { before = sessionStorage.getItem(STEP)==='1'; sessionStorage.setItem(STEP,'1'); } catch (e) { before = true; }
+			if (!before) return reload();
+			notice('È appena uscita una versione nuova','La pagina non è ancora aggiornata. Riprova tra qualche minuto.',button('Riprova',reload));
+		},
+		// The engine starts: the page stands still for a while, so what it says
+		// must be on the screen before.
+		begin: function () {
+			try { sessionStorage.removeItem(STEP); } catch (e) {}
+			// Whatever was reported before did not stop the game.
+			stage = 'start'; over = false;
+			clear();
+			clearInterval(drawn);
+			return turn().then(this.ready);
+		},
+		ready: function () {
+			say('status-step','2 di 2 • Preparo il gioco');
+			say('status-detail','Avvio…');
+			say('status-hint','Il primo avvio è il più lungo. Se la barra resta ferma per un po’, il gioco sta lavorando.');
+			fill(0);
+			setTimeout(function () { if (!over) say('status-hint','Ci vuole più del solito: su alcuni computer servono un minuto o due. Non chiudere la pagina.'); },40000);
+			return new Promise(function (go) {
+				setTimeout(go,400);
+				requestAnimationFrame(function () { requestAnimationFrame(go); });
+			});
+		},
+		// Told by overture.gd.
+		step: function (done,all) {
+			steps = true;
+			if (stage!=='over') say('status-detail',fill(done/all)+'%');
+		},
+		// The engine runs. Without an overture there is nothing more to wait for.
+		running: function () { if (!steps) this.done(); },
+		done: function () {
+			if (stage==='over') return;
+			stage = 'over'; over = true;
+			window.removeEventListener('error',wrong,true);
+			window.removeEventListener('unhandledrejection',wrong);
+			document.removeEventListener('visibilitychange',light);
+			if (awake) awake.release();
+			say('veil-age-load','');
+			// Not before the game has drawn what comes after.
+			requestAnimationFrame(function () { requestAnimationFrame(function () {
+				var page = el('status');
+				if (page) page.parentNode.removeChild(page);
+			}); });
+		},
+		fail: fail
+	};
+})();
+</script>

@@ -246,7 +246,8 @@ func _ready():
 			sides.restore(data)
 			sea.restore(data)
 			raid.restore(data)
-			alba.restore(data)
+			for realm in land.realms:
+				realm.restore(data)
 		archive.restore(self,data)
 		feather = archive.choice!=0 and data.get_value("battle","feather",false)==true
 		loot.restore(self,data)
@@ -312,7 +313,7 @@ func snapshot() -> ConfigFile:
 	loot.store(data)
 	for key in ["stage","health","discovered","spirit"]:
 		data.set_value("hero",key,get(key))
-	data.set_value("hero","position",raid.anchor(self,land.road.tower.shelter(descent.origin if descent.level else ride.anchor(hero.position))))
+	data.set_value("hero","position",raid.anchor(self,land.road.tower.shelter(descent.origin if descent.level else ride.anchor(self,hero.position))))
 	data.set_value("descent","completed",descent.completed)
 	data.set_value("descent","mastery",path.mastery)
 	for key in ["phase","fate","solved"]:
@@ -332,7 +333,8 @@ func snapshot() -> ConfigFile:
 	sides.store(data)
 	sea.store(data)
 	raid.store(data)
-	alba.store(data)
+	for realm in land.realms:
+		realm.store(data)
 	path.store(data)
 	data.set_value("progress","seeking",seeking)
 	forms.store(data)
@@ -415,7 +417,8 @@ func refresh():
 	sides.refresh(self)
 	sea.refresh(self)
 	lands.refresh(self)
-	alba.refresh(self)
+	for realm in land.realms:
+		realm.refresh(self)
 	if spirit or archive.inside(self):
 		clear_attacks()
 		impact.clear()
@@ -452,7 +455,7 @@ func interact(alt:=false):
 			satchel.destination = -1
 		CharacterSheet.open(self,2,merchant)
 		return
-	if passage.interact(self,alt) or alba.interact(self,alt) or isle.interact(self,alt) or sea.interact(self,alt) or sides.interact(self,alt) or bane.interact(self,alt) or rise.interact(self,alt) or lands.interact(self,alt) or brina.interact(self,alt) or archive.interact(self,alt):
+	if passage.interact(self,alt) or land.realms.any(func(r): return r.interact(self,alt)) or isle.interact(self,alt) or sea.interact(self,alt) or sides.interact(self,alt) or bane.interact(self,alt) or rise.interact(self,alt) or lands.interact(self,alt) or brina.interact(self,alt) or archive.interact(self,alt):
 		refresh()
 		save()
 		return
@@ -1052,8 +1055,8 @@ func assail(dt):
 					back = isle.LAND
 				if sea.within(hero.position):
 					back = sea.landing(hero.position)
-				if alba.within(hero.position):
-					back = alba.refuge(hero.position)
+				if land.abroad(hero.position):
+					back = land.abroad(hero.position).refuge(hero.position)
 				if lands.outside(hero.position):
 					back = lands.refuge(hero.position)
 				passage.begin(self,back)
@@ -1146,7 +1149,7 @@ var vitals := Trim.new()
 var cooldowns := {}
 
 # Key, caption, offset and anchor of every action button.
-const SEATS = [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"C  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1],[KEY_5,"Abilità",-380,-250,1,1],[KEY_6,"Abilità",-504,-250,1,1],[KEY_7,"Origine",-504,-169,1,1],[KEY_8,"Percorso",-752,-250,1,1],[KEY_9,"Evoluzione",-752,-169,1,1],[KEY_O,"Zaino",14,136,0,0],[KEY_U,"U   Arma",-628,-250,1,1],[KEY_H,"H   Tonico",-628,-88,1,1],[KEY_X,"X  Cavallo",-628,-169,1,1],[KEY_M,"M   Mappa",14,197,0,0]]
+const SEATS = [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"Y  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1],[KEY_5,"Abilità",-380,-250,1,1],[KEY_6,"Abilità",-504,-250,1,1],[KEY_7,"Origine",-504,-169,1,1],[KEY_8,"Percorso",-752,-250,1,1],[KEY_9,"Evoluzione",-752,-169,1,1],[KEY_O,"C   Equipaggiamento",14,136,0,0],[KEY_U,"U   Arma",-628,-250,1,1],[KEY_H,"H   Tonico",-628,-88,1,1],[KEY_X,"X  Cavallo",-628,-169,1,1],[KEY_M,"M   Mappa",14,197,0,0]]
 
 func layout():
 	ornaments.lay(self)
@@ -1257,6 +1260,23 @@ func track_ridge():
 
 func menu(profile):
 	CharacterSheet.open(self,5 if profile else 6)
+
+# The C key: what the hero wears, from any page of the menu. Again closes it.
+func outfit():
+	if choosing:
+		return
+	if party:
+		if not panel:
+			say("L’equipaggiamento si apre nella tua campagna")
+		return
+	# Conversations and choices are answered first.
+	if panel and not panel.has_meta("page"):
+		return
+	if panel and panel.get_meta("page")==0:
+		close()
+		return
+	CharacterSheet.Calls.leaf[0] = 0
+	CharacterSheet.open(self)
 
 func action(key):
 	if choosing:
@@ -1547,7 +1567,12 @@ func _unhandled_input(event):
 		# KEY_E is also the internal id of the interact action, on T.
 		if event.is_action(&"camera_left") or event.is_action(&"camera_right") or event.keycode in [KEY_Q,KEY_E]:
 			return
-		action(event.keycode)
+		# KEY_C is likewise the id of the run toggle, on Y. C opens the equipment.
+		if event.keycode==KEY_C:
+			outfit()
+			get_viewport().set_input_as_handled()
+			return
+		action(KEY_C if event.keycode==KEY_Y else event.keycode)
 	if panel:
 		return
 	if event is InputEventScreenTouch and event.pressed and not event.canceled:
@@ -1618,7 +1643,7 @@ func view():
 	var uphill := 0.0
 	if hero.position.x>=10 and hero.position.x<61 and hero.position.z>=38 and hero.position.z<=62:
 		uphill = clampf((land.Ridge.elevation(hero.position.x-offset.x)-hero.position.y)*.27,0,.49)
-	if hero.position.x< -330. and land.terra.within(hero.position) or alba.within(hero.position):
+	if hero.position.x< -330. and land.terra.within(hero.position) or land.abroad(hero.position):
 		# Look up where the path climbs and down where it falls.
 		var ahead := -offset.slide(Vector3.UP).normalized()
 		var rise := 0.
@@ -1678,7 +1703,7 @@ func view():
 	if buttons[KEY_V].text!=prompt:
 		buttons[KEY_V].text = prompt
 		buttons[KEY_V].add_theme_color_override("font_color",Color("fff794" if encounter.can_parry else "ffdfaa"))
-	buttons[KEY_C].text = "C  Passo" if running else "C  Corri"
+	buttons[KEY_C].text = "Y  Passo" if running else "Y  Corri"
 	buttons[KEY_SPACE].disabled = jump>0 or roll>0
 	buttons[KEY_L].disabled = dash>0
 	buttons[KEY_J].visible = not spirit and not archive.inside(self)
@@ -1704,7 +1729,7 @@ func view():
 	buttons[KEY_X].visible = ride.offered(self) and not duel.trial
 	buttons[KEY_X].text = "X  "+ride.caption()
 	buttons[KEY_M].visible = not party
-	buttons[KEY_H].visible = buttons[KEY_5].visible and (not party or duel.on)
+	buttons[KEY_H].visible = buttons[KEY_5].visible and (duel.known(self,KEY_H) if duel.on else not party)
 	buttons[KEY_U].visible = buttons[KEY_5].visible and duel.on
 	if not party:
 		for i in [3,4]:
@@ -1847,7 +1872,8 @@ func _physics_process(dt):
 	sea.tick(self,dt)
 	lands.tick(self,dt)
 	raid.tick(self,dt)
-	alba.tick(self,dt)
+	for realm in land.realms:
+		realm.tick(self,dt)
 	atlas.tick(self,dt)
 	for resident in [land.mira,land.ivo,village.leda]+village.people+satchel.actors+land.road.town.people():
 		if not resident.visible or not near(resident.position,16):
@@ -1862,6 +1888,7 @@ func _physics_process(dt):
 		preload("res://resident.gd").greet(resident,gesture_time,gap,look)
 		if resident.has_meta("look"):
 			resident.get_meta("look").converse(resident,dt,gap)
+	preload("res://pilgrim.gd").attend(land.guide,hero.position,dt)
 	var previous_phase: float = hero.phase
 	hero.threatened = encounter.visible and not spirit
 	hero.look.course = (dir if roll_step<=0. else Vector3.ZERO).rotated(Vector3.UP,-hero.rotation.y)
@@ -1911,17 +1938,18 @@ func waypoint() -> Vector3:
 		return passage.target()
 	if spirit:
 		return cloister.target(self)
-	if alba.guiding(self):
-		return alba.target(self)
+	var realm = land.guide_of(self)
+	if realm:
+		return realm.target(self)
 	if raid.guiding(self):
 		return raid.target(self)
 	if isle.guiding(self):
 		return isle.target(self)
-	if sea.guiding(self) and (sea.within(hero.position) or not sides.guiding(self) and not bane.want and not rise.want):
+	if quest.seaward(self):
 		return sea.target(self)
 	if sides.guiding(self):
 		return sides.target(self)
-	if bane.want:
+	if bane.guiding(self):
 		return bane.target(self)
 	if rise.guiding(self):
 		return rise.target(self)
@@ -1966,7 +1994,7 @@ func next_point() -> Vector3:
 	if duel.trial:
 		return duel.target(self)
 	if ride.passive():
-		return ride.STOPS[ride.goal][1] if ride.mode==ride.CART else ride.shore()
+		return ride.STOPS[ride.goal][1] if ride.mode==ride.CART else ride.shore(self)
 	if satchel.destination>=0 and satchel.can_guide(self):
 		return satchel.waypoint(self)
 	if descent.level:
@@ -1975,8 +2003,8 @@ func next_point() -> Vector3:
 		return archive.target()
 	if isle.within(hero.position) or sea.within(hero.position):
 		return waypoint()
-	if alba.within(hero.position):
-		return alba.next(self,waypoint())
+	if land.abroad(hero.position):
+		return land.abroad(hero.position).next(self,waypoint())
 	if seeking and Relics.available(self,seeking):
 		return Relics.goal(self) if spirit else route_over_land(Relics.goal(self))
 	if spirit and path.verses==4 and not passage.walking:

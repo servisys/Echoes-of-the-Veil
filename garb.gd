@@ -7,38 +7,45 @@ extends RefCounted
 # take the place of the piece they cover.
 const Visage = preload("res://visage.gd")
 const Bulk = preload("res://bulk.gd")
+const Loot = preload("res://loot.gd")
 # Zones of the pieces, in the order of art/garb.py: main cloth, second cloth,
 # trim, metal, leather, skin, fur, things with a colour of their own, light and
 # the dark cloth underneath.
 enum {MAIN,SECOND,TRIM,METAL,LEATHER,SKIN,FUR,OWN,GLOW,DARK}
 const SETS := [
 	# The six of the beginning: guerriero, mago, ladro, ranger, chierico, negromante.
-	[["LegPlate","BootPlate","HandGlove","ArmPlate","TopPlate","LowKilt","ShPlate"],"",["9c2a20","5a1512","c9a25c","c4c8d0","5a3826","","","ffffff","ff7a4a","3a3638"]],
-	[["LegSlim","BootSoft","HandBare","ArmBell","TopRobe","LowRobe","ShCape","WaSash"],"",["3c5ca8","1c2c60","e8c06a","c4c8d0","4a3428","","","fff6e0","6fb4ff","20222e"]],
-	[["LegHide","BootTall","HandGlove","ArmSleeve","TopJerkin","WaBelt","ShLeather"],"HdHood",["4a2e66","2c1d38","9a8a9c","9a98a8","4a3a44","","","ffffff","b06bff","2a2430"]],
-	[["LegHide","BootTall","HandGlove","ArmSleeve","TopJerkin","LowTunic","ShCape","WaBelt","BkBow"],"HdHood",["3c5a34","2a4228","c0a468","a8a898","7a5432","","","fff0d0","8fe06a","4a4232"]],
-	[["LegSlim","BootTall","HandBare","ArmMail","TopMail","LowTabard","WaRope","ShCape"],"",["bdb39a","a8802e","e6b44e","d8d4c8","7a5a3a","","","fff4d8","ffd98a","6a6050"]],
-	[["LegSlim","BootTall","HandBare","ArmBell","TopBone","LowRag","ShBone","NeHigh","WaPlain"],"",["2a2834","1e4a40","5a7a70","70707c","38303a","","","f0e8d0","62ffb0","16151c"]],
+	[["LegForged","BootForged","HandGlove","ArmForged","TopForged","LowKilt","ShForged"],"",["9c2a20","5a1512","c9a25c","c4c8d0","5a3826","","","ffffff","ff7a4a","3a3638"]],
+	[["LegSlim","BootMage","HandBare","ArmCoat","CuffMage","TopMage","LowRobe","ShMage"],"",["3c5ca8","1c2c60","e8c06a","c4c8d0","4a3428","","","fff6e0","6fb4ff","20222e"]],
+	[["LegHide","BootThief","HandGlove","ArmSleeve","CuffThief","TopThief","ShThief"],"HdHood",["4a2e66","2c1d38","9a8a9c","9a98a8","4a3a44","","","ffffff","b06bff","2a2430"]],
+	[["LegHide","BootWarden","HandGlove","ArmSleeve","CuffWarden","TopWarden","ShWarden","BkWarden","BkQuiver"],"HdHood",["3c5a34","2a4228","c0a468","a8a898","7a5432","","","ffffff","8fe06a","4a4232"]],
+	[["LegSlim","BootCleric","HandBare","ArmSleeve","CuffCleric","TopCleric","LowRobe","ShCleric"],"",["bdb39a","a8802e","e6b44e","d8d4c8","7a5a3a","","","fffaf0","ffd98a","6a6050"]],
+	[["LegSlim","BootNecro","HandBare","ArmSleeve","CuffNecro","TopNecro","LowRag","ShNecro"],"",["2a2834","1e4a40","5a7a70","70707c","38303a","","","ffffff","62ffb0","16151c"]],
 	# barbaro, paladino, monaco, stregone, warlock, druido.
-	[["LegHide","BootFur","HandBare","ArmBare","TopStrap","LowFur","ShFur","WaPlain"],"HdHorned",["8a4a24","5a3420","b08a50","a8a49c","5a3a26","","8a6a48","efe0c4","ff6a3c","2c2220"]],
-	[["LegPlate","BootPlate","HandGlove","ArmPlate","TopPlate","LowTabard","ShGreat","WaPlain"],"",["c0b79e","c89a34","ffcc5c","f4ecd8","8a6236","","","ffffff","ffe08a","5a5040"]],
-	[["LegBaggy","FootBare","HandBare","ArmWrap","TopGi","WaRope","NeBeads"],"HdBand",["e07a22","8a2c18","ffd890","c4c8d0","5a3826","","","f0e4c8","8fe0d0","3a2418"]],
-	[["LegSlim","BootTall","HandBare","ArmBare","TopVest","LowTail","ShCrystal"],"HdCirclet",["a82878","3a1444","ffb0d0","c4c8d0","4a2038","","","ffffff","ff7ad0","241424"]],
-	[["LegSlim","BootTall","HandBare","ArmBell","TopRobe","LowRag","ShHorn","NeHigh"],"HdHorns",["263a26","4a1c50","8a9a50","70786c","30302a","","","b8a88c","8dff6a","141a14"]],
-	[["LegBaggy","FootBare","HandBare","ArmBare","TopFur","LowLeaf","ShLeaf","WaRope"],"",["6c6230","5a4a2c","c0a060","a8a088","6a4c2c","","8a7454","e8dcb0","b8d86a","3a3422"]],
+	[["LegHide","BootBarbarian","HandBare","ArmBare","CuffBarbarian","TopBarbarian","LowFur","ShBarbarian"],"HdHorned",["8a4a24","5a3420","b08a50","a8a49c","5a3a26","","8a6a48","ffffff","ff6a3c","2c2220"]],
+	[["LegPlate","BootPaladin","HandGlove","ArmSleeve","CuffPaladin","TopPaladin","LowTabard","ShPaladin"],"",["c0b79e","c89a34","ffcc5c","f4ecd8","8a6236","","","ffffff","ffe08a","5a5040"]],
+	[["LegBaggy","BootMonk","HandBare","ArmBare","CuffMonk","TopMonk","ShMonk"],"HdBand",["e07a22","8a2c18","ffd890","c4c8d0","5a3826","","","ffffff","8fe0d0","3a2418"]],
+	[["LegSlim","BootSorcerer","HandBare","ArmBare","CuffSorcerer","TopSorcerer","LowTail","ShSorcerer"],"HdCirclet",["a82878","3a1444","ffb0d0","c4c8d0","4a2038","","","ffffff","ff7ad0","241424"]],
+	[["LegSlim","BootWarlock","HandBare","ArmSleeve","CuffWarlock","TopWarlock","LowRag","ShWarlock"],"HdHorns",["263a26","4a1c50","8a9a50","70786c","30302a","","","ffffff","8dff6a","141a14"]],
+	[["LegHide","BootDruid","HandBare","ArmBare","CuffDruid","TopDruid","LowLeaf","ShDruid"],"",["6c6230","5a4a2c","c0a060","a8a088","6a4c2c","","8a7454","ffffff","b8d86a","3a3422"]],
 	# bardo, emomante, tessitore, branco, onironauta, burattinaio.
-	[["LegSlim","BootTall","HandBare","ArmPuff","TopDoublet","WaBelt","BkLute"],"HdBeret",["d03468","f0c05a","ffd070","c4c8d0","7a4a30","","","fff4e8","ffb0d8","4a2440"]],
-	[["LegSlim","BootTall","HandGlove","ArmCoat","TopCoat","LowTail","NeHigh","WaVials"],"",["2a1418","a01020","c89a58","98989c","241418","","","ffffff","ff2038","1a1214"]],
-	[["LegSlim","BootSoft","HandBare","ArmWrap","TopGi","LowRobe","WaSash","BkStorm"],"HdVeil",["a8cce4","3c6490","f4faff","dce8f4","5a6a78","","","eaf6ff","9ad0ff","38506a"]],
-	[["LegHide","BootFur","HandBare","ArmBare","TopFur","ShFur","WaBelt"],"HdWolf",["8a602e","5a3c1c","c0a070","a8a49c","5a4030","","a8a4a0","f0e4cc","ffb040","30261e"]],
-	[["LegSlim","BootSoft","HandBare","ArmBell","TopVest","LowRobe","ShCape","BkMoon"],"HdMoon",["4a34a0","1c1650","e0d0ff","c4c8d0","2c2450","","","ffffff","c0a8ff","1c1838"]],
-	[["LegSlim","BootSoft","HandGlove","ArmPuff","TopDoublet","LowTail","NeRuff","BkPuppet"],"HdMask",["5a1c34","e8d8b8","e8c078","c4c8d0","2c1c20","","","fff4e0","ffe8c0","241a20"]],
+	[["LegSlim","BootBard","HandBare","ArmSleeve","CuffBard","TopBard","ShBard","BkLute"],"HdBeret",["d03468","f0c05a","ffd070","c4c8d0","7a4a30","","","ffffff","ffb0d8","4a2440"]],
+	[["LegSlim","BootHemomancer","HandGlove","ArmSleeve","CuffHemomancer","TopHemomancer","LowTail","ShHemomancer"],"",["2a1418","a01020","c89a58","98989c","241418","","","ffffff","ff2038","1a1214"]],
+	[["LegSlim","BootWeaver","HandBare","ArmSleeve","CuffWeaver","TopWeaver","LowRobe","ShWeaver","BkStorm"],"HdVeil",["a8cce4","3c6490","f4faff","dce8f4","5a6a78","","","ffffff","9ad0ff","38506a"]],
+	[["LegHide","BootPack","HandBare","ArmBare","CuffPack","TopPack","ShPack"],"HdWolf",["8a602e","5a3c1c","c0a070","a8a49c","5a4030","","a8a4a0","ffffff","ffb040","30261e"]],
+	[["LegSlim","BootDreamer","HandBare","ArmSleeve","CuffDreamer","TopDreamer","LowRobe","ShDreamer","BkMoon"],"HdMoon",["4a34a0","1c1650","e0d0ff","c4c8d0","2c2450","","","ffffff","c0a8ff","1c1838"]],
+	[["LegSlim","BootPuppeteer","HandGlove","ArmSleeve","CuffPuppeteer","TopPuppeteer","LowTail","ShPuppeteer","BkPuppet"],"HdMask",["5a1c34","e8d8b8","e8c078","c4c8d0","2c1c20","","","ffffff","ffe8c0","241a20"]],
 	# forgiatore, architetto, cartografo.
-	[["LegHide","BootTall","HandGlove","ArmBare","TopStrap","LowApron","ShOne","WaPlain","BkForge"],"HdGoggles",["6c3c1a","4a2c18","d08a3c","8c8a8c","6a4026","","","d8b890","ff8a2a","2a2422"]],
-	[["LegSlim","BootFur","HandBare","ArmSleeve","TopBone","LowRagTab","ShRag","WaPlain","BkSpine"],"HdBone",["8a7e64","5a5038","a89868","98948c","5a4a3a","","b0a48c","fff4dc","ffe8b0","3c352c"]],
-	[["LegSlim","BootTall","HandGlove","ArmCoat","TopCoat","LowTail","WaBelt","BkMaps"],"HdTricorn",["17788e","e0c890","e8b860","c4c8d0","6e4a2e","","","fff0d0","6ae0ff","2a3038"]]]
+	[["LegHide","BootForgeman","HandGlove","ArmBare","CuffForgeman","TopForgeman","LowApron","ShForgeman","BkForge"],"HdGoggles",["6c3c1a","4a2c18","d08a3c","8c8a8c","6a4026","","","ffffff","ff8a2a","2a2422"]],
+	[["LegSlim","BootOssuary","HandBare","ArmSleeve","CuffOssuary","TopOssuary","LowRag","ShOssuary","BkSpine"],"HdBone",["8a7e64","5a5038","a89868","98948c","5a4a3a","","b0a48c","ffffff","ffe8b0","3c352c"]],
+	[["LegSlim","BootMapmaker","HandGlove","ArmCoat","CuffMapmaker","TopMapmaker","LowTail","ShMapmaker","BkMaps"],"HdTricorn",["17788e","e0c890","e8b860","c4c8d0","6e4a2e","","","ffffff","6ae0ff","2a3038"]]]
 # Classes that show their back: the cloak comes only with a mantle found.
 const OPEN := [6,8,9,11,12,13,14,15,16,17,18,19,20]
+# The first gear made by art/forged.py: how its pieces end, and their picture.
+const FORGES := {"Forged":"forged","Thief":"thief","Mage":"mage","Cleric":"cleric","Warden":"warden","Necro":"necro","Warlock":"warlock","Barbarian":"barbarian","Ossuary":"ossuary","Mapmaker":"mapmaker","Forgeman":"forgeman","Dreamer":"dreamer","Puppeteer":"puppeteer","Pack":"pack","Druid":"druid","Hemomancer":"hemomancer","Weaver":"weaver","Bard":"bard","Monk":"monk","Paladin":"paladin","Sorcerer":"sorcerer","Linen":"linen"}
+# What goes under a breastplate found on the road in place of a piece of those.
+const OLDER := {"TopThief":["TopJerkin","WaBelt"],"TopMage":["TopRobe","WaSash"],"TopCleric":["TopMail","WaRope"],"TopWarden":["TopJerkin","WaBelt"],"TopNecro":["TopBone","WaPlain"],"TopWarlock":["TopRobe","NeHigh"],"TopMonk":["TopGi","WaRope"],"TopBard":["TopDoublet","WaBelt"],"TopDruid":["TopFur","WaRope"],"TopHemomancer":["TopCoat","WaVials"],"TopWeaver":["TopGi","WaSash"],"TopPack":["TopFur","WaBelt"],"TopDreamer":["TopVest","WaSash"],"TopPuppeteer":["TopDoublet","NeRuff"],"TopForgeman":["TopStrap","WaPlain"],"TopMapmaker":["TopCoat","WaBelt"],"TopOssuary":["TopBone","WaPlain"],"TopPaladin":["TopPlate","WaPlain"],"TopBarbarian":["TopStrap","WaPlain"],"TopSorcerer":["TopVest","WaSash"]}
+# What of the class one has earned, see champion.gd clad: the places of the body.
+enum {CHEST,HANDS,LEGS,FEET,ARMS}
 # Pieces that hang around the neck and would fight with a collar of fur.
 const COLLARS := ["ShCape","ShRag","NeHigh","NeRuff","NeBeads"]
 static var pieces := {}
@@ -48,12 +55,14 @@ static var cloths := {}
 
 static func piece(id: String) -> Mesh:
 	if pieces.is_empty():
-		var scene: Node3D = load("res://assets/characters/garb.glb").instantiate()
-		for mesh: MeshInstance3D in scene.find_children("*","MeshInstance3D",true,false):
-			pieces[String(mesh.name)] = Bulk.grown(mesh.mesh,String(mesh.name))
-			if mesh.skin and not skin_:
-				skin_ = mesh.skin
-		scene.free()
+		# What art/forged.py makes hangs on the same bones, in the same order.
+		for file in ["garb"]+FORGES.values():
+			var scene: Node3D = load("res://assets/characters/%s.glb"%file).instantiate()
+			for mesh: MeshInstance3D in scene.find_children("*","MeshInstance3D",true,false):
+				pieces[String(mesh.name)] = Bulk.grown(mesh.mesh,String(mesh.name))
+				if mesh.skin and not skin_:
+					skin_ = mesh.skin
+			scene.free()
 	return pieces.get(id)
 
 static func cloth(set_: String) -> ShaderMaterial:
@@ -66,14 +75,18 @@ static func cloth(set_: String) -> ShaderMaterial:
 		cloths[set_] = m
 	return cloths[set_]
 
-# Clothes and things that are carried are painted on two pictures.
+# Clothes and things that are carried are painted on two pictures, the first
+# gear of a class on one of its own.
 static func painted(id: String) -> String:
+	for end in FORGES:
+		if id.ends_with(end):
+			return FORGES[end]
 	return "gear" if id.substr(0,2) in ["Sh","Wa","Ne","Hd","Bk","Wp"] else "garb"
 
 # Sews the pieces together and dyes them.
 static func sew(ids: Array,dyes: Array) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
-	for set_ in ["garb","gear"]:
+	for set_ in ["garb","gear"]+FORGES.values():
 		var points := PackedVector3Array()
 		var normals := PackedVector3Array()
 		var tangents := PackedFloat32Array()
@@ -165,7 +178,35 @@ static func choice(look: Node3D,job: int,woman: bool,helm: bool) -> Array:
 		ids.append("Bind")
 	var worn: Array = look.trophies
 	var gear: Array = look.gear
-	if gear[1]==1:
+	var clad: Array = look.clad
+	# Where nothing was found yet there are only linen, wool and plain shoes.
+	if not clad[CHEST]:
+		for start in ["Top","Low","Wa","Ne","Sh","Bk","Bind"]:
+			swap.call(start,"")
+		if clad[ARMS] and "BkWarden" in SETS[job][0]:
+			ids.append_array(["BkWarden","BkQuiver"])
+		ids.append_array(["TopLinen","WaPlain"])
+		swap.call("Arm","ArmLinen" if not (clad[HANDS] and "ArmForged" in ids) else "ArmForged")
+	# The bow is a weapon, though it hangs on the back.
+	if not clad[ARMS]:
+		ids.erase("BkWarden")
+		ids.erase("BkQuiver")
+	if not clad[HANDS]:
+		swap.call("Cuff","")
+		if "ArmForged" in ids or "ArmPlate" in ids:
+			swap.call("Arm","ArmSleeve")
+		swap.call("Hand","HandBare")
+	if not clad[LEGS]:
+		swap.call("Leg","LegLinen")
+	if not clad[FEET] and not "FootBare" in ids:
+		swap.call("Boot","BootPoor")
+	# The bracer of a ring is cut on the plate of old, or it would go through
+	# the forged steel.
+	if gear[5]>=0 and "ArmForged" in ids:
+		swap.call("Arm","ArmPlate")
+	if gear[5]>=0:
+		swap.call("Cuff","")
+	if gear[1]==1 and not shod(job):
 		swap.call("Foot","")
 		swap.call("Boot","BootPlate" if robed(ids) else "")
 	if gear[3]>=0:
@@ -174,19 +215,40 @@ static func choice(look: Node3D,job: int,woman: bool,helm: bool) -> Array:
 		for id in COLLARS:
 			ids.erase(id)
 	# Steel on the forearm does not go through a wide sleeve.
-	if gear[5]>=0 and not "ArmPlate" in ids and not "ArmBare" in ids:
+	if gear[5]>=0 and not "ArmPlate" in ids and not "ArmBare" in ids and not "ArmLinen" in ids:
 		swap.call("Arm","ArmSleeve")
 	if worn.size()>4:
-		if worn[2]>=0 and not "TopPlate" in ids:
+		var apt: bool = worn[2]>=0 and suits(job,2,Loot.FINDS[worn[2]][4])
+		if worn[2]>=0 and not apt:
+			# Their buckles would come through a breastplate.
+			for id in OLDER:
+				if id in ids:
+					swap.call("Top",OLDER[id][0])
+					ids.append(OLDER[id][1])
+		if worn[2]>=0 and not "TopPlate" in ids and not apt:
 			ids.append("Breast")
 		if worn[3]>=0:
 			swap.call("Hand","")
-		if worn[4]>=0:
+		if worn[4]>=0 and not suits(job,4,Loot.FINDS[worn[4]][4]):
 			swap.call("Leg","")
-			swap.call("Boot" if "BootPlate" in ids else "?","BootTall" if "BootPlate" in ids else "")
-	if not helm and SETS[job][1]:
+			var steel: bool = "BootPlate" in ids or ids.any(func(id): return id.begins_with("Boot") and forged(id) and id!="BootPoor")
+			swap.call("Boot" if steel else "?","BootTall" if steel else "")
+	if not helm and SETS[job][1] and clad[CHEST]:
 		ids.append(SETS[job][1])
 	return ids
+
+# A class with a gear of its own (art/forged.py) wears that when it finds a
+# thing without a shape of its own: a plain breastplate, plain greaves.
+static func suits(job: int,slot: int,form: String) -> bool:
+	if slot==2:
+		return form in ["","Strap"] and SETS[job][0].any(func(id): return id.begins_with("Top") and forged(id))
+	return slot==4 and form=="LegPlate" and "LegForged" in SETS[job][0]
+
+static func shod(job: int) -> bool:
+	return job>=0 and SETS[job][0].any(func(id): return id.begins_with("Boot") and forged(id))
+
+static func forged(id: String) -> bool:
+	return FORGES.keys().any(func(end): return id.ends_with(end))
 
 static func robed(ids: Array) -> bool:
 	return "LowRobe" in ids or "LowRag" in ids
@@ -203,18 +265,22 @@ static func wear(look: Node3D,job: int,origin: int,list: Array,helm: bool):
 	var key := "%d/%d/%d/%s/%s"%[job,origin,list[Visage.SKIN],plate,"".join(ids)]
 	look.pieces.Skirt.visible = false
 	look.pieces.Shoes.visible = false
-	look.cape.visible = not job in OPEN or look.gear[4]>=0
+	look.cape.visible = not job in OPEN and look.clad[CHEST] or look.gear[4]>=0
 	# A wide skirt pushes the cloak away from the legs.
 	var wide := robed(ids) or "LowTail" in ids
 	# Found greaves reach the hips and would come through a robe.
-	look.pieces.Boots.visible = look.gear[1]==1 and not robed(ids)
+	look.pieces.Boots.visible = look.gear[1]==1 and not robed(ids) and not shod(job)
 	look.cape.material_override.set_shader_parameter("clear",.13 if wide else (.09 if "LowTabard" in ids else .05))
 	# A long beard lies over a breastplate, not through it.
 	var chin: Node = look.find_child("Chin",true,false)
 	if chin:
 		if not chin.has_meta("rest"):
 			chin.set_meta("rest",chin.position)
-		chin.position = chin.get_meta("rest")+(Vector3(0,.03,.045) if "Breast" in ids else Vector3.ZERO)
+		chin.position = chin.get_meta("rest")+(Vector3(0,.03,.045) if "Breast" in ids or "TopForged" in ids else Vector3.ZERO)
+	# The gorget closes the neck: no scarf.
+	var wrap: Node = look.find_child("Wrap",true,false)
+	if wrap:
+		wrap.visible = not "TopForged" in ids
 	if look.get_meta("garb","")!=key:
 		look.set_meta("garb",key)
 		if not sewn.has(key):

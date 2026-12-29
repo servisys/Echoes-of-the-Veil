@@ -45,8 +45,13 @@ func run():
 		if part:
 			g.land.road.rehearse(g,part)
 		for page in [2,3,5,6,7,8]:
-			g.CharacterSheet.open(g,page)
-			assert(await inspect(g)>=4)
+			var medals := 0
+			for leaf in (3 if page==6 else 1):
+				if page==6:
+					g.CharacterSheet.Calls.leaf[6] = leaf
+				g.CharacterSheet.open(g,page)
+				medals += await inspect(g)
+			assert(medals>=4)
 	g.path.verses = 4
 	g.path.mastery = 1
 	g.menu(true)
@@ -60,7 +65,8 @@ func run():
 		await inspect(g)
 		assert(g.panel.find_child("SellTarget",true,false))
 	g.land.road.town.shop(g)
-	assert(await inspect(g)==4)
+	assert(await inspect(g)==4+preload("res://pages.gd").belongings(g,g.satchel.RAGMAN).size())
+	assert(g.panel.find_child("SellTarget",true,false))
 	g.CharacterSheet.open(g)
 	await inspect(g)
 	DirAccess.remove_absolute(g.file)

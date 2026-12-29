@@ -28,6 +28,10 @@ var isle := preload("res://isola.gd").new()
 var sea := preload("res://mare.gd").new()
 var raid := preload("res://raid.gd").new()
 var alba := preload("res://alba.gd").new()
+var nevi := preload("res://nevi.gd").new()
+var palude := preload("res://palude.gd").new()
+# The lands far from the road, in the order of reame_terra.gd.
+var realms := [alba,nevi,palude]
 var sides := preload("res://fazioni.gd").new()
 var pines := []
 var peaks: Array[MeshInstance3D] = []
@@ -227,7 +231,7 @@ func clear_view(focus: Vector3, desired: Vector3) -> Vector3:
 		var hit = building.intersects_segment(focus,result)
 		if hit!=null and hit.distance_to(focus)>0.25:
 			result = hit.move_toward(focus,0.18)
-	if alba.within(result):
+	if abroad(result):
 		result.y = maxf(result.y,terra.at(result.x,result.z)+.55)
 	elif Ridge.upon(result):
 		result.y = maxf(result.y,Ridge.elevation(result.x)+.9)
@@ -246,6 +250,30 @@ func clear_view(focus: Vector3, desired: Vector3) -> Vector3:
 		result.y = maxf(result.y,terra.at(result.x,result.z)+.55)
 	return result
 
+# The far land a point belongs to, or nothing.
+func abroad(at: Vector3):
+	if at.z>-2400.:
+		return null
+	var i := preload("res://reame_terra.gd").which(at)
+	return realms[i] if i>=0 else null
+
+# The far land that has something to say now: the one underfoot first.
+func guide_of(g):
+	var here = abroad(g.hero.position)
+	if here:
+		return here if here.guiding(g) else null
+	for realm in realms:
+		if realm.guiding(g):
+			return realm
+	return null
+
+# The far land a line of the diary belongs to, by its name.
+func realm_of(id: String):
+	for realm in realms:
+		if id.begins_with(realm.tag):
+			return realm
+	return null
+
 func walkable(previous: Vector3, target: Vector3) -> Vector3:
 	var vault := preload("res://descent.gd").CENTER
 	if previous.distance_squared_to(vault)<144.:
@@ -258,8 +286,9 @@ func walkable(previous: Vector3, target: Vector3) -> Vector3:
 		return sea.hold(target)
 	if raid.on() and raid.scene.within(previous):
 		return raid.hold(previous,target)
-	if alba.within(previous):
-		return alba.hold(previous,target)
+	var far = abroad(previous)
+	if far:
+		return far.hold(previous,target)
 	if previous.z< -300:
 		return CRYPT+(target-CRYPT).clamp(Vector3(-7,0,-7),Vector3(7,0,7))
 	var high := Ridge.upon(previous)
@@ -372,7 +401,8 @@ func _ready():
 			var courses := 14 if z==-36 else rng.randi_range(3,9)
 			pillars[Vector2i(int(x),z)] = courses*.6
 			for j in courses:
-				shape(self,Vector3(x,0.3+j*0.6,z),Vector3(1.32,0.58,1.32),"676379",1)
+				# Any gap between two courses shows the sky through the pillar.
+				shape(self,Vector3(x,0.3+j*0.6,z),Vector3(1.32,0.602,1.32),"676379",1)
 		for j in 10:
 			shape(self,Vector3(side*(4.8-0.48*j),8.4+j*0.43,-36),Vector3(0.68,1.15,1.55),"817988").rotation.z = side*0.73
 		for j in 17:
@@ -423,11 +453,11 @@ func _ready():
 	road.town.settle(self)
 	mira.rotation.y = PI
 	ivo = resident(PORT,1)
-	guide = figure(GUIDE,"36747a","79fff1")
+	guide = preload("res://pilgrim.gd").build(self,GUIDE)
 	add_child(lights)
 	for i in 14:
 		shape(lights,ABBEY.lerp(GUIDE,i/14.0)+Vector3.UP*0.3,Vector3.ONE*0.13,"79fff1","sphere")
-	shape(guide,Vector3.UP*2.45,Vector3(0.24,0.24,0.24),"ffcb78").rotation.z = PI/4
+	shape(guide,Vector3.UP*2.98,Vector3(0.24,0.24,0.24),"ffcb78").rotation.z = PI/4
 	for p in BEACONS:
 		var fire := Node3D.new()
 		add_child(fire)
