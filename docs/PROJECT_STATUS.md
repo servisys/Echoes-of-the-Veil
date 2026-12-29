@@ -624,3 +624,6 @@ Published 71c38f3 as gh-pages 83696ed, Pages run 52351671211, pull request 31; a
 
 ## Gear for the ranger, the cleric and the necromancer • 2026-12-28
 Published 551c3ce as gh-pages b677adb, Pages run 52385528401, pull request 35; all release checks passed. The six classes of the beginning now all have generated pieces, each shown when something is worn in its place; the bow of the ranger comes with the weapon. The pieces were made on the owner's second computer, whose card has 8 GB: free memory of the computer, not of the card, is the limit there. Not tried on a real phone.
+
+## Gear for the other fifteen classes • 2026-12-29
+Published 8bfcac1 as gh-pages 3c2e47c, Pages run 52466747533, pull request 38, approved by the owner; all release checks passed. All 21 classes now have generated chest, shoulders, bracers, boots and weapon, each shown when something is worn in its place. The pieces were made on the owner's second computer and fitted by `art/forged.py`, one row of `PLAIN` for each class. The site went from 193 to 215 MB (pack for phones 69 to 81, for computers 77 to 87), under the project's own limit of 235. The hats, cloaks and pieces for the back are still the drawn ones. Not tried on a real phone.
