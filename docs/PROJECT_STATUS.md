@@ -621,3 +621,6 @@ The owner then sent a picture of an iPhone turned during the wait, with the old 
 
 ## Heroes dressed by what they find • 2026-12-28
 Published 71c38f3 as gh-pages 83696ed, Pages run 52351671211, pull request 31; all release checks passed. The owner found that heroes started already dressed, so progress could not be seen. Every class now starts in a linen shirt, wool trousers, plain shoes and a plain weapon; chest, hands, legs, feet and weapon show the clothes of the class once something is worn there, for heroes made before too. While a visible place is bare, finds that cover it come first; how often things fall and their quality are unchanged. The thief and the mage have generated pieces, as the warrior. Not tried on a real phone.
+
+## Gear for the ranger, the cleric and the necromancer • 2026-12-28
+Published 551c3ce as gh-pages b677adb, Pages run 52385528401, pull request 35; all release checks passed. The six classes of the beginning now all have generated pieces, each shown when something is worn in its place; the bow of the ranger comes with the weapon. The pieces were made on the owner's second computer, whose card has 8 GB: free memory of the computer, not of the card, is the limit there. Not tried on a real phone.
