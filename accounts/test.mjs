@@ -741,6 +741,7 @@ test('the Worker, as wrangler packs it and with the settings of the trial', asyn
 		const save = await ask('/api/sync', { push: [{ id: id(1), base: 0, data: hero('Oda'), note: '' }], drop: [], hold: [], aside: [], start: true }, cookie)
 		assert.deepEqual((await save.json()).kept, { [id(1)]: 1 })
 		assert.equal((await ask('/api/me', {})).status, 401)
+		assert.match((await (await ask('/auth/nonce?purpose=enter&door=azienda')).json()).authority, /organizations$/)
 		// One line that knocks too often waits; another one enters.
 		const many = []
 		for (let i = 0; i < 125; i++) many.push((await ask('/auth/nonce?purpose=enter', null, '', '192.0.2.9')).status)

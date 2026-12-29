@@ -23,8 +23,8 @@
 				"ENTRA_ISSUER": "https://31a9b48d-251d-4814-9ebd-764981ec5218.ciamlogin.com/31a9b48d-251d-4814-9ebd-764981ec5218/v2.0",
 				"ENTRA_KEYS": "https://layer3giochi.ciamlogin.com/31a9b48d-251d-4814-9ebd-764981ec5218/discovery/v2.0/keys",
 				// The accounts of companies: an application of its own, for any tenant.
-				// Without it there is no such door, and public_web.py shows no button.
-				"WORK_CLIENT": "",
+				// Without its ID there is no such door, and public_web.py shows no button.
+				"WORK_CLIENT": "1fc17f62-a87e-4c77-aeba-4127cd82042a",
 				"WORK_AUTHORITY": "https://login.microsoftonline.com/organizations",
 				"WORK_KEYS": "https://login.microsoftonline.com/organizations/discovery/v2.0/keys"
 			}
