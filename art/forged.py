@@ -31,7 +31,7 @@ GOLD=np.array([1.05,.80,.48])
 # puff: a shoulder that is a whole ball (place along the arm, height, size),
 # apron: under the belt, how far the middle of the chest may stick out and for
 # what half width, because a cloth of the game hangs in front of it, arma: height of the
-# grip and scale, gamba: where the calf is measured when fur or a cuff is
+# grip, scale and how far the grip is from the middle, gamba: where the calf is measured when fur or a cuff is
 # wider than the leg, with its half width, and how light each piece is made (dark leather about .15).
 PLAIN={
  'barbarian':dict(busto=(-.25,.30),spalla=.45,arma=(-.36,.80),gamba=(-.15,.10,.068),hue=1.,tint=(1.12,.93,.80),tris=dict(stivale=1900),fur=dict(stivale=.11),light=dict(busto=.27,spalla=.25,braccio=.24,stivale=.21,arma=.30),steel='arma'),
@@ -39,6 +39,9 @@ PLAIN={
  'paladin':dict(busto=(-.15,.32),spalla=.45,arma=(-.30,1.05),gamba=(-.15,.10,.070),plate=True,apron=(.150,.12),hue=1.,light=dict(busto=.42,spalla=.42,braccio=.44,stivale=.42,arma=.48)),
  'monk':dict(busto=(-.24,.30),spalla=.45,arma=(0,1.5),gamba=(-.15,.10,.080),stivale=.35,scar=(-.2,.2,-.2,.2),hue=1.1,light=dict(busto=.62,spalla=.60,braccio=.50,stivale=.46,arma=.24)),
  'bard':dict(busto=(-.25,.30),spalla=9,puff=(.215,1.425,.24),arma=(-.35,1.),hue=1.,light=dict(busto=.42,spalla=.42,braccio=.34,stivale=.30,arma=.42),steel='arma'),
+ 'druid':dict(busto=(-.27,.30),spalla=.45,arma=(-.05,1.40,-.01),hue=1.,light=dict(busto=.30,spalla=.29,braccio=.32,stivale=.26,arma=.36)),
+ 'hemomancer':dict(busto=(-.17,.30),spalla=.45,arma=(-.10,.68,.04),gamba=(-.2,.15,.080),hue=1.,light=dict(busto=.13,spalla=.12,braccio=.13,stivale=.125,arma=.34),steel='arma'),
+ 'weaver':dict(busto=(-.22,.30),spalla=.45,arma=(-.30,1.05),hue=.95,light=dict(busto=.52,spalla=.52,braccio=.52,stivale=.42,arma=.56),steel='arma spalla braccio'),
  'warlock':dict(busto=(-.25,.30),spalla=.27,arma=(-.33,.62),light=dict(busto=.105,spalla=.13,braccio=.105,stivale=.10,arma=.34),steel='arma'),
 }
 # place on the picture (x, y, side) and tone
@@ -245,7 +248,7 @@ def boot(v,all_):
         out[:,1]=np.where(out[:,1]>.055,.055+(out[:,1]-.055)*k,out[:,1])
     return out
 def held(v,all_):
-    g,k=PLAIN[KIND]['arma'];return np.c_[-v[:,1]*k,v[:,0]*k,(v[:,2]-g)*k]
+    g,k,x=(*PLAIN[KIND]['arma'],0)[:3];return np.c_[-v[:,1]*k,(v[:,0]-x)*k,(v[:,2]-g)*k]
 
 def shaft(V):
     c=np.clip((V[:,2]-.08)/.09,0,1)[:,None]

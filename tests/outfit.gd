@@ -193,7 +193,7 @@ func run():
 	assert(not over.any(func(id): return id in ["ArmForged","ShForged"]))
 	# What the other five of the beginning wear hangs on the same bones, and
 	# gives way in the same places.
-	for row in [["ladro",2,"Thief","TopJerkin"],["mago",1,"Mage","TopRobe"],["ranger",3,"Warden","TopJerkin"],["chierico",4,"Cleric","TopMail"],["negromante",5,"Necro","TopBone"],["warlock",10,"Warlock","TopRobe"],["barbaro",6,"Barbarian","TopStrap"],["paladino",7,"Paladin","TopPlate"],["monaco",8,"Monk","TopGi"],["bardo",12,"Bard","TopDoublet"],["stregone",9,"Sorcerer","TopVest"]]:
+	for row in [["ladro",2,"Thief","TopJerkin"],["mago",1,"Mage","TopRobe"],["ranger",3,"Warden","TopJerkin"],["chierico",4,"Cleric","TopMail"],["negromante",5,"Necro","TopBone"],["warlock",10,"Warlock","TopRobe"],["barbaro",6,"Barbarian","TopStrap"],["paladino",7,"Paladin","TopPlate"],["monaco",8,"Monk","TopGi"],["bardo",12,"Bard","TopDoublet"],["druido",11,"Druid","TopFur"],["emomante",13,"Hemomancer","TopCoat"],["tessitore",14,"Weaver","TopGi"],["stregone",9,"Sorcerer","TopVest"]]:
 		g.path.choose(row[0])
 		look.outfit(g)
 		look.clad.fill(true)
