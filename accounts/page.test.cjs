@@ -23,7 +23,7 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
   for (const name of ['0.1.9.2-windows.exe', '0.1.10.1-windows.exe', '0.1.10.1-windows.zip', '0.1.10.1-android.apk']) writeFileSync(join(apps, `Echoes-of-the-Veil-${name}`), Buffer.alloc(2e6))
   // The signed words, as scripts/pieces.py leaves them at the end of its file.
   for (const tipo of ['windows', 'android']) {
-    const words = Buffer.from(JSON.stringify({ testo: JSON.stringify({ tipo, versione: '0.1.10.1', installatore: { sha256: createHash('sha256').update(Buffer.alloc(2e6)).digest('hex') } }), firma: 'x' })), end = Buffer.alloc(8, 'VEILVEIL')
+    const words = Buffer.from(JSON.stringify({ testo: JSON.stringify({ tipo, versione: '0.1.10.1', installatore: { sha256: createHash('sha256').update(Buffer.alloc(2e6)).digest('hex') }, pezzi: { nome: `Echoes-of-the-Veil-0.1.10.1-${tipo}.pezzi` } }), firma: 'x' })), end = Buffer.alloc(8, 'VEILVEIL')
     end.writeUInt32LE(words.length)
     writeFileSync(join(apps, `Echoes-of-the-Veil-0.1.10.1-${tipo}.pezzi`), Buffer.concat([words, end]))
   }

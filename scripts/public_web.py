@@ -438,7 +438,8 @@ def apps():
             told = loads(signed['testo'])
             digest = sha256(file.read_bytes()).hexdigest()
             assert (told['tipo'],told['versione'],told['installatore']['sha256'])==(key,version,digest), f'{file.name} is not the one that was signed'
-            all_[key] = {'versione':version,'file':f'{APPS_AT}/{file.name}','peso':file.stat().st_size,'sha256':digest,**signed}
+            # The address of the pieces is for scripts/pc/build.sh: the apps know the signed name.
+            all_[key] = {'versione':version,'file':f'{APPS_AT}/{file.name}','pezzi':f'{APPS_AT}/{told["pezzi"]["nome"]}','peso':file.stat().st_size,'sha256':digest,**signed}
     return all_
 # A browser may open the page it kept, above all from an icon on the Home
 # Screen. Asked while the game loads, without waiting: an old page takes the new

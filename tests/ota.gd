@@ -161,7 +161,7 @@ func end():
 # In a program of its own, as it is: ask, take, open the game with it.
 func start():
 	var word := func(t: String): return Marshalls.raw_to_base64(t.to_utf8_buffer())
-	var files := [same("veil.svg"),["prova/a.txt",word.call("quattro")]]
+	var files := [same("veil.svg"),["prova/a.txt",word.call("quattro")],["prova/b.bin",5_000_000],["prova/c.bin",5_000_000]]
 	files.append(["world.tscn",word.call("[gd_scene format=3]\n[node name=\"Nuovo\" type=\"Node\"]\n")])
 	await ask("/files",files)
 	await ask("/mode",{"version":"0.1.5.6"})
