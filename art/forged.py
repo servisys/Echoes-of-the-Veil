@@ -28,6 +28,7 @@ GOLD=np.array([1.05,.80,.48])
 # where fur needs more, fur: height from which its strands are welded, gem:
 # violet is crystal and not steel, scar: box behind where dark marks are painted
 # over and holes are closed, plate: everything that is not dark is metal,
+# wolf: a head on the shoulder made grey (half width, heights, how far it sticks out),
 # puff: a shoulder that is a whole ball (place along the arm, height, size),
 # apron: under the belt, how far the middle of the chest may stick out and for
 # what half width, because a cloth of the game hangs in front of it, arma: height of the
@@ -36,6 +37,7 @@ GOLD=np.array([1.05,.80,.48])
 PLAIN={
  'barbarian':dict(busto=(-.25,.30),spalla=.45,arma=(-.36,.80),gamba=(-.15,.10,.068),hue=1.,tint=(1.12,.93,.80),tris=dict(stivale=1900),fur=dict(stivale=.11),light=dict(busto=.27,spalla=.25,braccio=.24,stivale=.21,arma=.30),steel='arma'),
  'sorcerer':dict(busto=(-.25,.30),spalla=.32,gamba=(-.25,.02,.070),arma=(-.38,.62),gem=True,scar=(-.21,.21,-.24,.13),light=dict(busto=.34,spalla=.27,braccio=.25,stivale=.23,arma=.42),steel='arma'),
+ 'pack':dict(busto=(-.24,.30),spalla=.45,arma=(-.12,1.45),gamba=(-.2,.15,.074),wolf=(.22,.0,.5,.06),fur=dict(stivale=.3),hue=.95,light=dict(busto=.33,spalla=.30,braccio=.33,stivale=.30,arma=.28)),
  'paladin':dict(busto=(-.15,.32),spalla=.45,arma=(-.30,1.05),gamba=(-.15,.10,.070),plate=True,apron=(.150,.12),hue=1.,light=dict(busto=.42,spalla=.42,braccio=.44,stivale=.42,arma=.48)),
  'monk':dict(busto=(-.24,.30),spalla=.45,arma=(0,1.5),gamba=(-.15,.10,.080),stivale=.35,scar=(-.2,.2,-.2,.2),hue=1.1,light=dict(busto=.62,spalla=.60,braccio=.50,stivale=.46,arma=.24)),
  'bard':dict(busto=(-.25,.30),spalla=9,puff=(.215,1.425,.24),arma=(-.35,1.),hue=1.,light=dict(busto=.42,spalla=.42,braccio=.34,stivale=.30,arma=.42),steel='arma'),
@@ -425,6 +427,15 @@ for name,id_,fit,bones,count,mid in SET:
         m=np.asarray(mark)>0;cell=page['color'][y:y+s,x:x+s];lum=cell.max(2).astype(float);dark=m&(lum<np.median(lum[m])*.72)
         dark=np.asarray(Image.fromarray((dark*255).astype('uint8')).filter(ImageFilter.MaxFilter(9)))>0;clean=m&~dark;cell[dark]=np.median(cell[clean],0)
         page['normal'][y:y+s,x:x+s][dark]=(128,128,255);page['orm'][y:y+s,x:x+s][dark]=np.median(page['orm'][y:y+s,x:x+s][m&~dark],0)
+    if KIND in PLAIN and name=='spalla' and 'wolf' in PLAIN[KIND]:
+        from PIL import ImageDraw,ImageFilter
+        half,lo,up,out_=PLAIN[KIND]['wolf'];x,y,s,_=CELL[name];mark=Image.new('L',(s,s));pen=ImageDraw.Draw(mark);uv=me.uv_layers[0].data
+        side=v[(abs(v[:,0])>half)&(abs(v[:,0])<half+.08)&(v[:,1]<.25)];hs=np.array([h for h in np.linspace(lo,up,9) if (abs(side[:,2]-h)<.05).sum()>5]);shell=[np.percentile(side[abs(side[:,2]-h)<.05][:,1],15) for h in hs]
+        for f in me.polygons:
+            c=v[list(f.vertices)].mean(0)
+            if abs(c[0])<half and lo<c[2]<=up and c[1]<I(c[2],hs,shell)-out_:pen.polygon([(uv[l].uv[0]*s,(1-uv[l].uv[1])*s) for l in f.loop_indices],fill=255,outline=255)
+        m=(np.asarray(mark.filter(ImageFilter.GaussianBlur(1)))/255.)[...,None];cell=page['color'][y:y+s,x:x+s];g=cell.mean(2,keepdims=True)*1.15*np.array([.96,1.,1.05])
+        cell[:]=np.clip(cell*(1-m)+(cell*.12+g*.88)*m,0,255)
     o.parent=None;o.matrix_world.identity()
     me.vertices.foreach_set('co',v.astype('f').ravel());me.update();bpy.context.view_layer.objects.active=o
     for x in bpy.data.objects:x.select_set(x is o)
