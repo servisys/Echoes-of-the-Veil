@@ -30,6 +30,9 @@ func setup(land):
 	sky.glow_enabled = true
 	sky.glow_intensity = .55
 	sky.glow_strength = 1.
+	if preload("res://full.gd").on():
+		# There the glow spreads wider.
+		sky.glow_intensity = .32
 	sky.glow_bloom = 0.
 	sky.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	sky.glow_hdr_threshold = .95

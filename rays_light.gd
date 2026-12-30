@@ -34,7 +34,7 @@ vec3 around(vec3 n){float a=6.2831853*dice(),u=2.*dice()-1.;return normalize(n*1
 void look(vec3 from,vec3 way,float far){met.far=-1.;met.id=-1;traceRayEXT(world,gl_RayFlagsNoneEXT,0xFF,0,0,0,from,.002,way,far,0);}
 bool open_to(vec3 from,vec3 way,float far){
 	met.far=1.;met.id=-1;
-	traceRayEXT(world,gl_RayFlagsTerminateOnFirstHitEXT|gl_RayFlagsSkipClosestHitShaderEXT,0xFF,0,0,0,from,.01,way,far,0);
+	traceRayEXT(world,gl_RayFlagsTerminateOnFirstHitEXT|gl_RayFlagsSkipClosestHitShaderEXT,0xFF,0,0,0,from,.03,way,far,0);
 	return met.far<0.;
 }
 vec3 sky(vec3 way){
@@ -96,7 +96,7 @@ vec4 bring(vec3 from,vec3 way,int steps){
 	}
 	// A single very bright find would stay as a spark in the picture.
 	float most=max(sum.r,max(sum.g,sum.b));
-	return vec4(sum*min(1.,3.5/max(most,.001)),first);
+	return vec4(sum*min(1.,6./max(most,.001)),first);
 }
 void main(){
 	ivec2 at=ivec2(gl_LaunchIDEXT.xy);
@@ -106,7 +106,7 @@ void main(){
 	seed=uint(at.x)*1973u+uint(at.y)*9277u+uint(how.x)*26699u;dice();
 	vec3 p=place(uv,d);vec4 n=facing(uv);
 	vec3 view=normalize(p-eye[3].xyz);
-	p+=n.xyz*.015+view*-.01;
+	p+=n.xyz*(.02+.0012*distance(p,eye[3].xyz))+view*-.012;
 	vec4 sum=vec4(0.);
 	for(int i=0;i<how.z;i++) sum+=bring(p,around(n.xyz),how.w);
 	imageStore(soft,at,sum/float(how.z));
@@ -240,7 +240,7 @@ void main(){
 	vec4 was=imageLoad(picture,at);
 	vec3 base=textureLod(paint,uv,0.).rgb;
 	// The even light that stood for the bounces gives way to the true one.
-	vec3 add=(base*max(sum-fog_low.rgb,-was.rgb/max(base*mist,vec3(.0001)))+bright)*mist;
+	vec3 add=(base*max(sum*1.7-fog_low.rgb,-was.rgb/max(base*mist,vec3(.0001)))+bright)*mist;
 	if(show==1) {was.rgb=vec3(0.);add=sum;}
 	if(show==2) {was.rgb=vec3(0.);add=base;}
 	if(show==3) {was.rgb=vec3(0.);add=n*.5+.5;}

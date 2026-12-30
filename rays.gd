@@ -52,7 +52,9 @@ static func begin(g):
 		for row in [["low","air_low"],["mid","air_mid"],["top","air_top"]]:
 			var v = g.land.heavens.sky.get_shader_parameter(row[1])
 			if v is Vector3:
-				l.set(row[0],v)
+				var c := Color(v.x,v.y,v.z).srgb_to_linear()
+				# The clouds that glow are more than the bare air between them.
+				l.set(row[0],Vector3(c.r,c.g,c.b)*3.+Vector3(.010,.012,.018))
 	var film := Compositor.new()
 	film.compositor_effects = [one.light]
 	g.camera.compositor = film
@@ -70,12 +72,15 @@ func told(material: Material,tint: Color,_node: Node,g):
 		return [Color(c.r*.62,c.g*.62,c.b*.62),Color.BLACK]
 	if shader==g.land.scenery.glow.shader:
 		var c := tint.srgb_to_linear()
-		return [Color.BLACK,Color(c.r,c.g,c.b)*2.2]
+		return [Color.BLACK,Color(c.r,c.g,c.b)*7.]
 	if not kinds.has(shader):
 		var text := shader.code
-		kinds[shader] = text.contains("blend_add") or text.contains("blend_mul") or text.contains("ALPHA=") or text.contains("ALPHA =") or text.contains("unshaded")
+		# Grass has too many blades to meet the rays, but it takes their light.
+		kinds[shader] = 1 if shader==g.land.wind.shader else 0
+		if text.contains("blend_add") or text.contains("blend_mul") or text.contains("unshaded") or (text.contains("ALPHA") and not text.contains("ALPHA_SCISSOR")):
+			kinds[shader] = 2
 	if kinds[shader]:
-		return false
+		return kinds[shader]==2
 	var c = material.get_shader_parameter("tint")
 	if not c is Color:
 		c = Color("6a6458")
@@ -162,7 +167,7 @@ func kindled():
 		sky.call(light)
 	if air:
 		light.fog = air.fog_density if air.fog_enabled else 0.
-		var even := air.ambient_light_color.srgb_to_linear()*air.ambient_light_energy*.85
+		var even := air.ambient_light_color.srgb_to_linear()*air.ambient_light_energy*.7
 		light.even = Vector3(even.r,even.g,even.b)
 	light.sun = Vector3.ZERO
 	if moon and moon.is_visible_in_tree():
@@ -233,8 +238,9 @@ func walk(node: Node,found: Array,lamps: Array):
 				pass
 			elif close(node.global_transform*node.get_aabb()):
 				var skin = looks(node.material_override if node.material_override else node.get_active_material(0),Color.WHITE,node)
-				if not skin:
-					thin(node)
+				if skin is bool:
+					if skin:
+						thin(node)
 				else:
 					var shape = shape_of(node.mesh)
 					if shape:
@@ -255,8 +261,10 @@ func many(node: MultiMeshInstance3D,found: Array):
 	if not set_ or not set_.mesh or not close(node.global_transform*node.get_aabb()):
 		return
 	var material: Material = node.material_override if node.material_override else set_.mesh.surface_get_material(0)
-	if not looks(material,Color.WHITE,node):
-		thin(node)
+	var first = looks(material,Color.WHITE,node)
+	if first is bool:
+		if first:
+			thin(node)
 		return
 	var shape = shape_of(set_.mesh)
 	if not shape:
@@ -304,15 +312,16 @@ func shape_of(mesh: Mesh):
 	shapes[mesh] = [blas,start,points]
 	return shapes[mesh]
 
-# The colour and the glow of a thing, both as light sees them.
+# The colour and the glow of a thing, both as light sees them; true for what
+# lets light through, false for what the rays pass by.
 func looks(material: Material,tint: Color,node: Node):
 	if known.is_valid():
 		var told = known.call(material,tint,node)
 		if told!=null:
-			return told if told is Array else null
+			return told
 	if material is StandardMaterial3D:
 		if material.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA or material.blend_mode!=BaseMaterial3D.BLEND_MODE_MIX:
-			return null
+			return true
 		var c: Color = material.albedo_color.srgb_to_linear()*average(material.albedo_texture)
 		if material.vertex_color_use_as_albedo:
 			c *= tint

@@ -347,6 +347,7 @@ func river_open(x: float,z: float) -> bool:
 	return absf(z-31.5)<5.6 if absf(x)<14. else terra.at(x,z)<-.75
 
 func _ready():
+	preload("res://full.gd").fit()
 	mood = preload("res://mood.gd").new()
 	air = preload("res://air.gd").new()
 	rng.seed = 378
