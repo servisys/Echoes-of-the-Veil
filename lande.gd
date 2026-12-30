@@ -451,7 +451,8 @@ static func camp_of(key: int) -> int:
 func anoint(g,c: int,foe):
 	if c>=PLAIN and c<PLAIN+NAMED.size():
 		var one: Array = NAMED[c-PLAIN]
-		Ranks.crown(g,foe,one[1],one[0],1.35)
+		# Who calls others is less hard to bring down alone.
+		Ranks.crown(g,foe,one[1],one[0],1. if Ranks.CALLER in one[1] else 1.35)
 		return
 	if g.path.level()<TRIED or foe.family in [Foe.ALPHA,Foe.CHIEF,Foe.FERRYMAN,Foe.WEEPER,Foe.FOUNDER,Foe.TURNED,Foe.SALT]:
 		return
@@ -471,7 +472,7 @@ func rally(g):
 		elif not foe.called and g.remaining[key]<=foe.vital/2:
 			foe.called = true
 			g.say(foe.title+" chiama i suoi")
-			divide(g,foe,KIN.get(foe.family,foe.family),1.)
+			divide(g,foe,KIN.get(foe.family,foe.family),.5)
 
 # A copy of wax brought to half becomes two smaller ones, unless a burst of
 # cracks or a blow while it stood still brought it there.
