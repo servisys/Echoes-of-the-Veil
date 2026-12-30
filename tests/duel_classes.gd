@@ -34,7 +34,7 @@ func fight(id: String,spec: String,rise:="") -> Dictionary:
 	var d = g.duel
 	seed(hash(id+spec+rise))
 	g.close()
-	g.path.renown = 38
+	g.path.renown = 30
 	g.path.choose(id)
 	g.path.spec = spec
 	g.path.risen = Evolutions.ALL.keys()

@@ -46,4 +46,4 @@ static func growth(id: String,path:="") -> Array:
 	var s: Dictionary = p.specs.get(path,{})
 	return ["%s, %s e %s"%[p.arts[0].title,p.arts[1].title,p["trait"].name],p.growth[0],("Percorso: %s • %s"%[s.name,s.art.title]) if s else "Scegli uno dei tre percorsi",p.growth[1],
 		s.apex if s else "Il dono più alto del percorso scelto",("%s: capienza più grande di un quarto"%p.pool.name) if p.pool.max>12. else "Ogni vittoria avvicina di 4 secondi tutte le abilità di classe","Tutte le abilità di classe tornano pronte prima del 15%",
-		"Veterano • Danni +5%, a questo livello e a ognuno dei seguenti",(s.art.title if s else "L’abilità del percorso")+" torna pronta un quarto prima",Ranks.MASTERY[p.duel.role],p.pool.name+": ne guadagni il 20% in più",(s.art.title if s else "L’abilità del percorso")+" dimezza l’attesa delle altre due abilità di classe"]
+		"Veterano • Danni +1,5%, a questo livello e a ognuno dei seguenti",(s.art.title if s else "L’abilità del percorso")+" torna pronta un quarto prima",Ranks.MASTERY[p.duel.role],p.pool.name+": ne guadagni il 20% in più",(s.art.title if s else "L’abilità del percorso")+" dimezza l’attesa delle altre due abilità di classe"]

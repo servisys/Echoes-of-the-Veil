@@ -121,6 +121,13 @@ func chances(g):
 	# their best stay behind a legend.
 	loot.owned.fill(loot.PEAK)
 	assert(loot.amounts(10).difesa==4 and loot.amounts(14).difesa==5 and loot.amounts(5).colpo==17)
+	# A thing left by somebody stronger is a better one, except in what is a
+	# share of a whole. A better copy lifts the one already owned.
+	assert(loot.measure(2,1,10)==loot.FINDS[2][3] and loot.measure(2,1,40)=={"colpo":12,"critico":15} and loot.measure(10,1,40).difesa==2)
+	loot.power.fill(0)
+	assert("Migliorato" in loot.gain(g,5,40) and loot.power[5]==40 and loot.amounts(5).colpo==27)
+	assert("massimo" in loot.gain(g,5,20) and loot.power[5]==40)
+	loot.power.fill(0)
 	loot.owned.fill(1)
 
 func run():
@@ -150,7 +157,7 @@ func run():
 	g.free()
 	g = start(file)
 	loot = g.loot
-	assert(loot.ground.size()==2 and loot.ground[1].at==place)
+	assert(loot.ground.size()==2 and loot.ground[1].at==place and loot.ground[1].lv>=1)
 	g.hero.position = place+Vector3(0,0,6)
 	for i in 80:
 		loot.tick(g,.016)

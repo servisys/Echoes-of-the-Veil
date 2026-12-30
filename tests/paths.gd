@@ -59,6 +59,6 @@ func _initialize():
 	old.set_value("progress","branches",[9,3,-2])
 	old.set_value("path","renown",999)
 	copy.restore(old,2)
-	assert(copy.level()==12 and copy.branches==[5,3,0] and copy.available()==3)
+	assert(copy.level()==33 and copy.branches==[5,3,0] and copy.available()==7)
 	print("PASS paths ",count)
 	quit()

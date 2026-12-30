@@ -16,3 +16,7 @@ Chosen while building, open to change: SQLite in one process, since the game goe
 ## 2026-12-26 • Accounts on Cloudflare
 Asked by the owner in the evening, with a scheme already used elsewhere: Entra, a Worker and D1 in the European jurisdiction; sessions of 30 days, renewed by use, at most 180; an address used by another way in is an error and joins nothing; people can be blocked; everything under `/api`, `/auth` and `/riservato` is closed unless declared open; 120 requests a minute to `/auth` for each line. It replaces the SQLite process, the sessions of 90 days and the joining by address of the entry above. The rest of that entry stands.
 Chosen while building, open to change: characters live in D1 too, a few kB each; joining two ways in stays possible from inside, with both proven, since the hidden address of Apple can never match.
+
+## 2026-12-30 • Forty levels
+Asked by the owner: the last level is 40, reached in about 40 to 60 hours; characters that exist keep level and things.
+Chosen while building, open to change: enemies teach something when they fall; a fight between equals lasts the same at every level past the eleventh; found things have a level; old characters may wake up some levels higher, never lower; the raid follows the hero from 20 to 40.

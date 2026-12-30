@@ -54,25 +54,46 @@ func run():
 	g.close()
 	var p = g.path
 	var l = g.lands
-	# Twelve levels; whoever was at the seventh stays there.
-	for row in [[0,1],[2,2],[38,7],[53,7],[54,8],[72,9],[94,10],[120,11],[149,11],[150,12],[999,12]]:
+	# Forty levels, each longer than the one before; what was learnt counts.
+	assert(p.THRESHOLDS.size()==p.TOP and p.TOP==40)
+	for i in range(2,p.TOP):
+		assert(p.THRESHOLDS[i]-p.THRESHOLDS[i-1]>p.THRESHOLDS[i-1]-p.THRESHOLDS[i-2])
+	for row in [[0,0,1],[2,0,2],[1,50,2],[38,0,8],[0,13364,19],[0,13365,20],[9999,0,40],[0,999999,40]]:
 		p.renown = row[0]
-		assert(p.level()==row[1],str(row))
-	assert(p.available()==11 and Vocations.growth("guerriero","").size()==12)
-	for id in Vocations.ALL:
-		assert(Vocations.growth(id,Vocations.page(id).specs.keys()[0]).size()==p.THRESHOLDS.size())
+		p.feats = row[1]
+		assert(p.level()==row[2],str(row))
+	assert(p.available()==15)
+	# Characters from before keep at least their level, and nobody loses a talent.
+	for row in [[0,1],[2,2],[5,3],[10,4],[17,5],[26,6],[38,7],[54,8],[72,9],[94,10],[120,11],[150,12],[430,12]]:
+		var old := ConfigFile.new()
+		old.set_value("path","renown",row[0])
+		var grown = g.Path.new()
+		grown.restore(old,3)
+		assert(grown.level()>=row[1] and grown.level()<=row[1]+16,str([row,grown.level()]))
+		var again := ConfigFile.new()
+		grown.store(again)
+		var twice = g.Path.new()
+		twice.restore(again,3)
+		assert(twice.level()==grown.level() and twice.feats==grown.feats)
+	p.renown = 0
+	p.feats = 0
+	p.grow_to(16)
+	assert(p.level()==16 and p.available()==15)
 	for tier in 5:
 		assert(p.learn(0,tier) and p.learn(2,tier))
-	assert(not p.learn(0,5) and p.available()==1)
+	assert(not p.learn(0,5) and p.available()==5)
 	var data := ConfigFile.new()
 	p.store(data)
 	var copy = g.Path.new()
 	copy.restore(data,3)
-	assert(copy.branches==[5,0,5] and copy.level()==12)
+	assert(copy.branches==[5,0,5] and copy.level()==16)
 	# The level of a land keeps between its two ends.
-	for row in [[0,"valle",1],[999,"valle",6],[0,"cenere",4],[999,"sale",11],[999,"monte",10],[0,"raid",12]]:
-		p.renown = row[0]
+	for row in [[1,"valle",1],[40,"valle",10],[7,"valle",7],[1,"cenere",9],[40,"sale",24],[40,"monte",21],[40,"palude",40],[1,"raid",20],[40,"raid",40]]:
+		p.feats = 0
+		p.grow_to(row[0])
 		assert(Ranks.level(g,row[1])==row[2],str(row))
+	for land in Ranks.RANGES:
+		assert(Ranks.RANGES[land][1]<=p.TOP and Ranks.RANGES[land][0]<Ranks.RANGES[land][1])
 	assert(l.zone(Vector3(-60,0,10))=="valle" and l.zone(Vector3(260,0,10))=="alta" and l.zone(Vector3(-400,0,0))=="monte" and l.zone(Vector3(60,0,-100))=="cenere" and l.zone(Vector3(60,0,150))=="sale")
 	# Every new camp stands on ground one can tread, and no key is used twice.
 	var keys := {}
@@ -85,24 +106,36 @@ func run():
 		var spot: Vector3 = g.land.terra.on(lair[0].x,lair[0].y)
 		assert(g.land.walkable(spot,spot).slide(Vector3.UP).distance_to(spot.slide(Vector3.UP))<1.5,str(lair[0]))
 	# A stronger enemy wounds more, a weaker one less.
-	p.renown = 38
+	p.feats = 0
+	p.grow_to(7)
 	p.branches = [0,0,0]
-	assert(near_(Ranks.edge(g,9),1.12) and near_(Ranks.edge(g,4),.82))
+	assert(near_(Ranks.edge(g,9),1.07) and near_(Ranks.edge(g,4),.895) and near_(Ranks.edge(g,40),1.5))
 	g.hero.position = g.land.terra.on(60,-118)
 	# Nobody else comes to watch.
 	for c in l.CAMPS.size()+l.LAIRS.size():
 		for i in 10:
 			l.rests[l.base(c)+i] = 9999.
 	clean()
-	# At the seventh level nothing changes; at the twelfth every blow is worth a quarter more.
+	# Up to the seventh level nothing changes; at the last every blow is worth half as much again.
 	var plain = put(7990,Foe.FALLEN,Vector3(0,0,-2))
-	assert(plain.rank==7 and Ranks.deal(g,plain,{},100)==100)
-	p.renown = 150
-	assert(Ranks.deal(g,plain,{},100)>=125)
+	assert(plain.rank==9 and Ranks.deal(g,plain,{},100)==100)
+	# What it teaches: ten points between equals, nothing from far below.
+	var taught: int = Ranks.lesson(g,plain)
+	assert(taught>=6 and taught<=14)
+	p.grow_to(11)
+	assert(Ranks.lesson(g,plain)<taught and Ranks.lesson(g,plain)>0)
+	p.grow_to(17)
+	assert(Ranks.lesson(g,plain)==0)
+	plain.set_meta("raised",true)
+	p.feats = 0
+	assert(Ranks.lesson(g,plain)==0)
+	plain.remove_meta("raised")
+	p.grow_to(40)
+	assert(Ranks.deal(g,plain,{},100)>=149)
 	p.branches = [5,5,5]
 	plain.burst = 3
 	g.duel.energy = 10.
-	assert(Ranks.deal(g,plain,{},100)>=175 and g.duel.energy>=28.)
+	assert(Ranks.deal(g,plain,{},100)>=205 and g.duel.energy>=28.)
 	assert(near_(Ranks.take(g,100.),81.))
 	# The last breath, once.
 	g.health = 0

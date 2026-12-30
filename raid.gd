@@ -203,8 +203,12 @@ func sweep(g):
 func add(g,key: int,who: String,at: Vector3):
 	var f := Foe.new(g.land,key,who,at,key)
 	f.hall = self
-	# Life is written by hand for the raid: only the wounds of the hero follow the level.
-	f.rank = g.Ranks.RANGES.raid[1]
+	# Life is written by hand for the raid and grows with the level of the hero,
+	# as do the blows of the companions (chip) and what the slag gives back.
+	f.rank = g.Ranks.level(g,"raid")
+	f.vital = int(f.vital*g.Ranks.hand(f.rank))
+	if key!=FIRST:
+		f.set_meta("raised",true)
 	g.foes[key] = f
 	g.remaining[key] = f.vital
 	return f
@@ -544,8 +548,9 @@ func melt(g,f):
 		return
 	slags.erase(f.key)
 	g.land.road.remove(g,f.key)
-	g.remaining[boss.key] = mini(int(boss.vital*TURNS[phase-1]) if phase else boss.vital,g.remaining[boss.key]+FEED)
-	g.duel.mended(boss,FEED)
+	var food := int(FEED*g.Ranks.hand(boss.rank))
+	g.remaining[boss.key] = mini(int(boss.vital*TURNS[phase-1]) if phase else boss.vital,g.remaining[boss.key]+food)
+	g.duel.mended(boss,food)
 	g.impact.sparks(g.land,boss.actor.position+Vector3.UP*2.,Color("ffb45e"))
 	g.say("Una scoria è tornata nel metallo • Ferrante recupera vita")
 
@@ -602,7 +607,7 @@ func struck(g,f,amount: int) -> int:
 func chip(g,f,amount: int):
 	if not g.foes.has(f.key):
 		return
-	amount = struck(g,f,amount)
+	amount = struck(g,f,int(amount*g.Ranks.hand(f.rank)))
 	if g.remaining[f.key]<=amount:
 		# Whoever falls does it the usual way.
 		g.arts.hit(g,f.key,amount+9999)
