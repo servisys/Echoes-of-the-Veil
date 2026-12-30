@@ -20,7 +20,7 @@ const GROWTH := .015
 # How much more the talents and the ranks of the abilities make a hero of the
 # last level wound, in all. The life of the enemies follows it: whoever gives
 # the classes more, or less, changes this number and nothing else.
-const CRAFT := .6
+const CRAFT := 1.
 # Level at which an enemy stops being easier than the hero is young.
 const GROWN := 11
 # What a hero had when the lives written by hand were measured.

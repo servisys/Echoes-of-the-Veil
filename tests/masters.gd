@@ -23,7 +23,7 @@ func run():
 	var p = g.path
 	# The road beyond the abbey is open once its bell has been answered.
 	g.land.north_limit = -195.
-	g.land.south_limit = 260.
+	g.land.south_limit = 181.
 	var used := {}
 	for school in m.SCHOOLS:
 		assert(school[2].size()==4)
@@ -48,7 +48,7 @@ func run():
 	g.hero.position = m.at(g,m.SCHOOLS[0][2][2])
 	g.interact()
 	assert(g.panel.find_child("Learn_open",true,false) and not press("open"))
-	p.renown = 26
+	p.renown = 20
 	g.refresh()
 	g.satchel.coins = 70
 	g.close()
@@ -91,12 +91,13 @@ func run():
 		g.refresh()
 		g.craft.sync(g)
 		for i in 2:
+			g.close()
 			g.health = 60
 			g.duel.energy = 100.
 			g.duel.gcd = 0.
 			g.craft.c.pool = g.craft.c.cap
 			g.battle_bar.selected = foe.actor.get_instance_id()
-			g.remaining[7990] = 900
+			g.remaining[7990] = 9000
 			foe.root = 0.
 			var before: Array = [g.health,g.remaining[7990],g.craft.c.shield,g.craft.c.buffs.size(),g.craft.c.zones.size(),g.craft.c.minions.size(),foe.root,g.craft.c.dots.size(),g.hero.position]
 			g.battle_bar.activate(KEY_5+5+i)

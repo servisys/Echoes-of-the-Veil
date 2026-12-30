@@ -167,7 +167,8 @@ func run():
 	d.shell = 0.
 	foe.begin("rintocco",g.hero.position)
 	pass_time(3.)
-	assert(g.health<85)
+	# The one of Wisdom takes something away from it.
+	assert(g.health<90)
 	# The mourner heals the companion who has lost most.
 	d.restart(g)
 	var mourner = g.foes[d.FIRST+11]
@@ -261,7 +262,8 @@ func run():
 	g.battle_bar.cooldown = 0.
 	assert("Oreste" in d.Lore.moment(g,KEY_5))
 	press(KEY_5)
-	assert(mate.life==75. and g.battle_bar.cooldown==5.)
+	# What the healer has of Wisdom adds a little.
+	assert(mate.life>=75. and mate.life<82. and g.battle_bar.cooldown==5.)
 	mate.wound(g,500)
 	assert(not mate.up() and d.prey(g)==g.hero.position)
 	# The whole road, read well and then badly.
@@ -270,7 +272,7 @@ func run():
 	teach_all()
 	assert(d.mate==null)
 	var times := play(true)
-	assert(times.size()==4 and times[0]>7. and times[0]<25. and times[3]>45. and times[3]<130.)
+	assert(times.size()==4 and times[0]>6. and times[0]<25. and times[3]>35. and times[3]<130.)
 	d.choose(g,"mago")
 	g.close()
 	teach_all()

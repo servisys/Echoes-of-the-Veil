@@ -108,8 +108,8 @@ func run():
 			await process_frame
 			inside("role "+role)
 			assert(g.panel.find_child("Words",true,false).size.y>28.,role)
-		for step in [0,3]:
-			for origin in 5:
+		for step in [0,2,4]:
+			for origin in Roster.Path.ORIGINS.size():
 				Roster.draft = {"name":"Wwwwwwwwwwwwwwww","origin":origin,"vocation":"cartografo","step":step}
 				Roster.forge(g)
 				await process_frame
@@ -118,7 +118,7 @@ func run():
 				assert(least()*unit>=READ)
 		# The second step, on every shelf, for who has a beard and who has not.
 		for sex in 2:
-			Roster.draft = {"name":"Prova","origin":2,"vocation":"ladro","visage":[sex],"step":3}
+			Roster.draft = {"name":"Prova","origin":2,"vocation":"ranger","visage":[sex],"step":3}
 			Roster.forge(g)
 			assert(g.panel.find_child("Shelf6",true,false).disabled==(sex==1))
 			for i in 7-sex:
@@ -165,7 +165,7 @@ func run():
 					for start in ["Node","Train","Find","Ring","DropSlot","Pick","Act","Leaf"]:
 						if b.name.begins_with(start):
 							var tall: float = b.side if "side" in b else b.size.y
-							assert(tall*unit>=(33. if start in ["Leaf","Act","Pick"] else 36.),"page %s: %s of %.0f"%[page,b.name,tall*unit])
+							assert(tall*unit>=(33. if start in ["Leaf","Act","Pick"] else 36.),"page %s: %s of %.2f"%[page,b.name,tall*unit])
 			if tab==0 and page[1]<2:
 				assert(g.panel.find_child("Portrait",true,false))
 		await bag()

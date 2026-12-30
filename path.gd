@@ -1,13 +1,13 @@
 extends RefCounted
 
-const ORIGINS = ["Umano","Elfo crepuscolare","Nano","Ferino","Morvano"]
+const ORIGINS = ["Umano","Elfo crepuscolare","Nano","Ferino","Morvano","Orco","Goblin","Poggiano"]
 const CLASSES = ["Guerriero","Mago","Ladro","Ranger","Chierico","Negromante"]
 const CURSES = ["Mortale","Vampiro","Licantropo"]
 const HYBRIDS = ["Cavaliere della Morte","Lama Arcana","Predatore del Velo","Druido della Putrefazione","Pastore delle Anime","Emomante"]
 const SECRETS = ["Cavaliere Runico","Teurgo","Ombra del lago","Astromante","Cantore del Velo","Signore delle Ossa"]
 const COSTS = ["Schivata perfetta azzera Eco • Schiva +0,25 s","Eco cura 24 • Potenza Eco −18","Eco −1,5 s • Potenza Eco −18","Eco +28 • Raggio Eco −3 m","Colpo ricarica Eco di 0,5 s • Colpo −6","Eco blocca per 2 s • Costa 6 vita"]
 const GIFTS = ["Colpo +8","Eco +18","Schivata rapida","Eco estesa","Eco curativa","Cura a ogni vittoria"]
-const ROOTS = ["Cura +5 a ogni vittoria","Eco estesa","Danni subiti −4","Schivata rapida","Eco +6"]
+const ROOTS = ["Cura +5 a ogni vittoria","Eco estesa","Danni subiti −4","Schivata rapida","Eco +6","Colpo +5","Vende a un quarto in più","Un colpo su dodici lo manca"]
 const PRICES = ["Nessuna maledizione","Colpo cura 4, danni subiti +6","Colpo +12, Eco più lenta"]
 const ARTS = ["Guardia dopo Eco","Colpo vicino più forte","Eco ricarica lo scatto","Eco immobilizza","Eco cura alla sconfitta di un nemico","Eco spende vita per potenza"]
 const ITEMS = [
@@ -265,7 +265,7 @@ func damage(special,ending):
 			base -= 6
 	if special:
 		return base+(6 if origin==4 else 0)+(10 if hybrid else 0)
-	return base+(12 if worn[0]==0 else 0)+(12 if curse==2 else 0)-(6 if hybrid else 0)
+	return base+(5 if origin==5 else 0)+(12 if worn[0]==0 else 0)+(12 if curse==2 else 0)-(6 if hybrid else 0)
 
 func wear(item: int):
 	if item>=0 and item<4 and owned[item]:
@@ -361,7 +361,7 @@ static func tally(list,allowed: Array) -> Dictionary:
 	return good
 
 func restore(data: ConfigFile,stage: int):
-	origin = clampi(data.get_value("path","origin",0),0,4)
+	origin = clampi(data.get_value("path","origin",0),0,ORIGINS.size()-1)
 	visage = Visage.tidy(data.get_value("path","visage",[]),origin)
 	job = clampi(data.get_value("path","job",0),0,5)
 	curse = clampi(data.get_value("path","curse",0),0,2)

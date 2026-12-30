@@ -1012,6 +1012,9 @@ func assail(dt):
 			duel.absorbed(self,f)
 		if guard>0 and f.get("sheer")!=true or (f.inner>0 and Motion.over_ring(jump)):
 			continue
+		if arts.missed(path.origin):
+			say("Mancato • Eri già un passo più in là")
+			continue
 		var damage := (30 if z==Vesper.KEY else (28 if z in [-40,-30,Collector.KEY] else 16))+(6 if path.curse==1 else 0)-(4 if path.origin==2 else 0)-(4 if path.worn[1]==2 else 0)
 		if z>=land.road.FIRST:
 			damage += f.harm-16

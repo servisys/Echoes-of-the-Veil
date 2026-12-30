@@ -11,6 +11,7 @@ const Pages = preload("res://pages.gd")
 const Path = preload("res://path.gd")
 const Calls = preload("res://calling_pages.gd")
 const Look = preload("res://visage_page.gd")
+const Races = preload("res://races.gd")
 const Trade = preload("res://trade_pages.gd")
 const STEPS := ["Razza","Classe","Valori","Aspetto","Nome"]
 enum {RACE,CLASS,SCORES,LOOKS,NAME}
@@ -34,6 +35,9 @@ static func draw(g):
 		NAME: named(g,draft)
 
 static func go(g,step: int):
+	# Nobody walks past the class with one that their people does not teach.
+	if step>CLASS and not Races.allows(desk().draft.origin,desk().draft.vocation):
+		step = CLASS
 	desk().draft.step = step
 	desk().draft.reading = false
 	draw(g)
@@ -118,13 +122,20 @@ static func title(g,parent: Control,value: String,tint:="f0d6a0") -> Label:
 
 static func race(g,draft: Dictionary):
 	var column := stage(g,draft)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation",14)
+	var row := GridContainer.new()
+	row.name = "Peoples"
+	row.columns = ceili(Path.ORIGINS.size()/2.)
+	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	row.add_theme_constant_override("h_separation",26)
+	row.add_theme_constant_override("v_separation",6)
 	column.add_child(row)
+	# Two rows of the same length, as large as the page allows.
+	var side := clampf((Glass.room(g).size.x*.64-30.)/ceilf(Path.ORIGINS.size()/2.)-34.,56.*Emblem.big,68.*Emblem.big)
 	for i in Path.ORIGINS.size():
-		var b: Emblem = desk().seal("Origin%d"%i,Pages.ORIGIN[i],"8c6a3c",90*Emblem.big,Path.ORIGINS[i],func():
+		var b: Emblem = desk().seal("Origin%d"%i,Pages.ORIGIN[i],"8c6a3c",side,Path.ORIGINS[i],func():
 			draft.origin = i
+			draft.vocation = Races.near(i,draft.vocation)
+			draft.erase("shelf")
 			draw(g),Path.ORIGINS[i].get_slice(" ",0))
 		b.on = draft.origin==i
 		b.lit = b.on
@@ -174,6 +185,11 @@ static func calling(g,draft: Dictionary):
 	words.add_theme_constant_override("separation",0)
 	words.add_child(Folio.words(" • ".join(p.roles)+" • "+Calls.HARD[p.hard],17,"e9dcc2"))
 	words.add_child(Folio.words(p.line,17,"d2c9b8"))
+	if not Races.allows(draft.origin,draft.vocation):
+		var no := Folio.words("Non è un mestiere per %s."%Races.MANY[draft.origin],17,"ff9f7c")
+		no.name = "Barred"
+		words.add_child(no)
+		words.move_child(no,0)
 	var more := Look.press(g,"Scopri",func():
 		draft.reading = true
 		draft.side = ""
@@ -184,12 +200,17 @@ static func calling(g,draft: Dictionary):
 	more.custom_minimum_size = Vector2(150*Emblem.big,70)
 	line.add_child(more)
 	ends(g,column,["Back","Indietro",go.bind(g,RACE)],["Next","Avanti",go.bind(g,SCORES)])
+	bar(g,draft)
+
+static func bar(g,draft: Dictionary):
+	g.panel.find_child("Next",true,false).disabled = not Races.allows(draft.origin,draft.vocation)
 
 # Everything about a class and its three paths, on a page of its own.
 static func read(g,draft: Dictionary):
 	var column := stage(g,draft)
 	Calls.about(g,column,draft,draw.bind(g))
 	ends(g,column,["Close","Altre classi",go.bind(g,CLASS)],["Next","Scelgo questa",go.bind(g,SCORES)])
+	bar(g,draft)
 
 # Six abilities with the distribution of the class already made: whoever is in
 # a hurry goes on, whoever wants another character moves the points.

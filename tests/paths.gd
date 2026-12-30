@@ -24,7 +24,7 @@ func _initialize():
 					assert(restored.job==job and restored.curse==curse and restored.origin==origin)
 					assert(restored.title()==path.title() and restored.hybrid==hybrid)
 					assert(restored.owned==path.owned and restored.worn==[0,2])
-					var melee := (28 if job==0 else 20)+12+(12 if curse==2 else 0)-(6 if hybrid else 0)
+					var melee := (28 if job==0 else 20)+(5 if origin==5 else 0)+12+(12 if curse==2 else 0)-(6 if hybrid else 0)
 					var echo := 42+(6 if origin==4 else 0)+(18 if job==1 else 0)+(10 if hybrid else 0)
 					assert(restored.damage(false,3)==melee)
 					assert(restored.damage(true,3)==echo)

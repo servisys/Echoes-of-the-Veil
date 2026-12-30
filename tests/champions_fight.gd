@@ -46,7 +46,19 @@ func fight(id: String,group: String,level: int) -> Dictionary:
 	g.path.grow_to(level)
 	g.path.choose(id)
 	g.path.spec = Vocations.page(id).specs.keys()[0] if level>2 else ""
-	g.CharacterSheet.Trade.Talents.plant(g.path)
+	# As a character of that level is: talents, growth and the ranks a master sells.
+	var Talents = g.CharacterSheet.Trade.Talents
+	g.path.forget()
+	g.path.skills = {}
+	# "--without=talents,ranks,scores" leaves something out, to see what it is worth.
+	var without := option("without").split(",")
+	if not "talents" in without:
+		Talents.plant(g.path)
+	for slot in Talents.SKILLS:
+		if Talents.highest(slot,level) and not "ranks" in without:
+			g.path.skills[slot] = Talents.highest(slot,level)
+	while not "scores" in without and (g.path.raise(Talents.trade(id).KEY) or g.path.raise(2)):
+		pass
 	g.refresh()
 	g.craft.c.clear(true)
 	g.craft.c.rng.seed = 7

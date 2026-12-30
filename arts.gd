@@ -9,7 +9,7 @@ const Husk = preload("res://husk.gd")
 const Look = preload("res://champion.gd")
 const Wolf = preload("res://wolf.gd")
 enum {FIRST,SECOND,BLOOD}
-enum {HUMAN,ELF,DWARF,BEAST,DEAD}
+enum {HUMAN,ELF,DWARF,BEAST,DEAD,ORC,GOBLIN,HILL}
 # caption, title, symbol, colour, reach of the target, seconds to come back, effect
 const CLASS := [
 	[["Fermezza","Fermezza","shield","ffb074",0.,12.,"Per 1,6 secondi nessun colpo ti ferisce, e chi ti sta addosso viene respinto."],
@@ -30,9 +30,12 @@ const ORIGIN := [
 	["Luna","Passo lunare","star-crescent","a8c8ff",0.,30.,"Per 3 secondi diventi luce di luna: corri più veloce e nessun colpo ti tocca."],
 	["Pietra","Pelle di pietra","anvil","e0b27a",0.,32.,"Per 7 secondi subisci meno della metà dei danni."],
 	["Ululato","Ululato","paw","ff8a5a",0.,30.,"Il tuo grido paralizza i nemici entro 8 metri. Per 8 secondi colpisci più forte."],
-	["Soglia","Fuochi della soglia","candle","5effd8",0.,36.,"Per 8 secondi fuochi freddi bruciano chi ti è vicino. Un colpo mortale ti lascia in piedi con 40 vita."]
+	["Soglia","Fuochi della soglia","candle","5effd8",0.,36.,"Per 8 secondi fuochi freddi bruciano chi ti è vicino. Un colpo mortale ti lascia in piedi con 40 vita."],
+	["Schianto","Schianto","axe-battle","d8c070",0.,30.,"Batti a terra con tutto il peso: chi è entro 4 metri è ferito, respinto e stordito."],
+	["Pece","Bomba di pece","torch","ffb03a",14.,24.,"Lanci pece accesa fino a 14 metri: esplode, stordisce e continua a bruciare."],
+	["Merenda","Seconda colazione","flower","ffd890",0.,34.,"C’è sempre qualcosa in tasca: in 8 secondi recuperi 50 vita, anche in combattimento."]
 ]
-const LAST := [0.,3.,7.,8.,8.]
+const LAST := [0.,3.,7.,8.,8.,0.,0.,8.]
 const RUSH := 24.
 const COMPANY := 14.
 # Seconds before the second art and the art of the origin come back.
@@ -459,6 +462,9 @@ func escort(g,dt: float):
 
 func origin(g,plan: Array) -> bool:
 	var tint := Color(plan[3])
+	var prey_ = aim(g,plan[4]) if g.path.origin==GOBLIN else null
+	if g.path.origin==GOBLIN and not prey_:
+		return false
 	power = g.path.origin
 	left = LAST[power]
 	beat = 0.
@@ -493,11 +499,44 @@ func origin(g,plan: Array) -> bool:
 			for i in 5:
 				lights.append({"node":preload("res://passage.gd").light(g.land,g.hero.position,Vector2(.42,.8),tint,false),"left":left,"time":left,"size":Vector3(.42,.8,.42),"orbit":TAU*i/5.})
 			Foley.play(g.land,"bell",-6.,.7)
+		ORC:
+			power = -1
+			ground(g,g.hero.position,4.,tint)
+			g.heft.release(g.land,g.hero.position,tint,1.2)
+			g.heft.kick(g.camera,.9,g.facing)
+			Foley.play(g.land,"blow_metal",3.,.5)
+			for key in around(g,g.hero.position,4.):
+				var f = g.foes[key]
+				g.impact.sparks(g.land,f.actor.position,tint)
+				g.heft.shove(f.actor,g.hero.position.direction_to(f.actor.position),.8)
+				hit(g,key,force(g)*1.1,1.6)
+		GOBLIN:
+			power = -1
+			face(g,prey_)
+			var at: Vector3 = prey_.actor.position
+			ground(g,at,2.8,tint)
+			g.heft.release(g.land,at,tint,1.3)
+			g.heft.star(g.land,at+Vector3.UP,tint,3.6)
+			g.heft.kick(g.camera,.5,g.facing)
+			Foley.play(g.land,"fall",2.,.9)
+			for key in around(g,at,2.8):
+				var main: bool = g.foes[key]==prey_
+				light(g.foes[key].actor,Vector3.UP*1.1,Vector2(.9,1.4),tint,false,3.6)
+				bleed(key,force(g)*.22,5,.8,tint,"fuoco")
+				hit(g,key,force(g)*(1.1 if main else .7),1. if main else .4)
+		HILL:
+			shine(g,tint)
+			light(g.hero,Vector3.UP*1.4,Vector2(1.1,2.2),tint,true,.9)
+			Foley.play(g.land,"draw",-2.,1.2)
 	return true
 
 # Less than half reaches a skin of stone.
 func ward(damage: int) -> int:
 	return maxi(1,int(damage*.4)) if power==DWARF else damage
+
+# Small folk are not where the blow lands, one time in twelve.
+static func missed(who: int) -> bool:
+	return who==HILL and randf()<1./12.
 
 # Whoever stands on the threshold falls once and gets up again.
 func spare(g) -> bool:
@@ -670,7 +709,10 @@ func tick(g,dt: float):
 		beat -= dt
 		if beat<=0.:
 			beat = .8
-			veil(g,left>0.)
+			if power==HILL and left>0.:
+				g.heal(5)
+			elif power!=HILL:
+				veil(g,left>0.)
 			if power==DEAD and left>0.:
 				for key in around(g,g.hero.position,3.6):
 					g.impact.sparks(g.land,g.foes[key].actor.position,Color(ORIGIN[DEAD][3]))

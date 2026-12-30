@@ -37,7 +37,7 @@ const SCHOOLS := [
 	["Borgo di sale",40,[
 		[Vector2(-238,158),2.4,"Gavina","smith",Color(.8,.78,.74),Color("e0dcd8"),"«Qui il ferro arrugginisce in un mese. Quello che sai, no.»"],
 		[Vector2(-232,158),3.1,"Zi’ Peppe","ferry",Color(.6,.75,.65),Color(1.7,1.7,1.7),"«Il sale tiene lontano il marcio. Il resto tocca a te.»"],
-		[Vector2(-228,158),-2.8,"Ildegarda","mira",Color(.8,.75,1.15),Color("c8c4c0"),"«Ho scritto tutto sul sale. Poi è piovuto. Per fortuna lo so a memoria.»"],
+		[Vector2(-228,157),-2.8,"Ildegarda","mira",Color(.8,.75,1.15),Color("c8c4c0"),"«Ho scritto tutto sul sale. Poi è piovuto. Per fortuna lo so a memoria.»"],
 		[Vector2(-224,165),-1.6,"Il Creditore","ferry",Color(.34,.3,.36),Color("1c1618"),"«Tutti pagano. Tu almeno impari qualcosa.»"]]]]
 var actors := {}
 var talking := ""

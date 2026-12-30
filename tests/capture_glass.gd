@@ -2,6 +2,7 @@ extends SceneTree
 
 # Screenshots of creation, Classe and Velo on a given glass:
 # --resolution 1670x648 … -- /tmp/out left right bottom height [classe …]
+# "peoples" after the numbers takes only the pages where the people matters.
 # The four numbers are the margins and the height of the page in CSS pixels.
 const Glass = preload("res://glass.gd")
 const Roster = preload("res://roster.gd")
@@ -23,6 +24,13 @@ func run():
 	await process_frame
 	g.set_physics_process(false)
 	Roster.create(g)
+	if "peoples" in args:
+		for shot in [["razza-orco",0,5,"guerriero",""],["razza-goblin",0,6,"mago",""],["classe-poggiano",1,7,"ranger","natura"],["classe-negata",1,5,"paladino","acciaio"],["aspetto-orco",3,5,"barbaro",""]]:
+			Roster.draft.merge({"step":shot[1],"origin":shot[2],"vocation":shot[3],"shelf":shot[4],"reading":false,"side":""},true)
+			Roster.forge(g)
+			await shoot("%s/%s.jpg"%[args[0],shot[0]])
+		quit()
+		return
 	for shot in [["1-razza",0,"guerriero",""],["2-classe",1,"tessitore",""],["2-ruolo",1,"stregone","Magia"],["2-scopri",1,"tessitore","morte"],["2-valori",2,"mago",""],["3-aspetto",3,"ladro",""],["4-nome",4,"barbaro",""]]:
 		Roster.draft.merge({"origin":mini(4,shot[1]),"step":shot[1],"vocation":shot[2],"shelf":shot[3],"reading":shot[0]=="2-scopri","side":""},true)
 		Roster.forge(g)

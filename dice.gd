@@ -18,7 +18,7 @@ const SHORT := ["FOR","DES","COS","INT","SAG","CAR"]
 const ICONS := ["sword","run-fast","heart","book-open-variant","eye","drama-masks"]
 const FOR := ["Colpi e magie di Guerriero, Barbaro, Paladino, Branco. Tiri salvezza contro chi spinge.","Classe Armatura con vesti leggere, e uscire dalla terra che brucia.","Ogni punto di bonus toglie peso alle ferite.","Magie di chi studia.","Resistere ai canti.","Magie di chi chiede, promette o incanta."]
 # What each origin brings, by its place in ORIGINS of path.gd.
-const KIN := [[1,1,1,0,0,0],[0,2,0,0,1,0],[1,0,2,0,0,0],[2,0,0,0,1,0],[0,0,1,1,0,1]]
+const Races = preload("res://races.gd")
 # Bought with points, as in the document: a score and its price from 8 up.
 const PURSE := 27
 const PRICE := {8:0,9:1,10:2,11:3,12:4,13:5,14:7,15:9}
@@ -53,7 +53,7 @@ static func proficiency(level: int) -> int:
 	return 2+(rank(level)-1)/4
 
 static func kin(origin: int) -> Array:
-	return KIN[origin] if origin<KIN.size() else [1,1,1,0,0,0]
+	return Races.scores(origin)
 
 static func suggested(id: String) -> Array:
 	return Talents.trade(id).BASE.duplicate()
