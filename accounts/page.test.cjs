@@ -34,7 +34,7 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
   build({ VEIL_TRIAL: '1', VEIL_OWNER: '' })
   assert.ok(!existsSync(join(folder, 'privacy')))
   build({})
-  assert.match(readFileSync(join(folder, 'privacy/index.html'), 'utf8'), /Layer3 S\.r\.l\.<[^]*mailto:info@layertre\.it/)
+  assert.match(readFileSync(join(folder, 'privacy/index.html'), 'utf8'), /Layer3 S\.r\.l\., Viale Grado 54, 33050 Pavia di Udine \(UD\)<[^]*mailto:info@layertre\.it/)
   build({ VEIL_OWNER: 'Prova & Figli S.r.l.', VEIL_CONTACT: 'privacy@example.org' })
   assert.ok(!existsSync(join(folder, 'accesso/privacy.html')))
   const db = await database()
