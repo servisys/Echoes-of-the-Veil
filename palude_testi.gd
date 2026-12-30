@@ -33,7 +33,7 @@ const BOARD_NEW := "Bassa dei Lumi, giù per il fiume"
 const BOARD_YES := "Lascia andare la barca"
 const BOARD_HEAD := "LA BARCA NERA"
 const BOARD_WORDS := ["La barca nera tira la corda verso sud, dove il lago si svuota in un fiume senza nome.\n\nLaggiù ci sono delle luci. Tante, basse, verdi e viola. Ogni tanto una si spegne, e tu non ricordi più quale fosse.","La barca conosce la strada. Anche se la strada non conosce più sé stessa."]
-const WAY := ["Raggiungi la barca nera sulla riva di Mira","T Scegli la Bassa dei Lumi",""]
+const WAY := ["Raggiungi la barca nera sulla riva di Mira","F Scegli la Bassa dei Lumi",""]
 const BACK_WAY := "Torna alla barca nera"
 const MEET_HELP := "Fondolume sta sulle palafitte, in fondo al pontile. Delfina è al centro della piazza."
 # ----------------------------------------------------------------- the story

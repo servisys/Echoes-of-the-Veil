@@ -139,10 +139,14 @@ func run():
 	g = current_scene
 	g.set_physics_process(false)
 	assert(not g.choosing and Heroes.current==1 and g.who=="Vesna")
-	assert(g.path.job==5 and g.path.origin==4 and g.stage==0 and g.satchel.coins==24 and g.hero.position==g.Valley.START)
+	assert(g.path.job==5 and g.path.origin==4 and g.stage==0 and g.satchel.coins==24 and g.onset.step==1 and g.hero.position.distance_to(g.land.terra.on(236,79))<.1)
 	assert(FileAccess.get_file_as_bytes(Heroes.path(0))==kept)
 	var plain = preload("res://world.tscn").instantiate()
 	plain.file = folder+"-plain.cfg"
+	# The Morvani begin in the graveyard, see tests/esordio.gd.
+	var bare := ConfigFile.new()
+	plain.onset.prepare(bare,4)
+	bare.save(plain.file)
 	root.add_child(plain)
 	plain.path.job = 5
 	plain.path.origin = 4

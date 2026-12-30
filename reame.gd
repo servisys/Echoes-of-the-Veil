@@ -221,7 +221,8 @@ func hold(before: Vector3,target: Vector3) -> Vector3:
 	return terra.hold(before,target) if terra else target
 
 func spot(p: Vector2) -> Vector3:
-	return terra.spot(p)
+	# Before the land is built its ground is taken as level.
+	return terra.spot(p) if terra else C+Vector3(p.x,0,p.y)
 
 # The hero from the middle of the land.
 func from_middle(g) -> Vector2:
@@ -828,11 +829,15 @@ func target(g) -> Vector3:
 		if away:
 			return away.home_dock()
 		return g.isle.LAND if g.isle.within(here) else quay(g)
-	if tracked>=0 and tracked<tasks.size() and people:
-		var i := tracked
+	return aim(g,tracked)
+
+# Where an errand takes place, wherever the hero is: the map asks as well. Below
+# zero, or MAIN, is the story of the land.
+func aim(g,i: int) -> Vector3:
+	if i>=0 and i<tasks.size():
 		var e: Dictionary = T.ERRANDS[i]
 		if tasks[i]==2:
-			return people[i].position
+			return people[i].position if i<people.size() else spot(T.FOLK[i][2])
 		match e.kind:
 			"gather":
 				return nearest(g,e.points.map(spot),marks[i])
@@ -862,20 +867,20 @@ func guide(g,q):
 	var goal := target(g)
 	if not within(g.hero.position):
 		if g.isle.within(g.hero.position) or g.land.abroad(g.hero.position):
-			return q.step(g,T.TITLE,goal,2.2,"Raggiungi il molo","T Torna a valle",[KEY_E],"Prima si torna sulla riva di Mira.")
+			return q.step(g,T.TITLE,goal,2.2,"Raggiungi il molo","F Torna a valle",[KEY_E],"Prima si torna sulla riva di Mira.")
 		return q.step(g,T.TITLE,goal,2.4,T.WAY[0],T.WAY[1],[KEY_E],T.WAY[2])
 	if tracked>=0 and tracked<tasks.size():
 		return errand(g,q,goal)
 	match step:
 		MEET:
-			return q.step(g,T.CHAPTER,goal,2.8,"Segui la strada fino al paese","T Parla a "+T.FOLK[elder()][0],[KEY_E],T.MEET_HELP)
+			return q.step(g,T.CHAPTER,goal,2.8,"Segui la strada fino al paese","F Parla a "+T.FOLK[elder()][0],[KEY_E],T.MEET_HELP)
 		TRIALS:
 			return trial(g,q,goal)
 		DUEL:
 			return Combat.describe(q,g,T.ARENA,goal,T.ARENA_WAY,T.ARENA_HELP)
 		CHOICE:
-			return q.step(g,T.CHAPTER,goal,3.,T.CHOICE_WAY,"T Decidi",[KEY_E],"La scelta è per sempre: cambia il cielo di questa terra e ti lascia un dono.")
-	return q.step(g,T.TITLE,landing,2.6,T.BACK_WAY if tasks.all(func(t): return t==3) else T.BACK_WAY+" • In paese c’è ancora da fare","T Torna a valle",[KEY_E],T.CHOICES[ending-1][3]+". "+T.RELICS[ending]+".")
+			return q.step(g,T.CHAPTER,goal,3.,T.CHOICE_WAY,"F Decidi",[KEY_E],"La scelta è per sempre: cambia il cielo di questa terra e ti lascia un dono.")
+	return q.step(g,T.TITLE,landing,2.6,T.BACK_WAY if tasks.all(func(t): return t==3) else T.BACK_WAY+" • In paese c’è ancora da fare","F Torna a valle",[KEY_E],T.CHOICES[ending-1][3]+". "+T.RELICS[ending]+".")
 
 func trial(g,q,goal: Vector3) -> String:
 	var which := -1
@@ -896,12 +901,12 @@ func errand(g,q,goal: Vector3) -> String:
 	var who: String = T.FOLK[i][0]
 	var help: String = e.hint+" Per abbandonarlo, apri il Diario."
 	if tasks[i]==2:
-		return q.step(g,e.task,goal,2.8,"Torna da "+who,"T Parla a "+who,[KEY_E],"Hai fatto quello che serviva. Torna a raccontarlo.")
+		return q.step(g,e.task,goal,2.8,"Torna da "+who,"F Parla a "+who,[KEY_E],"Hai fatto quello che serviva. Torna a raccontarlo.")
 	if e.kind!="watch" and Combat.focus(g):
 		return Combat.describe(q,g,e.task,goal,"Prima difenditi",help)
 	match e.kind:
 		"gather":
-			return q.step(g,"%s • %d/%d"%[e.task,bits(marks[i]),e.points.size()],goal,2.4,e.go,"T "+e.verb,[KEY_E],help)
+			return q.step(g,"%s • %d/%d"%[e.task,bits(marks[i]),e.points.size()],goal,2.4,e.go,"F "+e.verb,[KEY_E],help)
 		"hunt":
 			return q.step(g,"%s • %d/%d"%[e.task,bits(marks[i]),e.camps.size()],goal,5.,e.go,"Abbattilo",[],help)
 		"seek":
@@ -910,7 +915,7 @@ func errand(g,q,goal: Vector3) -> String:
 			return q.step(g,e.task+(" • %d s"%ceili(e.lap-lap) if lap>=0. else ""),goal,0.,e.go+" • %d di %d"%[marks[i]+1,e.points.size()],"",[],help)
 	if lap>=0.:
 		return q.step(g,"%s • %d s"%[e.task,ceili(e.lap-lap)],goal,e.ring,"Torna nel cerchio","Resisti vicino al fuoco",[],help)
-	return q.step(g,e.task,goal,2.8,e.go,"T "+e.verb,[KEY_E],help)
+	return q.step(g,e.task,goal,2.8,e.go,"F "+e.verb,[KEY_E],help)
 
 func next(g,goal: Vector3) -> Vector3:
 	return terra.way(g.hero.position,goal) if terra else goal

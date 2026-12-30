@@ -61,6 +61,7 @@ var raid:
 		return land.raid
 var lands := preload("res://lande.gd").new()
 var viva := preload("res://valbruma_viva.gd").new()
+var onset := preload("res://esordio.gd").new()
 var archive := preload("res://archive.gd").new()
 var salt := preload("res://salt_pass.gd").new()
 # Horse, cart and boat.
@@ -236,6 +237,7 @@ func _ready():
 		lands.restore(data)
 		viva.restore(data)
 		viva.hand_back(self)
+		onset.restore(self,data)
 		forms.restore(data,path.curse)
 		if phase==4:
 			village.restore(data)
@@ -359,6 +361,7 @@ func snapshot() -> ConfigFile:
 	lands.store(data)
 	viva.remember(self)
 	viva.store(data)
+	onset.store(data)
 	atlas.store(data)
 	if duel.on and not duel.trial:
 		duel.store(data)
@@ -432,6 +435,7 @@ func refresh():
 	sea.refresh(self)
 	lands.refresh(self)
 	viva.refresh(self)
+	onset.refresh(self)
 	for realm in land.realms:
 		realm.refresh(self)
 	if spirit or archive.inside(self):
@@ -470,7 +474,7 @@ func interact(alt:=false):
 			satchel.destination = -1
 		CharacterSheet.open(self,2,merchant)
 		return
-	if passage.interact(self,alt) or land.realms.any(func(r): return r.interact(self,alt)) or isle.interact(self,alt) or sea.interact(self,alt) or sides.interact(self,alt) or bane.interact(self,alt) or rise.interact(self,alt) or viva.interact(self,alt) or lands.interact(self,alt) or brina.interact(self,alt) or archive.interact(self,alt):
+	if passage.interact(self,alt) or onset.interact(self,alt) or land.realms.any(func(r): return r.interact(self,alt)) or isle.interact(self,alt) or sea.interact(self,alt) or sides.interact(self,alt) or bane.interact(self,alt) or rise.interact(self,alt) or viva.interact(self,alt) or lands.interact(self,alt) or brina.interact(self,alt) or archive.interact(self,alt):
 		refresh()
 		save()
 		return
@@ -508,7 +512,7 @@ func interact(alt:=false):
 	if spirit:
 		if near(Valley.GUIDE):
 			discovered = true
-			say("Guida • Il sigillo lunare apre un varco a est. F per tornare.")
+			say("Guida • Il sigillo lunare apre un varco a est. G per tornare.")
 		else:
 			cloister.interact(self)
 	elif near(Valley.MIRA):
@@ -604,11 +608,10 @@ func parry():
 	riposte = 1.8
 	parry_wait = .34 if path.branches[2]>=2 else .64
 	if foe.actor.position.distance_squared_to(hero.position)>.001:
-		facing = hero.position.direction_to(foe.actor.position)
-		hero.look_at(foe.actor.position)
+		turn_to(foe.actor.position)
 	impact.sparks(land,hero.position+facing*.7,Color("ffe09c"))
 	Foley.play(land,"parry",0.)
-	say("Parata perfetta • J per contrattaccare")
+	say("Parata perfetta • 1 per contrattaccare")
 
 func attack(special: bool):
 	if ride.busy(self):
@@ -665,8 +668,7 @@ func attack(special: bool):
 					power += 24
 			if closest>.01 and roll<=0:
 				align = false
-				facing = hero.position.direction_to(target.position)
-				hero.look_at(target.position)
+				turn_to(target.position)
 		else:
 			combo = 0
 	if not special:
@@ -740,6 +742,7 @@ func resound() -> int:
 	land.ridge.listen(self)
 	lands.listen(self)
 	viva.tales.listen(self)
+	onset.listen(self)
 	if chorus.answer(hero.position):
 		say("Coro di Valbruma • Eco cura 10 per due minuti")
 	if chorus.blessing>0:
@@ -906,7 +909,7 @@ func resolve_contact(wave,z,distance: float):
 		if not descent.level and wardens()==0 and stage==1:
 			stage = 2
 			path.owned[0] = true
-			say("Sigillo di bronzo • Tre colpi caricano Eco • B Diario")
+			say("Sigillo di bronzo • Tre colpi caricano Eco • L Diario")
 		if z<land.road.FIRST:
 			satchel.collect(self,z)
 			loot.drop(self,z,f.actor.position)
@@ -971,7 +974,7 @@ func evade():
 	if facing.is_zero_approx():
 		# A blow at an enemy on the very same spot leaves no direction.
 		facing = Vector3.FORWARD.rotated(Vector3.UP,hero.rotation.y)
-	hero.look_at(hero.position+facing)
+	turn_to(hero.position+facing)
 	jump = 0.
 	roll = Motion.ROLL
 	rush = 0.26
@@ -986,7 +989,7 @@ func evade():
 				heal(5)
 			riposte = 2.5
 			counter_target = foe.actor.get_instance_id()
-			say("Schivata perfetta • J per stordire • Eco "+("pronta" if echo<=0 else "−2 s"))
+			say("Schivata perfetta • 1 per stordire • Eco "+("pronta" if echo<=0 else "−2 s"))
 			break
 	guard = maxf(guard,0.65 if fate==1 and phase==4 else rush)
 	if path.worn[1]==3:
@@ -1080,6 +1083,8 @@ func assail(dt):
 					back = lands.refuge(hero.position)
 				if viva.T.within(hero.position) and viva.calm(self):
 					back = viva.refuge(self)
+				if onset.on(self):
+					back = onset.refuge(self)
 				passage.begin(self,back)
 			refresh()
 			save()
@@ -1106,7 +1111,7 @@ func objective():
 	if satchel.destination>=0:
 		if satchel.can_guide(self):
 			var id := satchel.destination
-			return quest.step(self,satchel.NAMES[id],satchel.SITES[id],2.6,"Raggiungi "+satchel.NAMES[id].get_slice(" • ",0),"T Commercia • "+satchel.NAMES[id],[KEY_E],"Segui il rombo fino al banco. Per annullare, tocca di nuovo il mercante nella scheda Mercanti.")
+			return quest.step(self,satchel.NAMES[id],satchel.SITES[id],2.6,"Raggiungi "+satchel.NAMES[id].get_slice(" • ",0),"F Commercia • "+satchel.NAMES[id],[KEY_E],"Segui il rombo fino al banco. Per annullare, tocca di nuovo il mercante nella scheda Mercanti.")
 		satchel.destination = -1
 	if descent.level:
 		return descent.guide(self)
@@ -1170,7 +1175,7 @@ var vitals := Trim.new()
 var cooldowns := {}
 
 # Key, caption, offset and anchor of every action button.
-const SEATS = [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"Y  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1],[KEY_5,"Abilità",-380,-250,1,1],[KEY_6,"Abilità",-504,-250,1,1],[KEY_7,"Origine",-504,-169,1,1],[KEY_8,"Percorso",-752,-250,1,1],[KEY_9,"Evoluzione",-752,-169,1,1],[KEY_O,"C   Equipaggiamento",14,136,0,0],[KEY_U,"U   Arma",-628,-250,1,1],[KEY_H,"H   Tonico",-628,-88,1,1],[KEY_X,"X  Cavallo",-628,-169,1,1],[KEY_M,"M   Mappa",14,197,0,0],[KEY_ESCAPE,"Esc  Menu",14,258,0,0]]
+const SEATS = [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"L   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"1   Colpo",-132,-88,1,1],[KEY_K,"2   Eco",-256,-88,1,1],[KEY_L,"CTRL  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"Y  Corri",-380,-169,1,1],[KEY_E,"F   Agisci",-256,-169,1,1],[KEY_F,"G   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1],[KEY_5,"Abilità",-380,-250,1,1],[KEY_6,"Abilità",-504,-250,1,1],[KEY_7,"Origine",-504,-169,1,1],[KEY_8,"Percorso",-752,-250,1,1],[KEY_9,"Evoluzione",-752,-169,1,1],[KEY_O,"C   Equipaggiamento",14,136,0,0],[KEY_U,"T   Arma",-628,-250,1,1],[KEY_H,"H   Tonico",-628,-88,1,1],[KEY_X,"X  Cavallo",-628,-169,1,1],[KEY_M,"M   Mappa",14,197,0,0],[KEY_ESCAPE,"Esc  Menu",14,258,0,0]]
 
 func layout():
 	ornaments.lay(self)
@@ -1197,7 +1202,7 @@ func layout():
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		place(label,-HudLine.WIDTH/2,4+i*38+(72 if i==2 else 0),HudLine.WIDTH,34,0.5,0)
 	var colors := {KEY_J:"f38558",KEY_K:"50ebde",KEY_L:"9cbcff",KEY_V:"ffd780"}
-	var block = button("V  Para",action.bind(KEY_V))
+	var block = button("3  Para",action.bind(KEY_V))
 	block.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	block.clip_text = true
 	block.set_script(preload("res://action_caption.gd"))
@@ -1282,22 +1287,46 @@ func track_ridge():
 func menu(profile):
 	CharacterSheet.open(self,5 if profile else 6)
 
-# The C key: what the hero wears, from any page of the menu. Again closes it.
-func outfit():
+# The keys of the keyboard follow World of Warcraft. Each names here the action
+# it asks for: the actions keep the ids of the first version, which the touch
+# controls, the quests and the co-op protocol use.
+const BOUND := {KEY_F:KEY_E,KEY_G:KEY_F,KEY_T:KEY_U,KEY_CTRL:KEY_L,KEY_HOME:KEY_N,KEY_Y:KEY_C,KEY_KP_DIVIDE:KEY_C}
+# Keys that open a page of the menu, see character_sheet.gd.
+const LEAVES := {KEY_C:0,KEY_B:0,KEY_N:3,KEY_P:5,KEY_L:6,KEY_M:9}
+
+func pressed(key: int):
+	if party:
+		# The group stands in for the diary; the class is chosen beside Mira.
+		if key in [KEY_L,KEY_O]:
+			action(KEY_B)
+		elif key==KEY_P:
+			action(KEY_P)
+		elif LEAVES.has(key):
+			leaf(LEAVES[key])
+		else:
+			action(BOUND.get(key,key))
+	elif LEAVES.has(key):
+		leaf(LEAVES[key])
+	elif key!=KEY_E:
+		action(BOUND.get(key,key))
+
+# A page of the menu, from any other one. Its own key again closes it.
+func leaf(tab: int):
 	if choosing:
 		return
 	if party:
 		if not panel:
-			say("L’equipaggiamento si apre nella tua campagna")
+			say("Questa pagina si apre nella tua campagna")
 		return
 	# Conversations and choices are answered first.
 	if panel and not panel.has_meta("page"):
 		return
-	if panel and panel.get_meta("page")==0:
+	if panel and panel.get_meta("page")==tab:
 		close()
 		return
-	CharacterSheet.Calls.leaf[0] = 0
-	CharacterSheet.open(self)
+	if tab==0:
+		CharacterSheet.Calls.leaf[0] = 0
+	CharacterSheet.open(self,tab)
 
 func action(key):
 	if choosing:
@@ -1373,6 +1402,14 @@ func steer():
 
 func keyed() -> Vector2:
 	return Motion.keys(mouse_look,autorun or (mouse_look and orbiting))
+
+# The hero turns on the spot and stays upright: whoever stands lower down the
+# slope must not tip them over.
+func turn_to(point: Vector3):
+	var flat := (point-hero.position).slide(Vector3.UP)
+	if flat.length()>.001:
+		facing = flat.normalized()
+	hero.rotation = Vector3(0,atan2(-facing.x,-facing.z),0)
 
 func travel() -> Vector3:
 	if stick.length()>.05:
@@ -1461,6 +1498,14 @@ func _input(event):
 	if event is InputEventKey and event.keycode==KEY_J and not event.pressed:
 		key_attack = false
 	var finger_mouse: bool = event is InputEventMouse and event.device==InputEvent.DEVICE_ID_EMULATION
+	if event is InputEventMouseButton and not finger_mouse and event.pressed and not panel and not mouse_look:
+		# The small map has signs to look closer, and takes the wheel over it.
+		var wheel: int = {MOUSE_BUTTON_WHEEL_UP:-1,MOUSE_BUTTON_WHEEL_DOWN:1}.get(event.button_index,0)
+		if event.button_index==MOUSE_BUTTON_LEFT and compass.press(event.position) or wheel and compass.over(event.position):
+			if wheel:
+				compass.look(compass.level+wheel)
+			get_viewport().set_input_as_handled()
+			return
 	if event is InputEventMouseButton and not finger_mouse:
 		if event.button_index==MOUSE_BUTTON_LEFT and orbiting and (not event.pressed or event.canceled):
 			orbiting = false
@@ -1525,6 +1570,9 @@ func _input(event):
 			return
 		if panel:
 			return
+		if compass.press(event.position):
+			get_viewport().set_input_as_handled()
+			return
 		if skin.arranged==1:
 			var key: int = deck.at(event.position)
 			if key:
@@ -1582,19 +1630,14 @@ func _unhandled_input(event):
 	if not party and not panel and not spirit and not archive.inside(self):
 		if event is InputEventKey and event.keycode==KEY_J and event.pressed and not event.echo:
 			key_attack = true
-	if event.is_action_pressed(&"interact"):
-		# Preserve the existing touch button and party protocol action ID.
+	if event is InputEventJoypadButton and event.is_action_pressed(&"interact"):
 		action(KEY_E)
 	elif event is InputEventKey and event.pressed and not event.echo:
-		# KEY_E is also the internal id of the interact action, on T.
 		if event.is_action(&"camera_left") or event.is_action(&"camera_right") or event.keycode in [KEY_Q,KEY_E]:
 			return
-		# KEY_C is likewise the id of the run toggle, on Y. C opens the equipment.
-		if event.keycode==KEY_C:
-			outfit()
+		pressed(event.keycode)
+		if LEAVES.has(event.keycode):
 			get_viewport().set_input_as_handled()
-			return
-		action(KEY_C if event.keycode==KEY_Y else event.keycode)
 	if panel:
 		return
 	if event is InputEventScreenTouch and event.pressed and not event.canceled:
@@ -1687,15 +1730,15 @@ func view():
 	satchel.frame(self,focus)
 	speaker.follow(self)
 	if descent.level:
-		buttons[KEY_F].text = "F   Torna"
-		buttons[KEY_E].text = "T   Urna" if descent.level==descent.TRAIL and not descent.trail.blessing else "T   Varco"
+		buttons[KEY_F].text = "G   Torna"
+		buttons[KEY_E].text = "F   Urna" if descent.level==descent.TRAIL and not descent.trail.blessing else "F   Varco"
 		if descent.level==descent.TRAIL and not path.mastery and (descent.trail.beyond(hero.position-descent.CENTER) or descent.trail.at_urn(hero.position-descent.CENTER)):
-			buttons[KEY_E].text = "T Esamina"
+			buttons[KEY_E].text = "F Esamina"
 		buttons[KEY_E].visible = foes.is_empty()
 	elif not party:
 		buttons[KEY_E].visible = true
 	if satchel.nearby(self)>=0:
-		buttons[KEY_E].text = "T Commercia"
+		buttons[KEY_E].text = "F Commercia"
 	land.scenery.follow(land,camera.position.z,camera.position.x)
 	status.text = "%s     •     Vita %d     •     Eco %s     •     Fama %d"%[path.title(),health,"pronta" if echo_available() else ("%.1f"%echo if echo>0 else "bloccata"),path.renown]
 	if not party:
@@ -1708,7 +1751,7 @@ func view():
 			text = "Attraversa il ponte • "+quest.chapter
 		task.text = text if quest.ready_here else route()+"   •   "+text
 		if encounter.can_parry:
-			task.text = "V • Para ora e rispondi con J"
+			task.text = "3 • Para ora e rispondi con 1"
 	if not party:
 		chorus.display(land,salt.complete and not spirit)
 		if chorus.blessing>0:
@@ -1721,7 +1764,7 @@ func view():
 	cooldowns[KEY_V].cooldown(parry_wait)
 	buttons[KEY_V].visible = duel.fighting if party else encounter.visible
 	buttons[KEY_V].disabled = parry_wait>0 or jump>0 or roll>0
-	var prompt := "V  Ora!" if encounter.can_parry else "V  Para"
+	var prompt := "3  Ora!" if encounter.can_parry else "3  Para"
 	if buttons[KEY_V].text!=prompt:
 		buttons[KEY_V].text = prompt
 		buttons[KEY_V].add_theme_color_override("font_color",Color("fff794" if encounter.can_parry else "ffdfaa"))
@@ -1767,13 +1810,13 @@ func view():
 				buttons[key].visible = false
 	buttons[KEY_J].disabled = strike>(0. if party else BUFFER) and not duel.on
 	if not party:
-		buttons[KEY_K].text = "K Eco +12" if resonance>0 else "K   Eco"
+		buttons[KEY_K].text = "2 Eco +12" if resonance>0 else "2   Eco"
 		if resonance>0:
 			status.text += "   •   Sigillo %.1f s"%resonance
-		buttons[KEY_J].text = "J   Colpo" if chain_left<=0 or combo==0 else "J   %d / 3"%combo
+		buttons[KEY_J].text = "1   Colpo" if chain_left<=0 or combo==0 else "1   %d / 3"%combo
 
 		if riposte>0:
-			buttons[KEY_J].text = "J Risposta"
+			buttons[KEY_J].text = "1 Risposta"
 			status.text += "   •   Risposta %.1f s"%riposte
 	skin.refresh(get_process_delta_time())
 
@@ -1895,6 +1938,7 @@ func _physics_process(dt):
 	sea.tick(self,dt)
 	lands.tick(self,dt)
 	viva.tick(self,dt)
+	onset.tick(self,dt)
 	raid.tick(self,dt)
 	for realm in land.realms:
 		realm.tick(self,dt)
@@ -1981,6 +2025,10 @@ func waypoint() -> Vector3:
 		return viva.tales.target(self)
 	if lands.guiding(self):
 		return lands.target(self)
+	return story_point()
+
+# Where the story of the valley goes on, whatever the screen follows.
+func story_point() -> Vector3:
 	if salt.complete and hero.position.z>118 and not land.ridge.tracked and chorus.remaining<=0:
 		return salt.ALTAR
 	if land.road.guiding(self) and hero.position.z<-47. and chorus.remaining<=0:
@@ -1995,6 +2043,8 @@ func waypoint() -> Vector3:
 		return brina.target(self) if feather and not brina.bond else hero.position
 	if chorus.remaining>0:
 		return chorus.site()
+	if onset.on(self):
+		return onset.target(self)
 	if stage==1:
 		var target := Vector3.ZERO
 		var distance := INF
@@ -2165,7 +2215,7 @@ func menu_party():
 		party.command.rpc_id(1,KEY_G)
 		close()))
 	if party.leader==party.slot:
-		list.add_child(button("F    Cambia raduno    •    "+Party.PLACES[party.rally],func():
+		list.add_child(button("G    Cambia raduno    •    "+Party.PLACES[party.rally],func():
 			party.command.rpc_id(1,KEY_F)
 			close()))
 	var me = party.players[party.slot]

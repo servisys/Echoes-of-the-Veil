@@ -29,7 +29,7 @@ var loot_button: Button
 
 # The key that opens the bag, where there is a keyboard.
 func key() -> String:
-	return "" if g.skin.arranged==1 else "   •   O"
+	return "" if g.skin.arranged==1 else "   •   B"
 
 func loot(title: String,count: int,quality: int):
 	loot_button.text = title+key()+"\n"+("+%d argento"%count if count else "Argento al limite")
@@ -124,7 +124,8 @@ func activate(i: int):
 		return
 	if g.panel or g.spirit or g.archive.inside(g):
 		return
-	if locked(i):
+	# With nobody to strike the second key is the Echo of the story, learnt or not.
+	if locked(i) and not (i==1 and g.duel.worldly(g,KEY_K)):
 		g.say(promise(i))
 		return
 	match i:
@@ -263,7 +264,7 @@ func _get_tooltip(at: Vector2) -> String:
 		return promise(i)
 	if i>7:
 		return about(i-KEY_5+5)
-	return ["1 o clic destro • Attacco automatico sul bersaglio","2 • Seconda abilità della classe. Senza nemici, Eco" if g.duel.on else "2 • Eco ad area","3 • Interrompe il canto del nemico. Se nessuno canta, isola uno di quelli che non stai colpendo" if g.duel.on else "3 • Para al lampo dorato","4 • Schiva nella direzione di marcia",about(5),about(6),about(7),"Tab • Cambia bersaglio. Esc lo rimuove."][i]
+	return ["1 o clic destro • Attacco automatico sul bersaglio","2 • Seconda abilità della classe. Senza nemici, Eco" if g.duel.on else "2 • Eco ad area","3 • Interrompe il canto del nemico. Se nessuno canta, isola uno di quelli che non stai colpendo" if g.duel.on else "3 • Para al lampo dorato","Ctrl o 4 • Schiva nella direzione di marcia",about(5),about(6),about(7),"Tab • Cambia bersaglio. Esc lo rimuove."][i]
 
 # Also drawn by the touch controls, on their own canvas.
 # In the slow fight the first two symbols belong to the class.
@@ -363,7 +364,7 @@ func _draw():
 			draw_rect(box.grow(-1.),Color("060508c4"))
 			draw_string(font,Vector2(x,28),"%.1f"%left,HORIZONTAL_ALIGNMENT_CENTER,WIDTH,18)
 		draw_rect(box,Color("ffe39a") if glow else (Color("e0b977") if hovered==i and not shut else Color("2f2820" if shut else "5a4730")),false,2. if glow else 1.)
-		var key := str(i+1) if i<7 else ("Tab" if i==7 else str(i-KEY_0))
+		var key := ("Ctrl" if i==3 else str(i+1)) if i<7 else ("Tab" if i==7 else str(i-KEY_0))
 		var pixels := 11
 		while pixels>8 and font.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x>BOX.x-1.:
 			pixels -= 1

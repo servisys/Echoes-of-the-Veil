@@ -178,6 +178,6 @@ func objective(game):
 		return "Osservatorio • Scendi verso il guado"
 	if found==3:
 		if game.near(ORRERY,3):
-			return "T Vivi • Schivata perfetta +5 vita    F Morti • Schiva −0,25 s"
+			return "F Vivi • Schivata perfetta +5 vita    G Morti • Schiva −0,25 s"
 		return "Osservatorio • Porta la luce all’astrolabio"
-	return "Osservatorio • K Eco accanto alle lenti   %d/2"%int(found!=0)
+	return "Osservatorio • 2 Eco accanto alle lenti   %d/2"%int(found!=0)

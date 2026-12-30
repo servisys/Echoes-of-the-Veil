@@ -175,7 +175,7 @@ func plan(g,id: String) -> Dictionary:
 						if not lamps&(1<<i):
 							spots.append([Scena.stone(i),"Tocca "+["la neve *","il grano §","il disgelo ~"][i],touch.bind(g,i),-1,2.])
 					return {"help":"Tre pietre intorno alla campana: neve, grano, disgelo. «L’anno nasce bianco, si scioglie, e finisce in pane.»"+(" Comincia dalla neve, poi il disgelo." if wrong>1 else ""),"travel":"Torna alle pietre intorno alla campana","spots":spots,"count":"%d/3"%bits(lamps),"goal":T.RUIN,"any":true}
-				4: return {"help":"La quarta voce non ha un nome, e nemmeno un corpo: i colpi le passano attraverso. Interrompi il suo canto con V, o fai esplodere due crepe: allora si può ferire.","travel":"Affronta la Quarta Voce","fight":true,"goal":T.RUIN,"spots":[] if g.foes.has(viva.RITE) else [[T.RUIN+Vector2(0,1.2),"Chiama la voce",call_voice.bind(g),-1,3.6]]}
+				4: return {"help":"La quarta voce non ha un nome, e nemmeno un corpo: i colpi le passano attraverso. Interrompi il suo canto con 3, o fai esplodere due crepe: allora si può ferire.","travel":"Affronta la Quarta Voce","fight":true,"goal":T.RUIN,"spots":[] if g.foes.has(viva.RITE) else [[T.RUIN+Vector2(0,1.2),"Chiama la voce",call_voice.bind(g),-1,3.6]]}
 				5: return {"help":"La voce è calma. Puoi darle un nome, o lasciarla dormire.","travel":"Avvicinati alla campana","spots":[[T.RUIN+Vector2(0,1.2),"Parla alla voce",choose_voice.bind(g),-1,3.6]]}
 				6: return {"help":"Oria aspetta da settant’anni di sapere com’è finita.","who":"oria"}
 		"spiriti":
@@ -482,7 +482,7 @@ func touch(g,i: int):
 		call_voice(g)
 
 func call_voice(g):
-	g.say("La Quarta Voce • Non ha corpo: interrompi il canto con V, o spezzala con due crepe")
+	g.say("La Quarta Voce • Non ha corpo: interrompi il canto con 3, o spezzala con due crepe")
 	Foley.play(g.land,"bell",0.,.4)
 	var foe = viva.summon(g,viva.RITE,Foe.ECHO,T.RUIN+Vector2(1.,-4.2),[],1,"Quarta Voce")
 	foe.alert = true
@@ -644,15 +644,18 @@ func follow(g,id: String):
 		g.refresh()
 
 func target(g) -> Vector3:
-	var p := plan(g,tracked)
+	return aim(g,tracked)
+
+func aim(g,id: String) -> Vector3:
+	var p := plan(g,id)
 	if p.get("fight",false):
-		var spots := places(g,tracked)
-		if spots and tracked!="dogana":
+		var spots := places(g,id)
+		if spots and id!="dogana":
 			return viva.scene.at(spots[0][0])
 		var foe = nearest(g)
 		if foe:
 			return foe.actor.position
-	return goal(g,tracked)
+	return goal(g,id)
 
 func nearest(g):
 	var best = null
@@ -682,9 +685,9 @@ func guide(g,q):
 		return combat.describe(q,g,title,to,p.get("travel","Difenditi"),p.help)
 	if p.has("who"):
 		var name_: String = viva.folk.PEOPLE[p.who][0]
-		return q.step(g,title,to,viva.folk.REACH,"Raggiungi "+name_,"T Parla con "+name_,[KEY_E],p.help)
+		return q.step(g,title,to,viva.folk.REACH,"Raggiungi "+name_,"F Parla con "+name_,[KEY_E],p.help)
 	var s = at_hand(g)
-	return q.step(g,title,to,s[4] if s else 2.,p.travel,"T "+s[1] if s else p.travel,[KEY_E] if s else [],p.help)
+	return q.step(g,title,to,s[4] if s else 2.,p.travel,"F "+s[1] if s else p.travel,[KEY_E] if s else [],p.help)
 
 func errands(g) -> Array:
 	var list := []

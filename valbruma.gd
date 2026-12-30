@@ -94,15 +94,15 @@ func target(game) -> Vector3:
 
 func objective(game):
 	if not started:
-		return "Valbruma   •   T   Parla con Leda a sud del guado"
+		return "Valbruma   •   F   Parla con Leda a sud del guado"
 	if choice:
 		return "Valbruma rivive   •   Colpo +5" if choice==1 else "Il pozzo custodisce i nomi   •   Eco cura 10"
 	if found==7:
 		if game.near(WELL,3):
-			return "T   Richiama gli abitanti (+5 colpo)   •   F   Lasciali riposare (+10 cura Eco)"
+			return "F   Richiama gli abitanti (+5 colpo)   •   G   Lasciali riposare (+10 cura Eco)"
 		return "Valbruma   •   Raggiungi il pozzo dei nomi a sud"
 	var i := SITES.find(target(game))
-	var text: String = "K   Usa Eco presso "+NAMES[i]
+	var text: String = "2   Usa Eco presso "+NAMES[i]
 	if exposed(game):
 		text += "   •   Onda tra %.1f s   •   Scatta o cerca l’oro"%tide
 	return text
