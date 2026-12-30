@@ -5,6 +5,10 @@ extends Node
 const T = preload("res://esordio_testi.gd")
 # people, step, hero, where the camera looks, distance, seconds, marks
 const SHOTS := {
+	"r-morvano":[T.DEAD,107,Vector2(239.4,87.6),Vector2(237.6,91.),6.,2.,0],"r-elfo":[T.ELF,107,Vector2(-293.6,9.6),Vector2(-297.4,12.4),6.,2.,0],
+	"r-ferino":[T.FERAL,108,Vector2(215.8,3.6),Vector2(213,1.1),5.,2.,0],"r-umano":[T.MAN,107,Vector2(55.4,17.4),Vector2(58.4,14.6),6.,2.,0],
+	"r-nano":[T.DWARF,105,Vector2(0,-4734.6),Vector2(1.2,-4739),6.,2.,0],"r-cerchio":[T.MAN,105,Vector2(95.4,-20),Vector2(94.4,-24),6.,2.,0],
+	"r-canto":[T.ELF,104,Vector2(-291,1),Vector2(-288,-1.8),6.,2.,0],
 	"f-inizio":[T.FERAL,1,Vector2(209.6,4.4),Vector2(213,1),7.,2.,0],"f-traccia":[T.FERAL,3,Vector2(235.6,8.4),Vector2(238,7),6.,2.,1],
 	"f-branco":[T.FERAL,4,Vector2(284,7),Vector2(290,5),8.,3.,-2],"f-corno":[T.FERAL,5,Vector2(289.4,5.6),Vector2(291.2,4.2),4.,2.,0],
 	"f-grigia":[T.FERAL,9,Vector2(247,10),Vector2(256,9),7.,1.,0],"f-gabbia":[T.FERAL,10,Vector2(163.4,4.8),Vector2(166,2.8),6.,2.,0],

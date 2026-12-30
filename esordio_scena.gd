@@ -5,6 +5,10 @@ extends RefCounted
 # and the white stag; and for the later chapters whatever their steps ask for by
 # name ("thing"). Made only for whoever has walked that chapter.
 const T = preload("res://esordio_testi.gd")
+const R = preload("res://esordio_ritorni.gd")
+const Arts = preload("res://arts.gd")
+const Look = preload("res://champion.gd")
+const DONE := 100
 const Hearth = preload("res://hearth.gd")
 const Wolf = preload("res://wolf.gd")
 const Steed = preload("res://steed.gd")
@@ -31,7 +35,9 @@ var falling := -1.
 var things := []
 var wolf: Node3D
 var phase := 0.
-var ember: Node3D
+var embers := []
+# Who came back, person or wolf: they turn to whoever comes near.
+var souls := []
 var friend: Node3D
 var net: Node3D
 var goal := Vector3.ZERO
@@ -54,7 +60,7 @@ func put(node: Node3D,at: Vector3,size: Vector3,tint: String,kind="box",turn:=Ve
 	return part
 
 func plan(id: String) -> Dictionary:
-	return T.RACES[race].steps.filter(func(s): return s.get("id","")==id)[0]
+	return (T.RACES[race].steps+R.RACES[race].steps).filter(func(s): return s.get("id","")==id)[0]
 
 func build(g,who: int):
 	land = g.land
@@ -67,45 +73,19 @@ func build(g,who: int):
 		hoop(plan("watch"))
 		if race==T.FERAL:
 			grey()
-		if race==T.DWARF:
-			door()
-	var all: Array = T.RACES[race].steps
+	for one in R.RACES[race].steps:
+		if one.get("id","")=="vigil":
+			hoop(one)
+	setting(T.RACES[race].steps,0)
+	setting(R.RACES[race].steps,DONE)
+
+func setting(all: Array,first: int):
 	for i in all.size():
 		if all[i].has("prop"):
-			var spots: Array = all[i].get("marks",[all[i].get("at")])
+			var spots: Array = all[i].get("marks",[all[i].get("spot",all[i].get("at"))])
 			for k in spots.size():
 				var n := root(spots[k],spots[k].x)
-				things.append([n,i+1,k,all[i].show,thing(n,all[i].prop,all[i].get("names",["","",""])[k%3])])
-
-# The way out of Fondocorvo, seen from the mountain: an arch in the rock.
-func door():
-	var p: Vector2 = preload("res://fondocorvo.gd").DOOR
-	var here := ground(p.x,p.y)
-	var side := 0.
-	var most := -INF
-	for i in 16:
-		var q := p+Vector2.from_angle(i*TAU/16.)*7.
-		if ground(q.x,q.y).y>most:
-			most = ground(q.x,q.y).y
-			side = i*TAU/16.
-	# As far as the foot of the wall.
-	var out := 3.
-	while out<8. and ground(p.x+cos(side)*(out+.5),p.y+sin(side)*(out+.5)).y<here.y+1.2:
-		out += .5
-	var n := root(p+Vector2.from_angle(side)*out,-side-PI*.5)
-	n.position.y = here.y
-	for x in [-2.3,2.3]:
-		put(n,Vector3(x,2.2,0),Vector3(1.,5.,1.6),"74707e")
-		for h in [.8,2.4,4.]:
-			put(n,Vector3(x,h,.05),Vector3(1.2,.24,1.8),"9a7554")
-	put(n,Vector3(0,4.9,0),Vector3(6.2,.9,1.8),"6b6878")
-	for x in [-.92,.92]:
-		put(n,Vector3(x,2.2,-.1),Vector3(1.8,4.6,.5),"4a3332")
-		for h in [.8,2.4,4.]:
-			put(n,Vector3(x,h,.2),Vector3(1.76,.2,.12),"9a7554")
-	land.scenery.settle(n,false)
-	for x in [-2.3,2.3]:
-		lamp_on(n,Vector3(x,4.9+.45,.4))
+				things.append([n,first+i+1,k,all[i].show,thing(n,all[i].prop,all[i].get("names",["","",""])[k%3]),all[i].get("since",0)])
 
 # The old she-wolf who walks ahead.
 func grey():
@@ -164,16 +144,24 @@ func thing(n: Node3D,what: String,word: String) -> Node3D:
 			put(n,Vector3(0,.55,0),Vector3(.3,1.1,.3),"4a3a28")
 			put(n,Vector3(0,1.25,.22),Vector3(.09,.95,.09),"8a7a60","box",Vector3(.7,0,0))
 			lamp_on(done,Vector3(0,1.12,-.05))
-			var name__ := Label3D.new()
-			name__.text = word
-			name__.font = preload("res://assets/fonts/alegreya-latin-700-normal.woff2")
-			name__.font_size = 56
-			name__.pixel_size = .006
-			name__.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			name__.modulate = Color("f0d6a0")
-			name__.visibility_range_end = 26.
-			n.add_child(name__)
-			name__.position.y = 2.2
+			label(n,word)
+		"sign":
+			label(n,word)
+		"soul":
+			soul(n)
+		"shewolf":
+			var beast = Wolf.new()
+			n.add_child(beast)
+			souls.append(n)
+			beast.build(Color("cfe0ff"))
+			beast.scale = Vector3.ONE*1.15
+			beast.run(0.,0.)
+			for part in beast.find_children("*","GeometryInstance3D",true,false):
+				if part is MultiMeshInstance3D:
+					part.multimesh.visible_instance_count = 1
+					part.material_override = Arts.ghostly(Color("d6e6ff"))
+					part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			land.open.light(n,Vector3(0,1.6,0),Color("d6e6ff"),1.6,6.)
 		"rack":
 			n.rotation.y = 0.
 			put(n,Vector3(0,1.3,-.5),Vector3(3.6,2.2,.16),"633e32")
@@ -185,7 +173,7 @@ func thing(n: Node3D,what: String,word: String) -> Node3D:
 				put(n,Vector3(x,1.8,-.24),Vector3(.34,.22,.24),"5f6068")
 		"embers":
 			land.open.light(n,Vector3(0,1.9,1.4),Color("ff8a40"),2.6,7.)
-			ember = put(n,Vector3(0,1.18,0),Vector3(1.6,.06,.6),"ffcb78")
+			embers.append(put(n,Vector3(0,1.18,0),Vector3(1.6,.06,.6),"ffcb78"))
 		"rope":
 			# A niche lined with felt, as long as an arm, and nothing in it.
 			n.rotation.y = .9
@@ -222,6 +210,31 @@ func thing(n: Node3D,what: String,word: String) -> Node3D:
 				put(n,Vector3(at.x-.26,.835,face*.3),Vector3(.04,.015,.26),"a8a4a0")
 			lamp_on(n,Vector3(.2,.83,0))
 	return done
+
+func label(n: Node3D,word: String):
+	var one := Label3D.new()
+	one.text = word
+	one.font = preload("res://assets/fonts/alegreya-latin-700-normal.woff2")
+	one.font_size = 56
+	one.pixel_size = .006
+	one.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	one.modulate = Color("f0d6a0")
+	one.visibility_range_end = 26.
+	n.add_child(one)
+	one.position.y = 2.2
+
+# Who came back from the abbey: a person, seen through a veil of light.
+func soul(n: Node3D):
+	var kind: Array = R.SOULS[race]
+	souls.append(n)
+	var actor: Node3D = land.figure(n.position,"3a3430","9fe0ff")
+	actor.reparent(n)
+	actor.look = Look.attach(actor,kind[0],kind[1],"",Color(kind[2]))
+	if race==T.DWARF:
+		actor.scale = Vector3(.98,.76,.98)
+	for part in actor.look.find_children("*","MeshInstance3D",true,false):
+		part.material_overlay = Arts.ghostly(Color("9fd8ff"))
+	land.open.light(n,Vector3(0,1.8,.8),Color("b8e4ff"),1.6,6.)
 
 func lamp_on(n: Node3D,at: Vector3):
 	Hearth.flame(n,at,Vector2(.2,.34),"warm",true)
@@ -473,6 +486,8 @@ func dress(o):
 			"todo": one[0].visible = doing and not past
 			"both": one[0].visible = doing or o.step==one[1]+1
 			"from": one[0].visible = o.step>=one[1]-1
+			"meet": one[0].visible = o.step in [one[1]-1,one[1]]
+			"soul": one[0].visible = o.step>=one[1]-one[5] and o.step<=one[1] or o.step==o.HOMED and o.home_==2
 		one[4].visible = past
 	if race==T.FERAL and leading(o):
 		var next: Vector2 = o.plan().marks[o.marks]
@@ -484,7 +499,7 @@ func dress(o):
 		for i in 3:
 			ghosts[i].visible = o.step==o.turn("graves") and not o.seen(i)
 			lamps[i].visible = o.step>o.turn("lamps") or o.step==o.turn("lamps") and o.seen(i)
-		candle.visible = o.step==o.turn("watch")
+		candle.visible = o.step in [o.turn("watch"),o.turn("vigil")]
 		candle.get_child(1).visible = o.burning>=0.
 		candle.get_child(2).visible = o.burning>=0.
 		rope.visible = o.step>=o.turn("rope")-1
@@ -517,11 +532,11 @@ func dress(o):
 		friend.position = goal
 
 func leading(o) -> bool:
-	return o.step<o.DONE and o.plan().kind=="lead"
+	return o.going() and o.plan().kind=="lead"
 
 # Is the stag somewhere to be seen?
 func about(o) -> bool:
-	return leading(o) if race==T.FERAL else o.step<o.DONE and o.step>o.turn("watch")
+	return leading(o) if race==T.FERAL or o.back() else o.step<o.DONE and o.step>o.turn("watch")
 
 func shed():
 	if race==T.ELF and falling<0.:
@@ -537,9 +552,13 @@ func scatter(t: float):
 		leaves.multimesh.set_instance_transform(i,Transform3D(tilt,at))
 
 func tick(o,g,dt: float):
-	if ember:
+	for ember in embers:
 		# The anvil lights up when it wants the blow.
 		ember.scale = Vector3(1.6,.06,.6)*(1. if o.in_time() else .12)
+	for n in souls:
+		var gap: Vector3 = g.hero.position-n.position
+		if n.visible and gap.length()<14. and gap.length()>.3:
+			n.rotation.y = lerp_angle(n.rotation.y,atan2(-gap.x,-gap.z),1.-exp(-dt*3.))
 	if not friend:
 		return
 	if falling>=0. and falling<FALL:

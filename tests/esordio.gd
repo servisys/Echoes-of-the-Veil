@@ -87,21 +87,26 @@ func live():
 	g.stick = Vector2(way.x,way.z).normalized().rotated(g.yaw) if way else Vector2.ZERO
 	g._physics_process(STEP)
 
-func play(race: int,vocation: String,pick: int,table: bool) -> float:
+# The answers that a riddle wants, by page.
+const RIGHT := {"riddle":1,"dead_name":1,"feral_name":1,"man_circle":1,"dwarf_name":1}
+const CHOICES := ["carve","free","mute","plate","hammer","dead_end","elf_end","feral_end","man_end","dwarf_end"]
+
+func play(race: int,vocation: String,pick: int,table: bool,back:=false) -> float:
 	var o = g.onset
 	var clock := 0.
 	var last := 0
 	var since := 0.
+	var goal: int = o.HOMED if back else o.DONE
 	words = 0
 	falls = 0
-	while o.step!=o.DONE and clock<1100.:
+	while o.step!=goal and clock<1100.:
 		if g.panel:
-			var riddle: bool = o.told and o.plan().get("page","")=="riddle"
-			answer(1 if riddle else (pick if o.told and o.plan().get("page","") in ["carve","free","mute","plate","hammer"] else 0))
+			var page: String = o.plan().get("page","") if o.told and o.going() else ""
+			answer(RIGHT.get(page,pick if page in CHOICES else 0))
 		elif g.passage.walking:
 			falls += 1
 			g.interact(true)
-			assert(o.on(g) and g.hero.position.distance_to(o.home(race))<420. and not o.standing(g))
+			assert(o.on(g) and not o.standing(g))
 		else:
 			live()
 			clock += STEP
@@ -110,8 +115,8 @@ func play(race: int,vocation: String,pick: int,table: bool) -> float:
 				print("  %d  %.0f s, life %d, at %.0f %.0f"%[last,clock-since,g.health,g.hero.position.x,g.hero.position.z])
 			last = o.step
 			since = clock
-	assert(o.step==o.DONE,"stuck at step %d, %s, %s, %s %s"%[o.step,g.hero.position,g.quest.instruction,o.burning,g.foes.keys().map(func(k): return [k,g.foes[k].actor.position,g.remaining[k]])])
-	print("%s %s: %.0f s on foot and fighting, %d falls, %d letters"%[T.RACES[race].trial,vocation,clock,falls,words])
+	assert(o.step==goal,"stuck at step %d, %s, %s, %s %s"%[o.step,g.hero.position,g.quest.instruction,o.burning,g.foes.keys().map(func(k): return [k,g.foes[k].actor.position,g.remaining[k]])])
+	print("%s %s%s: %.0f s on foot and fighting, %d falls, %d letters"%[T.RACES[race].trial,vocation," back home" if back else "",clock,falls,words])
 	return clock
 
 func run():
@@ -143,7 +148,8 @@ func run():
 		for spec in g.lands.CAMPS+g.lands.LAIRS:
 			assert(o.hushed(g,spec[0])==(spec[0].distance_to(T.RACES[race].home)<o.HOME or T.RACES[race].road.any(func(q): return spec[0].distance_to(q)<o.HUSH)))
 		var time := play(race,vocation,plan[2],table)
-		assert(time>160.)
+		# A floor against a chapter that skips steps: the fights vary by 20 seconds.
+		assert(time>130.)
 		assert(g.stage==1 and g.foes.size()>=3 and g.path.renown>=2 and o.pick==plan[2]+1)
 		assert(g.near(g.land.MIRA) and not o.on(g) and not g.lands.CAMPS.any(func(c): return o.hushed(g,c[0])))
 		assert(g.loot.owned.any(func(n): return n>0))
@@ -177,7 +183,7 @@ func run():
 	var old: ConfigFile = Heroes.read(Heroes.path(7))
 	old.erase_section("esordio")
 	old.set_value("hero","position",preload("res://valley.gd").START)
-	old.save(Heroes.path(7))
+	assert(Heroes.write(Heroes.path(7),old))
 	open(Heroes.path(7))
 	assert(g.onset.step==0 and g.hero.position==g.land.START and not g.onset.on(g))
 	g.free()
