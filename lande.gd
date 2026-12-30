@@ -421,7 +421,7 @@ func sweep(g,beyond:=0.):
 func add(g,key: int,sort: int,at: Vector3):
 	var spot: Vector3 = g.land.walkable(at,at)
 	# The first chapters cross lands meant for later, see esordio.gd.
-	var rank: int = Ranks.level(g,"valle" if g.onset.on(g) else zone(at))
+	var rank: int = Ranks.level(g,"valle" if g.onset.on(g) and not g.onset.back() else zone(at))
 	var foe = Foe.new(g.land,key,sort,spot,key,Ranks.force(rank))
 	g.foes[key] = foe
 	Ranks.weigh_in(g,foe,rank)

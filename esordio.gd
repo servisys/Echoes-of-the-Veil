@@ -12,7 +12,12 @@ const Foe = preload("res://branco.gd")
 const Foley = preload("res://foley.gd")
 const Ranks = preload("res://ranks.gd")
 const Valley = preload("res://valley.gd")
+const R = preload("res://esordio_ritorni.gd")
 const DONE := 100
+# The way back home, after Ivo, has the steps from 101 and ends here.
+const HOMED := 200
+# Two chapters later one is stronger, and so is who waits on the road.
+const HARDER := 1.3
 const FIRST := 11000
 const LAST := 11499
 # Enemies are made ready just beyond the distance at which a figure is drawn.
@@ -38,6 +43,11 @@ var step := 0
 var marks := 0
 var down := 0
 var pick := 0
+# What was done with the name: 1 given back, 2 kept.
+var home_ := 0
+# One bit for each of the later moments already told.
+var heard := 0
+var pause := 0.
 var told := false
 var burning := -1.
 var wait := .7
@@ -71,16 +81,18 @@ static func prepare(data: ConfigFile,origin: int):
 # ------------------------------------------------------------- the save
 
 func store(data):
-	for key in ["race","step","marks","down","pick","told"]:
+	for key in ["race","step","marks","down","pick","told","home_","heard"]:
 		data.set_value("esordio",key,get(key))
 
 func restore(g,data):
-	for spec in [["race",-1,99],["step",0,DONE],["marks",0,31],["down",0,1023],["pick",0,2]]:
+	for spec in [["race",-1,99],["step",0,HOMED],["marks",0,127],["down",0,1023],["pick",0,2],["home_",0,2],["heard",0,15]]:
 		var v = data.get_value("esordio",spec[0],spec[1])
 		set(spec[0],clampi(v,spec[1],spec[2]) if v is int else spec[1])
 	told = data.get_value("esordio","told",false)==true
-	if not has(race) or step>steps().size() and step!=DONE or g.stage>0 and step!=DONE:
-		step = DONE if has(race) and step else 0
+	if not has(race):
+		step = 0
+	elif step<DONE and step and (step>steps().size() or g.stage>0) or step>DONE and step<HOMED and step-DONE>steps().size():
+		step = DONE
 	begin(g)
 
 # For the trials, and for whoever is just made.
@@ -109,23 +121,33 @@ func rehearse(g,origin: int):
 # ------------------------------------------------------------ what is on
 
 func on(g) -> bool:
-	return step>0 and step<DONE and not g.party
+	return going() and not g.party
+
+# Is one of the two chapters being walked?
+func going() -> bool:
+	return step>0 and step<DONE or step>DONE and step<HOMED
+
+func back() -> bool:
+	return step>DONE
 
 func calm(g) -> bool:
 	return on(g) and g.lands.calm(g) and not g.duel.trial
 
 func steps() -> Array:
-	return T.RACES[race].steps
+	return (R.RACES if back() else T.RACES)[race].steps
 
 # Which step something of the scenery belongs to, by its name.
 func turn(id: String) -> int:
-	for i in steps().size():
-		if steps()[i].get("id","")==id:
+	for i in T.RACES[race].steps.size():
+		if T.RACES[race].steps[i].get("id","")==id:
 			return i+1
+	for i in R.RACES[race].steps.size():
+		if R.RACES[race].steps[i].get("id","")==id:
+			return DONE+i+1
 	return 0
 
 func plan() -> Dictionary:
-	return steps()[step-1]
+	return steps()[(step-1)%DONE]
 
 # Does a camp at this place keep quiet for now?
 func hushed(g,p: Vector2) -> bool:
@@ -183,14 +205,17 @@ func refresh(g):
 # ----------------------------------------------------------------- pages
 
 func page(g,id: String):
-	var one: Array = T.PAGES[id]
+	var one: Array = (R.PAGES if back() else T.PAGES)[id]
 	var rows := []
 	for row in one[2]:
 		rows.append([row[0],answer.bind(g,row[1])])
-	g.land.road.sheet(g,one[0],one[1],rows)
+	g.land.road.sheet(g,one[0],one[1].replace("{pick}",R.RECALL[race][pick]),rows)
 
 func answer(g,what):
 	g.close()
+	if what is int and back():
+		homed(g,what)
+		return
 	if what is int:
 		pick = what
 		g.satchel.tonics = mini(9,g.satchel.tonics+1)
@@ -201,7 +226,7 @@ func answer(g,what):
 	match what:
 		"wrong":
 			Foley.play(g.land,"bell",-4.,.45)
-			g.say(T.WRONG)
+			g.say(plan().get("wrong",T.WRONG))
 		"gift":
 			g.satchel.tonics = mini(9,g.satchel.tonics+1)
 			var got := give(g)
@@ -244,6 +269,68 @@ func skip(g):
 		g.cancel_motion()
 	g.refresh()
 	g.say("Il borgo di Mira • Qui le strade si incontrano")
+
+# --------------------------------------------------------- the way home
+
+# When the ford is safe, whoever has a chapter of their own is called back.
+func call_home(g):
+	var rows := [["«Torno a casa.»",depart.bind(g)]]
+	if not pick or known(g):
+		rows.append(["Prosegui per Valbruma\nSalti il ritorno a casa",stay_away.bind(g)])
+	Foley.play(g.land,"bell",-6.,.5)
+	g.land.road.sheet(g,"MIRA   •   IL BORGO",R.CALL[race],rows)
+
+func depart(g):
+	g.close()
+	go(g,DONE+1)
+	g.refresh()
+
+func stay_away(g):
+	g.close()
+	go(g,HOMED)
+	g.refresh()
+
+func homed(g,what: int):
+	home_ = what
+	clear(g)
+	g.path.renown += 3
+	g.satchel.coins = mini(9999,g.satchel.coins+60)
+	g.satchel.tonics = mini(9,g.satchel.tonics+1)
+	var got := give(g)
+	go(g,HOMED)
+	Foley.play(g.land,"echo",-2.,.8)
+	g.refresh()
+	g.say(R.CHOSEN[race][what]+"   •   "+got+" • 60 corone • Fama +3")
+
+# The call, and later the moments that each people tells in its own words.
+func later(g,dt: float):
+	if g.party or g.panel or not g.lands.calm(g) or g.deep.within(g.hero.position) or g.foes.values().any(func(f): return f.get("alert")==true):
+		pause = 3.
+		return
+	var due := -1
+	if step==DONE:
+		if g.phase==4 and not g.village.started:
+			due = 4
+	elif home_:
+		var past := [g.village.started,g.village.choice>0,g.salt.complete,g.archive.choice>0]
+		for i in 4:
+			if past[i] and not heard&(1<<i):
+				due = i
+				break
+	if due<0:
+		pause = 3.
+		return
+	pause -= dt
+	if pause>0.:
+		return
+	pause = 3.
+	if due==4:
+		call_home(g)
+		return
+	heard |= 1<<due
+	var words = R.MOMENTS[race][due]
+	g.land.road.sheet(g,R.TITLES[due],words[home_-1] if words is Array else words,[[R.NEXT[due],g.close]])
+	g.save.call_deferred()
 
 func finish(g):
 	g.close()
@@ -358,7 +445,7 @@ func strike(g):
 
 # Does the great fire burn? It goes out with the bell and the beat brings it back.
 func relit() -> bool:
-	return race!=T.DWARF or step>turn("beat")
+	return race!=T.DWARF or not step or step>turn("beat")
 
 # Eco answers beside whoever sleeps.
 func listen(g):
@@ -374,7 +461,7 @@ func call_up(g,k: int,at: Vector2,quiet:=false):
 		return
 	var p: Vector2 = at+spec[2]
 	var spot: Vector3 = land.walkable(ground(p.x,p.y),ground(p.x,p.y))
-	var foe = Foe.new(g.land,key,spec[1],spot,key,Ranks.force(1)*spec[4])
+	var foe = Foe.new(g.land,key,spec[1],spot,key,Ranks.force(1)*spec[4]*(HARDER if back() else 1.))
 	foe.title = spec[3]
 	if at.y< -4500.:
 		foe.terra = g.deep
@@ -419,6 +506,9 @@ func tick(g,dt: float):
 	if not scene:
 		return
 	scene.tick(self,g,dt)
+	if not going():
+		later(g,dt)
+		return
 	if not calm(g):
 		return
 	if not told:
@@ -482,7 +572,7 @@ func vigil(g,p: Dictionary,here: Vector2,dt: float):
 	# Whoever does not dare to come in is not waited for.
 	if burning>=p.lap and not standing(g) or burning>=p.lap+STRAY:
 		clear(g)
-		g.say(T.KEPT[race])
+		g.say(p.get("kept",T.KEPT[race]))
 		onward(g)
 
 # Down and back on one's feet where the road began: whoever won goes away.
@@ -497,6 +587,12 @@ func fallback(g):
 # -------------------------------------------------------------- guidance
 
 func target(g) -> Vector3:
+	var to := aim(g)
+	if g.deep.within(to) and not g.deep.within(g.hero.position):
+		return ground(g.deep.DOOR.x,g.deep.DOOR.y)
+	return to
+
+func aim(g) -> Vector3:
 	var p := plan()
 	var here: Vector3 = g.hero.position
 	if p.kind=="mira":
@@ -522,7 +618,7 @@ func target(g) -> Vector3:
 
 func guide(g,q):
 	var p := plan()
-	var title: String = T.RACES[race].title
+	var title: String = (R.RACES if back() else T.RACES)[race].title
 	var to := target(g)
 	if p.kind in COUNTED:
 		title += " • %d/%d"%[g.lands.bits(marks),p.marks.size()]

@@ -59,6 +59,43 @@ func build(of):
 		plate.visibility_range_end = 22.
 		people.append(actor)
 
+# The door seen from the mountain, for everybody: an arch in the rock.
+func outside(of) -> Node3D:
+	land = of
+	Deep = load("res://fondocorvo.gd")
+	var p: Vector2 = Deep.DOOR
+	var here: Vector3 = land.terra.on(p.x,p.y)
+	var side := 0.
+	var most := -INF
+	for i in 16:
+		var q := p+Vector2.from_angle(i*TAU/16.)*7.
+		if land.terra.on(q.x,q.y).y>most:
+			most = land.terra.on(q.x,q.y).y
+			side = i*TAU/16.
+	# As far as the foot of the wall.
+	var out := 3.
+	while out<8. and land.terra.on(p.x+cos(side)*(out+.5),p.y+sin(side)*(out+.5)).y<here.y+1.2:
+		out += .5
+	var n := Node3D.new()
+	land.add_child(n)
+	n.position = Vector3(p.x+cos(side)*out,here.y,p.y+sin(side)*out)
+	n.rotation.y = -side-PI*.5
+	stage = n
+	for x in [-2.3,2.3]:
+		put(Vector3(x,2.2,0),Vector3(1.,5.,1.6),"74707e")
+		for h in [.8,2.4,4.]:
+			put(Vector3(x,h,.05),Vector3(1.2,.24,1.8),"9a7554")
+	put(Vector3(0,4.9,0),Vector3(6.2,.9,1.8),"6b6878")
+	for x in [-.92,.92]:
+		put(Vector3(x,2.2,-.1),Vector3(1.8,4.6,.5),"4a3332")
+		for h in [.8,2.4,4.]:
+			put(Vector3(x,h,.2),Vector3(1.76,.2,.12),"9a7554")
+	land.scenery.settle(n,false)
+	for x in [-2.3,2.3]:
+		Hearth.flame(n,Vector3(x,5.35,.4),Vector2(.2,.34),"warm",true)
+		land.open.light(n,Vector3(x,5.75,.4),Color("ffc070"),1.5,7.)
+	return n
+
 # Floor, ceiling and the walls, open where another room begins.
 func chamber(rng: RandomNumberGenerator,i: int):
 	var r: Rect2 = Deep.ROOMS[i][0]

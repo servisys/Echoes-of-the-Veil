@@ -20,6 +20,11 @@ const HOME := Vector2(0,4)
 var scene
 var inside := false
 var before := []
+var arch: Node3D
+# The gate as one leaves by it, from the middle.
+const GATE := Vector2(10,-85)
+const DWARF := 2
+const WORDS := {"Borla":"«Il fuoco va. Quando va il fuoco, va tutto.»","Dorno":"«Se senti battere a vuoto, non sono io. Sono i giovani.»","Ghisa":"«Hai visto il cielo? Mi dicono che di notte si muove. Non mi fido.»","Il vecchio Tufo":"«Ogni nome ha la sua pietra. Le pietre hanno pazienza, i nomi un po’ meno.»"}
 
 static func within(p: Vector3) -> bool:
 	return absf(p.z-MIDDLE)<140. and absf(p.x)<90.
@@ -57,7 +62,9 @@ static func way(from: Vector3,to: Vector3) -> Vector3:
 	var a := flat(from)
 	var goal := room(flat(to),1.)
 	if goal<0:
-		return to
+		# Somewhere outside: first of all the gate.
+		to = Vector3(GATE.x,0,GATE.y+MIDDLE)
+		goal = room(GATE)
 	# How many openings each room is from the goal.
 	var far := {goal:0}
 	var line := [goal]
@@ -116,7 +123,49 @@ func at(_x: float,_z: float) -> float:
 func slope(_x: float,_z: float) -> Vector3:
 	return Vector3.UP
 
+# Whoever is not of the city can only listen at the door.
+func own(g) -> bool:
+	return g.path.origin==DWARF and not (g.onset.on(g) and not g.onset.back())
+
+func at_door(g) -> bool:
+	return not g.party and not g.spirit and Vector2(g.hero.position.x,g.hero.position.z).distance_to(DOOR)<3.6
+
+func whom(g) -> String:
+	if scene and inside:
+		for i in scene.people.size():
+			if g.near(scene.people[i].position,2.8):
+				return Scena.FOLK[i][0]
+	return ""
+
+func verb(g) -> String:
+	if within(g.hero.position):
+		if own(g) and flat(g.hero.position).distance_to(GATE)<3.4:
+			return "Esci"
+		return "Parla" if whom(g) else ""
+	return ("Entra" if own(g) else "Ascolta") if at_door(g) else ""
+
+func interact(g,alt: bool) -> bool:
+	if alt or verb(g)=="":
+		return false
+	match verb(g):
+		"Entra":
+			pass_to(g,Vector3(GATE.x,0,GATE.y+MIDDLE+2.))
+		"Esci":
+			pass_to(g,g.land.terra.on(DOOR.x,DOOR.y))
+		"Parla":
+			g.say(whom(g)+" • "+WORDS[whom(g)])
+		_:
+			g.say("La porta è chiusa dall’interno • Dietro, qualcuno batte a tempo")
+	return true
+
+func pass_to(g,to: Vector3):
+	g.hero.position = to
+	g.cancel_motion()
+	preload("res://foley.gd").play(g.land,"gush",-6.,.6)
+
 func tick(g,_dt: float):
+	if not arch and not inside and Vector2(g.hero.position.x,g.hero.position.z).distance_to(DOOR)<170.:
+		arch = Scena.new().outside(g.land)
 	var now := within(g.hero.position)
 	if now!=inside:
 		inside = now
