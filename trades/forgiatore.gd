@@ -18,7 +18,7 @@ const TREES := [
 	["Canna lunga","crosshairs",[["company","power",6]]],["Pezzi di ricambio","cog",[["company","left",12]]],
 	["Valvola aperta","flash",[["wait","path",4]]],
 	["Fuoco incrociato","crosshairs",[["when","compagnia",4]]],["Rottami","sack",[["on","perdi",3.,"scudo",4]]],
-	["Officina","anvil",[["on","morde",3.5,"colpisci",50,"fuoco"],["company","power",15]]]],
+	["Officina","anvil",[["on","morde",4.5,"colpisci",30,"fuoco"],["company","power",15]]]],
 	[["Inciso a fondo","script-text",[["wait","art1",.6]]],["Brace buona","torch",[["school","fuoco",4]]],
 	["Segno antico","pentagram",[["when","runa",4]]],["Metallo che canta","bell",[["crit",2]]],
 	["Doppio cerchio","pentagram",[["zone",35],["on","path",8.,"energia",12]]],
