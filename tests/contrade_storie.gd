@@ -247,6 +247,10 @@ func chances():
 					var way: Vector2 = e.home-life.flat(g.hero.position)
 					if way.length()<4. or life.event=="":
 						break
+					if life.id=="arcipelago" and way.length()>12.:
+						# Among islands one goes home where the arrow says, not across the sea.
+						var home: Vector3 = life.at(e.home)
+						way = life.flat(life.realm(g).terra.way(g.hero.position,home))-life.flat(g.hero.position)
 					g.hero.position = life.at(life.flat(g.hero.position)+way.normalized()*1.5)
 					steps(.4)
 				check(life.event=="" and life.holds("+"+e.good.mark[0]),"chi si è perso non torna a casa")
