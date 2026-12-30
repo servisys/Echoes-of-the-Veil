@@ -13,6 +13,7 @@ const GROUPS := {
 	"cenere":{"capo":[0],"fornaciai":[1,2,3],"sepolti":[120,121],"branco":[100,101]},
 	"monte":{"capo":[0],"presidio":[1,2,3],"branco":[130,131]},
 	"nevi":{"capo":[0],"presidio":[1,2,3],"canne":[160,161]},
+	"alba":{"capo":[0],"presidio":[1,2,3],"lupi":[150,151]},
 	"palude":{"capo":[0],"presidio":[1,2,3],"giunchi":[120,121,122]},
 	"sale":{"capo":[0],"presidio":[1,2,3],"branco":[100,101]},
 }

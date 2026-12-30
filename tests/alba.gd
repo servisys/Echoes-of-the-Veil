@@ -151,7 +151,7 @@ func run():
 	stand(Ground.GLASS+Vector2(4.4,0))
 	act("Capovolgi")
 	step(3.)
-	assert(s.pour>2. and g.foes.keys().filter(func(k): return k>=s.WAVES).size()==3)
+	assert(s.pour>2. and g.foes.keys().filter(func(k): return k>=s.WAVES and k<=s.LAST).size()==3)
 	stand(Ground.GLASS+Vector2(0,-19))
 	step(.1)
 	assert(s.pour<0. and not g.foes.keys().any(func(k): return k>=s.WAVES and k<s.AMBUSH))

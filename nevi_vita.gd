@@ -69,7 +69,7 @@ func _init():
 			"good":{"love":7,"coins":45,"mark":["carico_perso"],"say":"I blocchi si aprono • Trenta voci dicono grazie, ognuna a modo suo"},"bad":{"love":-3,"say":"La slitta è passata • Qualcuno, lontano, ha comprato una ninna nanna"}},
 		"coro":{"kind":"foes","time":200.,"at":[Vector2(116.,30.),Vector2(-104.,96.),Vector2(-52.,54.)],"begin":"Una nota sola, tenuta troppo a lungo • Viene da qualcuno in cammino","foes":[[Foe.SINGER,Vector2.ZERO,"Chi non riprende fiato",Beast.WEEPER],[Foe.BURIED,Vector2(2.4,1.),"Chi lo segue"],[Foe.BURIED,Vector2(-2.,1.6),"Chi lo segue"]],
 			"good":{"love":4,"herbs":2,"tonics":1,"say":"La nota finisce • Era un la"},"bad":{"say":"La nota si allontana, sempre uguale"},"pitch":.6},
-		"cecco":{"kind":"lost","time":260.,"who":"cecco","at":[Vector2(-42.,60.),Vector2(-126.,78.)],"home":Vector2(-93.,55.),"begin":"Amalia scrive un nome sulla lavagna, in grande • Cecco non è tornato","found":"Cecco • «Volevo gridare lontano. Così non cadeva su nessuno.»   Riportalo in paese",
+		"cecco":{"kind":"lost","time":260.,"who":"cecco","at":[Vector2(-42.,60.),Vector2(-126.,78.)],"home":Vector2(-93.,55.),"begin":"Gilda scrive un nome sulla lavagna, in grande • Cecco non è tornato","found":"Cecco • «Volevo gridare lontano. Così non cadeva su nessuno.»   Riportalo in paese",
 			"good":{"love":8,"find":true,"mark":["cecco_salvo"],"say":"Cecco è a casa • Sulla lavagna qualcuno disegna un cuore storto"},"bad":{"say":"Cecco è tornato da solo • Ha gridato in un guanto"}},
 		"viandante":{"kind":"air","time":240.,"at":[],"begin":"Un uomo con una scala attraversa la neve verso il paese","good":{}},
 	}

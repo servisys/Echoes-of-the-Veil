@@ -16,6 +16,11 @@ const SHOTS := {
 		"mattina":[Vector2(-104.,67.),Vector2(-92,56),9.,11.,{}],"notte":[Vector2(-104.,54.),Vector2(-90,66),22.,10.,{}],"alba":[Vector2(-116.,78.),Vector2(-96,62),6.8,10.,{"flags":["nome_vecchio"]}],
 		"cava":[Vector2(92.,68.),Vector2(110,84),15.,12.,{}],"ascolto":[Vector2(98.,80.),Vector2(110,82),12.,10.,{"camp":3}],"ottavio":[Vector2(104.,76.),Vector2(110,90),13.,8.,{"fight":true}],
 		"volta":[Vector2(-75.,73.),Vector2(-66.4,79),18.4,7.,{"flags":["volta_rende","puntelli"]}],"carro":[Vector2(14.,72.),Vector2(20,78),21.,8.,{"event":"carro"}],"montagna":[Vector2(-66.,52.),Vector2(20,34),12.,14.,{"event":"ascolto"}]},
+	"alba":{
+		"mattina":[Vector2(-77.,25.),Vector2(-82,6),9.,12.,{}],"giorno":[Vector2(-77.,25.),Vector2(-82,6),11.,12.,{"ending":1}],"notte":[Vector2(-77.,25.),Vector2(-82,6),22.5,12.,{"ending":3}],
+		"nozze":[Vector2(-90.,14.),Vector2(-78,0),14.,9.,{"flags":["nozze_fatte"]}],"telaio":[Vector2(-72.,5.),Vector2(-64,12),14.,8.,{}],
+		"banco":[Vector2(-34.,-80.),Vector2(-50,-98),16.,12.,{}],"giardino":[Vector2(-38.,-84.),Vector2(-47,-93),11.,10.,{"camp":3}],"basilio":[Vector2(-42.,-86.),Vector2(-47,-93),14.,8.,{"fight":true}],
+		"minuti":[Vector2(-40.,2.),Vector2(-30,2),10.,9.,{"event":"minuti"}],"ferma":[Vector2(-77.,25.),Vector2(-82,6),9.,12.,{"event":"ferma"}],"arazzo":[Vector2(-58.,3.),Vector2(-66,1),10.,8.,{"flags":["tela_cielo"]}]},
 	"palude":{
 		"mattina":[Vector2(-101.,79.),Vector2(-86,70),9.,11.,{}],"notte":[Vector2(-98.,64.),Vector2(-84,74),22.,10.,{}],"tavolo":[Vector2(-91.,87.),Vector2(-81,78),13.,8.,{"flags":["ventiquattro"]}],
 		"distilleria":[Vector2(56.,-14.),Vector2(67,-34),16.,12.,{}],"pozzo":[Vector2(57.,-17.),Vector2(65,-28),11.,10.,{"camp":3}],"perla":[Vector2(60.,-20.),Vector2(64,-28),14.,8.,{"fight":true}],
@@ -71,6 +76,9 @@ func shoot(land: String,id: String,folder: String):
 	g.viva.fog = v.EVENTS[more.event].get("mist",0.) if more.has("event") else 0.
 	v.age(g.viva.clock,0.)
 	g.hero.position = v.at(spec[0])
+	if more.has("ending"):
+		v.realm(g).ending = more.ending
+		v.realm(g).step = v.realm(g).DONE
 	if more.has("event"):
 		v.event = more.event
 		v.event_left = 99.

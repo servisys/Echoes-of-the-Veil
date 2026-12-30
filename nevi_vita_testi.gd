@@ -16,7 +16,7 @@ const SPOTS := {
 }
 const CORNERS := [Vector2(-96.,53.),Vector2(-90.,64.),Vector2(-95.8,68.8),Vector2(-103.6,60.),Vector2(-108.6,65.4),Vector2(-111.6,60.6),Vector2(-107.6,51.),Vector2(-100.4,47.2),Vector2(-91.2,45.6),Vector2(-86.,48.),Vector2(-83.4,62.4),Vector2(-76.4,56.2),Vector2(-88.4,39.8),Vector2(-98.4,74.2),Vector2(-104.6,70.8),Vector2(-87.6,72.6),Vector2(-114.,48.4),Vector2(-79.6,71.2),Vector2(-81.6,56.4)]
 const FOLK := {
-	"amalia":["Amalia","Locandiera, scrive su una lavagna","mira",Color(.85,.55,.5),Color("6a4030"),1.02,[[5.5,"fuoco"],[11.,"lavagna"],[13.,"fuoco"],[22.5,"casa pane"]]],
+	"gilda":["Gilda","Locandiera, scrive su una lavagna","mira",Color(.85,.55,.5),Color("6a4030"),1.02,[[5.5,"fuoco"],[11.,"lavagna"],[13.,"fuoco"],[22.5,"casa pane"]]],
 	"baldo":["Baldo","Guardia, scarpe di feltro","smith",Color(.5,.58,.7),Color("3a3028"),1.06,[[6.,"porta ovest"],[13.,"fuoco due"],[14.5,"porta est"],[21.,"porta ovest"],[3.,"casa ponente"]]],
 	"norma":["Norma","Guardia, sorda dalla nascita","mira",Color(.4,.5,.62),Color("2a2a30"),1.05,[[7.,"porta est"],[12.,"fuoco due"],[13.5,"porta nord"],[20.,"porta est"],[2.,"casa levante"]]],
 	"leandro":["Leandro","Vende feltro e tappi","smith",Color(.8,.6,.75),Color("8a6a4a"),.98,[[8.,"banco"],[13.,"pozzo due"],[15.,"banco"],[20.,"fuoco due"],[22.5,"casa lana"]]],
@@ -34,15 +34,15 @@ const CALLED := [
 	["ruggero","built day","cava"],
 	["cecco","@ascolto","casa pane"],
 ]
-const MEET := {"amalia":"fuoco","baldo":"porta ovest","norma":"porta est","leandro":"banco","cecco":"neve","marina":"panni","iginia":"officina","ubaldo":"teatrino","ardita":"tana"}
+const MEET := {"gilda":"fuoco","baldo":"porta ovest","norma":"porta est","leandro":"banco","cecco":"neve","marina":"panni","iginia":"officina","ubaldo":"teatrino","ardita":"tana"}
 const SERVICES := {
-	"amalia":[["rest"],["brew"]],
+	"gilda":[["rest"],["brew"]],
 	"leandro":[["tonic",12],["brew"]],
 	"norma":[["gift",30,"Norma ti guarda la bocca, poi le mani. Apre una cassetta e ti mette davanti qualcosa avvolto nel feltro.\n\n«Sono l’unica, qui, che non ha mai avuto paura di un rumore» dice, troppo forte. Tutti si girano. «Questo l’ho tenuto per uno che cammina piano per gentilezza, e non per paura.»"]],
 	"viandante":[["alms"]],
 }
 const HELLO := {
-	"amalia":["Sulla lavagna c’è scritto: «Minestra. Pane. Letto. Non sbattere la porta.»","Amalia scrive: «Hai freddo.» Non è una domanda, manca il punto interrogativo."],
+	"gilda":["Sulla lavagna c’è scritto: «Minestra. Pane. Letto. Non sbattere la porta.»","Gilda scrive: «Hai freddo.» Non è una domanda, manca il punto interrogativo."],
 	"baldo":["«Suole di feltro, tre dita. Ho sorpreso una volpe, l’altra notte. Ci siamo spaventati in due.»","«Di guardia bisognerebbe gridare “chi va là”. Io agito una bandierina.»"],
 	"norma":["«TI SENTO ARRIVARE DAI PIEDI» dice Norma. Una scheggia di ghiaccio le cade sulla spalla. Lei la toglie come forfora.","«Per me è sempre stato così. Siete voi che siete nuovi.»"],
 	"leandro":["«Tappi di cera, calze doppie, un cuscino per litigarci dentro. Quello va moltissimo.»","«Il feltro è lana che ha imparato a stare zitta.»"],
@@ -54,7 +54,7 @@ const HELLO := {
 	"ruggero":["«Ne ho tagliate migliaia. Le ultime le riconoscevo dal peso. Le parole d’amore pesano poco, lo sapevi?»","«Adesso le riporto a casa, una per volta. Certe case non ci sono più.»"],
 	"viandante":["«La scala? È per salire a dire grazie. La montagna è alta, e io ho poca voce.»"],
 }
-const SHORT := ["amalia","cecco","viandante"]
+const SHORT := ["gilda","cecco","viandante"]
 const TRADE := {"architetto":"«Iginia ti ha guardato le mani e ha tirato fuori il filo a piombo. È un buon segno.»","burattinaio":"«I pupazzi di Ubaldo si sono girati tutti verso di te. Ubaldo giura che non è stato lui.»","branco":"«Ardita dice che porti addosso l’odore di qualcuno che manca anche a lei.»","barbaro":"«Tu… tu lo sai che qui non si può, vero?»","bardo":"«Un cantore. Ah. Mi dispiace. Davvero.»","monaco":"«Finalmente uno a cui il silenzio è venuto bene da solo.»","paladino":"«Quell’armatura. Ti prego. Un po’ d’olio sulle giunture.»","mago":"«Le formule le bisbigli? E funzionano lo stesso?»","negromante":"«I morti di qui non ti rispondono. Stanno tenendo la nota.»","ladro":"«Sei qui da un’ora e non ti avevo sentito. Complimenti. E svuota le tasche.»","guerriero":"«Lo scudo appoggialo sulla lana. Se cade, cade tutto.»"}
 const CAMP := [
 	"«A levante hanno aperto una cava. Tagliano le parole gelate e le vendono, a blocchi. C’è chi si è comprato la voce di mia madre, per farla cantare a cena.»",
@@ -90,8 +90,8 @@ const BARKS := [
 ]
 
 const STORIES := {
-	"vagito":{"title":"Il primo grido","icon":"heart","tint":"c07a6a","giver":"amalia",
-		"offer":"Amalia scrive in fretta, il gesso stride, lei stringe i denti.\n\n«Marina partorisce tra poco.»\n\nCancella con la manica.\n\n«Un bambino che nasce grida. DEVE gridare.»\n\nIndica in su. Sopra i tetti c’è una pancia di neve grande come il paese, e aspetta da cinquant’anni un motivo.",
+	"vagito":{"title":"Il primo grido","icon":"heart","tint":"c07a6a","giver":"gilda",
+		"offer":"Gilda scrive in fretta, il gesso stride, lei stringe i denti.\n\n«Marina partorisce tra poco.»\n\nCancella con la manica.\n\n«Un bambino che nasce grida. DEVE gridare.»\n\nIndica in su. Sopra i tetti c’è una pancia di neve grande come il paese, e aspetta da cinquant’anni un motivo.",
 		"yes":"Il bambino griderà","steps":[
 			{"help":"Guarda da vicino la neve che pende sul paese, in tre punti: a nord, a ponente, a mezzogiorno.","travel":"Guarda la neve sopra i tetti",
 				"seek":[[Vector2(-69.,37.),"Osserva","Una crepa lunga come una strada • Dentro è azzurra, ed è tiepida"],[Vector2(-133.,47.),"Osserva","Qui la neve è vecchia e dura • Non è questa che verrà giù"],[Vector2(-73.,93.),"Osserva","Sotto la neve c’è legno marcio • Qualcuno aveva già messo dei puntelli, una volta"]],
@@ -107,10 +107,10 @@ const STORIES := {
 				"at":Vector2(-50.,-46.),"from":Vector2(-44.,-52.),"verb":"Accendi il fuoco","call":"La fiamma prende • Chi dormiva lì aveva scelto il buio","again":"Il fuoco si allarga, e anche le ombre","pitch":.5,"hold":true,
 				"fight":[[[Foe.PREY,Vector2(-2.,0),"Strige bianca",Beast.STRIGE],[Foe.PREY,Vector2(2.,0),"Strige bianca",Beast.STRIGE]],[[Foe.HEAD,Vector2.ZERO,"Chi dormiva nella grotta",Beast.FALLEN,1],[Foe.BURIED,Vector2(2.4,1.),"Dormiente svegliato"]]],"won":"La grotta è calda • Suoni il campanello, piano"},
 			{"help":"Marina è alla sua porta, e respira contando.","who":"marina",
-				"say":[["+puntelli","«Adesso» dice Marina. Con la voce, non con le mani.\n\nAmalia entra, la porta si chiude. Fuori tutto il paese guarda in su. Baldo tiene la bandierina a mezz’aria e se n’è dimenticato.\n\nPassa un’ora. Passa un’altra ora."],"La portate in sei, su una porta staccata dai cardini, senza una parola. Il fuoco fa ballare la roccia.\n\n«Adesso» dice Marina. Con la voce, non con le mani.\n\nPassa un’ora. Passa un’altra ora."],
+				"say":[["+puntelli","«Adesso» dice Marina. Con la voce, non con le mani.\n\nGilda entra, la porta si chiude. Fuori tutto il paese guarda in su. Baldo tiene la bandierina a mezz’aria e se n’è dimenticato.\n\nPassa un’ora. Passa un’altra ora."],"La portate in sei, su una porta staccata dai cardini, senza una parola. Il fuoco fa ballare la roccia.\n\n«Adesso» dice Marina. Con la voce, non con le mani.\n\nPassa un’ora. Passa un’altra ora."],
 				"yes":"Aspetti con gli altri","then":"Poi grida.\n\nÈ un grido piccolo, storto, furioso. Riempie tutto. Nessuno ha mai sentito niente di simile da cinquant’anni, e metà del paese non l’ha sentito mai.\n\nLa neve, lassù, si muove appena. Come chi si gira nel sonno.\n\nE resta lì."},
-			{"help":"Amalia ha qualcosa da scriverti.","who":"amalia",
-				"say":"La lavagna è piena, scritta grande, storta.\n\n«FEMMINA.»\n\nPoi Amalia la posa. Guarda in su, guarda te. Muove la bocca due volte prima che esca qualcosa, ed è una voce bassa e arrugginita, che nessuno le conosceva.\n\n«Si chiama Voce» dice.\n\nNon cade niente.",
+			{"help":"Gilda ha qualcosa da scriverti.","who":"gilda",
+				"say":"La lavagna è piena, scritta grande, storta.\n\n«FEMMINA.»\n\nPoi Gilda la posa. Guarda in su, guarda te. Muove la bocca due volte prima che esca qualcosa, ed è una voce bassa e arrugginita, che nessuno le conosceva.\n\n«Si chiama Voce» dice.\n\nNon cade niente.",
 				"yes":"Benvenuta, Voce","end":[90,3,10,true]},
 		]},
 	"parole":{"title":"Parole in vendita","icon":"castle","tint":"4a6a9a","giver":"norma",
