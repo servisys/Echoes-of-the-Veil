@@ -141,12 +141,12 @@ class Line:
     def __call__(s,az):return float(np.interp(abs(az),*s.k))
 def slerp(a,b,u):
     w=math.acos(max(-1,min(1,float(a@b))));return a if w<1e-4 else (a*math.sin((1-u)*w)+b*math.sin(u*w))/math.sin(w)
-def cap(h,sk,edge,shade=.62,n=44,m=10,gap=.0022,top=1.5):
+def cap(h,sk,edge,shade=.62,n=44,m=10,gap=.0022,top=1.5707,full=0.):
     """Short hair on the skull itself, so that no skin shows between the locks."""
     b=len(h.p)
     for j in range(m):
         for i in range(n+1):
-            az=-math.pi+2*math.pi*i/n;e=edge(az)+.03*math.sin(i*2.7)*(j==0);el=e+(0 if j==0 else .045+(top-e-.045)*((j-1)/(m-2)));d=way(az,el);P,_=sk.on(d,-.0016 if j==0 else gap,False);h.p.append(P);h.n.append(d);h.uv.append((i/n*4%1. if False else abs((i/n*6)%2-1),.70*(1-j/(m-1))+.02));h.c.append((shade*(.75 if j==0 else 1.),1.))
+            az=-math.pi+2*math.pi*i/n;e=edge(az)+.03*math.sin(i*2.7)*(j==0);el=e+(0 if j==0 else .045+(top-e-.045)*((j-1)/(m-2)));d=way(az,el);P,_=sk.on(d,-.0016 if j==0 else gap+full*sm(.7,1.45,el),False);h.p.append(P);h.n.append(d);h.uv.append((i/n*4%1. if False else abs((i/n*6)%2-1),.70*(1-j/(m-1))+.02));h.c.append((shade*(.75 if j==0 else 1.),1.))
     for j in range(m-1):
         for i in range(n):q=b+j*(n+1)+i;h.t+=[(q,q+1,q+n+1),(q+1,q+n+2,q+n+1)]
 def flow(h,sk,edge,rows,around,end,fall,vol=.010,w=.020,thick=.0045,steps=10,shade=.85,wild=.0,tip=.12,part=0.,back_=True,only=None,lift=.0,curl=0.,start=0.):
@@ -278,7 +278,7 @@ def human(sk):
         edge=Line(.52,.60,.36,.02,-.42);cap(h,sk,edge,.55)
         crop(h,sk,edge,lambda d,f:np.array([.55*(d[1]<.02)*(d[2]>.35)+d[0]*.9,-.25+1.1*(d[1]>-.35)*(d[2]<.9),-.85*(d[2]<.75)]),9,30,lambda d,f:.036+.026*(d[2]>.45),lift=lambda d,f:.004+.012*(d[2]>.55)*(d[1]<.2),vol=.007,w=.0165)
         return h
-    edge=Line(.55,.50,.30,-.02,-.5,over=1);cap(h,sk,edge,.55);drop(h,sk,edge,lambda a,f:.165-.03*f,6,34,part=.24,wave=.0065,vol=.010,front=.020)
+    edge=Line(.55,.50,.30,-.02,-.5,over=1);cap(h,sk,edge,.55,full=.013);drop(h,sk,edge,lambda a,f:.165-.03*f,6,34,part=.24,wave=.0065,vol=.010,front=.020)
     return h
 def elf(sk):
     """Hair like water, to the shoulder blades. His is kept by a thin silver
@@ -391,14 +391,14 @@ def thick_cut(sk):
     h=Hair(211+sk.sex);e=Line(.52,.54,.30,-.04,-.50);cap(h,sk,e,.55);crop(h,sk,e,lambda d,f:np.array([d[0]*.9+.35*(d[2]>.4),.6*(d[1]>0)-.45*(d[1]<0)*(d[2]>.35),-.8*(d[2]<.8)]),8,26,lambda d,f:.050+.012*(d[2]>.4),vol=.013,lift=lambda d,f:.008+.010*(d[2]>.4),w=.0205,thick=.0055,wild=.22);return h
 def quiff(sk):
     h=Hair(221+sk.sex);r=h.rng;e=Line(.60,.66,.40,.05,-.42);cap(h,sk,e,.52);crop(h,sk,e,lambda d,f:np.array([d[0]*.6,.9,-.6*(d[2]<.6)]),7,28,.030,vol=.003,lift=.003,w=.0155,only=lambda az,el,f:not(abs(az)<.95 and el>.55) and el<1.25)
-    for row in range(5):
-        for i in range(11):
-            x=((i+.5*(row%2)+.3*r.random())/10.5-.5)*.105;a=-.92+row*.24;d=unit(np.array([x/.1,math.sin(a),math.cos(a)]));P=sk.on(d,-.002,False)[0];l=.066-.007*row;G=np.array([x*1.6+.12,.55+.1*row,.80]);L=line([P,P+d*l*.35+np.array([0,-.10*l,.18*l]),P+d*l*.35+G*l*.60,P+d*l*.18+G*l*1.10+np.array([0,.20*l,-.10*l])],8);h.lock(L,np.tile(unit(d+np.array([0,-.5,.2])),(8,1)),.0195,.0060,.76+.28*r.random(),tip=.06,across=4)
+    for row in range(6):
+        for i in range(12):
+            x=((i+.5*(row%2)+.7*r.random())/12-.5)*.112;a=-.90+row*.21+.10*r.normal();d=unit(np.array([x/.1,math.sin(a),math.cos(a)]));P=sk.on(d,-.002,False)[0];l=(.062-.004*row)*(.62+.62*r.random());s_=.35+.25*r.normal();G=unit(np.array([x*5+s_,.62+.12*row+.2*r.normal(),.62]));L=line([P,P+d*l*.42+G*l*.12,P+d*l*.55+G*l*.62,P+d*l*.30+G*l*1.25],7);h.lock(L,np.tile(unit(d+np.array([0,-.4,.3])),(7,1)),.0185*(.8+.4*r.random()),.0058,.74+.30*r.random(),tip=.04,across=4)
     return h
 def shaved(sk):
     h=Hair(231+sk.sex);low=Line(.62,.68,.44,.06,-.40);cap(h,sk,low,.40,gap=.0009);e=Line(.62,.78,.92,.88,.60);flow(h,sk,e,5,34,lambda a,f:(math.pi-.35*(a<2.9),.18),lambda a,f:.030,vol=.013,w=.0205,thick=.0055,steps=10,lift=.004,wild=.001);return h
 def bob(sk,fringe=False):
-    h=Hair(241+sk.sex+fringe*4);e=Line(.55,.52,.30,-.02,-.48,over=1);cap(h,sk,e,.55);drop(h,sk,e,lambda a,f:.040+.004*math.cos(a),6,34,part=.16 if not fringe else 0.,vol=.013,low=-.30,back_az=.25,front=-.010,steps=10,tip=.35,w=.0225)
+    h=Hair(241+sk.sex+fringe*4);e=Line(.55,.52,.30,-.02,-.48,over=1);cap(h,sk,e,.55,full=.013);drop(h,sk,e,lambda a,f:.040+.004*math.cos(a),6,34,part=.16 if not fringe else 0.,vol=.013,low=-.30,back_az=.25,front=-.010,steps=10,tip=.35,w=.0225)
     if fringe:
         r=h.rng
         for row in range(3):
@@ -406,7 +406,7 @@ def bob(sk,fringe=False):
     return h
 def fringed(sk):return bob(sk,True)
 def loose(sk):
-    h=Hair(251+sk.sex);e=Line(.56,.50,.30,-.02,-.52,over=1);cap(h,sk,e,.55);drop(h,sk,e,lambda a,f:.200-.03*f,6,34,part=.20,wave=.0045,vol=.009,front=.018,steps=12);return h
+    h=Hair(251+sk.sex);e=Line(.56,.50,.30,-.02,-.52,over=1);cap(h,sk,e,.55,full=.013);drop(h,sk,e,lambda a,f:.200-.03*f,6,34,part=.20,wave=.0045,vol=.009,front=.018,steps=12);return h
 def tailed(sk):
     h=Hair(261+sk.sex);e=Line(.56,.52,.34,.0,-.52);cap(h,sk,e,.55);T,_=sk.on(way(math.pi,.34),.012,False);gather(h,sk,e,T,6,34);tie(h,T,[0,1.,.10],.0150,.215,17,spread=.030,w=.0195);return h
 def plaited(sk):

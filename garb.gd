@@ -249,8 +249,10 @@ static func choice(look: Node3D,job: int,woman: bool,helm: bool,origin:=0) -> Ar
 			swap.call("Boot","")
 			dress.call("Boot")
 			dress.call("Foot")
-		# The neck belongs to the body, whatever covers the rest.
-		ids.append("Throat"+flesh)
+		# The root of the neck: armour covers it, and the pictures of the body are
+		# not read for that alone. A coat of fur has no other neck.
+		if not clad[CHEST] or origin==3:
+			ids.append("Throat"+flesh)
 		for id in ["Arm","Hand","Foot"]:
 			if id+"Bare" in ids:
 				swap.call(id,id+flesh)
