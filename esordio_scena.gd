@@ -31,15 +31,19 @@ var falling := -1.
 var things := []
 var wolf: Node3D
 var phase := 0.
+var ember: Node3D
 var friend: Node3D
 var net: Node3D
 var goal := Vector3.ZERO
 var still := true
 
+func ground(x: float,z: float) -> Vector3:
+	return preload("res://esordio.gd").ground_of(land.terra,Vector2(x,z))
+
 func root(p: Vector2,turn:=0.) -> Node3D:
 	var node := Node3D.new()
 	land.add_child(node)
-	node.position = land.terra.on(p.x,p.y)
+	node.position = ground(p.x,p.y)
 	node.rotation.y = turn
 	return node
 
@@ -63,6 +67,8 @@ func build(g,who: int):
 		hoop(plan("watch"))
 		if race==T.FERAL:
 			grey()
+		if race==T.DWARF:
+			door()
 	var all: Array = T.RACES[race].steps
 	for i in all.size():
 		if all[i].has("prop"):
@@ -70,6 +76,36 @@ func build(g,who: int):
 			for k in spots.size():
 				var n := root(spots[k],spots[k].x)
 				things.append([n,i+1,k,all[i].show,thing(n,all[i].prop,all[i].get("names",["","",""])[k%3])])
+
+# The way out of Fondocorvo, seen from the mountain: an arch in the rock.
+func door():
+	var p: Vector2 = preload("res://fondocorvo.gd").DOOR
+	var here := ground(p.x,p.y)
+	var side := 0.
+	var most := -INF
+	for i in 16:
+		var q := p+Vector2.from_angle(i*TAU/16.)*7.
+		if ground(q.x,q.y).y>most:
+			most = ground(q.x,q.y).y
+			side = i*TAU/16.
+	# As far as the foot of the wall.
+	var out := 3.
+	while out<8. and ground(p.x+cos(side)*(out+.5),p.y+sin(side)*(out+.5)).y<here.y+1.2:
+		out += .5
+	var n := root(p+Vector2.from_angle(side)*out,-side-PI*.5)
+	n.position.y = here.y
+	for x in [-2.3,2.3]:
+		put(n,Vector3(x,2.2,0),Vector3(1.,5.,1.6),"74707e")
+		for h in [.8,2.4,4.]:
+			put(n,Vector3(x,h,.05),Vector3(1.2,.24,1.8),"9a7554")
+	put(n,Vector3(0,4.9,0),Vector3(6.2,.9,1.8),"6b6878")
+	for x in [-.92,.92]:
+		put(n,Vector3(x,2.2,-.1),Vector3(1.8,4.6,.5),"4a3332")
+		for h in [.8,2.4,4.]:
+			put(n,Vector3(x,h,.2),Vector3(1.76,.2,.12),"9a7554")
+	land.scenery.settle(n,false)
+	for x in [-2.3,2.3]:
+		lamp_on(n,Vector3(x,4.9+.45,.4))
 
 # The old she-wolf who walks ahead.
 func grey():
@@ -95,7 +131,7 @@ func thing(n: Node3D,what: String,word: String) -> Node3D:
 			n.rotation.y = 0.
 			for i in 7:
 				var a := i*TAU/6.
-				var p: Vector3 = land.terra.on(n.position.x+(sin(a)*1.9 if i else 0.),n.position.z+(cos(a)*1.9 if i else 0.))-n.position
+				var p: Vector3 = ground(n.position.x+(sin(a)*1.9 if i else 0.),n.position.z+(cos(a)*1.9 if i else 0.))-n.position
 				put(n,p+Vector3(0,.05,0),Vector3(1.25,.2,1.05),"6a5a34" if i else "cfc8b8","stone",Vector3(0,a*1.7,0))
 		"scent":
 			Hearth.flame(n,Vector3(0,.12,0),Vector2(.42,.9),"cold")
@@ -138,6 +174,31 @@ func thing(n: Node3D,what: String,word: String) -> Node3D:
 			name__.visibility_range_end = 26.
 			n.add_child(name__)
 			name__.position.y = 2.2
+		"rack":
+			n.rotation.y = 0.
+			put(n,Vector3(0,1.3,-.5),Vector3(3.6,2.2,.16),"633e32")
+			for y in [.5,2.1]:
+				put(n,Vector3(0,y,-.36),Vector3(3.8,.14,.2),"4a3332")
+			for i in 7:
+				var x := -1.5+i*.5
+				put(n,Vector3(x,1.15,-.26),Vector3(.07,1.2,.07),"9a7554" if i<6 else "d8d2c4")
+				put(n,Vector3(x,1.8,-.24),Vector3(.34,.22,.24),"5f6068")
+		"embers":
+			land.open.light(n,Vector3(0,1.9,1.4),Color("ff8a40"),2.6,7.)
+			ember = put(n,Vector3(0,1.18,0),Vector3(1.6,.06,.6),"ffcb78")
+		"rope":
+			# A niche lined with felt, as long as an arm, and nothing in it.
+			n.rotation.y = .9
+			for x in [-.85,.85]:
+				put(n,Vector3(x,1.1,0),Vector3(.4,2.2,.9),"6b6878")
+			for y in [.12,2.2]:
+				put(n,Vector3(0,y,0),Vector3(2.1,.36,.95),"74707e")
+			put(n,Vector3(0,1.1,-.34),Vector3(1.4,1.9,.12),"5c1f22")
+			put(n,Vector3(0,1.15,-.27),Vector3(.3,1.3,.05),"2a1012")
+			for x in [-.62,.62]:
+				put(n,Vector3(x,.42,.1),Vector3(.1,.24,.1),"cfc4a4",1)
+				Hearth.flame(n,Vector3(x,.54,.1),Vector2(.12,.22),"warm",true)
+			land.open.light(n,Vector3(0,1.6,.6),Color("ffe0a8"),1.4,5.)
 		"lamp":
 			lamp(n,done)
 		"cart":
@@ -246,7 +307,7 @@ func hoop(one: Dictionary):
 	for i in 97:
 		var a := i*TAU/96.
 		for r in [one.ring-.09,one.ring+.09]:
-			tool.surface_add_vertex(land.terra.on(one.at.x+sin(a)*r,one.at.y+cos(a)*r)-n.position+Vector3.UP*.09)
+			tool.surface_add_vertex(ground(one.at.x+sin(a)*r,one.at.y+cos(a)*r)-n.position+Vector3.UP*.09)
 	tool.surface_end()
 	var ring := MeshInstance3D.new()
 	ring.mesh = tool
@@ -283,14 +344,14 @@ func wood():
 	leaves.custom_aabb = AABB(Vector3(-12,-4,-12),Vector3(24,20,24))
 	land.add_child(leaves)
 	var middle: Vector2 = T.RACES[race].stone
-	leaves.position = land.terra.on(middle.x,middle.y)
+	leaves.position = ground(middle.x,middle.y)
 	for i in LEAVES:
 		var a := rng.randf()*TAU
 		var out := rng.randf_range(1.6,7.)
 		var high := Vector3(sin(a)*out,rng.randf_range(7.4,10.6),cos(a)*out)
 		var b := a+rng.randf_range(-.4,.4)
 		var wide := out+rng.randf_range(.6,3.)
-		var low: Vector3 = land.terra.on(middle.x+sin(b)*wide,middle.y+cos(b)*wide)-leaves.position+Vector3.UP*.05
+		var low: Vector3 = ground(middle.x+sin(b)*wide,middle.y+cos(b)*wide)-leaves.position+Vector3.UP*.05
 		rests.append([high,low,rng.randf()*TAU,rng.randf_range(0.,.4)])
 		leaves.multimesh.set_instance_color(i,[Color("c8a24a"),Color("a8742c"),Color("8f9a4a"),Color("d8c070")][i%4])
 	for p in plan("shoots").marks:
@@ -415,7 +476,7 @@ func dress(o):
 		one[4].visible = past
 	if race==T.FERAL and leading(o):
 		var next: Vector2 = o.plan().marks[o.marks]
-		goal = land.terra.on(next.x,next.y)
+		goal = ground(next.x,next.y)
 		if o.marks==0:
 			friend.position = goal
 	if race==T.DEAD:
@@ -449,7 +510,7 @@ func dress(o):
 		p = plan("drink").at
 	if leading(o):
 		p = o.plan().marks[o.marks]
-	goal = land.terra.on(p.x,p.y)
+	goal = ground(p.x,p.y)
 	if leading(o) and o.marks==0 or not leading(o) and not about(o) or friend.position==Vector3.ZERO:
 		friend.position = goal
 	elif o.step>=hunt and not leading(o):
@@ -476,6 +537,9 @@ func scatter(t: float):
 		leaves.multimesh.set_instance_transform(i,Transform3D(tilt,at))
 
 func tick(o,g,dt: float):
+	if ember:
+		# The anvil lights up when it wants the blow.
+		ember.scale = Vector3(1.6,.06,.6)*(1. if o.in_time() else .12)
 	if not friend:
 		return
 	if falling>=0. and falling<FALL:
@@ -486,7 +550,7 @@ func tick(o,g,dt: float):
 		return
 	if leading(o):
 		var p: Vector2 = o.plan().marks[o.marks]
-		goal = land.terra.on(p.x,p.y)
+		goal = ground(p.x,p.y)
 	var way: Vector3 = (goal-friend.position).slide(Vector3.UP)
 	still = way.length()<.3
 	friend.visible = not g.spirit and friend.position.distance_to(g.hero.position)<110.
@@ -500,7 +564,7 @@ func tick(o,g,dt: float):
 		steer = clampf(turn,-3.*dt,3.*dt)*2.
 		friend.rotation.y += steer
 		var at := friend.position+way.normalized()*moved
-		friend.position = land.terra.on(at.x,at.z)
+		friend.position = ground(at.x,at.z)
 	elif leading(o):
 		# It waits, looking back at whoever follows.
 		var back: Vector3 = g.hero.position-friend.position

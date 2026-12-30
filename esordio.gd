@@ -14,13 +14,16 @@ const Ranks = preload("res://ranks.gd")
 const Valley = preload("res://valley.gd")
 const DONE := 100
 const FIRST := 11000
-const LAST := 11199
+const LAST := 11499
 # Enemies are made ready just beyond the distance at which a figure is drawn.
 const WAKE := 47.
 # While the chapter lasts the camps along its road keep quiet: they are meant
 # for whoever comes later, with better clothes.
 const HUSH := 32.
 const HOME := 48.
+# A stroke on the anvil every so many seconds, and how long it may be given.
+const BEAT := 1.7
+const OPEN := .62
 # How near the hero must come before the stag moves on.
 # These steps count what has been found.
 const COUNTED := ["three","trail","order"]
@@ -40,11 +43,19 @@ var burning := -1.
 var wait := .7
 # Wrong tries of a step that wants an order.
 var misses := 0
+var pulse := 0.
 var land
 var scene
 
 static func has(origin: int) -> bool:
 	return T.RACES.has(origin)
+
+static func ground_of(terra,p: Vector2) -> Vector3:
+	return Vector3(p.x,0,p.y) if p.y< -4500. else terra.on(p.x,p.y)
+
+# Under the mountain the floor is flat, elsewhere it is that of the lands.
+func ground(x: float,z: float) -> Vector3:
+	return ground_of(land.terra,Vector2(x,z))
 
 static func home(origin: int) -> Vector3:
 	var p: Vector2 = T.RACES[origin].home
@@ -81,7 +92,7 @@ func begin(g):
 		scene = Scena.new()
 		scene.build(g,race)
 	if step==1 and not told:
-		g.hero.position = land.terra.on(T.RACES[race].home.x,T.RACES[race].home.y)
+		g.hero.position = ground(T.RACES[race].home.x,T.RACES[race].home.y)
 		var way: Vector2 = T.RACES[race].look-T.RACES[race].home
 		g.yaw = atan2(-way.x,-way.y)
 		g.travel_yaw = g.yaw
@@ -133,7 +144,7 @@ func refuge(g) -> Vector3:
 	for q in T.RACES[race].road:
 		if q.distance_to(here)<best.distance_to(here) and q.distance_to(here)>14.:
 			best = q
-	return land.terra.on(best.x,best.y)
+	return ground(best.x,best.y)
 
 func go(g,to: int):
 	step = to
@@ -148,7 +159,12 @@ func go(g,to: int):
 	g.save.call_deferred()
 
 func onward(g):
+	var way = plan().get("to")
 	go(g,step+1)
+	if way:
+		# Through a door: the other side.
+		g.hero.position = ground(way.x,way.y)
+		g.cancel_motion()
 
 func give(g) -> String:
 	var id: int = g.loot.choose(g.loot.COMMON)
@@ -244,8 +260,8 @@ func finish(g):
 func places() -> Array:
 	var p := plan()
 	match p.kind:
-		"touch","watch":
-			return [p.at] if p.kind=="touch" or burning<0. else []
+		"touch","watch","beat":
+			return [p.at] if p.kind!="watch" or burning<0. else []
 		"three","order","trail":
 			var left := range(p.marks.size()).filter(func(i): return not seen(i))
 			return left.slice(0,1 if p.kind=="trail" else 9).map(func(i): return p.marks[i])
@@ -259,7 +275,7 @@ func at_hand(g) -> int:
 		return 0 if g.near(g.lands.actors[p.who].position,2.8) else -1
 	var list := places()
 	for i in list.size():
-		if g.near(land.terra.on(list[i].x,list[i].y),p.get("reach",2.8)):
+		if g.near(ground(list[i].x,list[i].y),p.get("reach",2.8)):
 			return p.marks.find(list[i]) if p.kind in COUNTED else i
 	return -1
 
@@ -290,6 +306,8 @@ func interact(g,alt: bool) -> bool:
 			scene.dress(self)
 			Foley.play(g.land,"gush",-4.,1.2)
 			g.say("Resta nel cerchio")
+		"beat":
+			strike(g)
 		"three","trail":
 			mark(g,at_hand(g))
 		"order":
@@ -307,9 +325,9 @@ func interact(g,alt: bool) -> bool:
 func mark(g,i: int):
 	marks |= 1<<i
 	var p := plan()
-	var at: Vector3 = land.terra.on(p.marks[i].x,p.marks[i].y)
+	var at: Vector3 = ground(p.marks[i].x,p.marks[i].y)
 	Foley.play(g.land,"echo" if race==T.DEAD or p.get("echo",false) else ("cloth" if p.kind=="trail" else "gush"),-4.,.9)
-	g.impact.sparks(g.land,at+Vector3.UP*.8,Color(["ffe0a8","b8f0a0","ffe0a8","cfe0ff","cfe0ff"][race]))
+	g.impact.sparks(g.land,at+Vector3.UP*.8,Color(["ffe0a8","b8f0a0","ffe0a8","ffe0a8","cfe0ff"][race]))
 	var n: int = g.lands.bits(marks)
 	# The lines tell a story: they come in their order, whatever the place.
 	g.say(p.lines[n-1]+"   •   %d di %d"%[n,p.marks.size()])
@@ -318,6 +336,29 @@ func mark(g,i: int):
 			call_up(g,k,p.marks[i])
 	scene.dress(self)
 	g.save.call_deferred()
+
+func in_time() -> bool:
+	return pulse<OPEN
+
+# One blow on the anvil. Off the beat the last good one is lost.
+func strike(g):
+	var p := plan()
+	if not in_time():
+		marks >>= 1
+		Foley.play(g.land,"cloth",-6.,.7)
+		g.say("Fuori tempo • Aspetta che l’incudine si accenda")
+		return
+	marks = marks<<1|1
+	pulse = OPEN
+	Foley.play(g.land,"bell",-6.,1.5+.12*g.lands.bits(marks))
+	g.impact.sparks(g.land,ground(p.at.x,p.at.y)+Vector3.UP*1.2,Color("ffb060"))
+	if marks==(1<<p.count)-1:
+		g.say(p.done)
+		onward(g)
+
+# Does the great fire burn? It goes out with the bell and the beat brings it back.
+func relit() -> bool:
+	return race!=T.DWARF or step>turn("beat")
 
 # Eco answers beside whoever sleeps.
 func listen(g):
@@ -332,9 +373,11 @@ func call_up(g,k: int,at: Vector2,quiet:=false):
 	if g.foes.has(key) or down&(1<<k):
 		return
 	var p: Vector2 = at+spec[2]
-	var spot: Vector3 = land.walkable(land.terra.on(p.x,p.y),land.terra.on(p.x,p.y))
+	var spot: Vector3 = land.walkable(ground(p.x,p.y),ground(p.x,p.y))
 	var foe = Foe.new(g.land,key,spec[1],spot,key,Ranks.force(1)*spec[4])
 	foe.title = spec[3]
+	if at.y< -4500.:
+		foe.terra = g.deep
 	g.foes[key] = foe
 	Ranks.weigh_in(g,foe,1)
 	g.remaining[key] = foe.vital
@@ -364,7 +407,7 @@ func fell(g,key: int,foe) -> bool:
 		Foley.play(g.land,"coins",-5.)
 	if foe.family==Foe.BURNER:
 		g.lands.ember(g,at)
-	var chief: bool = foe.family in [Foe.WEEPER,Foe.CHIEF,Foe.ALPHA]
+	var chief: bool = foe.family in [Foe.WEEPER,Foe.CHIEF,Foe.ALPHA,Foe.FOUNDER]
 	if chief:
 		g.say(foe.title+" cade")
 	g.loot.spoils(g,g.loot.COMMON,at,10 if chief else randi()%3,1. if chief else g.loot.SCANT)
@@ -404,6 +447,8 @@ func tick(g,dt: float):
 		"three","trail","order":
 			if marks==(1<<p.marks.size())-1 and not standing(g):
 				onward(g)
+		"beat":
+			pulse = fmod(pulse+dt,BEAT)
 		"watch":
 			if burning>=0.:
 				vigil(g,p,here,dt)
@@ -460,11 +505,11 @@ func target(g) -> Vector3:
 		return g.lands.actors[p.who].position
 	if p.kind=="lead":
 		return scene.friend.position
-	var best: Vector3 = land.terra.on(p.at.x,p.at.y) if p.has("at") else here
+	var best: Vector3 = ground(p.at.x,p.at.y) if p.has("at") else here
 	var least := INF
 	# Who has tried twice is shown the right one.
 	for q in [p.marks[g.lands.bits(marks)]] if p.kind=="order" and misses>1 and marks+1<1<<p.marks.size() else places():
-		var spot: Vector3 = land.terra.on(q.x,q.y)
+		var spot: Vector3 = ground(q.x,q.y)
 		if spot.distance_to(here)<least:
 			least = spot.distance_to(here)
 			best = spot
@@ -497,7 +542,10 @@ func guide(g,q):
 			return q.step(g,title,to,0.,p.travel,p.travel,[],p.help)
 		"watch":
 			if burning>=0.:
-				return q.step(g,title,land.terra.on(p.at.x,p.at.y),p.ring,"Torna nel cerchio • Fuori il tempo si ferma","Resta nel cerchio",[],p.help)
+				return q.step(g,title,ground(p.at.x,p.at.y),p.ring,"Torna nel cerchio • Fuori il tempo si ferma","Resta nel cerchio",[],p.help)
+	if p.kind=="beat":
+		title += " • %d/%d"%[g.lands.bits(marks),p.count]
+		return q.step(g,title,to,p.reach,p.travel,"F Batti adesso" if in_time() else "Aspetta che si accenda",[KEY_E] if in_time() else [],p.help)
 	if p.get("echo",false):
 		return q.step(g,title,to,2.8,p.travel,"2 Usa Eco accanto al germoglio",[KEY_K],p.help)
 	return q.step(g,title,to,p.get("reach",2.8),p.travel,"F "+p.verb,[KEY_E],p.help)

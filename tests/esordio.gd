@@ -10,6 +10,9 @@ const Heroes = preload("res://heroes.gd")
 const Guide = preload("res://combat_guide.gd")
 const STEP := 1./30.
 var g
+# tests/esordio_nano.gd plays the longest one, so that both can run together.
+var label := "esordio"
+var people := ""
 var words := 0
 var falls := 0
 
@@ -94,7 +97,7 @@ func play(race: int,vocation: String,pick: int,table: bool) -> float:
 	while o.step!=o.DONE and clock<1100.:
 		if g.panel:
 			var riddle: bool = o.told and o.plan().get("page","")=="riddle"
-			answer(1 if riddle else (pick if o.told and o.plan().get("page","") in ["carve","free","mute","plate"] else 0))
+			answer(1 if riddle else (pick if o.told and o.plan().get("page","") in ["carve","free","mute","plate","hammer"] else 0))
 		elif g.passage.walking:
 			falls += 1
 			g.interact(true)
@@ -114,7 +117,6 @@ func play(race: int,vocation: String,pick: int,table: bool) -> float:
 func run():
 	var table := "--table" in OS.get_cmdline_user_args()
 	var only := ""
-	var people := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--class="):
 			only = a.get_slice("=",1)
@@ -122,17 +124,20 @@ func run():
 			people = a.get_slice("=",1)
 	Heroes.folder = "user://esordio-%d"%Time.get_ticks_usec()
 	var seat := 0
-	for plan in [[T.DEAD,"negromante",0],[T.ELF,"ranger",1],[T.FERAL,"ranger",0],[T.MAN,"guerriero",1]]:
+	for plan in [[T.DEAD,"negromante",0],[T.ELF,"ranger",1],[T.FERAL,"ranger",0],[T.MAN,"guerriero",1],[T.DWARF,"chierico",0]]:
 		var race: int = plan[0]
-		if people and people!=T.RACES[race].trial:
+		if people!=T.RACES[race].trial if people else race==T.DWARF:
 			continue
 		var vocation: String = only if only else plan[1]
 		assert(Heroes.create(seat,"Prova",race,0,vocation))
 		seat += 1
 		open(Heroes.path(seat-1))
+		# From where it wakes, a character can still be carried to another device.
+		g.who = "Prova"
+		assert(g.save() and Heroes.inspect(Heroes.encode(Heroes.read(Heroes.path(seat-1))),g.snapshot()))
 		await process_frame
 		var o = g.onset
-		assert(o.step==1 and not o.told and g.hero.position.distance_to(g.land.terra.on(T.RACES[race].home.x,T.RACES[race].home.y))<.1)
+		assert(o.step==1 and not o.told and g.hero.position.distance_to(o.ground(T.RACES[race].home.x,T.RACES[race].home.y))<.1)
 		g.duel.begin(g,null)
 		# No camp of the open lands wakes along the road.
 		for spec in g.lands.CAMPS+g.lands.LAIRS:
@@ -167,8 +172,12 @@ func run():
 			assert(preload("res://quests.gd").list(g)[0].id=="Story")
 			g.free()
 			break
-	# Who comes from elsewhere, or was made before, starts beside Mira.
-	assert(Heroes.create(7,"Nano",2,0,"guerriero"))
+	# Who was made before the chapters existed stays where it was.
+	assert(Heroes.create(7,"Umano",0,0,"guerriero"))
+	var old: ConfigFile = Heroes.read(Heroes.path(7))
+	old.erase_section("esordio")
+	old.set_value("hero","position",preload("res://valley.gd").START)
+	old.save(Heroes.path(7))
 	open(Heroes.path(7))
 	assert(g.onset.step==0 and g.hero.position==g.land.START and not g.onset.on(g))
 	g.free()
@@ -215,5 +224,5 @@ func run():
 	assert(not o.standing(g) and o.burning<0. and o.down==0 and o.step==o.turn("watch"))
 	assert(g.hero.position.distance_to(o.home(T.DEAD))<60. and o.target(g).distance_to(g.land.terra.on(236,81))<.5)
 	g.free()
-	print("PASS esordio")
+	print("PASS "+label)
 	quit()

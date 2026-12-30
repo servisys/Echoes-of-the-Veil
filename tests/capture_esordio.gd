@@ -13,6 +13,12 @@ const SHOTS := {
 	"u-veglia":[T.MAN,5,Vector2(62,13),Vector2(62,6),10.,7.,-1],"u-farina":[T.MAN,6,Vector2(83.4,3.8),Vector2(86,2.4),6.,2.,1],
 	"u-carro":[T.MAN,8,Vector2(112,-5),Vector2(115.2,-7.2),7.,2.,0],"u-canta":[T.MAN,9,Vector2(95,-15),Vector2(93,-22),8.,3.,-2],
 	"u-lumi":[T.MAN,12,Vector2(43,13.4),Vector2(46,11),7.,2.,1],"u-pagina":[T.MAN,11,Vector2(58,14),Vector2(56.4,13),6.,1.,0],
+	"n-inizio":[T.DWARF,1,Vector2(-3.6,-4701.6),Vector2(-6,-4705),6.,2.,0],"n-borla":[T.DWARF,2,Vector2(3,-4702),Vector2(6.2,-4703),6.,2.,0],
+	"n-sala":[T.DWARF,3,Vector2(-4,-4722),Vector2(0,-4738),8.,2.,1],"n-incudine":[T.DWARF,4,Vector2(0,-4734.6),Vector2(0,-4738),7.,1.75,3],
+	"n-forgia":[T.DWARF,5,Vector2(3,-4734),Vector2(0,-4750),9.,7.,-1],"n-nomi":[T.DWARF,6,Vector2(41,-4741),Vector2(45,-4733),7.,2.,1],
+	"n-miniera":[T.DWARF,8,Vector2(-40,-4738),Vector2(-51,-4738),8.,3.,-2],"n-nicchia":[T.DWARF,9,Vector2(-51,-4743),Vector2(-54,-4745),6.,2.,0],
+	"n-porta":[T.DWARF,12,Vector2(12,-4780),Vector2(10,-4789),8.,2.,0],"n-monte":[T.DWARF,13,Vector2(-431,-25),Vector2(-420,-24),9.,2.,0],
+	"n-monte2":[T.DWARF,13,Vector2(-428.6,-27.6),Vector2(-430.4,-21.5),7.,2.,0],
 	"m-inizio":[T.DEAD,"",Vector2(236,79),Vector2(236,93),8.,3.,0],"m-lapide":[T.DEAD,"",Vector2(236,89.6),Vector2(236,93),5.,2.,0],
 	"m-tombe":[T.DEAD,"graves",Vector2(219.5,61.6),Vector2(222,58.6),7.,2.,0],"m-corda":[T.DEAD,"rope",Vector2(188.5,89),Vector2(186,92),6.,2.,0],
 	"m-lumi":[T.DEAD,"lamps",Vector2(231,75),Vector2(228,71),7.,2.,5],"m-veglia":[T.DEAD,"watch",Vector2(236,77),Vector2(236,84),10.,6.,-1],
@@ -41,7 +47,7 @@ func start(race: int):
 	for node in g.get_children():
 		if node is CanvasLayer and node!=g.hud and node.get_script()==preload("res://overture.gd"):
 			node.queue_free()
-	g.path.choose(["guerriero","ranger","","ranger","negromante"][race])
+	g.path.choose(["guerriero","ranger","guerriero","ranger","negromante"][race])
 	g.onset.rehearse(g,race)
 	g.duel.welcomed = true
 
@@ -69,7 +75,7 @@ func shoot(id: String,folder: String):
 		o.scene.friend.position = g.land.terra.on(-279,8.6)
 	g.lands.refresh(g)
 	o.refresh(g)
-	g.hero.position = g.land.terra.on(spec[2].x,spec[2].y)
+	g.hero.position = o.ground(spec[2].x,spec[2].y)
 	g.zoom = spec[4]
 	var way: Vector2 = spec[3]-spec[2]
 	# A little aside, or the hero hides what there is to see.
@@ -77,7 +83,7 @@ func shoot(id: String,folder: String):
 	g.travel_yaw = g.yaw
 	g.facing = Vector3(way.x,0,way.y).normalized()
 	g.hero.rotation.y = g.yaw
-	g.hud.visible = id in ["pagina","m-inizio","m-veglia","f-pagina","u-pagina","u-leve","f-traccia"]
+	g.hud.visible = id in ["pagina","m-inizio","m-veglia","f-pagina","u-pagina","u-leve","n-incudine","f-traccia"]
 	for i in int(spec[5]/.05):
 		g.health = 100
 		g._physics_process(.05)
