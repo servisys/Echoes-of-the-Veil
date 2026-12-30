@@ -73,7 +73,7 @@ func arrange(shot: String):
 	g.hud.visible = shot in ["scontro","eco","colpo"]
 	g.zoom = 7.4
 	match shot:
-		"strada","corte","finale","isola","mare","secca","stiva","lande","monte","cenere","sale","alba","quadrante","raid":
+		"strada","corte","finale","isola","mare","secca","stiva","lande","monte","cenere","sale","alba","quadrante","raid","largo":
 			g.land.road.rehearse(g,shot)
 			g.close()
 			g.refresh()
