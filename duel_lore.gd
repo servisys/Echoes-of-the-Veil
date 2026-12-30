@@ -52,7 +52,11 @@ const QUICK := 10.
 # group the class plays them, and here is what kind of answer they are.
 const ELDER := {"Fermezza":["regge",""],"Carica":["ferma","travolgila"],"Gelo":["ferma","fermala"],"Fuoco":["apre","dalle fuoco"],"Agguato":["muove","prendila alle spalle"],"Lame":["apre","falla sanguinare"],
 	"Radici":["ferma","fermala"],"Lupo":["nutre","chiama il lupo"],"Grazia":["salva",""],"Giudizio":["ferma","giudicala"],"Sifone":["salva",""],"Ossa":["nutre","chiama un compagno"]}
-const CRAFTS := [KEY_5,KEY_6,KEY_7,KEY_8,KEY_9]
+# The two spells of the masters: the next codes after KEY_9, keys 0 and ' on
+# the keyboard (world.gd).
+const NEW0 := KEY_5+5
+const NEW1 := KEY_5+6
+const CRAFTS := [KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,NEW0,NEW1]
 const KEYS := {
 	KEY_V:["Interrompi","Spezza un canto e lascia il nemico fermo. Se nessuno canta diventa Isola: toglie dallo scontro per 10 secondi uno di quelli che non stai colpendo. Se lo ferisci, torna.","Una barra diventa d’oro, oppure i nemici sono più di uno."],
 	KEY_L:["Schiva","Ti porta fuori in un attimo.","La terra brucia sotto di te e a piedi non fai in tempo."],
@@ -135,11 +139,17 @@ static func when(g,key: int) -> String:
 
 static func price(g,key: int) -> float:
 	if key in [KEY_J,KEY_K]:
-		return main_(g,key)[3]
+		return eased(g,main_(g,key)[3],"open" if key==KEY_J else "burst")
 	if not key in CRAFTS:
 		return 0.
 	var row := art(g,key)
-	return row[0] if row else 0.
+	if not row:
+		return 0.
+	return row[0] if key==KEY_7 else eased(g,row[0],g.craft.Talents.SLOTS[g.craft.PLACE[key-KEY_5]])
+
+# A price after what the talents take off it: never under half.
+static func eased(g,full: float,slot: String) -> float:
+	return maxf(full*.5,full-g.craft.book.cheaper(slot)) if g.craft.active and g.craft.get("book") and full>0. else full
 
 static func urgency(g,key: int) -> int:
 	match key:
@@ -277,6 +287,9 @@ static func craft_moment(g,key: int,f,gap: float) -> String:
 		"muove":
 			if p.reach>0. and gap>5. and gap<=p.reach:
 				return "raggiungilo"
+	if slot>=c.NEW0:
+		# Learnt from a master: the class does not count on it.
+		return why if here and (kind(p)[0]!="colpo" or f.cracks<3) and g.duel.energy>=45. else ""
 	return why if c.advise()==slot and (p.reach<=0. or gap<=p.reach) else ""
 
 # A blow about to fall where the hero stands.

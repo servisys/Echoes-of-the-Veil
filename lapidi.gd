@@ -65,7 +65,7 @@ func restore(data):
 
 # The public page starts a chapter when its address ends with ?prova=strada
 # or ?prova=villaggio, ?prova=corte, ?prova=finale. ?prova=isola
-# waits by the black boat, ?prova=mare under the salt arch, ?prova=secca and ?prova=stiva further into the same chapter, ?prova=fazioni near the first of the three sides. ?prova=lande in the fields east of the road, ?prova=monte at the foot of Monte Corvo, ?prova=cenere among the ash dunes, ?prova=raid is the Foundry with a grown character, ?prova=campioni at level twelve among the ash dunes, ?prova=sale at the first breach of the Passo del Sale, ?prova=alba by the black boat again, with a second place to sail to, and ?prova=quadrante before the last fight there, ?prova=nevi and ?prova=palude where one leaves for those lands, ?prova=evaristo and ?prova=smemora before their last fights, ?prova=scontro is the slow fight of duel.gd on the grave road, ?prova=classi is the same with a path and an evolution, ?prova=origini is a fresh
+# waits by the black boat, ?prova=mare under the salt arch, ?prova=secca and ?prova=stiva further into the same chapter, ?prova=fazioni near the first of the three sides. ?prova=lande in the fields east of the road, ?prova=monte at the foot of Monte Corvo, ?prova=cenere among the ash dunes, ?prova=raid is the Foundry with a grown character, ?prova=campioni at level eighteen among the ash dunes, ?prova=sale at the first breach of the Passo del Sale, ?prova=alba by the black boat again, with a second place to sail to, and ?prova=quadrante before the last fight there, ?prova=nevi and ?prova=palude where one leaves for those lands, ?prova=evaristo and ?prova=smemora before their last fights, ?prova=scontro is the slow fight of duel.gd on the grave road, ?prova=classi is the same with a path and an evolution, ?prova=origini is a fresh
 # start, to try the origins before talking to Mira.
 static func trial() -> String:
 	if OS.has_feature("web"):
@@ -75,17 +75,25 @@ static func trial() -> String:
 				return chapter
 	return ""
 
+# The least level of whoever starts from a chapter: the one its enemies expect.
+const READY := {"strada":9,"villaggio":10,"corte":11,"finale":13,"fazioni":10,"isola":9,"archivio":9,"lande":7,"monte":12,"cenere":11,"campioni":18,"sale":14,"scontro":5,"classi":5,"valbruma":9,
+	"mare":15,"secca":17,"stiva":18,"alba":19,"quadrante":23,"nevi":22,"evaristo":26,"palude":25,"smemora":29,"raid":30}
+
 func rehearse(g,chapter:="strada"):
+	g.path.grow_to(READY.get(chapter,1))
+	stage_of(g,chapter)
+
+func stage_of(g,chapter: String):
 	if chapter in ["secca","stiva"]:
-		rehearse(g,"mare")
+		stage_of(g,"mare")
 		g.sea.rehearse(g,chapter)
 		return
 	if chapter in ["alba","quadrante"]:
-		rehearse(g,"mare")
+		stage_of(g,"mare")
 		g.alba.rehearse(g,chapter)
 		return
 	if chapter in ["nevi","evaristo","palude","smemora"]:
-		rehearse(g,"mare")
+		stage_of(g,"mare")
 		(g.land.nevi if chapter in ["nevi","evaristo"] else g.land.palude).rehearse(g,chapter in ["evaristo","smemora"])
 		return
 	if chapter in ["morvano","elfo","ferino","umano","nano"]:
@@ -249,6 +257,8 @@ func remove(g,key: int):
 
 func add(g,key: int,kind: int,place: Vector3):
 	var foe := Husk.new(g.land,key,kind,place,key%100+int(-place.z))
+	if key<g.isle.FIRST:
+		foe.vital = int(foe.vital*g.Ranks.hand(g.Ranks.ROAD.get(kind,10)))
 	g.foes[key] = foe
 	g.remaining[key] = foe.vital
 	return foe

@@ -39,7 +39,7 @@ func run():
 		var list := Visage.any(origin)
 		assert(Visage.tidy(list,origin)==list and Heroes.finite(list))
 	# Each feature moves some of the face, never far, and leaves the first mesh alone.
-	for origin in 5:
+	for origin in Visage.SKINS.size():
 		for sex in 2:
 			var plain := Visage.plain()
 			plain[Visage.SEX] = sex
@@ -76,7 +76,7 @@ func run():
 		g.path.visage = Visage.plain()
 		look.outfit(g)
 		var first := sole(look)
-		for origin in 5:
+		for origin in Visage.SKINS.size():
 			for list in [[0,0,0],[1,0,0],[0,1,1],[1,4,4]]:
 				g.path.origin = origin
 				g.path.visage = Visage.tidy(list,origin)
@@ -102,9 +102,10 @@ func run():
 	data.erase_section_key("path","visage")
 	assert(Heroes.write(Heroes.path(0),data) and Heroes.portrait(Heroes.read(Heroes.path(0))).path.visage==Visage.plain())
 	Roster.picked = 1
-	Roster.draft = {"name":"Vesna","origin":2,"vocation":"ladro","step":1}
+	Roster.draft = {"name":"Vesna","origin":2,"vocation":"ranger","step":1}
 	Roster.forge(g)
-	g.panel.find_child("Next",true,false).pressed.emit()
+	for i in 2:
+		g.panel.find_child("Next",true,false).pressed.emit()
 	var figure := actor()
 	pick(Visage.SEX,1)
 	pick(Visage.HEIGHT,4)

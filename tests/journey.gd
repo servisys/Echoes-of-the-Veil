@@ -62,12 +62,10 @@ func run():
 			game.interact()
 			game.interact()
 			game.equip(1)
-			game.spend(2)
 			game.free()
 			game = start(file)
 			assert(game.stage==ending and game.fate==fate and game.phase==4)
 			assert(game.path.renown==7 and game.path.job==1 and game.path.worn[0]==1)
-			assert(game.path.ranks[2]==1 and game.path.points()==1)
 			game.free()
 			DirAccess.remove_absolute(file)
 			await process_frame

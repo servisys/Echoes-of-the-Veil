@@ -12,6 +12,9 @@ const Vocations = preload("res://vocations.gd")
 const Evolutions = preload("res://evolutions.gd")
 const Disciplines = preload("res://disciplines.gd")
 const Lessons = preload("res://lessons.gd")
+const Talents = preload("res://talents.gd")
+const Dice = preload("res://dice.gd")
+const Races = preload("res://races.gd")
 const CLASS := 10
 const VEIL := 11
 # Ways to look for a class: where it comes from, or what it does in a fight.
@@ -101,6 +104,9 @@ static func medals(parent: Control,view: Dictionary,again: Callable,wide: float)
 		b.side = side
 		b.caption = {"tessitore":"Tessitore","branco":"Branco","forgiatore":"Forgiatore","architetto":"Architetto","cartografo":"Cartografo"}.get(id,p.name)
 		b.tooltip_text = p.name+" • "+p.line
+		# In the creation, the classes of other peoples stay in the shade.
+		if view.has("origin"):
+			b.locked = not Races.allows(view.origin,id)
 		b.on = id==view.vocation
 		b.lit = b.on
 		b.pressed.connect(func():
@@ -209,7 +215,7 @@ static func leaves(g,main: Control,page: int,names: Array,always:=false) -> int:
 			leaf[page] = i
 			g.CharacterSheet.open(g,page),Emblem.big)
 		b.name = "Leaf%d"%i
-		b.custom_minimum_size.y = 48 if always else 66
+		b.custom_minimum_size.y = 38 if always and not g.skin.touch else 66
 		Look.dress(g,b,leaf[page]==i)
 		row.add_child(b)
 	return leaf[page]
@@ -247,11 +253,20 @@ static func vocation(g,main: Control):
 	var fight: Dictionary = g.duel.Lore.stance(g)
 	for i in 2:
 		var blow: Array = [fight.open,fight.burst][i]
-		known.append({"id":"Blow%d"%i,"icon":blow[1],"tint":blow[2],"title":blow[0]+" • Quando: "+blow[6],"line":blow[5],"on":true,"caption":blow[0]})
+		known.append(ranked(p,["open","burst"][i],{"id":"Blow%d"%i,"icon":blow[1],"tint":blow[2],"title":blow[0]+" • Quando: "+blow[6],"line":blow[5],"on":true,"caption":blow[0]}))
 	for i in 2:
-		known.append(skill("Art%d"%i,page.arts[i],true))
+		known.append(ranked(p,"art%d"%i,skill("Art%d"%i,page.arts[i],true)))
 	if p.spec:
-		known.append(skill("ArtPath",page.specs[p.spec].art,true))
+		known.append(ranked(p,"path",skill("ArtPath",page.specs[p.spec].art,true)))
+	if p.vocation:
+		for i in 2:
+			var spell := skill("Spell%d"%i,Talents.Spells.plan(p.vocation,i),p.rank("new%d"%i)>0)
+			if p.rank("new%d"%i):
+				known.append(ranked(p,"new%d"%i,spell))
+			else:
+				spell.locked = true
+				spell.more = "La insegna un maestro della tua famiglia, dal livello %d."%Talents.SPELLS[i]
+				known.append(spell)
 	if p.rise and Evolutions.page(p.rise).get("art",{}):
 		known.append(skill("ArtRise",Evolutions.page(p.rise).art,true))
 	if at<0:
@@ -280,12 +295,44 @@ static func vocation(g,main: Control):
 	var growth := Vocations.growth(p.vocation if p.vocation else Vocations.TRUNKS[p.job],p.spec)
 	var signs := [page.icon,page.arts[0].icon,"map-marker-path",page.arts[1].icon,"crown",page.pool.icon,"timer-sand","sword","map-marker-path","shield",page.pool.icon,"star-four-points"]
 	for i in growth.size():
-		steps.append({"id":"Level%d"%(i+1),"icon":signs[i],"tint":page.tint,"title":"Livello %d"%(i+1),"line":growth[i],"on":lv>i,"locked":lv<=i,"caption":"Liv. %d"%(i+1)})
+		steps.append([Talents.STEPS[i],signs[i],growth[i]])
+	if p.vocation:
+		var t = Talents.trade(p.vocation)
+		for i in 5:
+			steps.append([Talents.DEEDS[i],"star-four-points","Privilegio • %s: %s"%[t.DEEDS[i][0],Talents.tell(p.vocation,0,t.DEEDS[i][1])]])
+			steps.append([Dice.RISES[i],"star","Due punti caratteristica da assegnare, nella pagina Talenti"])
+			steps.append([Talents.GRADES[i+1],"book-open-variant","I maestri insegnano il grado %d dei tuoi colpi e delle tue abilità"%(i+2)])
+		for i in 2:
+			steps.append([Talents.SPELLS[i],"creation","Un maestro può insegnarti %s"%Talents.Spells.plan(p.vocation,i).title])
+	steps.sort_custom(func(a,b): return a[0]<b[0])
+	var reached: int = steps.filter(func(s): return s[0]<=lv).size()
+	for i in steps.size():
+		var s: Array = steps[i]
+		steps[i] = {"id":"Level%d"%i,"icon":s[1],"tint":page.tint,"title":"Livello %d"%s[0],"line":s[2],"on":lv>=s[0],"locked":lv<s[0],"caption":"Liv. %d"%s[0]}
+	if at<0:
+		# One line on the computer: the last things learnt and those to come.
+		steps = steps.slice(clampi(reached-3,0,maxi(0,steps.size()-12)),clampi(reached-3,0,maxi(0,steps.size()-12))+12)
 	if at<0:
 		Folio.shelf(g,CLASS,main,"star",steps,52.,20)
 	elif at==2:
 		Folio.row(g,CLASS,main,steps,side,14)
 	Folio.footer(g,CLASS,main,"Spec_"+page.specs.keys()[0] if lv>=Vocations.PATH_LEVEL and not p.spec else "Trait")
+
+# A blow or an art with the rank a master has brought it to.
+static func ranked(p,slot: String,entry: Dictionary) -> Dictionary:
+	if p.vocation=="":
+		return entry
+	var r: int = p.rank(slot)
+	var says := "Grado %d di %d"%[r,Talents.GRADES.size()]
+	if r>1:
+		says += " • effetto +%d%%"%roundi(Talents.GRADE*(r-1)*100.)
+	if r<Talents.GRADES.size():
+		says += " • il prossimo da un maestro"+("" if p.level()>=Talents.GRADES[r] else ", al livello %d"%Talents.GRADES[r])
+	entry.more = says+("\n"+entry.more if entry.get("more","") else "")
+	entry.pips = [r,Talents.GRADES.size()]
+	# The mark of what is known would cover the last of the ranks.
+	entry.on = false
+	return entry
 
 static func skill(id: String,a: Dictionary,on: bool) -> Dictionary:
 	return {"id":id,"icon":a.icon,"tint":a.tint,"title":a.title,"line":a.text,"more":"Quando • "+a.when,"on":on,"caption":a.cap}

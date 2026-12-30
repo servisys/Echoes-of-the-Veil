@@ -415,8 +415,7 @@ func run():
 				var page := int(shot[1])
 				if page in [1,2,3,4,5,6,8,9]:
 					g.land.road.rehearse(g,"corte")
-					g.path.branches = [2,1,0]
-					g.path.ranks = [1,0,2]
+					g.CharacterSheet.Trade.Talents.plant(g.path)
 					g.path.owned = [true,true,true,false]
 					g.path.worn = [0,2]
 					g.satchel.owned = [true,true,false,true]

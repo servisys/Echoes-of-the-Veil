@@ -8,7 +8,10 @@ extends RefCounted
 const Vocations = preload("res://vocations.gd")
 const Evolutions = preload("res://evolutions.gd")
 const Disciplines = preload("res://disciplines.gd")
-enum {FIRST,SECOND,PATH,RISE}
+enum {FIRST,SECOND,PATH,RISE,NEW0,NEW1}
+# Where a wound comes from, when it is not an art: a main blow of the class.
+const OPEN := -2
+const BURST := -3
 # Ceilings that no mixture of class, path, evolution and discipline can pass.
 const TOP := 2.2
 const FLOOR := .35
@@ -34,8 +37,13 @@ var rise
 var facts := {}
 var pool := 0.
 var cap := 100.
-var wait := [0.,0.,0.,0.]
-var window := [0.,0.,0.,0.]
+var wait := [0.,0.,0.,0.,0.,0.]
+var window := [0.,0.,0.,0.,0.,0.]
+# Talents, privileges and learnt spells of the character (talents.gd), only in
+# the journey alone, and the art at work, whose rank counts for all it leaves.
+var book
+var src := -1
+var dotting := ""
 var marks := {}
 var numb := {}
 var dots := []
@@ -65,7 +73,7 @@ func setup(arena,who: String,path_:="",level_:=1,evolution_:="",lore_:={},condit
 	level = level_
 	condition = condition_
 	if who==vocation and path_==spec and evolution_==evolution and lore_==lore:
-		cap = trade.data().pool.max*(1.25 if level>=6 and trade.data().pool.max>12 else 1.)
+		bind(book)
 		return
 	var fresh := who!=vocation
 	vocation = who
@@ -81,8 +89,17 @@ func setup(arena,who: String,path_:="",level_:=1,evolution_:="",lore_:={},condit
 		var r = Disciplines.make(id,lore[id])
 		if r:
 			rules.append(r)
-	cap = trade.data().pool.max*(1.25 if level>=6 and trade.data().pool.max>12 else 1.)
+	bind(book)
 	clear(fresh)
+
+# The book of the character comes after the class: it answers to its moments.
+func bind(with):
+	if book:
+		rules.erase(book)
+	book = with
+	if book:
+		rules.append(book)
+	cap = trade.data().pool.max*(1.25 if level>=6 and trade.data().pool.max>12 else 1.)+(book.total("pool") if book else 0.)
 
 # Death, a door, another class: nothing of a fight goes along.
 func clear(waits:=false):
@@ -97,9 +114,10 @@ func clear(waits:=false):
 	shield = 0.
 	calm = 99.
 	spot = Vector3.INF
-	window = [0.,0.,0.,0.]
+	window = [0.,0.,0.,0.,0.,0.]
+	src = -1
 	if waits:
-		wait = [0.,0.,0.,0.]
+		wait = [0.,0.,0.,0.,0.,0.]
 	pool = trade.data().pool.get("start",0.)
 	for r in rules:
 		r.start(self)
@@ -111,23 +129,34 @@ func plan(slot: int) -> Dictionary:
 		FIRST,SECOND: return trade.data().arts[slot]
 		PATH: return trade.data().specs[spec].art if spec else {}
 		RISE: return rise.data().art if rise else {}
+		NEW0,NEW1: return book.spell(slot-NEW0) if book else {}
 	return {}
 
 # Shorter rests from the talents of the character.
 var ease := 1.
 func full(slot: int) -> float:
-	return plan(slot).get("wait",10.)*(.85 if level>=7 else 1.)*(.75 if level>=9 and slot==PATH else 1.)*ease
+	var usual: float = plan(slot).get("wait",10.)*(.85 if level>=7 else 1.)*(.75 if level>=9 and slot==PATH else 1.)*ease
+	return maxf(usual*.4,usual-book.spared(book.SLOTS[slot])) if book else usual
+
+# What an art asks of the resource of the class.
+func bill(slot: int) -> float:
+	var n: float = plan(slot).get("cost",0.)
+	return maxf(minf(n,1.),n-book.cheaper(book.SLOTS[slot])) if book and n>0. else n
+
+# How much greater all that comes from the art at work is, for its rank.
+func grown() -> float:
+	return book.grade(book.path,book.SLOTS[src]) if book and src>=0 else 1.
 
 func ready(slot: int) -> bool:
 	var p := plan(slot)
-	return not p.is_empty() and (wait[slot]<=0. or window[slot]>0.) and pool>=p.get("cost",0.)
+	return not p.is_empty() and (wait[slot]<=0. or window[slot]>0.) and pool>=bill(slot)
 
 func use(slot: int) -> bool:
 	var p := plan(slot)
 	if p.is_empty() or (wait[slot]>0. and window[slot]<=0.):
 		return false
-	if pool<p.get("cost",0.):
-		a.tell("Serve %d %s"%[p.cost,trade.data().pool.name])
+	if pool<bill(slot):
+		a.tell("Serve %d %s"%[bill(slot),trade.data().pool.name])
 		return false
 	var k := 0
 	if p.get("reach",0.)>0.:
@@ -135,10 +164,13 @@ func use(slot: int) -> bool:
 		if not k:
 			return false
 	window[slot] = 0.
-	var bill: float = p.get("cost",0.)
-	pool -= bill
-	if not (rise if slot==RISE else trade).act(self,slot,k):
-		pool += bill
+	var paid := bill(slot)
+	pool -= paid
+	src = slot
+	var done: bool = (book if slot>=NEW0 else (rise if slot==RISE else trade)).act(self,slot,k)
+	src = -1
+	if not done:
+		pool += paid
 		return false
 	rest(slot,k)
 	return true
@@ -236,7 +268,7 @@ func dot(k: int,id: String,m: float,times: int,every: float,tag: String):
 			d.times = maxi(d.times,times)
 			d.m = maxf(d.m,m)
 			return
-	dots.append({"k":k,"id":id,"m":m,"times":times,"every":every,"wait":every,"tag":tag})
+	dots.append({"src":src,"k":k,"id":id,"m":m,"times":times,"every":every,"wait":every,"tag":tag})
 
 func festering(k: int,id:="") -> bool:
 	return dots.any(func(d): return d.k==k and (id=="" or d.id==id))
@@ -281,7 +313,7 @@ func halt(k: int,seconds: float) -> float:
 	if not alive(k):
 		return 0.
 	var tired: Dictionary = numb.get_or_add(k,{"n":0,"left":0.})
-	var s: float = seconds*(.5 if a.boss(k) else 1.)*pow(.5,tired.n)
+	var s: float = seconds*(1.+book.share("hold") if book else 1.)*(.5 if a.boss(k) else 1.)*pow(.5,tired.n)
 	tired.n = mini(4,tired.n+1)
 	tired.left = 7.
 	if s>=.15:
@@ -317,6 +349,7 @@ func aid(who: int,n: float,tag:="") -> float:
 		good = r.care(self,good,tag)
 	if level>=10 and trade.data().duel.role=="Healer":
 		good *= 1.2
+	good *= grown()
 	var over: float = a.mend(who,good)
 	deed("cura",good-over)
 	for r in rules:
@@ -343,13 +376,14 @@ func rally(id: String,seconds: float,value: float,r: float):
 		a.bless(who,id,seconds,value)
 
 func ward(n: float,seconds:=8.):
-	shield = minf(SHIELD,shield+n)
+	shield = minf(SHIELD,shield+n*grown())
 	shield_left = maxf(shield_left,seconds)
 	fx("shield",a.me(),"",1.)
 
 func ward_all(n: float,seconds: float,r: float):
 	for who in friends(r):
-		a.shelter(who,n,seconds)
+		# The rank is counted once, when the shield closes on the hero.
+		a.shelter(who,n if who==a.self_id() else n*grown(),seconds)
 
 # Life given up. It never kills.
 func pay(n: float) -> float:
@@ -364,7 +398,7 @@ func pay(n: float) -> float:
 var slow := 1.
 var rate := 1.
 func gain(n: float):
-	pool = clampf(pool+n*(rate*(1.2 if level>=11 else 1.) if n>0. else 1.),0.,cap)
+	pool = clampf(pool+n*(rate*(1.2 if level>=11 else 1.)*(1.+book.share("gain") if book else 1.) if n>0. else 1.),0.,cap)
 
 func spend(n: float) -> bool:
 	if pool<n:
@@ -379,6 +413,8 @@ func drain() -> float:
 
 # might, guard, haste, swift and regen mean something to everybody.
 func buff(id: String,seconds: float,value:=1.):
+	if src>=0 and id.get_slice(".",0) in ["might","guard","haste","regen"]:
+		value = value*(1.+.6*(grown()-1.)) if not id.begins_with("guard") else minf(.8,value*(1.+.6*(grown()-1.)))
 	var b: Dictionary = buffs.get_or_add(id,{"left":0.,"value":value})
 	b.left = maxf(b.left,seconds)
 	b.value = maxf(b.value,value)
@@ -452,6 +488,10 @@ func summon(id: String,plan_: Dictionary) -> Dictionary:
 	var m := {"n":count,"id":id,"look":"wolf","pos":a.me()+a.heading().rotated(Vector3.UP,1.2+count*1.3)*1.6,"face":a.heading(),"left":12.,"hp":40.,"max":0.,"power":.4,"every":1.1,"wait":.5,"reach":1.8,"speed":6.,
 		"tag":"natura","tint":"9be8b0","size":1.,"guard":0.,"still":false,"act":0.,"prey":0}
 	m.merge(plan_,true)
+	m.src = src
+	if book:
+		m.hp *= (1.+book.share("company.hp"))*grown()
+		m.left *= 1.+book.share("company.left")
 	m.max = m.hp
 	minions.append(m)
 	fx("rise",m.pos,m.tag,m.size)
@@ -508,7 +548,9 @@ func escort(dt: float):
 			if m.reach>3.5:
 				fx("bolt",m.pos+Vector3.UP,m.tag,.5,a.at(k))
 			by = m.id
-			hit(k,m.power,m.tag)
+			src = m.src
+			hit(k,m.power*(1.+book.share("company.power") if book else 1.),m.tag)
+			src = -1
 			by = ""
 			for r in rules:
 				r.bite(self,m,k)
@@ -517,7 +559,9 @@ func escort(dt: float):
 
 func zone(id: String,at: Vector3,r: float,seconds: float,every: float,tag: String,more:={}) -> Dictionary:
 	count += 1
-	var z := {"n":count,"id":id,"pos":at,"r":r,"left":seconds,"every":every,"wait":.05,"tag":tag,"follow":false}
+	if book:
+		seconds *= 1.+book.share("zone")
+	var z := {"src":src,"n":count,"id":id,"pos":at,"r":r,"left":seconds,"every":every,"wait":.05,"tag":tag,"follow":false}
 	z.merge(more,true)
 	zones.append(z)
 	if zones.size()>8:
@@ -533,7 +577,7 @@ func within(id: String,at: Vector3) -> bool:
 # ------------------------------------------------------------------ time
 
 func later(delay: float,what: Callable):
-	queue.append({"left":delay,"what":what})
+	queue.append({"left":delay,"what":what,"src":src})
 
 func fx(kind: String,at: Vector3,tag:="",size:=1.,to:=Vector3.ZERO):
 	serial += 1
@@ -564,14 +608,18 @@ func struck(k: int,heavy: bool):
 	calm = 0.
 	practise(blow().tag,a.force())
 	rate = slow
+	src = OPEN
 	for r in rules:
 		r.strike(self,k,heavy)
+	src = -1
 	rate = 1.
 
 func resound(k: int):
 	calm = 0.
+	src = BURST
 	for r in rules:
 		r.echo(self,k)
+	src = -1
 
 func dodged():
 	for r in rules:
@@ -594,7 +642,7 @@ func tick(dt: float):
 	still = still+dt if spot!=Vector3.INF and flat(here-spot).length()<=dt*.8 else 0.
 	spot = here
 	var quick := 1.+minf(HASTE,worth("haste")+(0. if rise else PURE))
-	for i in 4:
+	for i in wait.size():
 		wait[i] = maxf(0.,wait[i]-dt*quick)
 		window[i] = maxf(0.,window[i]-dt)
 	shield_left -= dt
@@ -622,14 +670,20 @@ func tick(dt: float):
 		q.left -= dt
 		if q.left<=0.:
 			queue.erase(q)
+			src = q.src
 			q.what.call()
+			src = -1
 	for d in dots.duplicate():
 		d.wait -= dt
 		if d.wait<=0.:
 			d.wait = d.every
 			d.times -= 1
 			by = d.id
+			dotting = d.id
+			src = d.src
 			hit(d.k,d.m,d.tag)
+			src = -1
+			dotting = ""
 			by = ""
 			if d.times<=0:
 				dots.erase(d)
@@ -641,8 +695,10 @@ func tick(dt: float):
 		if z.wait<=0.:
 			z.wait = z.every
 			by = z.id
+			src = z.src
 			for r in rules:
 				r.pulse(self,z,near(z.pos,z.r))
+			src = -1
 			by = ""
 		if z.left<=0.:
 			zones.erase(z)

@@ -162,6 +162,9 @@ func foe(g,key: int,kind: int,at: Vector3,title: String,vital: int):
 func drowned(g,key: int,at: Vector3,awake:=false):
 	var weeper: bool = key%4==3
 	var f = foe(g,key,Husk.MOURNER if weeper else Husk.HUSK,at,"Annegata" if weeper else "Annegato",80 if weeper else 105)
+	if key>=PUPIL and key<MASTER:
+		# They come for as long as the lesson lasts.
+		f.set_meta("raised",true)
 	f.alert = awake
 	f.wait = .6+.35*(key%3)
 	return f

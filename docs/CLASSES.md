@@ -4,8 +4,8 @@ A character keeps six things apart, and each has its own field in `path.gd`:
 
 | What | Field | How many | How it is had |
 | --- | --- | --- | --- |
-| Origin | `origin` | one of 5 | at creation |
-| Class | `vocation` | one of 21 | at creation |
+| Origin | `origin` | one of 8 | at creation |
+| Class | `vocation` | one of 21, among those of the origin (`races.gd`) | at creation |
 | Path (specialization) | `spec` | one of 3 for the class | from level 3, on the Classe page |
 | Disciplines | `lore`, `study` | 12 to learn, 2 in use | masters, books, vigils, trails, offerings, relics, trials of rhythm |
 | Secret evolution | `rise`, `risen` | 15 to find, 1 in use | clue, conditions, then a rite |
@@ -23,6 +23,34 @@ A character keeps six things apart, and each has its own field in `path.gd`:
 - `calling_pages.gd` creation, Classe and Velo pages; `pool_bar.gd` the resource; `party_calling.gd` the page in a group.
 
 To add a class: a file in `classes/`, a line in `vocations.gd`, a look in `calling.gd`, a row of clothes in `SETS` of `garb.gd`. The tests go over the registry by themselves. Every buff, mark, wound over time or circle it leaves also needs a name and a symbol in `auras.gd`, where the player reads how long it lasts. **Ids are what saves keep and never change.**
+
+## What makes two classes different
+
+Since 30 December 2026 a class owns its talents, its privileges and its sheet, in `trades/<class>.gd`, one file each. The three branches equal for everybody and the training are gone.
+
+- **Trees** (`TREES`): one for each path, eight talents, twenty points. `NEED` and `RANKS` in `talents.gd` say when a talent opens and how many points it takes. One point a level. A talent is a name, a symbol and a list of effects; `talents.gd` plays the effects and writes their words from the same line, so the page never says what the fight does not do. The grammar of the effects is at the top of that file.
+- **Privileges** (`DEEDS`): five, at levels 1, 9, 17, 25 and 33, written the same way.
+- **Ranks**: the two main blows and the arts have six ranks, 7% each, at levels 1, 6, 12, 20, 28 and 36 (`GRADES`). A master teaches them for crowns.
+- **New spells** (`SPELLS`): two for each class, from levels 10 and 18, only from a master. `spells.gd` plays them as a list of steps. Keys 0 and the one on its right; internal codes `KEY_5+5` and `KEY_5+6`.
+- **Sheet** (`dice.gd`): six abilities bought with 27 points at creation (a suggested set is ready), bonus of the origin (`races.gd`, `SCORES`), two points at levels 7, 15, 23, 31 and 37. Half of our level is a level of the SRD.
+
+The twelve steps of a class in `craft.gd` arrive at the levels of `STEPS` in `talents.gd`: `craft.c.level` is the step, not the level of the hero.
+
+### The dice
+
+Nothing the player chooses can fail. The weapon that strikes by itself may graze for half; a light blow of an enemy may miss against the armour class; a heavy blow or a chant asks for a saving throw that halves it. Averages are kept where they were without dice, for a character with the suggested sheet: `dice.gd` divides by the usual outcome. The rolls are written only in the record (Talenti, Registro), the last 60 lines. `Ranks.deal` and `Ranks.take` are the only doors.
+
+### Masters
+
+`masters.gd` has one row for each settlement: name, highest level taught, four masters, one for each family of classes. A new settlement is one more row; its points must be open ground, `tests/masters.gd` checks it. Borgo di Mira teaches up to level 12, Valbruma 20, the Villaggio di vetro 28, the Borgo di sale 40. How much a character of the last level gains from talents, ranks and scores together is measured with `tests/champions_fight.gd -- --table --level=40 --without=talents,ranks,scores`: about twice the wounds. The life of enemies follows it through `CRAFT` in `ranks.gd`.
+
+### Saves
+
+`talents`, `scores`, `raised` and `skills` are under `calling`. A save without `talents` is of before: level and finds stay, all points come back, the sheet is the suggested one, and blows and arts take the highest rank their level allows. Abilities and talents can be spent again for free in a safe place.
+
+Groups do not have any of this yet: `party_craft.gd` has no book, and `dice.gd` stays silent.
+
+`tests/trades.gd` reads every line of the 21 files, `tests/masters.gd` casts the 42 spells, `tests/duel_classes.gd -- --all --table --level=40` fights with everything and `--bare` without: the difference is what talents, ranks and sheet are worth. `tests/capture_trades.gd` takes the pictures.
 
 ## In the slow fight
 

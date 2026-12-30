@@ -8,15 +8,13 @@ const Emblem = preload("res://emblem.gd")
 const Bag = preload("res://satchel.gd")
 const Gear = preload("res://relics.gd")
 const Vocations = preload("res://vocations.gd")
-const ORIGIN := ["human-male","leaf","pickaxe","cat","eye"]
+const Dice = preload("res://dice.gd")
+const ORIGIN := ["human-male","leaf","pickaxe","cat","eye","axe-battle","hand-coin","flower"]
 const JOB := ["sword-cross","wizard-hat","domino-mask","tree","cross-celtic","skull"]
 const JOB_TINT := ["b5532f","3f74c4","6f4a9c","4d8a3c","c79a3a","4f9a86"]
 const CURSE := ["heart","bat","paw"]
 const SECRET := ["shield","flare","waves","star-crescent","music-note","skull-crossbones"]
 const HYBRID := ["coffin","fencing","knife","mushroom","ghost","water"]
-const BRANCH := [["sword","axe-battle","fencing","skull","flare"],["circle-double","waves","timer-sand","sync","creation"],["heart-pulse","shield","flash","shield-sun","candle"]]
-const BRANCH_TINT := ["b5532f","2f8fa8","4d8f55"]
-const TRAIN := ["hammer","creation","heart-plus"]
 
 # ------------------------------------------------------------------ pact
 
@@ -128,103 +126,6 @@ static func rite(g,entry: Dictionary,i: int):
 	entry.off = not tracked and not g.bane.can_start(g)
 	entry.badge = "!" if tracked else ""
 	entry.why = "Il rito si apre dopo la scelta alla campana dell’abbazia." if g.stage<3 else "Prima sconfiggi o lascia i nemici."
-
-# --------------------------------------------------------------- talents
-
-static func talents(g,main: Control):
-	var p = g.path
-	var safe: bool = not g.descent.level and g.satchel.safe(g)
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation",14)
-	main.add_child(top)
-	var lv: int = p.level()
-	top.add_child(Folio.amount("crown",str(lv),"ffcf70",24))
-	var bar := ProgressBar.new()
-	bar.show_percentage = false
-	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bar.custom_minimum_size.y = 14
-	var top_level: bool = lv==p.THRESHOLDS.size()
-	bar.value = 100. if top_level else 100.*(p.xp()-p.THRESHOLDS[lv-1])/(p.THRESHOLDS[lv]-p.THRESHOLDS[lv-1])
-	var groove = g.style("08070a")
-	groove.border_color = Color("6a5030")
-	groove.set_content_margin_all(0)
-	bar.add_theme_stylebox_override("background",groove)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color("b98a35")
-	fill.set_corner_radius_all(4)
-	bar.add_theme_stylebox_override("fill",fill)
-	top.add_child(bar)
-	top.add_child(Folio.amount("star-four-points",str(p.available()),"ffe9a8" if p.available() else "7d766d",24))
-	top.add_child(Folio.medal(g,3,{"id":"Refund","icon":"undo-variant","title":"Riassegna","line":"Restituisce tutti i punti, gratis.","verb":"Riassegna",
-		"act":g.CharacterSheet.invest.bind(g,-1,0),"off":not safe or (p.available()==lv-1 and p.ranks==[0,0,0]),"why":"" if safe else "Torna in valle e allontanati dai nemici."},46.))
-	var at: int = g.CharacterSheet.Calls.leaves(g,main,3,["Talenti","Allenamento"])
-	var side := 92.
-	if at>=0:
-		# Three rows with their names fit between the tabs and the edge.
-		side = clampf((Folio.Glass.room(g).size.y-215.)/3.-30.*Emblem.big,64.,110.)
-		main.add_theme_constant_override("separation",10)
-	var tree := HBoxContainer.new()
-	tree.alignment = BoxContainer.ALIGNMENT_CENTER
-	tree.add_theme_constant_override("separation",64 if at<0 else 40)
-	main.add_child(tree)
-	# Each branch is a row, read from left to right.
-	var rows := GridContainer.new()
-	rows.columns = p.NODES[0].size()*2-1
-	rows.add_theme_constant_override("h_separation",4)
-	rows.add_theme_constant_override("v_separation",18 if at<0 else 6)
-	rows.visible = at<1
-	tree.add_child(rows)
-	for i in (3 if at<1 else 0):
-		for tier in p.NODES[i].size():
-			var known: bool = p.branches[i]>tier
-			var next: bool = p.branches[i]==tier
-			if tier:
-				link(rows,Color(BRANCH_TINT[i]).lightened(.35) if known else Color("3b332c"),side)
-			var art: PackedStringArray = p.NODES[i][tier].split("\n")
-			var entry := {"id":"Node%d%d"%[i,tier],"icon":BRANCH[i][tier],"tint":BRANCH_TINT[i],"title":"%s   •   %s"%[art[0],p.BRANCHES[i]],"line":art[1],"on":known,"locked":not known and not next}
-			if not known:
-				entry.verb = "Impara"
-				entry.act = g.CharacterSheet.invest.bind(g,i,tier)
-				entry.off = not safe or not p.available() or not next
-				entry.why = "Prima impara il talento che viene prima." if not next else ("Torna in valle e allontanati dai nemici." if not safe else "Serve un punto: arriva con il prossimo livello.")
-			if at==0:
-				Folio.named([entry])
-				entry.caption = entry.caption.replace("\n"," ")
-			var coin: Control = Folio.medal(g,3,entry,side)
-			coin.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			rows.add_child(coin)
-	var bar_ := ColorRect.new()
-	bar_.color = Color("4a3a26")
-	bar_.custom_minimum_size.x = 1
-	tree.add_child(bar_)
-	bar_.visible = at<0
-	var drill: BoxContainer = VBoxContainer.new() if at<0 else HBoxContainer.new()
-	drill.add_theme_constant_override("separation",18 if at<0 else 30)
-	tree.add_child(drill)
-	for i in (3 if at!=0 else 0):
-		var art: PackedStringArray = p.TALENTS[i].split("   ")
-		var full: bool = p.ranks[i]>=3
-		var exercise := {"id":"Train%d"%i,"icon":TRAIN[i],"tint":"96702f","title":art[0]+"   •   Allenamento %d/3"%p.ranks[i],"line":art[1]+" per ogni grado","more":"Punti: %d   •   uno ogni 3 fama"%p.points(),"on":full,"pips":[p.ranks[i],3],
-			"verb":"Allena","act":g.spend.bind(i),"off":full or p.points()<=0 or not safe,"why":"Grado massimo." if full else ("Torna in valle e allontanati dai nemici." if not safe else "Nessun punto da spendere.")}
-		drill.add_child(Folio.medal(g,3,exercise if at<0 else Folio.named([exercise])[0],92. if at<0 else 84.*Emblem.big))
-	var first := "Node00"
-	for i in 3:
-		if p.branches[i]<p.NODES[i].size():
-			first = "Node%d%d"%[i,p.branches[i]]
-			break
-	Folio.footer(g,3,main,first if at<1 else "Train0")
-
-# Between two medallions, at the height of their middle.
-static func link(rows: Control,color: Color,side: float):
-	var line := ColorRect.new()
-	line.color = color
-	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(22,side)
-	line.position = Vector2(0,side/2.-2.)
-	line.size = Vector2(22,5)
-	gap.add_child(line)
-	rows.add_child(gap)
 
 # --------------------------------------------------------------- journal
 
@@ -468,7 +369,7 @@ static func market(g,main: Control):
 		for slot in 3:
 			var id: int = town.wares[slot]
 			var find: Array = g.loot.FINDS[id]
-			var facts: Dictionary = g.loot.amounts(id)
+			var facts: Dictionary = g.loot.promise(g,id)
 			list.append({"id":"Rag%d"%slot,"item":100+id,"title":find[0]+"   •   "+g.loot.GRADES[find[2]],"line":"   ".join(facts.keys().map(func(k): return "%s +%d"%[g.CharacterSheet.Wardrobe.NAMES[k],facts[k]])),"more":"%d corone, dal rigattiere nella piazza di Senzavolto."%town.price(id),"price":town.price(id),"tint":g.CharacterSheet.QUALITY_COLOR[find[2]],"caption":brief(find[0])})
 		var part := VBoxContainer.new()
 		part.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -481,7 +382,7 @@ static func market(g,main: Control):
 # A find on a counter of the village.
 static func find_ware(g,name_: String,id: int) -> Dictionary:
 	var find: Array = g.loot.FINDS[id]
-	var facts: Dictionary = find[3]
+	var facts: Dictionary = g.loot.promise(g,id)
 	return {"id":name_,"item":100+id,"tint":g.CharacterSheet.QUALITY_COLOR[find[2]],"title":find[0]+"   •   "+g.loot.GRADES[find[2]],"line":"   ".join(facts.keys().map(func(k): return "%s +%d"%[g.CharacterSheet.Wardrobe.NAMES[k],facts[k]])),"on":g.loot.owned[id]>0,"price":Bag.COST[find[2]],"caption":brief(find[0])}
 
 # The first word is enough under a picture.
@@ -738,6 +639,7 @@ static func options(g,main: Control):
 			g.gauge.turn(not g.gauge.visible)
 			again.call()},
 		{"id":"Company","icon":"account-group","tint":"8a5a9c","title":"Compagnia privata","line":"Gioca con amici che ti hanno mandato un invito.","caption":"Amici","verb":"Entra","act":g.invite_menu,"off":g.descent.level>0,"why":"Prima torna in valle."}]
+	tools.append({"id":"Licence","icon":"script-text","tint":"6a5236","title":"Regole di gioco","line":"Caratteristiche, tiri di dado e Classe Armatura seguono, adattate, le regole aperte della quinta edizione.","more":Dice.LICENCE,"caption":"Regole"})
 	var screen = Folio.Glass.page()
 	if screen and screen.can():
 		var full: bool = screen.on()

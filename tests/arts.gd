@@ -48,7 +48,7 @@ func run():
 		for art in plan:
 			assert(art.size()==7 and not names.has(art[0]) and art[2] in preload("res://emblem_names.gd").NAMES)
 			names[art[0]] = true
-	assert(names.size()==17)
+	assert(names.size()==12+g.path.ORIGINS.size())
 	# The second art of every class wounds, near or far.
 	for job in 6:
 		arena(job,0)
@@ -115,6 +115,32 @@ func run():
 	assert(g.arts.spare(g) and g.health==40)
 	step(1.)
 	assert(not g.arts.spare(g))
+	# Orc: whoever is near is hurt and stands still, whoever is far is not.
+	arena(0,5)
+	g.hero.position = Vector3(0,0,-8)
+	for key in g.foes:
+		g.foes[key].root = 0.
+	g.foes[-16].actor.position = Vector3(0,0,-20)
+	g.battle_bar.activate(6)
+	assert(g.remaining[-5]<900 and g.remaining[-16]==900 and g.foes[-5].root>=1.5 and g.arts.blood==30.)
+	# Goblin: nothing is thrown at nobody, then it burns for a while.
+	arena(0,6)
+	g.hero.position = Vector3(0,0,20)
+	g.battle_bar.activate(6)
+	assert(g.arts.blood==0. and g.arts.power<0)
+	arena(0,6)
+	g.battle_bar.activate(6)
+	var burnt: int = g.remaining[-5]
+	assert(burnt<900 and g.arts.blood==24.)
+	step(2.)
+	assert(g.remaining[-5]<burnt)
+	# Hill folk: a little at a time, fifty in all.
+	arena(0,7)
+	g.health = 20
+	g.hero.position = Vector3(0,0,20)
+	g.battle_bar.activate(6)
+	step(8.4)
+	assert(g.health in range(65,76) and g.arts.power<0,str(g.health))
 	g.arts.clear(g)
 	assert(g.arts.bolts.is_empty() and g.arts.lights.is_empty() and g.arts.wounds.is_empty())
 	# Every class wears gear of its own, with or without a helm.

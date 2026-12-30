@@ -28,7 +28,7 @@ func check(what: String,good: bool):
 func press(key: int):
 	if key in [KEY_5,KEY_6,KEY_7]:
 		g.battle_bar.activate(4+key-KEY_5)
-	elif key in [KEY_8,KEY_9]:
+	elif key in [KEY_8,KEY_9,KEY_5+5,KEY_5+6]:
 		g.battle_bar.activate(key)
 	elif key:
 		g.action(key)

@@ -5,7 +5,7 @@ extends RefCounted
 const Emblem = preload("res://emblem.gd")
 const Glass = preload("res://glass.gd")
 # Pages that stand in two columns on a phone: medallions and their card.
-const PAIRED := [0,3,6,10,11]
+const PAIRED := [0,3,6,10,11,12]
 const TABS := [[0,"treasure-chest","Equipaggiamento e zaino","SheetTab0"],[3,"star-four-points","Talenti","Talents"],[10,"map-marker-path","Classe","SheetTab10"],[11,"ghost","Velo","SheetTab11"],[5,"human-male","Patto","SheetTab5"],[6,"book-open-variant","Diario","SheetTab6"],[9,"compass-rose","Mappa","SheetTab9"],[2,"sack","Mercanti","SheetTab2"],[7,"cog","Opzioni","SheetTab7"]]
 # Last medallion touched on each page.
 static var picked := {}
@@ -75,7 +75,7 @@ static func shell(g,tab: int) -> VBoxContainer:
 			b.badge = "!"
 		b.pressed.connect(func(): g.CharacterSheet.open(g,page[0]))
 		nav.add_child(b)
-	var heading := words({0:"Zaino" if paired else "Equipaggiamento",3:"Talenti",5:"Patto",6:"Diario",2:"Mercanti",7:"Opzioni",8:"Legami",10:"Classe",11:"Velo"}[tab],27,"f0d6a0")
+	var heading := words({0:"Zaino" if paired else "Equipaggiamento",3:"Talenti",5:"Patto",6:"Diario",2:"Mercanti",7:"Opzioni",8:"Legami",10:"Classe",11:"Velo",12:"Maestro"}[tab],27,"f0d6a0")
 	heading.add_theme_font_override("font",g.skin.TITLE)
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.size_flags_vertical = Control.SIZE_SHRINK_CENTER

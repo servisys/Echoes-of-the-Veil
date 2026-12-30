@@ -49,7 +49,17 @@ const GIFTS := {
 	"filo":["Filo arcano","sword","9ab0ff"],
 	"primordio":["Forma primordiale","paw","ffb060"],
 	"corte":["Corte dei morti","crown","c8f0b0"],
-	"miracolo":["Miracolo","white-balance-sunny","fff0b8"]}
+	"miracolo":["Miracolo","white-balance-sunny","fff0b8"],
+	# From the talents and the spells of the masters (trades/).
+	"talento":["Talento","star-four-points","ffe9a8"],
+	"sfida":["Sfida","shield","ffb074"],
+	"fumo":["Fumo","ghost","b0a8c0"],
+	"quiete":["Quiete","candle","7fd0ff"],
+	"ululato":["Ululato","paw","ff8a5a"],
+	"tempra":["Tempra","anvil","ffb050"],
+	"bacche":["Bacche","leaf","9be070"],
+	"crisalide":["Crisalide","heart","ff8a8a"],
+	"ballata":["Ballata","music-note","ff9ac8"]}
 # Weaknesses of the hero.
 const HARMS := {
 	"frail":["Vulnerabile","heart-pulse","ff6a5a"],
@@ -83,7 +93,8 @@ const WOUNDS := {
 	"tomba":["Gelo di tomba","snowflake","9ad8ff"],
 	"maledetto":["Maledetto","eye","a0ff80"],
 	"ira":["Ira","flare","ff6a4a"],
-	"spore":["Spore","mushroom","c0e05a"]}
+	"spore":["Spore","mushroom","c0e05a"],
+	"talento":["Ferita aperta","star-four-points","ffb08a"]}
 # Circles on the ground: title, symbol, colour, whether they help who stands
 # inside, whether they hurt or slow the enemies there.
 const GROUNDS := {
@@ -101,11 +112,21 @@ const GROUNDS := {
 	"faro":["Faro","lighthouse-on","fff6cc",true,true],
 	"tentacoli":["Tentacoli","waves","5ad8c8",false,true],
 	"marea":["Marea nera","waves","6ae0d8",true,true],
-	"silenzio":["Silenzio","bell","e8e8ff",false,true]}
+	"silenzio":["Silenzio","bell","e8e8ff",false,true],
+	"tempesta":["Tempesta","flash","a8c8ff",false,true],
+	"fumo":["Fumo","ghost","b0a8c0",true,true],
+	"spine":["Spine","tree","9bd070",false,true],
+	"guardiani":["Guardiani","white-balance-sunny","fff0b0",true,true],
+	"turbine":["Turbine","axe","ff8a5a",false,true],
+	"luna":["Luna","star-crescent","c8d8ff",false,true],
+	"ballata":["Ballata","music-note","ff9ac8",true,false],
+	"sangue":["Pozza di sangue","water","ff4a5a",false,true],
+	"fame":["Fame","eye","9d7bff",false,true],
+	"sonno":["Sonno","star-crescent","b8c0ff",false,true]}
 # Moments shorter than a glance, clocks the rules keep for themselves, gifts
 # already told by their circle, traps and pins that touch nobody yet. The
 # spores already show as a wound.
-const HIDDEN := ["guard.vento","might.ripeti","might.ritmo","scambio","esilio","guard.muro","might.stendardo","guard.grazia","guard.marea","swift.marea","guard.orso","might.orso","swift.corvo",
+const HIDDEN := ["swift.talenti","guard.vento","might.ripeti","might.ritmo","scambio","esilio","guard.muro","might.stendardo","guard.grazia","guard.marea","swift.marea","guard.orso","might.orso","swift.corvo",
 	"zone.presagio","zone.tagliola","zone.ancora","zone.spore"]
 # Renewed at every step while their reason lasts: there is no end to count.
 const STEADY := ["capo","appostato","corte"]
@@ -237,7 +258,7 @@ func on_foe(f,still:=true) -> Array:
 			put(list,MARKS.get(id,[]),maxf(0.,m.left-EARLY.get(id,0.)),true,int(m.n) if id in DOSES else 0)
 	for d in c.dots:
 		if d.k==k:
-			put(list,WOUNDS.get(d.id,[]),d.wait+(d.times-1)*d.every,true)
+			put(list,WOUNDS.get(d.id,WOUNDS.get(d.id.get_slice(".",0),[])),d.wait+(d.times-1)*d.every,true)
 	for z in c.zones:
 		if GROUNDS.has(z.id) and GROUNDS[z.id][4] and c.flat(z.pos-f.actor.position).length()<=z.r:
 			put(list,GROUNDS[z.id],z.left,true)
