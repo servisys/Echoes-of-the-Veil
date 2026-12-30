@@ -32,8 +32,16 @@ const BONES := {"file":"bones","ready":1.,"hips":Vector2(1.472,.6),"swing":1.,"g
 	"fore":[Vector2(1.012,-.468),Vector2(.552,-.403),Vector2(.156,-.376)],"thigh":[Vector2(1.38,.784),Vector2(.589,.931),Vector2(.156,.876)],
 	"seat":Vector3(0,1.92,.03),"girth":Vector3(1.33,.31,.38),"leather":Vector3(.23,1.63,-.05),"hands":Vector3(.085,2.08,-.39),
 	"bit":Vector3(.06,1.73,-1.18),"rein":[Vector3(.08,1.82,-.95),Vector3(.09,1.95,-.68)]}
+const WOLF := {"file":"wolf","hips":Vector2(1.321,.466),"ready":.4,"swing":1.4,"graze":0.,"tail":.3,"cat":true,
+	"fore":[Vector2(1.023,-.408),Vector2(.484,-.44),Vector2(.121,-.473)],"thigh":[Vector2(1.023,.504),Vector2(.428,.736),Vector2(.121,.699)],
+	"seat":Vector3(0,1.68,.03),"girth":Vector3(1.13,.29,.35),"leather":Vector3(.23,1.4,-.05),"hands":Vector3(.085,1.85,-.39),
+	"bit":Vector3(.07,1.47,-1.2),"rein":[Vector3(.31,1.54,-.88),Vector3(.3,1.66,-.65)]}
+const PONY := {"file":"pony","hips":Vector2(1.188,.514),"ready":.4,"swing":1.,"graze":1.,"tail":.4,
+	"fore":[Vector2(.855,-.455),Vector2(.475,-.488),Vector2(.162,-.464)],"thigh":[Vector2(.95,.542),Vector2(.475,.666),Vector2(.162,.628)],
+	"seat":Vector3(0,1.56,.03),"girth":Vector3(1,.39,.36),"leather":Vector3(.28,1.28,-.05),"hands":Vector3(.085,1.73,-.39),
+	"bit":Vector3(.09,1.25,-1.12),"rein":[Vector3(.15,1.37,-.83),Vector3(.27,1.51,-.62)]}
 # One for each origin, in the order of path.gd.
-const KINDS := [HORSE,STAG,RAM,CAT,BONES]
+const KINDS := [HORSE,STAG,RAM,CAT,BONES,HORSE,WOLF,PONY,HORSE,HORSE,HORSE,HORSE]
 # Moment each hoof lands within a stride: fore and hind, left and right.
 const WALK := [.25,.75,0.,.5]
 const TROT := [.5,0.,0.,.5]
