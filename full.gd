@@ -100,6 +100,9 @@ static func trusted():
 static func on() -> bool:
 	return RenderingServer.get_current_rendering_method()=="forward_plus"
 
+# Pale things that one sees through cover much more there: they are thinned.
+const VAPOURS := ["valley_mist.gdshader","salt_wind.gdshader","blizzard.gdshader","spray.gdshader"]
+
 static func fit():
 	if not on() or kept:
 		return
@@ -109,11 +112,11 @@ static func fit():
 			# A leftover .uid makes a shader appear in the list that is no more.
 			if not shader:
 				continue
-			shader.code = turned(shader.code)
+			shader.code = turned(shader.code,file in VAPOURS)
 			kept.append(shader)
 
 # With its includes inside, without marks of colour, and with the last step.
-static func turned(code: String) -> String:
+static func turned(code: String,thin:=false) -> String:
 	var all := opened(code)
 	all = RegEx.create_from_string("(:|,)\\s*source_color\\s*,").sub(all,"$1",true)
 	all = RegEx.create_from_string(":\\s*source_color\\s*(?=[;=])").sub(all,"",true)
@@ -141,6 +144,8 @@ static func turned(code: String) -> String:
 		# Added light is added there to the colours of the screen: between the two.
 		last = "ALBEDO=pow(max(ALBEDO,vec3(0.)),vec3(1.45));"
 	var body := all.substr(start+1,end-start-1)
+	if thin:
+		last += "ALPHA=pow(clamp(ALPHA,0.,1.),1.6);"
 	if not sky and body.contains("EMISSION"):
 		last += "EMISSION=to_light(EMISSION);"
 	body = body.replace("return;","{"+last+"return;}")

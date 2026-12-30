@@ -240,7 +240,11 @@ void main(){
 	vec4 was=imageLoad(picture,at);
 	vec3 base=textureLod(paint,uv,0.).rgb;
 	// The even light that stood for the bounces gives way to the true one.
-	vec3 add=(base*max(max(sum*1.7,fog_low.rgb*.3)-fog_low.rgb+away,-was.rgb/max(base*mist,vec3(.0001)))+bright)*mist;
+	vec3 add=(base*max(max(sum*1.7,fog_low.rgb*.3)-fog_low.rgb,-was.rgb/max(base*mist,vec3(.0001)))+bright)*mist;
+	// What a wall hides is taken away in all three colours by the same part, or
+	// the foot of a lamp would be left green.
+	vec3 less_=max(vec3(0.),-away*base*mist);vec3 room=max(vec3(0.),was.rgb+add)/max(less_,vec3(1e-6));
+	add-=less_*min(1.,.94*min(room.r,min(room.g,room.b)));
 	if(show==1) {was.rgb=vec3(0.);add=sum;}
 	if(show==2) {was.rgb=vec3(0.);add=base;}
 	if(show==3) {was.rgb=vec3(0.);add=n*.5+.5;}

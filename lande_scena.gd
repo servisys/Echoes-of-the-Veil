@@ -1058,7 +1058,7 @@ func fume(p: Vector2,height: float):
 	ball.fill_from = Vector2(.5,.5)
 	ball.fill_to = Vector2(.98,.5)
 	var soft := Gradient.new()
-	soft.set_color(0,Color(1,1,1,.55))
+	soft.set_color(0,Color(1,1,1,.24 if preload("res://full.gd").on() else .55))
 	soft.set_color(1,Color(1,1,1,0))
 	ball.gradient = soft
 	m.albedo_texture = ball

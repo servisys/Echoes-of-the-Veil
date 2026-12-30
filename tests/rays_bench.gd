@@ -31,6 +31,9 @@ func _ready():
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	var out := {"card":RenderingServer.get_video_adapter_name(),"driver":RenderingServer.get_current_rendering_method(),"window":str(get_window().size),"places":{}}
+	# The mountain moves the story on, and with it the sky and the banners:
+	# before the first picture, or the two rounds would not be alike.
+	await arrange("monte")
 	for place in PLACES:
 		await arrange(place)
 		await run(out,place,"senza")
