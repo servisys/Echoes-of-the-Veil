@@ -70,7 +70,7 @@ func restore(data):
 static func trial() -> String:
 	if OS.has_feature("web"):
 		var query := str(JavaScriptBridge.eval("window.location.search",true))
-		for chapter in ["origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","archivio","lande","monte","cenere","campioni","sale","raid","quadrante","alba","nevi","evaristo","palude","smemora","scontro","classi","valbruma"]:
+		for chapter in ["origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","archivio","lande","monte","cenere","campioni","sale","raid","quadrante","alba","nevi","evaristo","palude","smemora","scontro","classi","valbruma","cenereviva"]:
 			if query.contains("prova="+chapter):
 				return chapter
 	return ""
@@ -116,6 +116,16 @@ func rehearse(g,chapter:="strada"):
 		if not g.duel.on:
 			g.duel.begin(g,null)
 		g.hero.position = g.viva.scene.at(Vector2(14,98))
+		return
+	if chapter.ends_with("viva"):
+		# ?prova=cenereviva: in the village of that living land.
+		names = NEED
+		keeper = true
+		if not g.duel.on:
+			g.duel.begin(g,null)
+		var living = g.vite.called(chapter.trim_suffix("viva"))
+		g.path.renown = 38
+		g.hero.position = living.at(living.hearth)
 		return
 	if chapter in ["scontro","classi"]:
 		names = NEED
@@ -318,7 +328,7 @@ func fell(g,key: int,foe):
 		return
 	var at: Vector3 = foe.actor.position
 	fallen = foe.kind
-	if g.viva.fell(g,key,foe) or g.land.realms.any(func(r): return r.fell(g,key,foe)) or g.rise.fell(g,key,at) or g.lands.fell(g,key,foe) or g.sea.fell(g,key,at) or g.sides.fell(g,key,at) or g.isle.fell(g,key,at) or g.bane.fell(g,key,at):
+	if g.viva.fell(g,key,foe) or g.vite.fell(g,key,foe) or g.land.realms.any(func(r): return r.fell(g,key,foe)) or g.rise.fell(g,key,at) or g.lands.fell(g,key,foe) or g.sea.fell(g,key,at) or g.sides.fell(g,key,at) or g.isle.fell(g,key,at) or g.bane.fell(g,key,at):
 		return
 	if tower.fell(g,key,at):
 		return

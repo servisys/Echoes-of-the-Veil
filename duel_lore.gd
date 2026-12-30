@@ -304,6 +304,8 @@ static func advise(g) -> Array:
 	var order: String = g.raid.order(g)
 	if not order:
 		order = g.viva.order(g)
+	if not order:
+		order = g.vite.order(g)
 	if order:
 		return [0,order]
 	var best := 0

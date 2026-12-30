@@ -167,6 +167,17 @@ func calm(g) -> bool:
 func open(g) -> bool:
 	return g.village.choice!=0 and not g.party
 
+# Who got lost, and where, while it lasts.
+func lost() -> String:
+	return "tino" if event=="tino" else ""
+
+func lost_at() -> Vector2:
+	return tales.LOST
+
+# Somebody slept: every living land gets older together.
+func sleep(g,to: float):
+	g.vite.sleep(g,to)
+
 func has(flag: String) -> bool:
 	return flag in flags
 
@@ -216,9 +227,8 @@ func dress(g):
 func tick(g,dt: float):
 	if not ready or g.party:
 		return
-	if clock.days or clock.hour!=8. or T.within(g.hero.position):
-		# The first morning waits for whoever comes to see it.
-		clock.tick(dt)
+	# The hour is moved by contrade.gd, for every land at once.
+	if g.vite.begun(g):
 		since += dt
 	var here: Vector3 = g.hero.position
 	arrive(g)
@@ -393,11 +403,11 @@ func summon(g,key: int,breed: int,p: Vector2,ground:=[],more:=0,called:=""):
 	return foe
 
 # One prowler at a time leaves the ring, better from behind.
-func hunt(g,dt: float):
+func hunt(g,dt: float,from:=FIRST,to:=LAST):
 	pack_wait -= dt
 	var ring := []
 	for key in g.foes:
-		if key<FIRST or key>LAST:
+		if key<from or key>to:
 			continue
 		var foe = g.foes[key]
 		if not foe.wolf or not foe.alert or foe.root>0. or foe.limp>0.:
@@ -540,15 +550,15 @@ func refuge(g) -> Vector3:
 
 # ---------------------------------------- the camps that were there before
 
-# Seconds left for the older camps of the region, kept with the save. They
+# Seconds left for the camps of all the open lands, kept with the save. They
 # rest as long as everything else here, instead of seven minutes of memory.
 var neighbours := {}
-const OLDER := {5:"comune",6:"comune",7:"comune",8:"comune",9:"banditi",10:"comune"}
 
 func pause(g,key: int) -> float:
-	if g.party or not OLDER.has((key-7000)/10):
+	var kind: String = "" if g.party else g.vite.kind(g,g.lands.camp_of(key))
+	if kind=="":
 		return -1.
-	clock.rest(key,OLDER[(key-7000)/10])
+	clock.rest(key,kind)
 	var left: float = clock.rests[key]
 	clock.rests.erase(key)
 	return left
@@ -556,7 +566,7 @@ func pause(g,key: int) -> float:
 func remember(g):
 	neighbours = {}
 	for key in g.lands.rests:
-		if OLDER.has((key-7000)/10) and g.lands.rests[key]>0.:
+		if g.vite.kind(g,g.lands.camp_of(key)) and g.lands.rests[key]>0.:
 			neighbours[key] = Living.short(g.lands.rests[key])
 
 func hand_back(g):
@@ -707,12 +717,14 @@ func light(g,dt: float):
 	var on := 0.
 	if calm(g) and T.within(here):
 		on = smoothstep(62.,74.,here.z)*smoothstep(118.5,112.,here.z)*smoothstep(170.,156.,absf(here.x))
+	elif calm(g):
+		on = g.vite.daylight(here)
 	if on<=0. and lent<=0.:
 		return
 	if base.is_empty():
 		keep()
 	lent = move_toward(lent,on,dt*.8) if on>0. else 0.
-	fog = move_toward(fog,1. if event=="nebbia" else 0.,dt*.25) if on>0. else 0.
+	fog = move_toward(fog,maxf(1. if event=="nebbia" else 0.,g.vite.misty(g)),dt*.25) if on>0. else 0.
 	paint_sky(0. if lent<=0. else lent*(1.-clock.night()))
 	if lent<=0.:
 		land.moon.light_color = base[0]

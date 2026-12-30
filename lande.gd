@@ -448,7 +448,8 @@ static func camp_of(key: int) -> int:
 
 # The first of a camp may be a champion. The lot is drawn once, until it falls.
 func anoint(g,c: int,foe):
-	if c>=PLAIN and c<PLAIN+NAMED.size():
+	# Who had a name and lost it to the hero does not come back under it.
+	if c>=PLAIN and c<PLAIN+NAMED.size() and (g.party or not beaten&(1<<(c-PLAIN))):
 		var one: Array = NAMED[c-PLAIN]
 		Ranks.crown(g,foe,one[1],one[0],1.35)
 		return
@@ -518,9 +519,11 @@ func settle_camps(g):
 		if gap>FORGET+20.:
 			continue
 		var first := base(c)
-		# In living Valbruma nobody comes back within sight, see living.gd.
+		# Nobody comes back within sight, see living.gd and contrade.gd.
 		# Whoever an errand asks for is there at once, as before.
-		var quiet_: bool = g.viva.OLDER.has(c) and not plan[2] and not g.party and not (c==CHOIR and tasks[3]==1)
+		if g.vite.empty(g,c):
+			continue
+		var quiet_: bool = g.vite.slow(g,c)
 		var reach: float = 9.5 if plan[2] else (g.viva.WAKE if quiet_ else NEAR)
 		var close: float = g.viva.Living.SIGHT if quiet_ and g.viva.landing<=0. else 16.
 		var rose := false
@@ -529,7 +532,7 @@ func settle_camps(g):
 			if g.foes.has(key):
 				if gap>(FORGET if not quiet_ else FORGET+18.) and not g.foes[key].alert:
 					g.land.road.remove(g,key)
-			elif not came and gap<reach and rests.get(key,0.)<=0. and (plan[2] or gap>close or not rests.has(key) and (not quiet_ or g.viva.landing>0.)):
+			elif not came and gap<reach and not g.vite.gone(g,c,i) and rests.get(key,0.)<=0. and (plan[2] or gap>close or not rests.has(key) and (not quiet_ or g.viva.landing>0.)):
 				if plan[2] and rests.has(key) and gap<5.:
 					continue
 				rests.erase(key)

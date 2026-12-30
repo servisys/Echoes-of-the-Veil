@@ -55,6 +55,9 @@ var monte := preload("res://monte_scena.gd").new()
 var cenere := preload("res://cenere_scena.gd").new()
 var sale := preload("res://sale_scena.gd").new()
 var viva := preload("res://valbruma_scena.gd").new()
+# What the other living lands add, by name (contrade.gd).
+var vite := {"cenere":preload("res://cenere_vita_scena.gd").new()}
+const LIFE := {"cenere":preload("res://cenere_vita.gd")}
 # Shapes of the trees, near, middle and far, with their material.
 var kinds := {}
 var trees := {"pine":[],"oak":[],"cypress":[],"snag":[]}
@@ -127,6 +130,8 @@ func plant(wilds,grain: Texture2D):
 	cenere.build(self,grain,wilds)
 	sale.build(self,grain,wilds)
 	viva.build(self)
+	for id in vite:
+		vite[id].build(self,LIFE[id].new())
 	birds()
 
 # ---------------------------------------------------------------- ground
