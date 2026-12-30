@@ -664,3 +664,6 @@ Goes to the trial first; not on the public site. The owner found the fights won 
 
 ## A phone turned during the preparation • 2026-12-30
 On the trial 0.1.362.941 the owner's iPhone still showed the upright page cut, at step 2: the engine had started before the page was laid out again, either on the early word of the phone or with the button "Avvia comunque". See ARCHITECTURE.md, "The loading page". `tests/load.cjs` tries the early word, a phone that cannot be turned and a width that never comes. Not tried on a real iPhone. The compressed pack for phones, pull request 36, was published as gh-pages 095d446, Pages run 52393322925.
+
+## Sky, water and light by rays • 2026-12-30
+On a branch, not online. The owner sent the techniques of a video and asked for them in the style of the game, with path tracing for the computer only. New for everybody: computed clouds, water that repeats the sky, light that bounces in the archive, spray of the waterfall, a colour cast for each land. On computers also a true mirror in the water and rays of the sun. In the Windows game an option, off at first: light by rays, on the Vulkan renderer of the engine. See ARCHITECTURE.md, "The look of the picture". Measured on one card only (RTX 5060); the restart, other cards and trails in movement were not tried on a real Windows.

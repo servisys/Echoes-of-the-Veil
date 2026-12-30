@@ -72,7 +72,7 @@ var lights := Node3D.new()
 var mood
 var heavens
 # The waters that repeat what stands around them.
-var mirror := preload("res://mirror.gd").new()
+var mirror
 var air
 
 func shape(parent, pos, size, tint, kind = "box") -> MeshInstance3D:
@@ -347,6 +347,7 @@ func river_open(x: float,z: float) -> bool:
 	return absf(z-31.5)<5.6 if absf(x)<14. else terra.at(x,z)<-.75
 
 func _ready():
+	mirror = preload("res://mirror.gd").new()
 	preload("res://full.gd").fit()
 	mood = preload("res://mood.gd").new()
 	air = preload("res://air.gd").new()

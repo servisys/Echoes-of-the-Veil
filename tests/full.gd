@@ -66,5 +66,5 @@ func run():
 	DirAccess.remove_absolute(Full.FILE)
 	if kept:
 		FileAccess.open(Full.FILE,FileAccess.WRITE).store_buffer(kept)
-	print("full: ",seen," shaders")
+	print("PASS full: ",seen," shaders")
 	quit()
