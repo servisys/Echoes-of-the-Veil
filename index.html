@@ -43,6 +43,7 @@ body {
 }
 </style></head>
 	<body><style>
+html.veil-loading,html.veil-loading body{background:#101522}
 #status{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;padding:12px 24px;overflow:auto;background:#101522;color:#e9dcc6;font:17px/1.45 Georgia,'Times New Roman',serif;text-align:center}
 #status-splash{width:26vmin;max-height:26vmin;object-fit:contain}
 #status-title{margin:0 0 18px;font-size:22px;font-size:max(20px,4vmin);letter-spacing:.18em;color:#ffdfaa}
@@ -56,6 +57,14 @@ body {
 #status-hint{margin:10px 0 0;font-size:15px;color:#b9ab95}
 #status-turn{display:none;margin:18px 0 0;color:#ffdfaa}
 @media(orientation:portrait){#status-turn{display:block}}
+/* While the engine starts nothing is laid out again. If a phone turns then, its
+   upright page stays and only the top of it, as high as the phone is wide less
+   the bars, is seen: everything fits there, on one colour. */
+#status.still{justify-content:flex-start;padding-top:16px}
+#status.still #status-splash{width:84px;max-height:84px}
+#status.still #status-title{margin-bottom:12px}
+#status.still #status-turn{display:none}
+@media(orientation:landscape){#status.still{justify-content:center;padding-top:12px}}
 #status-notice{display:none;width:520px;max-width:100%}
 #status-notice h2{margin:0 0 8px;font-size:20px;font-weight:normal;color:#ffdfaa}
 #status-notice p{margin:0 0 12px}
@@ -152,32 +161,45 @@ window.veilLoad = (function () {
 	}
 	// While the engine starts the page cannot follow a phone that turns: it would
 	// stay cut and shifted, as if broken. So a phone held upright, which must be
-	// turned anyway, is asked to turn before. Some browsers are late in saying
-	// that it was turned: any sign is enough, and a touch goes on in any case.
-	function upright() {
-		var turned = window.orientation, view = screen.orientation && screen.orientation.type || '';
+	// turned anyway, is asked to turn before. The phone says that it was turned
+	// before the page has its new width, and only the width counts: the engine
+	// starts when it has been wide for a while. Where the width never comes, three
+	// seconds after the word of the phone are enough.
+	function narrow() {
 		if (!(/iPhone|iPad|Android/.test(navigator.userAgent) || window.matchMedia('(pointer:coarse)').matches)) return false;
-		return window.innerWidth<window.innerHeight && turned!==90 && turned!==-90 && view.indexOf('landscape')!==0;
+		return window.innerWidth<window.innerHeight || document.documentElement.clientWidth<document.documentElement.clientHeight;
+	}
+	function told() {
+		var turned = window.orientation, view = screen.orientation && screen.orientation.type || '';
+		return turned===90 || turned===-90 || view.indexOf('landscape')===0;
 	}
 	function turn() {
-		var hint = el('status-hint'), go = null;
-		if (!upright()) return Promise.resolve();
+		var hint = el('status-hint'), go = null, wide = 0, word = 0, asked = Date.now();
+		if (!narrow()) return Promise.resolve();
 		say('status-step','Il gioco è scaricato');
 		say('status-detail','Gira il telefono in orizzontale per avviarlo.');
 		say('status-hint','Se lo schermo non gira, togli il blocco della rotazione.');
 		el('status-turn').style.display = 'none';
 		fill(1);
 		return new Promise(function (next) {
-			var look = setInterval(function () { if (!upright()) on(); },200);
+			var look = setInterval(function () {
+				var now = Date.now();
+				wide = narrow() ? 0 : wide || now;
+				word = told() ? word || now : 0;
+				if ((wide && now-wide>=700) || (word && now-word>=3000)) on();
+				// Not at once: who touches it and then turns the phone sees the
+				// page stand still.
+				else if (!go && now-asked>=8000) {
+					go = button('Non riesco a girarlo, avvia',on);
+					hint.parentNode.insertBefore(go,hint.nextSibling);
+				}
+			},100);
 			function on() {
 				clearInterval(look);
-				if (go.parentNode) go.parentNode.removeChild(go);
+				if (go && go.parentNode) go.parentNode.removeChild(go);
 				el('status-turn').style.display = '';
-				// The turn of the screen has its own movement: let it end.
-				setTimeout(next,700);
+				next();
 			}
-			go = button('Avvia comunque',on);
-			hint.parentNode.insertBefore(go,hint.nextSibling);
 		});
 	}
 	function detail(words) { return words.slice(0,200)+' • '+navigator.userAgent; }
@@ -190,6 +212,7 @@ window.veilLoad = (function () {
 		// Only this page: a browser may add scripts of its own.
 		if (from && from.indexOf(location.origin)===0) fail(event.error || event.message);
 	}
+	document.documentElement.className += ' veil-loading';
 	window.addEventListener('error',wrong,true);
 	window.addEventListener('unhandledrejection',wrong);
 	document.addEventListener('visibilitychange',light);
@@ -247,6 +270,7 @@ window.veilLoad = (function () {
 			return turn().then(this.ready);
 		},
 		ready: function () {
+			el('status').className = 'still';
 			say('status-step','2 di 2 • Preparo il gioco');
 			say('status-detail','Avvio…');
 			say('status-hint','Il primo avvio è il più lungo. Se la barra resta ferma per un po’, il gioco sta lavorando.');
@@ -276,6 +300,7 @@ window.veilLoad = (function () {
 			requestAnimationFrame(function () { requestAnimationFrame(function () {
 				var page = el('status');
 				if (page) page.parentNode.removeChild(page);
+				document.documentElement.className = document.documentElement.className.replace(' veil-loading','');
 			}); });
 		},
 		fail: fail
@@ -495,7 +520,7 @@ window.veilFull = (() => {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","mainPack":"veil-bf998f1f22d85e56.pck","experimentalVK":false,"fileSizes":{"veil-bf998f1f22d85e56.pck":91351932,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","mainPack":"veil-2612525c6d9467f5.pck","experimentalVK":false,"fileSizes":{"veil-2612525c6d9467f5.pck":91351900,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 window.veil = (() => {
 	const next = window.requestAnimationFrame.bind(window), log = [];
@@ -508,7 +533,7 @@ window.veil = (() => {
 	});
 	return { report() {
 		const now = performance.now(), os = (navigator.userAgent.match(/OS (\d+[_\d]*)|Android \d+/)||['?'])[0];
-		const text = `Lavoro ${(sum/Math.max(1,n)).toFixed(1)} ms, massimo ${top.toFixed(0)} ms   •   versione bf998f, ${os.replace(/_/g,'.')}, ${innerWidth}x${innerHeight}x${devicePixelRatio}\nScatti: `
+		const text = `Lavoro ${(sum/Math.max(1,n)).toFixed(1)} ms, massimo ${top.toFixed(0)} ms   •   versione 261252, ${os.replace(/_/g,'.')}, ${innerWidth}x${innerHeight}x${devicePixelRatio}\nScatti: `
 			+ (window.veilDesk?.wrong ? `disegni persi ${veilDesk.wrong}, ` : '') + (log.map(([t,gap,w]) => `${((now-t)/1000).toFixed(0)} s fa ${gap.toFixed(0)} ms (lavoro ${w.toFixed(0)})`).join(', ')||'nessuno') + (window.veilLost?.report()||'');
 		sum = top = n = 0;
 		return text;
@@ -574,7 +599,7 @@ window.veilMusic = (() => {
 	return { decks, play(name,level,seconds) { want = [name,level,seconds]; change(); } };
 })();
 (() => {
-	const files = {"veil-bf998f1f22d85e56.pck": [["veil-bf998f1f22d85e56.pck.0", 41943040], ["veil-bf998f1f22d85e56.pck.1", 41943040], ["veil-bf998f1f22d85e56.pck.2", 7465852]], "veil-phone-eba819c5da3c0c69.pck": [["veil-phone-eba819c5da3c0c69.pck.0", 41943040], ["veil-phone-eba819c5da3c0c69.pck.1", 41943040], ["veil-phone-eba819c5da3c0c69.pck.2", 2138116]], "index.wasm": [["index.wasm", 39514754]]}, plain = window.fetch.bind(window), TRIES = 4, STILL = 20000;
+	const files = {"veil-2612525c6d9467f5.pck": [["veil-2612525c6d9467f5.pck.0", 41943040], ["veil-2612525c6d9467f5.pck.1", 41943040], ["veil-2612525c6d9467f5.pck.2", 7465820]], "veil-phone-92c5ac50b7674cdb.pck": [["veil-phone-92c5ac50b7674cdb.pck.0", 41943040], ["veil-phone-92c5ac50b7674cdb.pck.1", 41943040], ["veil-phone-92c5ac50b7674cdb.pck.2", 2138111]], "index.wasm": [["index.wasm", 39514754]]}, plain = window.fetch.bind(window), TRIES = 4, STILL = 20000;
 	async function* read(parts,options) {
 		for (const [url,size] of parts) {
 			let given = 0, turn = 0;
@@ -792,8 +817,8 @@ window.veilDesk = (() => {
 
 	}
 	if (etc && pocket) {
-		GODOT_CONFIG.mainPack = 'veil-phone-eba819c5da3c0c69.pck';
-		GODOT_CONFIG.fileSizes['veil-phone-eba819c5da3c0c69.pck'] = 86024196;
+		GODOT_CONFIG.mainPack = 'veil-phone-92c5ac50b7674cdb.pck';
+		GODOT_CONFIG.fileSizes['veil-phone-92c5ac50b7674cdb.pck'] = 86024191;
 	}
 })();
 const engine = new Engine(GODOT_CONFIG);
