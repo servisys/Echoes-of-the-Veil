@@ -51,6 +51,9 @@ static func begin(g):
 	one.name = "Rays"
 	g.add_child(one)
 	one.setup(g,g.land.atmosphere)
+	# What was worked out beforehand would be counted twice.
+	g.archive.traced = true
+	g.land.scenery.lit.set_shader_parameter("bounced",0.)
 	one.moon = g.land.moon
 	one.known = one.told.bind(g)
 	one.sky = func(l):

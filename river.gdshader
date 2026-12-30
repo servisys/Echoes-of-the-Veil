@@ -32,6 +32,13 @@ void fragment(){
 	float height=texture(chart,(vec2(p.x+614.,p.y+162.)/2.+.5)/vec2(475.,181.)).r;
 	shore=mix(shore,smoothstep(-1.15,-.72,height+.22*(current-.5)+.16*(chop-.5)),open);
 	color=mix(color,vec3(.34,.43,.4),shore*smoothstep(.33,.74,foam+.19*chop));
+	// White water where the fall of the mountain comes down, monte_scena.gd.
+	float under=length((p-vec2(-369.8,22.7))*vec2(1.,.72));
+	if(under<11.){
+		float ring=.5+.5*sin(under*3.4-TIME*4.6+chop*3.);
+		float white=(1.-smoothstep(1.2,5.2,under+1.6*(foam-.5)))+.45*ring*(1.-smoothstep(3.,11.,under));
+		color=mix(color,vec3(.46,.58,.66),clamp(white*smoothstep(.22,.62,foam+.35*chop),0.,.9));
+	}
 	color*=mix(.48,1.,smoothstep(2.1,3.35,abs(p.x)+chop*.24));
 	// Match the four fixed lanterns without rendering a second camera.
 	float glow=0.;

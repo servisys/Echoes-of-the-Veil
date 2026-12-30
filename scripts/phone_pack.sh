@@ -14,7 +14,7 @@ for file in $(find assets -name '*.webp.import' -o -name '*.png.import'); do
     # The eye is read again to colour the iris, see kin.gd stained().
     case "$file" in assets/atlas/*|*/mira_eyes.webp.import) continue ;; esac
     # One picture is the whole sky: chip compression would show its squares.
-    case "$file" in */clouds.webp.import) sed -i 's/^process\/size_limit=0$/process\/size_limit=2048/' "$file"; continue ;; esac
+    case "$file" in */bounce.webp.import) continue ;; */clouds.webp.import) sed -i 's/^process\/size_limit=0$/process\/size_limit=2048/' "$file"; continue ;; esac
     limit=512
     # Colour of characters keeps a little more than their relief.
     case "$file" in
