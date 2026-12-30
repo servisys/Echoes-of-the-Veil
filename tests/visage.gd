@@ -104,7 +104,8 @@ func run():
 	Roster.picked = 1
 	Roster.draft = {"name":"Vesna","origin":2,"vocation":"ranger","step":1}
 	Roster.forge(g)
-	g.panel.find_child("Next",true,false).pressed.emit()
+	for i in 2:
+		g.panel.find_child("Next",true,false).pressed.emit()
 	var figure := actor()
 	pick(Visage.SEX,1)
 	pick(Visage.HEIGHT,4)

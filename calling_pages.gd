@@ -215,7 +215,7 @@ static func leaves(g,main: Control,page: int,names: Array,always:=false) -> int:
 			leaf[page] = i
 			g.CharacterSheet.open(g,page),Emblem.big)
 		b.name = "Leaf%d"%i
-		b.custom_minimum_size.y = 48 if always and not g.skin.touch else 66
+		b.custom_minimum_size.y = 38 if always and not g.skin.touch else 66
 		Look.dress(g,b,leaf[page]==i)
 		row.add_child(b)
 	return leaf[page]

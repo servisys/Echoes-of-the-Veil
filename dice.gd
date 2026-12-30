@@ -235,6 +235,9 @@ static func take(g,f,damage: float) -> float:
 		m /= (usual+TYPICAL)*.5
 		damage *= m
 		note(line+" • %d danni"%roundi(damage))
+	elif f and f.has_method("sure") and f.sure():
+		damage *= m
+		note("%s: nessun tiro lo evita • %d danni"%[who,roundi(damage)])
 	else:
 		# Out of the ground with the legs, through a chant with the mind.
 		var with := 4 if f and f.has_method("singing") and f.get("move") and f.move.size()>1 and f.move[1]==1 else 1

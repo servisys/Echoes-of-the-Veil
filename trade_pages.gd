@@ -51,7 +51,7 @@ static func talents(g,main: Control,phone: bool):
 		var key: Button = g.button(b[1],b[2])
 		key.name = b[0]
 		key.disabled = b[3] or not calm
-		key.custom_minimum_size = Vector2(150*Emblem.big,60 if phone else 44)
+		key.custom_minimum_size = Vector2(150*Emblem.big,60 if phone else 38)
 		key.add_theme_font_size_override("font_size",roundi(17*Emblem.big))
 		top.add_child(key)
 	if p.renewed:
@@ -91,7 +91,7 @@ static func talents(g,main: Control,phone: bool):
 		grid.columns = 4 if phone else 8
 		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_theme_constant_override("h_separation",10 if phone else 6)
-		grid.add_theme_constant_override("v_separation",8)
+		grid.add_theme_constant_override("v_separation",8 if phone else 4)
 		line.add_child(grid)
 		for n in Talents.RANKS.size():
 			var coin: Control = Folio.medal(g,PAGE,Folio.named([entry(g,i,n,calm)])[0],64.*Emblem.big if phone else 58.)

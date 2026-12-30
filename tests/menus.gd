@@ -51,7 +51,8 @@ func run():
 					g.CharacterSheet.Calls.leaf[6] = leaf
 				g.CharacterSheet.open(g,page)
 				medals += await inspect(g)
-			assert(medals>=4)
+			# Without a class there are no talents to show yet.
+			assert(medals>=4 or page==3 and g.path.vocation=="","%s %d: %d"%[part,page,medals])
 	g.path.verses = 4
 	g.path.mastery = 1
 	g.menu(true)

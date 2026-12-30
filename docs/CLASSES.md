@@ -32,7 +32,7 @@ Since 30 December 2026 a class owns its talents, its privileges and its sheet, i
 - **Privileges** (`DEEDS`): five, at levels 1, 9, 17, 25 and 33, written the same way.
 - **Ranks**: the two main blows and the arts have six ranks, 7% each, at levels 1, 6, 12, 20, 28 and 36 (`GRADES`). A master teaches them for crowns.
 - **New spells** (`SPELLS`): two for each class, from levels 10 and 18, only from a master. `spells.gd` plays them as a list of steps. Keys 0 and the one on its right; internal codes `KEY_5+5` and `KEY_5+6`.
-- **Sheet** (`dice.gd`): six abilities bought with 27 points at creation (a suggested set is ready), bonus of the origin (`KIN`), two points at levels 7, 15, 23, 31 and 37. Half of our level is a level of the SRD.
+- **Sheet** (`dice.gd`): six abilities bought with 27 points at creation (a suggested set is ready), bonus of the origin (`races.gd`, `SCORES`), two points at levels 7, 15, 23, 31 and 37. Half of our level is a level of the SRD.
 
 The twelve steps of a class in `craft.gd` arrive at the levels of `STEPS` in `talents.gd`: `craft.c.level` is the step, not the level of the hero.
 
@@ -42,7 +42,7 @@ Nothing the player chooses can fail. The weapon that strikes by itself may graze
 
 ### Masters
 
-`masters.gd` has one row for each settlement: name, highest level taught, four masters, one for each family of classes. A new settlement is one more row; its points must be open ground, `tests/masters.gd` checks it. Borgo di Mira teaches up to level 12, Valbruma 20, the Villaggio di vetro 28, the Borgo di sale 40.
+`masters.gd` has one row for each settlement: name, highest level taught, four masters, one for each family of classes. A new settlement is one more row; its points must be open ground, `tests/masters.gd` checks it. Borgo di Mira teaches up to level 12, Valbruma 20, the Villaggio di vetro 28, the Borgo di sale 40. How much a character of the last level gains from talents, ranks and scores together is measured with `tests/champions_fight.gd -- --table --level=40 --without=talents,ranks,scores`: about twice the wounds. The life of enemies follows it through `CRAFT` in `ranks.gd`.
 
 ### Saves
 

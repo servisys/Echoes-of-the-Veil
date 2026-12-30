@@ -15,7 +15,7 @@ const DEEDS := [
 	["Capolavoro",[["dmg","blows",12],["ac",2]]]]
 const TREES := [
 	[["Bulloni","cog",[["company","hp",12]]],["Olio","bottle-tonic-plus",[["wait","art0",.7]]],
-	["Canna lunga","crosshairs",[["company","power",6]]],["Pezzi di ricambio","cog",[["company","left",12]]],
+	["Canna lunga","crosshairs",[["company","power",4]]],["Pezzi di ricambio","cog",[["company","left",12]]],
 	["Valvola aperta","flash",[["wait","path",4]]],
 	["Fuoco incrociato","crosshairs",[["when","compagnia",4]]],["Rottami","sack",[["on","perdi",3.,"scudo",4]]],
 	["Officina","anvil",[["on","morde",4.5,"colpisci",30,"fuoco"],["company","power",15]]]],

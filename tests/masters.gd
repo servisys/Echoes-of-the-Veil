@@ -36,6 +36,9 @@ func run():
 				assert(g.land.walkable(spot,spot+way).slide(Vector3.UP).distance_to((spot+way).slide(Vector3.UP))<.1,"%s: %s"%[row[2],way])
 			for other in school[2]:
 				assert(other==row or other[0].distance_to(row[0])>2.)
+			# Nobody stands where another word is wanted from the same key.
+			for chest in g.land.CHESTS:
+				assert(Vector2(chest.x,chest.z).distance_to(row[0])>m.REACH+2.5)
 			for site in g.satchel.SITES:
 				assert(Vector2(site.x,site.z).distance_to(row[0])>3.)
 	p.choose("mago")

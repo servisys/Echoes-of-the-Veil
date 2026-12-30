@@ -20,10 +20,10 @@ const FEE := [120,60,140,280,480,750]
 # stands (x, z and the way it faces), name, body, dye, hair, what it says.
 const SCHOOLS := [
 	["Borgo di Mira",12,[
-		[Vector2(-7.6,22.4),2.4,"Rinaldo","smith",Color(.62,.5,.45),Color("6a4a30"),"«La spada la sai tenere. Adesso ti insegno a non pensarci.»"],
+		[Vector2(-14,20),1.9,"Rinaldo","smith",Color(.62,.5,.45),Color("6a4a30"),"«La spada la sai tenere. Adesso ti insegno a non pensarci.»"],
 		[Vector2(8.,22.6),-2.4,"Agnese","mira",Color(.6,.85,.55),Color("b08a5a"),"«Le mani calde non bastano. Bisogna sapere dove metterle.»"],
 		[Vector2(11.,19.6),-1.9,"Quirino","ferry",Color(.55,.62,1.),Color("c8c4c0"),"«Hai imparato una formula? Bene. Ora impara perché funziona.»"],
-		[Vector2(-10.8,19.4),1.9,"La Zoppa","mira",Color(.42,.36,.48),Color("e0dcd8"),"«Nessuno ti ha visto venire qui. Nemmeno io.»"]]],
+		[Vector2(-15,16),1.6,"La Zoppa","mira",Color(.42,.36,.48),Color("e0dcd8"),"«Nessuno ti ha visto venire qui. Nemmeno io.»"]]],
 	["Valbruma",20,[
 		[Vector2(-22,86),1.2,"Brando","smith",Color(.5,.56,.7),Color("2a2024"),"«A Mira ti hanno insegnato a colpire. Qui si impara a finire.»"],
 		[Vector2(-22,90),1.9,"Fiorenza","mira",Color(.7,.95,.6),Color("8a3a1e"),"«La nebbia ascolta. Parla piano, e lascia che faccia lei.»"],
