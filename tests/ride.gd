@@ -57,7 +57,7 @@ func seated(g):
 		# Beside the body, not in it, and off the ground.
 		var g_: Vector3 = s.spec.girth
 		assert(foot.x*hand>.17 and Vector2(foot.x/g_.y,(foot.y-g_.x)/g_.z).length()>1.,str([s.spec.file,g.path.origin,foot]))
-		assert(foot.y>.4 and foot.y<1.4 and absf(foot.z)<.4,str([s.spec.file,g.path.origin,foot]))
+		assert(foot.y>.35 and foot.y<s.spec.seat.y-.4 and absf(foot.z)<.4,str([s.spec.file,g.path.origin,foot]))
 
 func run():
 	var g = start()
@@ -99,14 +99,14 @@ func run():
 	# Every body sits in the saddle, holds the reins and stands in the irons,
 	# on a slope too, and the animal does not graze under a rider.
 	# So does everybody on every animal.
-	r.owned = (1<<20)-1
-	for kind in [1,2,3,4,0]:
+	r.owned = (1<<r.Mounts.COUNT)-1
+	for kind in range(r.Mounts.KINDS.size()-1,-1,-1):
 		r.pick(g,kind*4+1)
 		assert(r.mode==r.FOOT)
 		g.action(KEY_X)
 		step(g,3.2)
 		assert(r.mode==r.HORSE and r.steed.spec==r.Steed.KINDS[kind])
-		for origin in 5:
+		for origin in g.path.ORIGINS.size():
 			g.path.origin = origin
 			g.hero.look.outfit(g)
 			for slope in [0.,-.35,.35]:

@@ -4,7 +4,7 @@
 # the horse and the saddle of the horse on everybody. Writes assets/characters
 # and the pictures in assets/materials/mounts. Units are metres, y is up and
 # the animal looks toward -z.
-# python art/ready.py FOLDER_OF_MODELS horse stag cat bones ...
+# python art/ready.py FOLDER_OF_MODELS horse stag cat wolf ...
 import sys,os
 import numpy as np,bpy,bmesh
 from mathutils import Vector
@@ -90,6 +90,9 @@ def heat(body,rig,voxel):
     bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.mesh.fill_holes(sides=0);bpy.ops.mesh.normals_make_consistent(inside=False);bpy.ops.object.mode_set(mode='OBJECT')
     q=game(points(c));print('hide',len(q),q.min(0).round(2),q.max(0).round(2))
     m=c.modifiers.new('r','REMESH');m.mode='VOXEL';m.voxel_size=voxel;bpy.ops.object.modifier_apply(modifier='r');lighter(c,30000)
+    # Crumbs inside, and faces without area, stop the heat.
+    lab=pieces(c);print('crumbs',len(np.unique(lab))-1);d=take(c,lab==np.bincount(lab).argmax(),'t');bpy.data.objects.remove(c);c=d;only(c)
+    bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.mesh.remove_doubles(threshold=.002);bpy.ops.mesh.dissolve_degenerate(threshold=.001);bpy.ops.mesh.quads_convert_to_tris();bpy.ops.object.mode_set(mode='OBJECT')
     bpy.ops.object.select_all(action='DESELECT');c.select_set(True);rig.select_set(True);bpy.context.view_layer.objects.active=rig
     bpy.ops.object.parent_set(type='ARMATURE_AUTO')
     W=np.zeros((len(c.data.vertices),len(NAMES)));at={g.index:NAMES.index(g.name) for g in c.vertex_groups if g.name in NAMES}
@@ -407,13 +410,16 @@ def beast(name,c,bridle,extra=None,normal=True):
         # No picture: coordinates for the grain only.
         u=main.data.uv_layers.new(name='UVMap');P=game(points(main));L=np.empty(len(main.data.loops),int);main.data.loops.foreach_get('vertex_index',L);u.data.foreach_set('uv',np.c_[P[L,2]*.4+P[L,0]*.3,P[L,1]*.16].ravel())
     main.name=main.data.name='Horse';paint(main,c,S)
-    t=hull(main,*c['ribs']) if 'ribs' in c else tree(main)
+    tied=untied(main,c) if 'brush' in c else None
+    t=hull(main,*c['ribs']) if 'ribs' in c else combed(main,*c['fleece']) if 'fleece' in c else tree(main)
     for p in(cloth,saddle,loose):put(p,back(refit(game(points(p)),src,t,.03,.03,(1.3,c['axis']))))
     rig=armature(S)
     if 'ribs' in c:W=lambda P:closest(P,S)
     else:
         Hm=heat(main,rig,c.get('voxel',.014));W=lambda P:near(P,Hm)
-    M=stance(S,T);all=[(main,W(game(points(main))))]+[(p,W(game(points(p))) if w is None else w(p)) for p,w in parts]
+    M=stance(S,T);own=W(game(points(main)))
+    if tied is not None:own=hanging((own,game(points(main))[:,1]),tied,S)
+    all=[(main,own)]+[(p,W(game(points(p))) if w is None else w(p)) for p,w in parts]
     rig2=rig;V=[];F=[];face=tree(main);bridle(face,V,F,main)
     if V:p=leather(V,F);all.append((p,rigid(p,'neck' if name=='cat' else 'head')))
     all+=[(p,trunk(game(points(p)),S) if p is not cloth or 'ribs' in c else W(game(points(p)))) for p in(cloth,saddle,loose)]
@@ -425,6 +431,36 @@ def beast(name,c,bridle,extra=None,normal=True):
     tack=[p for p,_ in all if p.name.split('.')[0] in('Saddle','Bridle')];rest=[p for p,_ in all if p not in tack]
     tack=[join(tack,'Saddle')]
     tell(T,tree(main) if 'ribs' not in c else hull(main,*c['ribs']),c['bit']);export(name,rig,rest+tack)
+# A tail that lies against the legs must not walk with them: whoever is nearer,
+# along the skin, to the tail than to the body belongs to the tail, and the
+# skin that would join the two below a height is cut.
+def untied(o,c):
+    import heapq
+    V=game(points(o));u=-(V[:,2]-.02)/c['scale']-c['mid'];y=V[:,1]/c['scale'];tail,body,cut=c['brush']
+    n=len(V);e=np.empty(len(o.data.edges)*2,int);o.data.edges.foreach_get('vertices',e);e=e.reshape(-1,2);L=np.linalg.norm(V[e[:,0]]-V[e[:,1]],axis=1);K=[[] for _ in range(n)]
+    for (i,j),d in zip(e.tolist(),L.tolist()):K[i].append((j,d));K[j].append((i,d))
+    D=np.full(n,9.);who=np.zeros(n);q=[]
+    for w,m in((1,tail(u,y)),(0,body(u,y))):
+        for i in np.nonzero(m)[0].tolist():D[i]=0;who[i]=w;q.append((0.,i))
+    heapq.heapify(q)
+    while q:
+        d,i=heapq.heappop(q)
+        if d>D[i]:continue
+        for j,l in K[i]:
+            if d+l<D[j]:D[j]=d+l;who[j]=who[i];heapq.heappush(q,(d+l,j))
+    bm=bmesh.new();bm.from_mesh(o.data);bm.verts.ensure_lookup_table()
+    F=[f for f in bm.faces if len({who[v.index] for v in f.verts})>1 and max(y[v.index] for v in f.verts)<cut];print('untied',int(who.sum()),len(F));bmesh.ops.delete(bm,geom=F,context='FACES_ONLY');bm.to_mesh(o.data);bm.free()
+    m=smooth(o,np.c_[who,1-who],10)[:,0];return np.where(y<cut,who,m)
+def hanging(W,m,S):
+    m=m[:,None];y=W[1];W=W[0];n=NAMES.index;a,b,d=(S[k][1] for k in('tail','tail2','tail3'));q=1-st(b-.1,b+.1,y);r=1-st(d-.1,d+.1,y)
+    B=np.zeros_like(W);B[:,n('tail')]=1-q;B[:,n('tail2')]=q*(1-r);B[:,n('tail3')]=q*r
+    W=W.copy();legs=[n(k) for k in NAMES if k[:4]=='tail'];W[:,legs]*=m;W/=np.maximum(W.sum(1,keepdims=True),1e-6);return W*(1-m)+B*m
+# Long hair is no ground for a blanket: a smoother and slightly larger body.
+def combed(o,many,gap):
+    c=o.copy();c.data=o.data.copy();bpy.context.scene.collection.objects.link(c);V=game(points(c));e=np.empty(len(c.data.edges)*2,int);c.data.edges.foreach_get('vertices',e);e=e.reshape(-1,2);k=np.bincount(e.ravel(),minlength=len(V))[:,None]+1e-9
+    for _ in range(many):
+        s=np.zeros_like(V);np.add.at(s,e[:,0],V[e[:,1]]);np.add.at(s,e[:,1],V[e[:,0]]);V=.5*V+.5*s/k
+    put(c,back(V));N=np.empty(len(V)*3);c.data.vertices.foreach_get('normal',N);put(c,back(V+game(N.reshape(-1,3))*gap));t=tree(c);bpy.data.objects.remove(c);return t
 def rigid(p,n):
     W=np.zeros((len(p.data.vertices),len(NAMES)));W[:,NAMES.index(n)]=1;return W
 # Red where hooves and muzzle are, green where horns are.
@@ -495,6 +531,72 @@ def ram():
     def bridle(t,V,F,m):
         loop(t,(-.12,1.58,-1.07),(-.3,-.25,-1),(0,1,0),.008,.018,V,F,30,.25)
     beast('ram',RAM,bridle)
+# So were the animals of the later peoples.
+WOLF=dict(file='lupo',turn=180,tall=2.2,scale=.93,mid=.2,axis=1.12,sock=(0,.1),bit=(.07,1.47,-1.2),
+ S=dict(hips=(0,1.42,-.68),spine=(0,1.45,-.3),chest=(0,1.35,.1),neck=(0,1.5,.4),neck2=(-.05,1.7,.62),head=(-.1,1.82,.85),tail=(-.02,1.36,-1.04),tail2=(-.05,1.,-1.14),tail3=(-.08,.72,-1.17),
+  fore_l=(-.2,1.1,.26),knee_l=(-.205,.52,.305),fetlock_l=(-.2,.13,.35),thigh_l=(-.17,1.1,-.72),hock_l=(-.21,.46,-.95),heel_l=(-.23,.13,-.92),
+  fore_r=(.18,1.1,.26),knee_r=(.17,.52,.285),fetlock_r=(.18,.13,.31),thigh_r=(.16,1.1,-.72),hock_r=(.13,.46,-1.),heel_r=(.17,.13,-.95)),
+ T=dict(neck2=(0,1.7,.62),head=(0,1.82,.85),fore=(.19,1.1,.26),knee=(.19,.52,.295),fetlock=(.19,.13,.33),thigh=(.17,1.1,-.72),hock=(.18,.46,-.97),heel=(.2,.13,-.93)),
+ ends=dict(head=(-.22,1.62,1.2),tail3=(-.1,.45,-1.2)),turned=dict(neck2=around(-8),head=around(-20)),
+ fleece=(25,.03),brush=(lambda u,y:(u<-1.12)&(y<1.1)&(y>.55),lambda u,y:(u>-.9)|(y<.4)|(y>1.4),1.05))
+def wolf():
+    def bridle(t,V,F,m):
+        loop(t,(-.2,1.5,-1.16),(-.3,-.25,-1),(0,1,0),.006,.014,V,F,30,.2)
+    beast('wolf',WOLF,bridle)
+PONY=dict(file='pony',turn=180,tall=1.95,scale=.95,mid=.1,axis=1.05,sock=(0,.1),bit=(.09,1.25,-1.12),
+ S=dict(hips=(0,1.25,-.62),spine=(0,1.25,-.25),chest=(0,1.2,.15),neck=(0,1.25,.42),neck2=(0,1.5,.7),head=(0,1.68,.95),tail=(0,1.32,-1.),tail2=(0,.95,-1.08),tail3=(0,.6,-1.08),
+  fore=(.16,.9,.4),knee=(.15,.5,.435),fetlock=(.16,.17,.41),thigh=(.17,1.,-.65),hock=(.14,.5,-.78),heel=(.15,.17,-.74)),
+ ends=dict(head=(0,1.25,1.15),tail3=(0,.1,-1.08)),
+ fleece=(0,.02),brush=(lambda u,y:(u<-.98)&(y<1.1)|(u<-.9)&(y<.45)&(y>.2),lambda u,y:u>-.78,1.))
+def pony():
+    def bridle(t,V,F,m):
+        loop(t,(0,1.27,-1.08),(0,-.6,-.8),(0,.8,-.6),.006,.013,V,F,30,.25)
+    beast('pony',PONY,bridle)
+def blunt(m):
+    # Two thorns beside the tail, left there by the generator.
+    V=game(points(m));k=(np.abs(V[:,0])>.13)&(V[:,2]>1.);V[k,2]=1.;o=faces_uv(m);L=np.empty(len(m.data.loops),int);m.data.loops.foreach_get('vertex_index',L);f=k[L]
+    good=np.nonzero(~k&(np.abs(V[:,0])>.13)&(V[:,2]>.93)&(np.abs(V[:,1]-1.22)<.1))[0][0];o[f]=o[np.nonzero(L==good)[0][0]];set_uv(m,o);put(m,back(V))
+BOAR=dict(file='cinghiale',turn=180,tall=1.85,scale=1.,mid=.4,axis=1.,sock=(0,.12),bit=(.1,1.24,-1.32),fleece=(6,.025),eye=(1.46,-1.145,.03),fix=lambda m:blunt(m),
+ S=dict(hips=(0,1.2,-.72),spine=(0,1.2,-.4),chest=(0,1.2,.05),neck=(0,1.3,.38),neck2=(0,1.35,.54),head=(0,1.38,.68),tail=(0,1.24,-1.),tail2=(0,1.23,-1.06),tail3=(0,1.22,-1.1),
+  fore=(.2,.78,.25),knee=(.19,.42,.25),fetlock=(.2,.13,.27),thigh=(.19,.85,-.75),hock=(.18,.42,-.97),heel=(.2,.13,-.92)),
+ ends=dict(head=(0,1.15,1.08)),horn=lambda P:st(.16,.18,np.abs(P[:,0]))*(P[:,2]<-1.25)*(P[:,1]>1.1))
+def boar():
+    def bridle(t,V,F,m):
+        loop(t,(0,1.2,-1.24),(0,-.3,-1),(0,1,0),.006,.016,V,F,30,.17)
+    beast('boar',BOAR,bridle)
+BEAR=dict(file='orso',turn=180,tall=1.75,scale=1.,mid=.3,axis=1.05,sock=(0,.1),bit=(.12,1.3,-1.3),fleece=(4,.035),
+ S=dict(hips=(0,1.25,-.75),spine=(0,1.25,-.35),chest=(0,1.2,.08),neck=(0,1.25,.4),neck2=(0,1.3,.58),head=(0,1.36,.76),tail=(0,1.2,-1.24),tail2=(0,1.15,-1.27),tail3=(0,1.1,-1.29),
+  fore=(.27,.9,.18),knee=(.3,.46,.15),fetlock=(.3,.13,.13),thigh=(.27,.85,-.88),hock=(.31,.42,-1.05),heel=(.33,.13,-1.1)),
+ ends=dict(head=(0,1.25,1.25)))
+def bear():
+    def bridle(t,V,F,m):
+        loop(t,(0,1.28,-1.34),(0,-.15,-1),(0,1,0),.006,.016,V,F,30,.2)
+    beast('bear',BEAR,bridle)
+MOOSE=dict(file='alce',turn=180,tall=2.4,scale=.95,mid=.38,axis=1.2,sock=(0,.1),bit=(.1,1.45,-1.35),fleece=(4,.02),
+ S=dict(hips=(0,1.4,-.72),spine=(0,1.4,-.35),chest=(0,1.38,.08),neck=(0,1.5,.42),neck2=(0,1.6,.62),head=(0,1.7,.8),tail=(0,1.5,-1.1),tail2=(0,1.48,-1.17),tail3=(0,1.42,-1.21),
+  fore=(.18,1.,.29),knee=(.17,.56,.31),fetlock=(.17,.16,.28),thigh=(.17,1.05,-.78),hock=(.165,.62,-1.06),heel=(.22,.16,-1.02)),
+ ends=dict(head=(0,1.45,1.2)),horn=lambda P:np.maximum(st(1.83,1.87,P[:,1])*(np.abs(P[:,0])>.13),(np.abs(P[:,0])>.33))*(P[:,2]<-.7)*(P[:,1]>1.65))
+def moose():
+    def bridle(t,V,F,m):
+        loop(t,(0,1.42,-1.36),(0,-.4,-1),(0,1,0),.006,.014,V,F,30,.25);loop(t,(0,1.55,-1.17),(0,.35,-1),(0,1,0),.006,.014,V,F,30,.22)
+        for s in(-1,1):cheek(t,(s*.1,1.45,-1.36),(s*.1,1.56,-1.17),.008,.011,V,F)
+    beast('moose',MOOSE,bridle)
+BISON=dict(file='bisonte',turn=180,tall=1.95,scale=.95,mid=.52,axis=1.1,sock=(0,.1),bit=(.12,1.05,-1.6),fleece=(2,.02),
+ S=dict(hips=(0,1.25,-.85),spine=(0,1.25,-.45),chest=(0,1.25,.05),neck=(0,1.3,.5),neck2=(0,1.35,.68),head=(0,1.45,.85),tail=(0,1.42,-1.24),tail2=(0,1.32,-1.31),tail3=(0,1.22,-1.33),
+  fore=(.2,.85,.33),knee=(.2,.45,.33),fetlock=(.2,.14,.32),thigh=(.2,.95,-.92),hock=(.2,.52,-1.16),heel=(.23,.14,-1.12)),
+ T=dict(heel=(.22,.14,-1.07)),ends=dict(head=(0,1.05,1.2)),horn=lambda P:st(.31,.34,np.abs(P[:,0]))*(P[:,2]<-1.27)*(P[:,1]>1.15))
+def bison():
+    def bridle(t,V,F,m):
+        loop(t,(0,1.08,-1.58),(0,-.5,-1),(0,1,-.4),.006,.016,V,F,30,.25)
+    beast('bison',BISON,bridle)
+RHINO=dict(file='rinoceronte',turn=180,tall=1.85,scale=.95,mid=.42,axis=1.1,sock=(0,.1),bit=(.16,1.,-1.42),fleece=(4,.05),
+ S=dict(hips=(0,1.2,-.85),spine=(0,1.2,-.42),chest=(0,1.2,.05),neck=(0,1.25,.42),neck2=(0,1.25,.6),head=(0,1.28,.78),tail=(0,1.35,-1.36),tail2=(0,1.2,-1.4),tail3=(0,1.05,-1.4),
+  fore=(.24,.8,.2),knee=(.24,.44,.16),fetlock=(.23,.14,.17),thigh=(.25,.9,-1.),hock=(.235,.42,-1.2),heel=(.24,.14,-1.14)),
+ T=dict(heel=(.24,.14,-1.11)),ends=dict(head=(0,.95,1.25)),horn=lambda P:np.maximum((P[:,2]<-1.52)*st(1.02,1.08,P[:,1]),(P[:,2]<-1.35)*st(1.2,1.25,P[:,1])))
+def rhino():
+    def bridle(t,V,F,m):
+        loop(t,(0,1.,-1.4),(0,-.35,-1),(0,1,0),.006,.018,V,F,30,.3)
+    beast('rhino',RHINO,bridle)
 GLOW=[A(.07,2.02,-1.2)]
 def flames(F,n):
     # Three points for each step of a ribbon; a new ribbon starts where no
