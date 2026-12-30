@@ -199,9 +199,92 @@ def troll_shape(c):
     w=ears(c,.074,.030,.016,1.55,1.592,1.622);c.push(w*c.at((.085,-.03,1.600),(.02,.03,.0060)),(0,.004,-.004));neck(c,1.10 if c.sex==0 else .98,1.12 if c.sex==0 else 1.02)
 TROLL_SCARS=[[([(.0300,-.146,1.6600),(.0360,-.146,1.6440),(.0385,-.137,1.6350)],.0012),([(-.0500,-.120,1.5920),(-.0440,-.126,1.5760)],.0012)],[([(-.0480,-.120,1.6000),(-.0400,-.132,1.5860)],.0010)]]
 PEOPLES.update({
- 9:dict(own=[HALFELF_OWN,halve(HALFELF_OWN,.7)+[('mouth/mouth-lowerlip-volume-incr',.35),('mouth/mouth-upperlip-volume-incr',.35),('eyes/eye-corner2-up',.35)]+[('eyes/eye-scale-incr',.3)]],shape=halfelf_shape,depth=1.1,rim=(.90,.98),fall=(.28,.5),
+ 9:dict(own=[HALFELF_OWN,halve(HALFELF_OWN,.7)+[('mouth/mouth-lowerlip-volume-incr',.35),('mouth/mouth-upperlip-volume-incr',.35),('eyes/eye-corner2-up',.35)]+[('eyes/eye-scale-incr',.3)]],shape=halfelf_shape,depth=1.1,
   skin=fleshy([.625,.485,.405],[.530,.430,.395],[.690,.390,.320],[.620,.300,.270],brow=[.165,.110,.075],brows=1.3,age=.18,stubble=.10,freckles=.35,rough=.55,mark=strokes([.13,.24,.22],([(.0560,-.100,1.6360),(.0600,-.095,1.6240),(.0575,-.100,1.6120),(.0520,-.110,1.6040)],.0011,False),([(.0620,-.092,1.6300),(.0660,-.085,1.6220),(.0630,-.090,1.6130)],.0008,False)))),
- 10:dict(own=[HALFORC_OWN,halve(HALFORC_OWN,.45)+[('mouth/mouth-lowerlip-volume-incr',.5),('mouth/mouth-upperlip-volume-incr',.3)]+lr(('cheek/#-cheek-bones-incr',.5))],shape=halforc_shape,depth=1.4,rim=(.93,.95),fall=(.28,.32),fangs=tusks([.0190,-.1475,1.5515],[[0,0,0],[.0015,-.0045,.0050],[.0035,-.0070,.0115],[.0040,-.0062,.0180]],.0043,.72),
+ 10:dict(own=[HALFORC_OWN,halve(HALFORC_OWN,.45)+[('mouth/mouth-lowerlip-volume-incr',.5),('mouth/mouth-upperlip-volume-incr',.3)]+lr(('cheek/#-cheek-bones-incr',.5))],shape=halforc_shape,depth=1.4,fangs=tusks([.0190,-.1475,1.5515],[[0,0,0],[.0015,-.0045,.0050],[.0035,-.0070,.0115],[.0040,-.0062,.0180]],.0043,.72),
   skin=fleshy([.440,.400,.290],[.345,.350,.285],[.520,.330,.245],[.400,.235,.200],brow=[.085,.068,.055],brows=1.25,age=.55,stubble=.32,leather=.35,warts=.25,rough=.58,scars=[[([(.0430,-.142,1.6680),(.0400,-.143,1.6480),(.0420,-.132,1.6360)],.0011),([(.0410,-.134,1.6100),(.0460,-.128,1.5930)],.0011),([(-.0090,-.155,1.5680),(-.0120,-.155,1.5560),(-.0100,-.153,1.5420)],.0010)],[([(-.0480,-.122,1.6040),(-.0360,-.138,1.5880)],.0010)]])),
- 11:dict(own=[TROLL_OWN,halve(TROLL_OWN,.6)+[('mouth/mouth-lowerlip-volume-incr',.5)]],shape=troll_shape,depth=1.6,rim=(.92,.95),fall=(.28,.32),fangs=tusks([.0230,-.1470,1.5520],[[0,0,0],[.0060,-.0110,.0010],[.0165,-.0230,.0100],[.0260,-.0290,.0290],[.0290,-.0270,.0520]],.0072,.60,bands=((.30,.37),)),
+ 11:dict(own=[TROLL_OWN,halve(TROLL_OWN,.6)+[('mouth/mouth-lowerlip-volume-incr',.5)]],shape=troll_shape,depth=1.6,fangs=tusks([.0230,-.1470,1.5520],[[0,0,0],[.0060,-.0110,.0010],[.0165,-.0230,.0100],[.0260,-.0290,.0290],[.0290,-.0270,.0520]],.0072,.60,bands=((.30,.37),)),
   skin=fleshy([.265,.365,.410],[.200,.330,.300],[.360,.320,.400],[.250,.225,.300],brow=None,age=1.,leather=.9,warts=.7,rough=.57,blush=.8,shaven=.10,lash=.9,scars=TROLL_SCARS,mark=strokes([.62,.60,.52],([(.0360,-.138,1.6120),(.0480,-.124,1.5990),(.0540,-.112,1.5830)],.0017,True),([(.0400,-.132,1.6050),(.0440,-.128,1.5900),(.0450,-.124,1.5740)],.0014,True),([(0,-.150,1.6560),(0,-.146,1.6720),(0,-.138,1.6900)],.0019,True),([(.0120,-.150,1.6580),(.0135,-.146,1.6720),(.0120,-.140,1.6840)],.0013,True))))})
+# --------------------------------------------------------------- the humans
+HUMAN_OWN=[('head/head-rectangular',.30),('chin/chin-width-incr',.25),('chin/chin-cleft-incr',.45),('nose/nose-hump-incr',.30),('nose/nose-width1-incr',.2)]+lr(('cheek/#-cheek-bones-incr',.45),('cheek/#-cheek-volume-decr',.35))
+def human_shape(c):
+    m=c.sex==0;k=1. if m else .35
+    c.bump((.026,-.148,1.6440),(.021,.035,.0085),(0,-.0055*k,-.0022*k));c.bump((0,-.150,1.6420),(.0095,.03,.0090),(0,-.0030*k,-.0010*k))
+    c.bump((.055,-.115,1.6035),(.014,.028,.0095),(.0024,-.0030,.0008));c.bump((.049,-.115,1.5755),(.013,.03,.0130),(-.0026,.0024,0))
+    c.bump((.056,-.074,1.5470),(.017,.032,.0190),(.0052*k,-.001,-.0030*k));c.bump((0,-.146,1.5190),(.020,.03,.0120),(0,-.0038*k,-.0022*k))
+    if m:c.bump((.0050,-.155,1.6110),(.0070,.02,.0100),(.0014,.0004,0));c.push(c.at((0,-.158,1.6050),(.011,.02,.0140))*c.s,(.0011,0,0))
+    else:c.bump((0,-.156,1.5500),(.015,.02,.0050),(0,-.0028,0));c.bump((0,-.156,1.5615),(.012,.02,.0040),(0,-.0018,.0006));c.bump((0,-.168,1.5870),(.0085,.018,.0070),(0,.0010,.0022))
+    neck(c,1.08 if m else .96,1.02)
+# ---------------------------------------------------------------- the elves
+ELF_OWN=[('head/head-oval',.4),('head/head-scale-vert-incr',.35),('chin/chin-triangle',.35),('chin/chin-width-decr',.35),('nose/nose-scale-horiz-decr',.55),('nose/nose-greek-incr',.5),('eyes/eye-corner2-up',.8),('eyebrows/eyebrows-angle-up',.45)]+lr(('cheek/#-cheek-bones-incr',1.),('cheek/#-cheek-volume-decr',.65))
+def elf_shape(c):
+    m=c.sex==0;k=1. if m else .6;z=c.r[:,2];f=(np.arange(len(c.r))<N0)
+    c.wide(smooth(1.605,1.545,z)*f,.955);c.push(np.clip((1.600-z)/.09,0,1.05)*smooth(.03,-.06,c.r[:,1]),(0,0,-.0050))
+    c.bump((.030,-.148,1.6455),(.021,.03,.0070),(.0010,-.0050*k,.0020));c.bump((.056,-.112,1.6045),(.014,.028,.0080),(.0058,-.0050,.0022));c.bump((.050,-.112,1.5760),(.014,.03,.0150),(-.0050,.0042,0))
+    c.bump((0,-.158,1.6080),(.0050,.02,.0160),(0,-.0038,0));c.bump((0,-.168,1.5880),(.0080,.018,.0070),(0,-.0010,.0008))
+    c.bump((.0400,-.135,1.6260),(.0060,.02,.0060),(.0012,.0,.0016));c.bump((0,-.156,1.5495),(.014,.02,.0050),(0,-.0022,0));c.bump((0,-.146,1.5170),(.012,.03,.0110),(0,-.0040*k,-.0020))
+    ears(c,.018,.052,.058,1.7,1.588,1.628);neck(c,.98 if m else .92,.98)
+# --------------------------------------------------------------- the dwarves
+DWARF_OWN=[('head/head-square',.6),('head/head-fat-incr',.25),('head/head-scale-horiz-incr',.5),('chin/chin-width-incr',.5),('nose/nose-volume-incr',.7),('nose/nose-point-width-incr',.7),('nose/nose-width3-incr',.6),('eyebrows/eyebrows-trans-down',.4),('ears/l-ear-scale-incr',.5),('ears/r-ear-scale-incr',.5)]+lr(('cheek/#-cheek-volume-incr',.45),('cheek/#-cheek-bones-incr',.8))
+def dwarf_shape(c):
+    m=c.sex==0;k=1. if m else .45;z=c.r[:,2];f=(np.arange(len(c.r))<N0)
+    c.wide(smooth(1.690,1.610,z)*f,1.045);c.push(smooth(1.55,1.70,z)*f,(0,0,-.0050))
+    c.bump((.026,-.148,1.6440),(.021,.035,.0090),(0,-.0110*k,-.0042*k));c.bump((0,-.150,1.6420),(.0100,.03,.0090),(0,-.0055*k,-.0020*k));c.bump((.056,-.115,1.6030),(.017,.030,.0110),(.0055,-.0065,.0010))
+    c.bump((0,-.168,1.5910),(.0130,.024,.0110),(0,-.0090*k-.003,-.0010));c.bump((.0120,-.153,1.5860),(.0080,.020,.0080),(.0050*k+.001,-.0025,.0008));c.bump((0,-.157,1.6100),(.0085,.02,.0090),(0,-.0050*k,0))
+    c.bump((.058,-.072,1.5480),(.018,.034,.0220),(.0070*k,-.002,-.0025*k));c.bump((0,-.146,1.5200),(.024,.03,.0130),(0,-.0060*k,-.0005))
+    ears(c,.006,.004,.003,1.2);neck(c,1.36 if m else 1.12,1.22 if m else 1.06)
+# ----------------------------------------------------------- the border dead
+DEAD_OWN=[('head/head-fat-decr',.6),('head/head-rectangular',.35),('head/head-age-incr',.30),('nose/nose-scale-horiz-decr',.35),('nose/nose-volume-decr',.3),('mouth/mouth-scale-vert-decr',.45),('eyes/eye-push1-in',.5),('forehead/forehead-temple-decr',.6)]+lr(('cheek/#-cheek-volume-decr',1.),('cheek/#-cheek-bones-incr',.8),('cheek/#-cheek-inner-decr',.5))
+def dead_shape(c):
+    m=c.sex==0;k=1. if m else .75
+    c.bump((.026,-.148,1.6450),(.021,.035,.0080),(0,-.0070*k,-.0015));c.bump((.0325,-.140,1.6120),(.014,.02,.0060),(0,.0030*k,0));c.bump((.069,-.090,1.6480),(.013,.035,.0180),(-.0050*k,.001,0))
+    c.bump((.055,-.115,1.6055),(.013,.030,.0080),(.0050,-.0060,.0015));c.bump((.048,-.112,1.5760),(.016,.03,.0170),(-.0095*k,.0085*k,0));c.bump((.0330,-.130,1.5700),(.010,.02,.0120),(-.0010,.0040*k,0))
+    c.bump((0,-.158,1.6120),(.0060,.02,.0100),(0,-.0034,0));c.bump((0,-.168,1.5870),(.0090,.018,.0070),(0,.0050,.0030));c.bump((0,-.156,1.5560),(.022,.02,.0080),(0,.0026,0))
+    c.bump((.055,-.074,1.5470),(.015,.030,.0170),(.0040*k,0,-.0030));c.bump((0,-.146,1.5190),(.015,.03,.0110),(0,-.0050*k,-.0030))
+    ears(c,-.002,.006,.004,1.2);neck(c,.96 if m else .90,.94)
+# ----------------------------------------------------------------- the orcs
+ORC_OWN=[('head/head-square',.7),('chin/chin-width-incr',.8),('chin/chin-prognathism-incr',.5),('nose/nose-width3-incr',.8),('nose/nose-flaring-incr',.7),('nose/nose-base-up',.5),('mouth/mouth-scale-horiz-incr',.8),('eyebrows/eyebrows-angle-down',.6),('forehead/forehead-trans-backward',.6),('neck/neck-scale-horiz-incr',.5)]
+def orc_shape(c):
+    halforc_shape(c);m=1. if c.sex==0 else .5;z=c.r[:,2];front=smooth(-.03,-.10,c.r[:,1]);f=(np.arange(len(c.r))<N0)
+    c.p[:,1]+=.014*m*smooth(1.655,1.725,z)*front;c.wide(smooth(1.600,1.545,z)*f,1+.07*m)
+    c.bump((.026,-.148,1.6440),(.022,.035,.0085),(0,-.0075*m,-.0030*m));c.bump((0,-.168,1.5890),(.0130,.018,.0110),(0,.0055*m,.0050*m));c.bump((.0125,-.152,1.5850),(.0080,.018,.0080),(.0040*m,-.0012,.0025*m))
+    c.bump((0,-.150,1.5510),(.038,.05,.0170),(0,-.0070*m,0));c.bump((.0240,-.147,1.5510),(.0080,.02,.0065),(.0020,-.0060*m-.002,0));c.bump((0,-.146,1.5190),(.028,.03,.0140),(0,-.0070*m,-.0050*m));c.bump((.060,-.074,1.5520),(.017,.034,.0220),(.0070*m,0,-.0020))
+    ears(c,.016,.012,.014,1.3);neck(c,1.14 if c.sex==0 else 1.04,1.10 if c.sex==0 else 1.02)
+# --------------------------------------------------------------- the goblins
+GOBLIN_OWN=[('head/head-invertedtriangular',.6),('head/head-round',.3),('chin/chin-triangle',.8),('chin/chin-prominent-incr',.6),('nose/nose-scale-vert-incr',.8),('nose/nose-point-down',.6),('mouth/mouth-scale-horiz-incr',1.),('mouth/mouth-angles-up',.7),('mouth/mouth-scale-vert-decr',.3),('eyes/eye-scale-incr',.9),('eyebrows/eyebrows-angle-up',.3)]+lr(('cheek/#-cheek-bones-incr',.9),('cheek/#-cheek-volume-decr',.6))
+def goblin_shape(c):
+    m=1. if c.sex==0 else .7;z=c.r[:,2];f=(np.arange(len(c.r))<N0);front=smooth(-.03,-.10,c.r[:,1])
+    c.wide(smooth(1.590,1.530,z)*f,1-.10*m);c.wide(smooth(1.640,1.700,z)*f,1.035)
+    c.bump((.027,-.148,1.6450),(.020,.035,.0080),(0,-.0070*m,-.0005));c.bump((0,-.150,1.6420),(.0085,.03,.0080),(0,-.0050*m,-.0030*m))
+    c.bump((0,-.158,1.6080),(.0075,.022,.0170),(0,-.0115*m,-.0010));c.bump((0,-.168,1.5920),(.0085,.024,.0130),(0,-.0330*m,-.0110*m));c.bump((0,-.172,1.5830),(.0075,.022,.0065),(0,-.0140*m,-.0080*m));c.bump((.0110,-.152,1.5850),(.0070,.018,.0075),(.0036,-.0050,.0012))
+    c.bump((.055,-.114,1.6040),(.014,.030,.0095),(.0080,-.0085,.0030));c.bump((.049,-.112,1.5760),(.014,.03,.0150),(-.0050*m,.0050*m,0));c.bump((.0290,-.138,1.5600),(.0090,.02,.0070),(.0050,-.0010,.0040))
+    c.bump((0,-.146,1.5180),(.013,.03,.0130),(0,-.0170*m,-.0070*m));c.bump((0,-.156,1.5490),(.024,.02,.0050),(0,-.0030,.0004))
+    w=ears(c,.092,.022,.012,1.35,1.586,1.624);c.push(w*c.at((.085,-.03,1.585),(.02,.03,.0100)),(0,0,-.010));neck(c,.92,.96)
+# --------------------------------------------------------- the people of the hills
+HILL_OWN=[('head/head-round',.7),('head/head-fat-incr',.35),('head/head-scale-vert-decr',.35),('chin/chin-height-decr',.35),('chin/chin-bones-decr',.4),('nose/nose-point-up',.7),('nose/nose-scale-vert-decr',.4),('nose/nose-point-width-incr',.6),('mouth/mouth-angles-up',.9),('eyebrows/eyebrows-angle-down',.35),('mouth/mouth-dimples-in',.6),('mouth/mouth-laugh-lines-in',.3),('eyes/eye-scale-incr',.45)]+lr(('cheek/#-cheek-volume-incr',.55),('ears/#-ear-shape-pointed',.6),('ears/#-ear-scale-incr',.35))
+def hill_shape(c):
+    m=c.sex==0;k=1. if m else .6
+    c.bump((.050,-.125,1.5930),(.016,.030,.0130),(.0030,-.0060,.0024));c.bump((0,-.168,1.5890),(.0110,.022,.0095),(0,-.0050*k,.0030));c.bump((.0100,-.153,1.5850),(.0070,.018,.0070),(.0022*k,-.0010,.0010))
+    c.bump((.029,-.148,1.6450),(.022,.03,.0075),(0,-.0032*k,.0016));c.bump((0,-.146,1.5190),(.018,.03,.0110),(0,-.0050,.0015));c.bump((0,-.156,1.5500),(.015,.02,.0050),(0,-.0024,0))
+    ears(c,.010,.006,.010,1.4);neck(c,1.06 if m else .98,1.04)
+SOFT=[('mouth/mouth-lowerlip-volume-incr',.45),('mouth/mouth-upperlip-volume-incr',.40)]
+TATTOO=strokes([.17,.13,.36],([(0,-.150,1.6540),(0,-.146,1.6680),(0,-.137,1.6860)],.0016,True),([(.0085,-.151,1.6560),(.0095,-.147,1.6660),(.0080,-.142,1.6760)],.0011,True),([(.0440,-.128,1.6060),(.0540,-.112,1.6100),(.0620,-.092,1.6180)],.0015,True),([(.0430,-.128,1.6000),(.0530,-.112,1.6015),(.0610,-.094,1.6060)],.0011,True))
+def dead_marks(r,sex):
+    """Dark veins that climb from the neck, and the seams that hold the face."""
+    v=np.abs(noise3(r*np.array([1.,1.,.55]),75.)+.35*noise3(r+3.,190.));x=np.abs(r[...,0]);z=r[...,2];y=r[...,1];m=smooth(.055,.010,v)*np.clip(smooth(1.585,1.530,z)+.8*np.exp(-((x-.066)/.016)**2-((z-1.650)/.030)**2)+.5*np.exp(-((x-.0325)/.020)**2-((z-1.610)/.012)**2),0,1)*.55
+    d,t=line(r,[(.0260,-.143,1.5560),(.0380,-.130,1.5600),(.0500,-.112,1.5700)],False);on=(t>.02)*(t<.98);m=np.maximum(m,np.maximum(smooth(.0010,.0005,d),smooth(.0034,.0028,d)*(np.abs(((t*9)%1)-.5)<.12))*on*.9);return m,[.085,.115,.125]
+PEOPLES.update({
+ 0:dict(own=[HUMAN_OWN,halve(HUMAN_OWN[4:],.5)+[('head/head-oval',.35),('eyes/eye-scale-incr',.25)]+SOFT],shape=human_shape,depth=1.2,
+  skin=fleshy([.640,.470,.375],[.520,.405,.355],[.700,.375,.300],[.610,.300,.255],brow=[.175,.105,.065],brows=1.45,age=.34,stubble=.42,freckles=.18,rough=.55,scars=[[([(.0440,-.139,1.6560),(.0420,-.140,1.6440)],.0009)],[]])),
+ 1:dict(own=[ELF_OWN,halve(ELF_OWN,.75)+SOFT],shape=elf_shape,depth=1.1,
+  skin=fleshy([.405,.395,.535],[.320,.335,.490],[.465,.335,.455],[.340,.240,.370],brow=[.640,.675,.740],brows=1.25,age=.16,rough=.52,blush=.8,mark=TATTOO)),
+ 2:dict(own=[DWARF_OWN,halve(DWARF_OWN,.55)+SOFT],shape=dwarf_shape,depth=1.4,
+  skin=fleshy([.640,.440,.350],[.520,.385,.335],[.740,.330,.250],[.590,.280,.240],brow=[.420,.150,.045],brows=1.9,age=.85,stubble=.10,freckles=.45,leather=.12,rough=.57,blush=1.45,scars=[[([(-.0420,-.135,1.6060),(-.0520,-.118,1.5900)],.0010)],[]])),
+ 4:dict(own=[DEAD_OWN,halve(DEAD_OWN,.7)],shape=dead_shape,depth=1.4,
+  skin=fleshy([.430,.520,.525],[.315,.415,.440],[.400,.400,.430],[.270,.320,.345],brow=[.110,.125,.150],brows=.85,age=1.05,rough=.60,blush=.7,lash=1.2,warts=.0,shaven=.12,mark=dead_marks)),
+ 5:dict(own=[ORC_OWN,halve(ORC_OWN,.5)+SOFT+lr(('cheek/#-cheek-bones-incr',.5))],shape=orc_shape,depth=1.6,fangs=tusks([.0225,-.1475,1.5515],[[0,0,0],[.0035,-.0070,.0090],[.0075,-.0110,.0210],[.0085,-.0100,.0330],[.0060,-.0060,.0420]],.0066,.58),
+  skin=fleshy([.320,.355,.220],[.245,.300,.205],[.420,.300,.180],[.270,.215,.150],brow=[.050,.055,.040],brows=1.5,age=.8,stubble=.25,leather=.65,warts=.40,rough=.57,blush=.75,scars=[[([(-.0300,-.148,1.6620),(-.0330,-.147,1.6420),(-.0360,-.137,1.6130),(-.0400,-.132,1.5960)],.0013),([(.0480,-.122,1.5960),(.0400,-.130,1.5800)],.0011)],[([(.0480,-.122,1.6000),(.0400,-.132,1.5820)],.0010)]],mark=strokes([.33,.070,.050],([(.0270,-.143,1.6110),(.0300,-.142,1.5930),(.0330,-.137,1.5750)],.0036,True),([(.0370,-.137,1.6110),(.0410,-.132,1.5940),(.0430,-.127,1.5790)],.0032,True),([(0,-.150,1.6560),(0,-.146,1.6720),(0,-.138,1.6900)],.0036,True)))),
+ 6:dict(own=[GOBLIN_OWN,halve(GOBLIN_OWN,.8)+SOFT],shape=goblin_shape,depth=1.5,
+  skin=fleshy([.415,.430,.215],[.325,.375,.205],[.520,.330,.160],[.360,.240,.150],brow=[.090,.080,.040],brows=1.1,age=.95,leather=.45,warts=1.,rough=.52,blush=1.2)),
+ 7:dict(own=[HILL_OWN,halve(HILL_OWN,.85)+SOFT],shape=hill_shape,depth=1.1,
+  skin=fleshy([.660,.470,.370],[.560,.420,.360],[.760,.370,.290],[.650,.305,.265],brow=[.210,.120,.070],brows=1.5,age=.30,stubble=.06,freckles=.7,rough=.54,blush=1.5))})

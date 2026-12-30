@@ -41,10 +41,18 @@ const SETS := [
 # Classes that show their back: the cloak comes only with a mantle found.
 const OPEN := [6,8,9,11,12,13,14,15,16,17,18,19,20]
 # The first gear made by art/forged.py: how its pieces end, and their picture.
-const FORGES := {"Forged":"forged","Thief":"thief","Mage":"mage","Cleric":"cleric","Warden":"warden","Necro":"necro","Warlock":"warlock","Barbarian":"barbarian","Ossuary":"ossuary","Mapmaker":"mapmaker","Forgeman":"forgeman","Dreamer":"dreamer","Puppeteer":"puppeteer","Pack":"pack","Druid":"druid","Hemomancer":"hemomancer","Weaver":"weaver","Bard":"bard","Monk":"monk","Paladin":"paladin","Sorcerer":"sorcerer","Linen":"linen","Skin":"body","Lean":"body_lean","Iron":"rag_iron","Halfelf":"rag_halfelf","Halforc":"rag_halforc","Troll":"rag_troll"}
+const FORGES := {"Forged":"forged","Thief":"thief","Mage":"mage","Cleric":"cleric","Warden":"warden","Necro":"necro","Warlock":"warlock","Barbarian":"barbarian","Ossuary":"ossuary","Mapmaker":"mapmaker","Forgeman":"forgeman","Dreamer":"dreamer","Puppeteer":"puppeteer","Pack":"pack","Druid":"druid","Hemomancer":"hemomancer","Weaver":"weaver","Bard":"bard","Monk":"monk","Paladin":"paladin","Sorcerer":"sorcerer","Linen":"linen","Skin":"body","Lean":"body_lean","Pelt":"body_fur","Human":"rag_human","Elf":"rag_elf","Dwarf":"rag_dwarf","Beast":"rag_beast","Dead":"rag_dead","Orc":"rag_orc","Goblin":"rag_goblin","Hill":"rag_hill","Iron":"rag_iron","Halfelf":"rag_halfelf","Halforc":"rag_halforc","Troll":"rag_troll"}
 # Peoples with a body of their own (art/body.py) and what they wear before they
 # find anything (art/rags.py).
 const RAGS := {
+	0:{"set":"Human","skin":["Lean","Lean"],"bare":[],"wears":["Top","Low","Wa","Cuff","Leg","Boot"]},
+	1:{"set":"Elf","skin":["Lean","Lean"],"bare":["Arm"],"wears":["Top","Low","Wa","Cuff","Leg","Boot"]},
+	2:{"set":"Dwarf","skin":["Skin","Lean"],"bare":[],"wears":["Top","Low","Wa","Cuff","Leg","Boot"]},
+	3:{"set":"Beast","skin":["Pelt","Pelt"],"bare":["Top","Arm","Leg","Foot"],"wears":["Top","Low","Wa","Cuff","Leg","Boot","Bind"]},
+	4:{"set":"Dead","skin":["Lean","Lean"],"bare":["Top","Arm","Leg","Foot"],"wears":["Top","Low","Wa","Cuff","Leg","Boot"]},
+	5:{"set":"Orc","skin":["Skin","Lean"],"bare":["Top","Arm"],"wears":["Top","Low","Wa","Cuff","Leg","Boot","Bind"]},
+	6:{"set":"Goblin","skin":["Lean","Lean"],"bare":["Top","Arm","Leg","Foot"],"wears":["Top","Wa","Cuff","Leg","Boot"]},
+	7:{"set":"Hill","skin":["Lean","Lean"],"bare":["Arm","Leg","Foot"],"wears":["Top","Wa","Leg"]},
 	8:{"set":"Iron","skin":["Skin","Skin"],"bare":["Top","Arm"],"wears":["Top","Low","Wa","Cuff","Leg","Boot","Bind"]},
 	9:{"set":"Halfelf","skin":["Lean","Lean"],"bare":[],"wears":["Top","Low","Wa","Cuff","Leg","Boot"]},
 	10:{"set":"Halforc","skin":["Skin","Lean"],"bare":["Top","Arm"],"wears":["Top","Low","Wa","Cuff","Leg","Boot","Bind"]},
@@ -223,6 +231,9 @@ static func choice(look: Node3D,job: int,woman: bool,helm: bool,origin:=0) -> Ar
 				ids.append(start+flesh)
 		if not clad[CHEST]:
 			for start in ["Top","Arm","Wa"]:
+				# Found gauntlets keep the steel of the arm.
+				if start=="Arm" and "ArmForged" in ids:
+					continue
 				swap.call(start,"")
 				dress.call(start)
 			dress.call("Low")
@@ -258,7 +269,7 @@ static func choice(look: Node3D,job: int,woman: bool,helm: bool,origin:=0) -> Ar
 		for id in COLLARS:
 			ids.erase(id)
 	# Steel on the forearm does not go through a wide sleeve.
-	if gear[5]>=0 and not "ArmPlate" in ids and not "ArmBare" in ids and not "ArmSkin" in ids and not "ArmLean" in ids and not "ArmLinen" in ids:
+	if gear[5]>=0 and not "ArmPlate" in ids and not "ArmBare" in ids and not "ArmSkin" in ids and not "ArmLean" in ids and not "ArmPelt" in ids and not "ArmLinen" in ids:
 		swap.call("Arm","ArmSleeve")
 	if worn.size()>4:
 		var apt: bool = worn[2]>=0 and suits(job,2,Loot.FINDS[worn[2]][4])

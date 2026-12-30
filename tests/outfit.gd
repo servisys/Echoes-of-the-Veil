@@ -123,14 +123,14 @@ func run():
 		look.outfit(g)
 		var poor: Array = Garb.choice(look,g.path.attire(),false,false)
 		assert(look.clad==[false,false,false,false,false] and not look.cape.visible)
-		assert("TopLinen" in poor and "ArmLinen" in poor and "LegLinen" in poor and ("BootPoor" in poor or "FootBare" in poor))
-		assert(not poor.any(func(piece): return piece.substr(0,2) in ["Sh","Hd","Ne","Bk","Lo","Cu"]))
+		assert("TopHuman" in poor and "LegHuman" in poor and ("BootHuman" in poor or "FootBare" in poor or "FootLean" in poor),str(poor))
+		assert(not poor.any(func(piece): return not piece.ends_with("Human") and piece.substr(0,2) in ["Sh","Hd","Ne","Bk","Lo","Cu"]))
 		assert(look.badges.size()<=2)
 		g.loot.worn[2] = 10
 		look.outfit(g)
 		assert(look.clad==[true,false,false,false,false])
 		var better: Array = Garb.choice(look,g.path.attire(),false,false)
-		assert(not "TopLinen" in better and "LegLinen" in better)
+		assert(not "TopHuman" in better and "LegHuman" in better)
 		g.loot.worn[2] = -1
 	g.path.choose("guerriero")
 	g.path.job = 0
@@ -210,7 +210,7 @@ func run():
 		if row[1]==3:
 			# The bow comes with the weapon, whatever covers the chest.
 			look.clad = [false,true,true,true,true]
-			assert("BkWarden" in Garb.choice(look,3,false,false) and "TopLinen" in Garb.choice(look,3,false,false))
+			assert("BkWarden" in Garb.choice(look,3,false,false) and "TopHuman" in Garb.choice(look,3,false,false))
 			look.clad = [true,true,true,true,false]
 			assert(not "BkWarden" in Garb.choice(look,3,false,false) and not "BkQuiver" in Garb.choice(look,3,false,false))
 			look.clad.fill(true)

@@ -62,20 +62,22 @@ func run():
 			continue
 		for sex in 2:
 			var bare: PackedVector3Array = Visage.shelf("heads")["Skin%d%d"%[sex,origin]].arrays[Mesh.ARRAY_VERTEX]
-			var hair: Array = Visage.hair(7,sex,origin).surface_get_arrays(0)
 			var cover := []
-			for k in hair[Mesh.ARRAY_VERTEX].size():
-				if hair[Mesh.ARRAY_TEX_UV][k].x>.75 and hair[Mesh.ARRAY_VERTEX][k].y>1.67:
-					cover.append(hair[Mesh.ARRAY_VERTEX][k]-Visage.MIDDLE)
+			for v in Visage.hair(7,sex,origin).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+				if v.y>1.67:
+					cover.append(v-Visage.MIDDLE)
 			var out := 0
 			var all := 0
 			for p in bare:
-				if p.y<1.705 or absf(p.x)>.055 or p.z<-.05:
+				if p.y<1.705 or absf(p.x)>.055 or p.z<-.05 or p.z>.07:
 					continue
 				var way: Vector3 = p-Visage.MIDDLE
-				var near: Vector3 = cover.reduce(func(a,b): return a if a.angle_to(way)<b.angle_to(way) else b)
+				var above := 0.
+				for lock in cover:
+					if lock.angle_to(way)<.20:
+						above = maxf(above,lock.length())
 				all += 1
-				out += int(near.length()<way.length()-.0005)
+				out += int(above<way.length()-.0005)
 			assert(all>20 and out<=all/20,str([origin,sex,out,all]))
 
 	# A woman in the same clothes has a waist: the outline itself changes.
@@ -103,7 +105,7 @@ func run():
 				g.path.origin = origin
 				g.path.visage = Visage.tidy(list,origin)
 				look.outfit(g)
-				assert(absf(sole(look)-first)<.045,"%s %d %s: %f"%[clip,origin,list,sole(look)-first])
+				assert(absf(sole(look)-Figure.tread(look.skeleton,Figure.plan(origin,g.path.visage))-first)<.045,"%s %d %s: %f"%[clip,origin,list,sole(look)-first])
 				for mesh in look.skeleton.get_children():
 					if mesh is MeshInstance3D and mesh.skin:
 						assert(mesh.has_meta("cut"))

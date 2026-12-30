@@ -10,14 +10,14 @@ const Posture = preload("res://posture.gd")
 # Shoulders: their width. The rest is thickness. Sister: how much the women
 # differ from the men, 1 as WOMAN says.
 const RACE := [
-	{"size":1.12},
-	{"size":1.13,"legs":1.09,"trunk":1.02,"neck":1.22,"arms":1.05,"shoulders":.95,"chest":.90,"waist":.86,"hips":.92,"limb":.86,"head":.98},
-	{"size":1.09,"legs":.74,"trunk":.93,"neck":.72,"arms":.92,"shoulders":1.16,"chest":1.24,"waist":1.30,"hips":1.16,"limb":1.30,"head":1.14},
-	{"size":1.21,"legs":.97,"trunk":1.04,"neck":.92,"arms":1.05,"shoulders":1.17,"chest":1.17,"waist":1.02,"hips":1.02,"limb":1.20,"head":1.04},
-	{"size":1.11,"legs":1.06,"trunk":1.04,"neck":1.12,"arms":1.10,"shoulders":.98,"chest":.94,"waist":.84,"hips":.92,"limb":.86,"head":1.},
-	{"size":1.22,"legs":.95,"trunk":1.04,"neck":.82,"arms":1.12,"shoulders":1.24,"chest":1.27,"waist":1.14,"hips":1.06,"limb":1.34,"head":1.05},
-	{"size":.90,"legs":.84,"trunk":.90,"neck":.86,"arms":1.18,"shoulders":.88,"chest":.86,"waist":.86,"hips":.90,"limb":.80,"head":1.26},
-	{"size":.92,"legs":.79,"trunk":.90,"neck":.78,"arms":.92,"shoulders":.90,"chest":1.,"waist":1.14,"hips":1.08,"limb":.98,"head":1.22},
+	{"size":1.12,"throat":1.04,"shoulders":1.03},
+	{"size":1.13,"legs":1.11,"trunk":1.02,"neck":1.20,"arms":1.05,"shoulders":.97,"chest":.89,"waist":.82,"hips":.90,"limb":.83,"head":.97,"hands":.95,"feet":.95,"throat":.98},
+	{"size":1.09,"legs":.74,"trunk":.93,"neck":.74,"arms":.93,"shoulders":1.24,"chest":1.30,"waist":1.32,"hips":1.20,"limb":1.40,"head":1.14,"hands":1.24,"feet":1.18,"throat":1.26,"sister":.70},
+	{"size":1.21,"legs":1.,"trunk":1.03,"neck":.92,"arms":1.09,"shoulders":1.18,"chest":1.16,"waist":.92,"hips":.98,"limb":1.16,"head":1.04,"hands":1.14,"feet":1.12,"throat":1.16,"sister":.80},
+	{"size":1.11,"legs":1.08,"trunk":1.04,"neck":1.14,"arms":1.14,"shoulders":.97,"chest":.88,"waist":.76,"hips":.88,"limb":.79,"head":1.,"hands":1.06,"throat":.95},
+	{"size":1.22,"legs":.95,"trunk":1.04,"neck":.82,"arms":1.13,"shoulders":1.28,"chest":1.29,"waist":1.10,"hips":1.06,"limb":1.36,"head":1.06,"hands":1.22,"feet":1.12,"throat":1.24,"sister":.65},
+	{"size":.90,"legs":.86,"trunk":.90,"neck":.92,"arms":1.24,"shoulders":.92,"chest":.86,"waist":.88,"hips":.90,"limb":.80,"head":1.26,"hands":1.34,"feet":1.32,"throat":1.02},
+	{"size":.92,"legs":.80,"trunk":.92,"neck":.80,"arms":.93,"shoulders":.93,"chest":1.02,"waist":1.16,"hips":1.10,"limb":1.,"head":1.20,"hands":1.08,"feet":1.32,"throat":1.16},
 	{"size":1.24,"legs":.95,"trunk":1.03,"neck":.80,"arms":1.12,"shoulders":1.30,"chest":1.34,"waist":1.13,"hips":1.08,"limb":1.38,"head":1.10,"hands":1.25,"feet":1.14,"sister":.60},
 	{"size":1.125,"legs":1.08,"trunk":1.02,"neck":1.14,"arms":1.03,"shoulders":1.02,"chest":.95,"waist":.86,"hips":.93,"limb":.90,"head":.98,"hands":.96,"feet":.97,"throat":1.02},
 	{"size":1.17,"legs":.98,"trunk":1.03,"neck":.88,"arms":1.07,"shoulders":1.18,"chest":1.20,"waist":1.04,"hips":1.03,"limb":1.24,"head":1.04,"hands":1.12,"feet":1.06,"throat":1.14,"sister":.75},
@@ -28,6 +28,27 @@ const KEYS := ["size","legs","trunk","neck","arms","shoulders","chest","waist","
 # wears: the middle of the place, how wide it is, and how the points move. Both
 # sides are alike. "out": away from the bone of the arm that lies there.
 const FORM := {
+	2:[[Vector3(.0,1.10,.12),Vector3(.15,.12,.10),Vector3(.0,.0,.034)],
+		[Vector3(.085,1.455,-.02),Vector3(.075,.055,.09),Vector3(.0,.026,-.002)],
+		[Vector3(.215,1.405,-.01),Vector3(.075,.10,.12),Vector3(.005,.016,.0)],
+		[Vector3(.0,1.33,-.13),Vector3(.16,.12,.09),Vector3(.0,.0,-.014)]],
+	3:[[Vector3(.085,1.455,-.02),Vector3(.075,.055,.09),Vector3(.0,.022,-.006)],
+		[Vector3(.10,1.30,.11),Vector3(.11,.10,.09),Vector3(.0,.0,.018)],
+		[Vector3(.0,1.40,-.13),Vector3(.16,.12,.09),Vector3(.0,.006,-.020)],
+		[Vector3(.0,1.06,.11),Vector3(.13,.08,.09),Vector3(.0,.0,-.012)]],
+	4:[[Vector3(.0,1.08,.11),Vector3(.13,.09,.09),Vector3(.0,.0,-.022)],
+		[Vector3(.0,1.36,-.13),Vector3(.15,.12,.09),Vector3(.0,.004,-.014)],
+		[Vector3(.0,1.30,.12),Vector3(.12,.09,.08),Vector3(.0,.0,-.008)]],
+	5:[[Vector3(.085,1.455,-.02),Vector3(.075,.055,.09),Vector3(.0,.040,-.003)],
+		[Vector3(.215,1.405,-.01),Vector3(.075,.10,.12),Vector3(.006,.024,.0)],
+		[Vector3(.10,1.31,.11),Vector3(.11,.09,.09),Vector3(.0,.0,.024)],
+		[Vector3(.17,1.24,-.03),Vector3(.07,.12,.12),Vector3(.026,.0,-.008)],
+		[Vector3(.0,1.38,-.13),Vector3(.16,.12,.09),Vector3(.0,.0,-.022)]],
+	6:[[Vector3(.0,1.38,-.13),Vector3(.16,.13,.10),Vector3(.0,.010,-.032)],
+		[Vector3(.0,1.06,.12),Vector3(.12,.08,.09),Vector3(.0,.0,.016)],
+		[Vector3(.0,1.32,.12),Vector3(.13,.09,.08),Vector3(.0,.0,-.010)]],
+	7:[[Vector3(.0,1.08,.12),Vector3(.15,.10,.10),Vector3(.0,.0,.028)],
+		[Vector3(.12,1.02,.0),Vector3(.09,.09,.13),Vector3(.010,.0,.0)]],
 	8:[[Vector3(.085,1.455,-.02),Vector3(.075,.055,.09),Vector3(.0,.048,-.004)],
 		[Vector3(.215,1.405,-.01),Vector3(.075,.10,.12),Vector3(.006,.030,.0)],
 		[Vector3(.10,1.31,.11),Vector3(.11,.09,.09),Vector3(.0,.0,.028)],
@@ -43,7 +64,7 @@ const FORM := {
 		[Vector3(.17,1.25,-.03),Vector3(.07,.11,.12),Vector3(.022,.0,-.008)],
 		[Vector3(.0,1.08,.10),Vector3(.13,.09,.09),Vector3(.0,.0,-.014)]]}
 # Thicker towards the hand: the forearms of those who carry iron.
-const FOREARM := {8:.30,10:.16,11:.34}
+const FOREARM := {2:.26,3:.14,4:0.,5:.24,6:.10,7:0.,8:.30,10:.16,11:.34}
 # How much one step of build adds to each part.
 const HEAVY := {"shoulders":.03,"chest":.07,"waist":.10,"hips":.06,"limb":.09}
 static var skins := {}
@@ -125,8 +146,13 @@ static func stand(bones: Skeleton3D,p: Dictionary):
 	# them at the new height and the hips undo the change for the rest.
 	var root := bones.find_bone("root")
 	bones.set_bone_pose_scale(root,Vector3.ONE*p.legs)
+	# Big feet grow around the ankle: the rest rises, or the soles would sink.
+	bones.set_bone_pose_position(root,bones.get_bone_rest(root).origin+Vector3.UP*tread(bones,p))
 	bones.set_bone_pose_scale(bones.find_bone("pelvis"),Vector3.ONE/p.legs)
 	bones.set_bone_pose_scale(bones.find_bone("Head"),Vector3.ONE*p.head)
+
+static func tread(bones: Skeleton3D,p: Dictionary) -> float:
+	return bones.get_bone_global_rest(bones.find_bone("foot_l")).origin.y*(p.get("feet",1.)-1.)*1.6
 
 static func fit(pattern: Skin,bones: Skeleton3D,p: Dictionary,key: String) -> Skin:
 	var id := "%d/%s"%[pattern.get_instance_id(),key]

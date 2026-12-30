@@ -4,7 +4,7 @@
 # eyeballs that sit behind their lids and a skin painted and engraved from the
 # shape: folds, pores, scars and shadows are worked out on the surface itself.
 # head_layout.npz holds the layout of the picture, see head_layout.py.
-import sys,os,json,base64,time
+import sys,os,json,base64,time,math
 import numpy as np
 from scipy.ndimage import distance_transform_edt,gaussian_filter
 from scipy.spatial import cKDTree
@@ -16,7 +16,17 @@ exec(compile(open(os.path.join(HERE,'visage.py')).read().split('SKULL=[];SKULLS=
 import mathutils
 from mathutils.bvhtree import BVHTree
 from PIL import Image
-Y=np.load(os.path.join(HERE,'head_layout.npz'));Q=Y['q'];UVS=Y['uv'];RINGS=Y['rings'];N0=len(Y['p'])-240
+Y=np.load(os.path.join(HERE,'head_layout.npz'));Q=Y['q'];UVS=Y['uv'];RINGS=Y['rings'];Q=Q.copy();UVS=UVS.copy()
+# Two faces of the neck were wound the wrong way.
+for c in(14,31):
+    for k in np.flatnonzero(np.isin(Q,RINGS[1:3,c:c+2]).all(1)):Q[k]=Q[k][[0,3,2,1]];UVS[k]=UVS[k][[0,3,2,1]]
+N0=len(Y['p'])-240
+THROATS=np.load(os.path.join(HERE,'throats.npz'));JOINTS_=[str(j) for j in THROATS['joints']]
+import re
+# The colour of the body, see SCULPTED in visage.gd.
+FLESH_=dict(zip((0,1,2,4,5,6,7,8,9,10,11),[np.array([float(x) for x in m.split(',')]) for m in re.findall(r'Vector3\(([^)]*)\)',open(os.path.join(HERE,'..','visage.gd')).read().split('const SCULPTED')[1].split('}')[0])]))
+# Whose neck is slender, man and woman, as RAGS in garb.gd.
+LEAN_={0:(1,1),1:(1,1),2:(0,1),4:(1,1),5:(0,1),6:(1,1),7:(1,1),8:(0,0),9:(1,1),10:(0,1),11:(0,1)}
 FIT=[fit(s) for s in(0,1)];IDS=head(FIT[0][0])[1];assert len(IDS)==N0
 def smooth(a,b,x):x=np.clip((x-a)/(b-a),0,1);return x*x*(3-2*x)
 unit=lambda v:v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-12)
@@ -101,7 +111,7 @@ def engrave(h,P,name,strength):
     du=np.linalg.norm(np.gradient(P,axis=1),axis=2);dv=np.linalg.norm(np.gradient(P,axis=0),axis=2);du=gaussian_filter(du,2)+1e-6;dv=gaussian_filter(dv,2)+1e-6
     x=np.gradient(h,axis=1)/du*strength;y=np.gradient(h,axis=0)/dv*strength;n=np.dstack([-x,y,np.ones_like(h)]);n/=np.linalg.norm(n,axis=2,keepdims=True)
     Image.fromarray(((n*.5+.5)*255).clip(0,255).astype('u1')).save(IMAGES+name+'.webp',quality=80,method=6)
-heads={};SHAPES=[]
+heads={};SHAPES=[];PLAIN={}
 def eyeballs(base,sex,i):
     """Two balls behind the lids: rings around the pupil, a swelling cornea."""
     pts=[];uv=[];tri=[];nor=[];out=[]
@@ -127,21 +137,38 @@ for i in WHO:
         # The neck follows the rim it hangs from.
         rim=RINGS[0];lift_=b[IDS][rim]-r[rim]
         for ring in RINGS[1:]:neutral[ring]=r[ring]+lift_*1.
-        body_=neutral.copy();body_[:N0]+=own[IDS]
+        PLAIN['b%d'%sex]=neutral.copy();body_=neutral.copy();body_[:N0]+=own[IDS]
         hang=own[IDS][rim]
         for k,ring in enumerate(RINGS[1:]):body_[ring]+=hang*max(0,.7-.3*k)
         clay=Clay(body_,r,sex);people['shape'](clay);P=clay.p;eyes_=people.get('eyes',lambda c:c)
         # Lids and balls move together: whatever pushes the middle of the eye pushes the ball.
         near=[np.exp(-((r-[s*.0325,-.135,1.6245])**2).sum(1)/.010**2) for s in(1,-1)];moved_=[((P-body_)*m[:,None]).sum(0)/m.sum() for m in near];soft_=P-body_
         for m,d in zip(near,moved_):w=np.clip(m*1.6,0,1)[:,None];P=P*(1-w)+(body_+d)*w
-        # The neck of the head only fills the one of the body (ThroatSkin of
-        # rags.py), which bends: it is short and goes in under the skin.
-        for _ in range(6):P[rim]=.5*P[rim]+.25*(P[np.roll(rim,1)]+P[np.roll(rim,-1)])
-        c=P[rim].mean(0);P[rim]=c+(P[rim]-c)*np.array([people.get('rim',(.94,.94))[sex]]*2+[1.])
+        # The neck is one with the head: from the edge of the jaw it follows the
+        # body (throats.npz) and goes in under the shoulders. Its bones pass from
+        # those of the head to those of the body, so that it bends.
+        for _ in range(3):P[rim]=.5*P[rim]+.25*(P[np.roll(rim,1)]+P[np.roll(rim,-1)])
+        lean=int(LEAN_[i][sex]);TP,TF,TW=THROATS['p%d'%lean].astype(float),THROATS['f%d'%lean],THROATS['w%d'%lean];tree_=BVHTree.FromPolygons([V(c) for c in TP],[tuple(int(x) for x in f) for f in TF]);near_=cKDTree(TP)
+        sway=np.zeros((len(P),len(JOINTS_)));sway[:,JOINTS_.index('Head')]=1.;down_=np.zeros(len(P));axis_=np.array([0,-.018,0]);a_=np.arctan2(P[rim][:,0],-(P[rim][:,1]-axis_[1]));a_=np.unwrap(a_);turn_=np.linspace(0,1,49)[:48]*np.sign(a_[-1]-a_[0])*2*np.pi;e_=a_-turn_
+        for _ in range(12):e_=.5*e_+.25*(np.roll(e_,1)+np.roll(e_,-1))
+        a_=turn_+e_;base=[]
+        for q,a in zip(P[rim],a_):
+            z=(1.452 if lean else 1.462)+.016*(1-math.cos(a))/2+(.012 if lean else .022)*abs(math.sin(a))**2;d=np.array([math.sin(a),-math.cos(a),0]);h_=tree_.ray_cast(V(axis_+[0,0,z]+d*.4),V(-d),.4);base.append(np.array(h_[0]) if h_[0] else axis_+[0,0,z]+d*.09)
+        base=np.array(base)
         for k,ring in enumerate(RINGS[1:],1):
-            q=P[rim]+(P[ring]-P[rim])*people.get('fall',(.28,.28))[sex];c=q.mean(0);P[ring]=c+(q-c)*(1-(.12 if people.get('fall',(.28,.28))[sex]<.45 else .05)*k)
-            # A slender neck: the throat comes forward to meet the chin.
-            if people.get('fall',(.28,.28))[sex]>.45:P[ring,1]-=.0055*min(k,2)*np.clip((c[1]-P[ring,1])/.03,0,1)
+            t=[0,.13,.34,.62,.96,1.][k];thick_=people.get('neck',(1.,1.))[sex]
+            for m_,(g,q,a,e) in enumerate(zip(ring,P[rim],a_,base)):
+                d=np.array([math.sin(a),-math.cos(a),0]);s_=t*t*(3-2*t);c_=np.array([0,0,1.])*(q[2]+(e[2]-q[2])*t)+np.array([1,1,0])*(q+(e-q)*(.35*t+.65*s_));h_=tree_.ray_cast(V(axis_+[0,0,c_[2]]+d*.4),V(-d),.4)
+                if h_[0]:
+                    r1=np.linalg.norm((np.array(h_[0])-axis_)[:2])+(.0030 if k<4 else .0045);r0=np.linalg.norm((c_-axis_)[:2]);m0=[0,.35,.75,1.,1.,1.][k];r2=r0+(r1*(thick_+(1-thick_)*smooth(.5,1.,t))-r0)*m0;c_[:2]=axis_[:2]+d[:2]*r2
+                if k==5:c_-=d*.012;c_[2]-=.008
+                P[g]=c_;w_=TW[near_.query(c_)[1]];hd=[1,.93,.70,.34,.03,0][k];w_=w_*(1-hd)
+                w_[JOINTS_.index('Head')]+=hd;sway[g]=w_;down_[g]=t
+        for turn__ in range(8):
+            for k in (1,2,3):
+                ring=RINGS[k]
+                P[ring]=.5*P[ring]+.25*(P[np.roll(ring,1)]+P[np.roll(ring,-1)])
+                if turn__%2:P[ring]=.7*P[ring]+.15*(P[RINGS[k-1]]+P[RINGS[k+1]])
         ball=full.copy()
         for s,d in zip((1,-1),moved_):
             idx=np.arange(14598,14742);idx=idx[ball[idx,0]*s>0];ball[idx]+=d
@@ -154,10 +181,11 @@ for i in WHO:
         sky=shadow(P,n,Q,[etree]);lap=np.zeros(len(P));cnt=np.zeros(len(P));avg=np.zeros_like(P)
         for k in range(4):np.add.at(avg,Q[:,k],P[Q[:,(k+1)%4]]+P[Q[:,(k+3)%4]]);np.add.at(cnt,Q[:,k],2)
         curve=((avg/cnt[:,None]-P)*n).sum(1);side_=np.sqrt(np.maximum(1e-9,np.bincount(Q.ravel(),np.repeat(np.linalg.norm(np.cross(P[Q[:,2]]-P[Q[:,0]],P[Q[:,3]]-P[Q[:,1]]),axis=1)/2,4),len(P))/4));curve=np.clip(curve/side_,-.4,.4)
-        maps,hit=spread(PLACE,TRI,np.c_[r[SRC],P[SRC],sky[SRC],curve[SRC],n[SRC]],SIDE)
-        RR,PP,AO,CU,NN=maps[...,:3].astype(float),maps[...,3:6].astype(float),maps[...,6].astype(float),maps[...,7].astype(float),maps[...,8:11].astype(float)
+        maps,hit=spread(PLACE,TRI,np.c_[r[SRC],P[SRC],sky[SRC],curve[SRC],n[SRC],down_[SRC]],SIDE)
+        RR,PP,AO,CU,NN=maps[...,:3].astype(float),maps[...,3:6].astype(float),maps[...,6].astype(float),maps[...,7].astype(float),maps[...,8:11].astype(float);DOWN=maps[...,11].astype(float)
         CU=gaussian_filter(CU,2.5);AO=gaussian_filter(AO,1.5)
         h,col,rough=people['skin'](RR,PP,NN,AO,CU,sex)
+        face=np.exp(-((RR-[0,-.15,1.60])**2).sum(-1)/.05**2);tone_=FLESH_[i]*1.06;g_=smooth(.15,.95,DOWN)[...,None]*.85;col=col*(1-g_)+tone_*1.02*(.55+.45*np.clip(AO,0,1))[...,None]*(1+.10*noise3(PP,120.)+.05*noise3(PP+3,260.))[...,None]*g_
         engrave(h,PP,'face_%d%d_normal'%(i,sex),people.get('depth',1.))
         rgba=np.dstack([np.clip(col,0,1)*255,np.clip(rough,0,1)*255]).astype('u1');Image.fromarray(rgba).save(IMAGES+'face_%d%d_color.webp'%(i,sex),quality=88,method=6,exact=True,alpha_quality=70)
         face=np.exp(-((RR-[0,-.15,1.60])**2).sum(-1)/.05**2);print('INFO:x mean',i,sex,(np.dstack([col*face[...,None]]).reshape(-1,3).sum(0)/face.sum()).round(3))
@@ -166,13 +194,15 @@ for i in WHO:
             for j,(_,spec) in enumerate(rows):
                 d=np.zeros_like(P);d[:N0]=tgt(spec)[IDS]*people.get('give',{}).get(kind,1.)
                 if kind=='mouth' and 'mouthmask' in people:d*=people['mouthmask'](r)[:,None]
-                d=d[SRC];d[np.linalg.norm(d,axis=1)<2e-4]=0;d*=min(1.,.026/max(1e-6,np.linalg.norm(d,axis=1).max()));m=np.flatnonzero(np.linalg.norm(d,axis=1)>1.5e-4)
+                d[rim]=0;d=d[SRC];d[np.linalg.norm(d,axis=1)<2e-4]=0;d*=min(1.,.026/max(1e-6,np.linalg.norm(d,axis=1).max()));m=np.flatnonzero(np.linalg.norm(d,axis=1)>1.5e-4)
                 if len(m):shapes['%s%d'%(kind,j+1)]=[pack(m,'<i4'),pack(np.round(up(d[m])*1e5),'<i2')]
         def row(p,n,uv,tri,c):return dict(v=pack(step(up(p),16),'<f4'),n=pack(step(up(n),8),'<f4'),uv=pack(step(uv,14),'<f4'),i=pack(tri,'<i4'),c=pack(np.clip(c,0,2)*127,'u1'))
         tri=TRI.copy();f=np.cross(P[SRC][tri[:,1]]-P[SRC][tri[:,0]],P[SRC][tri[:,2]]-P[SRC][tri[:,0]]);
         # Clockwise faces the eye in Godot.
         if np.median((f*n[SRC][tri[:,0]]).sum(1))>0:tri=tri[:,[0,2,1]]
-        heads['Skin%d%d'%(sex,i)]=dict(row(P[SRC],n[SRC],PLACE,tri,np.ones((len(SRC),4))),shapes=shapes,twin=pack(step(up(neutral[SRC]),14),'<f4'))
+        low=(SRC[tri]>=N0).any(1);t1=tri[~low];heads['Skin%d%d'%(sex,i)]=dict(row(P[SRC][:],n[SRC],PLACE,t1,np.ones((len(SRC),4))),shapes=shapes,twin=pack(step(up(neutral[SRC]),14),'<f4'))
+        t2=tri[low];ids=np.unique(t2);at=np.zeros(len(SRC),int);at[ids]=np.arange(len(ids));w_=sway[SRC][ids];o_=np.argsort(-w_,1)[:,:4];w_=np.take_along_axis(w_,o_,1);w_/=w_.sum(1,keepdims=True)
+        heads['Neck%d%d'%(sex,i)]=dict(row(P[SRC][ids],n[SRC][ids],PLACE[ids],at[t2],np.ones((len(ids),4))),shapes={},b=pack(o_,'<i4'),w=pack(w_,'<f4'),joints=JOINTS_)
         head_=BVHTree.FromPolygons([V(c) for c in P],[tuple(int(x) for x in t) for t in Q]);es=np.zeros(len(ep));g=(np.arange(48)+.5)/48;ph=np.pi*(1+5**.5)*np.arange(48);dirs=np.c_[np.sqrt(g)*np.cos(ph),-np.sqrt(1-g*.9),np.sqrt(g)*np.sin(ph)]
         for k,(c,nn) in enumerate(zip(ep,en)):
             es[k]=np.mean([1. if (x@nn)>0 and head_.ray_cast(V(c+nn*.0006),V(x),.05)[0] is None else 0. for x in dirs])
@@ -181,5 +211,5 @@ for i in WHO:
             fp,fq,fc=people['fangs'](P,r,sex);fn=normals(fp,fq);n_=12;axis=np.repeat(fp.reshape(-1,n_,3).mean(1),n_,axis=0);fn*=np.sign(((fp-axis)*fn).sum(1,keepdims=True)+1e-12);ft=np.vstack([fq[:,[0,1,2]],fq[:,[0,2,3]]]);g_=np.cross(fp[ft[:,1]]-fp[ft[:,0]],fp[ft[:,2]]-fp[ft[:,0]]);b_=(g_*fn[ft[:,0]]).sum(1)>0;ft[b_]=ft[b_][:,[0,2,1]]
             heads['Fangs%d%d'%(sex,i)]=dict(row(fp,fn,np.zeros((len(fp),2)),ft,np.c_[fc,np.ones(len(fc))]),shapes={})
         SHAPES.append((i,sex,P,n,balls));print('INFO:x',i,sex,len(SRC),len(tri),'eyes',len(etri),'%.1fs'%(time.time()-t0))
-np.savez(OUT_+'.npz',q=Q,**{'p%d_%d'%(i,s):p for i,s,p,_,_ in SHAPES},**{'n%d_%d'%(i,s):n for i,s,_,n,_ in SHAPES})
+np.savez(OUT_+'.npz',q=Q,**{'p%d_%d'%(i,s):p for i,s,p,_,_ in SHAPES},**{'n%d_%d'%(i,s):n for i,s,_,n,_ in SHAPES},**PLAIN)
 json.dump(dict(some=True,heads=heads,styles={}),open(OUT_,'w'))

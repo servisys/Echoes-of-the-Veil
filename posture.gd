@@ -9,6 +9,13 @@ extends SkeletonModifier3D
 # elbow: how much the forearms stay bent. hang: the arms come forward, out of
 # the way of a bent back. knees: how much they stay bent, the feet do not move.
 const RACE := {
+	1:{"stoop":-.07,"head":-.05,"arms":.02,"legs":-.02,"sway":.15,"elbow":.04},
+	2:{"stoop":.05,"head":.05,"arms":.20,"legs":.10,"sway":1.2,"elbow":.16},
+	3:{"stoop":.24,"head":.20,"arms":.12,"legs":.04,"sway":.5,"elbow":.14,"hang":.28,"knees":.26},
+	4:{"stoop":.17,"head":.24,"arms":.02,"legs":-.012,"sway":.7,"elbow":.02,"hang":.14},
+	5:{"stoop":.22,"head":.16,"arms":.21,"legs":.08,"sway":.75,"elbow":.16},
+	6:{"stoop":.34,"head":.30,"arms":.15,"legs":.07,"sway":.8,"elbow":.26,"hang":.42,"knees":.42},
+	7:{"stoop":-.03,"head":.0,"arms":.09,"legs":.03,"sway":.9,"elbow":.10},
 	8:{"stoop":.30,"head":.22,"arms":.24,"legs":.085,"sway":.9,"elbow":.18},
 	9:{"stoop":-.05,"head":-.05,"arms":.04,"legs":-.012,"sway":.30,"elbow":.05},
 	10:{"stoop":.14,"head":.10,"arms":.15,"legs":.055,"sway":.55,"elbow":.12},
