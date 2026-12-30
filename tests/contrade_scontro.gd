@@ -13,6 +13,7 @@ const GROUPS := {
 	"cenere":{"capo":[0],"fornaciai":[1,2,3],"sepolti":[120,121],"branco":[100,101]},
 	"monte":{"capo":[0],"presidio":[1,2,3],"branco":[130,131]},
 	"nevi":{"capo":[0],"presidio":[1,2,3],"canne":[160,161]},
+	"palude":{"capo":[0],"presidio":[1,2,3],"giunchi":[120,121,122]},
 	"sale":{"capo":[0],"presidio":[1,2,3],"branco":[100,101]},
 }
 var g
@@ -171,7 +172,7 @@ func run():
 		for id in who:
 			for smart in [false,true]:
 				for n in times:
-					var r := fight(id,group,int(option("level",str(g.land.road.READY.get({"nevi":"neviviva"}.get(id_,id_),8)))),smart,n+1)
+					var r := fight(id,group,int(option("level",str(g.land.road.READY.get(id_+"viva",g.land.road.READY.get(id_,8))))),smart,n+1)
 					sum[smart][0] += int(r.won)
 					sum[smart][1] += r.time
 					sum[smart][2] += r.lost

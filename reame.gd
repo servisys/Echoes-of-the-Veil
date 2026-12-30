@@ -1138,16 +1138,17 @@ func hours(g,sky: ShaderMaterial,sun: DirectionalLight3D,row: Dictionary):
 	var red: float = maxf(smoothstep(2.2,.4,absf(life.clock.hour-6.8)),smoothstep(2.6,.5,absf(life.clock.hour-18.6)))*row.get("dusk",1.)
 	var cast := Color.WHITE.lerp(Color(.34,.4,.6),dark)
 	for part in ["low","mid","top"]:
-		var c := Color(row[part])*cast
+		var c: Color = (Color(row[part])*cast).lightened(row.get("noon",0.)*(1.-life.clock.night())*.2)
 		sky.set_shader_parameter("far_"+part,vec(c.lerp(Color("c06a4a"),red*{"low":.45,"mid":.2,"top":0.}[part]).to_html(false)))
 	sky.set_shader_parameter("far_signs",Vector4(maxf(row.get("stars",0.),dark*(1.-.7*row.get("cloud",.6))),row.get("silk",0.),row.get("sun",0.)*(1.-dark),row.get("cloud",.6)))
 	for hill in scene.grown:
 		hill.set_shader_parameter("breath",vec((Color(row.hill)*cast).to_html(false)))
-	a.fog_light_color = Color(row.mist)*cast
-	a.fog_density = row.fog*(1.+1.4*veil)
+	var noon: float = row.get("noon",0.)*(1.-life.clock.night())
+	a.fog_light_color = (Color(row.mist)*cast).lightened(clampf(veil*row.get("thick",0.)*.07+noon*.18,0.,.6))
+	a.fog_density = row.fog*(1.+maxf(1.4,row.get("thick",0.))*veil)
 	a.ambient_light_color = Color(row.shade)*Color.WHITE.lerp(Color(.62,.68,.86),dark)
 	sun.light_color = Color(row.light).lerp(Color("ffb27a"),red*.5).lerp(Color("8fa6e0"),dark*.7)
-	sun.light_energy = row.force*lerpf(1.,.5,dark)
+	sun.light_energy = row.force*lerpf(1.+noon,.5,dark)
 	veil = move_toward(veil,life.mist() if life.ready else 0.,.004)
 
 func refresh(g):

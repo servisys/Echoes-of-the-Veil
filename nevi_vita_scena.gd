@@ -63,7 +63,7 @@ func village():
 		s.put(stall,Vector3(-.9+i*.45,1.,.05*sin(i*3.)),Vector3(.36,.22+.05*(i%3),.5),["b05a4a","c8b48a","6a7a9a","8a5a7a","a8a098"][i])
 	s.wall(t+Vector2(-8.6,6.),1.1)
 	s.seal(stall,70.)
-	# Fosco's theatre, one step wide: strings, and somebody hanging from them.
+	# Ubaldo's theatre, one step wide: strings, and somebody hanging from them.
 	var h: Node3D = s.root(t+Vector2(3.6,17.4),PI)
 	s.put(h,Vector3(0,.5,0),Vector3(2.8,1.,1.2),"6a4038")
 	for q in [-1,1]:

@@ -1,0 +1,205 @@
+extends RefCounted
+
+# The people of the living Bassa dei Lumi and the stories they give. See
+# contrada_gente.gd and contrada_storie.gd; enemies and places are in
+# palude_vita.gd. What the village asked the fog to take is told by the story
+# of the land (palude_testi.gd): here nobody says it before its time.
+const Beast = preload("res://branco.gd")
+const Foe = preload("res://valbruma_foe.gd")
+const FEAR := ["Sulle assi! Tutti sulle assi!","Chi manca? Chi manca?","Tenetevi per mano!","Come ti chiami? Dillo! Corri!"]
+const SPOTS := {
+	"cucina":[Vector2(-89.8,66.2),2.4,false],"cucina due":[Vector2(-86.6,64.6),-2.4,false],"tavolo":[Vector2(-83.8,77.4),-2.2,false],"tavolo due":[Vector2(-79.2,82.),.8,false],
+	"banco":[Vector2(-97.2,74.8),-1.4,false],"porta ovest":[Vector2(-107.8,84.2),1.1,false],"porta est":[Vector2(-64.4,62.8),-1.2,false],"porta nord":[Vector2(-88.8,49.4),0.,false],
+	"vasi":[Vector2(-75.6,76.2),-2.4,false],"lettere":[Vector2(-80.8,66.8),1.2,false],"fungo":[Vector2(-88.6,72.8),-1.8,false],"bordo":[Vector2(-85.,92.2),3.1,false],
+	"ombra":[Vector2(-107.6,73.6),1.5,false],"pontile":[Vector2(-66.4,67.4),-1.6,false],"sedie":[Vector2(-90.6,81.4),.4,false],
+	"casa sud":[Vector2(-73.7,83.1),0.,true],"casa levante":[Vector2(-69.4,72.6),0.,true],"casa reti":[Vector2(-76.7,58.2),0.,true],"casa parroco":[Vector2(-93.8,57.3),0.,true],"casa ponente":[Vector2(-102.1,68.),0.,true],"casa fiume":[Vector2(-97.1,84.3),0.,true],
+	"distilleria":[Vector2(60.,-23.),2.,false],"sentiero":[Vector2(-136.6,104.),1.6,false],
+}
+const CORNERS := [Vector2(-92.4,69.4),Vector2(-90.4,76.6),Vector2(-84.4,82.8),Vector2(-79.,73.6),Vector2(-84.6,60.4),Vector2(-79.6,62.),Vector2(-99.,70.4),Vector2(-100.6,79.4),Vector2(-103.,76.6),Vector2(-89.6,87.),Vector2(-80.4,87.4),Vector2(-71.6,66.4),Vector2(-88.2,55.),Vector2(-98.4,62.2),Vector2(-74.4,68.2),Vector2(-86.,69.),Vector2(-82.6,71.8)]
+const FOLK := {
+	"teodora":["Teodora","Cuoce per ventiquattro","mira",Color(.9,.6,.45),Color("5a3a2c"),1.04,[[5.5,"cucina"],[12.,"tavolo"],[14.,"cucina"],[22.5,"casa parroco"]]],
+	"oreste":["Oreste","Guardia, nodi alle dita","smith",Color(.45,.6,.6),Color("4a4038"),1.06,[[6.,"porta ovest"],[13.,"cucina due"],[14.5,"porta est"],[21.,"porta ovest"],[3.,"casa fiume"]]],
+	"lidia":["Lidia","Guardia, non beve mai","mira",Color(.4,.52,.6),Color("2a2430"),1.05,[[7.,"porta est"],[12.,"cucina due"],[13.5,"porta nord"],[20.,"porta est"],[2.,"casa levante"]]],
+	"fausto":["Fausto","Vende spago per ricordarsi","smith",Color(.8,.7,.4),Color("7a5a3a"),.98,[[8.,"banco"],[13.,"tavolo due"],[15.,"banco"],[20.,"cucina due"],[22.5,"casa ponente"]]],
+	"mimi":["Mimì","Otto anni, ricorda tutto","mira",Color(1.,.75,.5),Color("3a241c"),.7,[[8.,"pontile"],[11.5,"sedie"],[14.,"fungo"],[17.,"pontile"],[20.5,"casa reti"]]],
+	"berenice":["Berenice","Si scrive lettere da sola","mira",Color(.7,.75,1.),Color("6a5a4a"),1.,[[7.5,"lettere"],[13.,"tavolo"],[14.5,"lettere"],[21.,"casa reti"]]],
+	"amedeo":["Amedeo","Salassatore","ferry",Color(.75,.35,.35),Color("d8d0c8"),1.02,[[7.5,"vasi"],[13.,"fungo"],[15.,"vasi"],[21.5,"casa sud"]]],
+	"ersilia":["Ersilia","Strega, dicono","mira",Color(.7,.5,.9),Color("c8c0d0"),1.,[[7.5,"bordo"],[13.,"sedie"],[15.,"bordo"],[22.5,"casa sud"]]],
+	"corrado":["Corrado","Ha firmato qualcosa","smith",Color(.4,.42,.38),Color("1a1a20"),1.03,[[7.5,"ombra"],[21.,"cucina"],[23.5,"casa ponente"]]],
+	"placido":["Placido","Imbottigliava nebbia","smith",Color(.65,.7,.6),Color("6a6058"),1.04,[[7.,"tavolo due"],[12.,"fungo"],[15.,"sedie"],[21.5,"casa fiume"]]],
+	"viandante":["Una donna con una valigia vuota","La riempirà qui","mira",Color(.62,.6,.7),Color("9a8a80"),.99,[[0.,"sentiero"]]],
+}
+const GUARDS := ["oreste","lidia"]
+const THERE := {"placido":"calm","viandante":"@viandante"}
+const CALLED := [
+	["placido","built day","distilleria"],
+	["*","@oblio","cucina"],
+]
+const MEET := {"teodora":"cucina","oreste":"porta ovest","lidia":"porta est","fausto":"banco","mimi":"pontile","berenice":"lettere","amedeo":"vasi","ersilia":"bordo","corrado":"ombra"}
+const SERVICES := {
+	"teodora":[["rest"],["brew"]],
+	"fausto":[["tonic",12],["brew"]],
+	"lidia":[["gift",30,"Lidia tira fuori una scatola legata con sette nodi. Li scioglie tutti, senza guardare.\n\n«Ogni nodo è una cosa che non voglio perdere. Questa era del settimo.» Te la mette in mano. «L’ho sciolto perché adesso te la ricordi tu.»"]],
+	"viandante":[["alms"]],
+}
+const HELLO := {
+	"teodora":["«Siediti. Hai già mangiato? No, eh. Non lo so nemmeno io. Nel dubbio, mangia.»","«Apparecchio per ventiquattro. Siamo in venti. Non chiedermi.»"],
+	"oreste":["«Questo nodo è il turno. Questo è mia sorella. Questo…» Si guarda il dito. «Questo stringe.»","«Chi va là? Se te lo chiedo due volte, rispondi due volte. Gentilmente.»"],
+	"lidia":["«Io la loro acqua non l’ho mai toccata. Qualcuno deve pur sapere dov’è la porta.»","«Se ti offrono una bottiglia, annusala. Se sa di niente, buttala.»"],
+	"fausto":["«Spago rosso per gli amori, blu per i debiti. Il blu va di più. Poi non tornano a pagare.»","«Ti conosco? Ti faccio comunque lo sconto. Forse te l’ho già fatto.»"],
+	"mimi":["«Tu sei quello di ieri. Avevi la stessa faccia.»","«Lo so come si chiamano tutti. A volte glielo dico io.»"],
+	"berenice":["«Ti ho scritto una lettera. No, l’ho scritta a me, su di te. Dice: “Fidati.” Con un punto di domanda.»","«La calligrafia è la mia. Questo mi consola fino a mezzogiorno.»"],
+	"amedeo":["«Le sanguisughe hanno trentadue cervelli. Uno di loro, qui, è il più sveglio del paese.»","«Il sangue non dimentica. È la testa che è distratta.»"],
+	"ersilia":["«Strega, strega. Una volta ho fatto piovere. Una. E da allora ogni pozzanghera è colpa mia.»","«Stai indietro di un passo. Oggi ho i capelli che tirano.»"],
+	"corrado":["«Parla piano. Non per la gente. Per l’acqua.»","«Sai leggere le clausole piccole? Io ho scoperto di no.»"],
+	"placido":["«Mi chiamo Placido. Me l’ha detto la bambina. Mi sembra un bel nome.»","«Riempivo bottiglie tutto il giorno. Non mi ricordo una sola faccia. Era quello lo stipendio.»"],
+	"viandante":["«La valigia è vuota, sì. Sono venuta a prendere quello che ho lasciato. Quando me lo ricordo, ce lo metto.»"],
+}
+const SHORT := ["mimi","viandante"]
+const TRADE := {"stregone":"«Ersilia ha detto: “Eccone un altro.” Non era un complimento, ma sorrideva.»","warlock":"«Corrado ti ha visto la mano destra e si è messo a ridere. Poi non rideva più.»","emomante":"«Amedeo ti cerca. Dice che le sue bestiole si sono girate tutte dalla tua parte.»","negromante":"«Se li richiami dall’acqua, chiedi i nomi. A noi non li dicono.»","chierico":"«Don Celso ha perso la chiesa. Se la vedi, è fatta così, con un tetto.»","mago":"«Tu che leggi: che c’è scritto qui? Era importante, l’ho sottolineato.»","bardo":"«Una canzone non se la dimentica nessuno. Strano, eh? Cantane una con dentro i nomi.»","ladro":"«Se mi rubi qualcosa, scrivimelo. Così so di averla avuta.»","ranger":"«Le tracce, qui, dopo un’ora sono acqua. Buona fortuna.»","paladino":"«Hai giurato qualcosa? Scrivilo sullo scudo, dammi retta.»"}
+const CAMP := [
+	"«A levante hanno messo su una distilleria. Raccolgono la nebbia, la fanno bollire, la vendono. Comprano re, generali, mariti. Un sorso e via, notte tranquilla.»",
+	"«I tini sono vuoti. Stamattina uno dei garzoni è passato di qui e mi ha chiesto dov’era casa sua. Era questa.»",
+	"«Niente odore dolce, stamattina. Me ne sono accorta perché mi è venuta in mente mia nonna.»",
+	"«Alla distilleria adesso c’è un pozzo. Acqua normale. Placido la tira su piano, come se fosse una cosa preziosa.»",
+	"«Senti questo odore? Zucchero e niente. Hanno riacceso.»",
+]
+const NEWS := [
+	["+lettere_vere","«Berenice ha letto una lettera vera, ieri. Ha pianto e poi ha rifatto il letto grande. Bene, no?»"],
+	["+lettere_finte","«Berenice è allegra, ultimamente. Mimì scrive benissimo, per la sua età.»"],
+	["+ventiquattro","«La ventiquattresima sedia. Adesso c’è uno, sopra. Mangia come un bue, poveretto.»"],
+	["+campana_nebbia","«Nella nebbia si sente una campana, dalla parte del pontile. Tre barche, questo mese. Tutte intere.»"],
+	["+fulmine_albero","«C’è un albero in fiore, sulla strada di levante. Viola. In mezzo a una palude, di notte. Ersilia fa finta di niente.»"],
+	["+patto_chiuso","«Corrado ha dormito. Con la bocca aperta. Non lo vedevo dormire da anni.»"],
+	["+nomi_sangue","«Amedeo ha attaccato un foglio alla porta. Nomi. Dice che li ha letti nelle bestiole.»"],
+	["nevi.free","«Dal nord dicono che si ricomincia a parlare. Beati loro che hanno qualcosa da dire.»"],
+	["nevi.+nome_vecchio","«Un paese che si è ripreso il nome! Me lo sono segnata: Cantala… Cantala qualcosa.»"],
+	["sale.free","«Il sale, adesso, arriva pulito. Prima sapeva di qualcuno.»"],
+]
+const BARKS := [
+	["mimi","@mimi",["Mimì. Mi chiamo Mimì."]],
+	["mimi","",["Oreste, è martedì!","Quello è il tuo cappello.","Ventuno, ventidue…"]],
+	["*","@oblio",["Tienimi la mano.","Io sono… io sono…","Ripeti: tavolo. Tavolo."]],
+	["guards","again",["Odore di zucchero. A levante.","Stanotte nessuno beve niente."]],
+	["guards","",["Chi va là? L’ho già chiesto?","Assi asciutte. Bene.","Quanti siamo?"]],
+	["*","night",["Buonanotte, chiunque tu sia.","Lascia accesa la lampada."]],
+	["*","built",["Oggi mi sono ricordata la ricetta.","L’acqua del pozzo sa di acqua!"]],
+	["*","free",["Che cos’era quella canzone?","Mi è tornato in mente un odore."]],
+	["*","",["Dove ho messo… ah.","Questo l’ho già detto?","Bel tempo. Credo.","Ti conosco?"]],
+]
+
+const STORIES := {
+	"lettere":{"title":"Lettere da domani","icon":"script-text","tint":"6a7ac0","giver":"berenice",
+		"offer":"Berenice ha una pila di lettere legate con lo spago. Tutte cominciano con «Cara me».\n\n«Me le scrivo la sera, così la mattina so chi sono. Da un mese però c’è qualcosa che non torna. La lettera dice: “Sei una donna allegra. Non andare al pontile.” Io non uso la parola allegra. Mai usata.»\n\n«Qualcuno mi scrive al posto mio. Con la mia mano.»",
+		"yes":"Trovo le lettere vere","steps":[
+			{"help":"Chi toglie le lettere vere deve pur metterle da qualche parte. Cerca intorno al paese, dove l’acqua ferma la carta.","travel":"Cerca le lettere vere",
+				"seek":[[Vector2(-118.,92.),"Raccogli","«Cara me: oggi hai apparecchiato per due. Non toglierla, quella sedia.»"],[Vector2(-58.,60.),"Raccogli","«Cara me: si chiamava Dario. Rideva dal naso. Vai al pontile, che ti fa bene piangere.»"],[Vector2(-94.,38.),"Raccogli","«Cara me: se domani la bambina ti chiede perché hai gli occhi rossi, diglielo.» • Sul bordo, un’impronta piccola di marmellata"]],
+				"won":"Un’impronta piccola di marmellata • Parla con Mimì"},
+			{"help":"C’è una bambina, a Fondolume, che sa scrivere come sua madre.","who":"mimi",
+				"say":"Mimì guarda le lettere e non dice bugie. Non ne è capace.\n\n«Quando legge quelle vere piange fino a pranzo. Tutti i giorni. Tutti i giorni è la prima volta che lo sa.»\n\nSi tira su le calze.\n\n«Con le mie, invece, canta. Papà io me lo ricordo lo stesso. Basta che uno se lo ricorda, no?»\n\nPoi ti dice dov’è l’ultima, la più lunga: l’ha buttata al largo, e se la sono presa quelli dell’acqua.",
+				"yes":"Vado a prenderla"},
+			{"help":"L’ultima lettera è finita tra gli annegati, sulla strada di levante. Non vogliono renderla.","travel":"Riprendi l’ultima lettera",
+				"at":Vector2(-18.,62.),"from":Vector2(-10.,66.),"verb":"Prendi la lettera","call":"Quattro mani bagnate tengono lo stesso foglio","again":"Leggono anche loro, e ne vengono altri","pitch":.6,
+				"fight":[[[Foe.BLADE,Vector2(-2.,0),"Annegato che legge",Beast.DROWNED],[Foe.BURIED,Vector2(2.,0),"Annegato sciolto"]],[[Foe.HEAD,Vector2.ZERO,"Chi aspetta posta",Beast.DROWNED,1],[Foe.SINGER,Vector2(2.4,-1.),"Prefica dei canali",Beast.WEEPER]]],"won":"Il foglio è fradicio, ma l’inchiostro ha tenuto • Torna da Berenice"},
+			{"help":"Berenice aspetta una lettera. Quale, lo decidi tu.","who":"berenice",
+				"say":"Berenice tende la mano. È una mano che si fida.\n\nIn tasca hai la lettera vera: quattro pagine, Dario, il naso, l’ultima mattina.\n\nMimì, dietro di lei, tiene stretta la sua, scritta ieri con la lingua tra i denti: «Cara me, oggi fai le frittelle».",
+				"choices":[{"row":"Le dai la lettera vera","fx":{"mark":["lettere_vere"],"love":7},"then":"Legge. Si siede. Legge ancora.\n\n«Dal naso» dice. «È vero. Dal naso.»\n\nPoi apre un braccio, senza voltarsi, e Mimì ci entra sotto. «E tu» le dice «tutto questo tempo da sola, con lui.»"},
+					{"row":"Le dai la lettera di Mimì","fx":{"mark":["lettere_finte"],"tonics":1},"then":"«Frittelle!» dice Berenice. «Ma certo.»\n\nCanta, mentre cerca la farina. Mimì ti guarda. Ha otto anni e una faccia da quaranta.\n\nTi stringe un dito, forte, e corre ad aiutarla."}]},
+			{"help":"Mimì ha qualcosa per te, al suo posto sulle assi.","who":"mimi",
+				"say":[["+lettere_vere","«Adesso piange un po’ meno ogni giorno» dice Mimì. «Allora si ricorda di averlo già fatto. Vuol dire che sta guarendo, vero?»\n\nTi regala una lettera. Dentro c’è scritto solo il tuo nome, e sotto: «Tieni.»"],"«Domani le scrivo che è arrivato qualcuno a trovarci» dice Mimì. «Ci metto anche te. Che cosa vuoi essere? Un cugino?»\n\nTi regala una lettera. Dentro c’è scritto: «Caro cugino.»"],
+				"yes":"La tengo","end":[100,3,8,true]},
+		]},
+	"quiete":{"title":"Acqua di Quiete","icon":"castle","tint":"3f8f7a","giver":"lidia",
+		"offer":[["held","Lidia ti annusa il fiato. Annuisce.\n\n«Donna Perla bolle la nebbia e la mette in bottiglia. “Acqua di Quiete.” Un sorso e ti passa una cosa. La gente crede di scegliere quale.»\n\n«I suoi garzoni li paga così, a sorsi. Nessuno sa più come si chiama, e nessuno se ne va. Tre erano di qui. Li vedo passare. Mi salutano come si saluta un albero.»\n\n«Spegni quei tini.»"],"«Stamattina uno dei tre ha bussato.» Lidia parla piano. «Ha detto: “Credo di abitare qui.” Non so chi sia stato. Lo so. Grazie.»"],
+		"yes":"Spengo i tini","steps":[
+			{"help":"Dalla strada dei bracieri si vede la distilleria senza essere visti.","travel":"Osserva la distilleria da lontano","skip":"calm",
+				"read":[Vector2(24.,-32.),"Osserva"],"head":"La Distilleria",
+				"say":"Un pentolone di rame grande come una casa, tre tini, una fila di bottiglie che fa luce.\n\nDonna Perla Svuotafiaschi assaggia, segna, assaggia. Ha una pertica lunga come lei due volte: la fa girare larga, e chi le sta addosso non lo tocca. Quando lancia le damigiane, poi, resta con le mani vuote.\n\nOgni mattina, alla stessa ora, si versa un bicchiere anche per sé. Lo beve in fretta. Poi guarda il fiume, e non sa perché.",
+				"yes":"Ho visto abbastanza","fx":{"reveal":[Vector2(64,-26),32.]}},
+			{"help":[["+prima_bottiglia","Hai la prima bottiglia, piena. Aprila sulla strada della distilleria: quello che c’è dentro sa dove tornare."],"Tre strade: batti Donna Perla; rovescia i tre tini, e metà dei garzoni si ricorderà di casa; oppure trova la prima bottiglia, quella che Perla riempì per sé e non vendette mai. La nascose oltre il primo braciere, a nord."],
+				"travel":"Spegni la distilleria a modo tuo","skip":"calm",
+				"ways":[[Vector2(-4.,-79.),"Prendi la prima bottiglia","-prima_bottiglia",{"mark":["prima_bottiglia"],"sound":"coins"},"Una bottiglia piena, sigillata. L’etichetta dice soltanto: «Mia» • Aprila vicino alla distilleria"],
+					[Vector2(45.,-37.),"Apri la bottiglia","+prima_bottiglia",{"free":"ricordo","mark":["perla_via"],"sound":"gush","pitch":1.3},"Il tappo salta. Esce una nebbia bianca, sottile, che sa di pane.\n\nDonna Perla lascia cadere la pertica.\n\n«Avevo una figlia» dice. Non a te. «Mi faceva male, e l’ho messa in bottiglia. E poi ho pensato: chissà quanti, come me.»\n\nVa ai tini, uno per uno, e apre i rubinetti. I garzoni si guardano le mani. Qualcuno dice un nome, per prova, e un altro si gira.\n\nLei si incammina verso il fiume con la bottiglia vuota in braccio, e canta una cosa che si canta ai bambini."]],
+				"won":"La distilleria è spenta • Torna da Lidia"},
+			{"help":"L’odore dolce è sparito. Lidia è alla porta, e aspetta te.","who":"lidia",
+				"say":[["+ricordo","«Una figlia» dice Lidia. Ci pensa a lungo. «Io la odiavo, Perla. Mi era comodo.»\n\nScioglie un nodo dal mignolo e lo lascia cadere in acqua."],["+affamati","«Tre tini, e l’erba intorno è fiorita. Hai visto?» Lidia ha le scarpe bagnate: è andata a vedere. «È tornato mio fratello. Ha chiesto che cosa c’è per cena. Come se fosse ieri.»"],"«L’hai buttata giù tu, da solo.» Lidia ti passa uno straccio per le mani. «Io ho contato i colpi, da qui. Non ne ho dimenticato nessuno.»"],
+				"yes":"E quelli rimasti?","then":"Per una settimana arrivano garzoni, uno alla volta, a chiedere come si chiamano. Mimì siede sulle assi con le gambe a penzoloni e glielo dice.\n\nUno non lo conosce nemmeno lei. Lei lo guarda, piega la testa. «Tu sei Placido» decide.\n\nLui se lo prova addosso. Gli sta.","bye":"Piacere, Placido","end":[130,5,10,true]},
+		]},
+	"ventiquattro":{"title":"La luce che va al contrario","icon":"candle","tint":"d0a040","giver":"teodora",
+		"offer":"Teodora conta i piatti. Ventiquattro. Li conta sempre due volte.\n\n«La sera, dal fiume, i lumi vengono verso di noi. Tutti. Vanno a zonzo, ma poi vengono. Ce n’è uno, uno solo, che va via. Ogni sera, alla stessa ora. Si avvicina, arriva a un passo dalle assi, sta lì. Poi si gira e scappa.»\n\nPosa un piatto.\n\n«Io a quello là gli ho sempre tenuto un posto. Non so perché. Mi vai a dire chi è?»",
+		"yes":"Seguo la luce che scappa","steps":[
+			{"help":"La luce lascia una traccia: cera, fango, passi. Cercala a ponente, tra il pontile e i fuochi fatui.","travel":"Cerca le tracce della luce",
+				"seek":[[Vector2(-130.,100.),"Osserva","Gocce di cera sul pontile • Si fermano a un passo dalle assi del paese, sempre lì"],[Vector2(-106.,22.),"Osserva","Impronte di un uomo solo, profonde • Porta qualcosa di pesante, o crede di portarlo"],[Vector2(-140.,12.),"Osserva","Un giaciglio di giunchi, vecchio di anni • Ventitré tacche sul legno, e una ventiquattresima cominciata e lasciata lì"]],
+				"won":"Un uomo che vive nei giunchi • Chiamalo con le luci del fiume"},
+			{"help":"Sul fiume si segnalava con tre lampade: prima la bassa, poi la media, per ultima l’alta. Vuol dire: «Vieni, è sicuro».","travel":"Raggiungi le tre lampade dei giunchi",
+				"puzzle":[[Vector2(-138.,-24.),"Accendi la lampada media","La luce media tremola sull’acqua"],[Vector2(-147.,-20.),"Accendi la lampada alta","La luce alta si vede fino al fiume"],[Vector2(-140.,-14.),"Accendi la lampada bassa","La luce bassa sfiora i giunchi"]],"order":[2,0,1],"sound":"gush",
+				"hint":"Bassa, media, alta.","lost":"Così vuol dire: «State lontani» • Ricomincia","won":"«Vieni, è sicuro» • Qualcosa risponde, ma non è una voce sola"},
+			{"help":"È l’urlo che quell’uomo non ha mai gettato. I colpi gli passano attraverso: interrompi la sua voce con V, o spezzala con due crepe.","travel":"Affronta la Voce dell’Acqua",
+				"at":Vector2(-142.,-19.),"from":Vector2(-138.,-28.),"verb":"Rispondi","call":"La Voce dell’Acqua • «Perché tu sì, e noi no?»","pitch":.35,
+				"fight":[[[Foe.ECHO,Vector2.ZERO,"La Voce dell’Acqua",Beast.WEEPER,1]]],"won":"L’acqua tace • Tra i giunchi c’è un uomo in ginocchio"},
+			{"help":"L’uomo dei giunchi non scappa più.","travel":"Raggiungi l’uomo dei giunchi",
+				"read":[Vector2(-142.,-19.),"Siediti vicino a lui"],"reach":4.,"head":"L’uomo dei giunchi",
+				"say":"«Elmo» dice. La voce gli esce a pezzi. «Tenevo il timone.»\n\nHa una lanterna in mano, e la mano ha preso la forma della lanterna.\n\n«Io so nuotare. Capisci? Solo questo. Loro no e io sì. Ogni sera vado a dirlo a qualcuno. Arrivo alle assi, sento i piatti. E non so come si comincia.»",
+				"choices":[{"row":"«C’è un posto apparecchiato. Da anni.»","fx":{"mark":["ventiquattro"],"love":9},"then":"Ci mette tutta la notte, per duecento passi.\n\nArrivato alle assi si ferma. Teodora esce con un mestolo in mano, lo guarda, e dice la sola cosa giusta.\n\n«È freddo. Entra.»"},
+					{"row":"«Allora fai che non succeda ad altri.»","fx":{"mark":["campana_nebbia"],"fame":1,"lasting":1.3},"then":"Dal fondo dei giunchi tira fuori una campana di barca, verde, con un nome graffiato via.\n\nLa appende al pontile. La prima notte di nebbia suona ogni venti respiri, fino all’alba.\n\nLe barche arrivano. Chi non deve arrivare, sente che c’è qualcuno sveglio."}]},
+			{"help":"Teodora ha contato i piatti di nuovo.","who":"teodora",
+				"say":[["+ventiquattro","«Ventiquattro.» Teodora non conta due volte, stasera. Elmo mangia con il braccio intorno al piatto, come chi l’ha imparato da solo.\n\n«Non gli ho chiesto niente» ti dice. «Quando uno ha fame non gli si chiede. Dopo, magari. O mai.»"],"Dal fiume arriva un rintocco. Teodora alza la testa, aspetta il secondo.\n\n«È lui, eh.» Mette un piatto in un panno, lo annoda. «Allora la cena gliela porto io. Sono duecento passi.»"],
+				"yes":"Buona cena","end":[110,5,9,true]},
+		]},
+	"catino":{"title":"Un fulmine in cortile","icon":"flash","tint":"c06ad0","giver":"ersilia","trade":"stregone",
+		"offer":"A Ersilia si alzano i capelli, tutti insieme. Anche a te.\n\n«Ecco. Lo sapevo.» Si allontana di un passo. «A te chi l’ha insegnato? Nessuno. Neanche a me. Ci è venuto addosso, come il raffreddore.»\n\n«Sessant’anni fa ho fatto piovere. Mi hanno guardata in un modo… e l’ho ricacciato giù. Tutto. Sessant’anni di temporali, qui.» Si tocca il petto. «Adesso vuole uscire. Se esce qui, addio paese. Aiutami a portarlo fuori.»",
+		"yes":"Portiamolo fuori","steps":[
+			{"help":"Una tempesta segue il ferro. Pianta tre chiodi dove il terreno è più umido, sulla strada di levante, e la strada la farà lei.","travel":"Pianta tre chiodi per il fulmine",
+				"seek":[[Vector2(-44.,60.),"Pianta il chiodo","Il primo chiodo ronza • I funghi intorno si voltano"],[Vector2(-28.,47.),"Pianta il chiodo","Il secondo chiodo è già caldo prima che lo tocchi"],[Vector2(-14.,86.),"Pianta il chiodo","Il terzo chiodo ti tira la mano • Quasi non volevi lasciarlo"]],
+				"won":"La strada è pronta • C’è un albero morto, laggiù, che aspetta da una vita"},
+			{"help":"Il temporale di Ersilia sta arrivando, e qualcosa nell’aria se lo vuole mangiare. Resta vicino all’albero.","travel":"Raggiungi l’albero morto",
+				"at":Vector2(-27.,77.),"from":Vector2(-34.,82.),"verb":"Chiama il temporale","call":"Sessant’anni arrivano tutti insieme","again":"Il cielo prende la rincorsa","sound":"gush","pitch":.4,"hold":true,
+				"fight":[[[Foe.PREY,Vector2(-2.,0),"Falena di scintille",Beast.STRIGE],[Foe.PREY,Vector2(2.,0),"Falena di scintille",Beast.STRIGE]],[[Foe.HEAD,Vector2.ZERO,"Chi beve i temporali",Beast.TURNED,1],[Foe.PREY,Vector2(2.4,1.),"Falena di scintille",Beast.STRIGE]]],"won":"L’aria è così piena che scricchiola • Deciditi"},
+			{"help":"Il fulmine è sospeso, sopra di te. Dagli un posto.","travel":"Torna all’albero morto",
+				"read":[Vector2(-27.,77.),"Alza la mano"],"reach":4.,"head":"Il fulmine",
+				"say":"Ti guarda. Non sai come faccia un fulmine a guardare, ma ti guarda.\n\nÈ giovane. Ha sessant’anni ed è rimasto giovane, chiuso lì dentro. Vorrebbe fare una cosa grande.\n\nPuoi darlo all’albero, che è morto da tanto e non ha niente da perdere. O puoi prenderlo tu: un po’ di posto, sotto le costole, ce l’hai.",
+				"choices":[{"row":"Lo dai all’albero","fx":{"mark":["fulmine_albero"],"love":7},"then":"Il rumore arriva dopo.\n\nPrima c’è la luce, e nella luce l’albero alza tutti i rami, come uno a cui abbiano fatto una sorpresa. Poi, dalle punte, cominciano a uscire i fiori."},
+					{"row":"Lo prendi tu","fx":{"mark":["fulmine_mio"],"fame":1,"heal":100},"then":"Ti attraversa, si gira, trova il posto, ci si accuccia.\n\nPer tre giorni le porte si chiudono da sole quando passi. Poi smette. Quasi."}]},
+			{"help":"Ersilia è seduta sul bordo, con i piedi nell’acqua.","who":"ersilia",
+				"say":[["+fulmine_albero","«Viola» dice Ersilia. «Fiori viola. Con tutto quello che potevo fare.» Le tremano le spalle, e ci metti un po’ a capire che ride.\n\n«Allora non era cattivo. Non era cattivo neanche allora.»"],"Ersilia ti gira intorno, tenendosi i capelli.\n\n«Ti sta bene» dice alla fine. «A me andava stretto.» Poi, più seria: «Fallo uscire ogni tanto. Anche solo per una pioggerella. Non fare come me.»"],
+				"yes":"Buon tempo, Ersilia","end":[100,5,8,true]},
+		]},
+	"clausola":{"title":"La clausola piccola","icon":"script-text","tint":"6aa04a","giver":"corrado","trade":"warlock",
+		"offer":"Corrado ti fa vedere il palmo. C’è una firma, e non è la sua.\n\n«Riconosci la mano? Anche tu hai lo stesso creditore. Lo vedo dall’ombra: la tua va dove vuole.»\n\n«Io ho chiesto di dimenticare una notte. Una. E lui l’ha fatto. Ma sotto, scritto piccolo, c’era: “e tutto ciò che ne consegue”. Dopo quella notte è venuto tutto il resto. Mia moglie, per dire. Mi ha detto addio e io le ho chiesto il nome.»\n\n«Tu con lui ci sai parlare. Leggimi quella clausola.»",
+		"yes":"Vediamo le carte","steps":[
+			{"help":"Il contratto fu strappato in tre e affondato lungo la strada dei bracieri. La carta di quel genere non marcisce.","travel":"Cerca i tre pezzi del contratto",
+				"seek":[[Vector2(8.,-4.),"Raccogli","«Il Firmatario, di seguito detto Corrado, cede una notte…»"],[Vector2(-6.,-38.),"Raccogli","«…e tutto ciò che ne consegue, senza limite di tempo…»"],[Vector2(26.,-58.),"Raccogli","«…salvo che un secondo Firmatario contesti la clausola di persona, a voce alta.» • Eccola"]],
+				"won":"Un secondo firmatario, a voce alta • Va contestata dove l’acqua è più nera"},
+			{"help":"Il patrono manda i suoi avvocati. Non sono qui per discutere.","travel":"Contesta la clausola",
+				"at":Vector2(-52.,-28.),"from":Vector2(-44.,-34.),"verb":"Contesta la clausola","call":"L’acqua si apre come un cassetto • «Chi parla?»","again":"«Prendiamo nota dell’obiezione»","pitch":.35,
+				"fight":[[[Foe.BLADE,Vector2(-2.,0),"Usciere bagnato",Beast.DROWNED],[Foe.BLADE,Vector2(2.,0),"Usciere bagnato",Beast.DROWNED]],[[Foe.HEAD,Vector2.ZERO,"L’Avvocato di Sotto",Beast.FERRYMAN,1],[Foe.SINGER,Vector2(2.6,-1.),"Chi legge gli atti",Beast.WEEPER]]],"won":"L’Avvocato di Sotto chiede una sospensione • Il patrono è disposto a trattare"},
+			{"help":"Dall’acqua sale un foglio pulito. In fondo c’è posto per una riga.","travel":"Torna dove hai contestato",
+				"read":[Vector2(-52.,-28.),"Leggi la proposta"],"reach":4.,"head":"La proposta",
+				"say":"La scrittura è bellissima, e ti chiama per nome.\n\n«Ammettiamo l’errore. Capita ogni due o tremila anni. Il Firmatario può riavere tutto, notte compresa: contratto nullo. Oppure teniamo la notte, e gli rendiamo il resto; ma per la differenza qualcuno mette una goccia. La Vostra andrebbe benissimo.»\n\n«Restiamo in attesa. Abbiamo tempo.»",
+				"choices":[{"row":"«Contratto nullo. Tutto indietro.»","fx":{"mark":["patto_chiuso"],"love":7},"then":"Il foglio si strappa da solo, con dispetto.\n\nLontano, a Fondolume, un uomo si siede di colpo sulle assi. Resta lì, con la faccia tra le mani, tutta la notte. La mattina va a bussare a una porta, e sa il nome."},
+					{"row":"Metti la tua goccia","fx":{"mark":["patto_chiuso","patto_goccia"],"fame":1,"tonics":2},"then":"Una goccia sola. Il foglio la beve, educatamente.\n\nLa notte di Corrado resta là sotto. Tutto il resto torna su. E tu, ogni tanto, senza motivo, sognerai una barca che non hai mai visto."}]},
+			{"help":"Corrado ti aspetta, senza guanti.","who":"corrado",
+				"say":[["+patto_goccia","Corrado ha il palmo pulito. Guarda il tuo.\n\n«Una goccia. Per me.» Non trova le parole, e non è la nebbia. «Mi ha aperto la porta, sai? Le ho detto: Agnese. Mi ha detto: era ora.»"],"Corrado ha gli occhi pesti e il palmo pulito.\n\n«Adesso me la ricordo, quella notte. È peggio di come pensavo.» Una pausa. «Ma mi ricordo anche la mattina dopo. E c’era lei.»"],
+				"yes":"Leggi prima di firmare","end":[100,5,8,true]},
+		]},
+	"sangue":{"title":"Il sangue si ricorda","icon":"water","tint":"c03a44","giver":"amedeo","trade":"emomante",
+		"offer":"Amedeo solleva un vaso alla luce. Dentro, una sanguisuga lunga come un dito si volta verso di te.\n\n«Questa è di trent’anni fa. L’ho attaccata a mezzo paese. Loro hanno dimenticato, lei no: ce l’ha tutto dentro, goccia per goccia.»\n\nAbbassa il vaso.\n\n«C’era scritto qualcosa, nel sangue di tutti. La stessa cosa. Io lo vedo ma non lo so leggere. Tu sì. Me ne mancano tre: sono scappate con la piena.»",
+		"yes":"Le ritrovo io","steps":[
+			{"help":"Le tre sanguisughe più vecchie sono nell’acqua ferma, a sud del paese. Ti sentiranno prima loro.","travel":"Lascia che le sanguisughe ti trovino",
+				"seek":[[Vector2(-22.,100.),"Immergi la mano","La prima si attacca al polso • Sa di sale, e di remi"],[Vector2(-48.,137.),"Immergi la mano","La seconda è piccola • Ha dentro la paura di molte persone insieme, tutta uguale"],[Vector2(-86.,132.),"Immergi la mano","La terza è gonfia e lenta • Ha bevuto da chi non riusciva a dormire"]],
+				"won":"Ora si leggono in fila, come righe • Serve un posto asciutto, e silenzio"},
+			{"help":"Il sangue vecchio chiama chi è rimasto senza. Resta nel cerchio finché non hai letto tutto.","travel":"Leggi il sangue",
+				"at":Vector2(-34.,130.),"from":Vector2(-28.,138.),"verb":"Leggi","call":"Il sangue parla • Dall’acqua si alzano quelli che ne hanno perso","again":"Un’altra riga, e un’altra ancora","pitch":.5,"hold":true,
+				"fight":[[[Foe.BURIED,Vector2(-2.,0),"Annegato bianco"],[Foe.BURIED,Vector2(2.,0),"Annegato bianco"]],[[Foe.HEAD,Vector2.ZERO,"Il Dissanguato",Beast.DROWNED,1],[Foe.BLADE,Vector2(2.4,1.),"Annegato bianco",Beast.DROWNED]]],"won":"Hai letto l’ultima riga • Vorresti non averlo fatto"},
+			{"help":"Adesso sai che cosa c’è scritto nel sangue di Fondolume.","travel":"Torna dove hai letto",
+				"read":[Vector2(-34.,130.),"Guarda le tre sanguisughe"],"reach":4.,"head":"Quello che c’è scritto",
+				"say":"Nomi. Ventitré nomi, sempre gli stessi, nel sangue di gente che giura di non averli mai sentiti.\n\nE sotto ogni nome, più scuro, il battito di chi era sveglio quella notte e sentiva chiamare.\n\nLe tre bestie ti guardano. Puoi portare i nomi in paese, senza dire altro. O puoi bere tu quello che sanno, e lasciarle vuote e leggere.",
+				"choices":[{"row":"Porti in paese i nomi, soltanto i nomi","fx":{"mark":["nomi_sangue"],"love":7},"then":"Li detti ad Amedeo, uno per uno. Lui scrive piano.\n\nAppende il foglio alla porta. La gente si ferma, legge, non sa perché le si chiuda la gola. Qualcuno, sotto, comincia a lasciare delle candele."},
+					{"row":"Bevi tu","fx":{"mark":["sangue_bevuto"],"fame":1,"heal":100},"then":"È freddo, e poi non lo è più.\n\nLe sanguisughe, vuote, scivolano in acqua come tre punti di domanda. Quando torni in paese qualcuno ti sorride, e tu gli senti il cuore, e sai di che notte è fatto.\n\nSorridi anche tu."}]},
+			{"help":"Amedeo tiene un vaso vuoto sulle ginocchia.","who":"amedeo",
+				"say":[["+nomi_sangue","«Ventitré.» Amedeo ha gli occhiali sulla fronte e non li cerca. «Ho fatto un salasso a mezza valle, in vita mia. Non avevo mai pensato di chiedere scusa a una sanguisuga.»\n\nTi dà la sua lancetta. «Non mi serve più. Taglia ancora bene.»"],"Amedeo ti prende il polso, conta. Conta a lungo.\n\n«Più di un cuore» dice. «Va bene. Va bene così.» Ti dà la sua lancetta, avvolta in un fazzoletto pulito. «Se pesa troppo, torna. So togliere anche quello.»"],
+				"yes":"Il sangue si ricorda","end":[100,5,8,true]},
+		]},
+	"ritorno_palude":{"title":"Odore di zucchero","icon":"castle","tint":"a03a2a","giver":"","forced":true,
+		"steps":[{"help":"I tini della distilleria bollono di nuovo. Fermali prima che riempiano le bottiglie.","travel":"Riprendi la distilleria","ways":[],"won":""}]},
+}

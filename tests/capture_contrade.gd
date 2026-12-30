@@ -16,6 +16,10 @@ const SHOTS := {
 		"mattina":[Vector2(-104.,67.),Vector2(-92,56),9.,11.,{}],"notte":[Vector2(-104.,54.),Vector2(-90,66),22.,10.,{}],"alba":[Vector2(-116.,78.),Vector2(-96,62),6.8,10.,{"flags":["nome_vecchio"]}],
 		"cava":[Vector2(92.,68.),Vector2(110,84),15.,12.,{}],"ascolto":[Vector2(98.,80.),Vector2(110,82),12.,10.,{"camp":3}],"ottavio":[Vector2(104.,76.),Vector2(110,90),13.,8.,{"fight":true}],
 		"volta":[Vector2(-75.,73.),Vector2(-66.4,79),18.4,7.,{"flags":["volta_rende","puntelli"]}],"carro":[Vector2(14.,72.),Vector2(20,78),21.,8.,{"event":"carro"}],"montagna":[Vector2(-66.,52.),Vector2(20,34),12.,14.,{"event":"ascolto"}]},
+	"palude":{
+		"mattina":[Vector2(-101.,79.),Vector2(-86,70),9.,11.,{}],"notte":[Vector2(-98.,64.),Vector2(-84,74),22.,10.,{}],"tavolo":[Vector2(-91.,87.),Vector2(-81,78),13.,8.,{"flags":["ventiquattro"]}],
+		"distilleria":[Vector2(56.,-14.),Vector2(67,-34),16.,12.,{}],"pozzo":[Vector2(57.,-17.),Vector2(65,-28),11.,10.,{"camp":3}],"perla":[Vector2(60.,-20.),Vector2(64,-28),14.,8.,{"fight":true}],
+		"lume":[Vector2(-61.,57.),Vector2(-48,57),22.,8.,{"event":"lume"}],"albero":[Vector2(-36.,86.),Vector2(-29,80),21.,9.,{"flags":["fulmine_albero"]}],"nebbia":[Vector2(-98.,60.),Vector2(-86,72),8.,10.,{"event":"oblio"}]},
 	"monte":{
 		"mattina":[Vector2(-349.,-4.),Vector2(-347,-16),9.2,9.,{}],"notte":[Vector2(-350.,-8.),Vector2(-343,-15),21.,8.,{}],
 		"ricostruito":[Vector2(-357.,-13.),Vector2(-345,-11),11.,10.,{"camp":3,"flags":["faro"]}],
@@ -72,7 +76,7 @@ func shoot(land: String,id: String,folder: String):
 		v.event_left = 99.
 		var e: Dictionary = v.EVENTS[more.event]
 		if e.has("prop"):
-			v.scene.props[e.prop].position = v.at(e.at[0])
+			v.scene.props[e.prop].position = v.at(e.at[0]) if e.at else v.at(spec[1])+Vector3.UP*1.1
 	g.viva.lent = 0.
 	g.viva.light(g,0.)
 	g.refresh()
