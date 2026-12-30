@@ -18,7 +18,7 @@ func _init():
 	index = 3
 	id = "largo"
 	zone = "largo"
-	first = 9800
+	first = 12000
 	C = Ground.MIDDLES[3]
 	landing = BUOY
 	gate = GATE

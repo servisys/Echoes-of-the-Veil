@@ -8,11 +8,15 @@ func land():
 	return g.land.get(args[0] if args.size() else "largo")
 
 func leave():
-	g.hero.position = g.land.terra.on(s.gate.x,s.gate.z)
 	step(.1)
 	assert(s.vessel(g).position.distance_to(g.hero.position)<5.)
-	act(s.T.BOARD)
-	press(s.T.BOARD_YES)
+	# By the black boat one chooses among the lands, elsewhere there is one.
+	if s.gate:
+		act(s.T.BOARD)
+	else:
+		assert(g.isle.verb(g)==s.T.BOARD)
+		g.interact()
+	press(s.T.BOARD_YES if s.gate else s.T.BOARD_NEW)
 
 func run():
 	g = preload("res://world.tscn").instantiate()
@@ -24,7 +28,8 @@ func run():
 	assert(not s.open(g) and s.verb(g)=="" and not s.scene)
 	g.land.road.rehearse(g,s.id)
 	g.refresh()
-	g.hero.position = s.quay(g)
+	var q: Vector3 = s.quay(g)
+	g.hero.position = g.land.terra.on(q.x,q.z)
 	g.view()
 	assert(s.open(g))
 	leave()
@@ -53,6 +58,8 @@ func run():
 		places()
 	if not "--part=0" in part:
 		errands()
+		if s.id=="arcipelago":
+			tide()
 		home()
 		finds()
 		await map()
@@ -173,3 +180,27 @@ func lap(i: int,e: Dictionary):
 			assert(s.tasks[i]==2 and took<e.lap-1.)
 		stand(e.points[0]+Vector2(0,1.4))
 	g.ride.mode = foot
+
+# The high tide takes whoever stays on the sand, not whoever goes up, and
+# leaves the sea where it was.
+func tide():
+	var life = g.vite.called("arcipelago")
+	for low in [true,false]:
+		empty()
+		life.start_event(g,"marea")
+		var full: int = g.health
+		var least := full
+		var top := 0.
+		for i in 80*30:
+			empty()
+			g.guard = 0.
+			g.hero.position = s.spot(Vector2(-42,34) if low else Vector2(-84,64))
+			g._physics_process(1./30.)
+			least = mini(least,g.health)
+			g.health = full
+			top = maxf(top,life.lift)
+			if life.event!="marea":
+				break
+		assert(top>.95 and life.lift==0. and life.event!="marea",str([top,life.lift]))
+		assert(least<full if low else least==full,"low" if low else "high")
+		assert(is_equal_approx(s.scene.sea.position.y,s.Land.SEA))

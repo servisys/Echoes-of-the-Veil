@@ -256,8 +256,10 @@ func dock(g):
 	rows.append(["Verso l’isola dei Sei" if step==CALL else "Isola dei Sei",g.isle.sail.bind(g,true)])
 	var fen = g.land.palude
 	rows.append([fen.T.BOARD_NEW if fen.step==fen.CALL else fen.T.TITLE,fen.sail.bind(g,true)])
+	var isles = g.land.arcipelago
+	rows.append([isles.T.BOARD_NEW if isles.step==isles.CALL else isles.T.TITLE,isles.sail.bind(g,true)])
 	rows.append(["Resta a riva",g.close])
-	g.land.road.sheet(g,"LA BARCA NERA",T.FIRST if step==CALL else (fen.T.BOARD_WORDS[0] if fen.step==fen.CALL else "La barca conosce tre strade, e aspetta che tu ne dica una."),rows)
+	g.land.road.sheet(g,"LA BARCA NERA",T.FIRST if step==CALL else (fen.T.BOARD_WORDS[0] if fen.step==fen.CALL else "La barca conosce quattro strade, e aspetta che tu ne dica una."),rows)
 
 # What ride.gd asks of a land one travels to. The gate is where a sledge waits;
 # the shore is reached over water.
