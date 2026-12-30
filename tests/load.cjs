@@ -52,6 +52,10 @@ const ENGINE = `class Engine {
         if (await page.evaluate(() => window.told)) throw Error('The engine starts on an upright phone')
         for (const id of ['status-detail', 'status-hint']) await see(page, id)
         await picture(page, 'upright-turn')
+        // The word of the phone comes before the new width: not yet.
+        await page.evaluate(() => { Object.defineProperty(window, 'orientation', { configurable: true, value: 90 }) })
+        await page.waitForTimeout(1200)
+        if (await page.evaluate(() => window.told)) throw Error('The engine starts before the page is wide')
         await page.setViewportSize({ width: 700, height: 393 })
       }
       await page.waitForFunction(() => window.told, null, { timeout: 30000 })
@@ -65,13 +69,22 @@ const ENGINE = `class Engine {
       if (page.errors.length) throw Error(page.errors.join('\n'))
       await page.context().close()
     }
-    // A phone that does not say that it was turned: a touch is enough.
+    // A phone that cannot be turned: a touch is enough. If it turns after all, the
+    // page stays as it is while the engine starts, and only its top is seen.
     const still = await open(null, { viewport: { width: 393, height: 700 }, hasTouch: true, isMobile: true })
     await still.goto(process.argv[2])
     await still.locator('#status-work button').click({ timeout: 30000 })
     await still.waitForFunction(() => window.told, null, { timeout: 10000 })
     if (await still.locator('#status-work button').count()) throw Error('The button stays')
+    const low = await still.evaluate(() => Math.max(...['status-step', 'status-bar', 'status-detail', 'status-hint'].map(id => document.getElementById(id).getBoundingClientRect().bottom)))
+    if (low > 300) throw Error(`Upright, the preparation reaches ${low}`)
+    await picture(still, 'still')
     await still.context().close()
+    // A page that never becomes wide, though the phone says that it was turned.
+    const late = await open(() => { Object.defineProperty(window, 'orientation', { configurable: true, value: 90 }) }, { viewport: { width: 393, height: 700 }, hasTouch: true, isMobile: true })
+    await late.goto(process.argv[2])
+    await late.waitForFunction(() => window.told, null, { timeout: 30000 })
+    await late.context().close()
     // A game without an overture, as in a group.
     const plain = await open(() => { window.plain = true })
     await plain.goto(process.argv[2])
