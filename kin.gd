@@ -46,6 +46,14 @@ static func metal(tint: Color) -> Material:
 	m.roughness = .4
 	return m
 
+# Tusks painted point by point, from the gum to the worn tip.
+static func horn() -> Material:
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = .38
+	m.metallic_specular = .6
+	return m
+
 static func plain(tint: Color) -> Material:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = tint
@@ -91,6 +99,7 @@ static func wear(look: Node3D,origin: int,helm: bool,job:=-1,list:=[]):
 			Beasts.fleece(seat,face,fur)
 		else:
 			put(seat,"Skin",tone,face)
+		if origin!=BEAST and not Visage.SCULPTED.has(origin):
 			put(seat,"Brows",paint("brows%d%s"%[int(woman),dye.to_html()],func():
 				var hairs: StandardMaterial3D = Look.strands("mira_brows" if woman else "man_brows",dye.darkened(.35))
 				if woman:
@@ -99,7 +108,7 @@ static func wear(look: Node3D,origin: int,helm: bool,job:=-1,list:=[]):
 		var iris_: String = Visage.IRISES[origin][list[Visage.IRIS]]
 		# The eyes of the living take a colour, those of the other origins shine.
 		var living := origin in [HUMAN,DWARF,ORC,HILL,HALFELF,HALFORC]
-		put(seat,"Eyes",paint("eyes%s%s"%[living,iris_ if not living or list[Visage.IRIS]>0 else ""],func():
+		put(seat,"Eyes",Visage.gaze(list,origin,living) if Visage.SCULPTED.has(origin) else paint("eyes%s%s"%[living,iris_ if not living or list[Visage.IRIS]>0 else ""],func():
 			var iris := StandardMaterial3D.new()
 			iris.albedo_texture = Look.texture("mira_eyes")
 			iris.roughness = .06
@@ -117,13 +126,13 @@ static func wear(look: Node3D,origin: int,helm: bool,job:=-1,list:=[]):
 		# A hat hides the top of the hair. Under a hood it lies close to the
 		# head, but a forehead without any looks shaven.
 		if style!=Visage.BALD:
-			var hair := put(seat,"Hair",Visage.locks(dye,Look.Calling.brim(job)),Visage.hair(style,list[Visage.SEX],origin))
+			var hair := put(seat,"Hair",Visage.locks(dye,Look.Calling.brim(job),style),Visage.hair(style,list[Visage.SEX],origin))
 			hair.transform = Visage.crown(origin)
 			if job==2:
 				hair.transform = Transform3D(Basis.from_scale(Vector3(.97,.98,.97)),Vector3(0.,.032,-.002))*hair.transform
-	if helm and style in [7,8,9]:
+	if helm and style in [7,8,9,Visage.OWN]:
 		# Long hair falls out from under the helm.
-		var fall := put(seat,"Mane",Visage.locks(dye,1.60),Visage.hair(style,list[Visage.SEX],origin))
+		var fall := put(seat,"Mane",Visage.locks(dye,1.60,style),Visage.hair(style,list[Visage.SEX],origin))
 		fall.transform = Transform3D(Basis.from_scale(Vector3(.96,.93,1.)),Vector3(0.,.02,-.045))*Visage.crown(origin)
 	if not woman:
 		bristle(seat,origin,helm,list,dye)
@@ -203,8 +212,7 @@ static func wear(look: Node3D,origin: int,helm: bool,job:=-1,list:=[]):
 			pan.rotation = Vector3(.10,0.,2.75)
 		IRON:
 			# They cap their tusks with the iron they forge.
-			put(seat,"Iron8",paint("iron",metal.bind(Color("4c4a4a"))))
-			put(seat,"Tusks%d"%int(woman),paint("iron_tusk",metal.bind(Color("a8a49c"))))
+			put(seat,"Fangs",paint("fangs",horn),Visage.part("Fangs",origin,list))
 			hang(seat,IRON,helm or job==2,list,1.32)
 		HALFELF:
 			hang(seat,HALFELF,helm or job==2,list,1.32)

@@ -1,0 +1,72 @@
+extends SceneTree
+
+# One people from every side: godot --script res://tests/capture_people_close.gd -- <origin> <picture.png> [face|body|worn|move|hair] [sex]
+# face: front, three quarters, side, behind, man above and woman below.
+# body: the same with the whole figure. worn: three classes of the people,
+# front and behind. move: moments of the clips. hair: every style.
+const Heroes = preload("res://heroes.gd")
+const Visage = preload("res://visage.gd")
+const TURNS := [0.,.6,PI/2.,PI]
+const POSES := [["Idle",.2],["Walk",.3],["Sprint",.3],["Slash1",.42],["Slash3",.45],["Roll",.45],["Hit",.4],["Parry",.5]]
+
+func _initialize():
+	run.call_deferred()
+
+func run():
+	var sheet = load("res://character_sheet.gd")
+	var a := OS.get_cmdline_user_args()
+	var origin := int(a[0])
+	var mode: String = a[2] if a.size()>2 else "face"
+	var jobs: Array = load("res://races.gd").classes(origin)
+	var rows := []
+	match mode:
+		"face","body":
+			for sex in 2:
+				for turn in TURNS:
+					rows.append({"sex":sex,"turn":turn})
+		"worn":
+			for turn in [.35,PI+.4]:
+				for i in 4:
+					rows.append({"sex":i%2,"turn":turn,"job":jobs[i*(jobs.size()-1)/3]})
+		"move":
+			for pose in POSES:
+				rows.append({"sex":int(a[3]) if a.size()>3 else 0,"turn":.9,"pose":pose,"job":jobs[0]})
+		"hair":
+			for turn in [.5,PI+.5]:
+				for i in 11:
+					rows.append({"sex":int(a[3]) if a.size()>3 else 0,"turn":turn,"hair":i+1})
+	var columns := 11 if mode=="hair" else 4
+	var size := Vector2(380,430) if mode in ["face","hair"] else Vector2(330,480)*float(OS.get_environment("BIG") if OS.has_environment("BIG") else "1")
+	var grid := GridContainer.new()
+	grid.columns = columns
+	root.add_child(grid)
+	for row in rows:
+		var p := Heroes.Portrait.new()
+		p.path.origin = origin
+		p.path.choose(row.get("job","guerriero"))
+		var look := Visage.plain()
+		look[Visage.SEX] = row.sex
+		look[Visage.HAIR] = row.get("hair",0)
+		p.path.visage = look
+		p.whole = mode in ["worn","move"]
+		sheet.portrait(p,grid,size)
+		var actor: Node3D = grid.get_child(-1).find_child("Preview",true,false)
+		if row.has("pose"):
+			actor.look.show_pose(row.pose[0],row.pose[1]) if actor.look.has_method("show_pose") else still(actor,row.pose)
+		if mode in ["face","hair"]:
+			sheet.approach(grid.get_child(-1))
+		actor.rotation.y = row.turn
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	root.size = Vector2i(Vector2(columns,ceili(rows.size()/float(columns)))*(size+Vector2(4,4)))
+	for i in 5:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(a[1])
+	quit()
+
+func still(actor: Node3D,pose: Array):
+	actor.look.school()
+	for player in actor.find_children("*","AnimationPlayer",true,false):
+		player.play(pose[0])
+		player.seek(pose[1]*player.current_animation_length,true)
+		player.pause()

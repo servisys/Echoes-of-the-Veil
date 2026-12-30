@@ -618,7 +618,7 @@ static func worn_steel() -> StandardMaterial3D:
 
 # Grip, point and travel of the blade, in the world.
 func edge() -> Array:
-	var hand := skeleton.global_transform*skeleton.get_bone_global_pose(skeleton.find_bone("hand_r"))*Transform3D(Basis(Vector3.RIGHT,PI/2.),Vector3(-.03,.085,0.))
+	var hand := skeleton.global_transform*Figure.Posture.place(skeleton,skeleton.find_bone("hand_r"))*Transform3D(Basis(Vector3.RIGHT,PI/2.),Vector3(-.03,.085,0.))
 	return [hand.origin,hand*Vector3(0,1.,0),stroke]
 
 # A push on the trunk, in world space.
@@ -680,6 +680,7 @@ func strike_rate(elapsed: float) -> float:
 	return 7.5/FPS/CONTACT if elapsed<CONTACT else 8.5/FPS/(STRIKE-CONTACT)
 
 func follow(actor,dt: float,travel: float,strike: float,jump: float,roll: float,pace: float):
+	Figure.Posture.seat(self,false)
 	visible = actor.get_node("Leg1").visible
 	if not visible:
 		return
@@ -866,6 +867,7 @@ func within() -> Transform3D:
 # fits every animal, on a slope as well. The trunk stays more upright than
 # the back of the animal.
 func straddle(dt: float,how: Dictionary):
+	Figure.Posture.seat(self,true)
 	play("Idle",.2)
 	player.advance(dt)
 	if grip:

@@ -5,8 +5,10 @@ extends RefCounted
 # modelled again: bones become longer or shorter, and what they carry grows
 # around them, so armour, gloves and cloaks found later fit any body.
 const Visage = preload("res://visage.gd")
+const Posture = preload("res://posture.gd")
 # Size of the whole figure. Legs, trunk, neck and arms: length of the bones.
-# Shoulders: their width. The rest is thickness.
+# Shoulders: their width. The rest is thickness. Sister: how much the women
+# differ from the men, 1 as WOMAN says.
 const RACE := [
 	{"size":1.12},
 	{"size":1.13,"legs":1.09,"trunk":1.02,"neck":1.22,"arms":1.05,"shoulders":.95,"chest":.90,"waist":.86,"hips":.92,"limb":.86,"head":.98},
@@ -16,22 +18,35 @@ const RACE := [
 	{"size":1.22,"legs":.95,"trunk":1.04,"neck":.82,"arms":1.12,"shoulders":1.24,"chest":1.27,"waist":1.14,"hips":1.06,"limb":1.34,"head":1.05},
 	{"size":.90,"legs":.84,"trunk":.90,"neck":.86,"arms":1.18,"shoulders":.88,"chest":.86,"waist":.86,"hips":.90,"limb":.80,"head":1.26},
 	{"size":.92,"legs":.79,"trunk":.90,"neck":.78,"arms":.92,"shoulders":.90,"chest":1.,"waist":1.14,"hips":1.08,"limb":.98,"head":1.22},
-	{"size":1.24,"legs":1.,"trunk":1.03,"neck":.88,"arms":1.08,"shoulders":1.18,"chest":1.22,"waist":1.02,"hips":1.02,"limb":1.24,"head":1.},
+	{"size":1.24,"legs":.95,"trunk":1.03,"neck":.80,"arms":1.12,"shoulders":1.30,"chest":1.34,"waist":1.13,"hips":1.08,"limb":1.38,"head":1.10,"hands":1.25,"feet":1.14,"sister":.60},
 	{"size":1.125,"legs":1.05,"trunk":1.01,"neck":1.10,"arms":1.02,"shoulders":.98,"chest":.95,"waist":.93,"hips":.96,"limb":.93,"head":.99},
 	{"size":1.17,"legs":.98,"trunk":1.02,"neck":.90,"arms":1.05,"shoulders":1.12,"chest":1.14,"waist":1.07,"hips":1.03,"limb":1.17,"head":1.02},
 	{"size":1.29,"legs":1.05,"trunk":.98,"neck":.90,"arms":1.27,"shoulders":1.10,"chest":1.08,"waist":.94,"hips":.96,"limb":1.04,"head":1.08}]
-const WOMAN := {"size":.935,"legs":1.04,"trunk":.97,"neck":1.06,"arms":.95,"shoulders":.80,"chest":.86,"waist":.76,"hips":1.06,"limb":.78,"head":.97}
-const KEYS := ["size","legs","trunk","neck","arms","shoulders","chest","waist","hips","limb","head"]
+const WOMAN := {"size":.935,"legs":1.04,"trunk":.97,"neck":1.06,"arms":.95,"shoulders":.80,"chest":.86,"waist":.76,"hips":1.06,"limb":.78,"head":.97,"hands":.90,"feet":.94}
+const KEYS := ["size","legs","trunk","neck","arms","shoulders","chest","waist","hips","limb","head","hands","feet"]
+# Where a people is made otherwise than the hero, on the points of whatever it
+# wears: the middle of the place, how wide it is, and how the points move. Both
+# sides are alike. "out": away from the bone of the arm that lies there.
+const FORM := {
+	8:[[Vector3(.085,1.455,-.02),Vector3(.075,.055,.09),Vector3(.0,.048,-.004)],
+		[Vector3(.215,1.405,-.01),Vector3(.075,.10,.12),Vector3(.006,.030,.0)],
+		[Vector3(.10,1.31,.11),Vector3(.11,.09,.09),Vector3(.0,.0,.028)],
+		[Vector3(.17,1.24,-.03),Vector3(.07,.12,.12),Vector3(.030,.0,-.010)],
+		[Vector3(.0,1.36,-.13),Vector3(.16,.12,.09),Vector3(.0,.0,-.022)],
+		[Vector3(.0,1.06,.12),Vector3(.13,.09,.10),Vector3(.0,.0,.010)]]}
+# Thicker towards the hand: the forearms of those who carry iron.
+const FOREARM := {8:.30}
 # How much one step of build adds to each part.
 const HEAVY := {"shoulders":.03,"chest":.07,"waist":.10,"hips":.06,"limb":.09}
 static var skins := {}
 static var breasts := {}
+static var moulds := {}
 
 static func plan(origin: int,list: Array) -> Dictionary:
 	var p := {}
 	var bulk: float = Visage.BULK[list[Visage.BUILD]]
 	for key in KEYS:
-		p[key] = RACE[origin].get(key,1.)*(WOMAN[key] if list[Visage.SEX]==1 else 1.)*(1.+HEAVY.get(key,0.)*bulk)
+		p[key] = RACE[origin].get(key,1.)*(lerpf(1.,WOMAN[key],RACE[origin].get("sister",1.)) if list[Visage.SEX]==1 else 1.)*(1.+HEAVY.get(key,0.)*bulk)
 	p.size *= Visage.TALL[list[Visage.HEIGHT]]
 	return p
 
@@ -42,6 +57,14 @@ static func measure(p: Dictionary) -> Array:
 	var thick := {"pelvis":Vector3(p.hips,1.,p.hips),"spine_01":Vector3(p.waist,p.trunk,p.waist),"spine_02":Vector3(lerpf(p.waist,p.chest,.5),p.trunk,lerpf(p.waist,p.chest,.5)),
 		"spine_03":Vector3(p.chest,p.trunk,p.chest),"neck_01":Vector3(sqrt(p.limb),p.neck,sqrt(p.limb))}
 	for side in ["_l","_r"]:
+		for finger in ["thumb","index","middle","ring","pinky"]:
+			for joint in ["_01","_02","_03"]:
+				long[finger+joint+side] = p.hands
+				thick[finger+joint+side] = Vector3.ONE*p.hands
+		thick["hand"+side] = Vector3.ONE*p.hands
+		thick["foot"+side] = Vector3.ONE*p.feet
+		thick["ball"+side] = Vector3.ONE*p.feet
+		long["ball"+side] = p.feet
 		long["upperarm"+side] = p.shoulders
 		long["lowerarm"+side] = p.arms
 		long["hand"+side] = p.arms
@@ -65,6 +88,7 @@ static func wear(look: Node3D,origin: int,list: Array):
 		look.stature = p.size
 		look.scale = Vector3.ONE*p.size
 		stand(look.skeleton,p)
+		Posture.give(look,origin,list[Visage.SEX]==1)
 	for mesh in look.skeleton.get_children():
 		if mesh is MeshInstance3D and mesh.skin and mesh.get_meta("cut","")!=key:
 			if not p:
@@ -76,11 +100,17 @@ static func wear(look: Node3D,origin: int,list: Array):
 			mesh.skin = fit(mesh.get_meta("pattern"),look.skeleton,p,key)
 			if mesh==look.pieces.get("Hero"):
 				mesh.mesh = tailored(mesh.get_meta("flat")) if list[Visage.SEX]==1 else mesh.get_meta("flat")
+			if FORM.has(origin) and mesh.mesh:
+				mesh.mesh = moulded(mesh.mesh if mesh==look.pieces.get("Hero") else mesh.get_meta("flat"),origin,list[Visage.SEX]==1)
+			elif mesh!=look.pieces.get("Hero"):
+				mesh.mesh = mesh.get_meta("flat")
 
 static func stand(bones: Skeleton3D,p: Dictionary):
 	var long: Dictionary = measure(p)[0]
 	for id in long:
 		var bone := bones.find_bone(id)
+		if bone<0:
+			continue
 		bones.set_bone_pose_position(bone,bones.get_bone_rest(bone).origin*long[id])
 	# The clips move the hips by the length of the old legs: the root carries
 	# them at the new height and the hips undo the change for the rest.
@@ -105,6 +135,50 @@ static func fit(pattern: Skin,bones: Skeleton3D,p: Dictionary,key: String) -> Sk
 			cut.set_bind_pose(i,Transform3D(Basis.from_scale(thick[bone]),Vector3.ZERO)*pattern.get_bind_pose(i))
 	skins[id] = cut
 	return cut
+
+# Clothes and armour on the body of a people, see FORM.
+static func moulded(mesh: Mesh,origin: int,woman: bool) -> Mesh:
+	var id := "%d/%d/%d"%[mesh.get_instance_id(),origin,int(woman)]
+	if not moulds.has(id):
+		if moulds.size()>24:
+			moulds.clear()
+		var made := ArrayMesh.new()
+		# The first is kept, or its number could go to another mesh.
+		moulds[id] = [made,mesh]
+		var much := .6 if woman else 1.
+		for part in mesh.get_surface_count():
+			var arrays := mesh.surface_get_arrays(part)
+			var before: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var after := before.duplicate()
+			var touched := PackedByteArray()
+			touched.resize(before.size())
+			for i in before.size():
+				var move := push(before[i],origin)*much
+				if move.length_squared()<.0000002:
+					continue
+				after[i] = before[i]+move
+				touched[i] = 1
+			arrays[Mesh.ARRAY_VERTEX] = after
+			arrays[Mesh.ARRAY_NORMAL] = Visage.bend(arrays[Mesh.ARRAY_NORMAL],before,after,arrays[Mesh.ARRAY_INDEX],touched,true)
+			made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},mesh.surface_get_format(part) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+			made.surface_set_material(part,mesh.surface_get_material(part))
+	return moulds[id][0]
+
+# How far a point of the hero moves on the body of a people.
+static func push(v: Vector3,origin: int) -> Vector3:
+	var at := Vector3(absf(v.x),v.y,v.z)
+	var move := Vector3.ZERO
+	if at.y<.85 or at.x>.75:
+		return move
+	var middle := smoothstep(0.,.04,at.x)
+	for lump in FORM[origin]:
+		var near: float = ((at-lump[0])/lump[1]).length_squared()
+		if near<6.:
+			move += lump[2]*exp(-near)*Vector3(middle,1.,1.)
+	if at.x>.40 and at.y>1.2:
+		var more: float = smoothstep(.40,.52,at.x)*smoothstep(.72,.60,at.x)*FOREARM[origin]
+		move += Vector3(0.,at.y-1.384,at.z+.015)*more
+	return Vector3(move.x*(1. if v.x>=0. else -1.),move.y,move.z)
 
 # A breastplate made for a woman.
 static func tailored(mesh: Mesh) -> Mesh:
@@ -133,7 +207,7 @@ static func swell(mesh: Mesh,part: int,made: ArrayMesh):
 			after[i] = v
 			touched[i] = 1
 	arrays[Mesh.ARRAY_VERTEX] = after
-	arrays[Mesh.ARRAY_NORMAL] = Visage.bend(arrays[Mesh.ARRAY_NORMAL],before,after,arrays[Mesh.ARRAY_INDEX],touched)
+	arrays[Mesh.ARRAY_NORMAL] = Visage.bend(arrays[Mesh.ARRAY_NORMAL],before,after,arrays[Mesh.ARRAY_INDEX],touched,true)
 	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},mesh.surface_get_format(part) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
 	made.surface_set_material(part,mesh.surface_get_material(part))
 

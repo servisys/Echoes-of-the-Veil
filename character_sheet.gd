@@ -161,7 +161,7 @@ static func approach(container: Control,near:=true):
 		camera.fov = camera.get_meta("far")[1]
 		return
 	var bones: Skeleton3D = actor.look.skeleton
-	var head: Vector3 = (bones.global_transform*bones.get_bone_global_pose(bones.find_bone("Head"))).origin
+	var head: Vector3 = (bones.global_transform*preload("res://posture.gd").place(bones,bones.find_bone("Head"))).origin
 	var size: float = actor.look.stature
 	camera.position = head+Vector3(0.,.10*size,-1.6*size)
 	camera.look_at(head+Vector3(0.,.062*size,0.))

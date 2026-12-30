@@ -16,7 +16,7 @@ func points(text: String) -> PackedVector3Array:
 func _initialize():
 	var page: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))
 	# Only the heads of some origins, or only the hair: they join what is there.
-	var some: bool = page.styles.is_empty() or page.heads.is_empty()
+	var some: bool = page.get("some",false) or page.styles.is_empty() or page.heads.is_empty()
 	var store: Resource = load("res://assets/characters/visage.res") if some else Resource.new()
 	for group in ["heads","styles"]:
 		var shelf: Dictionary = store.get_meta(group) if some else {}
@@ -46,6 +46,9 @@ func _initialize():
 					moves.append(Vector3(d.decode_s16(i*6),d.decode_s16(i*6+2),d.decode_s16(i*6+4))*.00001)
 				shapes[shape] = [bytes(row.shapes[shape][0]).to_int32_array(),moves]
 			shelf[id] = {"arrays":arrays,"shapes":shapes}
+			# Where each point of a sculpted head is on a human one.
+			if row.has("twin"):
+				shelf[id].twin = points(row.twin)
 		store.set_meta(group,shelf)
 	assert(ResourceSaver.save(store,"res://assets/characters/visage.res",ResourceSaver.FLAG_COMPRESS)==OK)
 	print("packed ",FileAccess.open("res://assets/characters/visage.res",FileAccess.READ).get_length())
