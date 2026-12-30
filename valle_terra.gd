@@ -48,6 +48,7 @@ const TRACKS := [
 const CLEAR := [
 	[SELVA,14.5],[Vector2(-207,-30),6.5],[KILN,14.5],[PIANA,14.5],[Vector2(-168,-20),5.],
 	[DELTA,14.5],[WEIR,13.],[COLLI,14.5],[PARLOUR,13.],
+	[Vector2(24.5,19.6),4.6],[Vector2(33,20.4),4.6],[Vector2(41.5,20),4.6],[Vector2(23.6,7.6),4.6],[Vector2(39.6,6.2),4.6],[Vector2(30,12),5.],[Vector2(38,13),6.],[Vector2(46,14),4.],[Vector2(28.8,22),3.],[Vector2(37.3,21),3.],[Vector2(-28,50),12.5],[Vector2(22.6,-22.6),4.5],
 	[PINETA,14.5],[SAWS,13.],[CAMPI,15.],[OVEN,13.],[Vector2(114,-31),4.],[Vector2(-104,14),4.],
 ]
 

@@ -122,6 +122,7 @@ static func leave(g):
 	if cloud and cloud.state!="out" and cloud.pending():
 		g.say("Mando i progressi al tuo account…")
 		await cloud.deliver(4.)
+	g.Full.left()
 	g.get_tree().quit()
 
 static func version() -> String:
@@ -160,7 +161,7 @@ func gate():
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation",24)
 	list.add_child(row)
-	for act in [["No","Esci",func(): get_tree().quit()],["Yes","Ho almeno 18 anni",func(): grown(layer)]]:
+	for act in [["No","Esci",func(): g.Full.left(); get_tree().quit()],["Yes","Ho almeno 18 anni",func(): grown(layer)]]:
 		var b: Button = g.button(act[1],act[2])
 		b.name = act[0]
 		b.custom_minimum_size = Vector2(300,76)

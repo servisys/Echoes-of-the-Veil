@@ -25,9 +25,12 @@ func reach(g,level: int):
 	g.path.feats = 0
 	g.path.grow_to(level)
 
+func r_kinds() -> int:
+	return preload("res://steed.gd").KINDS.size()
+
 func run():
-	# The goods: five animals, four coats each, all told apart.
-	assert(Mounts.KINDS.size()==5 and Mounts.COATS.size()==5)
+	# The goods: an animal for each people, four coats each, all told apart.
+	assert(Mounts.KINDS.size()*4==Mounts.COUNT and Mounts.COATS.size()==Mounts.KINDS.size() and Mounts.ORIGINS.size()==Mounts.KINDS.size() and Mounts.MAKERS.size()==Mounts.KINDS.size() and r_kinds()==Mounts.KINDS.size())
 	var ids := {}
 	for row in Mounts.COATS:
 		assert(row.size()==4)
@@ -35,11 +38,11 @@ func run():
 			ids[coat.id+coat.name] = true
 			assert(coat.line and coat.cloth.length()==6)
 	assert(ids.size()==Mounts.COUNT)
-	for kind in 5:
-		for origin in 5:
+	for kind in Mounts.KINDS.size():
+		for origin in Mounts.KINDS.size():
 			assert(Mounts.needed(kind,origin)==(10 if kind==origin else 20))
-	# Peoples still to come ride the horse until they have an animal.
-	assert(Mounts.needed(0,7)==10 and Mounts.needed(1,7)==20)
+	# A people without an animal would ride the horse.
+	assert(Mounts.needed(0,40)==10 and Mounts.needed(1,40)==20)
 
 	var g = start()
 	var r = g.ride
@@ -118,7 +121,7 @@ func run():
 	assert(g.ride.mine==4 and g.ride.has(6) and g.ride.news)
 	# What makes no sense is put right.
 	var odd := ConfigFile.new()
-	for pair in [[0,7,0,-1],[1<<30|2,9,2,1],["x",2.5,0,-1],[-1,-5,(1<<20)-1,0]]:
+	for pair in [[0,7,0,-1],[1<<60|2,9,2,1],["x",2.5,0,-1],[-1,-5,(1<<Mounts.COUNT)-1,0]]:
 		odd.set_value("ride","owned",pair[0])
 		odd.set_value("ride","mine",pair[1])
 		g.ride.restore(odd)

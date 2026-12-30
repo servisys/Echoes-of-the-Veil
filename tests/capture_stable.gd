@@ -20,13 +20,13 @@ func run():
 		var spec: PackedStringArray = shot.split(",")
 		g.path.origin = int(spec[0])
 		g.path.renown = 0
-		while g.path.level()<int(spec[1]):
-			g.path.renown += 1
+		g.path.feats = 0
+		g.path.grow_to(int(spec[1]))
 		g.ride.owned = int(spec[3])
 		g.ride.mine = 0
-		while g.ride.mine<20 and not g.ride.has(g.ride.mine):
+		while g.ride.mine<g.ride.Mounts.COUNT and not g.ride.has(g.ride.mine):
 			g.ride.mine += 1
-		if g.ride.mine==20:
+		if g.ride.mine==g.ride.Mounts.COUNT:
 			g.ride.mine = -1
 		if spec[2]=="menu":
 			g.ride.menu(g,0)

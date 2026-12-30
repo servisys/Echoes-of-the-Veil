@@ -183,3 +183,9 @@ Fourteen living regions, 2026-12-30, commit 9846b0c, headless on Linux. All 168 
 `contrade_scontro`, four classes twice each, advice followed against random, wins of 8 and life lost: Anselmo 8, 55 against 4, 113; Crispino 8, 40 against 4, 127.
 
 Not run: Web export, any browser, any phone, two clients, the graphics card, `cloud.mjs`, `access`, `vps.sh`.
+
+Seventeen living regions, 2026-12-30, commit cab6ffd, headless on Linux. All 183 checks of the list pass. The first round, on 8da0096, gave 178: enemies of the new borgo joined the duels of the road (`bane`, `factions`, `slow`) and the wider island reached the crypt of the pacts (`sigils`, `party_guide`); both corrected in the game, the tests are untouched. `contrade_misure`, alone: mean step 1.4 to 5.6 ms, 95 of 100 within 7.6 ms at worst, 772 MB, opening 5.2 s. Obstacles of the valley are now looked up by squares (`close_by` in `valley.gd`): 60,000 random points give the same answer as before.
+
+`contrade_scontro`, wins of 8 and life lost, advice followed against random: Ser Cauto 8, 49 against 2, 121; Prospero 8, 48 against 6, 120; Capitan Domani 8, 28 against 6, 161.
+
+Not run: Web export, any browser, any phone, two clients, the graphics card, `cloud.mjs`, `access`, `vps.sh`.

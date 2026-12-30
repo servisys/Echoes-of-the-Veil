@@ -36,10 +36,10 @@ const ENGINE = `class Engine {
       // The last part waits, so that the count can be read.
       let go
       const held = new Promise(done => { go = done })
-      await page.route('**/*.pck.1', async route => { await held; await route.continue() })
+      await page.route('**/*.pck.2', async route => { await held; await route.continue() })
       await page.goto(process.argv[2])
       await page.waitForFunction(() => /^[5-9]\d%/.test(document.getElementById('status-detail').textContent), null, { timeout: 30000 })
-      if (!/^\d+% • \d+ di 1\d\d MB/.test(await text(page, 'status-detail'))) throw Error(await text(page, 'status-detail'))
+      if (!/^\d+% • \d+ di \d{3} MB/.test(await text(page, 'status-detail'))) throw Error(await text(page, 'status-detail'))
       if (Number(await page.getAttribute('#status-bar', 'aria-valuenow')) < 50) throw Error('The bar does not follow')
       for (const id of ['status-step', 'status-bar', 'status-detail']) await see(page, id)
       if (await page.locator('#status-turn').isVisible() !== (name === 'upright')) throw Error(`${name}: the word about turning the phone`)

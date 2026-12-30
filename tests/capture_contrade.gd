@@ -5,6 +5,16 @@ extends Node
 # hero, where the camera looks, hour, distance, and what must be true: camp,
 # "flags", "event", "fight" (who stands there).
 const SHOTS := {
+	"borgo":{
+		"mattina":[Vector2(28.,12.6),Vector2(40,13),9.,8.,{}],"notte":[Vector2(40.,14.),Vector2(28,13),22.,9.,{}],"fiume":[Vector2(43.,12.),Vector2(32,14),11.,9.,{}],"torta":[Vector2(33.,15.),Vector2(27,13),18.4,7.,{"flags":["festa_oggi"]}],
+		"banco":[Vector2(-22.,47.),Vector2(-29,55),17.,8.,{}],"cauto":[Vector2(-26.,46.),Vector2(-28,53),14.,8.,{"fight":true}],"porta":[Vector2(26.4,-20.4),Vector2(22.6,-26),18.6,6.,{"flags":["casa_ricordata"]}],"piazza":[Vector2(9.,18.),Vector2(24,14),12.,12.,{}]},
+	"mare":{
+		"mattina":[Vector2(-38.,8.),Vector2(-54,2),9.,13.,{}],"notte":[Vector2(-44.,10.),Vector2(-54,-2),22.,10.,{}],"passaggio":[Vector2(-14.,8.),Vector2(-34,8),10.,12.,{}],
+		"cantiere":[Vector2(46.,-11.),Vector2(52,-30),17.,7.,{}],"varata":[Vector2(58.,-20.),Vector2(82,-30),11.,7.,{"camp":3,"flags":["varata"]}],"domani":[Vector2(47.,-11.),Vector2(50,-21),14.,8.,{"fight":true}],
+		"barche":[Vector2(44.,20.),Vector2(54,22),18.4,10.,{}],"acqua":[Vector2(-40.,8.),Vector2(-54,6),11.,11.,{"sea":1}],"dune":[Vector2(-44.,-22.),Vector2(-52,-36),10.,11.,{}]},
+	"isola":{
+		"mattina":[Vector2(-41.,2.),Vector2(-56,-8),9.,12.,{}],"notte":[Vector2(-46.,0.),Vector2(-56,-8),22.,9.,{}],"mangano":[Vector2(-47.,1.),Vector2(-45,5),11.,7.,{}],"passerella":[Vector2(-16.,-3.),Vector2(-40,-6),10.,12.,{}],
+		"scuola":[Vector2(39.,-5.),Vector2(52,-12),17.,11.,{}],"libera":[Vector2(44.,-3.),Vector2(51,-14),11.,10.,{"camp":3}],"prospero":[Vector2(47.,-4.),Vector2(50,-13),14.,8.,{"fight":true}],"panca":[Vector2(-5.,-34.),Vector2(-7,-39),18.4,8.,{}],"cerchio":[Vector2(0.,16.),Vector2(0,0),11.,13.,{}],"gita":[Vector2(-24.,-3.),Vector2(-34,-4),10.,9.,{"event":"gita"}]},
 	"delta":{
 		"tornacqua":[Vector2(-275.,82.),Vector2(-277,98),9.,12.,{}],"tornacqua_notte":[Vector2(-270.,98.),Vector2(-277,94),22.,9.,{}],"rese":[Vector2(-275.6,97.),Vector2(-270,91.6),11.,7.,{}],
 		"reti":[Vector2(-236.,94.),Vector2(-222,98),17.,12.,{}],"traghetto":[Vector2(-234.,96.),Vector2(-224,97),11.,10.,{"camp":3}],"osvaldo":[Vector2(-226.,102.),Vector2(-221,95),14.,8.,{"fight":true}],
@@ -103,6 +113,9 @@ func shoot(land: String,id: String,folder: String):
 	g.viva.fog = v.EVENTS[more.event].get("mist",0.) if more.has("event") else 0.
 	v.age(g.viva.clock,0.)
 	g.hero.position = v.at(spec[0])
+	if more.has("sea"):
+		g.sea.ending = more.sea
+		g.sea.refresh(g)
 	if more.has("ending"):
 		v.realm(g).ending = more.ending
 		v.realm(g).step = v.realm(g).DONE
@@ -133,7 +146,7 @@ func shoot(land: String,id: String,folder: String):
 	print(id," camp ",v.camp," ",g.foes.keys()," event ",v.event)
 	if more.has("fight"):
 		g.land.road.clear(g)
-		var here := Vector2(g.hero.position.x,g.hero.position.z)
+		var here: Vector2 = Vector2(g.hero.position.x,g.hero.position.z)-v.C
 		var row := 0
 		for one in v.ROLL.slice(0,4):
 			var p: Vector2 = here+way.normalized()*(5.6 if row==0 else 7.)+way.normalized().orthogonal()*[0.,3.,-3.,5.][row]

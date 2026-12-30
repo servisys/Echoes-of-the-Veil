@@ -430,12 +430,17 @@ func journal() -> String:
 
 # ---------------------------------------------------------------- the valley, after
 
+const LIGHTS := [.61,.66,.72,.95]
+# The light from above that each ending leaves, and how the night dims it.
+func shine(moon: DirectionalLight3D,dark: float):
+	moon.light_color = [Color("c1d0e7"),Color("b4e2dc"),Color("c4d4ff"),Color("ffd2a0")][ending].lerp(Color("8fa4d8"),.8*dark)
+	moon.light_energy = LIGHTS[ending]*lerpf(1.,.55,dark)
+
 func refresh(g):
 	var land = g.land
 	land.mist = [land.MIST,Color("30484c"),Color("2c3650"),Color("6a4e44")][ending]
 	land.fill = [land.FILL,Color("9fc4c4"),Color("93a9d4"),Color("d9b493")][ending]
-	land.moon.light_color = [Color("c1d0e7"),Color("b4e2dc"),Color("c4d4ff"),Color("ffd2a0")][ending]
-	land.moon.light_energy = [.61,.66,.72,.95][ending]
+	shine(land.moon,0.)
 	if ending:
 		land.atmosphere.sky.sky_material.set_shader_parameter("age",ending)
 		land.get_node("KeepLights").material_override.set_shader_parameter("hearth",[Vector3.ONE,Vector3(.16,.62,.56),Vector3(.55,.66,1.),Vector3(1.,.68,.26)][ending])

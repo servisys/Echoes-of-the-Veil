@@ -30,6 +30,8 @@ var tracked := true
 var greeted := false
 var clock := 0.
 var inside := false
+# The ground beyond the wrecks, see mare_vita.gd.
+var wider = null
 var rests := {}
 var warned := 0.
 var scene := Scene.new()
@@ -83,7 +85,7 @@ func restore(data):
 
 # The shore, the town or the ship; -1 anywhere else.
 static func place(at: Vector3) -> int:
-	if absf(at.x)<60.:
+	if absf(at.x)<84.:
 		for i in 3:
 			if absf(at.z-[-1700.,-2000.,-2300.][i])<80.:
 				return i
@@ -111,6 +113,10 @@ func hold(target: Vector3) -> Vector3:
 	var v := target-C
 	v.y = 0.
 	v.z = clampf(v.z,Scene.GATE.z+.6,Scene.ARCH.z+.4)
+	if wider:
+		# Along the pan or out on the new ground, then around what is solid.
+		var pan := C+Vector3(clampf(v.x,-Scene.shore(v.z),Scene.shore(v.z)),0,v.z)
+		v = wider.hold(target,pan)-C
 	for i in scene.solid.size():
 		var block: Vector3 = scene.solid[i]
 		if ending==ship.RETURN and scene.standing.has(i):
@@ -118,8 +124,9 @@ func hold(target: Vector3) -> Vector3:
 		var away := Vector3(v.x-block.x,0,v.z-block.z)
 		if away.length()<block.y:
 			v = Vector3(block.x,0,block.z)+(away.normalized() if away.length()>.001 else Vector3.BACK)*block.y
-	var edge := Scene.shore(v.z)
-	v.x = clampf(v.x,-edge,edge)
+	if not wider:
+		var edge := Scene.shore(v.z)
+		v.x = clampf(v.x,-edge,edge)
 	return C+v
 
 # ------------------------------------------------------------- the passage
@@ -622,7 +629,7 @@ func talk(g):
 # ---------------------------------------------------------------- guidance
 
 func guiding(g) -> bool:
-	return not g.spirit and open(g) and (within(g.hero.position) or tracked and step<DONE)
+	return not g.spirit and open(g) and (within(g.hero.position) and not (step==DONE and g.vite.leading(g)) or tracked and step<DONE)
 
 func target(g) -> Vector3:
 	if not within(g.hero.position):
@@ -775,6 +782,7 @@ func show(g):
 		air(g)
 	else:
 		clear(g)
+		preload("res://approdo.gd").open_up(g.land,Vector2.ZERO,scene.shore_paint)
 		g.land.atmosphere.fog_density = g.land.HAZE
 		if not g.spirit:
 			g.land.road.tower.air(g)
@@ -784,6 +792,10 @@ func air(g):
 	a.fog_density = [.014,.012,.022][stay]
 	a.fog_light_color = Color("2a7480") if g.spirit else Color(["5d6468","50525a","12322f"][stay])
 	a.ambient_light_color = Color(["a9b6c2","b9b2ac","7fb0a6"][stay])
+	if wider and not g.spirit:
+		g.vite.called("mare").shade(a,scene.shore_paint)
+	else:
+		preload("res://approdo.gd").open_up(g.land,Vector2.ZERO,scene.shore_paint)
 
 func refresh(g):
 	for i in 3:

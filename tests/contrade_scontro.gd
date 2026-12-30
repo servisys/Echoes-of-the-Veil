@@ -10,6 +10,9 @@ const Foe = preload("res://valbruma_foe.gd")
 const STEP := 1./30.
 # Who to face: numbers of the table ROLL of the land.
 const GROUPS := {
+	"borgo":{"capo":[0],"presidio":[1,2,3],"lupi":[100,101]},
+	"mare":{"capo":[0],"presidio":[1,2,3],"scafi":[120,121]},
+	"isola":{"capo":[0],"presidio":[1,2,3],"fondo":[120,121]},
 	"delta":{"capo":[0],"presidio":[1,2,3],"canneto":[100,101]},
 	"colli":{"capo":[0],"presidio":[1,2,3],"filari":[130,131]},
 	"pineta":{"capo":[0],"presidio":[1,2,3],"resina":[130,131]},
@@ -61,12 +64,7 @@ func fight(id: String,group: String,level: int,smart: bool,dice: int) -> Diction
 	g.path.grow_to(level)
 	g.path.choose(id)
 	g.path.spec = Vocations.page(id).specs.keys()[0] if level>2 else ""
-	g.path.branches = [0,0,0]
-	var tier := 0
-	while g.path.available()>0:
-		var i: int = [0,0,0,2,0,2,0,2,2,2,1,1,1,1,1][tier]
-		g.path.learn(i,g.path.branches[i])
-		tier += 1
+	g.CharacterSheet.Trade.Talents.plant(g.path)
 	g.refresh()
 	g.craft.c.clear(true)
 	g.craft.c.rng.seed = 7+dice
@@ -74,7 +72,6 @@ func fight(id: String,group: String,level: int,smart: bool,dice: int) -> Diction
 	g.health = 100
 	g.echo = 0.
 	g.parry_wait = 0.
-	g.breath_wait = 0.
 	d.energy = d.FULL
 	d.gcd = 0.
 	d.shell = 0.

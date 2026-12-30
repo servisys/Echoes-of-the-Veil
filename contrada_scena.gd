@@ -86,7 +86,7 @@ func words(parent: Node3D,place: Vector3,text: String,size:=40,tint:="1c120c",tu
 		l.outline_size = 0
 		l.modulate = Color(tint)
 		l.double_sided = false
-		l.visibility_range_end = 20.
+		l.visibility_range_end = maxf(20.,size*.35)
 		parent.add_child(l)
 		l.rotation.y = turn+face*PI
 		l.position = place+Vector3(0,0,.06 if face==0 else -.06).rotated(Vector3.UP,turn)

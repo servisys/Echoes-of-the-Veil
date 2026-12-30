@@ -42,7 +42,7 @@ func run():
 		g.satchel.apply(g)
 		g.hero.look.outfit(g)
 		if spec.size()>2:
-			g.ride.owned = (1<<20)-1
+			g.ride.owned = (1<<g.ride.Mounts.COUNT)-1
 			g.ride.pick(g,int(spec[2]))
 		if not g.ride.active():
 			g.ride.whistle(g)

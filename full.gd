@@ -15,6 +15,7 @@ const FILE := "user://raggi.cfg"
 const ASKED := ["--rendering-method","forward_plus","--rendering-driver","vulkan"]
 # What tests put in place of closing the game and opening it again.
 static var opened_again := Callable()
+static var feigned := false
 
 # Only the game installed on Windows can change renderer.
 static func offered() -> bool:
@@ -41,6 +42,7 @@ static func choose(yes: bool,why:=""):
 	var data := said()
 	data.set_value("raggi","acceso",yes)
 	data.set_value("raggi","prova",false)
+	data.set_value("raggi","chiuse",0)
 	data.set_value("raggi","perche",why)
 	data.save(FILE)
 
@@ -91,14 +93,32 @@ static func light_up(g):
 	preload("res://rays.gd").begin(g)
 	g.get_tree().create_timer(8.).timeout.connect(trusted)
 
+# Closed by its owner before that: no fault of the rays, the first time. The
+# second in a row may be somebody who sees nothing on the screen: the mark
+# stays, and the next start takes the choice back.
+static func left():
+	if not on() and not feigned:
+		return
+	var data := said()
+	if data.get_value("raggi","prova",false)!=true:
+		return
+	var times: int = data.get_value("raggi","chiuse",0)+1
+	data.set_value("raggi","chiuse",times)
+	data.set_value("raggi","prova",times>1)
+	data.save(FILE)
+
 # The full renderer has drawn long enough to be trusted.
 static func trusted():
 	var data := said()
 	data.set_value("raggi","prova",false)
+	data.set_value("raggi","chiuse",0)
 	data.save(FILE)
 
 static func on() -> bool:
 	return RenderingServer.get_current_rendering_method()=="forward_plus"
+
+# Pale things that one sees through cover much more there: they are thinned.
+const VAPOURS := ["valley_mist.gdshader","salt_wind.gdshader","blizzard.gdshader","spray.gdshader"]
 
 static func fit():
 	if not on() or kept:
@@ -109,11 +129,11 @@ static func fit():
 			# A leftover .uid makes a shader appear in the list that is no more.
 			if not shader:
 				continue
-			shader.code = turned(shader.code)
+			shader.code = turned(shader.code,file in VAPOURS)
 			kept.append(shader)
 
 # With its includes inside, without marks of colour, and with the last step.
-static func turned(code: String) -> String:
+static func turned(code: String,thin:=false) -> String:
 	var all := opened(code)
 	all = RegEx.create_from_string("(:|,)\\s*source_color\\s*,").sub(all,"$1",true)
 	all = RegEx.create_from_string(":\\s*source_color\\s*(?=[;=])").sub(all,"",true)
@@ -141,6 +161,8 @@ static func turned(code: String) -> String:
 		# Added light is added there to the colours of the screen: between the two.
 		last = "ALBEDO=pow(max(ALBEDO,vec3(0.)),vec3(1.45));"
 	var body := all.substr(start+1,end-start-1)
+	if thin:
+		last += "ALPHA=pow(clamp(ALPHA,0.,1.),1.6);"
 	if not sky and body.contains("EMISSION"):
 		last += "EMISSION=to_light(EMISSION);"
 	body = body.replace("return;","{"+last+"return;}")
