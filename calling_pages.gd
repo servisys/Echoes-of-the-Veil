@@ -12,6 +12,7 @@ const Vocations = preload("res://vocations.gd")
 const Evolutions = preload("res://evolutions.gd")
 const Disciplines = preload("res://disciplines.gd")
 const Lessons = preload("res://lessons.gd")
+const Races = preload("res://races.gd")
 const CLASS := 10
 const VEIL := 11
 # Ways to look for a class: where it comes from, or what it does in a fight.
@@ -101,6 +102,9 @@ static func medals(parent: Control,view: Dictionary,again: Callable,wide: float)
 		b.side = side
 		b.caption = {"tessitore":"Tessitore","branco":"Branco","forgiatore":"Forgiatore","architetto":"Architetto","cartografo":"Cartografo"}.get(id,p.name)
 		b.tooltip_text = p.name+" • "+p.line
+		# In the creation, the classes of other peoples stay in the shade.
+		if view.has("origin"):
+			b.locked = not Races.allows(view.origin,id)
 		b.on = id==view.vocation
 		b.lit = b.on
 		b.pressed.connect(func():

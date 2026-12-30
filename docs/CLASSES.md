@@ -4,8 +4,8 @@ A character keeps six things apart, and each has its own field in `path.gd`:
 
 | What | Field | How many | How it is had |
 | --- | --- | --- | --- |
-| Origin | `origin` | one of 5 | at creation |
-| Class | `vocation` | one of 21 | at creation |
+| Origin | `origin` | one of 8 | at creation |
+| Class | `vocation` | one of 21, among those of the origin (`races.gd`) | at creation |
 | Path (specialization) | `spec` | one of 3 for the class | from level 3, on the Classe page |
 | Disciplines | `lore`, `study` | 12 to learn, 2 in use | masters, books, vigils, trails, offerings, relics, trials of rhythm |
 | Secret evolution | `rise`, `risen` | 15 to find, 1 in use | clue, conditions, then a rite |

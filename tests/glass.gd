@@ -102,7 +102,7 @@ func run():
 			inside("role "+role)
 			assert(g.panel.find_child("Words",true,false).size.y>28.,role)
 		for step in [0,3]:
-			for origin in 5:
+			for origin in Roster.Path.ORIGINS.size():
 				Roster.draft = {"name":"Wwwwwwwwwwwwwwww","origin":origin,"vocation":"cartografo","step":step}
 				Roster.forge(g)
 				await process_frame
@@ -111,7 +111,7 @@ func run():
 				assert(least()*unit>=READ)
 		# The second step, on every shelf, for who has a beard and who has not.
 		for sex in 2:
-			Roster.draft = {"name":"Prova","origin":2,"vocation":"ladro","visage":[sex],"step":2}
+			Roster.draft = {"name":"Prova","origin":2,"vocation":"ranger","visage":[sex],"step":2}
 			Roster.forge(g)
 			assert(g.panel.find_child("Shelf6",true,false).disabled==(sex==1))
 			for i in 7-sex:

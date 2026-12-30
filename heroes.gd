@@ -127,7 +127,7 @@ static func reshape(seat: int,look: Array) -> bool:
 	if not data:
 		return false
 	var origin = data.get_value("path","origin",0)
-	data.set_value("path","visage",Path.Visage.tidy(look,clampi(origin,0,4) if origin is int else 0))
+	data.set_value("path","visage",Path.Visage.tidy(look,clampi(origin,0,Path.ORIGINS.size()-1) if origin is int else 0))
 	return write(path(seat),data)
 
 static func erase(seat: int) -> bool:
