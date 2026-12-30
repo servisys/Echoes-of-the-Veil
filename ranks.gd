@@ -20,11 +20,11 @@ const GROWTH := .015
 # How much more the talents and the ranks of the abilities make a hero of the
 # last level wound, in all. The life of the enemies follows it: whoever gives
 # the classes more, or less, changes this number and nothing else.
-const CRAFT := .85
+const CRAFT := 2.5
 # Level at which an enemy stops being easier than the hero is young.
 const GROWN := 11
 # What a hero had when the lives written by hand were measured.
-const MEASURED := 1.2
+const MEASURED := 1.9
 # The step of the class (talents.gd, STEPS) that gives the mastery of the role.
 const ROLE_STEP := 10
 const Dice = preload("res://dice.gd")
@@ -36,7 +36,7 @@ static func vigour(level_: int) -> float:
 # Life of an enemy of that level: from the eleventh on a fight between equals
 # always lasts the same.
 static func force(level_: int) -> float:
-	return (.95+.65*minf(1.,(level_-1.)/(GROWN-1)))*vigour(level_)
+	return (.95+.2*minf(1.,(level_-1.)/(GROWN-1)))*vigour(level_)
 
 # For the lives written by hand of the road and of the raid.
 static func hand(rank: int) -> float:
