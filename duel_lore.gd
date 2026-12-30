@@ -58,7 +58,7 @@ const NEW0 := KEY_5+5
 const NEW1 := KEY_5+6
 const CRAFTS := [KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,NEW0,NEW1]
 const KEYS := {
-	KEY_V:["Interrompi","Spezza un canto e lascia il nemico fermo: ogni colpo gli fa metà danno in più.","La sua barra diventa d’oro."],
+	KEY_V:["Interrompi","Spezza un canto e lascia il nemico fermo. Se nessuno canta diventa Isola: toglie dallo scontro per 10 secondi uno di quelli che non stai colpendo. Se lo ferisci, torna.","Una barra diventa d’oro, oppure i nemici sono più di uno."],
 	KEY_L:["Schiva","Ti porta fuori in un attimo.","La terra brucia sotto di te e a piedi non fai in tempo."],
 	KEY_H:["Tonico","Ti restituisce vita. Ne hai tre.","La tua vita è scesa sotto metà."]
 }
@@ -164,7 +164,7 @@ static func urgency(g,key: int) -> int:
 static func rest(g,key: int) -> float:
 	match key:
 		KEY_K: return g.echo if g.echo>0. or g.echo_available() else 99.
-		KEY_V: return g.parry_wait
+		KEY_V: return g.parry_wait if g.duel.singer(g) else (0. if g.duel.Tactics.spare(g) else g.parry_wait)
 		KEY_L: return g.dash
 		KEY_H: return g.satchel.wait if g.satchel.tonics>0 else 99.
 		KEY_J: return 0.
@@ -181,7 +181,10 @@ static func moment(g,key: int) -> String:
 	var share: float = float(g.remaining[f.key])/g.encounter.full(g,f)
 	match key:
 		KEY_V:
-			return "sta cantando" if d.singer(g) else ""
+			if d.singer(g):
+				return "sta cantando" if g.parry_wait<=0. else ""
+			var other = d.Tactics.spare(g)
+			return "isola "+other.title if other and d.silence>=d.Tactics.LATE else ""
 		KEY_L:
 			return "via dalla terra che brucia" if threat(g,1.) else ""
 		KEY_H:

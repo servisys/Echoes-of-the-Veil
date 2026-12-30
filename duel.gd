@@ -10,6 +10,7 @@ const Hud = preload("res://duel_hud.gd")
 const Lore = preload("res://duel_lore.gd")
 const Mate = preload("res://duel_mate.gd")
 const Foley = preload("res://foley.gd")
+const Tactics = preload("res://tactics.gd")
 const FIRST := 8000
 const FULL := 100.
 # Energy a second, in a fight and out of it, and for each blow of the weapon.
@@ -40,8 +41,8 @@ const HELD := 3.
 const LEARNT := 3
 const FADE := 16.
 const ECHO_REST := 10.
-const DODGE_REST := 3.
-const BREAK_REST := 9.
+const DODGE_REST := 6.
+const BREAK_REST := 12.
 const BREAK_REACH := 8.
 const CALM := 3.
 const MENDING := 7.
@@ -111,6 +112,11 @@ var wanted := 0.
 var near_ := false
 var told := {}
 var hud: Hud
+# Isola: seconds before it can be asked again, and since the last chant.
+var apart_wait := 0.
+var silence := 9.
+# The page about the duties of the enemies has been read.
+var briefed := false
 
 # ------------------------------------------------------------- the trial
 
@@ -143,6 +149,7 @@ func begin(g,data):
 		for id in known_:
 			if id is String and known_[id] is int:
 				skill[id] = known_[id]
+	briefed = data.get_value("duel","briefed",false)==true if data else false
 	if lessons:
 		welcomed = true
 	elif g.path.level()>1 or g.stage>1:
@@ -153,6 +160,7 @@ func store(data: ConfigFile):
 	# Not before the first page: until then it still has to be shown.
 	data.set_value("duel","lessons",lessons if welcomed else 0)
 	data.set_value("duel","skill",skill)
+	data.set_value("duel","briefed",briefed)
 
 # Once the opening curtain is gone, which closes every page behind it.
 func welcome(g):
@@ -430,6 +438,8 @@ func turn(g,who) -> bool:
 	if not on:
 		return true
 	for foe in g.foes.values():
+		if foe!=who and foe.wind>0. and Tactics.together(who,foe):
+			continue
 		if foe!=who and foe.wind>0. and foe.get("folk")!="prefica" and who.get("folk")!="prefica" and engaged(g,foe):
 			return false
 	return true
@@ -452,6 +462,13 @@ func engaged(g,foe) -> bool:
 # ------------------------------------------- the enemies of the whole game
 
 const TEMPO := .52
+# How many blows a common enemy is worth, and how much it hurts. The first
+# fights of a new character stay gentle.
+const COMMON := 4.
+const FIERCE := 2.3
+const SUNG := 2.8
+const SHARP := 1.3
+const GENTLE := .85
 # Seconds between two light blows, whoever gives them.
 const JAB := 1.25
 var jabbed := 0.
@@ -461,7 +478,7 @@ const BELOW := {-5:700,-16:600,-30:2300,-51:950,-52:880,-40:2600}
 
 # How fast an enemy prepares and breathes. One outside the slow fight.
 func pace(foe) -> float:
-	return TEMPO*(1.4 if foe.hurry else 1.) if on and foe.get("calling")!=true else 1.
+	return TEMPO*(1.4 if foe.hurry or foe.rage>0. else 1.) if on and foe.get("calling")!=true else 1.
 
 # Seconds before the blow, as the player lives them.
 func left(foe) -> float:
@@ -474,6 +491,8 @@ func share(g,foe) -> float:
 	var full: float = g.encounter.full(g,foe)
 	if foe.key<g.land.road.FIRST:
 		return full/float((BELOW if foe.underworld else BULK).get(foe.key,full*2.))
+	if Tactics.common(foe) and foe.get("breed")==null:
+		return 1./COMMON
 	full = g.Ranks.plain(foe,full)
 	return 1./(2.1 if full<=260. else (1.7 if full<=700. else (1.25 if full<=2000. else .75)))
 
@@ -490,6 +509,9 @@ func toll(g,foe,damage: int) -> int:
 # The next heavy blow of an enemy: on the ground, or sung.
 func compose(_g,foe,at: Vector3):
 	foe.chant = ""
+	foe.spell = 0
+	if on and Tactics.compose(_g,foe):
+		return
 	foe.prepare(at)
 	if not on or foe.get("calling")==true:
 		return
@@ -534,6 +556,8 @@ func graze_or_mate(g,foe) -> bool:
 # The end of a heavy blow: a chant reaches everywhere.
 func landed(g,foe,hit: bool) -> bool:
 	var sung: bool = foe.chant!=""
+	if sung and foe.duty and not Tactics.finish(g,foe):
+		return false
 	if sung:
 		g.impact.sparks(g.land,foe.actor.position+Vector3.UP,Color("ffd070"))
 	if guarded() and (sung or foe.contains(mate.body.position)):
@@ -581,7 +605,7 @@ func ready(g,key: int) -> bool:
 	match key:
 		KEY_K: return g.echo_available()
 		KEY_L: return g.dash<=0.
-		KEY_V: return g.parry_wait<=0. and singer(g)!=null
+		KEY_V: return g.parry_wait<=0. and singer(g)!=null or Tactics.spare(g)!=null
 	return true
 
 func refuse(g,key: int) -> bool:
@@ -853,7 +877,7 @@ func fly(g,dt: float):
 		var wide: float = Lore.main_(g,KEY_K)[Lore.FX].get("splash",0.) if shot.what=="echo" else 0.
 		if wide>0.:
 			for key in g.arts.around(g,f.actor.position,wide):
-				if key!=shot.key:
+				if key!=shot.key and not Tactics.apart(g.foes[key]):
 					caught.append(key)
 		for key in caught:
 			land(g,key,shot)
@@ -871,12 +895,18 @@ func land(g,key: int,shot: Dictionary):
 
 # What the shield and the role leave of a wound.
 func soak(g,f,damage: int) -> int:
-	damage = maxi(1,int(damage*f.force_()*role(g).soak))
+	damage = maxi(1,int(damage*f.force_()*bite(g,f)*role(g).soak))
 	if role(g).role=="Tank":
 		energy = minf(FULL,energy+(4. if f.get("light")==true else 10.))
 	var held := mini(damage,int(shell))
 	shell -= held
 	return damage-held
+
+# Common enemies hurt more than their numbers say, less at the beginning.
+func bite(g,f) -> float:
+	if f.get("breed")!=null or not Tactics.common(f):
+		return 1.
+	return GENTLE if lessons<PACKS.size() and g.path.level()<=2 else (SHARP if f.light else (SUNG if f.chant else FIERCE))
 
 func cover(amount: float):
 	shell = minf(45.,shell+amount)
@@ -915,8 +945,14 @@ func wake(g,f):
 # Cracks opened and burst. "how" is empty for the arts of the class.
 func struck(g,f,how: String,damage: int) -> int:
 	wake(g,f)
+	if Tactics.apart(f) and how=="auto":
+		return 0
+	var loose: bool = Tactics.apart(f)
 	if f.root>.15 and how!="auto":
 		damage = int(damage*STILL)
+	if loose:
+		Tactics.release(g,f)
+	damage = Tactics.strike(g,f,how,damage,f.cracks if how=="echo" else 0)
 	match how:
 		"auto":
 			energy = minf(FULL,energy+GAIN*role(g).rhythm/RHYTHM)
@@ -983,14 +1019,17 @@ func singer(g):
 	return best
 
 func interrupt(g):
-	if g.ride.busy(g) or not known(g,KEY_V) or g.parry_wait>0. or g.roll>0.:
+	if g.ride.busy(g) or not known(g,KEY_V) or g.roll>0.:
 		return
 	var foe = singer(g)
 	if not foe:
-		g.say("Nessun canto da interrompere entro %d metri"%int(voice(g)))
+		send_away(g)
+		return
+	if g.parry_wait>0.:
 		return
 	judge(g,KEY_V,"canto")
 	foe.open_up()
+	Tactics.broken(foe)
 	broken += 1
 	g.parry_wait = BREAK_REST
 	g.hero.brace = .32
@@ -1003,6 +1042,27 @@ func interrupt(g):
 	g.heft.kick(g.camera,.4,g.facing)
 	Foley.play(g.land,"parry",0.,.9)
 	g.say("Canto spezzato • È fermo: ogni colpo fa più male")
+
+# With nobody singing the same key sends one of the others out of the fight.
+func send_away(g):
+	if silence<Tactics.LATE:
+		return
+	var foe = Tactics.spare(g)
+	if not foe:
+		g.say("Nessun canto da interrompere entro %d metri"%int(voice(g)) if apart_wait<=0. else "Isola torna fra %d secondi"%ceili(apart_wait))
+		return
+	Tactics.isolate(g,foe)
+	judge(g,KEY_V,"isola")
+	g.hero.look.play("Cast",.06,3.)
+	g.hero.look.action = .45
+	g.impact.sparks(g.land,foe.actor.position+Vector3.UP,Color("b8c0ff"))
+	g.heft.star(g.land,foe.actor.position+Vector3.UP*1.5,Color("b8c0ff"),2.2)
+	Foley.at(g.land,foe.actor.position,"echo",-3.,.6)
+	g.say("%s è fuori dallo scontro per %d secondi • Un colpo lo libera"%[foe.title,int(Tactics.APART)])
+
+# What the key says now.
+func answer(g) -> String:
+	return "Isola" if not g.party and not singer(g) and Tactics.spare(g) else "Interrompi"
 
 func mended(foe,amount: int):
 	if hud:
@@ -1061,7 +1121,14 @@ func tick(g,dt: float):
 		if due<=0.:
 			lesson(g)
 	fighting = false
+	apart_wait = maxf(0.,apart_wait-dt)
+	silence += dt
 	for foe in g.foes.values():
+		if not foe.enlisted:
+			Tactics.enlist(foe)
+		Tactics.age(foe,dt)
+		if foe.singing():
+			silence = 0.
 		fighting = fighting or engaged(g,foe)
 	ahead = role(g).role=="Tank"
 	price(g)
@@ -1119,6 +1186,11 @@ func story(g):
 		else:
 			hud.teach("SI COMBATTE IN MODO NUOVO",[KEY_J,KEY_K,KEY_V],Lore.intro(g))
 		return
+	if not briefed and lessons>=2 and duties(g,17.):
+		briefed = true
+		g.stick = Vector2.ZERO
+		hud.teach("OGNI NEMICO HA UN RUOLO",[KEY_V],"\n".join([Tactics.HEAL,Tactics.CAST,Tactics.SHIELD].map(func(i): return Tactics.DUTY[i][0]+" • "+Tactics.DUTY[i][3])))
+		return
 	if Lore.healer(g) and not mate:
 		mate = Mate.new(g)
 		mate.vanish(g)
@@ -1143,6 +1215,9 @@ func story(g):
 		for foe in g.foes.values():
 			if foe.get("alert")==null and g.battle_bar.valid(foe):
 				g.remaining[foe.key] = g.encounter.full(g,foe)
+
+func duties(g,gap: float) -> bool:
+	return g.foes.values().any(func(f): return f.duty and g.battle_bar.valid(f) and g.near(f.actor.position,gap))
 
 # The view turns by itself, slowly, when the chosen enemy leaves its middle.
 func follow(g,f,dt: float):

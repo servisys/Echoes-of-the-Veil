@@ -131,18 +131,25 @@ func run():
 	g.foes.clear()
 	g.remaining.clear()
 	g.battle_bar.clear()
-	# Three common enemies never strike all together, and Oreste comes and goes.
+	# Three common enemies never strike all together: at most one on the ground
+	# and one that sings. Oreste comes and goes.
 	g.path.choose("chierico")
 	for i in 3:
 		put(Husk.new(g.land,7900+i,Husk.SOLDIER,g.hero.position+Vector3(i*2-2,0,-4),i),115)
+	# The page about the duties of the enemies comes once, before the blows.
+	pass_time(.1)
+	assert(g.panel and d.briefed)
+	g.close()
 	pass_time(1.)
 	assert(d.fighting and d.mate and d.mate.here and d.prey(g)==d.mate.body.position)
 	for i in 120:
 		g._physics_process(STEP)
 		var ready := 0
 		for foe in g.foes.values():
-			ready += int(foe.wind>0.)
-		assert(ready<=1)
+			ready += int(foe.wind>0.)+int(foe.singing())*10
+		if not ready in [0,1,11,12]:
+			print("together ",ready,g.foes.values().map(func(f): return [f.duty,f.wind,f.chant,f.root]))
+		assert(ready in [0,1,11,12])
 	for foe in g.foes.values():
 		foe.actor.queue_free()
 		foe.warning.queue_free()

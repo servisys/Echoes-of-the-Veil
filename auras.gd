@@ -225,11 +225,17 @@ func on_hero() -> Array:
 func on_foe(f,still:=true) -> Array:
 	var list := []
 	var k: int = f.key
-	if still and f.root>.15:
+	if f.get("apart") and f.apart>0.:
+		put(list,["Isolato","link-variant","b8c0ff"],f.apart,true)
+	elif still and f.root>.15:
 		put(list,["Fermo","lock","9fe8ff"],f.root,true)
 	# What the gifts of a champion are doing now: ranks.gd.
 	if f.gifts and g.Ranks.has(f,g.Ranks.ARMOUR) and f.bare>0.:
 		put(list,["Corazza aperta","shield","ffb04a"],f.bare,true)
+	if f.get("split") and f.split>0.:
+		put(list,["Scudo spezzato","shield","ffb04a"],f.split,true)
+	if f.get("rage") and f.rage>0.:
+		put(list,["Feroce","flash","ff5a34"],f.rage,false)
 	if f.hurry:
 		put(list,["Furia","flash","ff5a34"],-1.,false)
 	if f.gifts and g.Ranks.has(f,g.Ranks.SHIELDED) and g.Ranks.escorted(g,f):

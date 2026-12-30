@@ -705,6 +705,9 @@ func attack(special: bool):
 			hero.look.move = {"Head":"Reap","Belly":"Thrust"}.get(hero.look.ending,"Thrust" if counter else "")
 	for z in foes:
 		var actor = foes[z].actor
+		if special and not party and foes[z].apart>0. and foes[z]!=chosen:
+			# Whoever has been sent out of the fight is left in peace.
+			continue
 		if (special and near(actor.position,radius)) or (not special and actor==target):
 			wave.targets[z] = actor.get_instance_id()
 	if special:

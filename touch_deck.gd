@@ -167,7 +167,7 @@ func follow(dt: float):
 	var now := [size,g.held_keys.values(),g.battle_bar.auto,g.riposte>0,g.resonance>0,g.forms.charge,ceili(g.forms.left),g.path.job,g.path.origin,g.path.vocation,g.path.spec,g.path.rise,g.craft.active and g.craft.c.pool>=1.,g.arts.power,g.path.available(),g.quest.keys.duplicate(),g.encounter.can_parry,margin,g.satchel.tonics,g.health<100]
 	if g.duel.on:
 		moving = true
-		now.append_array([g.duel.near_,g.duel.worldly(g,KEY_K),g.duel.advised])
+		now.append_array([g.duel.near_,g.duel.answer(g),g.duel.worldly(g,KEY_K),g.duel.advised])
 		for key in g.duel.COST:
 			now.append(g.duel.ready(g,key))
 	for key in RING.keys()+MENU.keys()+PILLS.keys():
@@ -352,7 +352,7 @@ func paint(canvas: CanvasItem):
 			if key in [KEY_J,KEY_K] and not g.duel.worldly(g,key):
 				caption = "Risposta" if key==KEY_J and g.riposte>0 else g.duel.label(g,key)
 			elif key==KEY_V:
-				caption = "Interrompi"
+				caption = g.duel.answer(g)
 			if g.duel.cost(key)>0. and not g.duel.worldly(g,key):
 				price(where+Vector2(-31,-31),int(g.duel.cost(key)),g.duel.afford(key))
 		letters(where+Vector2(0,spot[1]-6.),caption,17 if caption.length()<9 else 14,Color(BONE,.92),on)
@@ -407,6 +407,8 @@ func _draw():
 		wait[KEY_K][1] = g.duel.ECHO_REST if g.duel.fighting else 4.
 		wait[KEY_L][1] = g.duel.DODGE_REST
 		wait[KEY_V][1] = g.duel.BREAK_REST
+		if g.duel.answer(g)=="Isola":
+			wait[KEY_V][0] = 0.
 		wait[KEY_J] = [g.duel.gcd,g.duel.PACE]
 		wait[KEY_U] = [g.duel.swing if g.duel.armed(g) else 0.,g.duel.rhythm(g)]
 	for key in wait:

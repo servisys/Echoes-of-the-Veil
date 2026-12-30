@@ -202,6 +202,7 @@ func sight() -> Array:
 	var now := [wide,last_xp,g.path.level(),g.path.available(),g.path.progress(),g.path.job,notice if notice_time>0 else "",hovered,auto,g.encounter.can_parry,g.arts.power>=0,g.pool.hint,g.duel.on]
 	if g.duel.on:
 		now.append(g.duel.advised)
+		now.append(g.duel.answer(g))
 		for key in [KEY_J,KEY_K]:
 			now.append([g.duel.label(g,key),g.duel.hud.tint_of(key),g.duel.worldly(g,key)] if g.path.job>=0 else null)
 	for i in cells:
@@ -214,6 +215,8 @@ func sight() -> Array:
 	return now
 
 func waiting(i: int,slot: int) -> float:
+	if i==2 and g.duel.on and g.duel.answer(g)=="Isola":
+		return 0.
 	return g.arts.wait(g,slot) if slot>=0 else [g.strike,g.echo,g.parry_wait,g.dash,0.,0.,0.,0.][i]
 
 func press(at: Vector2):
@@ -267,7 +270,7 @@ func _get_tooltip(at: Vector2) -> String:
 		return promise(i)
 	if i>7:
 		return about(i-KEY_5+5)
-	return ["1 o clic destro • Attacco automatico sul bersaglio","2 • Seconda abilità della classe. Senza nemici, Eco" if g.duel.on else "2 • Eco ad area","3 • Interrompe il canto del nemico" if g.duel.on else "3 • Para al lampo dorato","4 • Schiva nella direzione di marcia",about(5),about(6),about(7),"Tab • Cambia bersaglio. Esc lo rimuove."][i]
+	return ["1 o clic destro • Attacco automatico sul bersaglio","2 • Seconda abilità della classe. Senza nemici, Eco" if g.duel.on else "2 • Eco ad area","3 • Interrompe il canto del nemico. Se nessuno canta, isola uno di quelli che non stai colpendo" if g.duel.on else "3 • Para al lampo dorato","4 • Schiva nella direzione di marcia",about(5),about(6),about(7),"Tab • Cambia bersaglio. Esc lo rimuove."][i]
 
 # Also drawn by the touch controls, on their own canvas.
 # In the slow fight the first two symbols belong to the class.
@@ -339,7 +342,7 @@ func _draw():
 			c = g.duel.hud.tint_of([KEY_J,KEY_K][i])
 			word = g.duel.label(g,[KEY_J,KEY_K][i])
 		elif g.duel.on and i==2:
-			word = "Interrompi"
+			word = g.duel.answer(g)
 		var shut := locked(i)
 		if shut:
 			c = Color("5d5650")
