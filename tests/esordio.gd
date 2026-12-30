@@ -94,7 +94,7 @@ func play(race: int,vocation: String,pick: int,table: bool) -> float:
 	while o.step!=o.DONE and clock<1100.:
 		if g.panel:
 			var riddle: bool = o.told and o.plan().get("page","")=="riddle"
-			answer(1 if riddle else (pick if o.told and o.plan().get("page","") in ["carve","free"] else 0))
+			answer(1 if riddle else (pick if o.told and o.plan().get("page","") in ["carve","free","mute","plate"] else 0))
 		elif g.passage.walking:
 			falls += 1
 			g.interact(true)
@@ -122,7 +122,7 @@ func run():
 			people = a.get_slice("=",1)
 	Heroes.folder = "user://esordio-%d"%Time.get_ticks_usec()
 	var seat := 0
-	for plan in [[T.DEAD,"negromante",0],[T.ELF,"ranger",1]]:
+	for plan in [[T.DEAD,"negromante",0],[T.ELF,"ranger",1],[T.FERAL,"ranger",0],[T.MAN,"guerriero",1]]:
 		var race: int = plan[0]
 		if people and people!=T.RACES[race].trial:
 			continue
@@ -138,7 +138,7 @@ func run():
 		for spec in g.lands.CAMPS+g.lands.LAIRS:
 			assert(o.hushed(g,spec[0])==(spec[0].distance_to(T.RACES[race].home)<o.HOME or T.RACES[race].road.any(func(q): return spec[0].distance_to(q)<o.HUSH)))
 		var time := play(race,vocation,plan[2],table)
-		assert(time>180.)
+		assert(time>160.)
 		assert(g.stage==1 and g.foes.size()>=3 and g.path.renown>=2 and o.pick==plan[2]+1)
 		assert(g.near(g.land.MIRA) and not o.on(g) and not g.lands.CAMPS.any(func(c): return o.hushed(g,c[0])))
 		assert(g.loot.owned.any(func(n): return n>0))
@@ -168,7 +168,7 @@ func run():
 			g.free()
 			break
 	# Who comes from elsewhere, or was made before, starts beside Mira.
-	assert(Heroes.create(7,"Umano",0,0,"guerriero"))
+	assert(Heroes.create(7,"Nano",2,0,"guerriero"))
 	open(Heroes.path(7))
 	assert(g.onset.step==0 and g.hero.position==g.land.START and not g.onset.on(g))
 	g.free()

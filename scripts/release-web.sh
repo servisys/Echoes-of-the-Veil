@@ -21,10 +21,10 @@ done
     godot --headless --import || godot --headless --import
     godot --headless --export-release Web
     # Four at a time, each with its own saves. The timeout is only a guard
-    # against a hang: the slowest check takes 47 s on a slow machine.
+    # against a hang: the slowest check, esordio, takes two minutes alone.
     check() {
         mkdir -p "$1/logs" "$1/data/$2/godot"
-        XDG_DATA_HOME="$1/data/$2" timeout 200 godot --headless --script "res://tests/$2.gd" > "$1/logs/$2" 2>&1
+        XDG_DATA_HOME="$1/data/$2" timeout 400 godot --headless --script "res://tests/$2.gd" > "$1/logs/$2" 2>&1
         if grep -q "^PASS $2" "$1/logs/$2" && ! grep -Eq "^(SCRIPT )?ERROR:" "$1/logs/$2"; then echo "PASS $2"; else cat "$1/logs/$2"; echo "FAILED $2"; exit 255; fi
     }
     export -f check
