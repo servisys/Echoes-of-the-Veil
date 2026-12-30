@@ -258,6 +258,7 @@ func plant(land,wilds,grain: Texture2D,road):
 	lake.position.y = -.3
 	lake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage.add_child(lake)
+	land.mirror.add(lake,water,func(x,z): return Vector2((x-C.x)*1.28,z-C.z).length()>30.)
 	circle(land,grain)
 	gongs()
 	ferry = boat(stage,Vector3(2.35,-.42,30.6),Vector3(0,.12,.03))

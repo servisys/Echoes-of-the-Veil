@@ -117,6 +117,7 @@ func lake():
 	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage.add_child(sheet)
 	sheet.position = C+Vector3(-60,-.36,0)
+	land.mirror.add(sheet,water,func(x,z): return terra.at(x,z)<-.5)
 	# The landing: planks on poles, and a lamp for whoever arrives.
 	joined(Ground.PIER,0.,func(j):
 		for i in 38:

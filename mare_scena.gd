@@ -112,6 +112,7 @@ func plant(land,wilds,grain: Texture2D):
 	land.scenery.dress(timber)
 	water.shader = preload("res://water.gdshader")
 	water.set_shader_parameter("grain",grain)
+	water.set_shader_parameter("roofed",1.)
 	var pan := MeshInstance3D.new()
 	pan.mesh = ground()
 	var salt := ShaderMaterial.new()
@@ -146,11 +147,13 @@ func plant(land,wilds,grain: Texture2D):
 	tide.mesh = sheet
 	# Out here the water takes the colour of the dawn.
 	var open_water: ShaderMaterial = water.duplicate()
+	open_water.set_shader_parameter("roofed",0.)
 	open_water.set_shader_parameter("deep",Color("12383e"))
-	open_water.set_shader_parameter("sky",Color("93a09c"))
+	open_water.set_shader_parameter("shine",Color("93a09c"))
 	tide.material_override = open_water
 	tide.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage.add_child(tide)
+	land.mirror.add(tide,open_water)
 	tide.hide()
 
 func lamp(parent: Node3D,at: Vector3,reach: float) -> OmniLight3D:

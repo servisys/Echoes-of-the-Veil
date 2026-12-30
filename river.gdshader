@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
+#include "mirror.gdshaderinc"
 varying vec3 world;
 // Height of the open lands beside the road, see lande_terra.gd.
 uniform sampler2D chart : filter_linear, repeat_disable;
@@ -19,10 +20,12 @@ void fragment(){
 	vec3 n=normalize(vec3(slope.x,1.,slope.y));
 	vec3 eye=normalize(CAMERA_POSITION_WORLD-world);
 	vec3 reflected=reflect(-eye,n);
-	float grazing=pow(1.-clamp(dot(eye,n),0.,1.),3.);
-	vec3 sky=mix(vec3(.105,.115,.155),vec3(.29,.215,.222),smoothstep(.05,.46,reflected.y));
+	float grazing=pow(1.-clamp(dot(eye,normalize(vec3(slope.x*.35,1.,slope.y*.35))),0.,1.),2.4);
+	// What is repeated trembles less than the surface: water is calm here.
+	vec3 still=normalize(vec3(slope.x*.4,1.,slope.y*.4));
+	vec3 sky=repeated(reflect(-eye,still),still,SCREEN_UV,distance(CAMERA_POSITION_WORLD,world));
 	vec3 water=mix(vec3(.024,.068,.078),vec3(.071,.173,.181),current);
-	vec3 color=mix(water,sky,.12+.81*grazing);
+	vec3 color=mix(water*.62,sky,.16+.80*grazing);
 	float edge=abs(p.y-31.5)+.46*(current-.5)+.31*(chop-.5);
 	float shore=smoothstep(5.47,6.53,edge);
 	float open=smoothstep(13.,16.,abs(p.x));

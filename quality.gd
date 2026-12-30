@@ -113,6 +113,8 @@ func apply(next: int):
 	# The shade in corners is for computers at their best, the spill of light
 	# goes away first on a phone, with the lightest pictures on a computer.
 	g.land.mood.lean((0 if steps==DESK and step==0 else 1) if step<(3 if steps==DESK else 2) else 2)
+	# Water repeats the land on a computer, the sky alone elsewhere.
+	g.land.mirror.lean([.6,.45,0.,0.,0.][step] if steps==DESK else 0.)
 	g.land.air.thin([1.,.8,.55,.3,.2][step])
 	RenderingServer.directional_shadow_atlas_set_size(set[2],true)
 	var moon: DirectionalLight3D = g.land.moon

@@ -234,6 +234,7 @@ func well(coast):
 	water.position = WELL+Vector3.UP*.72
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage.add_child(water)
+	stage.get_parent().mirror.add(water,coast.water)
 
 func lights(coast):
 	var glass := StandardMaterial3D.new()
