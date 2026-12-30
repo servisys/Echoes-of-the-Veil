@@ -34,6 +34,23 @@ func run():
 	g.file = "user://layout-%d.cfg"%Time.get_ticks_usec()
 	root.add_child(g)
 	g.set_physics_process(false)
+	# The keys at the top never cover the bar of the chosen enemy, whatever the
+	# shape of the window, nor one another.
+	g.skin.touch = false
+	g.refresh()
+	var tops := [KEY_P,KEY_B,KEY_M,KEY_O,KEY_ESCAPE]
+	for size in [Vector2i(1024,768),Vector2i(1152,648),Vector2i(1280,800),Vector2i(2560,1440),Vector2i(3440,1440)]:
+		root.size = size
+		g.skin.refresh(0.)
+		for i in 2:
+			await process_frame
+		var middle: float = g.get_viewport().get_visible_rect().size.x*.5
+		for key in tops:
+			var box: Rect2 = g.buttons[key].get_global_rect()
+			assert(box.end.x<=middle-preload("res://duel_hud.gd").WIDE*.5)
+			for other in tops:
+				assert(other==key or not box.intersects(g.buttons[other].get_global_rect()))
+	root.size = Vector2i(1152,648)
 	var sheet = g.CharacterSheet
 	for job in 6:
 		g.path.job = job
