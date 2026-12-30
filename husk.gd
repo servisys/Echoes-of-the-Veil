@@ -531,6 +531,7 @@ func tick(g,dt: float) -> bool:
 		if hit and gifts:
 			Ranks.landed(g,self)
 		return hit
+	var arm: float = g.duel.Tactics.arm(self,REACH[kind] if kind!=SHADE or shade!=1 else 8.)
 	var stray := leash if leash else (LEASH if kind<HERALD else COURT)
 	if not alert:
 		alert = gap<notice*g.land.sides.veil()*g.ride.hush() and actor.position.distance_to(post)<stray
@@ -546,14 +547,14 @@ func tick(g,dt: float) -> bool:
 			g.duel.compose(g,self,g.hero.position)
 	elif alert:
 		face(aim,dt)
-		if g.duel.far(g) and span>REACH[kind]+1.:
+		if g.duel.far(g) and span>arm+1.:
 			speed = maxf(speed,4.7)
-		if span<=(REACH[kind] if kind!=SHADE or shade!=1 else 8.):
+		if span<=arm:
 			if wait<=0. and g.duel.turn(g,self):
 				g.duel.compose(g,self,aim)
 			elif g.duel.jab(g,self,span):
 				return true
-			elif (kind==MOURNER or kind==SHADE and shade==1) and span<4.:
+			elif (kind==MOURNER or duty in [1,2] or kind==SHADE and shade==1) and span<4.:
 				goal = actor.position+aim.direction_to(actor.position)*3.
 		else:
 			goal = aim
