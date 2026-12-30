@@ -362,7 +362,7 @@ func settle(g):
 	for one in ROLL:
 		var key: int = one[0]
 		var gap: float = here.distance_to(one[2])
-		var right := wanted(g,one[4])
+		var right: bool = wanted(g,one[4]) and not g.onset.hushed(g,one[2])
 		if g.foes.has(key):
 			var foe = g.foes[key]
 			var apart: float = foe.actor.position.distance_to(g.hero.position)

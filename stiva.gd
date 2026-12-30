@@ -409,12 +409,12 @@ func guide(g,q):
 		var safe := Scene.dry(g.hero.position-C)
 		return q.step(g,"Alta marea",refuge(g),1.1,"Sali sulla cassa illuminata","Al sicuro • Resta sulla cassa",[],"Quando la marea si rompe, Saverna resta scoperta." if safe else "Solo le casse restano fuori dall’acqua.")
 	if g.sea.step==g.sea.DONE:
-		return q.step(g,"La nave di Saverna",C+Scene.ENTRY,2.2,"La scala riporta a Secca","T Scendi",[KEY_E],ENDINGS[g.sea.ending]+".")
+		return q.step(g,"La nave di Saverna",C+Scene.ENTRY,2.2,"La scala riporta a Secca","F Scendi",[KEY_E],ENDINGS[g.sea.ending]+".")
 	if g.sea.step==g.sea.CHOICE:
-		return q.step(g,"La Nocchiera",target(g),3.,"Torna da Saverna","T Decidi la sorte del mare",[KEY_E],"La scelta cambia la riva per sempre. Puoi scendere, parlare con chi vuoi e tornare.")
+		return q.step(g,"La Nocchiera",target(g),3.,"Torna da Saverna","F Decidi la sorte del mare",[KEY_E],"La scelta cambia la riva per sempre. Puoi scendere, parlare con chi vuoi e tornare.")
 	var i := glass_near(g)
 	if i>=0:
-		return q.step(g,"Specchi • %d/3"%g.sea.town.bits(glass),C+Scene.GLASSES[i],2.9,"","T Spezza lo specchio",[KEY_E],"Ogni specchio tiene chiusa una paratia.")
+		return q.step(g,"Specchi • %d/3"%g.sea.town.bits(glass),C+Scene.GLASSES[i],2.9,"","F Spezza lo specchio",[KEY_E],"Ogni specchio tiene chiusa una paratia.")
 	if g.sea.step==g.sea.HELM:
 		return combat.describe(q,g,"La Nocchiera",target(g),"Scendi dov’è tenuto il mare","Due falciate di seguito, un getto dritto, un anello, un colpo a terra. Quando chiama la marea, sali su una cassa illuminata: dopo l’onda resta scoperta.")
 	return combat.describe(q,g,"Specchi • %d/3"%g.sea.town.bits(glass),target(g),"Raggiungi lo specchio d’acqua","I riflessi camminano sotto l’acqua, dove la lama non arriva. Togliti dal cerchio e colpiscili mentre sono fuori. Eco li tira su.")

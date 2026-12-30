@@ -427,14 +427,14 @@ func _draw():
 			draw_arc(center(key),reach(key)+5.+2.*pulse,0,TAU,40,Color("ffda78"),3.5,true)
 
 # Phones have no keys: drop their letters from every sentence.
-const SPOKEN := [["Tieni J","Tieni premuto Colpo"],["con J","con Colpo"],["J per","Colpo per"],["premi T e poi F","tocca prima un pulsante e poi l’altro"],
-	["premi T","tocca il pulsante d’azione"],["usa T solo","usa il pulsante d’azione solo"],["usa T","tocca il pulsante d’azione"],["Usa F","Tocca il pulsante di scelta"],["usa F","tocca il pulsante di scelta"],
-	["premi F","tocca il pulsante di scelta"],[" o T per"," o quello d’azione per"],[" con F"," con il pulsante di scelta"],[" con T"," con il pulsante d’azione"],["F alla campana","Pulsante di scelta alla campana"],
+const SPOKEN := [["Tieni J","Tieni premuto Colpo"],["con J","con Colpo"],["J per","Colpo per"],["1 per contr","Colpo per contr"],["1 per stord","Colpo per stord"],["rispondi con 1","rispondi con Colpo"],["canto con 3","canto con Interrompi"],["premi F e poi G","tocca prima un pulsante e poi l’altro"],
+	["premi F","tocca il pulsante d’azione"],["usa F solo","usa il pulsante d’azione solo"],["usa F","tocca il pulsante d’azione"],["Usa G","Tocca il pulsante di scelta"],["usa G","tocca il pulsante di scelta"],
+	["premi G","tocca il pulsante di scelta"],[" o F per"," o quello d’azione per"],[" con G"," con il pulsante di scelta"],[" con F"," con il pulsante d’azione"],["G alla campana","Pulsante di scelta alla campana"],
 	["R apre","Muta apre"],["R assume","Muta assume"],["R ti fa","Muta ti fa"]]
 static var lone: RegEx
 static func plain(text: String) -> String:
 	if not lone:
-		lone = RegEx.create_from_string("(^|[•/–-]\\s*)(T|F|K|L|V|J|B|R|P|O|C|N|X)(\\s+•\\s*|\\s+)(?=[A-ZÀ-Ý0-9])")
+		lone = RegEx.create_from_string("(^|[•/–-]\\s*)(?:(?:T|F|G|K|L|V|J|B|R|P|O|C|N|X|CTRL)(?:\\s+•\\s*|\\s+)(?=[A-ZÀ-Ý0-9])|[123](?:\\s+•\\s*|\\s+)(?=(?:Usa Eco|Eco|Para|Colpo|Risposta|Ora)\\b))")
 	for pair in SPOKEN:
 		text = text.replace(pair[0],pair[1])
 	return lone.sub(text,"$1",true).strip_edges()

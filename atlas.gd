@@ -294,6 +294,8 @@ var seen := PackedInt64Array()
 var found := 0
 var marked := false
 var mark := Vector3.ZERO
+# How far the small map looks, see compass.gd.
+var reach := 1
 var clock := 0.
 var area := -1
 var waiting := -1
@@ -554,6 +556,7 @@ func store(data: ConfigFile):
 	data.set_value("map","found",found)
 	data.set_value("map","marked",marked)
 	data.set_value("map","mark",mark)
+	data.set_value("map","reach",reach)
 
 func restore(g,data: ConfigFile):
 	recall(g)
@@ -580,6 +583,8 @@ func restore(g,data: ConfigFile):
 		var f = data.get_value("map","found",0)
 		found = f&((1<<(LANDS+EXTRA.size()-3))-1) if f is int and f>=0 else 0
 	reveal(spot(g))
+	var far = data.get_value("map","reach",1)
+	reach = clampi(far,0,3) if far is int else 1
 	var point = data.get_value("map","mark",Vector3.ZERO)
 	marked = data.get_value("map","marked",false)==true and point is Vector3 and point.is_finite() and bounds(space_at(point)).has_point(Vector2(point.x,point.z))
 	mark = point if marked else Vector3.ZERO

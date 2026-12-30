@@ -166,7 +166,7 @@ func face(g,f):
 	if to.length()>.05:
 		g.align = false
 		g.facing = to.normalized()
-		g.hero.look_at(g.hero.position+g.facing)
+		g.turn_to(g.hero.position+g.facing)
 
 func force(g) -> float:
 	var base: float = g.path.damage(false,g.stage)+g.loot.bonus(g,"colpo")

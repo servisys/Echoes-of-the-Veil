@@ -116,20 +116,20 @@ func target(game) -> Vector3:
 func objective(game):
 	if complete:
 		if game.near(game.land.MIRA):
-			return "F   Carro per il Passo del Sale   •   T   Riposa"
+			return "G   Carro per il Passo del Sale   •   F   Riposa"
 		if game.hero.position.z>118:
-			return "F   Carro per il borgo di Mira" if game.near(ALTAR) else "Raggiungi l’arco del Sale per tornare da Mira"
+			return "G   Carro per il borgo di Mira" if game.near(ALTAR) else "Raggiungi l’arco del Sale per tornare da Mira"
 		if game.archive.choice:
-			return "Archivio concluso   •   B   Diario e attività libere"
-		return "Archivio   •   Raggiungi la campana a nord e usa T"
+			return "Archivio concluso   •   L   Diario e attività libere"
+		return "Archivio   •   Raggiungi la campana a nord e usa F"
 	if game.hero.position.z<118:
 		return "Oltre il pozzo   •   Segui le voci nel Passo del Sale"
 	if found==3:
-		return "T   Accompagna le due luci all’arco in fondo al passo"
+		return "F   Accompagna le due luci all’arco in fondo al passo"
 	var i := 1 if found & 1 else 0
 	if game.hero.position.z<WALLS[i]:
 		return "Vento di sale   •   Passa tra le luci dorate o usa Schiva"
-	return "K   Eco presso la pietra di "+("Nera" if i==0 else "Elio")
+	return "2   Eco presso la pietra di "+("Nera" if i==0 else "Elio")
 
 func listen(game):
 	if not game.village.choice or complete:

@@ -115,6 +115,7 @@ static func create(seat: int,name_: String,origin: int,job: int,vocation:="",loo
 		data.set_value("calling","talents",{})
 		if Path.Dice.fair(scores):
 			data.set_value("calling","scores",scores)
+	preload("res://esordio.gd").prepare(data,clampi(origin,0,Path.ORIGINS.size()-1))
 	return write(path(seat),data)
 
 static func rename(seat: int,name_: String) -> bool:

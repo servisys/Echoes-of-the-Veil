@@ -49,10 +49,12 @@ func run():
 		assert(deck.spot_of(a).y-deck.reach(a)-5.>=deck.BAND)
 	for a in deck.MENU:
 		assert(deck.spot_of(a).y+deck.reach(a)+5.<=deck.BAND)
-	assert(deck.plain("T Parla a Mira")=="Parla a Mira")
+	assert(deck.plain("F Parla a Mira")=="Parla a Mira")
 	assert(deck.plain("In mischia • Tieni J")=="In mischia • Tieni premuto Colpo")
-	assert("premi" not in deck.plain("Alla campana premi F. Sotto l’arco premi T e poi F."))
-	assert(deck.plain("J • Colpo finale")=="Colpo finale")
+	assert("premi" not in deck.plain("Alla campana premi G. Sotto l’arco premi F e poi G."))
+	assert(deck.plain("1 • Colpo finale")=="Colpo finale" and deck.plain("Ora • 3 Para   /   CTRL Schiva")=="Ora • Para   /   Schiva")
+	assert(deck.plain("2 Usa Eco accanto alla lente")=="Usa Eco accanto alla lente" and deck.plain("Voci • 2 Fama")=="Voci • 2 Fama")
+	assert(deck.plain("3 • Para ora e rispondi con 1")=="Para ora e rispondi con Colpo")
 	game.guard = 0.
 	var start := Vector2(157,410)
 	touch(0,start,true)

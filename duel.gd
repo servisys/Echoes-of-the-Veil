@@ -751,7 +751,7 @@ func arm(g):
 		if way.length()>.05:
 			g.align = false
 			g.facing = way.normalized()
-			g.hero.look_at(g.hero.position+g.facing)
+			g.turn_to(g.hero.position+g.facing)
 	# No enemy is there to be struck, so nothing is chosen for this blow.
 	var chosen: int = g.battle_bar.selected
 	g.battle_bar.selected = 0

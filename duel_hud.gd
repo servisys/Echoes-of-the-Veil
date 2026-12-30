@@ -166,7 +166,8 @@ func boons():
 	var x: float = 18.+(g.deck.margin.x if phone else 0.)
 	var side := 34. if phone else 28.
 	var step := side+6.
-	var y := 134. if phone else 62.
+	# On the computer below the two rows of keys.
+	var y := 134. if phone else 100.
 	if g.duel.mate and g.duel.mate.here:
 		y = 142. if phone else 188.
 	# In a group the companions stand there first.
@@ -229,7 +230,7 @@ func squire(mate):
 # The three companions of a raid: duty by colour, life, and who is down.
 func company():
 	var phone: bool = g.skin.arranged==1
-	var at := Vector2(128.,136.) if phone else Vector2(24.,330.)
+	var at := Vector2(128.,136.) if phone else Vector2(24.,368.)
 	for m in g.raid.mates:
 		var tint := Color(m.TINTS[m.role])
 		var low: bool = m.life<=40.

@@ -228,6 +228,64 @@ func run():
 	assert(g.panel.middle.is_finite() and Rect2(Vector2.ZERO,Atlas.WORLD).has_point(g.panel.middle))
 	g.close()
 	await process_frame
+	# Every task in hand has its sign, also where nobody has been, and asking
+	# where it is changes nothing of what the screen follows.
+	const Tasks = preload("res://quest_places.gd")
+	g.land.road.rehearse(g,"alba")
+	a.recall(g)
+	for i in 3:
+		g.sides.take(g,i)
+	for i in g.lands.tasks.size():
+		g.lands.tasks[i] = 1+i%2
+	for far in g.land.realms:
+		for i in far.tasks.size():
+			far.tasks[i] = 1+i%2
+	g.bane.want = 1
+	g.hero.position = Vector3(1,0,-12)
+	g.refresh()
+	var led: String = Tasks.Quests.now(g)
+	var next: Vector3 = g.waypoint()
+	var list: Array = Tasks.Quests.list(g)
+	var tasks: Array = Tasks.all(g)
+	assert(tasks.size()>=list.size()-1 and tasks.size()>35,"%d of %d"%[tasks.size(),list.size()])
+	assert(Tasks.Quests.now(g)==led and g.waypoint()==next)
+	for task in tasks:
+		assert(Atlas.bounds(Atlas.space_at(task.at)).has_point(Vector2(task.at.x,task.at.z)),task.id)
+		var far = g.land.realm_of(task.id)
+		assert(not far or Atlas.space_at(task.at)==Atlas.ALBA+g.land.realms.find(far) or task.id=="Alba%d"%g.land.alba.LETTERS,task.id)
+	a.open(g)
+	await process_frame
+	await process_frame
+	var sheet = g.panel
+	var many := 0
+	for flag_ in sheet.flags:
+		many += flag_.tasks.size()
+	assert(sheet.whole and many==tasks.size() and not sheet.been[zone["Nevi Mute"]])
+	sheet.touch(sheet.to_screen(Atlas.globe(Vector3(0,0,-3300))))
+	assert(sheet.whole and sheet.chosen.line.contains("Da fare qui"))
+	# In a zone a touch on the sign tells the task, and it can be followed there.
+	sheet.look(false,Vector3(0,0,-20))
+	var one: Array = sheet.flags.filter(func(f): return f.tasks.size()==1 and not f.tasks[0].followed and f.at.y>100. and f.at.y<560.)
+	assert(one)
+	var wanted: Dictionary = one[0].tasks[0]
+	sheet.touch(one[0].at-Vector2(0,31))
+	assert(sheet.chosen.title==wanted.title)
+	sheet.find_child("Act",true,false).pressed.emit()
+	assert(not g.panel and Tasks.Quests.now(g)==wanted.id)
+	await process_frame
+	# The small map looks closer and further, and remembers it.
+	var c = g.compass
+	assert(c.level==1 and absf(c.dots-3.25)<.001)
+	var foot: Transform2D = c.get_global_transform()
+	assert(c.press(foot*c.SIGNS[0]) and c.level==2 and c.reach>30.)
+	assert(c.press(foot*c.SIGNS[0]) and c.press(foot*c.SIGNS[0]) and c.level==3)
+	assert(not c.press(foot*c.MID))
+	assert(g.save())
+	assert(g.Heroes.read(g.file).get_value("map","reach",0)==3)
+	for k in 3:
+		c.press(foot*c.SIGNS[1])
+	assert(c.level==0)
+	c.look(1)
 	# From the bag as well, and rooms below ground show their door.
 	g.CharacterSheet.open(g,9)
 	assert(g.panel.name=="Atlas")

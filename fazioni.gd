@@ -773,22 +773,22 @@ func guide(g,q):
 	var stop := " Per abbandonarlo, apri il Diario."
 	if job<0:
 		if war==1:
-			return q.step(g,"La notte dei tre stendardi",ARENA,2.6,"Vai sulla strada davanti all’abbazia","T Pianta lo stendardo",[KEY_E],"Le altre due fazioni arriveranno una dopo l’altra, ognuna con il suo capo. Porta qualche tonico.")
+			return q.step(g,"La notte dei tre stendardi",ARENA,2.6,"Vai sulla strada davanti all’abbazia","F Pianta lo stendardo",[KEY_E],"Le altre due fazioni arriveranno una dopo l’altra, ognuna con il suo capo. Porta qualche tonico.")
 		return combat.describe(q,g,"La notte dei tre stendardi • %d/4"%round,goal,"Difendi lo stendardo","Prima gli uomini, poi il capo. Resta vicino allo stendardo.")
 	var name: String = TASKS[job][done[job]]
 	if arrived(job):
-		return q.step(g,name+("" if job!=SHORE else " • %d/3"%flasks),PLACES[job],2.7,"Torna da "+PEOPLE[job]+("" if job!=SHORE else " • Evita le lanterne"),"T Parla a "+PEOPLE[job],[KEY_E],["Riferisci a Suor Dorotea, al borgo.","Riporta il volto a Cerasa, dentro Senzavolto.","Ogni colpo che prendi rompe una bottiglia. Passa lungo i bordi della strada, lontano dalle lanterne."][job]+stop)
+		return q.step(g,name+("" if job!=SHORE else " • %d/3"%flasks),PLACES[job],2.7,"Torna da "+PEOPLE[job]+("" if job!=SHORE else " • Evita le lanterne"),"F Parla a "+PEOPLE[job],[KEY_E],["Riferisci a Suor Dorotea, al borgo.","Riporta il volto a Cerasa, dentro Senzavolto.","Ogni colpo che prendi rompe una bottiglia. Passa lungo i bordi della strada, lontano dalle lanterne."][job]+stop)
 	match job:
 		BELL:
 			if stage[job]==0:
-				return q.step(g,name,goal,2.4,"Raggiungi la lampada spenta","T Accendi la lampada",[KEY_E],"Accendi la lampada e difendila finché non arde da sola."+stop)
+				return q.step(g,name,goal,2.4,"Raggiungi la lampada spenta","F Accendi la lampada",[KEY_E],"Accendi la lampada e difendila finché non arde da sola."+stop)
 			var gone: bool = g.hero.position.distance_to(goal)>RING
 			return combat.describe(q,g,name+" • %d%%"%mini(99,int(100.*time/VIGIL)),goal,"La fiamma si spegne • Torna nella luce!" if gone else "Resta nella luce della lampada","La fiamma cresce solo se le stai vicino. Se ti allontani si spegne in pochi secondi."+stop)
 		WAX:
 			if stage[job]==0:
-				return q.step(g,name+" • %d/3"%[0,1,1,2,1,2,2,3][heard],goal,EARSHOT,"Raggiungi i tre davanti alla porta di Senzavolto" if not heard else ("Avvicinati a chi non hai ancora ascoltato" if heard!=7 else "Torna da chi vuoi smascherare"),"T Ascolta" if heard!=7 else "T Ascolta e smaschera il ladro",[KEY_E],"Uno dei tre è un ladro di volti. Ascoltali tutti, poi smaschera quello che parla senza ricordare. Se sbagli, il ladro sarà più forte."+stop)
+				return q.step(g,name+" • %d/3"%[0,1,1,2,1,2,2,3][heard],goal,EARSHOT,"Raggiungi i tre davanti alla porta di Senzavolto" if not heard else ("Avvicinati a chi non hai ancora ascoltato" if heard!=7 else "Torna da chi vuoi smascherare"),"F Ascolta" if heard!=7 else "F Ascolta e smaschera il ladro",[KEY_E],"Uno dei tre è un ladro di volti. Ascoltali tutti, poi smaschera quello che parla senza ricordare. Se sbagli, il ladro sarà più forte."+stop)
 			return combat.describe(q,g,name,goal,"Raggiungi il ladro di volti","Tre colpi di fila, poi un lungo respiro."+stop)
-	return q.step(g,name,STASH,2.4,"Raggiungi le bottiglie in fondo a Valbruma","T Prendi le bottiglie",[KEY_E],"Tre bottiglie piene di anime, a sud del pozzo."+stop)
+	return q.step(g,name,STASH,2.4,"Raggiungi le bottiglie in fondo a Valbruma","F Prendi le bottiglie",[KEY_E],"Tre bottiglie piene di anime, a sud del pozzo."+stop)
 
 # The three medallions of the page of bonds.
 func entries(g) -> Array:

@@ -80,6 +80,9 @@ func identify(game):
 	if game.viva.verb(game):
 		verb = game.viva.verb(game)
 		return
+	if game.onset.verb(game):
+		verb = game.onset.verb(game)
+		return
 	if game.lands.verb(game):
 		verb = game.lands.verb(game)
 		return
@@ -120,7 +123,7 @@ func select(actor,title,action):
 	verb = action
 	heading = title
 
-# First word of what the quest wants from a key: "T Bussa alla porta" gives Bussa.
+# First word of what the quest wants from a key: "F Bussa alla porta" gives Bussa.
 func asked(game,key: int,letter: String,fallback: String) -> String:
 	if not key in game.quest.keys:
 		return fallback
@@ -136,20 +139,20 @@ func follow(game):
 	update_signs(game)
 	if game.ride.passive():
 		current = null
-		game.buttons[KEY_E].text = "T   Agisci"
-		game.buttons[KEY_F].text = "F   Scelta"
+		game.buttons[KEY_E].text = "F   Agisci"
+		game.buttons[KEY_F].text = "G   Scelta"
 		return
 	identify(game)
-	game.buttons[KEY_E].text = "T   "+verb
+	game.buttons[KEY_E].text = "F   "+verb
 	var other := "Scelta"
 	if game.archive.inside(game):
-		game.buttons[KEY_E].text = "T   Custodia" if game.archive.notes==3 else "T   Sole"
+		game.buttons[KEY_E].text = "F   Custodia" if game.archive.notes==3 else "F   Sole"
 		other = "Canto" if game.archive.notes==3 else "Luna"
 	elif game.brina.choosing(game):
-		game.buttons[KEY_E].text = "T   Alba"
+		game.buttons[KEY_E].text = "F   Alba"
 		other = "Notte"
 	elif game.archive.entrance(game):
-		game.buttons[KEY_E].text = "T   Entra"
+		game.buttons[KEY_E].text = "F   Entra"
 		other = "Velo"
 	elif game.spirit:
 		other = "Rivivi" if game.passage.walking else "Torna"
@@ -158,28 +161,28 @@ func follow(game):
 	elif game.salt.complete and (current==game.land.mira or game.near(game.salt.ALTAR)):
 		other = "Carro"
 	elif game.near(game.land.ABBEY) and game.stage>=2:
-		game.buttons[KEY_E].text = "T   Libera" if game.stage==2 else "T   Richiama"
+		game.buttons[KEY_E].text = "F   Libera" if game.stage==2 else "F   Richiama"
 		other = "Vincola" if game.stage==2 else "Velo"
 	elif game.phase==1 and game.near(game.land.BEACONS[game.order()[game.solved]],2.5):
-		game.buttons[KEY_E].text = "T   Spegni" if game.stage==4 else "T   Accendi"
+		game.buttons[KEY_E].text = "F   Spegni" if game.stage==4 else "F   Accendi"
 	elif game.near(game.village.WELL,3.2):
 		if game.salt.complete and game.chorus.blessing<=0:
 			other = "Coro"
 		elif game.village.found==7 and not game.village.choice and game.near(game.village.WELL,3):
-			game.buttons[KEY_E].text = "T Richiama"
+			game.buttons[KEY_E].text = "F Richiama"
 			other = "Riposo"
 	elif game.land.ridge.found==3 and not game.land.ridge.choice and game.near(game.land.ridge.ORRERY,3):
-		game.buttons[KEY_E].text = "T   Vivi"
+		game.buttons[KEY_E].text = "F   Vivi"
 		other = "Morti"
 	elif game.salt.found==3 and game.near(game.salt.ALTAR):
-		game.buttons[KEY_E].text = "T   Riunisci"
+		game.buttons[KEY_E].text = "F   Riunisci"
 	# Phones hide a key that does nothing, so a key the quest asks for always
 	# carries the word of the quest, even where no place above names it.
 	if game.buttons[KEY_E].text.ends_with("Agisci"):
-		game.buttons[KEY_E].text = "T   "+asked(game,KEY_E,"T","Agisci")
+		game.buttons[KEY_E].text = "F   "+asked(game,KEY_E,"F","Agisci")
 	if other=="Scelta":
-		other = asked(game,KEY_F,"F",other)
-	game.buttons[KEY_F].text = "F   "+other
+		other = asked(game,KEY_F,"G",other)
+	game.buttons[KEY_F].text = "G   "+other
 	if not current or not current.is_visible_in_tree():
 		return
 	if current.has_node("Resident") and current.get_node("Resident").material_override.albedo_color.a<.5:
