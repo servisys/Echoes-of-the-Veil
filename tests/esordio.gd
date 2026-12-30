@@ -1,0 +1,219 @@
+extends SceneTree
+
+# The first chapters: each is walked from its first page to Mira by somebody
+# who follows what the screen says, on foot and with real fights; then what is
+# kept, what a new character starts with and what older journeys keep.
+# "-- --table" prints how long each stretch took.
+const T = preload("res://esordio_testi.gd")
+const Onset = preload("res://esordio.gd")
+const Heroes = preload("res://heroes.gd")
+const Guide = preload("res://combat_guide.gd")
+const STEP := 1./30.
+var g
+var words := 0
+var falls := 0
+
+func _initialize():
+	run.call_deferred()
+
+func open(file: String):
+	g = preload("res://world.tscn").instantiate()
+	g.file = file
+	root.add_child(g)
+	g.set_physics_process(false)
+
+func answer(i:=0):
+	var list: Array = g.panel.find_children("*","Button",true,false)
+	var text = g.panel.find_child("Words",true,false)
+	if text:
+		words += text.text.length()
+	list[mini(i,list.size()-1)].pressed.emit()
+
+func press(key: int):
+	if key in [KEY_5,KEY_6,KEY_7]:
+		g.battle_bar.activate(4+key-KEY_5)
+	elif key in [KEY_8,KEY_9]:
+		g.battle_bar.activate(key)
+	elif key:
+		g.action(key)
+
+# One moment of somebody who does what the screen asks.
+var side := 0.
+var from := Vector3.ZERO
+var beat := 0.
+func live():
+	var d = g.duel
+	var here: Vector3 = g.hero.position
+	var way := Vector3.ZERO
+	var foe = null
+	for f in g.foes.values():
+		if f.alert and f.actor.position.distance_to(here)<20. and not f.get("fled") and (not foe or f.actor.position.distance_to(here)<foe.actor.position.distance_to(here)):
+			foe = f
+	if foe:
+		if not g.battle_bar.current():
+			g.battle_bar.selected = foe.actor.get_instance_id()
+		foe = g.battle_bar.current() if g.battle_bar.current() else foe
+		if Guide.exposed(g,here) and g.foes.values().any(func(x): return x.wind>0. and x.contains(here) and x.wind<x.duration*.72):
+			way = Guide.exit_vector(g)
+		elif foe.actor.position.distance_to(here)>d.reach(g,foe)-.3:
+			way = foe.actor.position-here
+		if d.casting.is_empty() and d.gcd<=0. and d.advised:
+			press(d.advised)
+	else:
+		g.objective()
+		g.speaker.follow(g)
+		if g.quest.ready_here and g.quest.keys:
+			var key: int = g.quest.keys[0]
+			if key==KEY_E:
+				assert(g.speaker.verb!="Agisci","no word on the button at %d"%g.onset.step)
+			g.action(key)
+		else:
+			var goal: Vector3 = g.next_point()
+			if g.quest.destination.distance_to(here)>.8:
+				way = goal-here
+	way = way.slide(Vector3.UP)
+	beat += STEP
+	if beat>.6:
+		beat = 0.
+		if way and from.distance_to(here)<.7 and not foe:
+			side = .8
+		from = here
+	if side>0.:
+		side -= STEP
+		way = way.rotated(Vector3.UP,1.2)
+	g.stick = Vector2(way.x,way.z).normalized().rotated(g.yaw) if way else Vector2.ZERO
+	g._physics_process(STEP)
+
+func play(race: int,vocation: String,pick: int,table: bool) -> float:
+	var o = g.onset
+	var clock := 0.
+	var last := 0
+	var since := 0.
+	words = 0
+	falls = 0
+	while o.step!=o.DONE and clock<1100.:
+		if g.panel:
+			var riddle: bool = o.told and o.plan().get("page","")=="riddle"
+			answer(1 if riddle else (pick if o.told and o.plan().get("page","") in ["carve","free"] else 0))
+		elif g.passage.walking:
+			falls += 1
+			g.interact(true)
+			assert(o.on(g) and g.hero.position.distance_to(o.home(race))<420. and not o.standing(g))
+		else:
+			live()
+			clock += STEP
+		if o.step!=last:
+			if table and last:
+				print("  %d  %.0f s, life %d, at %.0f %.0f"%[last,clock-since,g.health,g.hero.position.x,g.hero.position.z])
+			last = o.step
+			since = clock
+	assert(o.step==o.DONE,"stuck at step %d, %s, %s, %s %s"%[o.step,g.hero.position,g.quest.instruction,o.burning,g.foes.keys().map(func(k): return [k,g.foes[k].actor.position,g.remaining[k]])])
+	print("%s %s: %.0f s on foot and fighting, %d falls, %d letters"%[T.RACES[race].trial,vocation,clock,falls,words])
+	return clock
+
+func run():
+	var table := "--table" in OS.get_cmdline_user_args()
+	var only := ""
+	var people := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--class="):
+			only = a.get_slice("=",1)
+		if a.begins_with("--race="):
+			people = a.get_slice("=",1)
+	Heroes.folder = "user://esordio-%d"%Time.get_ticks_usec()
+	var seat := 0
+	for plan in [[T.DEAD,"negromante",0],[T.ELF,"ranger",1]]:
+		var race: int = plan[0]
+		if people and people!=T.RACES[race].trial:
+			continue
+		var vocation: String = only if only else plan[1]
+		assert(Heroes.create(seat,"Prova",race,0,vocation))
+		seat += 1
+		open(Heroes.path(seat-1))
+		await process_frame
+		var o = g.onset
+		assert(o.step==1 and not o.told and g.hero.position.distance_to(g.land.terra.on(T.RACES[race].home.x,T.RACES[race].home.y))<.1)
+		g.duel.begin(g,null)
+		# No camp of the open lands wakes along the road.
+		for spec in g.lands.CAMPS+g.lands.LAIRS:
+			assert(o.hushed(g,spec[0])==(spec[0].distance_to(T.RACES[race].home)<o.HOME or T.RACES[race].road.any(func(q): return spec[0].distance_to(q)<o.HUSH)))
+		var time := play(race,vocation,plan[2],table)
+		assert(time>180.)
+		assert(g.stage==1 and g.foes.size()>=3 and g.path.renown>=2 and o.pick==plan[2]+1)
+		assert(g.near(g.land.MIRA) and not o.on(g) and not g.lands.CAMPS.any(func(c): return o.hushed(g,c[0])))
+		assert(g.loot.owned.any(func(n): return n>0))
+		# Kept, and read again.
+		g.save()
+		var file: String = g.file
+		g.free()
+		open(file)
+		assert(g.onset.step==Onset.DONE and g.onset.pick==plan[2]+1 and g.stage==1)
+		g.free()
+	# Halfway, saved at every step and opened again: nothing is lost.
+	for race in T.RACES:
+		for step in range(1,T.RACES[race].steps.size()+1):
+			var data := ConfigFile.new()
+			data.set_value("esordio","race",race)
+			data.set_value("esordio","step",step)
+			data.set_value("esordio","told",true)
+			data.set_value("esordio","marks",1)
+			data.set_value("hero","position",Onset.home(race))
+			var file := "user://esordio-meta.cfg"
+			data.save(file)
+			open(file)
+			assert(g.onset.step==step and g.onset.on(g))
+			assert(g.objective()!="" and g.quest.chapter.begins_with(T.RACES[race].title))
+			assert(g.waypoint().distance_to(g.quest.destination)<1. or g.onset.plan().kind=="watch")
+			assert(preload("res://quests.gd").list(g)[0].id=="Story")
+			g.free()
+			break
+	# Who comes from elsewhere, or was made before, starts beside Mira.
+	assert(Heroes.create(7,"Umano",0,0,"guerriero"))
+	open(Heroes.path(7))
+	assert(g.onset.step==0 and g.hero.position==g.land.START and not g.onset.on(g))
+	g.free()
+	# Mira lets one stay, and lets one go back.
+	assert(Heroes.create(8,"Fretta",T.ELF,0,"mago"))
+	open(Heroes.path(8))
+	g.onset.told = true
+	g.hero.position = g.land.MIRA+Vector3(0,0,2)
+	g.interact()
+	answer(0)
+	assert(g.stage==0 and g.onset.step==1)
+	g.interact()
+	answer(1)
+	assert(g.stage==0 and g.onset.step==Onset.DONE)
+	g.interact()
+	assert(g.stage==1)
+	g.free()
+	# Beaten in the middle of a watch: one gets up along the road, whoever won
+	# is gone and the watch can be begun again.
+	open("")
+	await process_frame
+	g.close()
+	g.onset.rehearse(g,T.DEAD)
+	g.duel.welcomed = true
+	var o = g.onset
+	o.told = true
+	o.step = o.turn("watch")
+	o.refresh(g)
+	g.hero.position = g.land.terra.on(236,81)
+	g.interact()
+	assert(o.burning==0.)
+	for i in 1500:
+		g.stick = Vector2.ZERO
+		g.health = mini(g.health,1)
+		g._physics_process(STEP)
+		if g.passage.walking:
+			break
+	assert(g.passage.walking,"%s %s %s %s"%[o.burning,g.health,g.foes.keys(),g.panel])
+	for i in 1500:
+		if not g.passage.walking:
+			break
+		g.interact(true)
+		g._physics_process(STEP)
+	assert(not o.standing(g) and o.burning<0. and o.down==0 and o.step==o.turn("watch"))
+	assert(g.hero.position.distance_to(o.home(T.DEAD))<60. and o.target(g).distance_to(g.land.terra.on(236,81))<.5)
+	g.free()
+	print("PASS esordio")
+	quit()
