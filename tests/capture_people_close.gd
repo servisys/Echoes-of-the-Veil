@@ -56,6 +56,8 @@ func run():
 		if mode in ["face","hair"]:
 			sheet.approach(grid.get_child(-1))
 		actor.rotation.y = row.turn
+		if mode in ["face","hair"]:
+			centre.call_deferred(actor)
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = Vector2i(Vector2(columns,ceili(rows.size()/float(columns)))*(size+Vector2(4,4)))
 	for i in 5:
@@ -70,3 +72,13 @@ func still(actor: Node3D,pose: Array):
 		player.play(pose[0])
 		player.seek(pose[1]*player.current_animation_length,true)
 		player.pause()
+
+# A bent back carries the head out of the picture seen from the side.
+func centre(actor: Node3D):
+	for i in 4:
+		await process_frame
+	var bones: Skeleton3D = actor.look.skeleton
+	var off: Vector3 = bones.global_transform*bones.get_bone_global_pose(bones.find_bone("Head"))*Vector3.ZERO-actor.global_position
+	# The stance is added after the clip and is not in the pose read here.
+	var stoop: float = load("res://posture.gd").RACE.get(int(OS.get_cmdline_user_args()[0]),{}).get("stoop",0.)
+	actor.global_position -= Vector3(off.x-sin(actor.rotation.y)*(.05+maxf(0.,stoop)*.30),0.,0.)
