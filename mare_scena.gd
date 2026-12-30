@@ -17,6 +17,8 @@ const GATE := Vector3(0,0,-57)
 const RIBS := Vector3(0,0,14)
 # Spots that later errands need free: Berto, two sheets of paper.
 const KEPT := [Vector3(-5.6,0,-23.),Vector3(7.4,0,19.5),Vector3(-6.6,0,-4.5)]
+# The paint of the hulls on the horizon, see open_up in approdo.gd.
+var shore_paint := ShaderMaterial.new()
 var stage: Node3D
 var solid := []
 var flames := []
@@ -445,7 +447,7 @@ static func crust_of(grain: Texture2D=null) -> ShaderMaterial:
 
 # Dark hulls on the horizon, half sunk in the haze.
 func horizon(grain):
-	var veil := ShaderMaterial.new()
+	var veil := shore_paint
 	veil.shader = preload("res://keep.gdshader")
 	veil.set_shader_parameter("grain",grain)
 	veil.set_shader_parameter("foot",Vector2(11.,0.))

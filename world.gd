@@ -1476,6 +1476,8 @@ func _exit_tree():
 	craft.release()
 
 func _notification(what):
+	if what==NOTIFICATION_WM_CLOSE_REQUEST:
+		Full.left()
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_WM_CLOSE_REQUEST] and is_node_ready():
 		reset_touch()
 		if not party:

@@ -9,6 +9,8 @@ extends "res://contrada.gd"
 var ground
 var tools
 # By day: the light all round, the air far away, how thick it is.
+# Which sky of heavens.gd.
+var kind_of_sky := 1.
 var bright := [Color("c4d2dc"),Color("66788a"),.013]
 
 func settle_at(middle: Vector3):
@@ -88,7 +90,7 @@ func tick(g,dt: float):
 	super.tick(g,dt)
 
 # The light of the place, darker at night: called by its air().
-func shade(a: Environment):
+func shade(a: Environment,shore: ShaderMaterial):
 	if ready and inside:
 		var dark := clock.night()
 		# The story is over: by day the sky opens a little.
@@ -98,3 +100,27 @@ func shade(a: Environment):
 		a.ambient_light_color = a.ambient_light_color.lerp(Color("4a5a80"),.62*dark)
 		a.fog_light_color = a.fog_light_color.lerp(Color("141b2a"),.7*dark)
 		a.fog_density += .02*mist()
+		# In steps, so that the sky is not drawn again at every moment.
+		open_up(land,Vector2(kind_of_sky,snappedf(1.-dark,.02)),shore)
+	else:
+		open_up(land,Vector2.ZERO,shore)
+
+# Air near the ground, air above, share of air over the stone: as the story
+# has it, by night, by day. First the island, then the sea.
+const AIRS := [
+	[[Vector3(.055,.078,.098),Vector3(.062,.052,.072),.18],[Vector3(.055,.078,.098),Vector3(.030,.045,.075),.18],[Vector3(.24,.32,.35),Vector3(.15,.23,.28),.62]],
+	[[Vector3(.30,.26,.24),Vector3(.062,.052,.072),.72],[Vector3(.060,.068,.110),Vector3(.022,.028,.060),.72],[Vector3(.48,.44,.41),Vector3(.33,.32,.33),.62]]]
+
+# Which sky of its own (heavens.gd) and how much day; nothing: that of the
+# story again. Told only when it changes, or the sky would be drawn at every frame.
+static func open_up(valley,now: Vector2,shore: ShaderMaterial):
+	var sky: ShaderMaterial = valley.atmosphere.sky.sky_material
+	var was = sky.get_shader_parameter("open_sky")
+	if (was if was!=null else Vector2.ZERO)==now:
+		return
+	sky.set_shader_parameter("open_sky",now)
+	valley.road.tower.shine(valley.moon,1.-now.y if now.x else 0.)
+	# What stands far away takes the air of the hour.
+	var rows: Array = AIRS[1 if shore.get_shader_parameter("foot").x>10. else 0]
+	for i in 3:
+		shore.set_shader_parameter(["breath","loft","thick"][i],lerp(rows[1][i],rows[2][i],now.y) if now.x else rows[0][i])

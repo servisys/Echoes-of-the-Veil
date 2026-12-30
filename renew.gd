@@ -245,6 +245,7 @@ func install():
 		return
 	turn("start")
 	await parting()
+	preload("res://full.gd").left()
 	if not launch(file):
 		turn("","Windows non ha avviato l’installazione. Scarica il file dal browser.")
 		return
@@ -284,6 +285,7 @@ func pieces():
 				return
 			turn("start")
 			await parting()
+			preload("res://full.gd").left()
 			if not launch(""):
 				turn("shut")
 				return

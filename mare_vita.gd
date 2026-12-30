@@ -31,6 +31,7 @@ func _init():
 	zone = "mare"
 	hearth = Vector2(-46.6,3.4)
 	herb_name = "salicornia"
+	kind_of_sky = 2.
 	bright = [Color("ccd4d8"),Color("848c94"),.010]
 	FORT = {"name":"Cantiere delle Promesse","at":Vector2(50,-16),"stores":[Vector2(38.4,-24.4),Vector2(37.4,-8.2),Vector2(63.4,-8.6)],"verb":"Rovescia la biglietteria","count":"biglietterie",
 		"burnt":"Una biglietteria in meno • %d su 3","weak":"Senza biglietti nessuno aspetta più • Metà dell’equipaggio va a casa, il Capitano resta","build":1200.,"peace":1500.,"story":"domani","again":"ritorno_mare",

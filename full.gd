@@ -15,6 +15,7 @@ const FILE := "user://raggi.cfg"
 const ASKED := ["--rendering-method","forward_plus","--rendering-driver","vulkan"]
 # What tests put in place of closing the game and opening it again.
 static var opened_again := Callable()
+static var feigned := false
 
 # Only the game installed on Windows can change renderer.
 static func offered() -> bool:
@@ -41,6 +42,7 @@ static func choose(yes: bool,why:=""):
 	var data := said()
 	data.set_value("raggi","acceso",yes)
 	data.set_value("raggi","prova",false)
+	data.set_value("raggi","chiuse",0)
 	data.set_value("raggi","perche",why)
 	data.save(FILE)
 
@@ -91,10 +93,25 @@ static func light_up(g):
 	preload("res://rays.gd").begin(g)
 	g.get_tree().create_timer(8.).timeout.connect(trusted)
 
+# Closed by its owner before that: no fault of the rays, the first time. The
+# second in a row may be somebody who sees nothing on the screen: the mark
+# stays, and the next start takes the choice back.
+static func left():
+	if not on() and not feigned:
+		return
+	var data := said()
+	if data.get_value("raggi","prova",false)!=true:
+		return
+	var times: int = data.get_value("raggi","chiuse",0)+1
+	data.set_value("raggi","chiuse",times)
+	data.set_value("raggi","prova",times>1)
+	data.save(FILE)
+
 # The full renderer has drawn long enough to be trusted.
 static func trusted():
 	var data := said()
 	data.set_value("raggi","prova",false)
+	data.set_value("raggi","chiuse",0)
 	data.save(FILE)
 
 static func on() -> bool:

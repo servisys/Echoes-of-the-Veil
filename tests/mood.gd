@@ -57,6 +57,24 @@ func run():
 		assert(not mood.roofed(Vector3(0,3,z)))
 	for at in [Vector3(0,3,-1000),Vector3(0,3,-2300),Vector3(-1600,3,0),Vector3(1600,3,-12)]:
 		assert(mood.roofed(at))
+	# The island and the sea have a day and a night of their own; whoever goes
+	# away finds the sky and the light of the story again.
+	var Approdo = preload("res://approdo.gd")
+	var shore := ShaderMaterial.new()
+	shore.shader = preload("res://keep.gdshader")
+	shore.set_shader_parameter("foot",Vector2(9.,-1.))
+	land.heavens.look()
+	var story: Dictionary = land.heavens.row.duplicate()
+	var moon: float = land.moon.light_energy
+	Approdo.open_up(land,Vector2(2.,1.),shore)
+	land.heavens.look()
+	assert(land.heavens.row.low!=story.low)
+	Approdo.open_up(land,Vector2(1.,0.),shore)
+	land.heavens.look()
+	assert(land.moon.light_energy<moon and land.heavens.row.low==land.heavens.BEYOND.low)
+	Approdo.open_up(land,Vector2.ZERO,shore)
+	land.heavens.look()
+	assert(land.heavens.row==story and is_equal_approx(land.moon.light_energy,land.road.tower.LIGHTS[0]))
 	g.free()
 	await create_timer(.2).timeout
 	print("PASS mood")

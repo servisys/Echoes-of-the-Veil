@@ -642,6 +642,7 @@ func show(g):
 		air(g)
 	else:
 		clear(g)
+		preload("res://approdo.gd").open_up(g.land,Vector2.ZERO,scene.shore_paint)
 		g.land.atmosphere.fog_density = g.land.HAZE
 		if not g.spirit:
 			g.land.road.tower.air(g)
@@ -652,7 +653,9 @@ func air(g):
 	a.fog_light_color = Color("2a7480") if g.spirit else Color("39434f")
 	a.ambient_light_color = Color("7f95ab")
 	if wider and not g.spirit:
-		g.vite.called("isola").shade(a)
+		g.vite.called("isola").shade(a,scene.shore_paint)
+	else:
+		preload("res://approdo.gd").open_up(g.land,Vector2.ZERO,scene.shore_paint)
 
 func refresh(g):
 	if skiff:

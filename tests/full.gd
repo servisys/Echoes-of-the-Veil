@@ -32,6 +32,28 @@ func run():
 	assert(Full.switch())
 	Full.trusted()
 	assert(Full.switch() and calls.size()==3)
+	# Closed by its owner before the end: once is nothing, twice in a row is a
+	# picture that perhaps nobody sees. The rays go on, then go back.
+	Full.feigned = true
+	Full.trusted()
+	Full.choose(true)
+	assert(Full.switch())
+	Full.left()
+	assert(Full.switch() and Full.wanted())
+	Full.left()
+	assert(not Full.switch() and not Full.wanted() and Full.excuse()!="")
+	Full.choose(true)
+	assert(Full.switch())
+	Full.left()
+	assert(Full.switch())
+	Full.trusted()
+	Full.left()
+	assert(Full.switch())
+	Full.left()
+	assert(Full.switch() and Full.wanted())
+	Full.trusted()
+	Full.feigned = false
+	calls.resize(3)
 	# The button in the options.
 	Full.choose(false)
 	if not FileAccess.file_exists(Native.ADULT):

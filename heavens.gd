@@ -8,7 +8,7 @@ extends Node
 # wool: the clouds without it. west: where the light is.
 const WEST := Vector3(-.44,.14,-1.)
 const EAST := Vector3(1.,.13,-.12)
-const SAID := ["age","hour","daylight","ember","beyond","far_low","far_mid","far_top","far_silk","far_way","far_signs"]
+const SAID := ["age","hour","daylight","ember","beyond","far_low","far_mid","far_top","far_silk","far_way","far_signs","open_sky"]
 const PLAIN := {"stars":0.,"silk":0.,"silk_high":.33,"silk_hue":Vector3(.10,.62,.42),"disc":0.,"much":1.}
 # The road: the eclipse, then the three endings.
 const AGES := [
@@ -26,6 +26,12 @@ const HOURS := [
 	{"low":Vector3(.56,.29,.41),"mid":Vector3(.21,.14,.31),"top":Vector3(.040,.044,.135),"blaze":Vector3(1.00,.46,.62),"wool":Vector3(.10,.075,.17),"stars":.9},
 	{"low":Vector3(.76,.70,.62),"mid":Vector3(.45,.55,.66),"top":Vector3(.17,.32,.53),"blaze":Vector3(1.45,1.22,.95),"wool":Vector3(.36,.38,.43),"disc":.9}]
 const BEYOND := {"low":Vector3(.07,.11,.21),"mid":Vector3(.03,.055,.145),"top":Vector3(.012,.017,.075),"blaze":Vector3(.10,.62,.66),"wool":Vector3(.075,.050,.135),"silk":.75,"silk_high":.30,"silk_hue":Vector3(.055,.74,.62),"stars":.4}
+# The two older places that live on by themselves: the island of the Six has a
+# veiled day and the sky of the other side by night, the sea without water a
+# pale one full of salt, and stars.
+const VEILED := {"low":Vector3(.30,.40,.42),"mid":Vector3(.17,.26,.31),"top":Vector3(.07,.12,.19),"blaze":Vector3(.55,.80,.80),"wool":Vector3(.13,.19,.22)}
+const SALTY := {"low":Vector3(.66,.56,.47),"mid":Vector3(.40,.40,.42),"top":Vector3(.17,.22,.30),"blaze":Vector3(1.30,1.0,.72),"wool":Vector3(.27,.26,.29),"disc":.6}
+const STARRY := {"low":Vector3(.10,.11,.17),"mid":Vector3(.045,.055,.11),"top":Vector3(.012,.018,.05),"blaze":Vector3(.34,.38,.58),"wool":Vector3(.04,.045,.08),"stars":.9,"much":.7}
 var sky: ShaderMaterial
 var waters := []
 var row := {}
@@ -73,7 +79,15 @@ static func read(now: Array) -> Dictionary:
 	var hour: int = now[1] if now[1] else 0
 	var out := PLAIN.duplicate()
 	out.west = WEST.normalized()
-	if now[4]:
+	var open: Vector2 = now[11] if now[11]!=null else Vector2.ZERO
+	if open.x:
+		# x: which place, y: how much day there is.
+		var night := PLAIN.duplicate()
+		night.merge(BEYOND if open.x==1. else STARRY,true)
+		var day_ := PLAIN.duplicate()
+		day_.merge(VEILED if open.x==1. else SALTY,true)
+		out.merge(blend(night,day_,open.y),true)
+	elif now[4]:
 		out.merge(BEYOND,true)
 	elif hour==5:
 		var low: Vector3 = now[5] if now[5]!=null else Vector3.ONE*.3

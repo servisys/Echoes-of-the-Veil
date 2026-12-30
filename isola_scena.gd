@@ -17,6 +17,8 @@ const SIGNS := ["skull","fencing","knife","tree","cross-celtic","water"]
 const TINTS := ["8f7bff","6fc8ff","b06bff","8fe06a","ffd98a","ff4a5e"]
 # A weapon of each master, planted by the stone.
 const ARMS := ["Axe","Scimitar","Thorn","Astral","Mace","Hammer"]
+# The paint of the far shore, see open_up in approdo.gd.
+var shore_paint := ShaderMaterial.new()
 var stage: Node3D
 var stones := []
 var marks := []
@@ -424,7 +426,7 @@ func ridge(grain):
 		st.append_from(stone,0,Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled_local(Vector3(58,high,40)),Vector3(sin(a)*far,high*.3-4.,cos(a)*far)))
 	var far_shore := MeshInstance3D.new()
 	far_shore.mesh = st.commit()
-	var veil := ShaderMaterial.new()
+	var veil := shore_paint
 	veil.shader = preload("res://keep.gdshader")
 	veil.set_shader_parameter("grain",grain)
 	veil.set_shader_parameter("foot",Vector2(9.,-1.))
