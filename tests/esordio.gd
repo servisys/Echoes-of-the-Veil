@@ -78,7 +78,8 @@ func live():
 	beat += STEP
 	if beat>.6:
 		beat = 0.
-		if way and from.distance_to(here)<.7 and not foe:
+		# A trunk may stand between, also on the way to an enemy.
+		if way and from.distance_to(here)<.7 and (not foe or foe.actor.position.distance_to(here)>d.reach(g,foe)+1.):
 			side = .8
 		from = here
 	if side>0.:
