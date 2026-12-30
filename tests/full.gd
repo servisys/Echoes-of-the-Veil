@@ -51,6 +51,7 @@ func run():
 	var seen := 0
 	for file in ResourceLoader.list_directory("res://"):
 		if file.ends_with(".gdshader"):
+			assert(FileAccess.file_exists("res://"+file),file)
 			var code: String = load("res://"+file).code
 			var there := Full.turned(code)
 			if not code.contains("shader_type spatial") and not code.contains("shader_type sky"):
