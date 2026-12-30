@@ -72,6 +72,9 @@ var lights := Node3D.new()
 # Colours of the picture and what hangs in the air. Made in _ready, because a
 # server keeps a valley that never enters the scene.
 var mood
+var heavens
+# The waters that repeat what stands around them.
+var mirror
 var air
 
 func shape(parent, pos, size, tint, kind = "box") -> MeshInstance3D:
@@ -344,7 +347,13 @@ func walkable(previous: Vector3, target: Vector3) -> Vector3:
 	target.y = (Ridge.elevation(target.x) if high else terra.at(target.x,target.z))+Court.rise(target.z)
 	return target
 
+# The channel under the bridge, and the river of the open lands.
+func river_open(x: float,z: float) -> bool:
+	return absf(z-31.5)<5.6 if absf(x)<14. else terra.at(x,z)<-.75
+
 func _ready():
+	mirror = preload("res://mirror.gd").new()
+	preload("res://full.gd").fit()
 	mood = preload("res://mood.gd").new()
 	air = preload("res://air.gd").new()
 	rng.seed = 378
@@ -454,6 +463,12 @@ func _ready():
 	water.set_shader_parameter("grain",scenery.lit.get_shader_parameter("grain"))
 	preload("res://pools.gd").new().build(self)
 	air.setup(self)
+	heavens = preload("res://heavens.gd").new()
+	heavens.setup(self)
+	mirror.add(river,water,river_open)
+	mirror.setup(self)
+	for one in [north,south]+beyond:
+		one.layers = mirror.UNSEEN
 	mira = resident(MIRA,0)
 	road.town.settle(self)
 	mira.rotation.y = PI

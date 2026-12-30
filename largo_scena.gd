@@ -22,7 +22,6 @@ func paints():
 	water.set_shader_parameter("seat",Vector2(C.x,C.z))
 	water.set_shader_parameter("flow",.5)
 	water.set_shader_parameter("low",Color("8ba6ac"))
-	water.set_shader_parameter("high",Color("3d5f74"))
 	water.set_shader_parameter("deep",Color("0c2430"))
 	water.set_shader_parameter("glow",Vector3(.35,.4,.42))
 	reef.vertex_color_use_as_albedo = true
@@ -54,6 +53,7 @@ func pool():
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage.add_child(node)
 	node.position = C+Vector3(90,-12.62,Land.DEEP)
+	land.mirror.add(node,water,func(x,z): return terra.at(x,z)<-12.8)
 
 # ------------------------------------------------------------------ hulls
 

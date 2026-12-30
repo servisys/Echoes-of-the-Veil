@@ -4,6 +4,7 @@ render_mode unshaded,shadows_disabled;
 // moon, a few slow rings and the line where it meets the shore.
 uniform sampler2D grain : repeat_enable,filter_linear_mipmap;
 uniform vec3 heart;
+#include "mirror.gdshaderinc"
 varying vec3 at;
 void vertex(){ at=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
 void fragment(){
@@ -14,8 +15,8 @@ void fragment(){
 	vec3 n=normalize(vec3((broad-.5)*.16+(fine-.5)*.11,1.,(fine-.5)*.15));
 	vec3 eye=normalize(CAMERA_POSITION_WORLD-at);
 	vec3 back=reflect(-eye,n);
-	float graze=pow(1.-clamp(dot(eye,n),0.,1.),4.);
-	vec3 color=mix(vec3(.006,.013,.018),vec3(.045,.066,.088),.25*broad+.75*graze);
+	float graze=pow(1.-clamp(dot(eye,n),0.,1.),2.6);
+	vec3 color=mix(vec3(.006,.013,.018),repeated(back,n,SCREEN_UV,distance(CAMERA_POSITION_WORLD,at)),.10+.80*graze);
 	// Moonlight breaks into a road of splinters.
 	vec3 moon=normalize(vec3(-.42,.36,-.83));
 	float gleam=pow(max(0.,dot(back,moon)),46.);

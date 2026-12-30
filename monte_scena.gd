@@ -162,6 +162,24 @@ func water(grain: Texture2D):
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.visibility_range_end = 260.
 	s.stage.add_child(node)
+	var cards := MultiMesh.new()
+	cards.transform_format = MultiMesh.TRANSFORM_3D
+	cards.mesh = QuadMesh.new()
+	cards.instance_count = 44
+	for i in 44:
+		cards.set_instance_transform(i,Transform3D(Basis(),Vector3(-370.5,-.35,Monte.FALL+lerpf(-4.4,4.4,fmod(i*.618,1.)))))
+	var spray := MultiMeshInstance3D.new()
+	spray.multimesh = cards
+	var drops := ShaderMaterial.new()
+	drops.shader = preload("res://spray.gdshader")
+	drops.set_shader_parameter("grain",grain)
+	spray.material_override = drops
+	spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	spray.custom_aabb = AABB(Vector3(-376,-2,Monte.FALL-9.),Vector3(16,9,18))
+	spray.visibility_range_end = 90.
+	# Over the pool, which is glass too.
+	spray.sorting_offset = 12.
+	s.stage.add_child(spray)
 	s.fume(Vector2(-369.5,Monte.FALL),.6)
 	s.fume(Vector2(-367.,Monte.FALL+3.4),.2)
 	# Stones to step on, and a parapet where one stops to look.

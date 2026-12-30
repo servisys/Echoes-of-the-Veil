@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
+#include "mirror.gdshaderinc"
 varying vec3 world;
 // Height of the open lands beside the road, see lande_terra.gd.
 uniform sampler2D chart : filter_linear, repeat_disable;
@@ -19,16 +20,25 @@ void fragment(){
 	vec3 n=normalize(vec3(slope.x,1.,slope.y));
 	vec3 eye=normalize(CAMERA_POSITION_WORLD-world);
 	vec3 reflected=reflect(-eye,n);
-	float grazing=pow(1.-clamp(dot(eye,n),0.,1.),3.);
-	vec3 sky=mix(vec3(.105,.115,.155),vec3(.29,.215,.222),smoothstep(.05,.46,reflected.y));
+	float grazing=pow(1.-clamp(dot(eye,normalize(vec3(slope.x*.35,1.,slope.y*.35))),0.,1.),2.4);
+	// What is repeated trembles less than the surface: water is calm here.
+	vec3 still=normalize(vec3(slope.x*.4,1.,slope.y*.4));
+	vec3 sky=repeated(reflect(-eye,still),still,SCREEN_UV,distance(CAMERA_POSITION_WORLD,world));
 	vec3 water=mix(vec3(.024,.068,.078),vec3(.071,.173,.181),current);
-	vec3 color=mix(water,sky,.12+.81*grazing);
+	vec3 color=mix(water*.62,sky,.16+.80*grazing);
 	float edge=abs(p.y-31.5)+.46*(current-.5)+.31*(chop-.5);
 	float shore=smoothstep(5.47,6.53,edge);
 	float open=smoothstep(13.,16.,abs(p.x));
 	float height=texture(chart,(vec2(p.x+614.,p.y+162.)/2.+.5)/vec2(475.,181.)).r;
 	shore=mix(shore,smoothstep(-1.15,-.72,height+.22*(current-.5)+.16*(chop-.5)),open);
 	color=mix(color,vec3(.34,.43,.4),shore*smoothstep(.33,.74,foam+.19*chop));
+	// White water where the fall of the mountain comes down, monte_scena.gd.
+	float under=length((p-vec2(-369.8,22.7))*vec2(1.,.72));
+	if(under<11.){
+		float ring=.5+.5*sin(under*3.4-TIME*4.6+chop*3.);
+		float white=(1.-smoothstep(1.2,5.2,under+1.6*(foam-.5)))+.45*ring*(1.-smoothstep(3.,11.,under));
+		color=mix(color,vec3(.46,.58,.66),clamp(white*smoothstep(.22,.62,foam+.35*chop),0.,.9));
+	}
 	color*=mix(.48,1.,smoothstep(2.1,3.35,abs(p.x)+chop*.24));
 	// Match the four fixed lanterns without rendering a second camera.
 	float glow=0.;

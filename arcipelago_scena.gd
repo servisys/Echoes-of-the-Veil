@@ -23,7 +23,6 @@ func paints():
 	water.set_shader_parameter("seat",Vector2(C.x,C.z))
 	water.set_shader_parameter("flow",1.6)
 	water.set_shader_parameter("low",Color("e0bd8c"))
-	water.set_shader_parameter("high",Color("4f8b92"))
 	water.set_shader_parameter("deep",Color("0c3a40"))
 	water.set_shader_parameter("bed",Vector3(.30,.40,.34))
 	water.set_shader_parameter("foam",Vector3(.62,.62,.52))
@@ -62,6 +61,7 @@ func ocean():
 	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage.add_child(sea)
 	sea.position = C+Vector3(0,Land.SEA,0)
+	land.mirror.add(sea,water,func(x,z): return terra.at(x,z)<Land.SEA-.2)
 
 func dock():
 	var p := Land.PIER

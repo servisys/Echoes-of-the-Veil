@@ -96,3 +96,6 @@ Rubble, bones, capitals, spires, roots, candles and chains (`remains.gd`), dust 
 The six abilities, armour class, proficiency, saving throws, the scores bought with points and many names of spells and privileges of `dice.gd` and `trades/` come, adapted, from the SRD 5.2.1, CC-BY-4.0. The licence was read on 2026-12-30 at https://www.dndbeyond.com/srd. Opzioni, "Regole", shows the attribution below word for word (`LICENCE` in `dice.gd`). No other name, place, creature or sign of that publisher may enter the game: only what is written in the SRD is open.
 
 > This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+## Clouds and followed light
+`materials/clouds.webp` (the clouds of every sky) is computed by `art/clouds.py`, `materials/bounce.webp` (the light that bounces in the archive) by `art/bounce.py` from the game's own pieces. The light by rays of the Windows game (`rays.gd`, `rays_light.gd`), the water that mirrors (`mirror.gd`), the rays of the sun and the spray are the game's own code. No third-party sources.

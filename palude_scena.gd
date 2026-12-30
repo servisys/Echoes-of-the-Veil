@@ -61,6 +61,7 @@ func sheet():
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage.add_child(node)
 	node.position = C+Vector3(0,-.36,0)
+	land.mirror.add(node,water,func(x,z): return terra.at(x,z)<-.5)
 
 # -------------------------------------------------------------- the village
 

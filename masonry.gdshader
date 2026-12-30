@@ -15,6 +15,19 @@ varying flat float tone;
 // Light of the lamps and shade of the walls, worked out once: see pools.gd.
 #include "res://pools.gdshaderinc"
 
+// Light that has bounced through the archive, worked out by art/bounce.py: a
+// reading each metre, six deep, one for each way a side can face.
+uniform sampler3D bounce : filter_linear,repeat_disable;
+uniform float bounced = 0.;
+vec3 bounce_at(vec3 p,vec3 n){
+	vec3 at=(p+n*.55-vec3(-22.,0.,-1021.))/vec3(44.,17.,42.);
+	float z=clamp(at.z*42.,.5,41.5);
+	vec3 w=n*n;
+	vec3 sum=textureLod(bounce,vec3(at.xy,((n.x>0.?0.:42.)+z)/252.),0.).rgb*w.x;
+	sum+=textureLod(bounce,vec3(at.xy,((n.y>0.?84.:126.)+z)/252.),0.).rgb*w.y;
+	return sum+textureLod(bounce,vec3(at.xy,((n.z>0.?168.:210.)+z)/252.),0.).rgb*w.z;
+}
+
 // 1 on the chipped border of a flat side, 0 inside it and on anything round.
 float chipped(vec2 uv){
 	vec3 a=abs(side);
@@ -150,4 +163,11 @@ void fragment(){
 	ALBEDO*=1.-.55*pool.y*(1.-smoothstep(.0,1.6,world.y));
 	EMISSION+=ALBEDO*POOL_LIGHT*pool.x*.45;
 	EMISSION+=ALBEDO*echo_light(world);
+	if(bounced>0. && world.z<-970.){
+		// The even light of everywhere makes room for the one that was followed.
+		AO=.35;
+		vec3 back=bounce_at(world,normalize(face))*bounced;
+		// Edges close to a window would burn otherwise.
+		EMISSION+=ALBEDO*back/(1.+.35*max(back.r,max(back.g,back.b)));
+	}
 }
