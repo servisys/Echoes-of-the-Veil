@@ -128,7 +128,7 @@ Solo con il sì esplicito del proprietario. La produzione ha indirizzo, database
 
 Prima, una volta sola:
 
-1. L'informativa è stata letta e approvata. Con Contabo l'accordo sui dati personali va concluso a mano: nel suo pannello, Data Processing Agreement.
+1. L'informativa è approvata (30 dicembre 2026). Con Contabo l'accordo sui dati personali va concluso a mano: nel suo pannello, Data Processing Agreement.
 2. In Entra `https://echoes.layertre.it/accesso/` è tra gli indirizzi di ritorno, di tipo Single-page application, in tutte e due le app: Layer3 Giochi e quella aziendale.
 3. Su Cloudflare un record A `echoes-vps`, solo DNS, verso il VPS. Sul VPS `bash install.sh produzione echoes-vps.layertre.it echoes.layertre.it`.
 4. `npx wrangler d1 create echoes-produzione --jurisdiction=eu`; il suo ID prende il posto di `DA-CREARE` in `wrangler.jsonc`. Finché c'è quella parola niente si può pubblicare.
