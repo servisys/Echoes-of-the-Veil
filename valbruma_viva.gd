@@ -410,7 +410,7 @@ func hunt(g,dt: float,from:=FIRST,to:=LAST):
 		if key<from or key>to:
 			continue
 		var foe = g.foes[key]
-		if not foe.wolf or not foe.alert or foe.root>0. or foe.limp>0.:
+		if not (foe.wolf or foe.bird) or not foe.alert or foe.root>0. or foe.limp>0. or foe.dart>0.:
 			continue
 		if foe.turn:
 			return

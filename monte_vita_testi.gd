@@ -1,0 +1,203 @@
+extends RefCounted
+
+# The people of living Monte Corvo and the stories they give. See
+# contrada_gente.gd and contrada_storie.gd; enemies and places are in
+# monte_vita.gd.
+const Beast = preload("res://branco.gd")
+const Foe = preload("res://valbruma_foe.gd")
+const FEAR := ["Dentro! Dentro!","Non sul ciglio!","La corda, prendi la corda!","Silenzio, o viene giù tutto!"]
+const SPOTS := {
+	"fuoco":[Vector2(-343.6,-13.),1.2,false],"fuoco due":[Vector2(-346.8,-16.2),-1.,false],"pozza":[Vector2(-352.8,-6.4),2.6,false],
+	"corde":[Vector2(-341.6,-17.6),.6,false],"banco":[Vector2(-338.4,-12.6),-1.4,false],"guardia bassa":[Vector2(-336.2,-7.2),-1.2,false],
+	"guardia alta":[Vector2(-359.6,-21.),2.2,false],"soglia":[Vector2(-354.,-14.4),.4,false],"altare":[Vector2(-359.4,-14.6),1.6,false],
+	"terrazza":[Vector2(-344.4,-2.6),2.8,false],"bosco":[Vector2(-355.4,-.6),2.2,false],"sasso":[Vector2(-348.8,-3.2),3.,false],
+	"casa vecchia":[Vector2(-354.6,-17.2),0.,true],"casa bassa":[Vector2(-343.8,-8.2),0.,true],"casa alta":[Vector2(-354.2,-23.6),0.,true],"casa bosco":[Vector2(-358.4,-6.6),0.,true],
+	"voliera":[Vector2(-431.2,79.6),.6,false],"sentiero":[Vector2(-551.6,68.),2.,false],
+}
+const CORNERS := [Vector2(-350.4,-12.8),Vector2(-347.4,-8.8),Vector2(-340.4,-9.4),Vector2(-356.4,-12.),Vector2(-357.6,-18.6),Vector2(-341.4,-14.8),Vector2(-352.,-2.8),Vector2(-359.6,-10.6),Vector2(-347.6,-5.2),Vector2(-358.4,-1.2),Vector2(-355.2,-4.6),Vector2(-363.8,-10.4),Vector2(-345.6,-.6),Vector2(-338.,-1.6),Vector2(-337.6,-9.8)]
+const FOLK := {
+	"bruna":["Bruna","Tiene il fuoco e i conti","mira",Color(.95,.6,.45),Color("3a2018"),1.03,[[5.5,"fuoco"],[14.,"soglia"],[16.,"fuoco"],[23.,"casa vecchia"]]],
+	"tullio":["Tullio","Guardia, vertigini","smith",Color(.55,.62,.72),Color("5a4a3a"),1.05,[[6.,"guardia bassa"],[13.,"fuoco due"],[14.5,"guardia alta"],[21.,"guardia bassa"],[3.,"casa bassa"]]],
+	"egle":["Egle","Guardia, conta i passi degli altri","mira",Color(.45,.55,.5),Color("9a8a7a"),1.06,[[7.,"guardia alta"],[12.,"fuoco due"],[13.5,"guardia bassa"],[20.,"guardia alta"],[2.,"casa alta"]]],
+	"casto":["Casto","Vende corde, quasi tutte intere","smith",Color(.85,.75,.45),Color("2a2020"),.98,[[8.,"banco"],[13.,"corde"],[15.,"banco"],[20.,"fuoco due"],[22.5,"casa bassa"]]],
+	"nives":["Nives","Dieci anni, molte piume","ferry",Color(.8,.85,1.),Color("d8d0c0"),.74,[[8.,"sasso"],[12.,"pozza"],[15.,"bosco"],[18.,"sasso"],[20.5,"casa vecchia"]]],
+	"anselmo":["Don Anselmo","Porta i morti in cima","ferry",Color(.4,.38,.42),Color("e0dcd4"),1.01,[[5.,"altare"],[11.,"soglia"],[15.,"altare"],[19.,"fuoco"],[22.,"casa alta"]]],
+	"ildegarda":["Ildegarda","Misura il cielo","mira",Color(.45,.5,.85),Color("c8c4c0"),1.,[[7.,"corde"],[14.5,"terrazza"],[2.,"casa bassa"]]],
+	"silvano":["Silvano","Non brucia legna viva","ferry",Color(.5,.65,.4),Color("4a5a3a"),1.04,[[6.,"bosco"],[12.,"pozza"],[14.,"bosco"],[21.,"casa bosco"]]],
+	"vito":["Vito","Aspetta suo fratello","smith",Color(.6,.45,.4),Color("4a3028"),1.,[[7.,"terrazza"],[13.,"fuoco"],[15.5,"terrazza"],[19.,"guardia alta"],[1.,"casa bosco"]]],
+	"gregorio":["Gregorio","Faceva le gabbie","smith",Color(.7,.7,.6),Color("7a6a5a"),1.02,[[7.,"corde"],[13.,"altare"],[15.,"soglia"],[21.5,"casa alta"]]],
+	"viandante":["Una donna con un sasso","Lo porta in cima","mira",Color(.7,.62,.55),Color("6a5040"),.99,[[0.,"sentiero"]]],
+}
+const GUARDS := ["tullio","egle"]
+const THERE := {"gregorio":"calm","viandante":"@viandante"}
+const CALLED := [
+	["gregorio","built day","voliera"],
+	["nives","@bufera","casa vecchia"],["*","@bufera","casa bassa"],
+]
+const MEET := {"bruna":"fuoco","tullio":"guardia bassa","egle":"guardia alta","casto":"banco","nives":"sasso","anselmo":"altare","ildegarda":"terrazza","silvano":"bosco","vito":"terrazza"}
+const SERVICES := {
+	"bruna":[["rest"],["brew"]],
+	"casto":[["tonic",12],["brew"]],
+	"egle":[["gift",30,"Egle ti studia i piedi, come sempre. Poi apre una cassa sotto la panca.\n\n«Settemila passi, da qui alla cima. Li ho contati a chi è tornato. Questo l’ha lasciato uno che non è tornato. Tu torni sempre, a quanto pare.»"]],
+	"viandante":[["alms"]],
+}
+const HELLO := {
+	"bruna":["«Chi sale paga la zuppa. Chi scende la beve gratis. Così hanno un motivo per scendere.»","«Togliti la neve, siediti, non parlare forte. In quest’ordine.»"],
+	"tullio":["«Non guardare giù. Io non guardo giù da undici anni. Per favore, dimmi che non c’è niente, giù.»","«Guardia di montagna, con le vertigini. Lo so. Lo sanno tutti.»"],
+	"egle":["«Cammini pesante a sinistra. Vecchia ferita, o cattiva coscienza?»","«Dal passo si capisce tutto. Uno che scappa e uno che ha fame fanno lo stesso rumore.»"],
+	"casto":["«Questa corda ha tenuto tre uomini. Uno alla volta. Il terzo pesava troppo.»","«Vuoi quella buona o quella che costa poco? No, non sono la stessa.»"],
+	"nives":["«Ne ho duecentododici. Ogni piuma è uno che è salito. Non lo dico io, lo dicono loro.»","«Sai fischiare? I corvi non rispondono più. Prima rispondevano sempre.»"],
+	"anselmo":["«Dalla cima il cielo è più vicino di sette passi. Non è molto, ma per certe anime fa la differenza.»","«Ho la schiena rotta e la fede intera. Il contrario sarebbe stato più comodo.»"],
+	"ildegarda":["«Ci sono undici stelle in meno dell’anno scorso. No, non è nuvolo.»","«Di giorno sbaglio, di notte conto. Se mi parli mentre conto, sappi che perdo il segno.»"],
+	"silvano":["«Il fuoco di Bruna è tutto legno caduto. Se vedi un ramo tagliato, dimmi chi è stato.»","«Gli alberi parlano piano. D’inverno, pianissimo.»"],
+	"vito":["«Mio fratello è salito a prendere legna. Torna. È lento, è sempre stato lento.»","«Hai visto uno con la sciarpa rossa? No. Va bene. Ne parliamo domani.»"],
+	"gregorio":["«Le sapevo fare così bene che gli uccelli ci entravano da soli. È la cosa peggiore che posso dire di me.»","«Adesso faccio sedie. Le sedie non hanno porta.»"],
+	"viandante":["«Ogni anno ne porto uno. Quest’anno pesa di più. O sono io.»"],
+}
+const SHORT := ["nives","viandante"]
+const TRADE := {"chierico":"«Don Anselmo cerca due mani consacrate. Le sue tremano.»","mago":"«Ildegarda ti ha visto arrivare tre notti fa. Dice che eri scritto male.»","druido":"«Silvano ti ha annusato da lontano e ha detto: finalmente.»","barbaro":"«Non gridare. Lo so che ti viene. Qui viene giù la montagna.»","negromante":"«Lassù ce ne sono tanti, e nessuno è sepolto. Comportati bene.»","ranger":"«Il lupo vecchio ti guarda da ieri. Rispetto tra colleghi.»","ladro":"«Le corde sono contate. Tutte. Due volte.»","monaco":"«Un vecchio salì e restò in cima quarant’anni in piedi. Tu fermati prima.»","paladino":"«Con quell’armatura fai scintille sul ghiaccio. Bello, ma si sente fin qui.»","bardo":"«Canta piano. L’eco, qui, ultimamente aggiunge dei versi.»","guerriero":"«Lo scudo tienilo dalla parte del vento. Fidati.»"}
+const CAMP := [
+	"«Più su, dove il sentiero gira a mezzogiorno, c’è la Voliera. Prendono i corvi. Tutti. E da quando i corvi non volano più, i morti di qui non trovano la cima.»",
+	"«Le gabbie sono aperte, ma Ugo dell’Uncino è ancora lì che fischia. Fischia da solo.»",
+	"«Hai sentito? Un corvo. Uno solo, ma l’ho sentito.»",
+	"«Dove c’era la Voliera adesso c’è un posto dove riposarsi. Gregorio ci ha messo delle panche. I corvi ci rubano il pane.»",
+	"«Hanno rimesso le gabbie. Stamattina il cielo era vuoto.»",
+]
+const NEWS := [
+	["#9","«La lampada dei tre santi è tornata al suo posto. Dal rifugio, di notte, si vede un punto d’oro. Prima si vedeva il buio.»"],
+	["#8","«Agnese ha rivisto in piedi i suoi ometti. Non ha detto niente. Per lei è un discorso.»"],
+	["+faro","«La lanterna di Vito adesso sta sul sentiero. Stanotte sono arrivati in due che si erano persi. Vivi.»"],
+	["+luce_spenta","«Niente più luce sul ciglio. Vito dorme. Male, ma dorme.»"],
+	["+monte_nome","«L’eco adesso arriva dopo. Come deve. Sembra poco finché non ti è mancato.»"],
+	["+monte_muto","«Ho gridato e non ha risposto niente. È strano, ma si dorme bene.»"],
+	["+albero_vivo","«Il pino grande ha una gemma. In pieno inverno! Silvano ha pianto e poi ha negato.»"],
+	["+albero_seme","«Silvano ha piantato quaranta pinoli. Dice che tra cent’anni saranno un bosco. Lo dice come se fosse domani.»"],
+	["cenere.free","«Dalla cima, la notte, si vedeva la fonderia rossa. Adesso è buia. Bene così.»"],
+	["sale.free","«Sul mare di sale, laggiù, si vede un fumo. Fumo di cucina, non di macina. Cambia il colore.»"],
+	["valbruma.free","«Zitta zitta, Valbruma ha riaperto la dogana. Casto spera di vendere corde anche là.»"],
+]
+const BARKS := [
+	["nives","@nives",["Il corvo zoppo mi ha portata fin lì."]],
+	["nives","",["Duecentotredici!","Questa è bianca. Bianca!","Cra. Cra. Niente."]],
+	["*","@bufera",["Non fermarti!","Muovi le dita!"]],
+	["guards","again",["Fischiano, lassù.","Stanotte doppio turno."]],
+	["guards","",["Un passo falso, uno solo.","Il ghiaccio canta.","Chi sale?"]],
+	["*","night",["Chi ha acceso quella luce?","Piano con la voce.","Undici in meno…"]],
+	["*","built",["Quel corvo mi ha rubato il pane.","Salgono in tanti, quest’anno."]],
+	["*","free",["Guarda: tre, quattro… cinque!","I corvi. Senti i corvi."]],
+	["*","again",["Cielo vuoto, di nuovo."]],
+	["*","",["Fa più freddo di ieri.","Hai contato la legna?","Zitto, senti la neve.","L’eco ha risposto prima."]],
+]
+
+const STORIES := {
+	"luce":{"title":"La luce sbagliata","icon":"candelabra","tint":"d09a4a","giver":"bruna",
+		"offer":"Bruna abbassa la voce, e sì che è già bassa.\n\n«Tre in un mese. Salgono di notte, vedono una luce, vanno verso la luce. Solo che lì non c’è il rifugio. C’è il salto.»\n\nGira la zuppa.\n\n«Qualcuno accende una lanterna dove non si deve. Non so se è cattivo o se è scemo. Scoprilo tu, che io qui ho la pentola.»",
+		"yes":"Trovo chi l’accende","steps":[
+			{"help":"Qualcuno accende una lanterna sul ciglio. Cerca le tracce sul primo tratto di sentiero, sopra il rifugio.","travel":"Cerca chi accende la luce",
+				"seek":[[Vector2(-372.8,-14.),"Osserva","Gocce d’olio nella neve • Vanno verso il ciglio e tornano indietro, sempre alla stessa ora"],[Vector2(-386.,-24.6),"Osserva","Una lanterna, ancora tiepida • Legata con un nodo da boscaiolo"],[Vector2(-398.6,-28.),"Osserva","Un filo di lana rossa su un ramo • E sotto il ramo, il vuoto"]],
+				"won":"Un nodo da boscaiolo, un filo di lana rossa • Parla con Vito"},
+			{"help":"Al rifugio c’è un boscaiolo che aspetta uno con la sciarpa rossa.","who":"vito",
+				"say":"Vito guarda la lanterna e capisce subito.\n\n«Gliel’ho detto io, a mio fratello: se fa buio, cerca la luce. E quella sera non l’ho accesa. Mi ero addormentato.»\n\nSi strofina la faccia.\n\n«Allora adesso l’accendo. Tutte le sere. Dal posto dove l’ho visto l’ultima volta. Perché, che c’è di male?»\n\nGlielo devi dire tu, che c’è di male.",
+				"choices":[{"row":"«Accendila sul sentiero. Così qualcuno torna.»","fx":{"mark":["faro"],"love":7},"then":"Non piange. Prende la lanterna, conta i passi fino al sentiero, pianta un palo.\n\n«Qui?»\n\n«Qui.»\n\n«Lui è lento» dice. «Ma gli altri, magari, no.»"},
+					{"row":"«Tuo fratello è morto, Vito. Spegnila.»","fx":{"mark":["luce_spenta"]},"then":"Il vetro si rompe piano, contro una pietra. Ci vuole poco.\n\nVito resta seduto con la sciarpa rossa in mano. L’aveva avuta in tasca tutto il tempo."}]},
+			{"help":"Bruna aspetta di sapere chi accendeva la luce.","who":"bruna",
+				"say":[["+faro","«Vito.» Bruna mette un’altra scodella sul tavolo. «E adesso la tiene sul sentiero. Ha più testa di tutti noi, quando smette di aspettare.»\n\nVersa la zuppa. «Tu sali o scendi? Fa lo stesso. Bevi.»"],"«Vito.» Bruna si pulisce le mani, a lungo. «Gli porto su qualcosa di caldo. Non per il freddo.»\n\nTi lascia davanti la tua parte, e anche un po’ della sua."],
+				"yes":"Grazie, Bruna","end":[60,3,7,false]},
+		]},
+	"voliera":{"title":"Un cielo senza corvi","icon":"castle","tint":"5a6478","giver":"egle",
+		"offer":[["held","Egle indica in alto. Non c’è niente, e lei indica proprio quello.\n\n«Sul Corvo chi muore sale. Un corvo lo accompagna in cima, e da lì ognuno va per conto suo. È sempre stato così.»\n\n«Ugo dell’Uncino ha messo una voliera a metà strada. Reti, gabbie alte come case. Li vende al Vespro, un’anima e un corvo, prezzo unico. I nostri morti sono fermi sul sentiero, al freddo, e non sanno perché.»\n\n«Io so quanti passi ci sono. Tu fai il resto.»"],"«Senti?» Egle chiude gli occhi. «Ali. Sono ali.» Non te lo chiede, se sei stato tu. Ti guarda i piedi: sono i passi di uno che è stato lassù."],
+		"yes":"Apro la Voliera","steps":[
+			{"help":"Dal belvedere, sotto la Voliera, si vede dentro il recinto.","travel":"Guarda la Voliera dal belvedere","skip":"calm",
+				"read":[Vector2(-392.8,46.),"Osserva"],"head":"La Voliera",
+				"say":"Tre gabbie grandi. Dentro, il nero si muove tutto insieme, come un’acqua.\n\nUgo dell’Uncino cammina tra le gabbie e fischia. Quando gira su sé stesso l’uncino fa un cerchio largo; ma chi gli sta addosso non lo prende.\n\nA ogni fischio i corvi tacciono. Non hanno paura di lui. Hanno paura del fischio.",
+				"yes":"Ho visto abbastanza","fx":{"reveal":[Vector2(-428,80),30.]}},
+			{"help":[["+fischietto","Hai il fischietto d’osso. Suonalo in alto, alla balconata sopra la Voliera, dove il sentiero passa per la seconda volta: Nonna Civetta e i corvi sentiranno chi li chiama."],"Tre strade: batti Ugo dell’Uncino; apri le tre gabbie, e metà dei suoi scapperà dalle beccate; oppure ruba il fischio che comanda gli uccelli. Uno uguale, d’osso, lo perse il primo guardiano del monte: cercalo vicino alla prima cengia."],
+				"travel":"Apri la Voliera a modo tuo","skip":"calm",
+				"ways":[[Vector2(-498.,-27.4),"Prendi il fischietto d’osso","-fischietto",{"mark":["fischietto"],"sound":"coins"},"Un osso cavo, con due buchi • Portalo alla balconata, dove il sentiero passa sopra la Voliera"],
+					[Vector2(-448.,59.4),"Fischia","+fischietto",{"free":"fischio","mark":["ugo_via"],"sound":"howl","pitch":1.6},"Una nota sola. Bassa, più del tuo respiro.\n\nSotto, nelle gabbie, il nero si ferma. Poi spinge, tutto dalla stessa parte.\n\nIl legno dura quanto un colpo di tosse. Ugo fischia, fischia ancora, e nessuno lo ascolta più. L’ultima cosa che vedi è l’uncino, piantato nella neve, e una fila di impronte che scende di corsa.\n\nPoi il cielo si riempie."]],
+				"won":"Le gabbie sono vuote • Torna da Egle"},
+			{"help":"I corvi volano. Dillo a Egle, al rifugio.","who":"egle",
+				"say":[["+fischio","«Il fischietto del vecchio guardiano.» Egle lo pesa sul palmo. «Lo cercava anche lui. Ugo, dico. Era suo nipote.»\n\nTe lo rimette in mano, e ci mette sopra dell’altro."],["+affamati","«Tre gabbie aperte, e gli hanno tirato via il cappello, a quei disgraziati. L’ho visto da qui.» Egle quasi ride. «Quasi» precisa."],"«Sei salito diritto e sei sceso diritto. Il passo è lo stesso.» Egle annuisce. «È una cosa rara. Tienila.»"],
+				"yes":"E i vostri morti?","then":"Quella notte, dal rifugio, si vede una fila di lucine che sale. Non sono lanterne. Nessuno le conta, nemmeno Egle.\n\nLa mattina c’è un uomo con le mani tagliate, vicino al fuoco. Si chiama Gregorio. Le gabbie le aveva fatte lui. Chiede se c’è qualcosa da aggiustare.","bye":"C’è sempre","end":[100,5,10,true]},
+		]},
+	"eco":{"title":"L’eco che risponde prima","icon":"waves","tint":"6a7ab0","giver":"nives",
+		"offer":"Nives grida «ciao» verso la parete. L’eco risponde «ciao».\n\nPoi ti fa segno di aspettare. Apre la bocca. Prima che dica qualcosa, dalla parete arriva: «Ciao anche a te».\n\n«Hai sentito? Da un mese. Prima diceva quello che dicevo io. Adesso dice quello che sto per dire. E ieri ha detto una cosa che non volevo dire.»\n\nNon ti dice che cosa.",
+		"yes":"Sentiamo che cosa vuole","steps":[
+			{"help":"L’eco si sente meglio in tre posti: alla cascata, alla prima cengia, al santuario.","travel":"Ascolta l’eco del monte",
+				"seek":[[Vector2(-393.4,28.6),"Chiama","L’eco risponde prima • «Chi mi ha dato un nome da uccello?»"],[Vector2(-519.8,-27.),"Chiama","L’eco risponde prima • «Ero qui da prima dei corvi. Da prima di “qui”»"],[Vector2(-511.,87.6),"Chiama","L’eco risponde prima • «Rispondo da sempre. Nessuno mi ha mai chiesto niente»"]],
+				"won":"Il monte parla con le parole degli altri • Raggiungi la cima, dove non c’è nulla da ripetere"},
+			{"help":"In cima tre pietre suonano. La montagna si è svegliata in quest’ordine: prima la radice, poi la neve, per ultimo il vento.","travel":"Raggiungi la vetta",
+				"puzzle":[[Vector2(-473.8,36.4),"Tocca la pietra bianca","La pietra bianca suona come neve che cade"],[Vector2(-469.4,39.),"Tocca la pietra forata","La pietra forata fischia"],[Vector2(-464.4,36.),"Tocca la pietra nera","La pietra nera trema fin sotto i piedi"]],"order":[2,0,1],"sound":"echo",
+				"hint":"Radice, neve, vento.","lost":"L’eco ride, prima che tu sbagli • Ricomincia","won":"Le tre pietre suonano una parola sola • Qualcosa la raccoglie"},
+			{"help":"Il Primo Grido non ha corpo: i colpi gli passano attraverso. Interrompi la sua voce con V, o spezzala con due crepe, e per qualche secondo si potrà ferire.","travel":"Affronta il Primo Grido",
+				"at":Vector2(-468.6,35.4),"from":Vector2(-469.4,30.6),"verb":"Grida per primo","call":"Il Primo Grido • «Questa volta comincio io»","pitch":.35,
+				"fight":[[[Foe.ECHO,Vector2.ZERO,"Il Primo Grido",Beast.WEEPER,1]]],"won":"Il monte tace • Parlagli"},
+			{"help":"Per la prima volta la montagna aspetta che parli tu.","travel":"Torna in vetta",
+				"read":[Vector2(-468.6,35.4),"Parla al monte"],"reach":4.,"head":"Il monte",
+				"say":"«Ho ripetuto tutto» dice il monte. «Le ninne nanne, le bestemmie, l’ultima parola di quelli che cadevano. Tutto quello che ho è vostro.»\n\n«Datemi una cosa mia. O lasciatemi stare zitto.»\n\nLa neve ha smesso di cadere, per sentire.",
+				"choices":[{"row":"Gli dai un nome, sottovoce","fx":{"mark":["monte_nome"],"love":6,"fame":1},"then":"Non lo dirai a nessuno. Nemmeno l’eco lo ripeterà: è la prima parola che si tiene.\n\nPoi grida Nives, da sotto. E la montagna, dopo, con garbo, risponde."},
+					{"row":"«Taci, se vuoi. Te lo sei guadagnato.»","fx":{"mark":["monte_muto"],"lasting":1.3},"then":"Il silenzio arriva come arriva la neve: non te ne accorgi, e poi è dappertutto.\n\nIn quel silenzio, giù, le reti e i fischi si sentono da lontanissimo. Nessuno potrà più tornare di nascosto."}]},
+			{"help":"Nives aspetta, con la bocca chiusa.","who":"nives",
+				"say":[["+monte_nome","Nives grida il suo nome. Aspetta. L’eco glielo riporta, un po’ più grande.\n\n«Ha aspettato!» Ti mette in mano una piuma bianca. «Questa non è di uno che è salito. È di uno che è sceso.»"],"Nives grida. Niente. Grida ancora.\n\n«È andato via?»\n\n«No. Dorme.»\n\nCi pensa. «Allora parlo piano» dice, pianissimo, e ti dà una piuma bianca."],
+				"yes":"Duecentotredici","end":[80,5,10,true]},
+		]},
+	"unzione":{"title":"Quelli della tenda","icon":"candle","tint":"b0a070","giver":"anselmo","trade":"chierico",
+		"offer":"Don Anselmo guarda le tue mani, non te.\n\n«Consacrate. Si vede da come le tieni.»\n\n«Al campo gelato ce ne sono tre che si sono fermati per la notte. Ci sono ancora. Non sono morti e non sono vivi: nessuno gli ha detto niente. Io ci sono andato quattro volte. Alla quarta non mi sono più rialzato, mi hanno portato giù.»\n\n«Portagli tu l’olio. E poi decidi una cosa che io non ho mai saputo decidere.»",
+		"yes":"Vado al campo gelato","steps":[
+			{"help":"L’olio va scaldato tre volte lungo la salita, alle croci di chi non è arrivato.","travel":"Scalda l’olio alle tre croci",
+				"seek":[[Vector2(-394.6,53.4),"Prega","La prima croce • «Era in anticipo»"],[Vector2(-409.6,17.4),"Prega","La seconda croce • «Era quasi arrivato»"],[Vector2(-431.4,3.6),"Prega","La terza croce • Non c’è scritto niente. L’olio è caldo"]],
+				"won":"L’olio è caldo • Raggiungi il campo gelato"},
+			{"help":"Il freddo che li tiene fermi non vuole lasciarli. Resta vicino al fuoco spento finché non finisci.","travel":"Raggiungi il campo gelato",
+				"at":Vector2(-451.,-3.4),"from":Vector2(-459.,1.6),"verb":"Comincia il rito","call":"Il Gelo • «Dormono. Chi ti ha chiesto di svegliarli?»","again":"Il freddo si fa più vicino","pitch":.4,"hold":true,
+				"fight":[[[Foe.BURIED,Vector2(-2.,0),"Portatore di neve"],[Foe.BURIED,Vector2(2.,0),"Portatore di neve"]],[[Foe.SINGER,Vector2.ZERO,"Chi spegne i fuochi",Beast.WEEPER,1],[Foe.BLADE,Vector2(2.,-1.),"La guida che si perse",Beast.FALLEN]]],"won":"Il freddo fa un passo indietro • I tre ti guardano"},
+			{"help":"I tre aspettano. L’olio basta per una cosa sola.","travel":"Torna al campo gelato",
+				"read":[Vector2(-451.,-3.4),"Ungi le loro mani"],"reach":4.,"head":"I tre della tenda",
+				"say":"Un padre, una figlia grande, un cane che non è un cane ma lo chiamano così. Hanno le ciglia bianche.\n\n«È già mattina?» chiede la figlia.\n\nCon l’olio puoi scaldarli, e scenderanno con te: vivranno, e ricorderanno tutto. O puoi segnarli in fronte, e saliranno: li aspetta la cima.",
+				"choices":[{"row":"«È mattina. Alzatevi.»","fx":{"mark":["tre_scesi"],"love":9},"then":"Il primo passo è il peggiore. Il padre piange per il dolore ai piedi, e ringrazia per il dolore ai piedi.\n\nIl cane arriva al rifugio prima di tutti."},
+					{"row":"«Quasi. Andate avanti, vi raggiungo.»","fx":{"mark":["tre_saliti"],"heal":100,"fame":1},"then":"La figlia sistema il cappello al padre. Vanno su, piano, senza impronte.\n\nUn corvo li aspetta alla prima curva. Fa finta di niente, come fanno i corvi."}]},
+			{"help":"Racconta a Don Anselmo che cosa hai deciso.","who":"anselmo",
+				"say":[["+tre_scesi","«Li ho visti!» Don Anselmo ride come un bambino. «Il padre mi ha chiesto un prestito. È vivo, è vivissimo.»\n\nPoi si fa serio. «Io avrei scelto l’altra. E avrei sbagliato per tutta la vita.»"],"«Sono passati di notte» dice. «Non hanno bussato. Però il cane ha rubato una candela.»\n\nTi prende le mani. Le sue, per una volta, non tremano."],
+				"yes":"In pace, padre","end":[70,5,8,true]},
+		]},
+	"stelle":{"title":"Undici stelle in meno","icon":"star-crescent","tint":"5a6ad0","giver":"ildegarda","trade":"mago",
+		"offer":"Ildegarda ti punta addosso un tubo di ottone e lo gira finché non sei a fuoco.\n\n«Ah. Uno che sa contare. Undici. Undici stelle sparite in un anno, e sempre dopo che qualcuno, quaggiù, ha detto bugie grosse.»\n\n«C’è una lente, in cima, spezzata in tre. La spezzai io, da giovane, perché mostrava le cose com’erano. Se la rimetti insieme vediamo chi se le mangia.»",
+		"yes":"Rimetto insieme la lente","steps":[
+			{"help":"I tre pezzi della lente sono dove Ildegarda li buttò: sotto la miniera, vicino al nido del vecchio lupo, dopo la seconda curva di ponente.","travel":"Cerca i pezzi della lente",
+				"seek":[[Vector2(-571.,43.6),"Raccogli","Un pezzo di lente • Ci vedi dentro la montagna, senza di te"],[Vector2(-520.4,30.),"Raccogli","Un pezzo di lente • Ci vedi dentro te, senza la montagna"],[Vector2(-514.4,53.),"Raccogli","Un pezzo di lente • Ci vedi dentro una stella, di giorno"]],
+				"won":"Hai i tre pezzi • Monta la lente in vetta"},
+			{"help":"La lente va montata come si guarda: prima vicino, poi lontano, poi dentro.","travel":"Raggiungi la vetta",
+				"puzzle":[[Vector2(-474.,30.6),"Il vetro della stella","Lontano. Il cielo si avvicina di un dito"],[Vector2(-463.8,31.),"Il vetro senza di te","Vicino. La neve ha ogni suo spigolo"],[Vector2(-469.,38.8),"Il vetro senza montagna","Dentro. Non guardare troppo a lungo"]],"order":[1,0,2],"sound":"bell",
+				"hint":"Vicino, lontano, dentro.","lost":"I vetri si appannano • Ricomincia","won":"La lente è intera • Qualcuno, lassù, si accorge di essere guardato"},
+			{"help":"È sceso a vedere chi lo guarda. Mangia la luce: resta vicino alla lente.","travel":"Difendi la lente",
+				"at":Vector2(-468.6,35.4),"from":Vector2(-469.4,30.),"verb":"Guarda nella lente","call":"Il Mangiastelle • «Chi mi conta?»","again":"Il cielo si abbassa","pitch":.5,"hold":true,
+				"fight":[[[Foe.PREY,Vector2(-2.,0),"Falena di buio",Beast.STRIGE],[Foe.PREY,Vector2(2.,0),"Falena di buio",Beast.STRIGE]],[[Foe.HEAD,Vector2.ZERO,"Il Mangiastelle",Beast.TURNED,1],[Foe.PREY,Vector2(2.4,.6),"Falena di buio",Beast.STRIGE]]],"won":"Undici luci gli cadono di tasca • Guarda"},
+			{"help":"Undici stelle nella neve, e una lente che mostra le cose come sono.","travel":"Torna in vetta",
+				"read":[Vector2(-468.6,35.4),"Raccogli le stelle"],"reach":4.,"head":"Undici luci",
+				"say":"Sono piccole come semi, e fredde. Ognuna è una bugia che qualcuno ha detto per non far male, e che è costata un pezzo di cielo.\n\nPuoi rimetterle su. Ogni bugia, allora, si saprà. O puoi tenerle qui, dove fanno una bella luce, e nessuno saprà niente.",
+				"choices":[{"row":"Le rimandi in cielo","fx":{"mark":["stelle_tornate"],"fame":1,"lasting":1.15},"then":"Le lanci come si lancia il grano. Una, l’undicesima, resta un momento indecisa.\n\nStanotte, in valle, molta gente farà discorsi difficili."},
+					{"row":"Le lasci nella neve","fx":{"mark":["stelle_terra"],"love":4,"tonics":1},"then":"La vetta fa luce da sola, adesso. Chi si perde la vede.\n\nCerte bugie, pensi, tengono in piedi le case."}]},
+			{"help":"Ildegarda vuole il conto.","who":"ildegarda",
+				"say":[["+stelle_tornate","«Undici.» Ildegarda abbassa il tubo. «Ce n’era una mia. Quella vicino al Carro. Avevo detto a mia madre che andava tutto bene.»\n\nScrive un numero, lo sottolinea due volte."],"«Ancora undici in meno» dice, senza guardare in alto. «E la vetta fa luce.» Una pausa. «Non lo scrivo. Vedi? Ne ho appena detta una anch’io.»"],
+				"yes":"Il conto torna","end":[70,5,8,true]},
+		]},
+	"pino":{"title":"Il pino che non dorme","icon":"flower","tint":"5a8a5a","giver":"silvano","trade":"druido",
+		"offer":"Silvano ha la mano aperta su un tronco, come si fa con un cavallo.\n\n«Senti. No, non con le orecchie.»\n\nIl tronco è caldo.\n\n«D’inverno un albero dorme. Il più vecchio del Corvo è sveglio da due anni. Non riesce. Qualcosa, sotto, gli parla. Se non dorme muore, e se muore lui il bosco lo segue: sono tutti figli suoi.»",
+		"yes":"Vado a sentire le radici","steps":[
+			{"help":"Le radici del vecchio pino affiorano in tre punti sul primo giro del sentiero. Toccale.","travel":"Segui le radici del vecchio pino",
+				"seek":[[Vector2(-402.,-28.),"Tocca la radice","La radice è calda • Sogna con gli occhi aperti"],[Vector2(-460.6,-31.),"Tocca la radice","La radice trema • Qualcuno, sotto, conta ad alta voce"],[Vector2(-468.4,-26.6),"Tocca la radice","La radice scotta • «Sveglio. Sveglio. Sveglio.»"]],
+				"won":"Un chiodo di ferro, piantato fino al cuore • Il vecchio pino è più avanti, sul ciglio"},
+			{"help":"Chi ha piantato il chiodo ha lasciato qualcuno a guardarlo. Togli il chiodo e difendi il tronco.","travel":"Raggiungi il vecchio pino",
+				"at":Vector2(-478.,-26.4),"from":Vector2(-486.,-24.6),"verb":"Togli il chiodo","call":"Il legno grida • Qualcuno risponde","again":"Il bosco trattiene il fiato","pitch":.6,"hold":true,
+				"fight":[[[Foe.BLADE,Vector2(-2.,0),"Taglialegna del dazio",Beast.TOLL],[Foe.BLADE,Vector2(2.,0),"Taglialegna del dazio",Beast.TOLL]],[[Foe.HEAD,Vector2.ZERO,"Chi piantò il chiodo",Beast.CHIEF,1],[Foe.PREY,Vector2(2.4,1.),"Lupo legato",Beast.WOLF]]],"won":"Il chiodo è fuori • Metti la mano sul tronco"},
+			{"help":"Il vecchio pino può dormire. Ma è molto stanco.","travel":"Torna al vecchio pino",
+				"read":[Vector2(-478.,-26.4),"Posa la mano"],"reach":4.,"head":"Il vecchio pino",
+				"say":"Un pensiero lento, largo come un anno. Il pino ti mostra due inverni.\n\nIn uno lo curi: dormirà, e in primavera sarà ancora qui, vecchio e storto, a tenere insieme gli altri.\n\nNell’altro lo lasci andare: cadrà a marzo, e dove è caduto entrerà luce per quaranta alberi nuovi.\n\nNon ha preferenze. Gli alberi non ne hanno.",
+				"choices":[{"row":"Resta","fx":{"mark":["albero_vivo"],"herbs":3,"love":5},"then":"Copri la ferita con terra e muschio, e ci canti sopra una cosa che non sapevi di sapere.\n\nIl tronco si raffredda sotto la mano. Si è addormentato."},
+					{"row":"Vai","fx":{"mark":["albero_seme"],"herbs":2,"fame":1},"then":"Una pigna cade, poi un’altra, poi tutte. In pieno inverno.\n\nTi riempi le tasche. Pesano poco, per essere un bosco."}]},
+			{"help":"Silvano ha già sentito qualcosa, ma vuole che glielo dica tu.","who":"silvano",
+				"say":[["+albero_vivo","«Dorme.» Silvano poggia la fronte su una corteccia qualunque. «Dormono tutti. Ascolta che russare.»\n\nTi dà una cosa avvolta in foglie. «Non si taglia» dice. «Si raccoglie. È diverso.»"],"Gli rovesci le pigne nelle mani. Silvano le conta con le labbra.\n\n«Quaranta. Ho sessant’anni. Non ne vedrò alto nemmeno uno.» Sorride, tutto storto. «Che bel regalo.»"],
+				"yes":"Buon inverno, Silvano","end":[70,5,8,true]},
+		]},
+	"ritorno_monte":{"title":"Di nuovo gabbie","icon":"castle","tint":"a03a2a","giver":"","forced":true,
+		"steps":[{"help":"Alla Voliera hanno rimesso le gabbie, e il cielo sopra il Corvo è vuoto. Aprile prima che si riempiano.","travel":"Riprendi la Voliera","ways":[],"won":""}]},
+}

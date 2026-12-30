@@ -651,7 +651,7 @@ func happen(g,dt: float):
 		elif event_left<=0. and not g.duel.fighting:
 			end_event(g,e.kind=="air")
 		return
-	if not open(g) or g.duel.fighting:
+	if not open(g) or g.duel.fighting or g.onset.on(g):
 		return
 	next_event -= dt
 	if next_event>0.:

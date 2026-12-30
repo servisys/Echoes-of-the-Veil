@@ -12,6 +12,12 @@ const SHOTS := {
 		"ilario":[Vector2(-112.,-80.),Vector2(-112,-88),14.,8.,{"fight":true}],"pioggia":[Vector2(190.,-97.),Vector2(212,-103),12.,9.,{"event":"pioggia"}],
 		"volto":[Vector2(291.4,-117.),Vector2(294.6,-127),16.,9.,{"flags":["volto_dato"]}],"duna":[Vector2(-93.4,-90.4),Vector2(-112,-90),19.4,8.,{}],
 		"carro":[Vector2(78.,-86.),Vector2(83,-88.5),9.,8.,{"event":"convoglio"}]},
+	"monte":{
+		"mattina":[Vector2(-349.,-4.),Vector2(-347,-16),9.2,9.,{}],"notte":[Vector2(-350.,-8.),Vector2(-343,-15),21.,8.,{}],
+		"ricostruito":[Vector2(-357.,-13.),Vector2(-345,-11),11.,10.,{"camp":3,"flags":["faro"]}],
+		"voliera":[Vector2(-407.,74.),Vector2(-428,82),17.,10.,{}],"aperta":[Vector2(-443.,88.),Vector2(-426,82),10.,9.,{"camp":3}],
+		"ugo":[Vector2(-433.,86.),Vector2(-427,80),14.,8.,{"fight":true}],"bufera":[Vector2(-498.,-24.),Vector2(-480,-28),13.,9.,{"event":"bufera"}],
+		"vetta":[Vector2(-463.,41.),Vector2(-470,32),18.4,9.,{"camp":2}],"carro":[Vector2(-506.,-24.),Vector2(-498,-24),9.,8.,{"event":"carro"}]},
 	"sale":{
 		"mattina":[Vector2(-232.,173.),Vector2(-233,166),9.2,9.,{}],"notte":[Vector2(-229.,172.4),Vector2(-233,166),21.,8.,{}],
 		"ricostruito":[Vector2(-228.,172.),Vector2(-232,163),11.,10.,{"camp":3,"flags":["gino_voci"]}],

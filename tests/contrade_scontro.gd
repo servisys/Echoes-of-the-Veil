@@ -11,6 +11,7 @@ const STEP := 1./30.
 # Who to face: numbers of the table ROLL of the land.
 const GROUPS := {
 	"cenere":{"capo":[0],"fornaciai":[1,2,3],"sepolti":[120,121],"branco":[100,101]},
+	"monte":{"capo":[0],"presidio":[1,2,3],"branco":[130,131]},
 	"sale":{"capo":[0],"presidio":[1,2,3],"branco":[100,101]},
 }
 var g

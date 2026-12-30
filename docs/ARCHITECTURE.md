@@ -288,10 +288,10 @@ The ash lands and the salt lands live like Valbruma, on a base that knows nothin
 - `gente.gd` and `contrada_gente.gd`: people, hours, paths. Whoever finds a corner taken stands beside (`seat`).
 - `storie.gd` and `contrada_storie.gd`: stories as lists of steps, each with one kind of thing to do. Choices leave a word that people, news and scenery ask for later.
 - `contrada_scena.gd`: `when(condition, build)` plants something that is there only while the condition holds.
-- A new land: `<id>_vita.gd` (data), `<id>_vita_testi.gd` (people, words, stories), `<id>_vita_scena.gd` (what is seen), a line in `LANDS`, one each in `vite` and `LIFE` of `lande_scena.gd`, the trial `<id>viva` in `lapidi.gd`. Its `first` key is free from 24000 on, a thousand each.
+- A new land: `<id>_vita.gd` (data), `<id>_vita_testi.gd` (people, words, stories), `<id>_vita_scena.gd` (what is seen), a line in `LANDS`, one each in `vite` and `LIFE` of `lande_scena.gd`, the trial `<id>viva` in `lapidi.gd`. Its `first` key is free from 24000 on (Monte Corvo has 23000), a thousand each.
 - Keys inside a land: 0 to 49 stronghold, 50 on helpers, 100 territory, 300 events, 400 stories, 600 who comes back, 900 herbs.
 - The older camps outside the home valley follow the slow waits of `living.gd` too, are saved, and never fill within sight.
-- Trials: `?prova=cenereviva`, `?prova=saleviva`. Tests: `contrade` (every place can be reached, nobody stands inside anybody, every condition exists; it suggests a better spot when one is wrong), `contrade_storie` (plays every story in every variant), `contrade_scontro` (a careful player against a random one); each takes `-- --land=`. Pictures with `capture_contrade.tscn -- <folder> <land> [shots]`.
+- Trials: `?prova=cenereviva`, `?prova=saleviva`, `?prova=monteviva`. Tests: `contrade` (every place can be reached, nobody stands inside anybody, every condition exists; it suggests a better spot when one is wrong), `contrade_storie` (plays every story in every variant), `contrade_scontro` (a careful player against a random one); each takes `-- --land=`. Pictures with `capture_contrade.tscn -- <folder> <land> [shots]`.
 
 ## The first chapter of each people
 

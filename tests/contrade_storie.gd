@@ -19,7 +19,10 @@ func check(ok: bool,text: String):
 		bad.append(text)
 		print("  - ",life.id if life else "",": ",text)
 
-func begin(id: String,trade:="mago",keep:=""):
+# Somebody whom no story of the land is reserved for.
+func begin(id: String,trade:="",keep:=""):
+	if trade=="":
+		trade = "guerriero" if id=="monte" else "mago"
 	if g:
 		g.file = ""
 		await process_frame
