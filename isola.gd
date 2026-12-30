@@ -531,28 +531,28 @@ func guide(g,q):
 	var chapter := "L’isola dei Sei"
 	var goal := target(g)
 	if not within(g.hero.position):
-		return q.step(g,chapter,BOAT,2.4,"Raggiungi la barca nera sulla riva, a est del ponte","T Salpa verso l’isola",[KEY_E],"Un’isola è riemersa dal lago. Sei maestri vi sono sepolti, e uno di loro faceva il tuo mestiere.")
+		return q.step(g,chapter,BOAT,2.4,"Raggiungi la barca nera sulla riva, a est del ponte","F Salpa verso l’isola",[KEY_E],"Un’isola è riemersa dal lago. Sei maestri vi sono sepolti, e uno di loro faceva il tuo mestiere.")
 	var combat = preload("res://combat_guide.gd")
 	var job: int = g.path.job
 	match step:
 		BELLS:
 			var i := bell_near(g)
 			if i>=0 and not guarded(g,i):
-				return q.step(g,"Le campane del lago",goal,2.6,"","T Suona la campana",[KEY_E],"Suona le tre campane per svegliare i maestri.")
+				return q.step(g,"Le campane del lago",goal,2.6,"","F Suona la campana",[KEY_E],"Suona le tre campane per svegliare i maestri.")
 			return combat.describe(q,g,"Le campane del lago • %d/3"%((rung&1)+((rung>>1)&1)+((rung>>2)&1)),goal,"Libera una campana e suonala","Tre campane dondolano da sole sull’isola. Gli Annegati le tengono ferme. Abbattili e poi suona. Nives, vicino al molo, sa perché.")
 		STONE,CHOICE:
-			return q.step(g,"Il cerchio dei Sei",goal,3.,"Raggiungi la pietra accesa","T Ascolta "+NAMES[job],[KEY_E],"Nel cerchio di pietre si è accesa quella del tuo mestiere.")
+			return q.step(g,"Il cerchio dei Sei",goal,3.,"Raggiungi la pietra accesa","F Ascolta "+NAMES[job],[KEY_E],"Nel cerchio di pietre si è accesa quella del tuo mestiere.")
 		LESSON:
 			return combat.describe(q,g,"%s • %d/%d"%[NAMES[job],tally,NEED[job]],goal,RULES[job],RULES[job]+".")
 		DUEL:
 			return combat.describe(q,g,NAMES[job],goal,"Torna nel cerchio e affronta "+NAMES[job],"Il maestro combatte come te, ma meglio. Guarda la terra che si spacca: ventaglio, cerchio e anello arrivano sempre nello stesso ordine.")
 		GRAVE:
-			return q.step(g,"La settima tomba",goal,3.4,"Segui il sentiero oltre il cerchio","T Leggi la lapide",[KEY_E],"Sei rintocchi e un silenzio. In fondo all’isola c’è una settima tomba.")
+			return q.step(g,"La settima tomba",goal,3.4,"Segui il sentiero oltre il cerchio","F Leggi la lapide",[KEY_E],"Sei rintocchi e un silenzio. In fondo all’isola c’è una settima tomba.")
 		SEVENTH:
 			return combat.describe(q,g,"Il Settimo",goal,"Affronta il Settimo","Cambia mestiere a ogni serie di colpi, come se fossero sei. A metà vita diventa più veloce.")
 		MERCY:
-			return q.step(g,"Il Settimo",goal,3.4,"Avvicinati al Settimo","T Decidi",[KEY_E],"Tiene i ricordi che ti mancano. Accoglierli dona un ultimo respiro. Lasciarlo dormire rende più leggero il ritorno dalla morte.")
-	return q.step(g,chapter,LAND,2.2,"Il molo riporta a valle","T Torna a valle",[KEY_E],"I sei maestri riposano. Puoi tornare sull’isola quando vuoi.")
+			return q.step(g,"Il Settimo",goal,3.4,"Avvicinati al Settimo","F Decidi",[KEY_E],"Tiene i ricordi che ti mancano. Accoglierli dona un ultimo respiro. Lasciarlo dormire rende più leggero il ritorno dalla morte.")
+	return q.step(g,chapter,LAND,2.2,"Il molo riporta a valle","F Torna a valle",[KEY_E],"I sei maestri riposano. Puoi tornare sull’isola quando vuoi.")
 
 func journal(g) -> String:
 	if step==CALL:

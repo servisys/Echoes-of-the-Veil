@@ -716,11 +716,11 @@ func target(g) -> Vector3:
 
 func guide(g,q) -> String:
 	if not on():
-		return q.step(g,"Raid • La Fonderia",door(g),2.6,"Raggiungi la bocca del forno nelle Dune di Cenere","T Entra nella Fonderia",[KEY_E],"Vai con tre compagni guidati dal gioco: tank, healer e attaccanti, secondo la tua classe. Qui cadono oggetti epici e leggendari.")
+		return q.step(g,"Raid • La Fonderia",door(g),2.6,"Raggiungi la bocca del forno nelle Dune di Cenere","F Entra nella Fonderia",[KEY_E],"Vai con tre compagni guidati dal gioco: tank, healer e attaccanti, secondo la tua classe. Qui cadono oggetti epici e leggendari.")
 	if step==READY:
-		return q.step(g,"Raid • La Fonderia",target(g),2.4,"Raggiungi la grata quando sei pronto","T Comincia",[KEY_E],"Prepara equipaggiamento e tonici. La scala in fondo riporta alle dune.")
+		return q.step(g,"Raid • La Fonderia",target(g),2.4,"Raggiungi la grata quando sei pronto","F Comincia",[KEY_E],"Prepara equipaggiamento e tonici. La scala in fondo riporta alle dune.")
 	if step==WON:
-		return q.step(g,"Raid • La Fonderia",target(g),2.3,"Raccogli il bottino" if target(g)!=C+Scene.ENTRY else "Torna alla scala","T Esci",[KEY_E],"Puoi tornare quando vuoi: ogni vittoria lascia un oggetto.")
+		return q.step(g,"Raid • La Fonderia",target(g),2.3,"Raccogli il bottino" if target(g)!=C+Scene.ENTRY else "Torna alla scala","F Esci",[KEY_E],"Puoi tornare quando vuoi: ogni vittoria lascia un oggetto.")
 	var title: String = "Fase %d di 3 • "%(phase+1)+["La forgia","Le scorie","Il rintocco"][phase]
 	var tip: String = order(g)
 	if not tip:

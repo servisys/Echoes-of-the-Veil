@@ -353,11 +353,11 @@ func trial_guide(g,q,which: int,goal: Vector3) -> String:
 	match which:
 		PIPES:
 			if given>=0:
-				return q.step(g,T.CHAPTER+" • Frase %d di 3"%(rounds+1),goal,0.,"Ripeti: nota %d di %d"%[given+1,phrase.size()],"T Suona la canna",[KEY_E],"Avvicinati alle canne nell’ordine in cui si sono accese.")
-			return q.step(g,T.CHAPTER+" • Frase %d di 3"%(rounds+1),goal,2.6,"Raggiungi il centro delle canne","T Ascolta" if playing<0. else "Guarda quali canne si accendono",[KEY_E] if playing<0. else [],"Le canne suonano una frase. Ricordati l’ordine e ripetila. Un errore sveglia chi dorme.")
+				return q.step(g,T.CHAPTER+" • Frase %d di 3"%(rounds+1),goal,0.,"Ripeti: nota %d di %d"%[given+1,phrase.size()],"F Suona la canna",[KEY_E],"Avvicinati alle canne nell’ordine in cui si sono accese.")
+			return q.step(g,T.CHAPTER+" • Frase %d di 3"%(rounds+1),goal,2.6,"Raggiungi il centro delle canne","F Ascolta" if playing<0. else "Guarda quali canne si accendono",[KEY_E] if playing<0. else [],"Le canne suonano una frase. Ricordati l’ordine e ripetila. Un errore sveglia chi dorme.")
 		LAKE:
-			return q.step(g,"Lago di Vetro",goal,2.4,"Non fermarti sul ghiaccio","T Prendi la voce",[KEY_E],"La voce è al centro del lago. Il ghiaccio regge chi cammina e cede sotto chi sta fermo.")
-	return q.step(g,"Il Fischio",goal,2.4,"Sali fino alla luce","T Prendi la voce",[KEY_E],"La neve scende a ondate. Aspetta sotto un masso, dal lato del panno rosso, poi corri al successivo.")
+			return q.step(g,"Lago di Vetro",goal,2.4,"Non fermarti sul ghiaccio","F Prendi la voce",[KEY_E],"La voce è al centro del lago. Il ghiaccio regge chi cammina e cede sotto chi sta fermo.")
+	return q.step(g,"Il Fischio",goal,2.4,"Sali fino alla luce","F Prendi la voce",[KEY_E],"La neve scende a ondate. Aspetta sotto un masso, dal lato del panno rosso, poi corri al successivo.")
 
 func trial(g,q,goal: Vector3) -> String:
 	var p := from_middle(g)

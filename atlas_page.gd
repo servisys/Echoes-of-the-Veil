@@ -57,6 +57,7 @@ static func open(game,book):
 	page.g = game
 	page.atlas = book
 	page.name = "Atlas"
+	page.set_meta("page",9)
 	game.panel = page
 	game.hud.add_child(page)
 

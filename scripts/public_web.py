@@ -206,6 +206,23 @@ window.veilFull = (() => {
 })();
 </script>
 '''
+# Ctrl is the dodge and W walks: together they close the tab, and a page cannot
+# take that shortcut away from the browser. With Ctrl held the page asks first.
+KEYS = '''<script>
+(() => {
+	let held = false;
+	for (const kind of ['keydown','keyup']) window.addEventListener(kind,e => { held = e.ctrlKey; },{capture:true,passive:true});
+	for (const kind of ['pointerdown','pointermove']) window.addEventListener(kind,e => { held = e.ctrlKey; },{capture:true,passive:true});
+	window.addEventListener('blur',() => { held = false; });
+	window.addEventListener('beforeunload',e => {
+		if (!held) return;
+		held = false;
+		e.preventDefault();
+		e.returnValue = true;
+	});
+})();
+</script>
+'''
 # A phone may take the graphics away from a page at any time: little memory, a
 # change of app, a locked screen. The engine cannot take them back, it only
 # shows an alert. Here the game saves (world.gd gives veilLost.save), the page
@@ -597,7 +614,7 @@ if ACCOUNT!='off':
     assert text.count('APPS</div>')==1
     text = text.replace('APPS</div>',places()+'</div>')
     (entrance/'index.html').write_text(text.replace('<header>',GATE+'<header>'))
-html = html.replace('<body>','<body>'+FRESH+Path(__file__).with_name('load.html').read_text()+account+LOST+DIALOG+FULL+GATE)
+html = html.replace('<body>','<body>'+FRESH+Path(__file__).with_name('load.html').read_text()+account+LOST+DIALOG+FULL+KEYS+GATE)
 assert html.count('PAGE-ID')==1
 page_id = sha256(html.encode()+b''.join(f.read_bytes() for f in sorted(out.glob('index.*')) if f.name!='index.html')).hexdigest()[:16]
 html = html.replace('PAGE-ID',page_id)

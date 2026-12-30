@@ -666,36 +666,36 @@ func guide(g,q):
 	var chapter := "Il mare senza acqua"
 	var goal := target(g)
 	if not within(g.hero.position):
-		return q.step(g,chapter,PASS,3.,"Raggiungi l’arco in fondo al Passo del Sale","T Oltrepassa l’arco",[KEY_E],"Sotto l’arco del Sale adesso passa il vento. Dall’altra parte c’è il mare che gli abitanti di Valbruma cercavano di raggiungere.")
+		return q.step(g,chapter,PASS,3.,"Raggiungi l’arco in fondo al Passo del Sale","F Oltrepassa l’arco",[KEY_E],"Sotto l’arco del Sale adesso passa il vento. Dall’altra parte c’è il mare che gli abitanti di Valbruma cercavano di raggiungere.")
 	var combat = preload("res://combat_guide.gd")
 	match place(g.hero.position):
 		TOWNSHIP:
 			if step==TOWN:
 				return town.guide(g,q)
 			if step==DONE:
-				return q.step(g,chapter,goal,2.2,"La porta di Secca dà sulla riva","T Esci",[KEY_E],ship.ENDINGS[ending]+".")
-			return q.step(g,"La nave di Saverna",goal,2.5,"Raggiungi la scala in fondo alla strada","T Sali sulla nave",[KEY_E],"Orsola ti lascia passare. In cima, la luce verde.")
+				return q.step(g,chapter,goal,2.2,"La porta di Secca dà sulla riva","F Esci",[KEY_E],ship.ENDINGS[ending]+".")
+			return q.step(g,"La nave di Saverna",goal,2.5,"Raggiungi la scala in fondo alla strada","F Sali sulla nave",[KEY_E],"Orsola ti lascia passare. In cima, la luce verde.")
 		ABOARD:
 			return ship.guide(g,q)
 	var i := lamp_near(g)
 	if i>=0 and not guarded(g,i):
-		return q.step(g,"Lanterne di via • %d/3"%count(),C+Scene.LAMPS[i],2.8,"","T Accendi la lanterna",[KEY_E],"Tre lanterne segnavano la rotta per il faro.")
+		return q.step(g,"Lanterne di via • %d/3"%count(),C+Scene.LAMPS[i],2.8,"","F Accendi la lanterna",[KEY_E],"Tre lanterne segnavano la rotta per il faro.")
 	match step:
 		LAMPS:
 			if not greeted and goal==C+Scene.TULLIO:
-				return q.step(g,chapter,goal,2.8,"Raggiungi l’uomo accanto al fuoco","T Parla",[KEY_E],"Qualcuno vive sotto una barca rovesciata, vicino all’arco.")
+				return q.step(g,chapter,goal,2.8,"Raggiungi l’uomo accanto al fuoco","F Parla",[KEY_E],"Qualcuno vive sotto una barca rovesciata, vicino all’arco.")
 			return combat.describe(q,g,"Lanterne di via • %d/3"%count(),goal,"Libera una lanterna e accendila","Le statue camminano quando dai loro le spalle: tienile davanti a te. Le tue due abilità principali spezzano la crosta. L’arpione arriva dritto: un passo di lato.")
 		DUEL:
 			return combat.describe(q,g,"Il Nostromo",goal,"Segui il rumore dell’ancora, vicino al faro","Ancora intorno a sé, arpione, onda ad anello, colpo a terra: sempre in quest’ordine. A metà vita sveglia le statue. Non dare loro le spalle.")
 		WAKE:
-			return q.step(g,"Il faro",goal,2.8,"Raggiungi la porta del faro","T Accendi il faro",[KEY_E],"Le tre lanterne bruciano e il Nostromo è caduto. Manca solo la luce grande.")
+			return q.step(g,"Il faro",goal,2.8,"Raggiungi la porta del faro","F Accendi il faro",[KEY_E],"Le tre lanterne bruciano e il Nostromo è caduto. Manca solo la luce grande.")
 		TOWN:
 			return town.guide(g,q)
 	if combat.focus(g):
 		return combat.describe(q,g,chapter,goal,"","")
 	if step<DONE:
-		return q.step(g,chapter,goal,3.2,"Torna alla porta di Secca","T Entra",[KEY_E],"La nave di Saverna è in fondo alla strada di Secca.")
-	return q.step(g,chapter,LAND,2.4,"L’arco riporta al Passo del Sale","T Torna al Passo",[KEY_E],ship.ENDINGS[ending]+". Il tuo dono: "+ship.GIFT_TEXT[ending]+".")
+		return q.step(g,chapter,goal,3.2,"Torna alla porta di Secca","F Entra",[KEY_E],"La nave di Saverna è in fondo alla strada di Secca.")
+	return q.step(g,chapter,LAND,2.4,"L’arco riporta al Passo del Sale","F Torna al Passo",[KEY_E],ship.ENDINGS[ending]+". Il tuo dono: "+ship.GIFT_TEXT[ending]+".")
 
 func journal(_g) -> String:
 	return ["Sotto l’arco del Sale adesso passa il vento.","Tre lanterne di via da riaccendere • %d/3"%count(),"Il Nostromo aspetta vicino al faro.","Il faro si può accendere.","Secca ha aperto la porta • Incarichi %d/3"%town.bits(town.done),"La stiva di Saverna • Specchi %d/3"%town.bits(ship.glass),"Saverna aspetta in fondo alla nave.","Saverna è in ginocchio. Il mare aspetta la tua scelta.",ship.ENDINGS[ending]+" • Dono: "+ship.GIFT_TEXT[ending]][step]
