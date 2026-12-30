@@ -41,6 +41,13 @@ func shoot(view: String,out: String):
 	var wide := 688. if view.begins_with("terra") else (280. if view=="monte" else (440. if far else 230.))
 	if far:
 		far.prepare()
+	# With the ground that comes up when the story of that place is over.
+	var late = g.vite.called({"isola":"isola","riva":"mare"}.get(view,"-"))
+	if late:
+		late.rehearse(g)
+		g.sea.ending = g.sea.ship.KEEP
+		g.sea.refresh(g)
+		late.prepare(g)
 	g.hero.position = middle
 	g.refresh()
 	# What lies far away is asleep until the hero is there.
@@ -49,6 +56,8 @@ func shoot(view: String,out: String):
 		owner_.show(g)
 	for stand in [[land.isle.scene,"isola"],[land.sea.scene,"riva"],[land.sea.town.scene,"secca"],[land.sea.ship.scene,"stiva"]]:
 		stand[0].stage.visible = stand[1]==view
+	if late:
+		late.tools.stage.show()
 	# The whole region at once: every sector loaded, nothing hidden by distance.
 	for index in land.scenery.groups:
 		if absf((index+.5)*16.-middle.z)<wide and not land.scenery.active.has(index):

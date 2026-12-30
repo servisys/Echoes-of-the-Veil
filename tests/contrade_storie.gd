@@ -55,7 +55,7 @@ func go(p: Vector2):
 	for one in life.ROLL:
 		if one[0]<600:
 			life.clock.rests[life.first+one[0]] = maxf(life.clock.rests.get(life.first+one[0],0.),900.)
-	if life.C:
+	if life.has_method("realm"):
 		for c in life.realm(g).camps.size():
 			for i in 6:
 				life.realm(g).rests[life.realm(g).first+c*10+i] = 900.
