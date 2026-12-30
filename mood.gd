@@ -83,13 +83,17 @@ func _process(dt: float):
 	if not from:
 		return
 	var row: Dictionary = land.heavens.row
-	# Halls and caves lie far below the valley, without a sky.
-	var out: bool = from.global_position.z>-700. and from.global_position.y>-40.
+	var out := not roofed(from.global_position)
 	shine(from,row,out)
 	clock -= dt
 	if clock<=0.:
 		clock = .1
 		dye(row,out)
+
+# The closed places, each in a corner of its own: the archive, the hold, and at
+# the sides the descent and the hall of the great bell. Everywhere else is sky.
+static func roofed(at: Vector3) -> bool:
+	return absf(at.x)>1200. or at.y<-40. or absf(at.z+1000.)<60. or absf(at.z+2300.)<100.
 
 func shine(from: Camera3D,row: Dictionary,out: bool):
 	beams.hide()

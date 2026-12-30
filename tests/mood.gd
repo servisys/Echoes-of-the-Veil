@@ -51,6 +51,12 @@ func run():
 	air.thin(.2)
 	air.burst(Vector3.UP,Color.RED,4.,6.,.3)
 	assert(not air.flash.visible)
+	# Every land under the sky has a colour of its own, the closed places none.
+	var mood = land.mood
+	for z in [0.,-223.,-500.,-820.,-1250.,-1700.,-2000.,-2700.,-3300.,-3900.,-5700.,-6300.]:
+		assert(not mood.roofed(Vector3(0,3,z)))
+	for at in [Vector3(0,3,-1000),Vector3(0,3,-2300),Vector3(-1600,3,0),Vector3(1600,3,-12)]:
+		assert(mood.roofed(at))
 	g.free()
 	await create_timer(.2).timeout
 	print("PASS mood")
