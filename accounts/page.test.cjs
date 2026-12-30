@@ -53,18 +53,20 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
         return to ? route.fulfill({ contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(to)})</script>` }) : route.fulfill({ status, headers, json })
       })
       const press = name => page.getByRole('button', { name, exact: true }).click()
+      // Through the choice of the way, as whoever comes next.
+      const go = async name => { await press(name); await press({ code: 'Codice via email', apple: 'Apple', clerk: 'Microsoft aziendale', microsoft: 'Microsoft personale' }[who] || 'Google') }
       const title = name => page.getByRole('heading', { name, exact: true }).waitFor()
       const alert = text => page.locator('.bad', { hasText: text }).waitFor()
       const inGame = async () => { await page.waitForURL(`${env.SITE}/`); await page.getByText('gioco di').waitFor(); return page.evaluate(() => veilAccount.who()) }
       const shot = async name => { if (process.argv[2]) { await page.waitForTimeout(250); await page.screenshot({ path: `${process.argv[2]}/${name}.png` }) } }
       const adult = async () => { await page.goto(env.SITE); await page.waitForURL('**/accesso/'); await press('Ho almeno 18 anni') }
       const post = (act, body) => page.evaluate(([a, b]) => fetch(`/api/${a}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Veil': '1' }, body: JSON.stringify(b) }).then(r => r.json()), [act, body])
-      return { context, page, errors, press, title, alert, inGame, shot, adult, post }
+      return { context, page, errors, press, go, title, alert, inGame, shot, adult, post }
     }
     const a = await visitor()
     // Without an account: only the entrance, both doors at once on a phone.
     await a.adult()
-    for (const name of ['ENTRA', 'CREA ACCOUNT', 'ACCOUNT AZIENDALE']) {
+    for (const name of ['ENTRA', 'CREA ACCOUNT']) {
       const box = await a.page.getByRole('button', { name, exact: true }).boundingBox()
       assert.ok(box.y > 0 && box.y + box.height < 372 && box.height >= 44, name)
     }
@@ -81,10 +83,11 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     await a.shot('scarica')
     assert.ok(await a.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
 
-    await a.press('ENTRA')
+    await a.go('ENTRA')
     const player = await a.inGame()
     assert.match(player, /^[0-9a-f-]{36}$/)
     assert.deepEqual([wanted.prompt, wanted.scope.split(' ').slice(0, 3).join(' '), wanted.response_type, wanted.code_challenge_method], ['select_account', 'openid profile email', 'code', 'S256'])
+    assert.equal(wanted.domain_hint, 'google')
     // Nothing of Entra stays in the browser, and no script reads the session.
     assert.deepEqual(await a.page.evaluate(() => [sessionStorage.length, Object.keys(localStorage).sort().join(), document.cookie]), [0, 'veil-adult,veil-player', ''])
     // The next visit goes straight in, even if Entra is away.
@@ -99,12 +102,12 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     await b.shot('ingresso-verticale')
     if (process.argv[2]) await b.page.screenshot({ path: `${process.argv[2]}/verticale-intera.png`, fullPage: true })
     who = 'code'
-    await b.press('CREA ACCOUNT')
+    await b.go('CREA ACCOUNT')
     await b.alert('Questa email è già usata da un altro accesso')
-    assert.equal(wanted.prompt, 'create')
+    assert.deepEqual([wanted.prompt, wanted.domain_hint], ['create', undefined])
     await b.shot('email-usata')
     who = 'google'
-    await b.press('ENTRA')
+    await b.go('ENTRA')
     assert.equal(await b.inGame(), player)
 
     // An app asks to enter: b, who is out, enters first and then compares the code.
@@ -123,7 +126,7 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     const only = await d.page.getByRole('button', { name: 'ENTRA E CONFERMA' }).boundingBox()
     assert.ok(only.y > 0 && only.y + only.height < 372)
     await d.shot('app-entra')
-    await d.press('ENTRA E CONFERMA')
+    await d.go('ENTRA E CONFERMA')
     await d.title('Fai entrare l’app per Windows?')
     assert.equal(await d.page.locator('.code').textContent(), `${asked.code.slice(0, 4)}-${asked.code.slice(4)}`)
     assert.ok(!d.page.url().includes(asked.code))
@@ -167,7 +170,7 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     // code goes on with whoever comes in.
     const e = await visitor()
     await e.adult()
-    await e.press('ENTRA')
+    await e.go('ENTRA')
     assert.equal(await e.inGame(), player)
     app.secret = randomBytes(32).toString('base64url')
     asked = await app('ask')
@@ -175,7 +178,7 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     await e.page.getByText('L’app userà l’account oda@example.org.').waitFor()
     who = 'apple'
     await e.press('Usa un altro account')
-    await e.press('ENTRA E CONFERMA')
+    await e.press('Apple')
     await e.page.getByText('L’app userà l’account x7k2@privaterelay.appleid.com.').waitFor()
     assert.equal(wanted.prompt, 'select_account')
     assert.equal(await e.page.locator('.code').textContent(), `${asked.code.slice(0, 4)}-${asked.code.slice(4)}`)
@@ -209,7 +212,7 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
 
     // Two accounts with characters: a person chooses.
     who = 'apple'
-    await b.press('ENTRA')
+    await b.go('ENTRA')
     assert.notEqual(await b.inGame(), player)
     const push = (n, name) => ({ push: [{ id: String(n).padStart(32, '0'), base: 0, data: hero(name), note: 'Livello 5 • Ranger' }], drop: [], hold: [], aside: [], start: true })
     await b.post('sync', push(1, 'Mela'))
@@ -224,7 +227,7 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     await a.page.getByRole('button', { name: 'ENTRA CON L’ALTRO' }).waitFor()
     assert.equal(wanted.prompt, 'login')
     who = 'apple'
-    await a.press('ENTRA CON L’ALTRO')
+    await a.go('ENTRA CON L’ALTRO')
     await a.title('Quali personaggi tieni?')
     await a.shot('scelta')
     await a.page.getByRole('button', { name: 'Tieni questi' }).first().click()
@@ -237,10 +240,10 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     who = null
     const c = await visitor()
     await c.adult()
-    await c.press('ENTRA')
+    await c.go('ENTRA')
     await c.alert('Accesso annullato')
     world.down = true
-    await c.press('ENTRA')
+    await c.go('ENTRA')
     await c.alert('Layer3 Giochi in questo momento non risponde')
     await c.shot('non-risponde')
     world.down = false
@@ -249,14 +252,17 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     await c.page.goto(`${env.SITE}/accesso/#code=rubato&state=x`)
     await c.alert('non viene da un accesso cominciato qui')
     who = 'google'
-    await c.press('ENTRA')
+    await c.go('ENTRA')
     assert.equal(await c.inGame(), player)
 
     // The account of a company, and then a proof of who one is by the same door.
     who = 'clerk'
     const f = await visitor()
     await f.adult()
-    await f.press('ACCOUNT AZIENDALE')
+    await f.press('ENTRA')
+    await f.shot('modi')
+    await f.press('Indietro')
+    await f.go('ENTRA')
     const clerk = await f.inGame()
     assert.notEqual(clerk, player)
     assert.equal(wanted.prompt, 'select_account')
@@ -270,10 +276,10 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     assert.equal(await f.page.getByRole('button', { name: 'CONFERMA CHI SONO', exact: true }).count(), 0)
     await f.press('CONFERMA CON L’ACCOUNT AZIENDALE')
     await f.page.getByRole('button', { name: 'ENTRA CON L’ALTRO' }).waitFor()
-    assert.ok(await f.page.getByRole('button', { name: 'ACCOUNT AZIENDALE', exact: true }).isVisible())
+    await f.press('ENTRA CON L’ALTRO')
     // Who says no there may need the administrator of the company.
     who = null
-    await f.press('ACCOUNT AZIENDALE')
+    await f.press('Microsoft aziendale')
     await f.alert('approvazione del suo amministratore')
     who = 'google'
 
@@ -296,7 +302,7 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     await a.press('Esci da tutti i giochi')
     await a.page.getByRole('button', { name: 'CREA ACCOUNT' }).waitFor()
     assert.equal(await files(a.page), 2)
-    await a.press('ENTRA')
+    await a.go('ENTRA')
     await a.inGame()
     await a.page.evaluate(() => veilAccount.unsaved(false))
     await a.page.goto(`${env.SITE}/accesso/`)

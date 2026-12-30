@@ -76,10 +76,10 @@ Provato il 26 dicembre 2026, con la stessa email per due strade: prima codice e 
 
 ## Gli account aziendali Microsoft
 
-Un tenant External ID accetta le aziende solo una per una: per ognuna vuole un'app, un segreto e un consenso nel suo tenant. Per farle entrare tutte c'è una seconda porta, ACCOUNT AZIENDALE, che non passa da Layer3 Giochi:
+Un tenant External ID accetta le aziende solo una per una: per ognuna vuole un'app, un segreto e un consenso nel suo tenant. Per farle entrare tutte c'è una seconda porta, che non passa da Layer3 Giochi. ENTRA mostra tutti i modi insieme e manda ognuno alla sua porta: per Google, Apple e Microsoft personale con `domain_hint`, che salta la pagina di Layer3 Giochi.
 
 1. Nel tenant aziendale di Layer3 si registra un'app per account di più tenant (Multiple Entra ID tenants), con lo stesso indirizzo di ritorno qui sopra, di tipo Single-page application. Niente segreti e niente permessi in più.
-2. Il suo ID va in `WORK_CLIENT` di `wrangler.jsonc`. Finché è vuoto la porta non esiste e la pagina non mostra il pulsante.
+2. Il suo ID va in `WORK_CLIENT` di `wrangler.jsonc`. Finché è vuoto la porta non esiste e la pagina non mostra Microsoft aziendale. Se l'indirizzo di ritorno è registrato come Web invece che Single-page application, la pagina di Microsoft si apre ma al ritorno l'accesso fallisce.
 
 `workplace` in `entra.mjs` accetta il token di ogni azienda, se `iss` nomina proprio il suo `tid` e se la chiave della firma vale per quell'azienda. Rifiuta gli account personali, che hanno l'altra porta. La persona è `tid` con `oid`, come sempre.
 

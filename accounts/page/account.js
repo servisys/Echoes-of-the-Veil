@@ -39,13 +39,14 @@
 		keep(sessionStorage,TRIP,null);
 	}
 	const CLOSED = 'Layer3 Giochi in questo momento non risponde. Riprova fra poco.', SHUT = 'Microsoft in questo momento non risponde. Riprova fra poco.';
-	async function travel(purpose,prompt,by) {
+	// "hint" goes straight to one of the ways that Layer3 Giochi has.
+	async function travel(purpose,prompt,{by,hint}={}) {
 		forget();
 		const {nonce,client,authority} = await call(`auth/nonce?purpose=${purpose}${by ? `&door=${by}` : ''}`);
 		try {
 			const app = await door({client,authority});
 			keep(sessionStorage,TRIP,JSON.stringify({purpose,client,authority,by}));
-			await app.loginRedirect({scopes:['openid','profile','email'],nonce,prompt,redirectUri:HERE});
+			await app.loginRedirect({scopes:['openid','profile','email'],nonce,prompt,...(hint && {domainHint:hint}),redirectUri:HERE});
 		} catch (e) { forget(); console.warn(e.errorCode||e.name,e.message); throw Error(by ? SHUT : CLOSED); }
 		// The page is about to go away.
 		await new Promise(() => {});
@@ -66,14 +67,14 @@
 			token = (await app.handleRedirectPromise())?.idToken;
 		} catch (e) {
 			const said = `${e.errorCode} ${e.errorMessage}`;
-			return {purpose:trip.purpose,message:/access_denied|cancel/i.test(said) ? (trip.by ? 'Accesso annullato. Se la tua azienda non permette di usare il gioco, serve l’approvazione del suo amministratore.' : 'Accesso annullato.') : e.errorCode==='network_error' || /endpoints|network|fetch/i.test(said) ? (trip.by ? SHUT : CLOSED) : 'L’accesso non è riuscito. Riprova da ENTRA.'};
+			return {purpose:trip.purpose,message:/access_denied|cancel/i.test(said) ? (trip.by ? 'Accesso annullato. Se la tua azienda non permette di usare il gioco, serve l’approvazione del suo amministratore.' : 'Accesso annullato.') : e.errorCode==='network_error' || /endpoints|network|fetch/i.test(said) ? (trip.by ? SHUT : CLOSED) : `L’accesso non è riuscito. Riprova da ENTRA. Codice dell’errore: ${/AADSTS\d+/.exec(said)?.[0]||e.errorCode||e.name}.`};
 		} finally {
 			forget();
 			history.replaceState(null,'',HERE);
 		}
-		if (!token) return {purpose:trip.purpose,message:'L’accesso non è riuscito. Riprova da ENTRA.'};
+		if (!token) return {purpose:trip.purpose,message:'L’accesso non è riuscito. Riprova da ENTRA. Codice dell’errore: vuoto.'};
 		try { return {purpose:trip.purpose,...await call('auth/entra',{id_token:token,...(trip.by && {door:trip.by})})}; }
-		catch (e) { return {purpose:trip.purpose,message:e.message,code:e.code}; }
+		catch (e) { return {purpose:trip.purpose,message:e.code==='token' ? `${e.message} Codice dell’errore: server.` : e.message,code:e.code}; }
 	}
 
 	// ----------------------------------------------------------------- pages
@@ -107,10 +108,24 @@
 	const way = name => name ? (WAYS.find(([like]) => like.test(name))||[0,name])[1] : 'Codice via email';
 
 	const spelled = code => el('p',{className:'code',textContent:`${code.slice(0,4)}-${code.slice(4)}`});
-	const office = (purpose,prompt,text='ACCOUNT AZIENDALE') => offices && Object.assign(button(text,() => travel(purpose,prompt,WORK)),{title:'Account Microsoft 365 di lavoro o di scuola'});
+	// Every way in, each with its name. The page of Layer3 Giochi cannot show the
+	// accounts of companies, nor say which Microsoft is which.
+	function ways(purpose,prompt,back) {
+		const code = purpose==='enter' && load(sessionStorage,APP), known = prompt==='create' ? 'select_account' : prompt;
+		show(true,'',
+			el('h2',{textContent:prompt==='create' ? 'Con che cosa vuoi creare l’account?' : 'Come vuoi entrare?'}),
+			row(button('Google',() => travel(purpose,known,{hint:'google'})),
+				button('Apple',() => travel(purpose,known,{hint:'apple'})),
+				button('Microsoft personale',() => travel(purpose,known,{hint:'login.live.com'})),
+				offices && button('Microsoft aziendale',() => travel(purpose,known,{by:WORK})),
+				button('Codice via email',() => travel(purpose,prompt))),
+			say(`${offices ? 'Microsoft aziendale è l’account di lavoro o di scuola. ' : ''}Usa lo stesso modo dell’altra volta, così ritrovi i tuoi personaggi.`,'small'),
+			code && say(`Dopo ti chiediamo di confermare il codice dell’app: ${code.slice(0,4)}-${code.slice(4)}.`,'small'),
+			row(button('Indietro',back,'quiet')));
+	}
 	// With a way in that they already have.
 	const confirming = (me,before) => [me.ways.some(w => w.provider!==WORK) && button('CONFERMA CHI SONO',() => { before?.(); return travel('prove','login'); },'main'),
-		me.ways.some(w => w.provider===WORK) && button('CONFERMA CON L’ACCOUNT AZIENDALE',() => { before?.(); return travel('prove','login',WORK); },'main')];
+		me.ways.some(w => w.provider===WORK) && button('CONFERMA CON L’ACCOUNT AZIENDALE',() => { before?.(); return travel('prove','login',{by:WORK}); },'main')];
 	function entrance(message) {
 		// Who comes from an app sees what is left to do and nothing else.
 		const code = load(sessionStorage,APP);
@@ -118,11 +133,11 @@
 			el('h2',{textContent:'Manca un passo per far entrare l’app'}),
 			spelled(code),
 			say('Entra qui con il tuo account di Layer3 Giochi. Subito dopo ti chiediamo di confermare questo codice, e l’app entra da sola.'),
-			row(button('ENTRA E CONFERMA',() => travel('enter','select_account'),'main'),button('CREA ACCOUNT',() => travel('enter','create')),office('enter','select_account'),
+			row(button('ENTRA E CONFERMA',() => ways('enter','select_account',() => entrance()),'main'),button('CREA ACCOUNT',() => ways('enter','create',() => entrance())),
 				button('Annulla',() => { keep(sessionStorage,APP,null); entrance(); },'quiet')));
 		show(false,message,
 			say('Un gioco di ruolo d’azione cupo, fra i vivi e chi non se n’è andato. Entra con il tuo account di Layer3 Giochi: i personaggi ti seguono su ogni dispositivo.'),
-			row(button('ENTRA',() => travel('enter','select_account'),'main'),button('CREA ACCOUNT',() => travel('enter','create')),office('enter','select_account'),free && button('Gioca senza account',play,'quiet')),
+			row(button('ENTRA',() => ways('enter','select_account',() => entrance()),'main'),button('CREA ACCOUNT',() => ways('enter','create',() => entrance())),free && button('Gioca senza account',play,'quiet')),
 			say('Usa lo stesso modo dell’altra volta: se cambi, Layer3 Giochi ti riporta a quello o ti chiede un codice via email.','small'),
 			places());
 	}
@@ -186,9 +201,7 @@
 					// The code waits here, and is asked again to whoever comes in.
 					await call('auth/leave',{});
 					await left();
-					// With both doors open the person chooses one.
-					if (offices) return entrance();
-					await travel('enter','select_account');
+					ways('enter','select_account',() => entrance());
 				}),
 				button('No',() => answer('deny','L’app non è stata collegata.'),'quiet')));
 	}
@@ -215,7 +228,7 @@
 			el('h2',{textContent:'Collega un altro accesso'}),
 			say('Serve se entri in più modi, per esempio con l’email nascosta di Apple: tutti porteranno agli stessi personaggi.'),
 			say(me.proven ? 'Adesso entra con l’altro accesso.' : 'Prima conferma chi sei con l’accesso che usi già, poi entra con l’altro.'),
-			row(...(me.proven ? [button('ENTRA CON L’ALTRO',() => travel('link','login'),'main'),office('link','login')] : confirming(me)),button('Indietro',() => account(),'quiet')));
+			row(...(me.proven ? [button('ENTRA CON L’ALTRO',() => ways('link','login',() => link(me)),'main')] : confirming(me)),button('Indietro',() => account(),'quiet')));
 	}
 	async function leaving() {
 		const late = load(localStorage,LATE);
