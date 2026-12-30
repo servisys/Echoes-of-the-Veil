@@ -667,3 +667,6 @@ On the trial 0.1.362.941 the owner's iPhone still showed the upright page cut, a
 
 ## Living regions, all of the green valley and the far lands • 2026-12-30
 Branch claude/project-thread-xeahoe, commit 9846b0c, not published. Fourteen regions besides Valbruma have people with hours, stories, a stronghold, events and enemies that come back slowly; Il Largo and Le Affiorate are new lands. Trials `?prova=<id>viva`. All 168 checks pass. Without it: the borgo, the story road, Isola dei Sei and the sea places. In groups the living side stays off. No person has played it yet, and no browser or phone has been tried.
+
+## Living borgo, island of the Six and sea without water • 2026-12-30
+Branch claude/project-thread-xeahoe, commit cab6ffd, not published. Seventeen regions live besides Valbruma. Rivastorta is a lane on the river beside the borgo, with the pawnbroker of memories beyond the ford; Rimasciutta and Bonaccia are born when the story of the island and of the sea is over. Trials `?prova=borgoviva`, `isolaviva`, `mareviva`. All 183 checks pass. Without a living side: the story road, the Secca and the ship. In groups it stays off. No person has played it yet, and no browser or phone has been tried.
