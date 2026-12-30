@@ -1,7 +1,7 @@
 # Release gaps
 
 - The default cooperative host uses loopback. Invite-only WSS has only been tested on loopback. No public backend, remote accounts, production security or load testing. The group menu shows a snapshot when opened. Close and reopen for refreshed readiness.
-- A group carries class, race, face and name of a character, not its equipment, talents, disciplines or level: progress in the group is its own and stops at level 7, while the journey reaches 12. The balance of the group has been measured with a bot, never by people.
+- A group carries class, race, face and name of a character, not its equipment, talents, disciplines or level: progress in the group is its own and stops at level 7, while the journey reaches 40. The balance of the group has been measured with a bot, never by people.
 - Desktop Chromium touch emulation is insufficient for mobile performance validation. Android APK and unsigned Xcode project passed packaging checks. Neither has been run on a mobile device.
 - Character models, architecture, sound and narrative content are early development assets. The current valley covers only part of the planned region. Multiplayer progression is separate from the solo story.
 - The web archive requires HTTP serving. Private invites require a reachable Godot host with a trusted TLS certificate.
@@ -9,3 +9,4 @@
 
 - Living Valbruma is for one player: in a group the new places stand there without people, stories or new enemies. Its people are drawn from three bodies, as everywhere else, and do not go through doors: at night they disappear at the wall of their house. The camera does not step aside for them. The map keeps the picture of before, only the names of the new places are on it. The day of Valbruma ends at its borders. Vidone and the toll men wear the bodies of enemies that already existed.
 - Living Valbruma was balanced with automatic players; whether it is fun and whether the clues are clear is for people to say. It draws 13 to 59 per cent more calls than before in four views of the region: no real phone has run it.
+- Everything the game holds today, done once, leads to about level 27 or 28 (an estimate from the fame that can be earned, about 430). From there to 40 one repeats camps, champions and the raid until new regions and events arrive.

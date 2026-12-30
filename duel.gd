@@ -195,7 +195,7 @@ func evolutions(g,id: String,spec: String):
 	grid.columns = 4
 
 func grown(g,id: String,spec: String,rise: String):
-	g.path.renown = 38
+	g.path.renown = 30
 	g.path.choose(id)
 	g.path.follow(spec)
 	g.path.risen = [rise] if rise else []
@@ -474,6 +474,7 @@ func share(g,foe) -> float:
 	var full: float = g.encounter.full(g,foe)
 	if foe.key<g.land.road.FIRST:
 		return full/float((BELOW if foe.underworld else BULK).get(foe.key,full*2.))
+	full = g.Ranks.plain(foe,full)
 	return 1./(2.1 if full<=260. else (1.7 if full<=700. else (1.25 if full<=2000. else .75)))
 
 # Life as this fight counts it.

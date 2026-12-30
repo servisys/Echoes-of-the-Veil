@@ -47,13 +47,15 @@ func fight(id: String,group: String,level: int,smart: bool,dice: int) -> Diction
 	for key in g.foes.keys():
 		g.land.road.remove(g,key)
 	g.battle_bar.clear()
-	g.path.renown = [0,2,5,10,17,26,38,54,72,94,120,150][level-1]
+	g.path.renown = 0
+	g.path.feats = 0
+	g.path.grow_to(level)
 	g.path.choose(id)
 	g.path.spec = Vocations.page(id).specs.keys()[0] if level>2 else ""
 	g.path.branches = [0,0,0]
 	var tier := 0
 	while g.path.available()>0:
-		var i: int = [0,0,0,2,0,2,0,2,2,2,1][tier]
+		var i: int = [0,0,0,2,0,2,0,2,2,2,1,1,1,1,1][tier]
 		g.path.learn(i,g.path.branches[i])
 		tier += 1
 	g.refresh()
@@ -150,6 +152,10 @@ func rules() -> Array:
 	var v = g.viva
 	var bad := []
 	fight("guerriero","vidone",5,true,1)
+	# The pitch of that fight may still burn: only what follows counts.
+	for one in v.pools:
+		one[2].queue_free()
+	v.pools.clear()
 	for key in g.foes.keys():
 		g.land.road.remove(g,key)
 	var at: Vector3 = v.scene.at(T.CAMP)

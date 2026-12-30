@@ -272,7 +272,9 @@ func foe(g,key: int,kind: int,at: Vector3,vital:=0,awake:=true):
 	var f = g.land.road.add(g,key,kind,spot)
 	if vital:
 		f.vital = vital
-		g.remaining[key] = vital
+	else:
+		f.vital = int(f.vital*maxf(1.,g.isle.strength(g)/g.isle.Ranks.force(g.isle.Ranks.GROWN)))
+	g.remaining[key] = f.vital
 	f.rank = g.isle.Ranks.level(g,"isola")
 	f.alert = awake
 	f.wait = .5+.45*(key%3)

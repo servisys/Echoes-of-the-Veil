@@ -245,7 +245,7 @@ func loose(target: Node3D):
 
 # Where an enemy believes the hero is.
 func decoy(f) -> Vector3:
-	if bait and f.vital<MIGHTY and f.actor.position.distance_to(bait.at)<bait.reach+3.:
+	if bait and g.Ranks.plain(f,f.vital)<MIGHTY and f.actor.position.distance_to(bait.at)<bait.reach+3.:
 		return bait.at
 	return g.hero.position
 
@@ -270,7 +270,7 @@ func share(k: int) -> float:
 	return clampf(float(g.remaining[k])/maxf(1.,g.encounter.full(g,g.foes[k])),0.,1.) if g.foes.has(k) and g.remaining.has(k) else 0.
 
 func boss(k: int) -> bool:
-	return g.foes.has(k) and g.encounter.full(g,g.foes[k])>=MIGHTY
+	return g.foes.has(k) and g.Ranks.plain(g.foes[k],g.encounter.full(g,g.foes[k]))>=MIGHTY
 
 func casting(k: int) -> bool:
 	return g.foes.has(k) and g.foes[k].wind>0.
@@ -304,7 +304,7 @@ func interrupt(k: int): g.foes[k].stagger()
 
 func shove(k: int,way: Vector3) -> float:
 	var f = g.foes[k]
-	if not f is Husk or f.vital>=MIGHTY:
+	if not f is Husk or g.Ranks.plain(f,f.vital)>=MIGHTY:
 		return 0.
 	var from: Vector3 = f.actor.position
 	var spot := from

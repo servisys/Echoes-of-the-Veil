@@ -389,9 +389,9 @@ func settle(g):
 
 func summon(g,key: int,breed: int,p: Vector2,ground:=[],more:=0,called:=""):
 	var spot: Vector3 = g.land.walkable(scene.at(p),scene.at(p))
-	var rank: int = mini(12,Ranks.level(g,"valle")+more)
+	var rank: int = mini(g.path.TOP,Ranks.level(g,"valle")+more)
 	if key==RED or key in [RED+1,RED+2]:
-		rank = clampi(g.path.level()+2,5,12)
+		rank = clampi(g.path.level()+2,5,g.path.TOP)
 	var foe = Foe.new(g.land,key,breed,spot,key,Ranks.force(rank),called if called else TITLES.get(key,""))
 	foe.ground = ground
 	g.foes[key] = foe
