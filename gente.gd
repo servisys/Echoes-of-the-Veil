@@ -214,6 +214,26 @@ func sleep():
 func goal(place: String) -> Vector2:
 	return viva.lost_at() if place=="perso" else PLACES[place][0]
 
+# Whoever finds a corner already taken stands beside whoever is there.
+func seat(id: String,place: String) -> Vector2:
+	var p := goal(place)
+	if place=="perso" or PLACES[place][2]:
+		return p
+	var free := func(q: Vector2) -> bool:
+		for other in PEOPLE:
+			var s: Dictionary = state[other]
+			if other!=id and s.get("on",false) and s.place==place and s.get("seat",p).distance_to(q)<1.3:
+				return false
+		return true
+	if free.call(p):
+		return p
+	for i in 8:
+		var q := p+Vector2.from_angle(PLACES[place][1]+i*TAU/8.)*1.5
+		var clear: Vector3 = land.walkable(at(p),at(q))
+		if Vector2(clear.x,clear.z).distance_to(q)<.1 and free.call(q):
+			return q
+	return p
+
 func tick(g,dt: float):
 	clock += dt
 	var here := Vector2(g.hero.position.x,g.hero.position.z)
@@ -257,14 +277,15 @@ func plan(g,id: String,s: Dictionary,here: Vector2):
 		return
 	if place!=s.place:
 		s.place = place
-		if away>SEEN or here.distance_to(goal(place))>SEEN and away>40. or not woven or not s.has("seen"):
-			s.at = goal(place)
+		s.seat = seat(id,place)
+		if away>SEEN or here.distance_to(s.seat)>SEEN and away>40. or not woven or not s.has("seen"):
+			s.at = s.seat
 			s.path = []
 			s.seen = true
 		else:
-			s.path = route(s.at,goal(place))
+			s.path = route(s.at,s.seat)
 	elif away>SEEN and s.path:
-		s.at = goal(place)
+		s.at = s.seat
 		s.path = []
 	var arrived: bool = s.path.is_empty()
 	s.in = arrived and place!="perso" and PLACES[place][2]

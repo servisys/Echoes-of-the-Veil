@@ -44,7 +44,8 @@ func conditions(life,one,where: String):
 		for key in one:
 			if key in ["if","skip"]:
 				life.holds(one[key])
-			conditions(life,one[key],where)
+			if key not in ["mark","clear"]:
+				conditions(life,one[key],where)
 	elif one is Array:
 		if one.size()==2 and one[0] is String and one[1] is String and where=="testi":
 			life.holds(one[0])
@@ -135,6 +136,17 @@ func run():
 					var way: PackedInt64Array = net.get_id_path(net.get_closest_point(life.at(from)),net.get_closest_point(life.at(to)))
 					if way.is_empty():
 						say("%s: %s non arriva da %s a %s"%[life.id,id,day[0][1],row[1]])
+		# Nobody stands inside anybody else, at any hour.
+		for hour in 24:
+			life.clock.hour = hour+.5
+			for id in t.FOLK:
+				life.folk.plan(g,id,life.folk.state[id],Vector2(9999,0))
+			for id in t.FOLK:
+				for other in t.FOLK:
+					var a: Dictionary = life.folk.state[id]
+					var b: Dictionary = life.folk.state[other]
+					if id<other and a.on and b.on and not a.in and not b.in and a.at.distance_to(b.at)<1.:
+						say("%s: %s e %s uno dentro l’altro alle %d"%[life.id,id,other,hour])
 		for id in t.STORIES:
 			var tale: Dictionary = t.STORIES[id]
 			if tale.giver and not t.FOLK.has(tale.giver):

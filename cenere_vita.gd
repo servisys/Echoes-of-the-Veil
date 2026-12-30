@@ -23,13 +23,13 @@ func _init():
 		"burnt":"Un mantice in meno • %d su 3","weak":"Il forno non respira più • Metà degli uomini se ne va, Ilario resta","build":1200.,"peace":1500.,"story":"fonderia","again":"ritorno",
 		"back":"Una colonna di fumo a ovest • Qualcuno ha riacceso la fonderia","defended":"Il forno è spento per la seconda volta","song":["Colata lunga",3]}
 	BLOWS = [
-		["fan",false,5.2,0.,1.05,false,"Mestolata • Passa alle spalle"],
-		["ring",true,3.1,0.,1.1,true,"Rovescia il crogiolo • Esci: resterà sbilanciato"],
+		["fan",false,4.8,0.,1.1,false,"Mestolata • Passa alle spalle"],
+		["ring",true,2.9,0.,1.1,true,"Rovescia il crogiolo • Esci: resterà sbilanciato"],
 		["ring",false,7.6,2.8,1.3,false,"Vampata • Entra accanto a lui"],
 	]
 	STUCK_WORD = "Il crogiolo è vuoto • Ilario è scoperto: colpisci!"
 	SECOND = {"say":"Ilario • «Se il forno muore, brucia tutto con lui!»   Non fermarti: il fuoco cade dove sei",
-		"call":[[Foe.BLADE,Vector2(-3.,2.),"Fornaciaio",Beast.BURNER],[Foe.BLADE,Vector2(3.,2.),"Fornaciaio",Beast.BURNER]],"pools":1,"rain":4.2,"word":"Via dal bronzo fuso"}
+		"call":[[Foe.BLADE,Vector2(-3.,2.),"Fornaciaio",Beast.BURNER]],"pools":1,"rain":6.,"word":"Via dal bronzo fuso"}
 	ROLL = [
 		[0,Foe.OFFICER,Vector2(-111.6,-84.6),"unico","held",[],"Ilario Mantice",Beast.FOUNDER,1],
 		[1,Foe.HEAD,Vector2(-105.6,-83.),"banditi","held",[],"Capo dei mantici",Beast.CHIEF],
@@ -65,7 +65,7 @@ func _init():
 		[603,Foe.BLADE,Vector2(-104.6,-83.),"unico","again",[],"Fornaciaio",Beast.BURNER],
 	]
 	EVENTS = {
-		"pioggia":{"kind":"air","time":130.,"mist":.75,"at":[],"begin":"Comincia a piovere cenere • Si vede poco, e ti vedono meno","good":{"say":"La pioggia di cenere è passata"},"sound":"wind"},
+		"pioggia":{"kind":"air","time":130.,"mist":.75,"at":[],"begin":"Comincia a piovere cenere • Si vede poco, e ti vedono meno","good":{"say":"La pioggia di cenere è passata"},"sound":"cloth","pitch":.4},
 		"lupi":{"kind":"foes","time":170.,"at":[Vector2(190.,-95.),Vector2(232.,-97.)],"begin":"Ululati vicino al villaggio di vetro • Le guardie sono in due","foes":[[Foe.PREY,Vector2.ZERO,"Lupo affamato",Beast.WOLF],[Foe.PREY,Vector2(2.4,1.),"Lupo affamato",Beast.WOLF],[Foe.PREY,Vector2(-1.6,2.),"Lupo affamato",Beast.WOLF]],
 			"good":{"love":5,"coins":20,"say":"Le guardie abbassano le lance • Il villaggio è salvo"},"bad":{"love":-2,"say":"I lupi se ne vanno con le provviste di due giorni"},"sound":"howl"},
 		"fenditura":{"kind":"foes","time":200.,"if":"","at":[Vector2(150.,-92.)],"begin":"La terra si apre vicino alla Fenditura • Qualcosa ne esce","foes":[[Foe.BURIED,Vector2.ZERO,"Nato dalla brace",Beast.BURNER],[Foe.BURIED,Vector2(3.,1.),"Nato dalla brace",Beast.BURNER],[Foe.SINGER,Vector2(1.,-2.),"Voce sotterranea",Beast.WEEPER]],

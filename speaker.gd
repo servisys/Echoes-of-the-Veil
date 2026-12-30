@@ -83,6 +83,9 @@ func identify(game):
 	if game.vite.verb(game):
 		verb = game.vite.verb(game)
 		return
+	if game.onset.verb(game):
+		verb = game.onset.verb(game)
+		return
 	if game.lands.verb(game):
 		verb = game.lands.verb(game)
 		return

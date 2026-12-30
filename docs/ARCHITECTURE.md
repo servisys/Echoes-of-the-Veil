@@ -279,3 +279,27 @@ The region between z 62 and 118 (`valbruma_terra.gd` `within`) goes on living wh
 - Keys 10000 to 10999 are enemies of the region: 10000 custom house, 10100 wood, 10200 red glade, 10300 events, 10400 stories, 10600 who comes back; 10900 are herbs. `viva.fell` comes first in the chain of `lapidi.gd` because the older ones take any key above theirs.
 - Nobody appears within `Living.SIGHT` (48 m) of the hero, except in the second and a half after a load or a passage, and then beyond 13 m. The six older camps of the region (`OLDER`) follow the same waits and are saved.
 - Try it with `?prova=valbruma`. Tests: `valbruma_viva`, `valbruma_storie`, `valbruma_eventi`, `valbruma_scontro`, `valbruma_misure`; pictures with `capture_valbruma.tscn`.
+
+## Living regions on a shared base
+
+The ash lands and the salt lands live like Valbruma, on a base that knows nothing of either. `world.gd` holds one object, `vite` (`contrade.gd`), with the list `LANDS`; it passes on every call to the land the hero is in. A land is almost only data.
+
+- `contrada.gd` is the engine: stronghold (`FORT`: by force, by its three stores, by a third way of its own; it can be taken back and defended), enemies (`ROLL`), events, hidden places, herbs, blows of the captain (`BLOWS`, `SECOND`). `holds()` reads the small language of conditions used everywhere (`held free again calm night`, `@event`, `+word`, `?class`, `#errand`, `cenere.free`, `story:n`) and `apply()` the gifts and consequences. `moments` is for what only one land does, like the wind that calls in the salt lands.
+- `gente.gd` and `contrada_gente.gd`: people, hours, paths. Whoever finds a corner taken stands beside (`seat`).
+- `storie.gd` and `contrada_storie.gd`: stories as lists of steps, each with one kind of thing to do. Choices leave a word that people, news and scenery ask for later.
+- `contrada_scena.gd`: `when(condition, build)` plants something that is there only while the condition holds.
+- A new land: `<id>_vita.gd` (data), `<id>_vita_testi.gd` (people, words, stories), `<id>_vita_scena.gd` (what is seen), a line in `LANDS`, one each in `vite` and `LIFE` of `lande_scena.gd`, the trial `<id>viva` in `lapidi.gd`. Its `first` key is free from 24000 on, a thousand each.
+- Keys inside a land: 0 to 49 stronghold, 50 on helpers, 100 territory, 300 events, 400 stories, 600 who comes back, 900 herbs.
+- The older camps outside the home valley follow the slow waits of `living.gd` too, are saved, and never fill within sight.
+- Trials: `?prova=cenereviva`, `?prova=saleviva`. Tests: `contrade` (every place can be reached, nobody stands inside anybody, every condition exists; it suggests a better spot when one is wrong), `contrade_storie` (plays every story in every variant), `contrade_scontro` (a careful player against a random one); each takes `-- --land=`. Pictures with `capture_contrade.tscn -- <folder> <land> [shots]`.
+
+## The first chapter of each people
+
+A people may begin in a place of its own and reach Mira on its own road. So far Elfi and Morvani do; the others begin beside Mira. `world.gd` holds one object, `onset`.
+
+- `esordio_testi.gd` holds the words, the places and the steps of each chapter (`RACES`). A step has a `kind` (talk, touch, three, fight, watch, lead, mira) explained at the top of the file. A new people is a line there, its pages, and a corner in `esordio_scena.gd` if it needs things to look at (found by the `id` of the step, never by its number).
+- `esordio.gd` plays the steps. `heroes.gd` `create` writes the section `esordio` of the save and the first position: a journey without that section is an older one and nothing changes for it. The people of the chapter is kept apart from `path.origin`, which can still change at the Patto.
+- While a chapter lasts (`on`) it is the story: `quest_guide.gd` `tale`, `waypoint` and the button ask it first. The camps near its road stay empty (`hushed`), everything met in the open lands is of the first levels, and whoever falls wakes along the road (`refuge`). Groups do not see it.
+- Enemies have the keys 11000 to 11199. `down` remembers who fell, one bit each; the rest come back after a reload.
+- Mira lets one leave the chapter. Whoever has already finished it with another character may skip it from the first page.
+- Trials: `?prova=morvano`, `?prova=elfo`. `tests/esordio.gd` plays both to the end (`-- --table` prints the seconds of each step, `--race=`, `--class=`), `tests/capture_esordio.tscn` takes the pictures.

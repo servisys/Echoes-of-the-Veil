@@ -135,6 +135,8 @@ func tale(g):
 	var salt = g.salt
 	var here: Vector3 = g.hero.position
 	var both := [KEY_E,KEY_F]
+	if g.onset.on(g):
+		return g.onset.guide(g,self)
 	if g.foes.has(g.Vesper.KEY) or g.stage==1:
 		var target = g.waypoint()
 		var boss: bool = g.foes.has(g.Vesper.KEY)

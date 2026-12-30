@@ -8,7 +8,7 @@ const Living = preload("res://living.gd")
 const Beast = preload("res://branco.gd")
 # In the order in which one meets them. A new land is one more line here and
 # one in lande_scena.gd.
-const LANDS := [preload("res://cenere_vita.gd")]
+const LANDS := [preload("res://cenere_vita.gd"),preload("res://sale_vita.gd")]
 # How long a camp of the open lands stays empty, by who lives there.
 const KINDS := {
 	Beast.WOLF:"predatore",Beast.ALPHA:"predatore",Beast.STRIGE:"predatore",Beast.MOTHER:"predatore",
@@ -161,6 +161,10 @@ func kind(g,c: int) -> String:
 # Whether a camp follows the slow rule on the field: nobody appears in sight.
 # Whoever hides in the mud rises under one's feet, that is its way.
 func slow(g,c: int) -> bool:
+	# The home valley keeps its old ways until its turn comes.
+	var p: Vector2 = plan(g,c)[0]
+	if g.lands.zone(Vector3(p.x,0,p.y))=="valle" and p.y<50.:
+		return false
 	return not g.party and not plan(g,c)[2] and not (ASKED.has(c) and g.lands.tasks[ASKED[c]]==1)
 
 # Whether nobody lives there now: a land took the place for itself, or whoever

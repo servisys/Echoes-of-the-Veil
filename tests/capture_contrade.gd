@@ -1,0 +1,108 @@
+extends Node
+
+# Pictures of the living lands made of data:
+# godot res://tests/capture_contrade.tscn -- FOLDER land [name...]
+# hero, where the camera looks, hour, distance, and what must be true: camp,
+# "flags", "event", "fight" (who stands there).
+const SHOTS := {
+	"cenere":{
+		"mattina":[Vector2(204.6,-99.6),Vector2(214,-104),8.2,9.,{}],"notte":[Vector2(206.,-101.4),Vector2(219,-100.6),22.,8.,{}],
+		"forno":[Vector2(214.4,-100.6),Vector2(219.6,-101),17.6,6.,{}],"ricostruito":[Vector2(207.6,-99.6),Vector2(215,-109),11.,10.,{"camp":3,"flags":["nomi_scritti","campana_nuova"]}],
+		"fonderia":[Vector2(-104.,-76.),Vector2(-113,-88),17.,10.,{}],"campane":[Vector2(-104.,-76.),Vector2(-111,-88),10.,10.,{"camp":3}],
+		"ilario":[Vector2(-112.,-80.),Vector2(-112,-88),14.,8.,{"fight":true}],"pioggia":[Vector2(190.,-97.),Vector2(212,-103),12.,9.,{"event":"pioggia"}],
+		"volto":[Vector2(291.4,-117.),Vector2(294.6,-127),16.,9.,{"flags":["volto_dato"]}],"duna":[Vector2(-93.4,-90.4),Vector2(-112,-90),19.4,8.,{}],
+		"carro":[Vector2(78.,-86.),Vector2(83,-88.5),9.,8.,{"event":"convoglio"}]},
+	"sale":{
+		"mattina":[Vector2(-232.,173.),Vector2(-233,166),9.2,9.,{}],"notte":[Vector2(-229.,172.4),Vector2(-233,166),21.,8.,{}],
+		"ricostruito":[Vector2(-228.,172.),Vector2(-232,163),11.,10.,{"camp":3,"flags":["gino_voci"]}],
+		"macine":[Vector2(-134.,164.6),Vector2(-117,167),17.,10.,{}],"sveglia":[Vector2(-113.,173.4),Vector2(-119,168),10.,9.,{"camp":3}],
+		"bianca":[Vector2(-117.,174.),Vector2(-117,166),14.,8.,{"fight":true}],"vento":[Vector2(-236.,170.),Vector2(-229,177),13.,9.,{"event":"vento"}],
+		"mare":[Vector2(-196.4,164.6),Vector2(-196,154),18.4,9.,{"flags":["mare_chiamato"]}],"carro":[Vector2(-186.,162.),Vector2(-180,158),9.,8.,{"event":"carro"}]},
+}
+var g
+
+func _ready():
+	g = preload("res://world.tscn").instantiate()
+	g.file = "user://contrade-foto.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.file))
+	add_child(g)
+	g.set_physics_process(false)
+	for node in g.get_children():
+		if node is CanvasLayer and node!=g.hud and node.get_script()==preload("res://overture.gd"):
+			node.queue_free()
+	var args := OS.get_cmdline_user_args()
+	g.path.choose("guerriero")
+	g.land.road.rehearse(g,args[1]+"viva")
+	g.duel.welcomed = true
+	g.refresh()
+	g.file = ""
+	for one in args.slice(2) if args.size()>2 else SHOTS[args[1]].keys():
+		await shoot(args[1],one,args[0])
+	get_tree().quit()
+
+func shoot(land: String,id: String,folder: String):
+	var spec: Array = SHOTS[land][id]
+	var more: Dictionary = spec[4]
+	var v = g.vite.called(land)
+	g.close()
+	g.land.road.clear(g)
+	v.next_event = 999.
+	v.clock.rests.clear()
+	g.viva.clock.hour = spec[2]-.2
+	g.viva.clock.days = 1
+	v.camp = more.get("camp",0)
+	v.flags = more.get("flags",[]).duplicate()
+	v.event = ""
+	v.known = true
+	g.viva.fog = v.EVENTS[more.event].get("mist",0.) if more.has("event") else 0.
+	v.age(g.viva.clock,0.)
+	g.hero.position = v.at(spec[0])
+	if more.has("event"):
+		v.event = more.event
+		v.event_left = 99.
+		var e: Dictionary = v.EVENTS[more.event]
+		if e.has("prop"):
+			v.scene.props[e.prop].position = v.at(e.at[0])
+	g.viva.lent = 0.
+	g.viva.light(g,0.)
+	g.refresh()
+	for who in v.folk.PEOPLE:
+		v.folk.state[who].erase("seen")
+		v.folk.state[who].place = ""
+	g.zoom = spec[3]
+	var way: Vector2 = spec[1]-spec[0]
+	g.yaw = atan2(-way.x,-way.y)
+	g.travel_yaw = g.yaw
+	g.facing = Vector3(way.x,0,way.y).normalized()
+	g.hero.rotation.y = g.yaw
+	RenderingServer.render_loop_enabled = false
+	for i in 160:
+		g.health = 100
+		g._physics_process(.05)
+		for foe in g.foes.values():
+			foe.alert = false
+	print(id," camp ",v.camp," ",g.foes.keys()," event ",v.event)
+	if more.has("fight"):
+		g.land.road.clear(g)
+		var here := Vector2(g.hero.position.x,g.hero.position.z)
+		var row := 0
+		for one in v.ROLL.slice(0,4):
+			var p: Vector2 = here+way.normalized()*(5.6 if row==0 else 7.)+way.normalized().orthogonal()*[0.,3.,-3.,5.][row]
+			var foe = v.summon(g,v.first+one[0],one[1],p,{"name":one[6],"body":one[7]})
+			foe.actor.visible = true
+			foe.face(g.hero.position,1.)
+			if row==2:
+				foe.raise()
+			for i in 6:
+				foe.actor.pose(.05,0.,0.,0.,0.)
+			row += 1
+		g.battle_bar.selected = g.foes[v.first].actor.get_instance_id()
+		g.foes[v.first].weigh(g.hero.position)
+		g.hud.show()
+	else:
+		g.hud.hide()
+	RenderingServer.render_loop_enabled = true
+	for i in 6:
+		await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png"%[folder,id])
+	print(id," draws ",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)," tri ",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))

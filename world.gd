@@ -63,6 +63,7 @@ var lands := preload("res://lande.gd").new()
 var viva := preload("res://valbruma_viva.gd").new()
 # The other living lands, and the clock they share.
 var vite := preload("res://contrade.gd").new()
+var onset := preload("res://esordio.gd").new()
 var archive := preload("res://archive.gd").new()
 var salt := preload("res://salt_pass.gd").new()
 # Horse, cart and boat.
@@ -240,6 +241,7 @@ func _ready():
 		viva.restore(data)
 		viva.hand_back(self)
 		vite.restore(data)
+		onset.restore(self,data)
 		forms.restore(data,path.curse)
 		if phase==4:
 			village.restore(data)
@@ -364,6 +366,7 @@ func snapshot() -> ConfigFile:
 	viva.remember(self)
 	viva.store(data)
 	vite.store(data)
+	onset.store(data)
 	atlas.store(data)
 	if duel.on and not duel.trial:
 		duel.store(data)
@@ -410,6 +413,13 @@ func spawn():
 	for z in remaining:
 		foes[z] = preload("res://guardian.gd").new(land,z)
 
+# The guardians rise; whoever already stands nearby keeps its own life.
+func rally():
+	var fresh: Dictionary = wave()
+	for z in fresh:
+		remaining[z] = fresh[z]
+		foes[z] = preload("res://guardian.gd").new(land,z)
+
 func order():
 	return [1,2,0] if stage==4 else [0,2,1]
 
@@ -438,6 +448,7 @@ func refresh():
 	lands.refresh(self)
 	viva.refresh(self)
 	vite.refresh(self)
+	onset.refresh(self)
 	for realm in land.realms:
 		realm.refresh(self)
 	if spirit or archive.inside(self):
@@ -476,7 +487,7 @@ func interact(alt:=false):
 			satchel.destination = -1
 		CharacterSheet.open(self,2,merchant)
 		return
-	if passage.interact(self,alt) or land.realms.any(func(r): return r.interact(self,alt)) or isle.interact(self,alt) or sea.interact(self,alt) or sides.interact(self,alt) or bane.interact(self,alt) or rise.interact(self,alt) or viva.interact(self,alt) or vite.interact(self,alt) or lands.interact(self,alt) or brina.interact(self,alt) or archive.interact(self,alt):
+	if passage.interact(self,alt) or onset.interact(self,alt) or land.realms.any(func(r): return r.interact(self,alt)) or isle.interact(self,alt) or sea.interact(self,alt) or sides.interact(self,alt) or bane.interact(self,alt) or rise.interact(self,alt) or viva.interact(self,alt) or vite.interact(self,alt) or lands.interact(self,alt) or brina.interact(self,alt) or archive.interact(self,alt):
 		refresh()
 		save()
 		return
@@ -520,8 +531,7 @@ func interact(alt:=false):
 	elif near(Valley.MIRA):
 		if stage==0:
 			stage = 1
-			remaining = wave()
-			spawn()
+			rally()
 			say("Mira • Spezza la veglia dei tre custodi a nord.")
 		elif stage>=3 and phase==0:
 			phase = 1
@@ -541,8 +551,7 @@ func interact(alt:=false):
 			if alt:
 				spirit = true
 			elif remaining.is_empty() and hero.position.z> -41.:
-				remaining = wave()
-				spawn()
+				rally()
 	elif phase==1:
 		for i in 3:
 			if near(Valley.BEACONS[i],2.5):
@@ -743,6 +752,7 @@ func resound() -> int:
 	land.ridge.listen(self)
 	lands.listen(self)
 	viva.tales.listen(self)
+	onset.listen(self)
 	if chorus.answer(hero.position):
 		say("Coro di Valbruma • Eco cura 10 per due minuti")
 	if chorus.blessing>0:
@@ -1084,6 +1094,8 @@ func assail(dt):
 				if viva.T.within(hero.position) and viva.calm(self):
 					back = viva.refuge(self)
 				back = vite.refuge(self,back)
+				if onset.on(self):
+					back = onset.refuge(self)
 				passage.begin(self,back)
 			refresh()
 			save()
@@ -1900,6 +1912,7 @@ func _physics_process(dt):
 	lands.tick(self,dt)
 	vite.tick(self,dt)
 	viva.tick(self,dt)
+	onset.tick(self,dt)
 	raid.tick(self,dt)
 	for realm in land.realms:
 		realm.tick(self,dt)
@@ -2002,6 +2015,8 @@ func waypoint() -> Vector3:
 		return brina.target(self) if feather and not brina.bond else hero.position
 	if chorus.remaining>0:
 		return chorus.site()
+	if onset.on(self):
+		return onset.target(self)
 	if stage==1:
 		var target := Vector3.ZERO
 		var distance := INF

@@ -1,0 +1,54 @@
+extends SceneTree
+
+# What the living regions cost, without a picture: opening, memory, nodes and
+# the time of one step of the game in their busiest places. The numbers are of
+# the machine that runs it, not of a phone: run it alone.
+const SPOTS := {
+	"cenere":[["borgo",Vector2(212,-102)],["fonderia",Vector2(-104,-78)],["dune",Vector2(-60,-84)]],
+	"sale":[["borgo",Vector2(-232,170)],["cataste",Vector2(-132,165)],["abbazia",Vector2(268,158)]],
+}
+
+func _initialize():
+	run.call_deferred()
+
+func run():
+	var was := Time.get_ticks_usec()
+	var g = preload("res://world.tscn").instantiate()
+	g.file = "user://misure-%d.cfg"%Time.get_ticks_usec()
+	root.add_child(g)
+	await process_frame
+	print("apertura ms ",(Time.get_ticks_usec()-was)/1000)
+	g.set_physics_process(false)
+	g.land.road.rehearse(g,"campioni")
+	g.file = ""
+	g.close()
+	var worst := 0.
+	for land in SPOTS:
+		var life = g.vite.called(land)
+		for spot in SPOTS[land]:
+			g.hero.position = life.at(spot[1])
+			g.viva.clock.hour = 10.
+			for i in 120:
+				g.health = 100
+				g._physics_process(1./30.)
+			var list := []
+			for i in 300:
+				g.health = 100
+				g.close()
+				# Round in a small circle, as somebody who plays.
+				g.stick = Vector2.from_angle(i*.05)
+				var t := Time.get_ticks_usec()
+				g._physics_process(1./30.)
+				list.append((Time.get_ticks_usec()-t)/1000.)
+			g.stick = Vector2.ZERO
+			list.sort()
+			var sum := 0.
+			for x in list:
+				sum += x
+			worst = maxf(worst,sum/list.size())
+			print("%s, %s: media %.2f ms, 95%% entro %.2f ms, nemici %d, persone in vista %d"%[land,spot[0],sum/list.size(),list[int(list.size()*.95)],g.foes.size(),life.folk.PEOPLE.keys().filter(func(id): return life.folk.shown(id)).size()])
+	print("memoria MB %.0f, nodi %d"%[OS.get_static_memory_usage()/1048576.,Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
+	# A step may take 33 ms at thirty frames a second, and a phone is several
+	# times slower than this: there must be room.
+	print("PASS contrade_misure" if worst<6. else "FAILED contrade_misure %.2f"%worst)
+	quit(0 if worst<6. else 1)

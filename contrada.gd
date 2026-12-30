@@ -102,6 +102,9 @@ var pools := []
 var rain := 0.
 var landing := 1.5
 var last := Vector3.INF
+# What follows from a death, done at the next step: whoever is still being
+# counted must not change under the count.
+var queue := []
 var beat := 0.
 var inside := false
 var ready := false
@@ -327,6 +330,8 @@ func dress(g):
 func tick(g,dt: float):
 	if not ready or g.party:
 		return
+	while queue:
+		queue.pop_front().call()
 	var here: Vector3 = g.hero.position
 	if last==Vector3.INF or here.distance_to(last)>25.:
 		landing = 1.5
@@ -481,7 +486,7 @@ func settle(g):
 	for one in ROLL:
 		var key: int = first+one[0]
 		var gap: float = here.distance_to(one[2])
-		var right := holds(one[4])
+		var right: bool = holds(one[4]) and not g.onset.hushed(g,one[2])
 		if g.foes.has(key):
 			var foe = g.foes[key]
 			var apart: float = foe.actor.position.distance_to(g.hero.position)
@@ -565,7 +570,7 @@ func burn_ground(g,dt: float):
 			rain -= dt
 			if rain<=0.:
 				rain = SECOND.rain
-				spill(g,g.hero.position,1.2,4.5)
+				spill(g,g.hero.position,1.5,3.5)
 	for one in pools.duplicate():
 		if one[4]>0.:
 			one[4] -= dt
@@ -618,7 +623,7 @@ func fell(g,key: int,foe) -> bool:
 		rain = 0.
 		mark("capo_morto")
 		if camp in [HELD,WEAK]:
-			free_camp.call_deferred(g,"forza")
+			queue.append(free_camp.bind(g,"forza"))
 	if n>=BACK and n<BACK+100 and camp==THREATENED and not ROLL.any(func(o): return o[0]>=BACK and o[0]<BACK+100 and clock.vacant(first+o[0])):
 		defended += 1
 		lasting = FORT.peace*(1.+.5*defended)
@@ -626,9 +631,9 @@ func fell(g,key: int,foe) -> bool:
 		g.path.renown += 1
 		g.satchel.coins = mini(9999,g.satchel.coins+30)
 		g.say(FORT.defended+" • Fama +1 • +30 corone")
-		change.call_deferred(g,REBUILT)
+		queue.append(change.bind(g,REBUILT))
 	if n>=EVENT and n<STORY and event and EVENTS[event].kind=="foes" and not standing_from(g,EVENT,STORY):
-		end_event.call_deferred(g,true)
+		queue.append(end_event.bind(g,true))
 	tales.fell(g,n,foe)
 	# The dead stay dead, whatever happens next.
 	g.save.call_deferred()
@@ -687,6 +692,8 @@ func start_event(g,one: String):
 	folk.refresh(g)
 
 func end_event(g,good: bool):
+	if not event:
+		return
 	var e: Dictionary = EVENTS[event]
 	event = ""
 	event_left = 0.
