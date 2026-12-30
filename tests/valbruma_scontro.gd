@@ -55,7 +55,7 @@ func fight(id: String,group: String,level: int,smart: bool,dice: int) -> Diction
 	g.path.branches = [0,0,0]
 	var tier := 0
 	while g.path.available()>0:
-		var i: int = [0,0,0,2,0,2,0,2,2,2,1][tier]
+		var i: int = [0,0,0,2,0,2,0,2,2,2,1,1,1,1,1][tier]
 		g.path.learn(i,g.path.branches[i])
 		tier += 1
 	g.refresh()
@@ -152,6 +152,10 @@ func rules() -> Array:
 	var v = g.viva
 	var bad := []
 	fight("guerriero","vidone",5,true,1)
+	# The pitch of that fight may still burn: only what follows counts.
+	for one in v.pools:
+		one[2].queue_free()
+	v.pools.clear()
 	for key in g.foes.keys():
 		g.land.road.remove(g,key)
 	var at: Vector3 = v.scene.at(T.CAMP)
