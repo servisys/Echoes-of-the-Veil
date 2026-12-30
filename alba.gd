@@ -194,7 +194,8 @@ func hold(before: Vector3,target: Vector3) -> Vector3:
 	return terra.hold(before,target) if terra else target
 
 func spot(p: Vector2) -> Vector3:
-	return terra.spot(p)
+	# Before the land is built its ground is taken as level.
+	return terra.spot(p) if terra else C+Vector3(p.x,0,p.y)
 
 # Awake again beside the last fire one has lit, or on the landing.
 func refuge(at: Vector3) -> Vector3:
@@ -1099,10 +1100,21 @@ func target(g) -> Vector3:
 		if away and away!=self:
 			return away.home_dock()
 		return g.isle.LAND if g.isle.within(here) else g.isle.BOAT
-	if tracked>=0 and tracked<MAIN and people:
-		var i := tracked
+	# The letters are read in the valley: from here one goes to the boat.
+	return LAND if tracked==LETTERS and tasks[LETTERS]==1 else aim(g,tracked)
+
+func stands(i: int) -> Vector3:
+	return people[i].position if i<people.size() else home(i)
+
+# Where a task takes place, wherever the hero is: the map asks as well. Below
+# zero, or MAIN, is the story of the shore.
+func aim(g,i: int) -> Vector3:
+	var here: Vector3 = g.hero.position
+	if i==LETTERS and tasks[i]==1 and g.lands.scene:
+		return nearest(g,READERS.map(func(k): return g.lands.actors[k].position),marks[3])
+	if i>=0 and i<MAIN:
 		if tasks[i]==2 or i==HIDE and finds>=4:
-			return people[i].position
+			return stands(i)
 		match i:
 			BREAD:
 				return nearest(g,Scene.COMBS.map(spot),marks[0])
@@ -1112,7 +1124,7 @@ func target(g) -> Vector3:
 			CAPTAIN:
 				return nearest(g,Scene.PROOFS.map(spot),marks[1])
 			MIDWIFE:
-				return spot(Ground.FARM+Vector2(-2.6,.6)) if walking else people[i].position
+				return spot(Ground.FARM+Vector2(-2.6,.6)) if walking else stands(i)
 			WATCHES:
 				return nearest(g,THIEVES.map(func(c): return g.foes[FIRST+c*10].actor.position if g.foes.has(FIRST+c*10) else spot(CAMPS[c][0])),marks[2])
 			RACE:
@@ -1125,9 +1137,9 @@ func target(g) -> Vector3:
 			var goal := nearest(g,SITES.map(spot),nails)
 			if goal.distance_to(here)<24.:
 				if goal==spot(Ground.DIAL):
-					for i in 3:
-						if turns[i]:
-							return spot(Scene.MIRRORS[i])
+					for k in 3:
+						if turns[k]:
+							return spot(Scene.MIRRORS[k])
 				elif goal==spot(Ground.NAVE):
 					return spot(Ground.NAVE+Vector2(16.4,0)) if here.x>spot(Ground.NAVE).x-20. and absf(here.z-goal.z)<5. else spot(Ground.NAVE+Vector2(-19.5,0))
 			return goal

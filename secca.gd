@@ -294,8 +294,9 @@ func read(g,i: int):
 # ---------------------------------------------------------------- guidance
 
 # Where the story points while the errands are open.
-func target(g) -> Vector3:
-	var home: bool = g.sea.place(g.hero.position)==g.sea.TOWNSHIP
+# From inside the town, or as if one were there.
+func target(g,inside=null) -> Vector3:
+	var home: bool = inside if inside!=null else g.sea.place(g.hero.position)==g.sea.TOWNSHIP
 	var gate: Vector3 = Shore.C+Shore.GATE
 	var out: Vector3 = C+Scene.ENTRY
 	if not met:

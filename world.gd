@@ -1495,6 +1495,14 @@ func _input(event):
 	if event is InputEventKey and event.keycode==KEY_J and not event.pressed:
 		key_attack = false
 	var finger_mouse: bool = event is InputEventMouse and event.device==InputEvent.DEVICE_ID_EMULATION
+	if event is InputEventMouseButton and not finger_mouse and event.pressed and not panel and not mouse_look:
+		# The small map has signs to look closer, and takes the wheel over it.
+		var wheel: int = {MOUSE_BUTTON_WHEEL_UP:-1,MOUSE_BUTTON_WHEEL_DOWN:1}.get(event.button_index,0)
+		if event.button_index==MOUSE_BUTTON_LEFT and compass.press(event.position) or wheel and compass.over(event.position):
+			if wheel:
+				compass.look(compass.level+wheel)
+			get_viewport().set_input_as_handled()
+			return
 	if event is InputEventMouseButton and not finger_mouse:
 		if event.button_index==MOUSE_BUTTON_LEFT and orbiting and (not event.pressed or event.canceled):
 			orbiting = false
@@ -1558,6 +1566,9 @@ func _input(event):
 				action(pressed)
 			return
 		if panel:
+			return
+		if compass.press(event.position):
+			get_viewport().set_input_as_handled()
 			return
 		if skin.arranged==1:
 			var key: int = deck.at(event.position)
@@ -2011,6 +2022,10 @@ func waypoint() -> Vector3:
 		return viva.tales.target(self)
 	if lands.guiding(self):
 		return lands.target(self)
+	return story_point()
+
+# Where the story of the valley goes on, whatever the screen follows.
+func story_point() -> Vector3:
 	if salt.complete and hero.position.z>118 and not land.ridge.tracked and chorus.remaining<=0:
 		return salt.ALTAR
 	if land.road.guiding(self) and hero.position.z<-47. and chorus.remaining<=0:

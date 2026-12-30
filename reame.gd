@@ -221,7 +221,8 @@ func hold(before: Vector3,target: Vector3) -> Vector3:
 	return terra.hold(before,target) if terra else target
 
 func spot(p: Vector2) -> Vector3:
-	return terra.spot(p)
+	# Before the land is built its ground is taken as level.
+	return terra.spot(p) if terra else C+Vector3(p.x,0,p.y)
 
 # The hero from the middle of the land.
 func from_middle(g) -> Vector2:
@@ -828,11 +829,15 @@ func target(g) -> Vector3:
 		if away:
 			return away.home_dock()
 		return g.isle.LAND if g.isle.within(here) else quay(g)
-	if tracked>=0 and tracked<tasks.size() and people:
-		var i := tracked
+	return aim(g,tracked)
+
+# Where an errand takes place, wherever the hero is: the map asks as well. Below
+# zero, or MAIN, is the story of the land.
+func aim(g,i: int) -> Vector3:
+	if i>=0 and i<tasks.size():
 		var e: Dictionary = T.ERRANDS[i]
 		if tasks[i]==2:
-			return people[i].position
+			return people[i].position if i<people.size() else spot(T.FOLK[i][2])
 		match e.kind:
 			"gather":
 				return nearest(g,e.points.map(spot),marks[i])
