@@ -726,10 +726,10 @@ test('the Worker, as wrangler packs it and with the settings of the trial', asyn
 	const { compatibility_date, env: { prova } } = JSON.parse(readFileSync(join(here, 'wrangler.jsonc'), 'utf8').replace(/^\s*\/\/.*$/gm, ''))
 	assert.deepEqual([prova.workers_dev, prova.ratelimits[0].simple], [false, { limit: 120, period: 60 }])
 	assert.equal(prova.vars.ENTRA_ISSUER, `https://${prova.vars.ENTRA_TENANT}.ciamlogin.com/${prova.vars.ENTRA_TENANT}/v2.0`)
-	const world = pretend(structuredClone(PEOPLE))
+	const world = pretend({ ...structuredClone(PEOPLE), clerk: { oid: 'bbbbbbbb-0000-4000-8000-000000000001', email: 'ada@firm.example', firm: FIRM } })
 	const engine = new Miniflare(convertV4MiniflareOptions({ modules: true, cf: false, script: readFileSync(join(folder, 'worker.js'), 'utf8'), compatibilityDate: compatibility_date, d1Databases: ['DB'], ratelimits: { LIMIT: prova.ratelimits[0] },
 		bindings: { ...prova.vars, SITE, ENTRA_TENANT: TENANT, ENTRA_CLIENT: CLIENT, ENTRA_AUTHORITY: `${HOST}/${TENANT}`, ENTRA_ISSUER: world.settings.issuer, ENTRA_KEYS: world.settings.keys },
-		outboundService: request => request.url === world.settings.keys ? Reply.json(world.publish()) : new Reply('', { status: 500 }) }))
+		outboundService: request => [world.settings.keys, prova.vars.WORK_KEYS].includes(request.url) ? Reply.json(world.publish()) : new Reply('', { status: 500 }) }))
 	try {
 		const db = await engine.getD1Database('DB')
 		await db.batch(migrations().map(line => db.prepare(line)))
@@ -741,7 +741,12 @@ test('the Worker, as wrangler packs it and with the settings of the trial', asyn
 		const save = await ask('/api/sync', { push: [{ id: id(1), base: 0, data: hero('Oda'), note: '' }], drop: [], hold: [], aside: [], start: true }, cookie)
 		assert.deepEqual((await save.json()).kept, { [id(1)]: 1 })
 		assert.equal((await ask('/api/me', {})).status, 401)
-		assert.match((await (await ask('/auth/nonce?purpose=enter&door=azienda')).json()).authority, /organizations$/)
+		// The account of a company, with a token as Microsoft writes it: born five minutes ago.
+		const out = await ask('/auth/nonce?purpose=enter&door=azienda'), office = await out.json(), born = Math.floor(Date.now() / 1000) - 300
+		assert.match(office.authority, /organizations$/)
+		assert.equal(office.client, prova.vars.WORK_CLIENT)
+		const clerk = await ask('/auth/entra', { door: 'azienda', id_token: world.token('clerk', office.nonce, { aud: office.client, iat: born, nbf: born, exp: born + 3900, rh: '1.x', uti: 'x', sid: 'x' }) }, out.headers.getSetCookie()[0].split(';')[0])
+		assert.equal(clerk.status, 200, await clerk.clone().text())
 		// One line that knocks too often waits; another one enters.
 		const many = []
 		for (let i = 0; i < 125; i++) many.push((await ask('/auth/nonce?purpose=enter', null, '', '192.0.2.9')).status)

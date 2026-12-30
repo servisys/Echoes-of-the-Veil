@@ -39,14 +39,15 @@
 		keep(sessionStorage,TRIP,null);
 	}
 	const CLOSED = 'Layer3 Giochi in questo momento non risponde. Riprova fra poco.', SHUT = 'Microsoft in questo momento non risponde. Riprova fra poco.';
-	// "hint" goes straight to one of the ways that Layer3 Giochi has.
+	// "hint" goes straight to one of the ways that Layer3 Giochi has. It does
+	// so only with "login": when it may choose an account, Entra ignores the hint.
 	async function travel(purpose,prompt,{by,hint}={}) {
 		forget();
 		const {nonce,client,authority} = await call(`auth/nonce?purpose=${purpose}${by ? `&door=${by}` : ''}`);
 		try {
 			const app = await door({client,authority});
 			keep(sessionStorage,TRIP,JSON.stringify({purpose,client,authority,by}));
-			await app.loginRedirect({scopes:['openid','profile','email'],nonce,prompt,...(hint && {domainHint:hint}),redirectUri:HERE});
+			await app.loginRedirect({scopes:['openid','profile','email'],nonce,...(hint ? {prompt:'login',domainHint:hint} : {prompt}),redirectUri:HERE});
 		} catch (e) { forget(); console.warn(e.errorCode||e.name,e.message); throw Error(by ? SHUT : CLOSED); }
 		// The page is about to go away.
 		await new Promise(() => {});
@@ -114,7 +115,9 @@
 		const code = purpose==='enter' && load(sessionStorage,APP), known = prompt==='create' ? 'select_account' : prompt;
 		show(true,'',
 			el('h2',{textContent:prompt==='create' ? 'Con che cosa vuoi creare l’account?' : 'Come vuoi entrare?'}),
-			row(button('Google',() => travel(purpose,known,{hint:'google'})),
+			// Written just so: Entra refuses "google". Should one stop to work, the
+			// page behind "Codice via email" has all of them.
+			row(button('Google',() => travel(purpose,known,{hint:'Google'})),
 				button('Apple',() => travel(purpose,known,{hint:'apple'})),
 				button('Microsoft personale',() => travel(purpose,known,{hint:'login.live.com'})),
 				offices && button('Microsoft aziendale',() => travel(purpose,known,{by:WORK})),

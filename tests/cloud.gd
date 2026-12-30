@@ -121,7 +121,6 @@ func run():
 		land.opened = 1
 		land.spoken = true
 	current_scene.viva.flags = ["provato"]
-	current_scene.viva.since["prova"] = 3.
 	play(41)
 	await exchange()
 	there = await elsewhere()

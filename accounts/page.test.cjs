@@ -86,8 +86,8 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     await a.go('ENTRA')
     const player = await a.inGame()
     assert.match(player, /^[0-9a-f-]{36}$/)
-    assert.deepEqual([wanted.prompt, wanted.scope.split(' ').slice(0, 3).join(' '), wanted.response_type, wanted.code_challenge_method], ['select_account', 'openid profile email', 'code', 'S256'])
-    assert.equal(wanted.domain_hint, 'google')
+    assert.deepEqual([wanted.prompt, wanted.scope.split(' ').slice(0, 3).join(' '), wanted.response_type, wanted.code_challenge_method], ['login', 'openid profile email', 'code', 'S256'])
+    assert.equal(wanted.domain_hint, 'Google')
     // Nothing of Entra stays in the browser, and no script reads the session.
     assert.deepEqual(await a.page.evaluate(() => [sessionStorage.length, Object.keys(localStorage).sort().join(), document.cookie]), [0, 'veil-adult,veil-player', ''])
     // The next visit goes straight in, even if Entra is away.
@@ -180,7 +180,7 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     await e.press('Usa un altro account')
     await e.press('Apple')
     await e.page.getByText('L’app userà l’account x7k2@privaterelay.appleid.com.').waitFor()
-    assert.equal(wanted.prompt, 'select_account')
+    assert.deepEqual([wanted.prompt, wanted.domain_hint], ['login', 'apple'])
     assert.equal(await e.page.locator('.code').textContent(), `${asked.code.slice(0, 4)}-${asked.code.slice(4)}`)
     assert.equal((await app('ready')).result, 'wait')
     await e.press('SÌ, È LO STESSO')
