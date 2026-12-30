@@ -288,7 +288,7 @@ static func portrait(data: ConfigFile) -> Portrait:
 	p.path.ring = p.satchel.ring
 	p.path.ring2 = p.satchel.ring2
 	var worn := ConfigFile.new()
-	for key in ["owned","worn","more"]:
+	for key in ["owned","levels","worn","more"]:
 		worn.set_value("loot",key,data.get_value("loot",key,[]))
 	p.loot.restore(p,worn)
 	return p

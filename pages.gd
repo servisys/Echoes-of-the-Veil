@@ -369,7 +369,7 @@ static func market(g,main: Control):
 		for slot in 3:
 			var id: int = town.wares[slot]
 			var find: Array = g.loot.FINDS[id]
-			var facts: Dictionary = g.loot.amounts(id)
+			var facts: Dictionary = g.loot.promise(g,id)
 			list.append({"id":"Rag%d"%slot,"item":100+id,"title":find[0]+"   •   "+g.loot.GRADES[find[2]],"line":"   ".join(facts.keys().map(func(k): return "%s +%d"%[g.CharacterSheet.Wardrobe.NAMES[k],facts[k]])),"more":"%d corone, dal rigattiere nella piazza di Senzavolto."%town.price(id),"price":town.price(id),"tint":g.CharacterSheet.QUALITY_COLOR[find[2]],"caption":brief(find[0])})
 		var part := VBoxContainer.new()
 		part.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -382,7 +382,7 @@ static func market(g,main: Control):
 # A find on a counter of the village.
 static func find_ware(g,name_: String,id: int) -> Dictionary:
 	var find: Array = g.loot.FINDS[id]
-	var facts: Dictionary = find[3]
+	var facts: Dictionary = g.loot.promise(g,id)
 	return {"id":name_,"item":100+id,"tint":g.CharacterSheet.QUALITY_COLOR[find[2]],"title":find[0]+"   •   "+g.loot.GRADES[find[2]],"line":"   ".join(facts.keys().map(func(k): return "%s +%d"%[g.CharacterSheet.Wardrobe.NAMES[k],facts[k]])),"on":g.loot.owned[id]>0,"price":Bag.COST[find[2]],"caption":brief(find[0])}
 
 # The first word is enough under a picture.

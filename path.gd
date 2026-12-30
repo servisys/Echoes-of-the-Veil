@@ -140,8 +140,18 @@ func examine(id: String) -> bool:
 	study.append(id)
 	return true
 
-# Permanent fame is the XP ledger, including rewards in pre-level saves.
-const THRESHOLDS := [0,100,250,500,850,1300,1900,2700,3600,4700,6000,7500]
+# Experience is the permanent fame, fifty points each, and what was learnt from
+# fallen enemies (ranks.gd, lesson). This is the only table of the levels. With
+# k levels already made the next takes 100+35k+2.6k² points: minutes at first,
+# an hour at the twentieth, some three at the last. About fifty hours in all.
+const THRESHOLDS := [0,100,240,420,650,930,1270,1675,2145,2690,3315,4025,4825,5720,6715,7815,9025,10350,11795,13365,
+	15070,16910,18890,21020,23300,25740,28340,31110,34050,37170,40470,43960,47645,51525,55610,59905,64415,69145,74100,79285]
+const TOP := 40
+const FAME_WORTH := 50
+# Saves from before the enemies taught anything get what they would have by now.
+const LEARNT_BEFORE := .4
+const BEFORE := [0,100,250,500,850,1300,1900,2700,3600,4700,6000,7500]
+var feats := 0
 # What the character has made of the class: points in its three trees (the key
 # is "tree.place"), the six abilities as chosen when it was created and the
 # points of growth put on them, and the rank of each blow and art as taught by
@@ -185,10 +195,14 @@ func raise(i: int) -> bool:
 	return true
 
 func xp() -> int:
-	return mini(renown*50,THRESHOLDS[-1])
+	return mini(renown*FAME_WORTH+feats,THRESHOLDS[-1])
 
 func level() -> int:
 	return THRESHOLDS.bsearch(xp(),false)
+
+# For the trial chapters and the checks: at least this level.
+func grow_to(lv: int):
+	feats = maxi(feats,THRESHOLDS[clampi(lv,1,TOP)-1]-renown*FAME_WORTH)
 
 func available() -> int:
 	return level()-1-spent()
@@ -259,7 +273,7 @@ func wear(item: int):
 		worn[slot] = -1 if worn[slot]==item else item
 
 func store(data: ConfigFile):
-	for key in ["origin","job","curse","renown","hybrid","taught","verses","secret"]:
+	for key in ["origin","job","curse","renown","feats","hybrid","taught","verses","secret"]:
 		data.set_value("path",key,get(key))
 	data.set_value("path","known",known)
 	data.set_value("path","visage",visage.duplicate())
@@ -357,6 +371,13 @@ func restore(data: ConfigFile,stage: int):
 			known[i] = rites[i]==true
 	known[curse] = true
 	renown = maxi(0,data.get_value("path","renown",0))
+	var lessons = data.get_value("path","feats",-1)
+	if lessons is int and lessons>=0:
+		feats = clampi(lessons,0,THRESHOLDS[-1])
+	else:
+		# And nobody wakes up with fewer levels than the evening before.
+		feats = mini(int(renown*FAME_WORTH*LEARNT_BEFORE),THRESHOLDS[-1])
+		grow_to(BEFORE.bsearch(renown*FAME_WORTH,false))
 	hybrid = renown>=3 and data.get_value("path","hybrid",false)==true
 	# Whoever learned the path before the island existed keeps it.
 	taught = hybrid or data.get_value("path","taught",false)==true

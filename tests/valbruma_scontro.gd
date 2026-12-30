@@ -47,7 +47,9 @@ func fight(id: String,group: String,level: int,smart: bool,dice: int) -> Diction
 	for key in g.foes.keys():
 		g.land.road.remove(g,key)
 	g.battle_bar.clear()
-	g.path.renown = [0,2,5,10,17,26,38,54,72,94,120,150][level-1]
+	g.path.renown = 0
+	g.path.feats = 0
+	g.path.grow_to(level)
 	g.path.choose(id)
 	g.path.spec = Vocations.page(id).specs.keys()[0] if level>2 else ""
 	g.CharacterSheet.Trade.Talents.plant(g.path)

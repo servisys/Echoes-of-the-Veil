@@ -56,7 +56,7 @@ func run():
 	assert(p.level()==6 and press("open") and p.rank("open")==2 and g.satchel.coins==10)
 	assert(not press("burst") and p.rank("burst")==1)
 	# A new spell: a key, a price in energy, an effect.
-	p.renown = 150
+	p.grow_to(12)
 	g.satchel.coins = 500
 	g.close()
 	g.interact()
@@ -87,7 +87,7 @@ func run():
 	for id in g.CharacterSheet.Trade.Vocations.ALL:
 		p.choose(id)
 		p.skills = {"new0":1,"new1":1}
-		p.renown = 150
+		p.grow_to(40)
 		g.refresh()
 		g.craft.sync(g)
 		for i in 2:

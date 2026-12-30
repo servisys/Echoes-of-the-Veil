@@ -58,6 +58,6 @@ func _initialize():
 	old.set_value("calling","talents",{"0.0":9,"1.7":1,"2.1":-2,"x":3})
 	old.set_value("path","renown",999)
 	copy.restore(old,2)
-	assert(copy.talents=={"0.0":3} and copy.available()==copy.level()-4)
+	assert(copy.talents=={"0.0":3} and copy.level()==33 and copy.available()==copy.level()-4)
 	print("PASS paths ",count)
 	quit()

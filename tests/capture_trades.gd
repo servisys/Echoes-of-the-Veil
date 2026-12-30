@@ -31,7 +31,7 @@ func run():
 	await shoot(args[0]+"/creazione.jpg")
 	g.choosing = false
 	g.path.origin = 1
-	g.path.renown = 150
+	g.path.grow_to(26)
 	g.stage = 3
 	g.path.choose(id)
 	g.path.follow(g.path.page().specs.keys()[0])

@@ -20,3 +20,7 @@ Chosen while building, open to change: characters live in D1 too, a few kB each;
 ## 2026-12-30 • Rules, talents and masters
 Asked by the owner: rules of D&D for the characters, so that classes differ; talents of each class only, not the same line for all; new spells from a master, with ranks to study again after some levels. Dice and defence are worked out by the game and seen only in the record of the fight; abilities are distributed at creation with a suggested set; existing characters keep level and finds and get their points back.
 Chosen while building, open to change: only the SRD 5.2.1 is used, with its attribution; an ability the player chooses never fails; one point of talent a level, three trees of twenty points; free redistribution in a safe place; masters ask for crowns; ranks 7% each.
+
+## 2026-12-30 • Forty levels
+Asked by the owner: the last level is 40, reached in about 40 to 60 hours; characters that exist keep level and things.
+Chosen while building, open to change: enemies teach something when they fall; a fight between equals lasts the same at every level past the eleventh; found things have a level; old characters may wake up some levels higher, never lower; the raid follows the hero from 20 to 40.

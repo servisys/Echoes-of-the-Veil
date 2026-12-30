@@ -78,11 +78,20 @@ const WORTH := [5,10,20,45,90]
 # Armour never stops more than this part of a blow.
 const HOLD := .6
 const REACH := 1.35
+# The level of a thing is that of who left it. Every level past PLAIN adds this
+# part to the bonuses named here: three quarters more at the fortieth.
+const GROWING := ["colpo","eco","cura"]
+const PLAIN := 10
+const MORE := .025
 # A drop of life, left by broken things. Never saved.
 const DROP := -2
 const SIP := 12
 const SETTLE := .85
 var owned := []
+# The level of each thing owned: the best among its copies.
+var power := []
+# The level of the enemy that is leaving its spoils now, 0 for none.
+var source := 0
 var worn := [-1,-1,-1,-1,-1,-1,-1]
 var ground := []
 static var atlas: Texture2D
@@ -90,6 +99,8 @@ static var atlas: Texture2D
 func _init():
 	owned.resize(FINDS.size())
 	owned.fill(0)
+	power.resize(FINDS.size())
+	power.fill(0)
 
 static func icon(id: int) -> AtlasTexture:
 	if not atlas:
@@ -113,10 +124,22 @@ func count() -> int:
 	return owned.size()-owned.count(0)
 
 func amounts(id: int) -> Dictionary:
+	return measure(id,owned[id],power[id])
+
+# What it would be once taken here and now: for the counters.
+func promise(g,id: int) -> Dictionary:
+	return measure(id,mini(owned[id]+1,PEAK),maxi(power[id],g.path.level()))
+
+static func measure(id: int,copies: int,lv: int) -> Dictionary:
 	var values: Dictionary = FINDS[id][3].duplicate()
 	var main: String = values.keys()[0]
+	# A stronger enemy leaves a better piece. Chances and defence stay: they are
+	# shares of a whole, and life never grows.
+	for key in values:
+		if key in GROWING:
+			values[key] += roundi(values[key]*MORE*maxi(0,lv-PLAIN))
 	# Defence grows once every two copies, or plain clothes would beat a legend.
-	var more := maxi(0,owned[id]-1)
+	var more := maxi(0,copies-1)
 	values[main] += more/2 if main=="difesa" else more
 	return values
 
@@ -125,6 +148,8 @@ func describe(id: int) -> String:
 	var values := amounts(id)
 	for key in values:
 		parts.append(EFFECTS[key]%values[key])
+	if power[id]:
+		parts.append("Liv. %d"%power[id])
 	return " • ".join(parts)
 
 func bonus(g,key: String) -> int:
@@ -169,8 +194,14 @@ func wear(g,id: int,place:=-1) -> bool:
 	return true
 
 # Returns the line shown to the player.
-func gain(g,id: int) -> String:
+func gain(g,id: int,lv:=0) -> String:
+	lv = clampi(lv if lv else g.path.level(),1,g.path.TOP)
+	var had: int = power[id] if owned[id] else 0
+	power[id] = maxi(had,lv)
 	if owned[id]>=PEAK:
+		if measure(id,PEAK,lv)!=measure(id,PEAK,had) and lv>had:
+			g.satchel.apply(g)
+			return "Migliorato • "+describe(id)
 		var worth: int = WORTH[FINDS[id][2]]
 		g.satchel.coins = mini(9999,g.satchel.coins+worth)
 		return "Già al massimo • +%d corone"%worth
@@ -261,6 +292,8 @@ func clear(g,at: Vector3,step: Vector3) -> Vector3:
 
 func lay(g,item: Dictionary,from: Vector3):
 	item.age = 0.
+	if not item.get("lv",0):
+		item.lv = source if source else g.path.level()
 	item.from = from+Vector3.UP*1.1
 	item.rung = false
 	item.node = figure(g,item)
@@ -393,7 +426,7 @@ func take(g,index: int):
 			g.battle_bar.found("Corone","+%d nella borsa"%item.coins,0)
 	else:
 		var find: Array = FINDS[item.id]
-		var line := gain(g,item.id)
+		var line := gain(g,item.id,item.lv)
 		Foley.play(g.land,["draw","latch","cloth","cloth","cloth","latch"][find[1]],-3.,.95)
 		if find[2]>=3:
 			Foley.play(g.land,"bell",-9.,1.5)
@@ -402,20 +435,27 @@ func take(g,index: int):
 	g.save()
 
 func clean(item) -> bool:
-	return item is Array and item.size()==4 and item[0] is int and item[0] in range(-1,FINDS.size()) and item[1] is int and item[1] in range(0,100) and item[2] is Vector3 and item[2].is_finite() and item[3] is int
+	return item is Array and item.size() in [4,5] and (item.size()==4 or item[4] is int) and item[0] is int and item[0] in range(-1,FINDS.size()) and item[1] is int and item[1] in range(0,100) and item[2] is Vector3 and item[2].is_finite() and item[3] is int
 
 func store(data: ConfigFile):
 	data.set_value("loot","owned",owned)
+	data.set_value("loot","levels",power)
 	# Two entries, so that saves from before the later places keep their shape.
 	data.set_value("loot","worn",worn.slice(0,3))
 	data.set_value("loot","more",worn.slice(3))
-	data.set_value("loot","ground",ground.filter(func(item): return item.id!=DROP).map(func(item): return [item.id,item.coins,item.at,1 if Raid.within(item.at) else item.level]))
+	data.set_value("loot","ground",ground.filter(func(item): return item.id!=DROP).map(func(item): return [item.id,item.coins,item.at,1 if Raid.within(item.at) else item.level,item.lv]))
 
 func restore(g,data: ConfigFile):
 	var bag = data.get_value("loot","owned",[])
 	if bag is Array:
 		for i in mini(bag.size(),FINDS.size()):
 			owned[i] = clampi(bag[i],0,PEAK) if bag[i] is int else 0
+	var levels = data.get_value("loot","levels",[])
+	for i in FINDS.size():
+		if owned[i]:
+			# Things from before had no level: they get the one of who carries them.
+			var lv = levels[i] if levels is Array and i<levels.size() else g.path.level()
+			power[i] = clampi(lv,0,g.path.TOP) if lv is int else 0
 	for part in [["worn",0,3],["more",3,SEATS-3]]:
 		var slots = data.get_value("loot",part[0],[])
 		if not slots is Array or slots.size()!=part[2]:
@@ -429,11 +469,12 @@ func restore(g,data: ConfigFile):
 		for item in left.slice(0,12):
 			if not clean(item):
 				continue
+			var lv: int = clampi(item[4],0,g.path.TOP) if item.size()==5 else 0
 			if item[3]!=0:
 				# An arena closes behind the player, so its spoils come along.
 				if item[0]>=0:
-					gain(g,item[0])
+					gain(g,item[0],lv)
 				else:
 					g.satchel.coins = mini(9999,g.satchel.coins+item[1])
 			else:
-				lay(g,{"id":item[0],"coins":item[1],"at":item[2],"level":0},item[2])
+				lay(g,{"id":item[0],"coins":item[1],"at":item[2],"level":0,"lv":lv},item[2])

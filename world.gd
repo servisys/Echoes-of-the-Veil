@@ -873,6 +873,8 @@ func resolve_contact(wave,z,distance: float):
 		remaining.erase(z)
 		duel.slew(self)
 		sides.slain(self,f.actor.position)
+		path.feats = mini(path.feats+Ranks.lesson(self,f),Path.THRESHOLDS[-1])
+		loot.source = Ranks.shown(self,f)
 		if z>=land.road.FIRST:
 			land.road.fell(self,z,f)
 		elif descent.level==descent.CROSSING:
@@ -906,6 +908,7 @@ func resolve_contact(wave,z,distance: float):
 		if z<land.road.FIRST:
 			satchel.collect(self,z)
 			loot.drop(self,z,f.actor.position)
+		loot.source = 0
 		if not descent.level and stage in [1,2] and z in satchel.KEEPERS and not party:
 			var job: Array = satchel.JOBS[satchel.KEEPERS.find(z)]
 			say(("Sigillo di bronzo • " if stage==2 else "")+job[0]+" • Porta a "+job[2])
