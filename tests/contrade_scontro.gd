@@ -64,12 +64,7 @@ func fight(id: String,group: String,level: int,smart: bool,dice: int) -> Diction
 	g.path.grow_to(level)
 	g.path.choose(id)
 	g.path.spec = Vocations.page(id).specs.keys()[0] if level>2 else ""
-	g.path.branches = [0,0,0]
-	var tier := 0
-	while g.path.available()>0:
-		var i: int = [0,0,0,2,0,2,0,2,2,2,1,1,1,1,1][tier]
-		g.path.learn(i,g.path.branches[i])
-		tier += 1
+	g.CharacterSheet.Trade.Talents.plant(g.path)
 	g.refresh()
 	g.craft.c.clear(true)
 	g.craft.c.rng.seed = 7+dice
@@ -77,7 +72,6 @@ func fight(id: String,group: String,level: int,smart: bool,dice: int) -> Diction
 	g.health = 100
 	g.echo = 0.
 	g.parry_wait = 0.
-	g.breath_wait = 0.
 	d.energy = d.FULL
 	d.gcd = 0.
 	d.shell = 0.
