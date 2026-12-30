@@ -21,6 +21,9 @@ const COUNT := 20
 const PRICE := [90,140,200,280]
 # Coats: body, mane and horns from dark to light, saddle cloth, eyes, glow.
 # Patterns: 1 stripes, 2 rosettes, 3 dapples.
+# Who made the models that art/ready.py starts from: the licence CC BY 4.0
+# wants them named where the player can read it. Links in assets/ASSETS.md.
+const MAKERS := ["“Armored Horse” di naminoff","“deer_full body” di zcxsad1","","“jaguar” di Ear.Rodriguez","“Horse Skeleton” di Diego Luján García"]
 const COATS := [
 	[{"id":"baio","name":"Baio della valle","line":"Mantello castano e criniera nera. Conosce ogni strada di Mira.","cast":"94886e","sock":"120d0b","cloth":"6a1c20"},
 	{"id":"morello","name":"Morello","line":"Nero come la notte oltre il ponte.","body":["060608","1c1b20","3a383c"],"hair":["020203","0a0a0d","1c1c22"],"cloth":"25304c"},
@@ -35,7 +38,7 @@ const COATS := [
 	{"id":"neve","name":"Ariete delle nevi","line":"Lana bianca di Monte Corvo e muso di pece.","body":["1a1a1e","c4c4c2","ffffff"],"hair":["55565a","c9c9c8","ffffff"],"horns":["33383f","7f8a94","d2dce4"],"cloth":"244a6a"},
 	{"id":"rame","name":"Ariete ramato","line":"Il più testardo. I Nani dicono che sia un complimento.","body":["1c0e08","6e3c24","b07a50"],"hair":["200f08","643620","a56c44"],"horns":["1a1614","4e463e","a2947e"],"cloth":"2c4a34"}],
 	[{"id":"leopardo","name":"Leopardo","line":"Rosette d’inchiostro su pelo d’ambra.","hair":["3a2412","c49458","fbf2de"],"cloth":"5a3018","eyes":"d8c04a"},
-	{"id":"tigre","name":"Tigre","line":"Quando corre, i Ferini smettono di parlare.","body":["120804","c0601c","fbf0dc"],"hair":["3a1c0a","e0a868","ffffff"],"cloth":"2a3a34","pattern":1,"mark":"0e0705","eyes":"e8b030"},
+	{"id":"tigre","name":"Tigre","line":"Quando corre, i Ferini smettono di parlare.","body":["3a1a08","b8662a","f6ead4"],"hair":["3a1c0a","e0a868","ffffff"],"cloth":"2a3a34","pattern":1,"mark":"0e0705","eyes":"e8b030"},
 	{"id":"pantera","name":"Pantera nera","line":"Restano solo gli occhi, e poi nemmeno quelli.","body":["020203","111116","2c2c36"],"hair":["040406","18181f","3c3c48"],"cloth":"4a1a2a","eyes":"8fe04a"},
 	{"id":"nevi","name":"Leopardo delle nevi","line":"Viene dalle Nevi Mute e non ha mai fretta.","body":["1c1e22","a9aaac","ffffff"],"hair":["5a5c60","c8c8c8","ffffff"],"cloth":"2a4a64","eyes":"8fd0e8"}],
 	[{"id":"pallido","name":"Destriero pallido","line":"Ossa chiare e fuoco azzurro. Non beve, non dorme.","body":["100d0b","6f6350","a89a80"],"cloth":"1f1a26","glow":"58c8ff"},

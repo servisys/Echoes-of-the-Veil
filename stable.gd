@@ -69,4 +69,8 @@ static func open(g,kind:=-1):
 					g.say("%s è tuo   •   X Chiama"%coat.name)
 		list.append(entry)
 	Folio.shelf(g,PAGE,main,"paw",Folio.named(list),104.,30)
+	if Mounts.MAKERS[kind]!="":
+		var by := Folio.words("Dal modello "+Mounts.MAKERS[kind]+(", sella di naminoff" if kind>0 else "")+" • sketchfab.com • CC BY 4.0, modificato",13,"8f8674")
+		by.name = "Makers"
+		main.add_child(by)
 	Folio.footer(g,PAGE,main,"Mount%d"%(ride.mine if ride.mine>=0 and ride.mine/4==kind else kind*4))

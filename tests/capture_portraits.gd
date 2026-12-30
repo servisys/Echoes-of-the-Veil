@@ -40,8 +40,8 @@ func run():
 		for i in 20:
 			steed.pose(1./30,0.,0.)
 		var head: Vector3 = steed.carried("head",steed.skeleton.get_bone_global_rest(steed.bones.head).origin)
-		var aim: Vector3 = head+[Vector3(0,-.12,.0),Vector3(0,.2,.05),Vector3(0,-.02,.0),Vector3(0,.0,-.05),Vector3(0,-.12,.0)][id/4]
-		camera.position = aim+Vector3(1.5,.25,-2.1).normalized()*[4.,4.6,3.1,2.7,4.][id/4]
+		var aim: Vector3 = head+[Vector3(0,-.12,.0),Vector3(0,.3,-.02),Vector3(0,-.02,.0),Vector3(0,.0,-.05),Vector3(0,-.12,.0)][id/4]
+		camera.position = aim+Vector3(1.5,.25,-2.1).normalized()*[3.6,4.,3.1,2.7,3.6][id/4]
 		camera.look_at(aim)
 		for i in 3:
 			await RenderingServer.frame_post_draw

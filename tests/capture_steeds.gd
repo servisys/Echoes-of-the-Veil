@@ -36,7 +36,7 @@ func run():
 		var spec := shot.split(",")
 		var steed = load("res://steed.gd").new()
 		world.add_child(steed)
-		steed.build(false,int(spec[0]),Mounts.COATS[int(spec[0])][int(spec[1])])
+		steed.build(OS.has_environment("HARNESS"),int(spec[0]),Mounts.COATS[int(spec[0])][int(spec[1])])
 		steed.quiet = true
 		var fast := float(spec[2])
 		for i in int(OS.get_environment("STEPS")) if OS.has_environment("STEPS") else 53:

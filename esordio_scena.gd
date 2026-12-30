@@ -236,11 +236,6 @@ func beast():
 	body.name = "Stag"
 	body.scale = Vector3.ONE*.8
 	body.quiet = true
-	var pale := ShaderMaterial.new()
-	pale.shader = preload("res://stag.gdshader")
-	pale.set_shader_parameter("grain",Steed.grain())
-	for id in ["Horse","Hair"]:
-		body.parts[id].material_override = pale
 	var seat := BoneAttachment3D.new()
 	body.skeleton.add_child(seat)
 	seat.bone_name = "head"

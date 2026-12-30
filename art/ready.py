@@ -295,6 +295,10 @@ def atlas_pictures(o):
             x,y=QUAD[m];out.paste(Image.fromarray((np.clip(a,0,1)*255).astype('uint8')).resize((h,h),Image.LANCZOS),(int(x*size),int((.5-y)*size)))
         out.save(os.path.join(PICT,name+'.webp'),quality=88,method=6)
 
+def faces_of(o,q):
+    # The straps have the upper left quarter of the picture, but for the girth.
+    u=o.data.uv_layers[0].data[q.loop_indices[0]].uv;v=o.data.vertices[q.vertices[0]].co
+    return 0 if u[0]<.5 and u[1]>=.5 and not -.45<-v.y<.3 else 1
 def horse():
     o,body,cloth,saddle,loose,armour=horse_parts();S,T=joints(HORSE)
     picture(image(o,'Base Color')[0],'horse',1024);picture(image(o,'Normal')[0],'horse_n',1024);atlas_pictures(o);atlas([cloth,saddle,loose,armour])
@@ -311,7 +315,13 @@ def horse():
         parts.append((bare(name,V,F,C,.6),X))
     for p,w in((body,near(game(points(body)),Hm)),(armour,near(game(points(armour)),Hm))):parts.append((p,w))
     paint(body,HORSE,S);parts.append((cloth,near(game(points(cloth)),Hm)))
-    for p in(saddle,loose):
+    # Bridle and straps stay on when it pulls the cart; the saddle comes off.
+    V=[];F=[]
+    for s in(-1,1):cheek(t,(s,1.33,-.66),(s,1.24,.8),.012,.022,V,F,26)
+    m=np.zeros(len(saddle.data.vertices),int)
+    for q in saddle.data.polygons:m[list(q.vertices)]=faces_of(saddle,q)
+    straps=take(saddle,m==0,'Straps');saddle=take(saddle,m==1,'Saddle');pull=leather(V,F,'Harness')
+    for p in(saddle,loose,straps,pull):
         P=game(points(p));w=near(P,Hm);k=(P[:,2]>-.42)|(P[:,1]<1.25);w[k]=trunk(P[k],S);parts.append((p,w))
     bpy.data.objects.remove(rig);rig=armature(T)
     for p,w in parts:put(p,back(moved(game(points(p)),w,M)));bind(p,w,rig)
@@ -434,7 +444,9 @@ def paint(o,c,S):
     for i in range(len(P)):
         q=Vector(P[i]+N[i]*.006);d=R*np.where(R@N[i]<0,-1,1)[:,None]+(0,.25,0);C[i,2]=np.mean([t.ray_cast(q,Vector(k),.6)[0] is None for k in d])
     C[:,2:3]=smooth(o,np.c_[C[:,2:3],1-C[:,2:3]],2)[:,:1]
-    a=o.data.color_attributes.new('Color','FLOAT_COLOR','POINT');a.data.foreach_set('color',C.ravel())
+    # The colours of the author, if any, would be exported in place of these.
+    for n in [q.name for q in o.data.color_attributes]:o.data.color_attributes.remove(o.data.color_attributes[n])
+    a=o.data.color_attributes.new('Color','FLOAT_COLOR','POINT');a.data.foreach_set('color',C.ravel());o.data.color_attributes.active_color=a;o.data.color_attributes.render_color_index=0
 
 STAG=dict(file='cervo-2',turn=180,tall=2.75,scale=1.,mid=.36,axis=1.27,bit=(.075,1.6,-1.46),
  S=dict(hips=(0,1.38,-.78),spine=(0,1.4,-.4),chest=(0,1.36,.05),neck=(0,1.42,.36),neck2=(0,1.6,.62),head=(0,1.8,.8),tail=(0,1.5,-1.1),tail2=(0,1.4,-1.17),tail3=(0,1.32,-1.18),
@@ -449,6 +461,8 @@ def split_cat(m):
     mi=slot(m);v=np.zeros(len(m.data.vertices),int)
     for p in m.data.polygons:v[list(p.vertices)]=p.material_index
     body=take(m,v==0,'Horse');eyes=take(m,v==2,'Eyes');jaw=take(m,(v==1)|(v==3),'Teeth')
+    for o in(eyes,jaw):
+        for n in [q.name for q in o.data.color_attributes]:o.data.color_attributes.remove(o.data.color_attributes[n])
     lab=pieces(eyes);P=game(points(eyes));C=np.zeros((len(P),4));C[:,3]=1
     for i in np.unique(lab):
         k=lab==i;c=(P[k].min(0)+P[k].max(0))/2;d=P[k]-c;r=np.abs(d).max();C[k,:3]=((d[:,2]>-.2*r)|(np.linalg.norm(d[:,:2],axis=1)>.3*r))[:,None]*1.

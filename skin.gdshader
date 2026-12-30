@@ -32,7 +32,7 @@ uniform vec3 mark : source_color = vec3(0.);
 uniform float rough = .62;
 uniform float metal = 0.;
 void fragment() {
-	vec3 base = mix(pattern==1 ? textureLod(skin,UV,5.5).rgb : texture(skin,UV).rgb,vec3(1.),bone);
+	vec3 base = mix(pattern==1 ? textureLod(skin,UV,mix(4.7,3.3,smoothstep(1.02,1.2,-UV2.x))).rgb : texture(skin,UV).rgb,vec3(1.),bone);
 	float shade = mix(1.,COLOR.b,step(.001,fur+bone));
 	float hair = texture(grain,UV*vec2(17.,41.)).r;
 	float light = dot(base,vec3(.2126,.7152,.0722))/usual;
@@ -47,7 +47,7 @@ void fragment() {
 	if (pattern>0) {
 		vec2 at = vec2(UV2.x,1.-UV2.y);
 		float leg = 1.-smoothstep(.72,.9,at.y);
-		float ink = (1.-COLOR.g)*(pattern==1 ? mix(texture(figure,at*vec2(1.1,.8)).r,texture(figure,vec2(at.y*1.9,at.x*.7)).r,leg) : texture(figure,at*1.1).b*smoothstep(.75,1.05,at.y));
+		float ink = (1.-COLOR.g)*(pattern==1 ? (1.-.35*smoothstep(1.05,1.25,-at.x))*mix(texture(figure,at*vec2(1.1,.8)).r,texture(figure,vec2(at.y*1.9,at.x*.7)).r,leg) : texture(figure,at*1.1).b*smoothstep(.75,1.05,at.y));
 		base = mix(base,mark*(.5+.5*smoothstep(0.,.8,light)),ink*(pattern==1 ? 1.-.5*smoothstep(1.3,2.,light) : .8));
 	}
 	base *= cast;

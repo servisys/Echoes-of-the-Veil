@@ -97,7 +97,7 @@ func dress(harness: bool,coat: Dictionary):
 				mesh.material_override = drawn(spec.file,coat,"body",spec.ready)
 			"Armour" when spec.has("ready"):
 				mesh.material_override = drawn("tack",{"id":"steel","steel":["22252b","8b919b","eef0f4"]},"steel",.3)
-			"Saddle","Loose" when spec.has("ready"):
+			"Saddle","Loose","Straps","Harness" when spec.has("ready"):
 				mesh.material_override = drawn("tack",{},"",0.)
 			"Cloth" when spec.has("ready"):
 				mesh.material_override = drawn("tack",coat,"cloth",.17)
