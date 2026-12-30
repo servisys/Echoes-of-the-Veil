@@ -21,6 +21,7 @@ func run():
 	print("apertura ms ",(Time.get_ticks_usec()-was)/1000)
 	g.set_physics_process(false)
 	g.land.road.rehearse(g,"campioni")
+	g.refresh()
 	g.file = ""
 	g.close()
 	var worst := 0.

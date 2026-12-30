@@ -517,9 +517,13 @@ func settle_camps(g):
 	for c in CAMPS.size()+LAIRS.size():
 		var plan: Array = CAMPS[c] if c<PLAIN else LAIRS[c-PLAIN]
 		var gap: float = Vector2(g.hero.position.x,g.hero.position.z).distance_to(plan[0])
-		if gap>FORGET+20. or g.onset.hushed(g,plan[0]):
-			continue
 		var first := base(c)
+		if gap>FORGET+20. or g.onset.hushed(g,plan[0]):
+			# After a jump the camps left behind would stay for ever.
+			for i in plan[1].size():
+				if g.foes.has(first+i) and not g.foes[first+i].alert:
+					g.land.road.remove(g,first+i)
+			continue
 		# Nobody comes back within sight, see living.gd and contrade.gd.
 		# Whoever an errand asks for is there at once, as before.
 		if g.vite.empty(g,c):
