@@ -52,7 +52,7 @@ func village():
 	var t := Land.TOWN
 	for p in [Vector2(-101.,69.),Vector2(-71.4,75.6),Vector2(-93.,84.)]:
 		lantern(p,"ffc27a")
-	# Fausto's stall: string of every colour, to tie to a finger.
+	# Delio's stall: string of every colour, to tie to a finger.
 	var stall: Node3D = s.root(t+Vector2(-13.4,3.2),1.7)
 	s.put(stall,Vector3(0,.85,0),Vector3(2.4,.1,1.),"8a6a4a")
 	for q in [-1,1]:

@@ -285,7 +285,12 @@ const PLACES := [
 	["Bosco dei nati",TERRA,Vector3(-40,0,101),"tree","5a7a46","Un albero per ogni bambino del villaggio.",9],
 	["Campana capovolta",TERRA,Vector3(-94,0,104),"bell","4f86b4","Una cappella senza tetto, e una voce.",8],
 	["Radura rossa",TERRA,Vector3(-127,0,106),"skull","a03038","Chi ci va, lo fa apposta.",9],
-	["Dogana sulla collina",TERRA,Vector3(133,0,97),"castle","8a3a3e","Lo steccato dei Gabellieri.",13]
+	["Dogana sulla collina",TERRA,Vector3(133,0,97),"castle","8a3a3e","Lo steccato dei Gabellieri.",13],
+	# Strongholds of the other living lands, see contrada.gd.
+	["Voliera",MONTE,Vector3(-428,0,81),"castle","8a3a3e","Gabbie piene di corvi, e uomini con le reti.",6],
+	["Cava delle Voci",NEVI,Vector3(108,0,-3216),"castle","8a3a3e","Qui si tagliano le parole gelate, per venderle.",6],
+	["Distilleria",PALUDE,Vector3(64,0,-3926),"castle","8a3a3e","Bolle la nebbia e la mette in bottiglia.",6],
+	["Banco dei Minuti",ALBA,Vector3(-46,0,-2792),"castle","8a3a3e","Si prestano minuti. Si rivogliono con gli interessi.",6]
 ]
 # Where carts and boats stop. ride.gd owns the list once it is there.
 const STOPS := [["Molo",Vector3(9.4,0,23.6),"barca"]]

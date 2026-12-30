@@ -23,7 +23,7 @@ const FOLK := {
 	"cecco":["Cecco","Nove anni, una voce enorme","ferry",Color(1.,.8,.55),Color("7a4a2a"),.74,[[8.,"neve"],[11.,"teatrino"],[14.,"pozzo"],[17.,"neve"],[20.,"casa pane"]]],
 	"marina":["Marina","Aspetta un bambino, e ha paura","mira",Color(.6,.75,.7),Color("4a2a20"),1.,[[8.,"panni"],[11.,"fuoco"],[12.5,"soglia"],[17.,"panni"],[20.5,"casa alta"]]],
 	"iginia":["Iginia","Mastra di volte","mira",Color(.7,.68,.62),Color("b0a8a0"),1.03,[[7.,"officina"],[12.,"pozzo"],[14.,"officina"],[21.,"casa levante"]]],
-	"ubaldo":["Ubaldo","Burattinaio senza applausi","ferry",Color(.62,.35,.4),Color("2a2028"),1.02,[[7.5,"teatrino"],[13.,"lavagna"],[15.,"teatrino"],[21.,"casa lana"]]],
+	"onofrio":["Onofrio","Burattinaio senza applausi","ferry",Color(.62,.35,.4),Color("2a2028"),1.02,[[7.5,"teatrino"],[13.,"lavagna"],[15.,"teatrino"],[21.,"casa lana"]]],
 	"ardita":["Ardita","Cresciuta tra i lupi","mira",Color(.55,.5,.45),Color("d8d0c0"),1.04,[[6.,"tana"],[13.,"legnaia"],[15.,"tana"],[22.,"casa nord"]]],
 	"ruggero":["Ruggero","Tagliava parole","smith",Color(.6,.65,.7),Color("5a4a40"),1.05,[[7.,"legnaia"],[12.,"pozzo due"],[15.,"lavagna"],[21.5,"casa nord"]]],
 	"viandante":["Un uomo con una scala","Va a ringraziare","smith",Color(.72,.66,.5),Color("a89888"),.99,[[0.,"sentiero"]]],
@@ -34,7 +34,7 @@ const CALLED := [
 	["ruggero","built day","cava"],
 	["cecco","@ascolto","casa pane"],
 ]
-const MEET := {"gilda":"fuoco","baldo":"porta ovest","norma":"porta est","leandro":"banco","cecco":"neve","marina":"panni","iginia":"officina","ubaldo":"teatrino","ardita":"tana"}
+const MEET := {"gilda":"fuoco","baldo":"porta ovest","norma":"porta est","leandro":"banco","cecco":"neve","marina":"panni","iginia":"officina","onofrio":"teatrino","ardita":"tana"}
 const SERVICES := {
 	"gilda":[["rest"],["brew"]],
 	"leandro":[["tonic",12],["brew"]],
@@ -49,13 +49,13 @@ const HELLO := {
 	"cecco":["«Io ce l’ho una voce. È qui.» Si tocca la pancia. «È grandissima. Non sta quasi più dentro.»","«Quando sei fuori, lontano, tu gridi? Com’è?»"],
 	"marina":["«Scalcia. Senza rumore, bravo. Ma quando nasce?»","«Mia madre dice che sono nata muta e che è stata una fortuna. Poi però ho pianto anch’io, da qualche parte.»"],
 	"iginia":["«Non tirare su un muro se prima non hai sentito che cosa dice la stanza.»","«Il soffitto della chiesa era mio. Reggeva. È stato il monte, a non reggere.»"],
-	"ubaldo":["Un burattino ti fa l’inchino. Ubaldo, dietro, no.","«Prima ridevano. Adesso scuotono le spalle, zitti. È quasi peggio.»"],
+	"onofrio":["Un burattino ti fa l’inchino. Onofrio, dietro, no.","«Prima ridevano. Adesso scuotono le spalle, zitti. È quasi peggio.»"],
 	"ardita":["Ardita annusa l’aria, poi te. «Va bene» decide.","«I lupi non parlano mai a caso. Stareste bene, con loro.»"],
 	"ruggero":["«Ne ho tagliate migliaia. Le ultime le riconoscevo dal peso. Le parole d’amore pesano poco, lo sapevi?»","«Adesso le riporto a casa, una per volta. Certe case non ci sono più.»"],
 	"viandante":["«La scala? È per salire a dire grazie. La montagna è alta, e io ho poca voce.»"],
 }
 const SHORT := ["gilda","cecco","viandante"]
-const TRADE := {"architetto":"«Iginia ti ha guardato le mani e ha tirato fuori il filo a piombo. È un buon segno.»","burattinaio":"«I pupazzi di Ubaldo si sono girati tutti verso di te. Ubaldo giura che non è stato lui.»","branco":"«Ardita dice che porti addosso l’odore di qualcuno che manca anche a lei.»","barbaro":"«Tu… tu lo sai che qui non si può, vero?»","bardo":"«Un cantore. Ah. Mi dispiace. Davvero.»","monaco":"«Finalmente uno a cui il silenzio è venuto bene da solo.»","paladino":"«Quell’armatura. Ti prego. Un po’ d’olio sulle giunture.»","mago":"«Le formule le bisbigli? E funzionano lo stesso?»","negromante":"«I morti di qui non ti rispondono. Stanno tenendo la nota.»","ladro":"«Sei qui da un’ora e non ti avevo sentito. Complimenti. E svuota le tasche.»","guerriero":"«Lo scudo appoggialo sulla lana. Se cade, cade tutto.»"}
+const TRADE := {"architetto":"«Iginia ti ha guardato le mani e ha tirato fuori il filo a piombo. È un buon segno.»","burattinaio":"«I pupazzi di Onofrio si sono girati tutti verso di te. Onofrio giura che non è stato lui.»","branco":"«Ardita dice che porti addosso l’odore di qualcuno che manca anche a lei.»","barbaro":"«Tu… tu lo sai che qui non si può, vero?»","bardo":"«Un cantore. Ah. Mi dispiace. Davvero.»","monaco":"«Finalmente uno a cui il silenzio è venuto bene da solo.»","paladino":"«Quell’armatura. Ti prego. Un po’ d’olio sulle giunture.»","mago":"«Le formule le bisbigli? E funzionano lo stesso?»","negromante":"«I morti di qui non ti rispondono. Stanno tenendo la nota.»","ladro":"«Sei qui da un’ora e non ti avevo sentito. Complimenti. E svuota le tasche.»","guerriero":"«Lo scudo appoggialo sulla lana. Se cade, cade tutto.»"}
 const CAMP := [
 	"«A levante hanno aperto una cava. Tagliano le parole gelate e le vendono, a blocchi. C’è chi si è comprato la voce di mia madre, per farla cantare a cena.»",
 	"«Le casse sono aperte. Stanotte è passata una voce sopra i tetti, diceva “arrivo”. Ma Ser Ottavio è ancora là.»",
@@ -71,7 +71,7 @@ const NEWS := [
 	["+grotta_calda","«Nella grotta ai piedi del canalone adesso c’è un fuoco. Ci si va a litigare, a turno.»"],
 	["+volta_rende","«Sotto la volta di Iginia, se dici una cosa, ti torna gentile. Non so come fa.»"],
 	["+volta_tiene","«Sotto la volta di Iginia puoi dire tutto. Non esce niente. C’è la fila.»"],
-	["+fili_tagliati","«Ubaldo ha un burattino senza fili. Cammina da solo. Male, come camminiamo noi.»"],
+	["+fili_tagliati","«Onofrio ha un burattino senza fili. Cammina da solo. Male, come camminiamo noi.»"],
 	["+lupo_canta","«Stanotte ha ululato un lupo. È venuta giù un po’ di neve, e nessuno ha avuto paura.»"],
 	["monte.free","«Dal Corvo sono scesi due corvi veri. Fanno cra. Forte. Nessuno ha avuto il coraggio di dirglielo.»"],
 	["monte.+monte_nome","«Al rifugio, giù, l’eco ha imparato ad aspettare. Magari insegna qualcosa anche a questa montagna.»"],
@@ -171,8 +171,8 @@ const STORIES := {
 				"say":"«Sai che cosa tiene su una volta?» Iginia non aspetta la risposta. «Il fatto che ogni pietra vorrebbe cadere. Tutte, nello stesso momento, ognuna addosso all’altra. Ci ho messo sessant’anni a capire che era una bella notizia.»\n\nTi dà il suo scalpello. Il manico ha la forma della sua mano, e un po’ anche della tua.",
 				"yes":"Reggerà","end":[90,5,8,true]},
 		]},
-	"fili":{"title":"Quaranta fili","icon":"drama-masks","tint":"9a4a5a","giver":"ubaldo","trade":"burattinaio",
-		"offer":"Ubaldo non muove le mani. Il burattino si inchina lo stesso.\n\n«Hai visto» dice. «Bene. Allora non sono matto, o lo siamo in due.»\n\n«Ne avevo fatti quaranta, uno per ogni voce del coro. Per ricordarli. Una notte se ne sono andati tre. Coi loro piedi. I fili però andavano su, in alto, e in alto non c’ero io.»\n\n«Qualcuno me li muove. Tu i fili li vedi. Vai a vedere dove finiscono.»",
+	"fili":{"title":"Quaranta fili","icon":"drama-masks","tint":"9a4a5a","giver":"onofrio","trade":"burattinaio",
+		"offer":"Onofrio non muove le mani. Il burattino si inchina lo stesso.\n\n«Hai visto» dice. «Bene. Allora non sono matto, o lo siamo in due.»\n\n«Ne avevo fatti quaranta, uno per ogni voce del coro. Per ricordarli. Una notte se ne sono andati tre. Coi loro piedi. I fili però andavano su, in alto, e in alto non c’ero io.»\n\n«Qualcuno me li muove. Tu i fili li vedi. Vai a vedere dove finiscono.»",
 		"yes":"Seguo i fili","steps":[
 			{"help":"Tre burattini sono scappati verso il coro di ghiaccio, a levante. Trovali.","travel":"Cerca i tre burattini",
 				"seek":[[Vector2(122.,6.),"Raccogli","Il piccolo Tenore • Ha i piedi consumati. Ha camminato davvero"],[Vector2(132.,54.),"Raccogli","La Contralto • Un filo le esce dal petto e va in su, teso"],[Vector2(90.,4.),"Raccogli","Il Basso • Quando lo tocchi, la tua mano si alza da sola"]],
@@ -185,8 +185,8 @@ const STORIES := {
 				"say":"Una bambina di ghiaccio, trasparente come un bicchiere. Quarantunesima voce: era troppo piccola per il coro, e l’avevano messa a voltare le pagine.\n\n«Volevo solo che si muovessero» dice. «Stanno fermi da tanto.»\n\nHa quaranta fili legati alle dita. Le dita sono blu.",
 				"choices":[{"row":"Tagli i fili, uno per uno","fx":{"mark":["fili_tagliati"],"love":7},"then":"A ogni filo che cade lei apre un dito. Al quarantesimo ride e muove le mani nell’aria, vuote.\n\nIn paese un burattino si alza, si guarda le ginocchia, e fa un passo per conto suo."},
 					{"row":"Le insegni a tenerli senza farsi male","fx":{"mark":["fili_tenuti"],"fame":1,"lasting":1.15},"then":"«Più lento. Il filo non si tira: si accompagna.» Impara subito.\n\nLa notte, sul lago, chi passa giura di avere visto quaranta figure pattinare senza un rumore."}]},
-			{"help":"Ubaldo ti aspetta dietro il teatrino, per una volta senza burattini in mano.","who":"ubaldo",
-				"say":[["+fili_tagliati","Il burattino senza fili ti viene incontro, inciampa, si rialza. Ubaldo ha le mani in tasca e non sa che cosa farne.\n\n«Non mi serve più» dice. «È il momento più bello della mia carriera.»"],"«Una bambina» ripete Ubaldo. «Voltava le pagine. E chi se la ricordava.»\n\nPrende un pezzo di legno chiaro, il coltellino. «Quarantuno» dice."],
+			{"help":"Onofrio ti aspetta dietro il teatrino, per una volta senza burattini in mano.","who":"onofrio",
+				"say":[["+fili_tagliati","Il burattino senza fili ti viene incontro, inciampa, si rialza. Onofrio ha le mani in tasca e non sa che cosa farne.\n\n«Non mi serve più» dice. «È il momento più bello della mia carriera.»"],"«Una bambina» ripete Onofrio. «Voltava le pagine. E chi se la ricordava.»\n\nPrende un pezzo di legno chiaro, il coltellino. «Quarantuno» dice."],
 				"yes":"Sipario","end":[90,5,8,true]},
 		]},
 	"capo":{"title":"Il lupo che tace","icon":"paw","tint":"8a7a5a","giver":"ardita","trade":"branco",
