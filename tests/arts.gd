@@ -141,6 +141,45 @@ func run():
 	g.battle_bar.activate(6)
 	step(8.4)
 	assert(g.health in range(65,76) and g.arts.power<0,str(g.health))
+	# Iron orc: faster, and a third of each wound stays outside.
+	arena(0,8)
+	g.battle_bar.activate(6)
+	assert(g.arts.ward(30)==20 and g.arts.speed()>1. and g.arts.blood==34.)
+	step(8.2)
+	assert(g.arts.ward(30)==30 and g.arts.speed()==1.)
+	# Half elf: both halves help.
+	arena(0,9)
+	g.battle_bar.activate(6)
+	assert(g.health==80 and g.echo==0. and g.arts.speed()>1.)
+	step(4.2)
+	assert(g.arts.speed()==1.)
+	# Half orc: the worse it goes, the harder the blow.
+	arena(0,10)
+	g.battle_bar.activate(6)
+	g.health = 100
+	var whole: int = g.arts.fury(g)
+	g.health = 10
+	assert(whole>0 and g.arts.fury(g)>whole)
+	step(8.2)
+	assert(g.arts.fury(g)==0)
+	# Troll: a boulder for somebody only, and wounds that close by themselves.
+	arena(0,11)
+	g.hero.position = Vector3(0,0,20)
+	g.battle_bar.activate(6)
+	assert(g.arts.blood==0. and g.arts.power<0)
+	arena(0,11)
+	for key in g.foes:
+		g.foes[key].root = 0.
+	g.battle_bar.activate(6)
+	assert(g.remaining[-5]<900 and g.foes[-5].root>=1.9 and g.arts.blood==26. and g.arts.power<0)
+	for origin in [10,11]:
+		arena(0,origin)
+		g.hero.position = Vector3(0,0,20)
+		g.health = 20
+		g.arts.mend = 0.
+		for i in 91:
+			g.arts.tick(g,.1)
+		assert(g.health==(23 if origin==11 else 20),str(g.health))
 	g.arts.clear(g)
 	assert(g.arts.bolts.is_empty() and g.arts.lights.is_empty() and g.arts.wounds.is_empty())
 	# Every class wears gear of its own, with or without a helm.

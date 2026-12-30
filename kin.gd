@@ -5,7 +5,7 @@ extends RefCounted
 # heads are reshaped in art/kin.py and art/visage.py.
 const Visage = preload("res://visage.gd")
 const Beasts = preload("res://beasts.gd")
-enum {HUMAN,ELF,DWARF,BEAST,DEAD,ORC,GOBLIN,HILL}
+enum {HUMAN,ELF,DWARF,BEAST,DEAD,ORC,GOBLIN,HILL,IRON,HALFELF,HALFORC,TROLL}
 static var shapes := {}
 static var paints := {}
 
@@ -98,7 +98,7 @@ static func wear(look: Node3D,origin: int,helm: bool,job:=-1,list:=[]):
 				return hairs),Visage.part("Brows",origin,list))
 		var iris_: String = Visage.IRISES[origin][list[Visage.IRIS]]
 		# The eyes of the living take a colour, those of the other origins shine.
-		var living := origin in [HUMAN,DWARF,ORC,HILL]
+		var living := origin in [HUMAN,DWARF,ORC,HILL,HALFELF,HALFORC]
 		put(seat,"Eyes",paint("eyes%s%s"%[living,iris_ if not living or list[Visage.IRIS]>0 else ""],func():
 			var iris := StandardMaterial3D.new()
 			iris.albedo_texture = Look.texture("mira_eyes")
@@ -189,12 +189,10 @@ static func wear(look: Node3D,origin: int,helm: bool,job:=-1,list:=[]):
 		ORC:
 			# Tusks part the lips, and come out under the edge of a helm.
 			put(seat,"Tusks%d"%int(woman),paint("tusk",plain.bind(Color("d8c9a4"))))
-			if helm or job==2:
-				put(seat,"Ears5",flesh_(list,ORC)).scale = Vector3(1.32,1.,1.)
+			hang(seat,ORC,helm or job==2,list,1.32)
 		GOBLIN:
 			# No helm was ever made for these ears.
-			if helm or job==2:
-				put(seat,"Ears6",flesh_(list,GOBLIN)).scale = Vector3(1.12,1.,1.)
+			hang(seat,GOBLIN,helm or job==2,list,1.12)
 			put(seat,"Rings6",paint("ring",metal.bind(Color("d9a04a"))))
 		HILL:
 			# Whoever leaves the hills takes the pan along.
@@ -203,9 +201,27 @@ static func wear(look: Node3D,origin: int,helm: bool,job:=-1,list:=[]):
 			var pan := put(hook,"Pan7",paint("pan",metal.bind(Color("4a4440"))))
 			pan.position = Vector3(-.13,.90,-.250)
 			pan.rotation = Vector3(.10,0.,2.75)
+		IRON:
+			# They cap their tusks with the iron they forge.
+			put(seat,"Iron8",paint("iron",metal.bind(Color("4c4a4a"))))
+			put(seat,"Tusks%d"%int(woman),paint("iron_tusk",metal.bind(Color("a8a49c"))))
+			hang(seat,IRON,helm or job==2,list,1.32)
+		HALFELF:
+			hang(seat,HALFELF,helm or job==2,list,1.32)
+		HALFORC:
+			put(seat,"Tusks2",paint("tusk",plain.bind(Color("d8c9a4"))))
+			hang(seat,HALFORC,helm or job==2,list,1.32)
+		TROLL:
+			put(seat,"Tusks%d"%(4 if woman else 3),paint("tusk",plain.bind(Color("d8c9a4"))))
+			hang(seat,TROLL,helm or job==2,list,1.12)
 	for node in look.traits:
 		for part in node.find_children("*","GeometryInstance3D",true,false):
 			part.set_meta("shown",true)
+
+# Ears that come out of a helm or a hood. Without one the head has its own.
+static func hang(seat: Node3D,origin: int,covered: bool,list: Array,wide: float):
+	if covered:
+		put(seat,"Ears%d"%origin,flesh_(list,origin)).scale = Vector3(wide,1.,1.)
 
 # Beards hang from the chin guard under a helm.
 static func bristle(seat: Node3D,origin: int,helm: bool,list: Array,dye: Color):
@@ -218,7 +234,7 @@ static func bristle(seat: Node3D,origin: int,helm: bool,list: Array,dye: Color):
 	chin.name = "Chin"
 	seat.add_child(chin)
 	chin.position = Vector3(0.,-.075,.05) if helm else Vector3.ZERO
-	put(chin,"Beard",Visage.locks(dye),Visage.beard(kind!="Corta")).scale = Vector3(1.24,1.,1.09) if origin==DWARF else Vector3([1.,1.,1.,1.,.985,1.08,1.,1.][origin],1.,1.)
+	put(chin,"Beard",Visage.locks(dye),Visage.beard(kind!="Corta")).scale = Vector3(1.24,1.,1.09) if origin==DWARF else Vector3([1.,1.,1.,1.,.985,1.08,1.,1.,1.05,1.,1.05,1.04][origin],1.,1.)
 	if kind=="Intrecciata":
 		braids(chin,dye)
 

@@ -6,7 +6,7 @@ extends RefCounted
 # choice, so characters made earlier stay as they were. Shapes come from
 # art/visage.py.
 enum {SEX,HEIGHT,BUILD,SKIN,EYES,IRIS,NOSE,MOUTH,HAIR,DYE,BEARD}
-enum {HUMAN,ELF,DWARF,BEAST,DEAD,ORC,GOBLIN,HILL}
+enum {HUMAN,ELF,DWARF,BEAST,DEAD,ORC,GOBLIN,HILL,IRON,HALFELF,HALFORC,TROLL}
 const FIELDS := ["sex","height","build","skin","eyes","iris","nose","mouth","hair","dye","beard"]
 const SEXES := ["Maschio","Femmina"]
 const HEIGHTS := ["Media","Molto bassa","Bassa","Alta","Molto alta"]
@@ -21,8 +21,8 @@ const STYLE := ["Della stirpe","Corti","Folti","Ciuffo","Rasati ai lati","Casche
 const BALD := 11
 # One for each origin, men and women: two people of the same people must not
 # be taken for each other from behind.
-const OWN_STYLE := [[1,7,1,BALD,BALD,4,BALD,10],[7,7,10,7,5,9,8,6]]
-const BEARDS := [["Nessuna","Corta","Lunga"],[],["Intrecciata","Corta","Lunga","Nessuna"],[],["Nessuna","Corta","Lunga"],["Nessuna","Corta","Lunga","Intrecciata"],[],[]]
+const OWN_STYLE := [[1,7,1,BALD,BALD,4,BALD,10,7,8,2,3],[7,7,10,7,5,9,8,6,8,7,9,10]]
+const BEARDS := [["Nessuna","Corta","Lunga"],[],["Intrecciata","Corta","Lunga","Nessuna"],[],["Nessuna","Corta","Lunga"],["Nessuna","Corta","Lunga","Intrecciata"],[],[],["Nessuna","Corta","Lunga"],["Nessuna","Corta"],["Nessuna","Corta","Lunga","Intrecciata"],["Nessuna","Lunga"]]
 # Colours, the first is the one of the origin.
 const SKINS := [
 	["f2d2b8","e0b08c","c08a62","8f5f42","5e3d2c"],
@@ -32,7 +32,11 @@ const SKINS := [
 	["9edbff","b8c4c8","7fa8b8","a8b49c","8890b0"],
 	["7f8a5c","6b7a72","8f8f86","6a5a44","4c5a3e"],
 	["9aa84a","7f9a5a","b8a050","6f8a78","a87a4a"],
-	["f2ceb0","dca888","b98560","8a5a40","ffdcc8"]]
+	["f2ceb0","dca888","b98560","8a5a40","ffdcc8"],
+	["76787a","8a7466","68786a","a4a8aa","54575a"],
+	["f0d4c0","e0b594","c39068","92644a","dcdcec"],
+	["a8a07c","8f9a80","b89470","7a6a50","c4b8a0"],
+	["7f9aa4","6f8a78","9a98a8","8a9a5a","5f7088"]]
 # Picture and tint of the skin. The fur of the beast folk takes only the tint.
 const FLESH := [
 	[Color(1.,1.,1.),Color(.90,.81,.74),Color(.72,.58,.47),Color(1.3,1.22,1.16),Color(.82,.80,.84)],
@@ -42,8 +46,12 @@ const FLESH := [
 	[Color(.52,.70,.80),Color(.74,.80,.80),Color(.38,.54,.62),Color(.62,.70,.56),Color(.50,.52,.70)],
 	[Color(.57,.64,.48),Color(.42,.58,.60),Color(.58,.70,.72),Color(.44,.44,.36),Color(.30,.42,.30)],
 	[Color(.68,.80,.40),Color(.50,.78,.46),Color(.78,.82,.38),Color(.44,.68,.62),Color(.70,.60,.36)],
-	[Color(1.02,.93,.86),Color(.92,.77,.67),Color(.72,.58,.47),Color(1.25,1.14,1.06),Color(1.06,1.,.96)]]
-const FACE := [[0,0,0,1,1],[0,0,0,0,0],[2,2,2,1,2],[0,0,0,0,0],[3,3,3,3,3],[2,2,2,2,2],[3,3,3,3,3],[0,0,0,1,0]]
+	[Color(1.02,.93,.86),Color(.92,.77,.67),Color(.72,.58,.47),Color(1.25,1.14,1.06),Color(1.06,1.,.96)],
+	[Color(.56,.67,.74),Color(.70,.66,.62),Color(.50,.68,.60),Color(.80,.94,1.04),Color(.40,.48,.54)],
+	[Color(.99,.98,1.),Color(.91,.84,.80),Color(.76,.65,.56),Color(1.3,1.25,1.24),Color(.86,.94,1.10)],
+	[Color(.76,.80,.66),Color(.65,.78,.68),Color(.84,.74,.62),Color(.56,.52,.44),Color(.90,.92,.86)],
+	[Color(.55,.78,.98),Color(.48,.70,.70),Color(.68,.78,1.02),Color(.60,.78,.50),Color(.40,.56,.80)]]
+const FACE := [[0,0,0,1,1],[0,0,0,0,0],[2,2,2,1,2],[0,0,0,0,0],[3,3,3,3,3],[2,2,2,2,2],[3,3,3,3,3],[0,0,0,1,0],[2,2,2,2,2],[0,0,0,1,0],[2,2,2,2,2],[3,3,3,3,3]]
 const IRISES := [
 	["7a5a3a","3f78c0","4f9a4a","8a8f98","b8862a","2c2420"],
 	["9fd0ff","62ffd8","c79bff","ffe08a","ff9ab0","ffffff"],
@@ -52,7 +60,11 @@ const IRISES := [
 	["62ffd8","62b4ff","c79bff","ff6a4a","e8f0ff","b8ff62"],
 	["b8862a","c0482a","8a8f98","4f9a4a","7a5a3a","2c2420"],
 	["ffd83a","ff8a30","9ae04a","ff5a4a","62d8ff","e8e8e8"],
-	["7a5a3a","4f9a4a","3f78c0","8a8f98","b8862a","2c2420"]]
+	["7a5a3a","4f9a4a","3f78c0","8a8f98","b8862a","2c2420"],
+	["ff5a2a","ffd83a","ff9a50","e8e8e8","9ae04a","ff4a6a"],
+	["4f9a7a","3f78c0","7a5a3a","8a8f98","b8862a","7a5aa0"],
+	["7a5a3a","b8862a","4f9a4a","8a8f98","c0482a","2c2420"],
+	["ffb84a","9ae04a","62d8ff","ff7a4a","e8e8e8","c79bff"]]
 const DYES := [
 	["8a5230","1e1916","4a2f20","b88548","e0c48a","c04a1a","8c8c90","ece8e0"],
 	["dfe6f4","1e1c2a","5a5f9a","e0c48a","8fd0d8","b27ac8","8c8c98","c86a5a"],
@@ -61,7 +73,11 @@ const DYES := [
 	["2a2c38","ece8e0","6a7480","3a5a60","5a3a5c","62b8a8","8a2a30","c8b890"],
 	["1e1916","4a2f20","8c8c90","ece8e0","8a2a20","5a3420","3a4a30","c07a34"],
 	["2a2620","ece8e0","8a3a20","5a5a30","b88548","8c8c90","4a2a4a","c04a1a"],
-	["7a4a28","4a2f20","b88548","1e1916","c04a1a","e0c48a","8c8c90","ece8e0"]]
+	["7a4a28","4a2f20","b88548","1e1916","c04a1a","e0c48a","8c8c90","ece8e0"],
+	["1a1614","3a3432","8c8c90","ece8e0","6a1a18","4a2f20","2a3440","8a5230"],
+	["b88548","1e1916","5a3a24","e0c48a","dfe6f4","c04a1a","8c8c98","ece8e0"],
+	["2a201a","1e1916","5a3420","8a5230","b88548","8a2a20","8c8c90","ece8e0"],
+	["b85a24","3a4a30","2a3a5a","8c8c90","ece8e0","7a2a5a","1e1916","4a6a5a"]]
 static var store: Resource
 static var heads := {}
 static var paints := {}
@@ -209,7 +225,7 @@ static func crown(origin: int) -> Transform3D:
 		return Transform3D(Basis.from_scale(Vector3(1.09,1.07,1.09)),middle-middle*Vector3(1.09,1.07,1.09))
 	if origin==ELF:
 		return Transform3D(Basis.from_scale(Vector3(1.02,1.05,1.08)),Vector3(0.,-1.62*.05,-.004))
-	return Transform3D(Basis.from_scale(Vector3([1.,1.,1.10,1.,.985,1.05,1.03,1.05][origin],1.,1.)),Vector3.ZERO)
+	return Transform3D(Basis.from_scale(Vector3([1.,1.,1.10,1.,.985,1.05,1.03,1.05,1.02,1.,1.03,1.02][origin],1.,1.)),Vector3.ZERO)
 
 # ---------------------------------------------------------------- materials
 
@@ -257,7 +273,7 @@ static func skin(list: Array,origin: int) -> Material:
 		m.metallic_specular = .42
 		# Light goes a little way into the ears and the nose.
 		m.backlight_enabled = true
-		m.backlight = Color(.10,.035,.02) if origin in [HUMAN,DWARF,HILL] else Color(.03,.035,.05)
+		m.backlight = Color(.10,.035,.02) if origin in [HUMAN,DWARF,HILL,HALFELF,HALFORC] else Color(.03,.035,.05)
 		m.rim_enabled = true
 		m.rim = .22
 		m.rim_tint = .6

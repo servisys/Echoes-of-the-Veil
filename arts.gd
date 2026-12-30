@@ -9,7 +9,7 @@ const Husk = preload("res://husk.gd")
 const Look = preload("res://champion.gd")
 const Wolf = preload("res://wolf.gd")
 enum {FIRST,SECOND,BLOOD}
-enum {HUMAN,ELF,DWARF,BEAST,DEAD,ORC,GOBLIN,HILL}
+enum {HUMAN,ELF,DWARF,BEAST,DEAD,ORC,GOBLIN,HILL,IRON,HALFELF,HALFORC,TROLL}
 # caption, title, symbol, colour, reach of the target, seconds to come back, effect
 const CLASS := [
 	[["Fermezza","Fermezza","shield","ffb074",0.,12.,"Per 1,6 secondi nessun colpo ti ferisce, e chi ti sta addosso viene respinto."],
@@ -33,11 +33,17 @@ const ORIGIN := [
 	["Soglia","Fuochi della soglia","candle","5effd8",0.,36.,"Per 8 secondi fuochi freddi bruciano chi ti è vicino. Un colpo mortale ti lascia in piedi con 40 vita."],
 	["Schianto","Schianto","axe-battle","d8c070",0.,30.,"Batti a terra con tutto il peso: chi è entro 4 metri è ferito, respinto e stordito."],
 	["Pece","Bomba di pece","torch","ffb03a",14.,24.,"Lanci pece accesa fino a 14 metri: esplode, stordisce e continua a bruciare."],
-	["Merenda","Seconda colazione","flower","ffd890",0.,34.,"C’è sempre qualcosa in tasca: in 8 secondi recuperi 50 vita, anche in combattimento."]
+	["Merenda","Seconda colazione","flower","ffd890",0.,34.,"C’è sempre qualcosa in tasca: in 8 secondi recuperi 50 vita, anche in combattimento."],
+	["Marcia","Marcia di ferro","anvil","b8b4ac",0.,34.,"Per 8 secondi corri più veloce e subisci un terzo di danni in meno."],
+	["Due vite","Sangue misto","feather","a8f0c0",0.,34.,"Recuperi 20 vita, Eco torna subito pronta e per 4 secondi corri più veloce."],
+	["Rabbia","Rabbia antica","hammer","ff7a4a",0.,32.,"Per 8 secondi colpisci più forte, e tanto più quanto più sei ferito."],
+	["Macigno","Macigno","bone","a8c0c8",14.,26.,"Strappi un masso da terra e lo scagli fino a 14 metri: ferisce e stordisce per 2 secondi."]
 ]
-const LAST := [0.,3.,7.,8.,8.,0.,0.,8.]
+const LAST := [0.,3.,7.,8.,8.,0.,0.,8.,8.,4.,8.,0.]
 const RUSH := 24.
 const COMPANY := 14.
+const MEND := 3.
+var mend := 0.
 # Seconds before the second art and the art of the origin come back.
 var second := 0.
 var blood := 0.
@@ -170,9 +176,11 @@ func face(g,f):
 
 func force(g) -> float:
 	var base: float = g.path.damage(false,g.stage)+g.loot.bonus(g,"colpo")
-	return base+maxf(0.,g.loot.bonus(g,"eco")*.5)+(fury(g) if g.path.origin==BEAST else 0)
+	return base+maxf(0.,g.loot.bonus(g,"eco")*.5)+fury(g)
 
-func fury(_g) -> int:
+func fury(g) -> int:
+	if power==HALFORC:
+		return 6+int(clampf(100.-g.health,0.,100.)*.1)
 	return 9 if power==BEAST else 0
 
 # One wound. A wound from afar must not stop the hero in their stride.
@@ -462,8 +470,8 @@ func escort(g,dt: float):
 
 func origin(g,plan: Array) -> bool:
 	var tint := Color(plan[3])
-	var prey_ = aim(g,plan[4]) if g.path.origin==GOBLIN else null
-	if g.path.origin==GOBLIN and not prey_:
+	var prey_ = aim(g,plan[4]) if plan[4]>0. else null
+	if plan[4]>0. and not prey_:
 		return false
 	power = g.path.origin
 	left = LAST[power]
@@ -528,11 +536,36 @@ func origin(g,plan: Array) -> bool:
 			shine(g,tint)
 			light(g.hero,Vector3.UP*1.4,Vector2(1.1,2.2),tint,true,.9)
 			Foley.play(g.land,"draw",-2.,1.2)
+		IRON:
+			ground(g,g.hero.position,2.6,tint)
+			Foley.play(g.land,"blow_metal",2.,.7)
+		HALFELF:
+			g.heal(20)
+			g.echo = 0.
+			shine(g,tint)
+			light(g.hero,Vector3.UP*1.6,Vector2(1.2,2.8),tint,true,.8)
+			Foley.play(g.land,"echo",-2.,1.3)
+		HALFORC:
+			ground(g,g.hero.position,3.,tint)
+			g.heft.kick(g.camera,.6,g.facing)
+			Foley.play(g.land,"howl",1.,.7)
+		TROLL:
+			power = -1
+			face(g,prey_)
+			var at: Vector3 = prey_.actor.position
+			ground(g,at,2.4,tint)
+			g.heft.release(g.land,at,tint,1.2)
+			g.heft.kick(g.camera,1.,g.facing)
+			Foley.play(g.land,"fall",4.,.55)
+			g.impact.sparks(g.land,at,tint)
+			for key in around(g,at,2.4):
+				var main: bool = g.foes[key]==prey_
+				hit(g,key,force(g)*(1.5 if main else .8),2. if main else .6)
 	return true
 
 # Less than half reaches a skin of stone.
 func ward(damage: int) -> int:
-	return maxi(1,int(damage*.4)) if power==DWARF else damage
+	return maxi(1,int(damage*{DWARF:.4,IRON:.67}[power])) if power in [DWARF,IRON] else damage
 
 # Small folk are not where the blow lands, one time in twelve.
 static func missed(who: int) -> bool:
@@ -551,7 +584,7 @@ func spare(g) -> bool:
 	return true
 
 func speed() -> float:
-	return 1.35 if power==ELF else 1.
+	return {ELF:1.35,IRON:1.25,HALFELF:1.3}.get(power,1.)
 
 # ------------------------------------------------------------------ time
 
@@ -658,6 +691,12 @@ func tick(g,dt: float):
 	second = maxf(0.,second-dt)
 	blood = maxf(0.,blood-dt)
 	source = "art1"
+	# A troll closes its wounds while it walks.
+	if g.path.origin==TROLL and g.health>0 and g.health<100:
+		mend += dt
+		if mend>=MEND:
+			mend -= MEND
+			g.heal(1)
 	fly(g,dt)
 	escort(g,dt)
 	for i in range(wounds.size()-1,-1,-1):

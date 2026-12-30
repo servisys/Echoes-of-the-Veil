@@ -14,10 +14,16 @@ const CLASSES := [
 	["guerriero","mago","ladro","chierico","negromante","warlock","emomante","tessitore","onironauta","architetto"],
 	["guerriero","ladro","ranger","barbaro","stregone","warlock","emomante","branco"],
 	["mago","ladro","ranger","stregone","warlock","burattinaio","forgiatore","cartografo"],
-	["ladro","ranger","chierico","monaco","druido","bardo","onironauta","burattinaio"]]
-const SCORES := [[1,1,1,0,0,0],[0,2,0,0,1,0],[1,0,2,0,0,0],[2,0,0,0,1,0],[0,0,1,1,0,1],[2,0,1,0,0,0],[0,2,0,1,0,0],[0,2,0,0,0,1]]
+	["ladro","ranger","chierico","monaco","druido","bardo","onironauta","burattinaio"],
+	["guerriero","barbaro","paladino","negromante","emomante","branco","forgiatore","architetto"],
+	["guerriero","mago","ladro","ranger","chierico","paladino","stregone","druido","bardo","onironauta"],
+	["guerriero","ranger","chierico","barbaro","paladino","monaco","stregone","branco"],
+	["guerriero","negromante","barbaro","druido","emomante","tessitore","branco","architetto"]]
+const SCORES := [[1,1,1,0,0,0],[0,2,0,0,1,0],[1,0,2,0,0,0],[2,0,0,0,1,0],[0,0,1,1,0,1],[2,0,1,0,0,0],[0,2,0,1,0,0],[0,2,0,0,0,1],[1,0,2,0,0,0],[0,1,0,0,0,2],[2,0,1,0,0,0],[1,0,2,0,0,0]]
 # How the name of a people sounds in "non è un mestiere per ...".
-const MANY := ["gli Umani","gli Elfi","i Nani","i Ferini","i Morvani","gli Orchi","i Goblin","i Poggiani"]
+const MANY := ["gli Umani","gli Elfi","i Nani","i Ferini","i Morvani","gli Orchi","i Goblin","i Poggiani","gli Orchi ferrigni","i Mezzelfi","i Mezzorchi","i Troll"]
+# Under a medallion, where a long name has no room.
+const SHORT := {1:"Elfo",8:"Ferrigno"}
 
 static func classes(origin: int) -> Array:
 	return CLASSES[origin] if origin in range(CLASSES.size()) else CLASSES[0]

@@ -10,7 +10,11 @@
 | 5 | Orco | blow +5 | Schianto | 8 |
 | 6 | Goblin | sells for a quarter more | Bomba di pece | 8 |
 | 7 | Poggiano | one blow in twelve misses | Seconda colazione | 8 |
+| 8 | Orco ferrigno | -3 to wounds | Marcia di ferro | 8 |
+| 9 | Mezzelfo | +3 life for each victory, Echo +3 | Sangue misto | 10 |
+| 10 | Mezzorco | blow +3, -2 to wounds | Rabbia antica | 8 |
+| 11 | Troll | 1 life every 3 seconds, also in a fight | Macigno | 8 |
 
-The numbers 8 to 11 are kept for Orco ferrigno, Mezzelfo, Mezzorco and Troll. A save holds the number, so a new people always goes last.
+A save holds the number, so a new people always goes last.
 
 `races.gd` says which classes a people may be born to. The rule lives in the creation only: characters that exist keep their class, and a group (`party_calling.gd`) still chooses freely.

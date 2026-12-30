@@ -136,7 +136,7 @@ static func race(g,draft: Dictionary):
 			draft.origin = i
 			draft.vocation = Races.near(i,draft.vocation)
 			draft.erase("shelf")
-			draw(g),Path.ORIGINS[i].get_slice(" ",0))
+			draw(g),Races.SHORT.get(i,Path.ORIGINS[i]))
 		b.on = draft.origin==i
 		b.lit = b.on
 		row.add_child(b)

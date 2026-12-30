@@ -15,7 +15,11 @@ const RACE := [
 	{"size":1.11,"legs":1.06,"trunk":1.04,"neck":1.12,"arms":1.10,"shoulders":.98,"chest":.94,"waist":.84,"hips":.92,"limb":.86,"head":1.},
 	{"size":1.22,"legs":.95,"trunk":1.04,"neck":.82,"arms":1.12,"shoulders":1.24,"chest":1.27,"waist":1.14,"hips":1.06,"limb":1.34,"head":1.05},
 	{"size":.90,"legs":.84,"trunk":.90,"neck":.86,"arms":1.18,"shoulders":.88,"chest":.86,"waist":.86,"hips":.90,"limb":.80,"head":1.26},
-	{"size":.92,"legs":.79,"trunk":.90,"neck":.78,"arms":.92,"shoulders":.90,"chest":1.,"waist":1.14,"hips":1.08,"limb":.98,"head":1.22}]
+	{"size":.92,"legs":.79,"trunk":.90,"neck":.78,"arms":.92,"shoulders":.90,"chest":1.,"waist":1.14,"hips":1.08,"limb":.98,"head":1.22},
+	{"size":1.24,"legs":1.,"trunk":1.03,"neck":.88,"arms":1.08,"shoulders":1.18,"chest":1.22,"waist":1.02,"hips":1.02,"limb":1.24,"head":1.},
+	{"size":1.125,"legs":1.05,"trunk":1.01,"neck":1.10,"arms":1.02,"shoulders":.98,"chest":.95,"waist":.93,"hips":.96,"limb":.93,"head":.99},
+	{"size":1.17,"legs":.98,"trunk":1.02,"neck":.90,"arms":1.05,"shoulders":1.12,"chest":1.14,"waist":1.07,"hips":1.03,"limb":1.17,"head":1.02},
+	{"size":1.29,"legs":1.05,"trunk":.98,"neck":.90,"arms":1.27,"shoulders":1.10,"chest":1.08,"waist":.94,"hips":.96,"limb":1.04,"head":1.08}]
 const WOMAN := {"size":.935,"legs":1.04,"trunk":.97,"neck":1.06,"arms":.95,"shoulders":.80,"chest":.86,"waist":.76,"hips":1.06,"limb":.78,"head":.97}
 const KEYS := ["size","legs","trunk","neck","arms","shoulders","chest","waist","hips","limb","head"]
 # How much one step of build adds to each part.
