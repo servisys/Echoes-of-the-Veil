@@ -75,7 +75,8 @@ func restore(data):
 	tracked = data.get_value("isola","tracked",false)==true and step<DONE
 
 static func within(at: Vector3) -> bool:
-	return absf(at.z-C.z)<52. and absf(at.x)<84.
+	# The crypt of the pacts lies 50 m south of here.
+	return at.z-C.z>-52. and at.z-C.z<42. and absf(at.x)<84.
 
 func open(g) -> bool:
 	return g.stage>=3 and not g.party and (step>CALL or g.path.renown>=FAME)

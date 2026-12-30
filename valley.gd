@@ -45,6 +45,8 @@ var materials := {}
 var primitives := {}
 var scenery := preload("res://scenery.gd").new()
 var blockers: Array[Vector3] = []
+var squares := {}
+var counted := -1
 # Solo only: things that fall apart, see breakage.gd.
 var debris
 var buildings: Array[AABB] = []
@@ -277,6 +279,19 @@ func realm_of(id: String):
 			return realm
 	return null
 
+# The blockers around a point, in their order. Every enemy asks at every step,
+# so they are kept by squares of 8 m, each with what lies up to 4 m beyond it.
+func close_by(p: Vector3) -> Array:
+	if counted!=blockers.size():
+		counted = blockers.size()
+		squares.clear()
+		for one in blockers:
+			var reach := one.y+4.
+			for i in range(floori((one.x-reach)/8.),floori((one.x+reach)/8.)+1):
+				for j in range(floori((one.z-reach)/8.),floori((one.z+reach)/8.)+1):
+					squares.get_or_add(Vector2i(i,j),[]).append(one)
+	return squares.get(Vector2i(floori(p.x/8.),floori(p.z/8.)),[])
+
 func walkable(previous: Vector3, target: Vector3) -> Vector3:
 	var vault := preload("res://descent.gd").CENTER
 	if previous.distance_squared_to(vault)<144.:
@@ -335,7 +350,7 @@ func walkable(previous: Vector3, target: Vector3) -> Vector3:
 			target.z = 38
 		else:
 			target.x = clampf(target.x,-2,2)
-	for obstacle in blockers:
+	for obstacle in close_by(target):
 		var center := Vector3(obstacle.x,0,obstacle.z)
 		if target.distance_to(center)<obstacle.y:
 			target = center+center.direction_to(target)*obstacle.y

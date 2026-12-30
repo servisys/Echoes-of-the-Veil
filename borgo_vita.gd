@@ -83,6 +83,26 @@ func _init():
 func within(p: Vector3) -> bool:
 	return p.x<=63. and p.z>-47. and p.z<62. and (p.x>-20. or p.z>38. and p.x>-54.)
 
+# The story has rites and duels of its own along the road. While one of them is
+# being fought nobody of this land joins in, and whoever is far away withdraws.
+func settle(g):
+	var here: Vector3 = g.hero.position
+	# Whoever has only just arrived learns to fight with the enemies of the road.
+	if g.stage<1:
+		return
+	# The night of the three banners is called on the road, by whoever steps in.
+	if g.land.sides.war in [1,2] and here.z<36. and here.x<10.:
+		for key in g.foes.keys():
+			if mine(key) and not g.foes[key].alert:
+				g.land.road.remove(g,key)
+		return
+	if not g.foes.keys().any(func(k): return not mine(k) and g.foes[k].alert and g.foes[k].actor.position.distance_to(here)<34.):
+		super(g)
+		return
+	for key in g.foes.keys():
+		if mine(key) and not g.foes[key].alert and g.foes[key].actor.position.distance_to(here)>24.:
+			g.land.road.remove(g,key)
+
 # The road keeps the light it always had, the lane and the bank live by hours.
 func daylight(p: Vector3) -> float:
 	return day*(smoothstep(10.,17.,p.x) if p.z<36. else 0.)+day*smoothstep(-11.,-20.,p.x)
