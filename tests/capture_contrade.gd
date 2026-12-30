@@ -5,6 +5,13 @@ extends Node
 # hero, where the camera looks, hour, distance, and what must be true: camp,
 # "flags", "event", "fight" (who stands there).
 const SHOTS := {
+	"delta":{
+		"tornacqua":[Vector2(-275.,82.),Vector2(-277,98),9.,12.,{}],"tornacqua_notte":[Vector2(-270.,98.),Vector2(-277,94),22.,9.,{}],"rese":[Vector2(-275.6,97.),Vector2(-270,91.6),11.,7.,{}],
+		"reti":[Vector2(-236.,94.),Vector2(-222,98),17.,12.,{}],"traghetto":[Vector2(-234.,96.),Vector2(-224,97),11.,10.,{"camp":3}],"osvaldo":[Vector2(-226.,102.),Vector2(-221,95),14.,8.,{"fight":true}],
+		"piena":[Vector2(-256.,72.),Vector2(-264,80),13.,9.,{"event":"piena"}]},
+	"colli":{
+		"buonriposo":[Vector2(284.,89.),Vector2(273,99),9.,12.,{}],"buonriposo_notte":[Vector2(270.,95.),Vector2(280,102),22.,9.,{}],"forno_notte":[Vector2(271.,96.),Vector2(270.6,90),21.,7.,{}],
+		"salotto":[Vector2(309.,73.),Vector2(309,58),18.4,10.,{}],"ballo":[Vector2(305.,71.),Vector2(309,61),21.,10.,{"camp":3}],"ifigenia":[Vector2(306.,67.),Vector2(310,59),14.,8.,{"fight":true}]},
 	"selva":{
 		"mattina":[Vector2(-188.,-15.),Vector2(-184,-30),9.,11.,{}],"notte":[Vector2(-190.,-24.),Vector2(-181,-30),22.,9.,{}],"filare":[Vector2(-197.,-24.),Vector2(-209,-31),11.,10.,{"flags":["nome_dato","innesto"]}],
 		"carbonaia":[Vector2(-283.,-13.),Vector2(-282,-32),17.4,12.,{}],"alberelli":[Vector2(-284.,-16.),Vector2(-281,-32),11.,11.,{"camp":3}],"elvio":[Vector2(-284.,-20.),Vector2(-281,-29),14.,8.,{"fight":true}],
