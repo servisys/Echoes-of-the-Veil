@@ -147,7 +147,8 @@ func run():
 	var who := option("only","guerriero,mago,ranger,chierico").split(",")
 	for group in option("group","strigi,cera,calco,civetta").split(","):
 		for id in who:
-			var level := int(option("level","12"))
+			# The snow begins at 21: nine levels below it one is meant to lose.
+			var level := int(option("level",str(maxi(12,Ranks.RANGES.nevi[0] if group=="civetta" else 0))))
 			var r := fight(id,group,level)
 			if table:
 				print("%-11s %-10s liv %2d  %s %5.1f s  vita %3d  persa %3d"%[group,id,level,"vinto" if r.won else "PERSO",r.time,r.left,r.lost])
