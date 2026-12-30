@@ -264,7 +264,7 @@ def joints(c):
         if k[-2:] in('_l','_r'):k=k[:-1]+('r' if k[-1]=='l' else 'l');v[0]*=-1
         J[k]=place(v[None],c)[0]
     S=even(J,1);S['ends']={k:place(A(*v)[None],c)[0] for k,v in c.get('ends',{}).items()}
-    more={k:place(A(*v)[None],c)[0] for k,v in c.get('T',{}).items()};J={k:v for k,v in J.items() if k[:-2] not in more};J.update(more);T=even(J,1);T['ends']=S['ends'];return S,T
+    more={k:place(A(*v)[None],c)[0] for k,v in c.get('T',{}).items()};J={k:v for k,v in J.items() if k[:-2] not in more};J.update(more);T=even(J,1);T['ends']=S['ends'];S['turned']=c.get('turned',{});return S,T
 def horse_parts():
     o=bring('cavallo-1',HORSE['turn'],HORSE['tall']);measured(o,HORSE)
     lab=pieces(o);V=game(points(o));mi=slot(o);vm=np.zeros(len(V),int)
@@ -483,6 +483,18 @@ BONES=dict(file='scheletro-1',turn=180,tall=2.35,scale=.92,mid=.17,axis=1.35,rib
   fore_r=(.16,1.1,.33),knee_r=(.16,.6,.22),fetlock_r=(.155,.17,.16),thigh_r=(.17,1.5,-1.),hock_r=(.15,.64,-1.03),heel_r=(.15,.17,-.97),
   fore_l=(-.16,1.1,.4),knee_l=(-.16,.6,.365),fetlock_l=(-.155,.17,.32),thigh_l=(-.17,1.5,-1.),hock_l=(-.15,.64,-1.3),heel_l=(-.15,.17,-1.34)),
  T=dict(fore=(.16,1.1,.36),knee=(.16,.6,.29),fetlock=(.155,.17,.26),thigh=(.17,1.5,-1.),hock=(.15,.64,-1.16),heel=(.15,.17,-1.1)),ends=dict(head=(0,1.85,1.4),tail3=(0,1.15,-1.45)))
+# The ram was generated for this game; it looks a little to one side.
+def around(a):a=np.radians(a);return A([np.cos(a),0,np.sin(a)],[0,1,0],[-np.sin(a),0,np.cos(a)])
+RAM=dict(file='ariete-b',turn=180,tall=2.35,scale=.92,mid=.18,axis=1.1,bit=(.1,1.5,-1.13),tris=26000,sock=(0,.12),
+ S=dict(hips=(0,1.32,-.75),spine=(0,1.35,-.35),chest=(0,1.28,.12),neck=(0,1.46,.42),neck2=(0,1.74,.58),head=(0,1.95,.66),tail=(0,1.46,-1.03),tail2=(0,1.36,-1.1),tail3=(0,1.28,-1.12),
+  fore=(.19,1.,.33),knee=(.19,.5,.35),fetlock=(.195,.15,.32),thigh=(.18,1.1,-.72),
+  hock_r=(.18,.62,-1.08),heel_r=(.19,.16,-1.03),hock_l=(-.18,.62,-.98),heel_l=(-.2,.16,-.82)),
+ T=dict(hock=(.18,.62,-1.),heel=(.19,.16,-.88)),ends=dict(head=(0,1.75,1.08)),turned=dict(neck2=around(-6),head=around(-17)),
+ horn=lambda P:np.maximum(st(.27,.3,np.abs(P[:,0]))*st(1.5,1.56,P[:,1]),st(1.96,2.02,P[:,1])))
+def ram():
+    def bridle(t,V,F,m):
+        loop(t,(-.12,1.58,-1.07),(-.3,-.25,-1),(0,1,0),.008,.018,V,F,30,.25)
+    beast('ram',RAM,bridle)
 GLOW=[A(.07,2.02,-1.2)]
 def flames(F,n):
     # Three points for each step of a ribbon; a new ribbon starts where no

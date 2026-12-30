@@ -45,7 +45,7 @@ their baked textures, the material layers in `materials/` (`art/tiles.py`) and t
 `music/*.mp3` are original compositions written and synthesised by `art/score.py`. No samples or third-party sources.
 
 ## Mounts and whistle
-The animals that carry a rider start from models of other authors, all under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) on Sketchfab, found through Objaverse. `art/ready.py` changes them: size, stance, our bones, colours, tack. The authors are named in the game on the page of Ivo's mounts (`MAKERS` in `mounts.gd`).
+The animals that carry a rider start from ready models. Four are by other authors, all under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) on Sketchfab, found through Objaverse. `art/ready.py` changes them: size, stance, our bones, colours, tack. The authors are named in the game on the page of Ivo's mounts (`MAKERS` in `mounts.gd`).
 
 | File | Model and author |
 |---|---|
@@ -53,6 +53,7 @@ The animals that carry a rider start from models of other authors, all under [CC
 | `characters/stag.glb`, `materials/mounts/stag*.webp` | [deer_full body](https://sketchfab.com/3d-models/2205809f7e61444db62640b2d02c89f3), zcxsad1 |
 | `characters/cat.glb`, `materials/mounts/cat.webp` | [jaguar](https://sketchfab.com/3d-models/91c61c329d2a4668816f81f08dfcd492), Ear.Rodriguez |
 | `characters/bones.glb` | [Horse Skeleton](https://sketchfab.com/3d-models/eaca504567604e879b8ab2cf2763025e), Diego Luján García |
+| `characters/ram.glb`, `materials/mounts/ram*.webp` | Generated for this project on the owner's computer, like the armours: Z-Image-Turbo (Apache 2.0), BiRefNet and TRELLIS.2 (MIT) |
 
 Mane, tail, flames and bridles, `materials/coats.webp` (`art/coats.py`), the cart (`cart.gd`) and `sounds/whistle_0.ogg` (`art/whistle.py`) are original work. `icons/mounts.webp` holds pictures of these models.
 
