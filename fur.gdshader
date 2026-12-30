@@ -8,6 +8,8 @@ uniform vec3 comb = vec3(0.,-.35,.75);
 uniform float ghost = 0.;
 uniform float lift = 1.;
 uniform vec3 dye = vec3(1.);
+// How much of its own colour the coat loses before it is dyed.
+uniform float fade = 0.;
 varying vec3 root;
 varying float layer;
 varying float fleece;
@@ -30,7 +32,7 @@ void fragment() {
 	if (layer>0. && (fleece<.05 || tall<layer*.92 || wide>.72-.5*layer)) {
 		discard;
 	}
-	vec3 skin = COLOR.rgb*dye;
+	vec3 skin = mix(COLOR.rgb,vec3(dot(COLOR.rgb,vec3(.45,.45,.10))),fade)*dye;
 	vec3 tint = skin*lift*mix(.42,1.12,layer)*(.82+.36*tall);
 	ALBEDO = mix(tint,skin,step(fleece,.05));
 	ROUGHNESS = .82;

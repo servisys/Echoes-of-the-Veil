@@ -1,9 +1,10 @@
 extends SceneTree
 
-# One people from every side: godot --script res://tests/capture_people_close.gd -- <origin> <picture.png> [face|body|worn|move|hair] [sex]
+# One people from every side: godot --script res://tests/capture_people_close.gd -- <origin> <picture.png> [face|body|worn|move|hair|page] [sex]
 # face: front, three quarters, side, behind, man above and woman below.
 # body: the same with the whole figure. worn: three classes of the people,
 # front and behind. move: moments of the clips. hair: every style.
+# page: every choice of the page of the looks, one entry on each line.
 const Heroes = preload("res://heroes.gd")
 const Visage = preload("res://visage.gd")
 const TURNS := [0.,.6,PI/2.,PI]
@@ -35,28 +36,41 @@ func run():
 			for turn in [.5,PI+.5]:
 				for i in 11:
 					rows.append({"sex":int(a[3]) if a.size()>3 else 0,"turn":turn,"hair":i+1})
-	var columns := 11 if mode=="hair" else 4
-	var size := Vector2(380,430) if mode in ["face","hair"] else Vector2(330,480)*float(OS.get_environment("BIG") if OS.has_environment("BIG") else "1")
+		"page":
+			for field in range(1,Visage.FIELDS.size()):
+				for i in 12:
+					var there: bool = i<Visage.count(field,origin,int(a[3]))
+					rows.append({"sex":int(a[3]),"turn":.45,"field":[field,i]} if there else {})
+	var columns: int = {"hair":11,"page":12}.get(mode,4)
+	var near := func(row): return mode in ["face","hair"] or mode=="page" and row.field[0]>Visage.BUILD
+	var size := Vector2(300,330) if mode=="page" else Vector2(380,430) if mode in ["face","hair"] else Vector2(330,480)*float(OS.get_environment("BIG") if OS.has_environment("BIG") else "1")
 	var grid := GridContainer.new()
 	grid.columns = columns
 	root.add_child(grid)
 	for row in rows:
+		if row.is_empty():
+			var gap := Control.new()
+			gap.custom_minimum_size = size
+			grid.add_child(gap)
+			continue
 		var p := Heroes.Portrait.new()
 		p.path.origin = origin
 		p.path.choose(row.get("job","guerriero"))
 		var look := Visage.plain()
 		look[Visage.SEX] = row.sex
 		look[Visage.HAIR] = row.get("hair",0)
+		if row.has("field"):
+			look[row.field[0]] = row.field[1]
 		p.path.visage = look
 		p.whole = mode in ["worn","move"]
 		sheet.portrait(p,grid,size)
 		var actor: Node3D = grid.get_child(-1).find_child("Preview",true,false)
 		if row.has("pose"):
 			actor.look.show_pose(row.pose[0],row.pose[1]) if actor.look.has_method("show_pose") else still(actor,row.pose)
-		if mode in ["face","hair"]:
+		if near.call(row):
 			sheet.approach(grid.get_child(-1))
 		actor.rotation.y = row.turn
-		if mode in ["face","hair"]:
+		if near.call(row):
 			centre.call_deferred(actor)
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = Vector2i(Vector2(columns,ceili(rows.size()/float(columns)))*(size+Vector2(4,4)))

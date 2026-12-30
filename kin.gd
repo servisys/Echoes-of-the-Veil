@@ -37,6 +37,11 @@ static func coat(tint: Color) -> Material:
 	fur.set_shader_parameter("ghost",0.)
 	fur.set_shader_parameter("comb",Vector3(0.,-.7,-.5))
 	fur.set_shader_parameter("dye",Vector3(tint.r,tint.g,tint.b))
+	# Grey, white and black coats would keep the orange of the first.
+	var warm := tint.b<=tint.r
+	fur.set_shader_parameter("fade",0. if warm else .85)
+	if not warm:
+		fur.set_shader_parameter("dye",Vector3(1.50,1.36,1.12) if tint.r>1. else Vector3(tint.r,tint.r,tint.r)*1.25+Vector3(0.,0.,.06))
 	return fur
 
 static func metal(tint: Color) -> Material:
@@ -90,7 +95,7 @@ static func wear(look: Node3D,origin: int,helm: bool,job:=-1,list:=[]):
 	var dye := Visage.dye(list,origin)
 	var style := Visage.style(list,origin)
 	var pelt: Color = Visage.FLESH[BEAST][list[Visage.SKIN]]
-	var fur := paint("coat"+pelt.to_html(),coat.bind(pelt)) if origin==BEAST else null
+	var fur := paint("coat%d"%list[Visage.SKIN],coat.bind(pelt)) if origin==BEAST else null
 	if Visage.SCULPTED.has(origin):
 		var Garb = Look.Garb
 		if not Garb.skin_:
@@ -263,9 +268,12 @@ static func braids(seat: Node3D,dye: Color):
 	put(seat,"Braid2",paint("braid"+dye.to_html(),plain.bind(dye.darkened(.35))))
 	put(seat,"Ring2",paint("ring",metal.bind(Color("d9a04a"))))
 
-# These ears come from the smith's head, whatever the face.
+# These ears come from the smith's head, whatever the face: from his skin to
+# that of the people.
 static func flesh_(list: Array,origin: int) -> Material:
-	return paint("ears%d%d"%[origin,list[Visage.SKIN]],flesh.bind(Visage.FLESH[origin][list[Visage.SKIN]]))
+	var bare := Visage.bareness(list,origin)
+	var his: Vector3 = Visage.SCULPTED[HUMAN]
+	return paint("ears%d%d"%[origin,list[Visage.SKIN]],flesh.bind(Color(bare.r/his.x,bare.g/his.y,bare.b/his.z)))
 
 # The picture of the eye with an iris of another colour. The white and the
 # pupil have no colour of their own, so they stay as they are.

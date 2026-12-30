@@ -12,11 +12,14 @@ const SEXES := ["Maschio","Femmina"]
 const HEIGHTS := ["Media","Molto bassa","Bassa","Alta","Molto alta"]
 const TALL := [1.,.92,.96,1.04,1.08]
 const BUILDS := ["Media","Esile","Snella","Robusta","Massiccia"]
-const BULK := [0.,-2.,-1.,1.,2.]
+const BULK := [0.,-3.2,-1.6,1.9,3.8]
 const EYE := ["Naturali","A mandorla","Grandi","Stretti","Malinconici","Infossati","Allungati"]
 const NOSE_ := ["Naturale","Aquilino","Dritto","Largo","All’insù","Sottile","Tondo"]
 const MOUTH_ := ["Naturale","Sottile","Carnosa","Larga","Piccola","Severa","Sorridente"]
 # Pictures and meshes are numbered as in STYLES of art/visage.py.
+# How far each choice goes from the first: as they were drawn some could not be
+# told apart on the heavier heads, or on the small screen of a phone.
+const PUSH := {"eyes":[0.,2.2,1.,1.3,1.8,1.6,1.8],"nose":[0.,1.3,3.,1.5,1.25,1.7,1.35],"mouth":[0.,1.6,1.3,1.6,1.4,1.6,1.5]}
 const STYLE := ["Della stirpe","Corti","Folti","Ciuffo","Rasati ai lati","Caschetto","Caschetto e ciuffo","Lunghi","Coda","Treccia","Ricci","Nessuno"]
 const BALD := 11
 # Hair modelled for one people alone (art/manes.py), what "Della stirpe" is for
@@ -28,32 +31,34 @@ const OWN_STYLE := [[1,7,1,BALD,BALD,4,BALD,10,7,8,2,3],[7,7,10,7,5,9,8,6,8,7,9,
 const BEARDS := [["Nessuna","Corta","Lunga"],[],["Intrecciata","Corta","Lunga","Nessuna"],[],["Nessuna","Corta","Lunga"],["Nessuna","Corta","Lunga","Intrecciata"],[],[],["Nessuna","Corta","Lunga"],["Nessuna","Corta"],["Nessuna","Corta","Lunga","Intrecciata"],["Nessuna","Lunga"]]
 # Colours, the first is the one of the origin.
 const SKINS := [
-	["f2d2b8","e0b08c","c08a62","8f5f42","5e3d2c"],
-	["b3d6ff","9fb0e8","cfe0f4","7f86c8","a9c4c0"],
-	["ffdecc","e6b48e","b98560","8a5a40","ffc0a4"],
+	["daa48b","cd8f70","b57554","90573d","663d2d"],
+	["9698d0","80a8f1","d7d3d0","656196","9bb8a3"],
+	["e2a18b","d08969","ae6b4d","8a4f38","e28870"],
 	["b8743a","8a8a90","e2d6c0","5a3a28","3a363c"],
-	["9edbff","b8c4c8","7fa8b8","a8b49c","8890b0"],
-	["7f8a5c","6b7a72","8f8f86","6a5a44","4c5a3e"],
-	["9aa84a","7f9a5a","b8a050","6f8a78","a87a4a"],
-	["f2ceb0","dca888","b98560","8a5a40","ffdcc8"],
-	["76787a","8a7466","68786a","a4a8aa","54575a"],
-	["f0d4c0","e0b594","c39068","92644a","dcdcec"],
-	["a8a07c","8f9a80","b89470","7a6a50","c4b8a0"],
-	["7f9aa4","6f8a78","9a98a8","8a9a5a","5f7088"]]
-# Picture and tint of the skin. The fur of the beast folk takes only the tint.
+	["98bcc5","d8d6c5","6f9198","b5bc8a","928bac"],
+	["7e8a61","5d7e79","949181","615f48","435b3c"],
+	["949c5b","6d9969","aa9f57","60858d","987552"],
+	["dea189","cf896f","b47155","8e543d","eb997b"],
+	["949599","b99481","83977c","d3d1d8","696b70"],
+	["deb29d","d39d7f","bd8260","95624a","c1abad"],
+	["a3997b","8c957f","b58d73","796452","c0b0a0"],
+	["6a8e9d","5c8070","848ea4","748e50","4e6681"]]
+# What the picture of the skin, or the fur of the beast folk, is multiplied by.
+# The first is the picture as it was painted. SKINS shows the cheek in the light
+# of the page: change the two together.
 const FLESH := [
-	[Color(1.,1.,1.),Color(.90,.81,.74),Color(.72,.58,.47),Color(1.3,1.22,1.16),Color(.82,.80,.84)],
-	[Color(.60,.66,1.),Color(.52,.52,.88),Color(.86,.92,1.),Color(.40,.42,.72),Color(.62,.80,.78)],
-	[Color(1.,.90,.85),Color(.86,.72,.62),Color(.68,.53,.43),Color(1.2,1.08,1.),Color(1.,.76,.68)],
-	[Color(1.,1.,1.),Color(.75,1.05,1.75),Color(1.9,2.3,3.0),Color(.62,.55,.55),Color(.36,.44,.66)],
-	[Color(.52,.70,.80),Color(.74,.80,.80),Color(.38,.54,.62),Color(.62,.70,.56),Color(.50,.52,.70)],
-	[Color(.57,.64,.48),Color(.42,.58,.60),Color(.58,.70,.72),Color(.44,.44,.36),Color(.30,.42,.30)],
-	[Color(.68,.80,.40),Color(.50,.78,.46),Color(.78,.82,.38),Color(.44,.68,.62),Color(.70,.60,.36)],
-	[Color(1.02,.93,.86),Color(.92,.77,.67),Color(.72,.58,.47),Color(1.25,1.14,1.06),Color(1.06,1.,.96)],
-	[Color(.56,.67,.74),Color(.70,.66,.62),Color(.50,.68,.60),Color(.80,.94,1.04),Color(.40,.48,.54)],
-	[Color(.99,.98,1.),Color(.91,.84,.80),Color(.76,.65,.56),Color(1.3,1.25,1.24),Color(.86,.94,1.10)],
-	[Color(.76,.80,.66),Color(.65,.78,.68),Color(.84,.74,.62),Color(.56,.52,.44),Color(.90,.92,.86)],
-	[Color(.55,.78,.98),Color(.48,.70,.70),Color(.68,.78,1.02),Color(.60,.78,.50),Color(.40,.56,.80)]]
+	[Color(1.,1.,1.),Color(.94,.87,.80),Color(.83,.71,.60),Color(.66,.53,.44),Color(.47,.37,.32)],
+	[Color(1.,1.,1.),Color(.85,1.10,1.16),Color(1.43,1.39,1.),Color(.67,.64,.72),Color(1.03,1.21,.78)],
+	[Color(1.,1.,1.),Color(.92,.85,.75),Color(.77,.66,.55),Color(.61,.49,.40),Color(1.,.84,.80)],
+	[Color(1.,1.,1.),Color(.75,1.05,1.75),Color(1.9,2.3,3.),Color(.62,.55,.55),Color(.36,.44,.66)],
+	[Color(1.,1.,1.),Color(1.42,1.14,1.),Color(.73,.77,.77),Color(1.19,1.,.70),Color(.96,.74,.87)],
+	[Color(1.,1.,1.),Color(.74,.91,1.25),Color(1.18,1.05,1.34),Color(.77,.69,.75),Color(.53,.66,.62)],
+	[Color(1.,1.,1.),Color(.74,.98,1.15),Color(1.15,1.02,.95),Color(.65,.85,1.55),Color(1.03,.75,.90)],
+	[Color(1.,1.,1.),Color(.93,.85,.81),Color(.81,.70,.62),Color(.64,.52,.45),Color(1.06,.93,.90)],
+	[Color(1.,1.,1.),Color(1.25,.99,.84),Color(.89,1.01,.81),Color(1.43,1.4,1.41),Color(.71,.72,.73)],
+	[Color(1.,1.,1.),Color(.95,.88,.81),Color(.85,.73,.61),Color(.67,.55,.47),Color(.87,.96,1.1)],
+	[Color(1.,1.,1.),Color(.86,.97,1.03),Color(1.11,.92,.94),Color(.74,.65,.67),Color(1.18,1.15,1.3)],
+	[Color(1.,1.,1.),Color(.87,.90,.71),Color(1.24,1.,1.04),Color(1.09,1.,.51),Color(.73,.72,.82)]]
 const FACE := [[0,0,0,1,1],[0,0,0,0,0],[2,2,2,1,2],[0,0,0,0,0],[3,3,3,3,3],[2,2,2,2,2],[3,3,3,3,3],[0,0,0,1,0],[2,2,2,2,2],[0,0,0,1,0],[2,2,2,2,2],[3,3,3,3,3]]
 # Peoples whose head is of the second generation (art/heads.py): a skin painted
 # and engraved for them, a neck, eyeballs behind the lids. The number is that
@@ -84,7 +89,7 @@ const DYES := [
 	["7a4a28","4a2f20","b88548","1e1916","c04a1a","e0c48a","8c8c90","ece8e0"],
 	["1a1614","3a3432","8c8c90","ece8e0","6a1a18","4a2f20","2a3440","8a5230"],
 	["b88548","1e1916","5a3a24","e0c48a","dfe6f4","c04a1a","8c8c98","ece8e0"],
-	["2a201a","1e1916","5a3420","8a5230","b88548","8a2a20","8c8c90","ece8e0"],
+	["2a201a","5a5650","5a3420","8a5230","b88548","8a2a20","8c8c90","ece8e0"],
 	["b85a24","3a4a30","2a3a5a","8c8c90","ece8e0","7a2a5a","1e1916","4a6a5a"]]
 static var store: Resource
 static var heads := {}
@@ -131,6 +136,15 @@ static func any(origin: int) -> Array:
 static func style(list: Array,origin: int) -> int:
 	return list[HAIR] if list[HAIR]>0 else (OWN if SCULPTED.has(origin) else OWN_STYLE[list[SEX]][origin])
 
+# The style that would be there twice in the list, 0 for none. A sculpted
+# people has hair of its own, that is none of the others.
+static func twin(origin: int,sex: int) -> int:
+	return 0 if SCULPTED.has(origin) else OWN_STYLE[sex][origin]
+
+# Whether the colour of the hair is seen anywhere.
+static func dyed(list: Array,origin: int) -> bool:
+	return style(list,origin)!=BALD or list[SEX]==0 and not BEARDS[origin].is_empty() and BEARDS[origin][list[BEARD]]!="Nessuna"
+
 # ------------------------------------------------------------------ meshes
 
 static func shelf(id: String) -> Dictionary:
@@ -163,9 +177,11 @@ static func part(id: String,origin: int,list: Array) -> Mesh:
 			continue
 		moved = true
 		var moves: PackedVector3Array = shape[1]
+		# The slits of the beast would close.
+		var push: float = 1. if origin==BEAST and f[0]=="eyes" else PUSH[f[0]][f[1]]
 		var at := 0
 		for i in shape[0]:
-			after[i] += moves[at]
+			after[i] += moves[at]*push
 			touched[i] = 1
 			at += 1
 	if moved:
@@ -389,29 +405,20 @@ static func locks(tint: Color,below:=9.) -> Material:
 		m.set_shader_parameter("below",below)
 		return m)
 
-# The colour of the cheeks in each picture of a face, over the paleness of the
-# skin in the pictures of the clothes: with it the body matches the head.
-const MEAN := [Vector3(.93,.71,.57),Vector3(.33,.21,.15),Vector3(.86,.67,.54),Vector3(.93,.70,.55)]
+# The colour of the fur over the paleness of the skin in the pictures of the
+# clothes: with it the body matches the head.
 const PELT := Vector3(.50,.34,.21)
 const PALE := 1.32
 
-# What the picture of the skin is multiplied by. A sculpted people has the
-# first of its colours in the picture itself.
 static func cast(list: Array,origin: int) -> Color:
-	var tint: Color = FLESH[origin][list[SKIN]]
-	if SCULPTED.has(origin):
-		var first: Color = FLESH[origin][0]
-		# The skins of long ago were painted on two photographs.
-		var was: Vector3 = MEAN[FACE[origin][list[SKIN]]]/MEAN[FACE[origin][0]]
-		return Color(tint.r/first.r*was.x,tint.g/first.g*was.y,tint.b/first.b*was.z)
-	return tint
+	return FLESH[origin][list[SKIN]]
 
 static func bareness(list: Array,origin: int) -> Color:
 	var tint := cast(list,origin)
 	if SCULPTED.has(origin):
 		var own: Vector3 = SCULPTED[origin]*1.02
 		return Color(own.x*tint.r,own.y*tint.g,own.z*tint.b)
-	var mean: Vector3 = (PELT if origin==BEAST else MEAN[FACE[origin][list[SKIN]]])/PALE
+	var mean: Vector3 = PELT/PALE
 	return Color(minf(1.,mean.x*tint.r),minf(1.,mean.y*tint.g),minf(1.,mean.z*tint.b))
 
 static func skin(list: Array,origin: int) -> Material:
