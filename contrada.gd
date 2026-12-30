@@ -364,7 +364,7 @@ func tick(g,dt: float):
 		return
 	if beat<=0.:
 		beat = .2
-		if not known and open(g):
+		if not known and open(g) and not g.onset.fresh():
 			known = true
 			since = 0.
 			g.save.call_deferred()

@@ -53,9 +53,10 @@ func called(id: String):
 			return land
 	return null
 
-# The first morning waits for whoever comes to see it.
+# The first morning waits for whoever comes to see it, not for a first chapter
+# that happens to be told in one of these lands.
 func begun(g) -> bool:
-	return g.viva.clock.days>0 or g.viva.clock.hour!=8. or g.viva.T.within(g.hero.position) or here(g)!=null
+	return g.viva.clock.days>0 or g.viva.clock.hour!=8. or g.viva.T.within(g.hero.position) or here(g)!=null and not g.onset.fresh()
 
 func tick(g,dt: float):
 	if g.party:
