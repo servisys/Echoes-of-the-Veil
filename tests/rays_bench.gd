@@ -2,7 +2,7 @@ extends "res://tests/look.gd"
 
 # How many frames a second the full renderer gives, without and with the
 # travelling light. On the computer to be measured, from the project folder:
-# godot --rendering-method forward_plus --resolution 2560x1440 res://tests/rays_bench.tscn -- FOLDER
+# godot --rendering-method forward_plus res://tests/rays_bench.tscn -- FOLDER [1920x1080]
 # It writes pictures and misure.json there.
 const PLACES := ["archivio","borgo","ponte","monte"]
 
@@ -20,6 +20,14 @@ func _ready():
 	g.quality.choice = 1
 	g.quality.desk()
 	g.quality.begin()
+	# The project opens on the whole screen: the size asked for comes after it.
+	if args.size()>1:
+		var wanted := Vector2i(int(args[1].get_slice("x",0)),int(args[1].get_slice("x",1)))
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		await get_tree().create_timer(.5).timeout
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS,true)
+		DisplayServer.window_set_size(wanted)
+		await get_tree().create_timer(.5).timeout
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	var out := {"card":RenderingServer.get_video_adapter_name(),"driver":RenderingServer.get_current_rendering_method(),"window":str(get_window().size),"places":{}}

@@ -25,6 +25,15 @@ var used := []
 var room_for := 0
 var count := 0
 var burning := []
+# The round that is going on.
+var under_way := false
+var left := []
+var lamps := []
+var row := PackedFloat32Array()
+var starts := PackedInt32Array()
+var instances: Array[RDAccelerationStructureInstance] = []
+var heap := []
+var from_ := 0
 # Called with a material and gives [colour, glow] or nothing: the game knows
 # its own materials better than a guess.
 var known := Callable()
@@ -148,10 +157,17 @@ func _process(dt: float):
 		paints.size = wide
 	light.paint = RenderingServer.texture_get_rd_texture(paints.get_texture().get_rid())
 	clock -= dt
-	if clock<=0. or here.distance_to(from.global_position)>6.:
+	if here.distance_to(from.global_position)>40.:
+		# Another place: what was near is no use here.
+		count = 0
+		under_way = false
+	if not under_way and (clock<=0. or here.distance_to(from.global_position)>6.):
 		clock = 1.5
 		here = from.global_position
+		under_way = true
 		gather()
+	if under_way:
+		go_on(900)
 	kindled()
 
 # Lamps flicker, the sky turns and the ambient light changes at every frame.
@@ -175,40 +191,48 @@ func kindled():
 		var c := moon.light_color.srgb_to_linear()*moon.light_energy
 		light.sun = Vector3(c.r,c.g,c.b)
 
+# The world is gone through a little at each frame, so that no frame waits.
 func gather():
-	var found := []
-	var lamps := []
-	walk(root,found,lamps)
-	lamps.sort_custom(func(a,b): return a[1]<b[1])
-	burning = lamps.slice(0,LIGHT.LAMPS).map(func(one): return one[0])
-	if found.size()>MOST:
-		found.sort_custom(func(a,b): return a[3]<b[3])
-		found.resize(MOST)
-	var row := PackedFloat32Array()
-	row.resize(found.size()*8)
-	var instances: Array[RDAccelerationStructureInstance] = []
-	for i in found.size():
-		var one: Array = found[i]
-		var skin: Array = one[2]
-		row[i*8] = skin[0].r
-		row[i*8+1] = skin[0].g
-		row[i*8+2] = skin[0].b
-		row[i*8+4] = skin[1].r
-		row[i*8+5] = skin[1].g
-		row[i*8+6] = skin[1].b
-		if i>=used.size():
-			used.append(RDAccelerationStructureInstance.new())
-			used[i].flags = RenderingDevice.ACCELERATION_STRUCTURE_INSTANCE_TRIANGLE_FACING_CULL_DISABLE_BIT
-			used[i].id = i
-			used[i].hit_sbt_range = light.range_
-		used[i].blas = one[0][0]
-		used[i].transform = one[1]
-		instances.append(used[i])
+	left = [root]
+	lamps = []
+	row = PackedFloat32Array()
+	starts = PackedInt32Array()
+	instances = []
+	heap = []
+	from_ = 0
+
+# Goes on for so many microseconds; without a limit when nothing is there yet.
+func go_on(most: int):
+	var until := Time.get_ticks_usec()+most
+	while left or heap:
+		if heap:
+			while from_<heap.size():
+				var one: Array = heap[from_]
+				if one[1].origin.distance_to(here)<NEAR+one[3]:
+					put(one)
+				from_ += 1
+				if from_%64==0 and count and Time.get_ticks_usec()>until:
+					return
+			heap = []
+			from_ = 0
+		else:
+			var node = left.pop_back()
+			if is_instance_valid(node):
+				walk(node)
+		if count and Time.get_ticks_usec()>until:
+			return
+	left = []
+	done()
+
+func done():
+	under_way = false
 	if instances.is_empty():
 		return
+	lamps.sort_custom(func(a,b): return a[1]<b[1])
+	burning = lamps.slice(0,LIGHT.LAMPS).map(func(one): return one[0])
 	var bytes := row.to_byte_array()
-	for i in found.size():
-		bytes.encode_s32(i*32+28,found[i][0][1])
+	for i in starts.size():
+		bytes.encode_s32(i*32+28,starts[i])
 	if stale or not light.sides.is_valid():
 		stale = false
 		if light.sides.is_valid():
@@ -223,7 +247,24 @@ func gather():
 	rd.tlas_build(light.tlas,instances)
 	count = instances.size()
 
-func walk(node: Node,found: Array,lamps: Array):
+func put(one: Array):
+	var i := instances.size()
+	if i>=MOST:
+		return
+	var skin: Array = one[2]
+	row.append_array([skin[0].r,skin[0].g,skin[0].b,0.,skin[1].r,skin[1].g,skin[1].b,0.])
+	starts.append(one[0][1])
+	if i>=used.size():
+		var fresh := RDAccelerationStructureInstance.new()
+		fresh.flags = RenderingDevice.ACCELERATION_STRUCTURE_INSTANCE_TRIANGLE_FACING_CULL_DISABLE_BIT
+		fresh.id = i
+		fresh.hit_sbt_range = light.range_
+		used.append(fresh)
+	used[i].blas = one[0][0]
+	used[i].transform = one[1]
+	instances.append(used[i])
+
+func walk(node: Node):
 	if node is Node3D:
 		if not node.visible:
 			return
@@ -231,8 +272,11 @@ func walk(node: Node,found: Array,lamps: Array):
 			var away: float = node.global_position.distance_to(here)-node.omni_range
 			if away<NEAR and node.light_energy>0.:
 				lamps.append([node,away])
+		elif node is GeometryInstance3D and not node.layers:
+			# Pieces of the first figures, kept but not shown.
+			pass
 		elif node is MultiMeshInstance3D:
-			many(node,found)
+			many(node)
 		elif node is MeshInstance3D and node.mesh:
 			if not node.skeleton.is_empty() and node.get_node_or_null(node.skeleton) is Skeleton3D and node.skin:
 				pass
@@ -244,10 +288,10 @@ func walk(node: Node,found: Array,lamps: Array):
 				else:
 					var shape = shape_of(node.mesh)
 					if shape:
-						found.append([shape,node.global_transform,skin,node.global_position.distance_to(here)])
+						put([shape,node.global_transform,skin])
 	for child in node.get_children():
 		if not child is SubViewport and not child is CanvasItem and not child is CanvasLayer:
-			walk(child,found,lamps)
+			left.append(child)
 
 func thin(node: GeometryInstance3D):
 	if node.layers==1:
@@ -256,7 +300,7 @@ func thin(node: GeometryInstance3D):
 func close(box: AABB) -> bool:
 	return box.grow(NEAR).has_point(here)
 
-func many(node: MultiMeshInstance3D,found: Array):
+func many(node: MultiMeshInstance3D):
 	var set_ := node.multimesh
 	if not set_ or not set_.mesh or not close(node.global_transform*node.get_aabb()):
 		return
@@ -275,13 +319,11 @@ func many(node: MultiMeshInstance3D,found: Array):
 	if not node.has_meta("rays") or node.get_meta("rays")[0]!=key:
 		var all := []
 		for i in much:
-			all.append([shape,node.global_transform*set_.get_instance_transform(i),looks(material,set_.get_instance_color(i) if set_.use_colors else Color.WHITE,node),0.])
+			var at: Transform3D = node.global_transform*set_.get_instance_transform(i)
+			all.append([shape,at,looks(material,set_.get_instance_color(i) if set_.use_colors else Color.WHITE,node),at.basis.get_scale().length()])
 		node.set_meta("rays",[key,all])
-	for one in node.get_meta("rays")[1]:
-		var away: float = one[1].origin.distance_to(here)
-		if away<NEAR+one[1].basis.get_scale().length():
-			one[3] = away
-			found.append(one)
+	heap = node.get_meta("rays")[1]
+	from_ = 0
 
 # Vertices for the rays and one direction for each side.
 func shape_of(mesh: Mesh):

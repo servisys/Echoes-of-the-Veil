@@ -226,21 +226,21 @@ void main(){
 	vec3 p=place(uv,d);vec3 n=facing(uv).xyz;float far=distance(p,eye[3].xyz);
 	// The light is coarser than the picture: take what lies on the same side.
 	ivec2 less=textureSize(light,0);vec2 f=uv*vec2(less)-.5;ivec2 b=ivec2(floor(f));f-=vec2(b);
-	vec3 sum=vec3(0.),bright=vec3(0.);float all_=0.;
+	vec3 sum=vec3(0.),bright=vec3(0.),away=vec3(0.);float all_=0.;
 	for(int i=0;i<4;i++){
 		ivec2 o=ivec2(i&1,i>>1);ivec2 q=clamp(b+o,ivec2(0),less-1);
 		vec2 u=(vec2(q)+.5)/vec2(less);
 		float w=(o.x==1?f.x:1.-f.x)*(o.y==1?f.y:1.-f.y)+.001;
 		w*=exp(-abs(dot(place(u,textureLod(depth,u,0.).r)-p,n))/(.01*far+.01))*max(.02,dot(n,facing(u).xyz))+1e-5;
-		sum+=w*(texelFetch(light,q,0).rgb+texelFetch(gone,q,0).rgb);bright+=w*texelFetch(glint,q,0).rgb;all_+=w;
+		sum+=w*texelFetch(light,q,0).rgb;away+=w*texelFetch(gone,q,0).rgb;bright+=w*texelFetch(glint,q,0).rgb;all_+=w;
 	}
-	sum/=all_;bright/=all_;
+	sum/=all_;bright/=all_;away/=all_;
 	// Mist lies over this light as over the rest.
 	float mist=exp(-fog.a*far);
 	vec4 was=imageLoad(picture,at);
 	vec3 base=textureLod(paint,uv,0.).rgb;
 	// The even light that stood for the bounces gives way to the true one.
-	vec3 add=(base*max(sum*1.7-fog_low.rgb,-was.rgb/max(base*mist,vec3(.0001)))+bright)*mist;
+	vec3 add=(base*max(max(sum*1.7,fog_low.rgb*.3)-fog_low.rgb+away,-was.rgb/max(base*mist,vec3(.0001)))+bright)*mist;
 	if(show==1) {was.rgb=vec3(0.);add=sum;}
 	if(show==2) {was.rgb=vec3(0.);add=base;}
 	if(show==3) {was.rgb=vec3(0.);add=n*.5+.5;}
