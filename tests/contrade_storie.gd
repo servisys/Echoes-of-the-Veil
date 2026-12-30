@@ -224,6 +224,11 @@ func chances():
 			var far: Vector2 = life.hearth if e.at[0].distance_to(life.hearth)>50. else life.FORT.at
 			g.hero.position = life.at(far)
 			steps(.3)
+		var word: String = e.get("if","")
+		if e.kind=="lost" and word.begins_with("-") and life.has(word.substr(1)):
+			# Whoever gets lost here has grown since: as it was before that.
+			life.flags.erase(word.substr(1))
+			life.folk.refresh(g)
 		life.start_event(g,id)
 		check(life.event==id,"%s non comincia"%id)
 		match e.kind:

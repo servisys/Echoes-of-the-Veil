@@ -47,7 +47,8 @@ var zone := ""
 # levels, gifts]. From the seventh on they may be left out.
 var ROLL := []
 # The stronghold: name, place, its three stores with the word on the button
-# and what is said, seconds before it is rebuilt and before they come back.
+# and what is said, seconds before it is rebuilt and before they come back,
+# how far one must be for it to change ("away", 62 metres if left out).
 var FORT := {}
 # The three heavy blows of its officer, and what he does when half is gone.
 var BLOWS := []
@@ -417,7 +418,7 @@ func atmosphere(g):
 # What it becomes by itself, never under the eyes of the hero.
 func turn(g):
 	var away: float = flat(g.hero.position).distance_to(FORT.at)
-	if away<62. and inside:
+	if away<FORT.get("away",62.) and inside:
 		return
 	if camp==FREED and since>FORT.build:
 		change(g,REBUILT)
