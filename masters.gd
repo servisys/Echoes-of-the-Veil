@@ -12,6 +12,7 @@ const Vocations = preload("res://vocations.gd")
 const Foley = preload("res://foley.gd")
 const PAGE := 12
 const REACH := 2.6
+const ARM := 1.3
 const FAMILIES := ["acciaio","natura","arcano","morte"]
 const TINTS := ["ffb074","9be070","9ab8ff","d08aff"]
 # Crowns for each rank. The first is that of a spell never heard before.
@@ -33,7 +34,7 @@ const SCHOOLS := [
 		[Vector2(201,-95),2.,"Corrada","smith",Color(.75,.62,.5),Color("a5583a"),"«Il vetro si rompe, il ferro si piega. Tu che cosa fai?»"],
 		[Vector2(213,-96),0.,"Fra Lino","ferry",Color(.75,.8,.6),Color("4a3a2a"),"«Anche sotto la cenere c’è un seme. Ci vuole pazienza, e un po’ di fuoco.»"],
 		[Vector2(219,-95),0.,"Isaura","mira",Color(.6,.7,1.1),Color("3a241c"),"«Guarda attraverso questa lente. Adesso guarda senza. È la seconda che conta.»"],
-		[Vector2(222,-98),-1.6,"L’Ultimo","ferry",Color(.36,.3,.34),Color("9a948c"),"«Sono l’ultimo che lo insegna. Spero di restarlo.»"]]],
+		[Vector2(224.4,-97),-1.6,"L’Ultimo","ferry",Color(.36,.3,.34),Color("9a948c"),"«Sono l’ultimo che lo insegna. Spero di restarlo.»"]]],
 	["Borgo di sale",40,[
 		[Vector2(-238,158),2.4,"Gavina","smith",Color(.8,.78,.74),Color("e0dcd8"),"«Qui il ferro arrugginisce in un mese. Quello che sai, no.»"],
 		[Vector2(-232,158),3.1,"Zi’ Peppe","ferry",Color(.6,.75,.65),Color(1.7,1.7,1.7),"«Il sale tiene lontano il marcio. Il resto tocca a te.»"],
@@ -58,12 +59,21 @@ func near(g) -> Array:
 					return [s,f]
 	return []
 
+# In a living village somebody often stops beside a master: within arm's reach
+# the key is the master's, a step farther it is the neighbour's.
+func first(g) -> bool:
+	var who := near(g)
+	if who.is_empty():
+		return false
+	var land = g.vite.here(g)
+	return g.near(at(g,SCHOOLS[who[0]][2][who[1]]),ARM) or land==null or land.verb(g)==""
+
 func verb(g) -> String:
-	return "Impara" if near(g) else ""
+	return "Impara" if first(g) else ""
 
 func interact(g,alt: bool) -> bool:
 	var who := near(g)
-	if alt or who.is_empty():
+	if alt or not first(g):
 		return false
 	var row: Array = SCHOOLS[who[0]][2][who[1]]
 	var actor = actors.get(who[0]*4+who[1])

@@ -41,7 +41,23 @@ func run():
 				assert(Vector2(chest.x,chest.z).distance_to(row[0])>m.REACH+2.5)
 			for site in g.satchel.SITES:
 				assert(Vector2(site.x,site.z).distance_to(row[0])>3.)
+	# Beside a neighbour of a living village the key does what the screen says.
 	p.choose("mago")
+	var met := 0
+	for hour in [0.,4.,8.,12.,16.,20.]:
+		g.vite.sleep(g,hour)
+		for school in m.SCHOOLS:
+			for row in school[2]:
+				var spot: Vector3 = m.at(g,row)
+				g.hero.position = spot
+				for i in 40:
+					g.vite.tick(g,.5)
+				assert(m.verb(g)=="Impara" and g.vite.verb(g)=="",row[2])
+				for turn in 8:
+					g.hero.position = spot+Vector3.RIGHT.rotated(Vector3.UP,turn*PI/4.)*2.
+					assert(not (m.verb(g) and g.vite.verb(g)),row[2])
+					met += 1 if g.vite.verb(g) else 0
+	assert(met>0)
 	p.renown = 0
 	g.refresh()
 	g.hero.position = m.at(g,m.SCHOOLS[0][2][0])

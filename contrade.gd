@@ -109,11 +109,11 @@ func order(g) -> String:
 
 func verb(g) -> String:
 	var land = here(g)
-	return land.verb(g) if land else ""
+	return land.verb(g) if land and not g.masters.first(g) else ""
 
 func interact(g,alt: bool) -> bool:
 	var land = here(g)
-	return land.interact(g,alt) if land else false
+	return land.interact(g,alt) if land and not g.masters.first(g) else false
 
 func fell(g,key: int,foe) -> bool:
 	return lands.any(func(land): return land.fell(g,key,foe))
