@@ -661,3 +661,6 @@ The owner asked for it: the installer only for who has never installed, updates 
 
 ## Living Valbruma • 2026-12-29
 Goes to the trial first; not on the public site. The owner found the fights won by pressing anything, enemies back too soon, the same missions for everybody. Valbruma now has hours, thirteen people with a day of their own, a wood, a custom house in five states, a ruin of the Veil, an optional red glade, six events, three chains and three class stories, and enemies with four habits led by Vidone Lamanera. See "Living Valbruma" in ARCHITECTURE.md. Only automatic players have tried it.
+
+## A phone turned during the preparation • 2026-12-30
+On the trial 0.1.362.941 the owner's iPhone still showed the upright page cut, at step 2: the engine had started before the page was laid out again, either on the early word of the phone or with the button "Avvia comunque". See ARCHITECTURE.md, "The loading page". `tests/load.cjs` tries the early word, a phone that cannot be turned and a width that never comes. Not tried on a real iPhone. The compressed pack for phones, pull request 36, was published as gh-pages 095d446, Pages run 52393322925.
