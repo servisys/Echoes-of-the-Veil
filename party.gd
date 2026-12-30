@@ -137,7 +137,7 @@ func begin(game, seat, invitation: PrivateSession = null):
 	else:
 		show = preload("res://craft_view.gd").new()
 		world.buttons[KEY_P].text = "P  Classe"
-		world.buttons[KEY_B].text = "G  Gruppo"
+		world.buttons[KEY_B].text = "O  Gruppo"
 		world.land.crypt_room()
 		chorus.build(world.land)
 		for z in [1,10,25,38]:
@@ -173,7 +173,7 @@ func connect_client():
 	world.task.text = ""
 	if knocking>0:
 		await_host()
-	world.buttons[KEY_E].text = "T   Agisci"
+	world.buttons[KEY_E].text = "F   Agisci"
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	socket.close()
 	socket = WebSocketMultiplayerPeer.new()
@@ -218,7 +218,7 @@ func fail(reason, permanent:=false):
 		await_host()
 	elif permanent or attempts>=BACKOFF.size():
 		stopped = true
-		world.task.text = "T   Riprova la connessione"
+		world.task.text = "F   Riprova la connessione"
 		world.buttons[KEY_E].text = "Riprova"
 	else:
 		waiting = true
@@ -732,7 +732,7 @@ func snapshot(state: Dictionary,hp: int,foe: Array,delay: float,captain: int,poi
 		return
 	attempts = 0
 	silent = 0
-	world.buttons[KEY_B].text = "G  Gruppo"
+	world.buttons[KEY_B].text = "O  Gruppo"
 	guilds.charters = roster
 	guilds.invitations[slot] = invite
 	phase = step
@@ -828,13 +828,13 @@ func snapshot(state: Dictionary,hp: int,foe: Array,delay: float,captain: int,poi
 			hint.text = q.chapter+"   •   "+prompt+"\n"+q.detail
 	world.task.text = prompt if q.ready_here else world.route()+"   •   "+prompt
 	world.task.modulate = Color.WHITE
-	world.buttons[KEY_E].text = "T   Agisci"
-	world.buttons[KEY_F].text = "F   Raduno"
+	world.buttons[KEY_E].text = "F   Agisci"
+	world.buttons[KEY_F].text = "G   Raduno"
 	world.buttons[KEY_F].visible = leader==slot and not world.duel.fighting
 	if KEY_E in q.keys:
-		world.buttons[KEY_E].text = "T   "+prompt.split(" ")[1]
+		world.buttons[KEY_E].text = "F   "+prompt.split(" ")[1]
 	if me.pos.z < -70:
-		world.buttons[KEY_E].text = "T   Esci"
+		world.buttons[KEY_E].text = "F   Esci"
 		if phase<3:
 			frames.line = "Cripta %d/3   •   Onda tra %.1f s"%[phase+1,beat]
 			frames.alarm = beat<.85
@@ -853,7 +853,7 @@ func snapshot(state: Dictionary,hp: int,foe: Array,delay: float,captain: int,poi
 		if words:
 			world.say(words)
 	if invite>=0:
-		frames.line = "G   Invito alla gilda "+guilds.NAMES[invite]
+		frames.line = "O   Invito alla gilda "+guilds.NAMES[invite]
 
 # A figure takes the class, the path and the face of its member. The clothes
 # are those the journey gives to the same character, see champion.gd "outfit".

@@ -115,9 +115,9 @@ func run():
 	g.skin.fingers()
 	for i in 2:
 		g._physics_process(1./60)
-	assert(g.buttons[KEY_E].text=="T   Bussa" and g.deck.offered(KEY_E))
+	assert(g.buttons[KEY_E].text=="F   Bussa" and g.deck.offered(KEY_E))
 	# The quest names its own key wherever no place does.
-	assert(g.speaker.asked(g,KEY_E,"T","Agisci")=="Bussa" and g.speaker.asked(g,KEY_F,"F","Scelta")=="Scelta")
+	assert(g.speaker.asked(g,KEY_E,"F","Agisci")=="Bussa" and g.speaker.asked(g,KEY_F,"G","Scelta")=="Scelta")
 	var pill: Vector2 = g.deck.center(KEY_E)
 	assert(g.deck.at(pill)==KEY_E)
 	for down in [true,false]:

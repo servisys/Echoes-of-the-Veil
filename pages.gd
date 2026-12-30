@@ -391,8 +391,8 @@ static func trials(g) -> Array:
 		dusk.off = third or fighting
 		dusk.why = "Una sfida alla volta."
 	list.append(dusk)
-	list.append({"id":"Coro","icon":"music-note","tint":"3f8a7a","title":"Coro di Valbruma","line":"F al pozzo, poi Eco al mulino, alla scuola e al forno.","locked":not g.salt.complete})
-	list.append({"id":"Chiostro","icon":"star-crescent","tint":"3c6fb0","title":"Chiostro sommerso","line":g.path.SECRETS[g.path.job]+" è tua: scegli la via nel Patto." if g.path.verses==4 else "F alla campana, poi cerca la Guida e il sigillo lunare.","on":g.path.verses==4,"locked":g.stage<3,"pips":[mini(3,g.path.verses),3]})
+	list.append({"id":"Coro","icon":"music-note","tint":"3f8a7a","title":"Coro di Valbruma","line":"G al pozzo, poi Eco al mulino, alla scuola e al forno.","locked":not g.salt.complete})
+	list.append({"id":"Chiostro","icon":"star-crescent","tint":"3c6fb0","title":"Chiostro sommerso","line":g.path.SECRETS[g.path.job]+" è tua: scegli la via nel Patto." if g.path.verses==4 else "G alla campana, poi cerca la Guida e il sigillo lunare.","on":g.path.verses==4,"locked":g.stage<3,"pips":[mini(3,g.path.verses),3]})
 	var gift: PackedStringArray = g.brina.GIFTS[g.brina.bond].split(" • ")
 	list.append({"id":"Brina","icon":"paw","tint":"4f9fb8","title":"Brina","line":gift[1] if g.brina.bond else "Segui le orme turchesi nella neve.","on":g.brina.bond!=0,"locked":g.brina.step==0 and not g.brina.bond})
 	var raid := {"id":"Raid","icon":"anvil","tint":"c2662a","title":"Raid • La Fonderia","line":g.raid.journal(),"on":g.raid.wins>0,"locked":not g.raid.open(g)}
@@ -750,9 +750,9 @@ static func options(g,main: Control):
 				if g.panel and g.panel.find_child("Full",true,false):
 					again.call())})
 	var moves := [
-		["door-open","T","Agisci","Parla, apre e raccoglie ciò che hai vicino."],["run-fast","L","Schiva","Una capriola. All’ultimo istante è una schivata perfetta."],
-		["compass-rose","N","Orienta","Gira la visuale verso la meta."],["sword","Clic","Attacca","Il sinistro sceglie un nemico, il destro lo attacca."],
-		["gesture-swipe-horizontal","A  D","Gira","Girano il personaggio. Q ed E fanno un passo di lato."],["human-male","W  S","Cammina","Avanti e indietro. C alterna corsa e passo, Spazio salta."],
+		["door-open","F","Agisci","Parla, apre e raccoglie ciò che hai vicino."],["run-fast","CTRL","Schiva","Una capriola. All’ultimo istante è una schivata perfetta."],
+		["compass-rose","Inizio","Orienta","Gira la visuale verso la meta."],["sword","Clic","Attacca","Il sinistro sceglie un nemico, il destro lo attacca."],
+		["gesture-swipe-horizontal","A  D","Gira","Girano il personaggio. Q ed E fanno un passo di lato."],["human-male","W  S","Cammina","Avanti e indietro. Spazio salta, Y alterna corsa e passo, Bloc Num va da solo."],
 		["eye","Mouse","Guarda","Destro premuto: guidi. Sinistro premuto: ti guardi attorno. Insieme: corri."]]
 	if g.skin.arranged==1:
 		moves = [

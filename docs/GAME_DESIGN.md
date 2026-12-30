@@ -67,3 +67,6 @@ By black boat, from Fondolume on its stilts. The village itself called the fog t
 
 ## On the road
 The world is meant to be seen on the way. From level 10 a hero can buy from Ivo the animal of their own origin (horse, stag, ram, great cat, steed of bones; four coats each, all as fast as each other), from level 20 any of them. It answers the whistle anywhere outdoors: it canters at twice the walking pace and gallops faster than the wolf runs, but a blow throws the rider. Ivo's cart takes the place of the old step stones and of the salt arch shortcut: it drives by itself between the village, the abbey, Valbruma, the Salt Pass and Senzavolto once each is reached, and the traveller may look around or get off anywhere. The black boat crosses river and lake; the crossing can be cut short.
+
+## Where each people begins
+The same night a bell nobody rang is heard far away, and in the morning a name is missing in every house. Each people meets that loss at home, and all roads lead to Mira, the only one who knows where the sound comes from. Morvani: the graveyard of the Cipressi, a stone gone white and the dead man who asks what he was called. Elfi: the old oak that drops every leaf in one night, and the white stag that carries the last one. One choice each, kept in the save for the return home. Umani, Nani and Ferini still begin beside Mira.

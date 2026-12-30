@@ -60,7 +60,7 @@ const AGAIN := 2
 const POUR := 46.
 const RING := 13.5
 const LAP := 30.
-const TITLES := ["T Gira lo specchio","T Capovolgi la clessidra","T Tira la leva"]
+const TITLES := ["F Gira lo specchio","F Capovolgi la clessidra","F Tira la leva"]
 const SITES := [Ground.DIAL,Ground.GLASS,Ground.NAVE]
 # The name of its lines in the diary.
 var tag := "Alba"
@@ -194,7 +194,8 @@ func hold(before: Vector3,target: Vector3) -> Vector3:
 	return terra.hold(before,target) if terra else target
 
 func spot(p: Vector2) -> Vector3:
-	return terra.spot(p)
+	# Before the land is built its ground is taken as level.
+	return terra.spot(p) if terra else C+Vector3(p.x,0,p.y)
 
 # Awake again beside the last fire one has lit, or on the landing.
 func refuge(at: Vector3) -> Vector3:
@@ -1099,10 +1100,21 @@ func target(g) -> Vector3:
 		if away and away!=self:
 			return away.home_dock()
 		return g.isle.LAND if g.isle.within(here) else g.isle.BOAT
-	if tracked>=0 and tracked<MAIN and people:
-		var i := tracked
+	# The letters are read in the valley: from here one goes to the boat.
+	return LAND if tracked==LETTERS and tasks[LETTERS]==1 else aim(g,tracked)
+
+func stands(i: int) -> Vector3:
+	return people[i].position if i<people.size() else home(i)
+
+# Where a task takes place, wherever the hero is: the map asks as well. Below
+# zero, or MAIN, is the story of the shore.
+func aim(g,i: int) -> Vector3:
+	var here: Vector3 = g.hero.position
+	if i==LETTERS and tasks[i]==1 and g.lands.scene:
+		return nearest(g,READERS.map(func(k): return g.lands.actors[k].position),marks[3])
+	if i>=0 and i<MAIN:
 		if tasks[i]==2 or i==HIDE and finds>=4:
-			return people[i].position
+			return stands(i)
 		match i:
 			BREAD:
 				return nearest(g,Scene.COMBS.map(spot),marks[0])
@@ -1112,7 +1124,7 @@ func target(g) -> Vector3:
 			CAPTAIN:
 				return nearest(g,Scene.PROOFS.map(spot),marks[1])
 			MIDWIFE:
-				return spot(Ground.FARM+Vector2(-2.6,.6)) if walking else people[i].position
+				return spot(Ground.FARM+Vector2(-2.6,.6)) if walking else stands(i)
 			WATCHES:
 				return nearest(g,THIEVES.map(func(c): return g.foes[FIRST+c*10].actor.position if g.foes.has(FIRST+c*10) else spot(CAMPS[c][0])),marks[2])
 			RACE:
@@ -1125,9 +1137,9 @@ func target(g) -> Vector3:
 			var goal := nearest(g,SITES.map(spot),nails)
 			if goal.distance_to(here)<24.:
 				if goal==spot(Ground.DIAL):
-					for i in 3:
-						if turns[i]:
-							return spot(Scene.MIRRORS[i])
+					for k in 3:
+						if turns[k]:
+							return spot(Scene.MIRRORS[k])
 				elif goal==spot(Ground.NAVE):
 					return spot(Ground.NAVE+Vector2(16.4,0)) if here.x>spot(Ground.NAVE).x-20. and absf(here.z-goal.z)<5. else spot(Ground.NAVE+Vector2(-19.5,0))
 			return goal
@@ -1141,22 +1153,22 @@ func guide(g,q):
 	var goal := target(g)
 	if not within(g.hero.position):
 		if tracked==LETTERS and tasks[LETTERS]==1:
-			return q.step(g,T.TASKS[LETTERS]+" • %d/3"%bits(marks[3]),goal,2.8,"Porta la lettera","T Consegna la lettera",[KEY_E],T.HINTS[LETTERS])
+			return q.step(g,T.TASKS[LETTERS]+" • %d/3"%bits(marks[3]),goal,2.8,"Porta la lettera","F Consegna la lettera",[KEY_E],T.HINTS[LETTERS])
 		if g.isle.within(g.hero.position) or g.land.abroad(g.hero.position):
-			return q.step(g,T.TITLE,goal,2.2,"Raggiungi il molo","T Torna a valle",[KEY_E],"La barca passa sempre dalla riva di Mira.")
-		return q.step(g,T.TITLE,goal,2.4,"Raggiungi la barca nera sulla riva, a est del ponte","T Salpa verso l’Alba",[KEY_E],"Oltre il lago c’è una riga di luce rosa che non diventa mai giorno.")
+			return q.step(g,T.TITLE,goal,2.2,"Raggiungi il molo","F Torna a valle",[KEY_E],"La barca passa sempre dalla riva di Mira.")
+		return q.step(g,T.TITLE,goal,2.4,"Raggiungi la barca nera sulla riva, a est del ponte","F Salpa verso l’Alba",[KEY_E],"Oltre il lago c’è una riga di luce rosa che non diventa mai giorno.")
 	if tracked>=0 and tracked<MAIN:
 		return errand(g,q,goal)
 	match step:
 		MEET:
-			return q.step(g,"L’ora ferma",goal,2.8,"Segui la strada fino al paese","T Parla al lampionaio",[KEY_E],"A Quasigiorno manca un minuto alle sei, da cent’anni. Qualcuno accende ancora le lampade.")
+			return q.step(g,"L’ora ferma",goal,2.8,"Segui la strada fino al paese","F Parla al lampionaio",[KEY_E],"A Quasigiorno manca un minuto alle sei, da cent’anni. Qualcuno accende ancora le lampade.")
 		NAILS:
 			return trial(g,q,goal)
 		DUEL:
 			return Combat.describe(q,g,"Il Quadrante",goal,"Raggiungi il grande orologio, a levante","Le due lancette spazzano il quadrante: saltale o gira loro intorno. A metà della vita girano al contrario. Costanza chiude cerchi e anelli sempre nello stesso ordine.")
 		CHOICE:
-			return q.step(g,"L’ultimo minuto",goal,3.6,"Avvicinati a Costanza","T Decidi",[KEY_E],"La scelta è per sempre: cambia il cielo di questa riva e ti lascia un dono.")
-	return q.step(g,T.TITLE,LAND,2.6,"Il molo riporta a valle • In paese c’è ancora da fare" if not tasks.all(func(t): return t==3) else "Il molo riporta a valle","T Torna a valle",[KEY_E],T.ENDINGS[ending]+". "+T.RELICS[ending]+".")
+			return q.step(g,"L’ultimo minuto",goal,3.6,"Avvicinati a Costanza","F Decidi",[KEY_E],"La scelta è per sempre: cambia il cielo di questa riva e ti lascia un dono.")
+	return q.step(g,T.TITLE,LAND,2.6,"Il molo riporta a valle • In paese c’è ancora da fare" if not tasks.all(func(t): return t==3) else "Il molo riporta a valle","F Torna a valle",[KEY_E],T.ENDINGS[ending]+". "+T.RELICS[ending]+".")
 
 func trial(g,q,goal: Vector3):
 	var head := "L’ora ferma • Chiodi %d/3"%bits(nails)
@@ -1176,26 +1188,26 @@ func errand(g,q,goal: Vector3):
 	var i := tracked
 	var help: String = T.HINTS[i]+" Per abbandonarlo, apri il Diario."
 	if tasks[i]==2:
-		return q.step(g,T.TASKS[i],goal,2.8,"Torna da "+T.PEOPLE[i],"T Parla a "+T.PEOPLE[i],[KEY_E],"Hai fatto quello che serviva. Torna a raccontarlo.")
+		return q.step(g,T.TASKS[i],goal,2.8,"Torna da "+T.PEOPLE[i],"F Parla a "+T.PEOPLE[i],[KEY_E],"Hai fatto quello che serviva. Torna a raccontarlo.")
 	if Combat.focus(g):
 		return Combat.describe(q,g,T.TASKS[i],goal,"Prima difenditi",help)
 	match i:
 		BREAD:
-			return q.step(g,T.TASKS[i]+" • %d/3"%bits(marks[0]),goal,2.3,"Le api ti inseguono • Corri, o entra nell’acqua" if bees>0. else "Raggiungi un alveare, a nord del paese","T Prendi il favo",[KEY_E],help)
+			return q.step(g,T.TASKS[i]+" • %d/3"%bits(marks[0]),goal,2.3,"Le api ti inseguono • Corri, o entra nell’acqua" if bees>0. else "Raggiungi un alveare, a nord del paese","F Prendi il favo",[KEY_E],help)
 		HIDE:
 			return q.step(g,T.TASKS[i]+" • %d/4"%finds,goal,0.,T.NEAR[mini(finds,3)],"",[],T.CLUES[mini(finds,3)])
 		CAPTAIN:
-			return q.step(g,T.TASKS[i]+" • %d/3"%bits(marks[1]),goal,2.4,"Raggiungi la carta più vicina","T Leggi la carta",[KEY_E],help)
+			return q.step(g,T.TASKS[i]+" • %d/3"%bits(marks[1]),goal,2.4,"Raggiungi la carta più vicina","F Leggi la carta",[KEY_E],help)
 		MIDWIFE:
 			if walking:
 				var gap: float = people[i].position.distance_to(g.hero.position)
 				return q.step(g,T.TASKS[i],goal,3.,"Ines ti aspetta • Torna vicino a lei" if gap>11. else "Accompagna Ines alla cascina • %d m"%roundi(people[i].position.distance_to(goal)),"",[],help)
-			return q.step(g,T.TASKS[i],goal,2.8,"Raggiungi Ines","T Parti con Ines",[KEY_E],help)
+			return q.step(g,T.TASKS[i],goal,2.8,"Raggiungi Ines","F Parti con Ines",[KEY_E],help)
 		WATCHES:
 			return q.step(g,T.TASKS[i]+" • %d/3"%bits(marks[2]),goal,5.,"Raggiungi chi porta l’orologio rubato","Abbattilo",[],help)
 		RACE:
 			return q.step(g,T.TASKS[i]+(" • %d s"%ceili(LAP-lap) if lap>=0. else ""),goal,0.,("Lanterna %d di 8"%(lantern+1) if lap>=0. else "Raggiungi la prima lanterna in sella") if g.ride.mode==g.ride.HORSE else "Monta in sella   •   X","",[],help)
-	return q.step(g,T.TASKS[i]+" • %d/3"%bits(marks[3]),LAND,2.6,"Le porte sono sull’altra riva • Vai al molo","T Torna a valle",[KEY_E],help)
+	return q.step(g,T.TASKS[i]+" • %d/3"%bits(marks[3]),LAND,2.6,"Le porte sono sull’altra riva • Vai al molo","F Torna a valle",[KEY_E],help)
 
 # Along the tracks, not across the woods.
 func next(g,goal: Vector3) -> Vector3:
