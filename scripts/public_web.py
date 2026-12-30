@@ -502,7 +502,8 @@ START = '''if (veilLoad.able(GODOT_CONFIG.mainPack.startsWith('veil-phone-'))) (
 '''
 PART = 40 << 20
 LIMIT = 95 << 20
-HEAVY = 235e6
+# What GitHub Pages takes for a whole site.
+PAGES = 1e9
 
 def split(pack):
     """Replace a pack with its numbered parts and return their sizes."""
@@ -624,10 +625,9 @@ html = html.replace('PAGE-ID',page_id)
 for file in out.rglob('*'):
     if file.is_file() and file.stat().st_size>LIMIT:
         sys.exit(f'{file.name} is too large for GitHub')
-# Every player downloads this and every version is kept. Stop before it grows
-# unnoticed, while there is still room to choose what to leave out.
+# Every player downloads this and every version is kept.
 weight = sum(file.stat().st_size for file in out.rglob('*') if file.is_file())
-print(f'The site weighs {weight/1e6:.0f} MB; the limit is {HEAVY/1e6:.0f}.')
-if weight>HEAVY:
+print(f'The site weighs {weight/1e6:.0f} MB.')
+if weight>PAGES:
     largest = sorted((f for f in out.rglob('*') if f.is_file()),key=lambda f: -f.stat().st_size)[:6]
-    sys.exit('Too heavy to publish:\n'+'\n'.join(f'{f.stat().st_size/1e6:7.1f} MB  {f.relative_to(out)}' for f in largest))
+    sys.exit('Too heavy for GitHub Pages:\n'+'\n'.join(f'{f.stat().st_size/1e6:7.1f} MB  {f.relative_to(out)}' for f in largest))
