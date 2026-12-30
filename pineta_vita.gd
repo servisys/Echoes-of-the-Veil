@@ -80,7 +80,8 @@ func _init():
 	learn(preload("res://pineta_vita_testi.gd"))
 
 func within(p: Vector3) -> bool:
-	return p.x> -150. and p.x< -20. and p.z>-47. and p.z<62.
+	# The bank beyond the ford belongs to the borgo.
+	return p.x> -150. and p.x< -20. and p.z>-47. and p.z<62. and not (p.z>38. and p.x> -54.)
 
 func daylight(_p: Vector3) -> float:
 	return day

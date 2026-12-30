@@ -68,7 +68,10 @@ func run():
 	for life in g.vite.lands:
 		if only and life.id!=only:
 			continue
-		if life.C:
+		if life.has_method("grown"):
+			life.rehearse(g)
+			life.prepare(g)
+		elif life.C:
 			# Beyond the roads the ground is made by who travels there.
 			life.realm(g).prepare()
 			life.arrive(g)
@@ -94,7 +97,7 @@ func run():
 				say("%s: la scorta %s non si raggiunge"%[life.id,p])
 		for one in life.HIDDEN:
 			spot(life,one[1],one[0],.6)
-			for chest in (life.realm(g).scene if life.C else g.land.open).chests:
+			for chest in (life.realm(g).scene if life.has_method("realm") else g.land.open).chests:
 				if chest[2].distance_to(life.at(one[1]))<4.5:
 					say("%s: %s è addosso a un forziere"%[life.id,one[0]])
 		for p in life.HERBS:

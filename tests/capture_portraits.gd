@@ -29,21 +29,21 @@ func run():
 	var camera := Camera3D.new()
 	camera.fov = 24
 	box.add_child(camera)
-	var sheet := Image.create_empty(FACE*4,FACE*5,false,Image.FORMAT_RGBA8)
+	var sheet := Image.create_empty(FACE*4,FACE*Mounts.KINDS.size(),false,Image.FORMAT_RGBA8)
 	for id in Mounts.COUNT:
 		var steed = load("res://steed.gd").new()
 		box.add_child(steed)
 		steed.build(false,id/4,Mounts.COATS[id/4][id%4])
 		steed.quiet = true
 		# The bay is nearly black on the dark of a medallion.
-		sun.light_energy = 4.6 if id==0 else 2.1
-		for i in 20:
+		sun.light_energy = 4.6 if id==0 else (3.6 if id in [20,23,26,30,35,36,39,41,47] else 2.1)
+		for i in 12:
 			steed.pose(1./30,0.,0.)
 		var head: Vector3 = steed.carried("head",steed.skeleton.get_bone_global_rest(steed.bones.head).origin)
-		var aim: Vector3 = head+[Vector3(0,-.12,.0),Vector3(0,.3,-.02),Vector3(0,-.02,.0),Vector3(0,.0,-.05),Vector3(0,-.12,.0)][id/4]
-		camera.position = aim+Vector3(1.5,.25,-2.1).normalized()*[3.6,4.,3.1,2.7,3.6][id/4]
+		var aim: Vector3 = head+[Vector3(0,-.12,.0),Vector3(0,.3,-.02),Vector3(0,-.02,.0),Vector3(0,.0,-.05),Vector3(0,-.12,.0),Vector3(0,-.08,-.12),Vector3(0,-.02,-.1),Vector3(0,-.1,-.1),Vector3(0,-.03,-.15),Vector3(0,.15,-.05),Vector3(0,-.12,-.1),Vector3(0,-.05,-.25)][id/4]
+		camera.position = aim+Vector3(1.5,.25,-2.1).normalized()*[3.6,4.,3.1,2.7,3.6,3.5,3.1,3.2,3.2,5.,4.2,4.3][id/4]
 		camera.look_at(aim)
-		for i in 3:
+		for i in 2:
 			await RenderingServer.frame_post_draw
 		var shot := box.get_texture().get_image()
 		shot.convert(Image.FORMAT_RGBA8)

@@ -117,13 +117,13 @@ static func wear(look: Node3D,origin: int,helm: bool,job:=-1,list:=[]):
 		# A hat hides the top of the hair. Under a hood it lies close to the
 		# head, but a forehead without any looks shaven.
 		if style!=Visage.BALD:
-			var hair := put(seat,"Hair",Visage.locks(dye,Look.Calling.brim(job)),Visage.hair(style,list[Visage.SEX]))
+			var hair := put(seat,"Hair",Visage.locks(dye,Look.Calling.brim(job)),Visage.hair(style,list[Visage.SEX],origin))
 			hair.transform = Visage.crown(origin)
 			if job==2:
 				hair.transform = Transform3D(Basis.from_scale(Vector3(.97,.98,.97)),Vector3(0.,.032,-.002))*hair.transform
 	if helm and style in [7,8,9]:
 		# Long hair falls out from under the helm.
-		var fall := put(seat,"Mane",Visage.locks(dye,1.60),Visage.hair(style,list[Visage.SEX]))
+		var fall := put(seat,"Mane",Visage.locks(dye,1.60),Visage.hair(style,list[Visage.SEX],origin))
 		fall.transform = Transform3D(Basis.from_scale(Vector3(.96,.93,1.)),Vector3(0.,.02,-.045))*Visage.crown(origin)
 	if not woman:
 		bristle(seat,origin,helm,list,dye)
@@ -234,7 +234,8 @@ static func bristle(seat: Node3D,origin: int,helm: bool,list: Array,dye: Color):
 	chin.name = "Chin"
 	seat.add_child(chin)
 	chin.position = Vector3(0.,-.075,.05) if helm else Vector3.ZERO
-	put(chin,"Beard",Visage.locks(dye),Visage.beard(kind!="Corta")).scale = Vector3(1.24,1.,1.09) if origin==DWARF else Vector3([1.,1.,1.,1.,.985,1.08,1.,1.,1.05,1.,1.05,1.04][origin],1.,1.)
+	# The dwarf's is grown for a man and worn large.
+	put(chin,"Beard",Visage.locks(dye),Visage.beard(kind!="Corta",HUMAN if origin==DWARF else origin)).scale = Vector3(1.24,1.,1.09) if origin==DWARF else Vector3.ONE
 	if kind=="Intrecciata":
 		braids(chin,dye)
 

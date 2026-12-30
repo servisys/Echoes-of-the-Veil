@@ -31,6 +31,8 @@ var turned_mesh: Mesh
 var crowd := []
 var standing := {}
 var tide: MeshInstance3D
+# The bed of the sea, made again when new ground is walked: mare_vita.gd.
+var pan: MeshInstance3D
 
 # Half the width of the walkable pan.
 static func shore(z: float) -> float:
@@ -113,7 +115,7 @@ func plant(land,wilds,grain: Texture2D):
 	water.shader = preload("res://water.gdshader")
 	water.set_shader_parameter("grain",grain)
 	water.set_shader_parameter("roofed",1.)
-	var pan := MeshInstance3D.new()
+	pan = MeshInstance3D.new()
 	pan.mesh = ground()
 	var salt := ShaderMaterial.new()
 	salt.shader = preload("res://saltpan.gdshader")
@@ -197,6 +199,27 @@ static func rise(noise: FastNoiseLite,x: float,z: float) -> float:
 	if out<=0.:
 		return 0.
 	return smoothstep(0.,14.,out)*(1.5+2.6*(noise.get_noise_2d(x,z)+.5))+.02*out
+
+# The same bed with level ground in it, "coast" says how far out a point is.
+func widen(coast: Callable):
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var noise := FastNoiseLite.new()
+	noise.seed = 17
+	noise.frequency = .045
+	for j in 93:
+		for i in 97:
+			var x := -96.+i*2.
+			var z := 92.-j*2.
+			var out := minf(maxf(absf(x)-shore(clampf(z,-58.,58.))-.9,maxf(z-59.,-59.5-z)),coast.call(Vector2(x,z)))
+			st.add_vertex(Vector3(x,0. if out<=0. else smoothstep(0.,14.,out)*(1.5+2.6*(noise.get_noise_2d(x,z)+.5))+.02*out,z))
+	for j in 92:
+		for i in 96:
+			var q := j*97+i
+			for k in [q,q+97,q+1,q+1,q+97,q+98]:
+				st.add_index(k)
+	st.generate_normals()
+	pan.mesh = st.commit()
 
 func anchor_ship(mesh: Mesh,at: Vector3,turn: Vector3) -> MeshInstance3D:
 	var ship := MeshInstance3D.new()

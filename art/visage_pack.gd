@@ -15,8 +15,8 @@ func points(text: String) -> PackedVector3Array:
 
 func _initialize():
 	var page: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))
-	# Only the heads of some origins: they join those already there.
-	var some: bool = page.styles.is_empty()
+	# Only the heads of some origins, or only the hair: they join what is there.
+	var some: bool = page.styles.is_empty() or page.heads.is_empty()
 	var store: Resource = load("res://assets/characters/visage.res") if some else Resource.new()
 	for group in ["heads","styles"]:
 		var shelf: Dictionary = store.get_meta(group) if some else {}

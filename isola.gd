@@ -47,6 +47,8 @@ var spawned := 0
 var previous := Vector2.ZERO
 var respite := 0.
 var inside := false
+# The ground that came up when the story was over, see isola_vita.gd.
+var wider = null
 var solid := []
 var scene := Scene.new()
 var nives: Node3D
@@ -73,12 +75,18 @@ func restore(data):
 	tracked = data.get_value("isola","tracked",false)==true and step<DONE
 
 static func within(at: Vector3) -> bool:
-	return absf(at.z-C.z)<45. and absf(at.x)<45.
+	# The crypt of the pacts lies 50 m south of here.
+	return at.z-C.z>-52. and at.z-C.z<42. and absf(at.x)<84.
 
 func open(g) -> bool:
 	return g.stage>=3 and not g.party and (step>CALL or g.path.renown>=FAME)
 
 func hold(target: Vector3) -> Vector3:
+	var older := bounds(target)
+	return stay_out(wider.hold(target,older) if wider else older)
+
+# The shore of the first island.
+func bounds(target: Vector3) -> Vector3:
 	var v := target-C
 	v.y = 0.
 	var pier: bool = absf(v.x)<1.6 and v.z>22.
@@ -87,6 +95,11 @@ func hold(target: Vector3) -> Vector3:
 		v.z = minf(v.z,32.2)
 	else:
 		v = v.limit_length(Scene.shore(atan2(v.x,v.z))-.7)
+	return C+v
+
+# Out of stones, trunks and the open grave.
+func stay_out(target: Vector3) -> Vector3:
+	var v := target-C
 	if solid.is_empty():
 		for block in scene.stage.get_parent().blockers:
 			if within(Vector3(block.x,0,block.z)):
@@ -500,7 +513,7 @@ func settle(g,choice: int):
 # ---------------------------------------------------------------- guidance
 
 func guiding(g) -> bool:
-	return not g.spirit and open(g) and (within(g.hero.position) or tracked)
+	return not g.spirit and open(g) and (within(g.hero.position) and not (step==DONE and g.vite.leading(g)) or tracked)
 
 func target(g) -> Vector3:
 	if not within(g.hero.position):
@@ -638,6 +651,8 @@ func air(g):
 	a.fog_density = .022
 	a.fog_light_color = Color("2a7480") if g.spirit else Color("39434f")
 	a.ambient_light_color = Color("7f95ab")
+	if wider and not g.spirit:
+		g.vite.called("isola").shade(a)
 
 func refresh(g):
 	if skiff:

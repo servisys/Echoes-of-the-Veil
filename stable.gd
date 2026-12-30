@@ -1,12 +1,12 @@
 extends RefCounted
 
-# The page of Ivo's mounts: the five animals above, the four coats of the one
+# The page of Ivo's mounts: the animals of all peoples above, the four coats of the one
 # chosen below. It can be looked at and used to change mount from anywhere;
 # buying needs Ivo, see refusal() in ride.gd.
 const Mounts = preload("res://mounts.gd")
 const Folio = preload("res://folio.gd")
 const PAGE := 23
-const TINTS := ["7a5230","3f6a48","5a5f78","9a6a2c","4a3a68"]
+const TINTS := ["7a5230","3f6a48","5a5f78","9a6a2c","4a3a68","6a2a1c","55585e","8a5a30","4a3a34","2f5a5a","5f4426","66707a"]
 
 static func open(g,kind:=-1):
 	var ride = g.ride
@@ -31,7 +31,7 @@ static func open(g,kind:=-1):
 		b.side = 84.
 		b.lit = i==kind
 		b.locked = level<Mounts.needed(i,g.path.origin)
-		b.caption = Mounts.KINDS[i].replace(" ","\n") if i==4 else Mounts.KINDS[i]
+		b.caption = Mounts.KINDS[i].replace(" ","\n") if " " in Mounts.KINDS[i] else Mounts.KINDS[i]
 		b.tooltip_text = Mounts.KINDS[i]+" "+Mounts.ORIGINS[i]
 		b.pressed.connect(open.bind(g,i))
 		if Folio.paired(g):
@@ -69,8 +69,7 @@ static func open(g,kind:=-1):
 					g.say("%s è tuo   •   X Chiama"%coat.name)
 		list.append(entry)
 	Folio.shelf(g,PAGE,main,"paw",Folio.named(list),104.,30)
-	if Mounts.MAKERS[kind]!="":
-		var by := Folio.words("Dal modello "+Mounts.MAKERS[kind]+(", sella di naminoff" if kind>0 else "")+" • sketchfab.com • CC BY 4.0, modificato",13,"8f8674")
-		by.name = "Makers"
-		main.add_child(by)
+	var by := Folio.words(("Sella di naminoff" if Mounts.MAKERS[kind]=="" else "Dal modello "+Mounts.MAKERS[kind]+(", sella di naminoff" if kind>0 else ""))+" • sketchfab.com • CC BY 4.0, modificato",13,"8f8674")
+	by.name = "Makers"
+	main.add_child(by)
 	Folio.footer(g,PAGE,main,"Mount%d"%(ride.mine if ride.mine>=0 and ride.mine/4==kind else kind*4))

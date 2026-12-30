@@ -54,6 +54,7 @@ The animals that carry a rider start from ready models. Four are by other author
 | `characters/cat.glb`, `materials/mounts/cat.webp` | [jaguar](https://sketchfab.com/3d-models/91c61c329d2a4668816f81f08dfcd492), Ear.Rodriguez |
 | `characters/bones.glb` | [Horse Skeleton](https://sketchfab.com/3d-models/eaca504567604e879b8ab2cf2763025e), Diego Luján García |
 | `characters/ram.glb`, `materials/mounts/ram*.webp` | Generated for this project on the owner's computer, like the armours: Z-Image-Turbo (Apache 2.0), BiRefNet and TRELLIS.2 (MIT) |
+| `characters/` and `materials/mounts/` of `boar`, `wolf`, `pony`, `bear`, `moose`, `bison`, `rhino` | Generated in the same way as the ram |
 
 Mane, tail, flames and bridles, `materials/coats.webp` (`art/coats.py`), the cart (`cart.gd`) and `sounds/whistle_0.ogg` (`art/whistle.py`) are original work. `icons/mounts.webp` holds pictures of these models.
 

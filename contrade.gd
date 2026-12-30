@@ -8,7 +8,7 @@ const Living = preload("res://living.gd")
 const Beast = preload("res://branco.gd")
 # In the order in which one meets them. A new land is one more line here and
 # one in lande_scena.gd.
-const LANDS := [preload("res://pineta_vita.gd"),preload("res://campi_vita.gd"),preload("res://selva_vita.gd"),preload("res://piana_vita.gd"),preload("res://delta_vita.gd"),preload("res://colli_vita.gd"),preload("res://cenere_vita.gd"),preload("res://sale_vita.gd"),preload("res://monte_vita.gd"),preload("res://nevi_vita.gd"),preload("res://palude_vita.gd"),preload("res://alba_vita.gd"),preload("res://largo_vita.gd"),preload("res://arcipelago_vita.gd")]
+const LANDS := [preload("res://borgo_vita.gd"),preload("res://pineta_vita.gd"),preload("res://campi_vita.gd"),preload("res://selva_vita.gd"),preload("res://piana_vita.gd"),preload("res://delta_vita.gd"),preload("res://colli_vita.gd"),preload("res://cenere_vita.gd"),preload("res://sale_vita.gd"),preload("res://monte_vita.gd"),preload("res://nevi_vita.gd"),preload("res://palude_vita.gd"),preload("res://alba_vita.gd"),preload("res://largo_vita.gd"),preload("res://arcipelago_vita.gd"),preload("res://isola_vita.gd"),preload("res://mare_vita.gd")]
 # How long a camp of the open lands stays empty, by who lives there.
 const KINDS := {
 	Beast.WOLF:"predatore",Beast.ALPHA:"predatore",Beast.STRIGE:"predatore",Beast.MOTHER:"predatore",
@@ -56,7 +56,7 @@ func called(id: String):
 # The first morning waits for whoever comes to see it, not for a first chapter
 # that happens to be told in one of these lands.
 func begun(g) -> bool:
-	return g.viva.clock.days>0 or g.viva.clock.hour!=8. or g.viva.T.within(g.hero.position) or here(g)!=null and not g.onset.fresh()
+	return g.viva.clock.days>0 or g.viva.clock.hour!=8. or g.viva.T.within(g.hero.position) or here(g)!=null and not g.onset.fresh() and (here(g).id!="borgo" or here(g).daylight(g.hero.position)>0.)
 
 func tick(g,dt: float):
 	if g.party:
