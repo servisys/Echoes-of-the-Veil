@@ -22,8 +22,8 @@ func step(g,seconds: float):
 
 func reach(g,level: int):
 	g.path.renown = 0
-	while g.path.level()<level:
-		g.path.renown += 1
+	g.path.feats = 0
+	g.path.grow_to(level)
 
 func run():
 	# The goods: five animals, four coats each, all told apart.
