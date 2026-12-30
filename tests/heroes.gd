@@ -4,6 +4,11 @@ extends SceneTree
 # world of its own, and a file from outside is believed only when it is sound.
 const Heroes = preload("res://heroes.gd")
 const Roster = preload("res://roster.gd")
+# Stands for the page around the game, which only a browser has.
+class Service:
+	func who() -> String:
+		return ""
+
 var folder := "user://heroes-%d"%Time.get_ticks_usec()
 
 func _initialize():
@@ -97,8 +102,15 @@ func run():
 	var coins: int = g.satchel.coins
 
 	# A second one begins from nothing and leaves the first alone.
-	g.CharacterSheet.open(g,7)
-	assert(g.CharacterSheet.Folio.use(g,"Heroes"))
+	# Esc leads to the ways out, which say in words where they go. Leaving saves.
+	assert(g.buttons[KEY_ESCAPE].visible and "Menu" in g.buttons[KEY_ESCAPE].text)
+	g.action(KEY_ESCAPE)
+	assert(g.panel.find_child("Heroes",true,false).text.strip_edges()=="Torna ai personaggi" and not g.panel.find_child("SignOut",true,false))
+	await inside()
+	g.satchel.coins += 5
+	coins += 5
+	press("Heroes")
+	assert(g.choosing and Heroes.read(Heroes.path(0)).get_value("satchel","coins",0)==coins)
 	var kept := FileAccess.get_file_as_bytes(Heroes.path(0))
 	press("Seat1")
 	press("Create")
@@ -113,6 +125,11 @@ func run():
 	press("Close")
 	press("Next")
 	await inside()
+	press("Less4")
+	press("More1")
+	assert(current_scene.panel.find_child("Suggested",true,false).disabled==false)
+	press("Next")
+	await inside()
 	press("Next")
 	await inside()
 	press("Name")
@@ -121,20 +138,26 @@ func run():
 	# Any step can be opened again and nothing chosen is lost.
 	press("Step0")
 	assert(current_scene.panel.find_child("Origin4",true,false).on)
-	press("Step3")
+	press("Step4")
 	await inside()
 	await reload("Begin")
 	g = current_scene
 	g.set_physics_process(false)
 	assert(not g.choosing and Heroes.current==1 and g.who=="Vesna")
-	assert(g.path.job==5 and g.path.origin==4 and g.stage==0 and g.satchel.coins==24 and g.hero.position==g.Valley.START)
+	assert(g.path.scores.size()==6 and g.path.scores!=g.path.Dice.suggested("negromante"))
+	assert(g.path.job==5 and g.path.origin==4 and g.stage==0 and g.satchel.coins==24 and g.onset.step==1 and g.hero.position.distance_to(g.land.terra.on(236,79))<.1)
 	assert(FileAccess.get_file_as_bytes(Heroes.path(0))==kept)
 	var plain = preload("res://world.tscn").instantiate()
 	plain.file = folder+"-plain.cfg"
+	# The Morvani begin in the graveyard, see tests/esordio.gd.
+	var bare := ConfigFile.new()
+	plain.onset.prepare(bare,4)
+	bare.save(plain.file)
 	root.add_child(plain)
 	plain.path.job = 5
 	plain.path.origin = 4
 	plain.path.choose("negromante")
+	plain.path.scores = g.path.scores.duplicate()
 	same(plain.snapshot(),g.snapshot())
 	plain.free()
 	g.satchel.coins = 31
@@ -242,7 +265,21 @@ func run():
 	Roster.picked = -1
 	Roster.open(g)
 	assert(g.panel.find_child("Next",true,false) and g.panel.find_child("Import",true,false))
+	assert(not g.panel.find_child("Account",true,false))
 	await inside()
+	# With accounts, both first pages lead to them and still fit.
+	Roster.Cloud.service = Service.new()
+	Roster.open(g)
+	assert(g.panel.find_child("Account",true,false).text=="Accedi")
+	await inside()
+	assert(Heroes.create(0,"Oda",0,0))
+	Heroes.current = 0
+	g.file = Heroes.path(0)
+	Roster.open(g)
+	assert(g.panel.find_child("Account",true,false) and g.panel.find_child("BackToGame",true,false))
+	await inside()
+	Heroes.erase(0)
+	Roster.Cloud.service = null
 	g.close()
 	for left in ["/adopted","/touched","","-old.cfg"]:
 		DirAccess.remove_absolute(folder+left)

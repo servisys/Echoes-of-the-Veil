@@ -83,7 +83,7 @@ func _init():
 					a.craft.trade.build(a.craft)
 				a.craft.trade.set("rune",1)
 				a.craft.trade.set("last",0)
-				a.craft.wait = [0.,0.,0.,0.]
+				a.craft.wait = [0.,0.,0.,0.,0.,0.]
 				a.craft.queue.clear()
 				for f in a.pack.values(): f.pos = a.pos+a.face*2.+Vector3(f.pos.x*.2,0,0)
 				a.life_ = 80.

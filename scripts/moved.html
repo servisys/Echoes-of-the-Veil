@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="veil-moved" content="ADDRESS">
+<meta name="theme-color" content="#0b090c">
+<title>Echoes of the Veil</title>
+<link rel="icon" href="index.icon.png">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b090c;color:#e9dcc6;font:18px/1.5 Georgia,'Times New Roman',serif}
+main{width:min(620px,100%);padding:max(28px,env(safe-area-inset-top)) 24px max(28px,env(safe-area-inset-bottom))}
+h1{font-size:30px;line-height:1.15;color:#ffdfaa;margin:0 0 14px}
+p{margin:0 0 14px}
+ul{list-style:none;margin:0 0 14px;padding:0}
+li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid #3b2d22}
+li span{min-width:0;overflow-wrap:anywhere}
+button,.go{font:inherit;display:inline-flex;align-items:center;min-height:50px;padding:6px 22px;border-radius:4px;border:1px solid #8d6a3c;background:#1c1418;color:#e9dcc6;text-decoration:none;cursor:pointer}
+.go{background:#7c1620;border-color:#d08a58;color:#fff1da}
+a{color:#ffdfaa}
+:focus-visible{outline:3px solid #ffdfaa;outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<h1>Echoes of the Veil ha cambiato casa</h1>
+<div id="here"><p>Un momento…</p></div>
+<noscript><p><a href="ADDRESS">Vai al nuovo indirizzo</a></p></noscript>
+</main>
+<script>
+(() => {
+	const NEW = 'ADDRESS', here = document.getElementById('here');
+	const el = (tag,more={},...inside) => { const e = Object.assign(document.createElement(tag),more); e.append(...inside); return e; };
+	// The characters of the game that was here, as Export would write them. They
+	// belong to this address and no other page can read them.
+	const kept = () => new Promise((done,fail) => {
+		const ask = indexedDB.open('/userfs');
+		ask.onerror = () => fail(ask.error);
+		// Nobody has played here: leave no empty database behind.
+		ask.onupgradeneeded = () => { ask.onerror = e => { e.preventDefault(); done({heroes:[],old:false}); }; ask.transaction.abort(); };
+		ask.onsuccess = () => {
+			const db = ask.result, heroes = [], paths = [];
+			if (!db.objectStoreNames.contains('FILE_DATA')) { db.close(); return done({heroes,old:false}); }
+			const walk = db.transaction('FILE_DATA').objectStore('FILE_DATA').openCursor();
+			walk.onerror = () => fail(walk.error);
+			walk.onsuccess = () => {
+				const at = walk.result;
+				if (!at) { db.close(); return done({heroes,old:paths.some(p => p.endsWith('/bell.cfg')) && !paths.some(p => p.endsWith('/heroes/adopted'))}); }
+				paths.push(at.key);
+				if (/\/heroes\/\d\.json$/.test(at.key) && at.value.contents) {
+					const text = new TextDecoder().decode(at.value.contents);
+					let name = '';
+					try { name = JSON.parse(text).data.who.name.slice(2); } catch (e) {}
+					heroes.push({name:name || 'Senza nome',text});
+				}
+				at.continue();
+			};
+		};
+	});
+	const save = ({name,text}) => {
+		const link = el('a',{href:URL.createObjectURL(new Blob([text],{type:'application/json'})),download:`echoes-${name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-')}.json`});
+		link.click();
+		setTimeout(() => URL.revokeObjectURL(link.href),60000);
+	};
+	const go = () => el('p',{},el('a',{className:'go',href:NEW,textContent:'VAI AL NUOVO INDIRIZZO'}));
+	const old = text => el('p',{},text+' ',el('a',{href:'gioco.html',textContent:'Apri il gioco vecchio'}),'.');
+	kept().then(({heroes,old:journey}) => {
+		if (!heroes.length && !journey) return location.replace(NEW);
+		here.replaceChildren(
+			el('p',{textContent:'I personaggi creati qui stanno solo su questo dispositivo e non si spostano da soli. Per portarli con te scarica i loro file; nel nuovo gioco entra con il tuo account e scegli Importa.'}),
+			el('ul',{},...heroes.map(one => el('li',{},el('span',{textContent:one.name}),el('button',{type:'button',textContent:'Scarica',onclick:() => save(one)})))),
+			go(),
+			old(journey ? 'C’è anche un viaggio di una versione molto vecchia: per salvarlo aprilo e usa Esporta.' : 'I file restano anche qui.'));
+	}).catch(() => here.replaceChildren(
+		el('p',{textContent:'Non riesco a vedere se su questo dispositivo ci sono personaggi. Se ne hai, aprili nel gioco vecchio e usa Esporta prima di andare.'}),go(),old('')));
+})();
+</script>
+</body>
+</html>

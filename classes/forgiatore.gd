@@ -43,7 +43,7 @@ func heat(c,n: float):
 func turret(c,at: Vector3):
 	while c.company("torretta").size()>=(3 if c.spec=="artificiere" and c.level>=5 else 2):
 		c.part(c.company("torretta")[0])
-	c.summon("torretta",{"look":"turret","pos":at,"left":15.,"hp":60.,"still":true,"reach":11.,"power":.36,"every":1.1,"tag":RUNES[rune][1] if rune>=0 and c.level>=2 else "ferro","tint":"ffc070"})
+	c.summon("torretta",{"look":"turret","pos":at,"left":15.,"hp":60.,"still":true,"reach":11.,"power":.32,"every":1.1,"tag":RUNES[rune][1] if rune>=0 and c.level>=2 else "ferro","tint":"ffc070"})
 
 func act(c,slot,_k) -> bool:
 	match slot:
@@ -132,7 +132,7 @@ func pulse(c,z,keys):
 
 func parted(c,m):
 	if m.id=="torretta" and m.get("boom",false):
-		c.blast(m.pos,4.,1.3,"fuoco",.3)
+		c.blast(m.pos,4.,1.,"fuoco",.3)
 
 func tick(c,dt):
 	c.gain(-(3.5 if c.fighting() else 10.)*dt)

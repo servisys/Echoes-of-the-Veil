@@ -12,6 +12,9 @@ uniform vec3 far_top;
 uniform vec3 far_silk = vec3(.10,.62,.42);
 uniform vec3 far_way = vec3(1.,.4,-.3);
 uniform vec4 far_signs;
+// Living Valbruma: how much of the day is up there, and how low its sun is.
+uniform float daylight = 0.;
+uniform float ember = 0.;
 uniform sampler2D grain : repeat_enable, filter_linear;
 void sky(){
 	float h=max(.01,EYEDIR.y);
@@ -48,6 +51,14 @@ void sky(){
 		float sun=pow(max(0.,dot(EYEDIR,normalize(vec3(-.44,.14,-1.)))),18.);
 		COLOR=mix(dawn,mix(vec3(.44,.29,.27),vec3(.94,.6,.34),light+.25*(1.-h)),smoothstep(.45,.62,n)*.8*smoothstep(.01,.12,h));
 		COLOR+=vec3(1.,.62,.26)*sun*.75;
+	}
+	if(daylight>0.&&hour==0&&!beyond){
+		// An overcast day: the sun is a stain behind the wool, never blue.
+		vec3 day=mix(mix(vec3(.36,.36,.39),vec3(.47,.33,.26),ember),vec3(.115,.135,.18),smoothstep(0.,.5,h));
+		vec3 wool=mix(vec3(.30,.31,.34),vec3(.41,.29,.23),ember*(1.-h));
+		day=mix(day,wool,smoothstep(.42,.66,n)*.7*smoothstep(.01,.12,h));
+		day+=mix(vec3(.30,.29,.26),vec3(.62,.27,.09),ember)*light*(.4+.6*(1.-n));
+		COLOR=mix(COLOR,day,daylight);
 	}
 	if(hour==5){
 		vec3 disc_at=normalize(far_way);

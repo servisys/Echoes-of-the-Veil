@@ -1,0 +1,56 @@
+{
+	// npx wrangler deploy --env prova        README.md tells the steps before it.
+	// "produzione" is ready and not open: README.md, "Il giorno della produzione".
+	// Nothing here is secret.
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "echoes-account",
+	"main": "worker.mjs",
+	"compatibility_date": "2026-12-01",
+	"env": {
+		"prova": {
+			"workers_dev": false,
+			"preview_urls": false,
+			"observability": { "enabled": true, "logs": { "invocation_logs": false } },
+			"routes": [{ "pattern": "echoes-prova.layertre.it", "custom_domain": true }],
+			// The light part of the site, prepared apart. These paths never look there.
+			"assets": { "directory": "./site", "run_worker_first": ["/api/*", "/auth/*", "/riservato/*"] },
+			"d1_databases": [{ "binding": "DB", "database_name": "echoes-prova", "database_id": "977ba57a-c52c-4847-9c68-d72a5f372396" }],
+			"ratelimits": [{ "name": "LIMIT", "namespace_id": "7301", "simple": { "limit": 120, "period": 60 } }],
+			"vars": {
+				"SITE": "https://echoes-prova.layertre.it",
+				"ENTRA_TENANT": "31a9b48d-251d-4814-9ebd-764981ec5218",
+				"ENTRA_CLIENT": "bf6d57f7-3306-4fef-b897-100424bce401",
+				"ENTRA_AUTHORITY": "https://layer3giochi.ciamlogin.com/31a9b48d-251d-4814-9ebd-764981ec5218",
+				"ENTRA_ISSUER": "https://31a9b48d-251d-4814-9ebd-764981ec5218.ciamlogin.com/31a9b48d-251d-4814-9ebd-764981ec5218/v2.0",
+				"ENTRA_KEYS": "https://layer3giochi.ciamlogin.com/31a9b48d-251d-4814-9ebd-764981ec5218/discovery/v2.0/keys",
+				// The accounts of companies: an application of its own, for any tenant.
+				// Without its ID there is no such door, and public_web.py shows no button.
+				"WORK_CLIENT": "1fc17f62-a87e-4c77-aeba-4127cd82042a",
+				"WORK_AUTHORITY": "https://login.microsoftonline.com/organizations",
+				"WORK_KEYS": "https://login.microsoftonline.com/organizations/discovery/v2.0/keys"
+			}
+		},
+		"produzione": {
+			"workers_dev": false,
+			"preview_urls": false,
+			"observability": { "enabled": true, "logs": { "invocation_logs": false } },
+			"routes": [{ "pattern": "echoes.layertre.it", "custom_domain": true }],
+			"assets": { "directory": "./site", "run_worker_first": ["/api/*", "/auth/*", "/riservato/*"] },
+			// Until the owner says yes the database does not exist, and wrangler stops
+			// here. Never leave the ID out: it would make one by itself, anywhere.
+			"d1_databases": [{ "binding": "DB", "database_name": "echoes-produzione", "database_id": "DA-CREARE" }],
+			"ratelimits": [{ "name": "LIMIT", "namespace_id": "7302", "simple": { "limit": 120, "period": 60 } }],
+			"vars": {
+				"SITE": "https://echoes.layertre.it",
+				"ENTRA_TENANT": "31a9b48d-251d-4814-9ebd-764981ec5218",
+				"ENTRA_CLIENT": "bf6d57f7-3306-4fef-b897-100424bce401",
+				"ENTRA_AUTHORITY": "https://layer3giochi.ciamlogin.com/31a9b48d-251d-4814-9ebd-764981ec5218",
+				"ENTRA_ISSUER": "https://31a9b48d-251d-4814-9ebd-764981ec5218.ciamlogin.com/31a9b48d-251d-4814-9ebd-764981ec5218/v2.0",
+				"ENTRA_KEYS": "https://layer3giochi.ciamlogin.com/31a9b48d-251d-4814-9ebd-764981ec5218/discovery/v2.0/keys",
+				"WORK_CLIENT": "1fc17f62-a87e-4c77-aeba-4127cd82042a",
+				"WORK_AUTHORITY": "https://login.microsoftonline.com/organizations",
+				"WORK_KEYS": "https://login.microsoftonline.com/organizations/discovery/v2.0/keys"
+			}
+		}
+	}
+}

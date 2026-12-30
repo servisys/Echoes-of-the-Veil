@@ -11,8 +11,10 @@ const Pages = preload("res://pages.gd")
 const Path = preload("res://path.gd")
 const Calls = preload("res://calling_pages.gd")
 const Look = preload("res://visage_page.gd")
-const STEPS := ["Razza","Classe","Aspetto","Nome"]
-enum {RACE,CLASS,LOOKS,NAME}
+const Races = preload("res://races.gd")
+const Trade = preload("res://trade_pages.gd")
+const STEPS := ["Razza","Classe","Valori","Aspetto","Nome"]
+enum {RACE,CLASS,SCORES,LOOKS,NAME}
 
 static func desk():
 	return load("res://roster.gd")
@@ -28,10 +30,14 @@ static func draw(g):
 				read(g,draft)
 			else:
 				calling(g,draft)
+		SCORES: scores(g,draft)
 		LOOKS: looks(g,draft)
 		NAME: named(g,draft)
 
 static func go(g,step: int):
+	# Nobody walks past the class with one that their people does not teach.
+	if step>CLASS and not Races.allows(desk().draft.origin,desk().draft.vocation):
+		step = CLASS
 	desk().draft.step = step
 	desk().draft.reading = false
 	draw(g)
@@ -116,18 +122,40 @@ static func title(g,parent: Control,value: String,tint:="f0d6a0") -> Label:
 
 static func race(g,draft: Dictionary):
 	var column := stage(g,draft)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation",14)
+	var row := GridContainer.new()
+	row.name = "Peoples"
+	row.columns = ceili(Path.ORIGINS.size()/2.)
+	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	row.add_theme_constant_override("h_separation",26)
+	row.add_theme_constant_override("v_separation",6)
 	column.add_child(row)
+	# Two rows of the same length, as large as the page allows.
+	var side := clampf((Glass.room(g).size.x*.64-30.)/ceilf(Path.ORIGINS.size()/2.)-34.,56.*Emblem.big,68.*Emblem.big)
 	for i in Path.ORIGINS.size():
-		var b: Emblem = desk().seal("Origin%d"%i,Pages.ORIGIN[i],"8c6a3c",90*Emblem.big,Path.ORIGINS[i],func():
+		var b: Emblem = desk().seal("Origin%d"%i,Pages.ORIGIN[i],"8c6a3c",side,Path.ORIGINS[i],func():
 			draft.origin = i
+			draft.vocation = Races.near(i,draft.vocation)
+			draft.erase("shelf")
 			draw(g),Path.ORIGINS[i].get_slice(" ",0))
 		b.on = draft.origin==i
 		b.lit = b.on
 		row.add_child(b)
-	title(g,column,Path.ORIGINS[draft.origin])
+	var top := HBoxContainer.new()
+	column.add_child(top)
+	title(g,top,Path.ORIGINS[draft.origin]).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var first: bool = Heroes.seats().is_empty()
+	# On a new device this is the first page, and the list has the same button.
+	var entry: Button = desk().account(g) if first else null
+	# Whoever has no character yet finds the way out only here.
+	if entry and desk().Cloud.one:
+		entry.text = "Account • Esci"
+	if entry:
+		top.add_child(entry)
+	# In the wrong account there are no characters: this says why.
+	if entry and desk().whose():
+		var whose := Folio.words(desk().whose(),16,"d8c9a8")
+		whose.name = "Who"
+		column.add_child(whose)
 	var plan: Array = g.arts.ORIGIN[draft.origin]
 	var words := pane(column)
 	var root := Folio.words(Path.ROOTS[draft.origin]+".",18,"e9dcc2")
@@ -135,7 +163,6 @@ static func race(g,draft: Dictionary):
 	var gift := Folio.words("%s: %s"%[plan[1],plan[6]],18,"d2c9b8")
 	gift.name = "GiftOrigin"
 	words.add_child(gift)
-	var first: bool = Heroes.seats().is_empty()
 	ends(g,column,["Import","Importa",desk().import.bind(g)] if first else ["Back","Indietro",desk().open.bind(g)],["Next","Avanti",go.bind(g,CLASS)])
 
 static func calling(g,draft: Dictionary):
@@ -158,6 +185,11 @@ static func calling(g,draft: Dictionary):
 	words.add_theme_constant_override("separation",0)
 	words.add_child(Folio.words(" • ".join(p.roles)+" • "+Calls.HARD[p.hard],17,"e9dcc2"))
 	words.add_child(Folio.words(p.line,17,"d2c9b8"))
+	if not Races.allows(draft.origin,draft.vocation):
+		var no := Folio.words("Non è un mestiere per %s."%Races.MANY[draft.origin],17,"ff9f7c")
+		no.name = "Barred"
+		words.add_child(no)
+		words.move_child(no,0)
 	var more := Look.press(g,"Scopri",func():
 		draft.reading = true
 		draft.side = ""
@@ -167,13 +199,34 @@ static func calling(g,draft: Dictionary):
 	more.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	more.custom_minimum_size = Vector2(150*Emblem.big,70)
 	line.add_child(more)
-	ends(g,column,["Back","Indietro",go.bind(g,RACE)],["Next","Avanti",go.bind(g,LOOKS)])
+	ends(g,column,["Back","Indietro",go.bind(g,RACE)],["Next","Avanti",go.bind(g,SCORES)])
+	bar(g,draft)
+
+static func bar(g,draft: Dictionary):
+	g.panel.find_child("Next",true,false).disabled = not Races.allows(draft.origin,draft.vocation)
 
 # Everything about a class and its three paths, on a page of its own.
 static func read(g,draft: Dictionary):
 	var column := stage(g,draft)
 	Calls.about(g,column,draft,draw.bind(g))
-	ends(g,column,["Close","Altre classi",go.bind(g,CLASS)],["Next","Scelgo questa",go.bind(g,LOOKS)])
+	ends(g,column,["Close","Altre classi",go.bind(g,CLASS)],["Next","Scelgo questa",go.bind(g,SCORES)])
+	bar(g,draft)
+
+# Six abilities with the distribution of the class already made: whoever is in
+# a hurry goes on, whoever wants another character moves the points.
+static func scores(g,draft: Dictionary):
+	var column := stage(g,draft)
+	var held: Dictionary = draft.get("sheet",{})
+	# A distribution belongs to the class it was made for.
+	if held.get("vocation","")!=draft.vocation:
+		held = {"vocation":draft.vocation,"scores":Path.Dice.suggested(draft.vocation)}
+		draft.sheet = held
+	Trade.spend(g,column,{"vocation":draft.vocation,"origin":draft.origin,"scores":held.scores},func(list: Array):
+		held.scores = list
+		draw(g))
+	var p := Calls.Vocations.page(draft.vocation)
+	pane(column).add_child(Folio.words("%s: già distribuite nel modo consigliato. La caratteristica principale è %s, in oro. I tiri li fa il gioco da solo."%[p.name,Path.Dice.NAMES[Path.Talents.trade(draft.vocation).KEY]],17,"d2c9b8"))
+	ends(g,column,["Back","Indietro",go.bind(g,CLASS)],["Next","Avanti",go.bind(g,LOOKS)])
 
 static func looks(g,draft: Dictionary):
 	var view := {"hero":figure(draft),"list":Path.Visage.tidy(draft.get("visage",[]),draft.origin),"next":"Avanti","step":LOOKS,"shelf":draft.get("face",0)}
@@ -183,7 +236,7 @@ static func looks(g,draft: Dictionary):
 	view.keep = func(list: Array,shelf: int):
 		draft.visage = list.duplicate()
 		draft.face = shelf
-	Look.open(g,view,go.bind(g,CLASS))
+	Look.open(g,view,go.bind(g,SCORES))
 
 static func named(g,draft: Dictionary):
 	var column := stage(g,draft)
@@ -212,7 +265,10 @@ static func named(g,draft: Dictionary):
 	column.add_child(Folio.words("%s • %s"%[Path.ORIGINS[draft.origin],p.name],21,"e9dcc2"))
 	column.add_child(space.duplicate())
 	ends(g,column,["Back","Indietro",go.bind(g,LOOKS)],["Begin","Inizia l’avventura",func():
-		if Heroes.create(desk().picked,draft.name,draft.origin,p.trunk,draft.vocation,Path.Visage.tidy(draft.get("visage",[]),draft.origin)):
+		# The account may have filled the place meanwhile.
+		if Heroes.exists(desk().picked):
+			desk().picked = Heroes.vacant()
+		if Heroes.create(desk().picked,draft.name,draft.origin,p.trunk,draft.vocation,Path.Visage.tidy(draft.get("visage",[]),draft.origin),draft.get("sheet",{}).get("scores",[]) if draft.get("sheet",{}).get("vocation","")==draft.vocation else []):
 			desk().play(g,desk().picked)
 		else:
 			desk().open(g,"Non riesco a salvare su questo dispositivo.")])

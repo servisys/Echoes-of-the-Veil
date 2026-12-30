@@ -10,15 +10,16 @@ var roster_valid := false
 var denied := false
 var tls: TLSOptions
 var address := "127.0.0.1"
+var port := 19347
 var network: SceneMultiplayer
 
 func parse(code: String) -> bool:
-	var pattern := RegEx.create_from_string("^wss://([a-zA-Z0-9][a-zA-Z0-9.-]{0,252}):([0-9]{1,5})#([1-4])-([0-9a-f]{64})$")
+	var pattern := RegEx.create_from_string("^wss://([a-zA-Z0-9][a-zA-Z0-9.-]{0,252}):([0-9]{1,5})(?:/[a-z0-9-]{1,40})?#([1-4])-([0-9a-f]{64})$")
 	var match_code := pattern.search(code.strip_edges())
 	if not match_code:
 		return false
-	var port := match_code.get_string(2).to_int()
-	if port<=0 or port>65535:
+	var number := match_code.get_string(2).to_int()
+	if number<=0 or number>65535:
 		return false
 	endpoint = match_code.get_string(0).get_slice("#",0)
 	seat = match_code.get_string(3).to_int()
@@ -35,12 +36,7 @@ func configure_client() -> bool:
 	return true
 
 func configure_host() -> bool:
-	var key := CryptoKey.new()
-	var cert := X509Certificate.new()
-	for name in ["ECHOES_KEY","ECHOES_CERT","ECHOES_ROSTER"]:
-		if OS.get_environment(name).is_empty():
-			return false
-	if key.load(OS.get_environment("ECHOES_KEY"))!=OK or cert.load(OS.get_environment("ECHOES_CERT"))!=OK:
+	if OS.get_environment("ECHOES_ROSTER").is_empty() or not encrypt():
 		return false
 	refresh_roster()
 	if not roster_valid:
@@ -50,6 +46,26 @@ func configure_host() -> bool:
 		if not bind_ip.is_valid_ip_address():
 			return false
 		address = bind_ip
+	# More than one group on a machine: each on its own port, behind the proxy.
+	var own_port := OS.get_environment("ECHOES_PORT")
+	if not own_port.is_empty():
+		if not own_port.is_valid_int() or own_port.to_int()<1024 or own_port.to_int()>65535:
+			return false
+		port = own_port.to_int()
+	return true
+
+# The host encrypts by itself, unless whoever runs it says in so many words that
+# a proxy in front does. The two together are a mistake: better not to start.
+func encrypt() -> bool:
+	var paths := [OS.get_environment("ECHOES_KEY"),OS.get_environment("ECHOES_CERT")]
+	if OS.get_environment("ECHOES_TLS")=="proxy":
+		return paths==["",""]
+	if not OS.get_environment("ECHOES_TLS").is_empty() or "" in paths:
+		return false
+	var key := CryptoKey.new()
+	var cert := X509Certificate.new()
+	if key.load(paths[0])!=OK or cert.load(paths[1])!=OK:
+		return false
 	tls = TLSOptions.server(key,cert)
 	return true
 

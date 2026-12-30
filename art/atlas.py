@@ -120,6 +120,9 @@ def dawn():
     deep=(1-smooth(0,3,wet))*~pier
     out=mix(out,rgb('3b5a63')*(.8+.35*noise(h,w,200)[...,None]),deep)
     rim=smooth(8,26,np.maximum(np.maximum(x-206,0)*1.4,np.maximum(np.abs(z)-164,0)*1.6)+9*(noise(h,w,90,3)-.5))*(1-smooth(2,-6,land))
+    if name in('largo','arcipelago'):
+        # The water of the game is black from above.
+        out=mix(out,rgb('1d4046')*(.8+.35*noise(h,w,200)[...,None]),smooth(.13,.05,gaussian_filter(out.max(-1),3.))*(gaussian_filter((out.max(-1)<.1).astype(np.float32),14.)>.45))
     out=mix(out,crags(h,w,150,np.ones((h,w,3),np.float32)*rgb('6e5f5c'),1.4),rim)
     save('alba',painted(out,.8,.3,.95),76)
 
@@ -135,6 +138,9 @@ def far(name,ground,warm,dark):
         # The river on the west side, and its bank.
         out=mix(np.clip(out*np.array([.62,.86,.84],np.float32),0,1),rgb('1d4046')*(.8+.35*noise(h,w,200)[...,None]),smooth(-158,-166,x+4*np.sin(z*.05))*~((np.abs(z-112)<1.6)&(x>-168)))
         rim=rim*smooth(-166,-150,x)
+    if name in('largo','arcipelago'):
+        # The water of the game is black from above.
+        out=mix(out,rgb('1d4046')*(.8+.35*noise(h,w,200)[...,None]),smooth(.13,.05,gaussian_filter(out.max(-1),3.))*(gaussian_filter((out.max(-1)<.1).astype(np.float32),14.)>.45))
     out=mix(out,crags(h,w,150,np.ones((h,w,3),np.float32)*rgb(ground),1.4),rim)
     save(name,painted(out,.8,warm,dark),76)
 
@@ -159,9 +165,9 @@ def alone(name,ground,dark,fade,warm=.42):
 W,H=2560,1180
 # Where each land lies: the point of the picture that is the middle of the land,
 # that middle in metres, dots a metre. BOARD in atlas.gd holds the same.
-BOARD={'terra':((1290,656.25),(0,0),1.25),'monte':((1290,656.25),(0,0),1.25),'nevi':((640,370),(0,-3300),1.),'alba':((2270,560),(0,-2700),1.),'palude':((1960,975),(0,-3900),1.),
+BOARD={'terra':((1290,656.25),(0,0),1.25),'monte':((1290,656.25),(0,0),1.25),'nevi':((640,370),(0,-3300),1.),'alba':((2270,560),(0,-2700),1.),'palude':((1960,975),(0,-3900),1.),'largo':((232,640),(0,-5700),1.),'arcipelago':((1960,196),(0,-6300),1.),
     'isola':((1890,600),(0,-1250),1.25),'riva':((1130,1036),(0,-1700),1.25),'secca':((740,1010),(0,-2000),1.25),'stiva':((390,900),(0,-2300),1.25)}
-GROUND={'terra':(-340,-285,680,475),'monte':(-610,-48,280,170),'nevi':(-220,-3480,440,360),'alba':(-220,-2880,440,360),'palude':(-220,-4080,440,360),
+GROUND={'terra':(-340,-285,680,475),'monte':(-610,-48,280,170),'nevi':(-220,-3480,440,360),'alba':(-220,-2880,440,360),'palude':(-220,-4080,440,360),'largo':(-220,-5880,440,360),'arcipelago':(-220,-6480,440,360),
     'isola':(-90,-1309.375,180,118.75),'riva':(-90,-1759.375,180,118.75),'secca':(-90,-2059.375,180,118.75),'stiva':(-90,-2359.375,180,118.75)}
 LAKE=(1905,610)
 
@@ -255,12 +261,14 @@ def world():
 
 if __name__=='__main__':
     import os;os.makedirs(OUT,exist_ok=True)
-    which=sys.argv[2:] or ['mondo','terra','isola','riva','secca','stiva','monte','alba','nevi','palude']
+    which=sys.argv[2:] or ['mondo','terra','isola','riva','secca','stiva','monte','alba','nevi','palude','largo','arcipelago']
     if 'terra' in which:mainland()
     if 'monte' in which:peak()
     if 'alba' in which:dawn()
     if 'nevi' in which:far('nevi','7a8494',.22,.92)
     if 'palude' in which:far('palude','3f5048',.3,1.05)
+    if 'largo' in which:far('largo','8d8678',.42,.92)
+    if 'arcipelago' in which:far('arcipelago','1d4046',.34,1.)
     if 'isola' in which:alone('isola','173b44',1.15,(.8,1.15))
     if 'riva' in which:alone('riva','8d867b',.8,(.62,.95))
     if 'secca' in which:alone('secca','8d867b',.8,(.62,.95))

@@ -33,7 +33,7 @@ const BOARD_NEW := "In slitta, verso il silenzio"
 const BOARD_YES := "Sali sulla slitta"
 const BOARD_HEAD := "UNA SLITTA SENZA PADRONE"
 const BOARD_WORDS := ["Accanto al rifugio c’è una slitta. Il cavallo è attaccato, bardato, e sta fermo come una statua.\n\nHa un campanello al collo, avvolto in uno straccio. Qualcuno ha voluto che non suonasse.\n\nSul legno è inciso, con la punta di un chiodo: «Chi sale parli piano. Chi scende non parli affatto.»","Il cavallo ti riconosce e sbuffa. Senza rumore, naturalmente."]
-const WAY := ["Raggiungi la slitta al rifugio di Monte Corvo","T Sali in slitta","La slitta è accanto al rifugio di Agnese, ai piedi del Monte Corvo, a ovest."]
+const WAY := ["Raggiungi la slitta al rifugio di Monte Corvo","F Sali in slitta","La slitta è accanto al rifugio di Agnese, ai piedi del Monte Corvo, a ovest."]
 const BACK_WAY := "Torna alla slitta"
 const MEET_HELP := "Sottovoce è il paese in fondo alla pista. Sibilla è vicino al pozzo."
 # ----------------------------------------------------------------- the story
@@ -71,7 +71,7 @@ const JOURNAL := ["Una slitta aspetta accanto al rifugio di Monte Corvo.","Cerca
 const AIR := [
 	{"low":"8b98ad","mid":"5e6d86","top":"3a475f","hill":"66738a","fog":.0105,"mist":"7f8da3","shade":"8392ab","from":Vector3(-34,150,0),"light":"b9cdee","force":.62,"cloud":1.,"stars":0.},
 	{"low":"e8c9a6","mid":"8fb0d0","top":"3f6fa8","hill":"8ea4bd","fog":.0045,"mist":"b9c3cc","shade":"8f9db0","from":Vector3(-28,150,0),"light":"ffe6c0","force":1.05,"cloud":.45,"sun":1.},
-	{"low":"27425c","mid":"132540","top":"060c1c","hill":"1d2f46","fog":.004,"mist":"1f3348","shade":"4a6485","from":Vector3(-46,150,0),"light":"a8d4e8","force":.5,"cloud":.1,"stars":1.,"silk":.95,"veil":"1fae74","sun":.0},
+	{"low":"27425c","mid":"132540","top":"060c1c","hill":"1d2f46","fog":.004,"mist":"1f3348","shade":"4a6485","from":Vector3(-46,150,0),"light":"a8d4e8","force":.5,"cloud":.1,"stars":1.,"silk":.95,"dusk":.35,"veil":"1fae74","sun":.0},
 	{"low":"f0b9a0","mid":"a992b8","top":"485c92","hill":"9a90a8","fog":.0055,"mist":"b8a9b6","shade":"8f8fae","from":Vector3(-20,150,0),"light":"ffd2b0","force":.9,"cloud":.6,"sun":.8}]
 # --------------------------------------------------------------- the errands
 const ERRANDS := [

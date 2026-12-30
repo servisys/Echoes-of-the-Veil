@@ -100,7 +100,7 @@ def drape(P,src,**w):
     for o in src:P.append(rigid(o,**w))
 def tris(o):return sum(len(p.vertices)-2 for p in o.data.polygons)
 def slim(o,top):
-    n=tris(o);print('INFO:x',o.name,n)
+    top=int(top*MORE);n=tris(o);print('INFO:x',o.name,n)
     if n>top:mods(o,('DECIMATE',dict(ratio=top/n)))
     return o
 def flat(name):return bpy.data.materials.get(name) or bpy.data.materials.new(name)

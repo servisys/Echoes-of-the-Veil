@@ -79,6 +79,10 @@ func dress():
 	glow.light_energy = 1.6
 	glow.omni_range = 4.
 
+# The peal is for who stands in the open: neither legs nor will take it away.
+func sure() -> bool:
+	return not move.is_empty() and move[0]==BLOWS.stormo[0]
+
 func ringing() -> bool:
 	return wind>0. and not move.is_empty() and move[0]==BLOWS.stormo[0]
 

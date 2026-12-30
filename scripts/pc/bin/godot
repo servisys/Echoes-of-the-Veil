@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+exec "$(ls "$VEIL_TOOLS"/godot/Godot_*_console.exe | head -1)" "$@"

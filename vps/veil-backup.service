@@ -1,0 +1,8 @@
+[Unit]
+Description=Echoes of the Veil, encrypted copies of all environments
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/veil copia tutti
+Nice=10
+IOSchedulingClass=idle

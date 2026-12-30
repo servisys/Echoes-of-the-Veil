@@ -306,7 +306,8 @@ func at_counter(g,merchant: int) -> bool:
 func offer(g,merchant: int,item) -> int:
 	if not item is int or not at_counter(g,merchant) or not safe(g):
 		return 0
-	var price := worth(g,item)
+	# A goblin never takes the first price.
+	var price := ceili(worth(g,item)*(1.25 if g.path.origin==6 else 1.))
 	return 0 if using(g,item) or coins+price>9999 else price
 
 func worth(g,item: int) -> int:

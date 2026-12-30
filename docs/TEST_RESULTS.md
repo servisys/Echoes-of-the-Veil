@@ -163,3 +163,17 @@ The official committed release gate repeated all 32 checks and both touch tests 
 Physical mobile testing, iOS compilation, Android package refresh and real-device profiling were not performed for this Web revision. Characters and buildings remain procedural stylized assets. Source and deployment details are recorded in PROJECT_STATUS.md.
 
 Twenty-one classes, 2026-12-25, branch at f7b83d0. `release-web.sh --check`: all 70 tests PASS, Web export and drawing in Chromium passed, rc 0. `tests/party.sh` PASS for both clients (battle, classes, sigils, restart), `tests/private.sh` and `tests/access.sh` PASS; run them one at a time, they share a port and a loaded machine makes them time out. `tests/duel_classes.gd -- --all` 63 of 63 paths win, `-- --rise` 30 of 30 fights with evolutions. The site as a phone sees it (950×368, Android) opened the new creation, chose a class by touch, went to the whole screen at the first touch and did not go back in after leaving it; no console errors. The single file opened `?prova=classi` from disk. Not tried: a real Pixel or iPhone, balance by a person.
+
+Living Valbruma, 2026-12-29, local branch from 0046ba7, headless on Linux. The 82 tests of the release list pass, as they did before the work. New: `valbruma_viva` (clock, waits, saves, old journeys, people), `valbruma_storie` (three chains and three class stories to the end, as three characters), `valbruma_eventi` (events both ways, hidden places), `valbruma_misure` and `valbruma_scontro`, all PASS. After that run only the choice of the next event was corrected (`living.gd` `fresh`), and `valbruma_viva` and `valbruma_eventi` were run again.
+
+`valbruma_scontro`, four classes twice each at level 5, whoever follows the advice against whoever presses at random: wolves 8 and 8 wins of 8, life lost 0 against 20; custom house 8 and 5, 49 against 129; Vidone 8 and 3, 49 against 159; Fourth Voice 8 and 8, 6 against 41. Following the advice, each of the 21 classes beat the custom house and Vidone once at level 5; warrior and mage also at levels 1, 3, 8 and 12.
+
+Not run: Web export, any browser, any phone, two clients.
+
+Living regions, 2026-12-30, branch claude/project-thread-xeahoe, headless on Linux. The 124 checks of the list pass on d41e221 (six lands, dwarf city merged): 123 at the first run, `nevi` when run again alone, since its longest step of the crossing was 172 ms with others running and 93 ms alone (limit 150). After that Selva Alta and the plain of the reapers were added and 30 checks of what they touch were run: all PASS. The whole list was not run again.
+
+`contrade_scontro`, four classes twice each, whoever follows the advice against whoever presses at random, wins of 8 and life lost: Elvio (level 7) 8, 34 against 2, 139; Fulgenzio (level 9) 8, 36 against 7, 130; scarecrows 8, 28 against 8, 116.
+
+`contrade_misure`: step 2.1 to 4.8 ms, 95 of 100 within 6.5 ms, 689 MB, opening 4.9 s.
+
+Not run: Web export, any browser, any phone, two clients.

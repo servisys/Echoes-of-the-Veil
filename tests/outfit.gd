@@ -91,7 +91,7 @@ func run():
 	g.close()
 	g.land.road.rehearse(g,"origini")
 	var builds := []
-	for origin in 5:
+	for origin in g.path.ORIGINS.size():
 		g.path.origin = origin
 		for helm in [-1,6]:
 			g.loot.worn[1] = helm

@@ -14,7 +14,7 @@ static func focus(game):
 	return chosen
 
 static func exposed(game,point: Vector3):
-	if not game.party and game.raid.burning(point):
+	if not game.party and (game.raid.burning(point) or game.viva.burning(point) or game.vite.burning(point)):
 		return true
 	for id in game.foes:
 		var f = game.foes[id]

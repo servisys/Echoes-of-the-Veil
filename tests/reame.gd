@@ -154,7 +154,7 @@ func bounds():
 			assert(p.is_finite() and absf(q.x)<=s.Ground.EAST+3. and absf(q.z)<=s.Ground.FAR+3.,str(q))
 
 func places():
-	var goals: Array = [s.arena+Vector2(-6,0)]
+	var goals: Array = [] if s.sites.is_empty() else [s.arena+Vector2(-6,0)]
 	for f in s.T.FOLK:
 		goals.append(f[2]+Vector2(0,1.8))
 	for p in s.sites:
@@ -296,10 +296,10 @@ func watch(i: int,e: Dictionary):
 	act(e.verb)
 	assert(s.lap>=0.)
 	step(6.)
-	assert(g.foes.keys().any(func(k): return k>=s.first+s.WAVES))
+	assert(g.foes.keys().any(func(k): return k>=s.first+s.WAVES and k<=s.first+s.LAST))
 	stand(e.points[0]+Vector2(0,e.ring+5.))
 	step(.1)
-	assert(s.lap<0. and s.tasks[i]==1 and not g.foes.keys().any(func(k): return k>=s.first+s.WAVES))
+	assert(s.lap<0. and s.tasks[i]==1 and not g.foes.keys().any(func(k): return k>=s.first+s.WAVES and k<=s.first+s.LAST))
 	stand(e.points[0]+Vector2(1.4,1.2))
 	act(e.verb)
 	for k in int(e.lap)+1:

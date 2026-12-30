@@ -9,6 +9,10 @@ const LANDING := .27
 # How long a chant that has been broken leaves its singer still.
 const OPEN := 2.6
 const SONG := 2.8
+# Weight of a light blow, of a chant and of a heavy blow.
+const LIGHT := .33
+const SUNG := 1.5
+const HEAVY := 1.35
 var actor: Node3D
 var wait := .15
 var break_wait := 0.
@@ -36,6 +40,16 @@ var hurry := false
 var aloft := false
 # A chant of its own, in place of the one of its kind.
 var song := []
+# Its duty in the group and what goes with it: see tactics.gd.
+var enlisted := false
+var duty := 0
+var spell := 0
+var rage := 0.
+var split := 0.
+var warned := 0.
+# Seconds for which it is out of the fight.
+var apart := 0.
+var plate_: MeshInstance3D
 
 func singing() -> bool:
 	return wind>0. and chant!=""
@@ -49,11 +63,16 @@ func verse() -> String:
 
 # Whether the chant wounds, or only helps who sings it.
 func bites() -> bool:
-	return true
+	return spell not in [1,4]
+
+# Whoever takes turns with others gives its own up.
+func turn_off():
+	if get("turn")==true:
+		set("turn",false)
 
 # How dangerous a wound of this enemy is, beside the ordinary one.
 func force_() -> float:
-	return .33 if light else (1.5 if chant else 1.35)
+	return LIGHT if light else (SUNG if chant else HEAVY)
 
 func age(dt: float):
 	light = false

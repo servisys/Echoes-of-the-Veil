@@ -24,17 +24,20 @@ const RING := {
 	KEY_7:[Vector2(-310,-148),SIZE,"",""],
 	KEY_8:[Vector2(-358,-232),SIZE,"",""],
 	KEY_9:[Vector2(-407,-148),SIZE,"",""],
+	KEY_5+5:[Vector2(-455,-232),SIZE,"",""],
+	KEY_5+6:[Vector2(-455,-64),SIZE,"",""],
 	KEY_R:[Vector2(-213,-316),SIZE,"d25a74","Muta"],
 	KEY_X:[Vector2(-116,-316),SIZE,"c89a62",""]}
 # Two arts of the class, one of the origin, one of the path and one of the
-# evolution: arts.gd names and paints them. The last two appear once earned.
-const ARTS := [KEY_5,KEY_6,KEY_7,KEY_8,KEY_9]
+# evolution: arts.gd names and paints them. These two appear once earned, like
+# the two spells of the masters after them.
+const ARTS := [KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_5+5,KEY_5+6]
 # Centre from the top right corner.
-const MENU := {KEY_O:[Vector2(-190,46),31.],KEY_B:[Vector2(-262,46),31.],KEY_P:[Vector2(-334,46),31.],KEY_M:[Vector2(-80,184),31.]}
+const MENU := {KEY_O:[Vector2(-190,46),31.],KEY_B:[Vector2(-262,46),31.],KEY_P:[Vector2(-334,46),31.],KEY_ESCAPE:[Vector2(-406,46),31.],KEY_M:[Vector2(-80,184),31.]}
 const PILLS := {KEY_E:Vector2(-316,-330),KEY_F:Vector2(-316,-404)}
 const PILL := Vector2(204,62)
 # These open a page or change the scene, so they answer when the finger lifts.
-const LATE := [KEY_O,KEY_B,KEY_P,KEY_M,KEY_E,KEY_F,KEY_N]
+const LATE := [KEY_ESCAPE,KEY_O,KEY_B,KEY_P,KEY_M,KEY_E,KEY_F,KEY_N]
 var g
 var margin := Vector2.ZERO
 var measured := Vector2.ZERO
@@ -88,6 +91,9 @@ func measure():
 		var answer := str(JavaScriptBridge.eval("(()=>{const d=document.createElement('div');d.style.cssText='position:fixed;visibility:hidden;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)';document.body.appendChild(d);const s=getComputedStyle(d);const r=[parseFloat(s.paddingLeft)||0,parseFloat(s.paddingRight)||0,innerWidth].join(',');d.remove();return r})()",true)).split_floats(",")
 		if answer.size()==3 and answer[2]>0.:
 			margin = Vector2(answer[0],answer[1])*size.x/answer[2]
+	elif g.Native.phone():
+		var room: Rect2 = g.Roster.Glass.room(g)
+		margin = Vector2(room.position.x,size.x-room.end.x)
 	# Keep clear of the rounded corners as well.
 	margin = margin.clamp(Vector2.ZERO,Vector2.ONE*120.)
 
@@ -161,7 +167,7 @@ func follow(dt: float):
 	var now := [size,g.held_keys.values(),g.battle_bar.auto,g.riposte>0,g.resonance>0,g.forms.charge,ceili(g.forms.left),g.path.job,g.path.origin,g.path.vocation,g.path.spec,g.path.rise,g.craft.active and g.craft.c.pool>=1.,g.arts.power,g.path.available(),g.quest.keys.duplicate(),g.encounter.can_parry,margin,g.satchel.tonics,g.health<100]
 	if g.duel.on:
 		moving = true
-		now.append_array([g.duel.near_,g.duel.worldly(g,KEY_K),g.duel.advised])
+		now.append_array([g.duel.near_,g.duel.answer(g),g.duel.worldly(g,KEY_K),g.duel.advised])
 		for key in g.duel.COST:
 			now.append(g.duel.ready(g,key))
 	for key in RING.keys()+MENU.keys()+PILLS.keys():
@@ -225,7 +231,7 @@ func symbol(key: int,c: Color):
 				bar.icon(0 if key==KEY_J else 1,c,on)
 		KEY_V: bar.icon(2,c,on)
 		KEY_L: bar.icon(3,c,on)
-		KEY_5,KEY_6,KEY_7,KEY_8,KEY_9: bar.rune(key-KEY_5,c,on)
+		KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_5+5,KEY_5+6: bar.rune(key-KEY_5,c,on)
 		KEY_U: bar.emblem(g.duel.Lore.weapon(g),c,on)
 		KEY_H:
 			# A corked flask, half full.
@@ -259,6 +265,9 @@ func symbol(key: int,c: Color):
 			on.draw_arc(Vector2(0,-5),6.5,PI,TAU,16,c,2.6,true)
 			on.draw_line(Vector2(-12,2),Vector2(12,2),Color("2a2018"),2.)
 			on.draw_circle(Vector2(0,4),2.6,Color("2a2018"),true,-1,true)
+		KEY_ESCAPE:
+			# The word, since the ways out of the game are behind it.
+			letters(Vector2(0,6),"Menu",18,c,on)
 		KEY_B:
 			for s in [-1,1]:
 				on.draw_colored_polygon(PackedVector2Array([Vector2(s*1.2,-8),Vector2(s*13,-11),Vector2(s*13,8),Vector2(s*1.2,11)]),c)
@@ -343,7 +352,7 @@ func paint(canvas: CanvasItem):
 			if key in [KEY_J,KEY_K] and not g.duel.worldly(g,key):
 				caption = "Risposta" if key==KEY_J and g.riposte>0 else g.duel.label(g,key)
 			elif key==KEY_V:
-				caption = "Interrompi"
+				caption = g.duel.answer(g)
 			if g.duel.cost(key)>0. and not g.duel.worldly(g,key):
 				price(where+Vector2(-31,-31),int(g.duel.cost(key)),g.duel.afford(key))
 		letters(where+Vector2(0,spot[1]-6.),caption,17 if caption.length()<9 else 14,Color(BONE,.92),on)
@@ -398,6 +407,8 @@ func _draw():
 		wait[KEY_K][1] = g.duel.ECHO_REST if g.duel.fighting else 4.
 		wait[KEY_L][1] = g.duel.DODGE_REST
 		wait[KEY_V][1] = g.duel.BREAK_REST
+		if g.duel.answer(g)=="Isola":
+			wait[KEY_V][0] = 0.
 		wait[KEY_J] = [g.duel.gcd,g.duel.PACE]
 		wait[KEY_U] = [g.duel.swing if g.duel.armed(g) else 0.,g.duel.rhythm(g)]
 	for key in wait:
@@ -416,14 +427,14 @@ func _draw():
 			draw_arc(center(key),reach(key)+5.+2.*pulse,0,TAU,40,Color("ffda78"),3.5,true)
 
 # Phones have no keys: drop their letters from every sentence.
-const SPOKEN := [["Tieni J","Tieni premuto Colpo"],["con J","con Colpo"],["J per","Colpo per"],["premi T e poi F","tocca prima un pulsante e poi l’altro"],
-	["premi T","tocca il pulsante d’azione"],["usa T solo","usa il pulsante d’azione solo"],["usa T","tocca il pulsante d’azione"],["Usa F","Tocca il pulsante di scelta"],["usa F","tocca il pulsante di scelta"],
-	["premi F","tocca il pulsante di scelta"],[" o T per"," o quello d’azione per"],[" con F"," con il pulsante di scelta"],[" con T"," con il pulsante d’azione"],["F alla campana","Pulsante di scelta alla campana"],
+const SPOKEN := [["Tieni J","Tieni premuto Colpo"],["con J","con Colpo"],["J per","Colpo per"],["1 per contr","Colpo per contr"],["1 per stord","Colpo per stord"],["rispondi con 1","rispondi con Colpo"],["canto con 3","canto con Interrompi"],["premi F e poi G","tocca prima un pulsante e poi l’altro"],
+	["premi F","tocca il pulsante d’azione"],["usa F solo","usa il pulsante d’azione solo"],["usa F","tocca il pulsante d’azione"],["Usa G","Tocca il pulsante di scelta"],["usa G","tocca il pulsante di scelta"],
+	["premi G","tocca il pulsante di scelta"],[" o F per"," o quello d’azione per"],[" con G"," con il pulsante di scelta"],[" con F"," con il pulsante d’azione"],["G alla campana","Pulsante di scelta alla campana"],
 	["R apre","Muta apre"],["R assume","Muta assume"],["R ti fa","Muta ti fa"]]
 static var lone: RegEx
 static func plain(text: String) -> String:
 	if not lone:
-		lone = RegEx.create_from_string("(^|[•/–-]\\s*)(T|F|K|L|V|J|B|R|P|O|C|N|X)(\\s+•\\s*|\\s+)(?=[A-ZÀ-Ý0-9])")
+		lone = RegEx.create_from_string("(^|[•/–-]\\s*)(?:(?:T|F|G|K|L|V|J|B|R|P|O|C|N|X|CTRL)(?:\\s+•\\s*|\\s+)(?=[A-ZÀ-Ý0-9])|[123](?:\\s+•\\s*|\\s+)(?=(?:Usa Eco|Eco|Para|Colpo|Risposta|Ora)\\b))")
 	for pair in SPOKEN:
 		text = text.replace(pair[0],pair[1])
 	return lone.sub(text,"$1",true).strip_edges()

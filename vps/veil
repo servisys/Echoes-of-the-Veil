@@ -1,0 +1,279 @@
+#!/usr/bin/env bash
+# The game on this machine. "veil" alone lists the commands.
+set -euo pipefail
+umask 077
+stop() { echo "Mi fermo: $*" >&2; exit 1; }
+usage() {
+    cat <<'TXT'
+veil stato                                   che cosa gira, spazio, ultima copia
+veil pubblica AMBIENTE FILE|URL SHA256       installa una versione e la controlla
+veil app AMBIENTE FILE|URL SHA256            mette in linea un installatore o i pezzi di un aggiornamento
+veil torna AMBIENTE                          rimette la versione precedente
+veil copia AMBIENTE|tutti                    copia cifrata, anche fuori se configurato
+veil ripristina AMBIENTE COPIA CHIAVE        rimette i dati di una copia
+veil gruppo AMBIENTE accendi|spegni          il gruppo online, con i suoi quattro inviti
+veil chiudi-ssh                              solo chiavi, mai password
+AMBIENTE è prova oppure produzione.
+TXT
+    exit 2
+}
+known() { [[ "$1" = prova || "$1" = produzione ]] && [ -e "/etc/veil/$1.env" ] || stop "l'ambiente «$1» non è installato"; }
+value() { sed -n "s/^$2=//p" "/etc/veil/$1.env"; }
+exec 9>/run/veil.lock
+flock -w 600 9 || stop "un altro comando veil è in corso"
+
+# The files come out of Caddy whole, and the group listens if it is on.
+healthy() {
+    local host one got i
+    host="$(value "$1" HOST)"
+    for one in "/srv/veil/$1/current/files/"*; do
+        # Here only the content counts; the certificate is seen from outside.
+        got="$(curl -fsSk -m 60 --resolve "$host:443:127.0.0.1" "https://$host/$(basename "$one")" | sha256sum | cut -d' ' -f1)"
+        [ "$got" = "$(sha256sum "$one" | cut -d' ' -f1)" ] || { echo "$(basename "$one") non arriva intero" >&2; return 1; }
+    done
+    systemctl is-enabled -q "veil-group@$1" 2>/dev/null || return 0
+    for i in {1..60}; do
+        if systemctl is-active -q "veil-group@$1" && ss -Hltn "sport = :$(value "$1" ECHOES_PORT)" | grep -q .; then return 0; fi
+        sleep .5
+    done
+    echo "il gruppo non risponde" >&2
+    return 1
+}
+point() { ln -sfn "$2" "/srv/veil/$1/.next" && mv -T "/srv/veil/$1/.next" "/srv/veil/$1/current"; }
+restart() {
+    if systemctl is-enabled -q "veil-group@$1" 2>/dev/null; then systemctl restart "veil-group@$1"; fi
+}
+running() { [ -e "/srv/veil/$1/current" ] && readlink "/srv/veil/$1/current" || true; }
+
+# Brings a file here and refuses it if it is not the one announced.
+fetch() { # from, to, SHA256
+    case "$1" in
+        https://*) curl -fSL --proto '=https' --proto-redir '=https' -o "$2" "$1" ;;
+        *) cp -- "$1" "$2" ;;
+    esac
+    echo "$3  $2" | sha256sum -c --status || stop "il file non corrisponde allo SHA256"
+}
+publish() {
+    local env="$1" from="$2" sum="$3" work id new old
+    known "$env"
+    [[ "$sum" =~ ^[0-9a-f]{64}$ ]] || stop "lo SHA256 ha 64 cifre"
+    [ "$(df --output=avail -m /srv | tail -1)" -gt 2000 ] || stop "servono almeno 2 GB liberi"
+    work="$(mktemp -d "/srv/veil/$env/.work.XXXXXX")"
+    trap "rm -rf '$work'" EXIT
+    fetch "$from" "$work/package" "$sum"
+    mkdir "$work/new"
+    tar -xzf "$work/package" -C "$work/new" --no-same-owner --no-same-permissions
+    [ "$(cat "$work/new/AMBIENTE")" = "$env" ] || stop "questo pacchetto è per «$(cat "$work/new/AMBIENTE")»"
+    id="$(cat "$work/new/VERSIONE")"
+    [[ "$id" =~ ^[0-9a-zA-Z.-]+$ ]] || stop "versione senza nome"
+    chmod -R u=rwX,go=rX "$work/new"
+    # Windows, where packages are made, has no mark for what may be run.
+    chmod 755 "$work/new/host/game.x86_64"
+    id="$(date -u +%Y%m%d-%H%M%S)-$id"
+    new="/srv/veil/$env/releases/$id"
+    old="$(running "$env")"
+    # The data as they are now, should the new version spoil them.
+    if [ -n "$(progress "$env")" ]; then backup "$env"; fi
+    mv "$work/new" "$new"
+    # Names are of the content: the files of before stay for pages already open.
+    cp -l --update=none "$new/files/"* "/srv/veil/$env/files/"
+    point "$env" "$new"
+    restart "$env" || true
+    if ! healthy "$env"; then
+        journalctl -u "veil-group@$env" -n 15 --no-pager >&2 || true
+        if [ -n "$old" ]; then point "$env" "$old"; restart "$env" || true; else rm "/srv/veil/$env/current"; fi
+        rm -rf "$new"
+        stop "la nuova versione non funziona. ${old:+È tornata quella di prima.}"
+    fi
+    echo "$old" >"$new/PRECEDENTE"
+    chmod 644 "$new/PRECEDENTE"
+    tidy "$env"
+    echo "Pubblicata $id su $(value "$env" HOST). Ora si può pubblicare la pagina."
+}
+# Installers have a life of their own: they change less often than the game. So
+# do the pieces (.pezzi), from which an installed game takes only what changed.
+app() {
+    local env="$1" from="$2" sum="$3" name kind work got
+    known "$env"
+    [[ "$sum" =~ ^[0-9a-f]{64}$ ]] || stop "lo SHA256 ha 64 cifre"
+    name="$(basename "$from")"
+    [[ "$name" =~ ^Echoes-of-the-Veil-[0-9]+(\.[0-9]+)*-(windows\.(exe|zip|pezzi)|android\.(apk|pezzi))$ ]] ||
+        stop "il nome «$name» non è di un installatore: serve Echoes-of-the-Veil-VERSIONE- e poi windows.exe, windows.zip, windows.pezzi, android.apk o android.pezzi"
+    kind="${BASH_REMATCH[2]}"
+    [ "$(df --output=avail -m /srv | tail -1)" -gt 2000 ] || stop "servono almeno 2 GB liberi"
+    work="$(mktemp -d "/srv/veil/$env/.work.XXXXXX")"
+    trap "rm -rf '$work'" EXIT
+    fetch "$from" "$work/package" "$sum"
+    install -d -m 755 "/srv/veil/$env/app"
+    # A name already given out keeps its content: people may be downloading it.
+    if [ -e "/srv/veil/$env/app/$name" ] && ! cmp -s "$work/package" "/srv/veil/$env/app/$name"; then
+        stop "$name c'è già ed è diverso: un installatore nuovo vuole una versione nuova"
+    fi
+    chmod 644 "$work/package"
+    mv "$work/package" "/srv/veil/$env/app/$name"
+    got="$(curl -fsSk -m 120 --resolve "$(value "$env" HOST):443:127.0.0.1" "https://$(value "$env" HOST)/app/$name" | sha256sum | cut -d' ' -f1)"
+    [ "$got" = "$sum" ] || stop "$name è sul disco ma non arriva intero: l'ultima installazione è quella nuova?"
+    # The new one and the one before, for pages already open.
+    find "/srv/veil/$env/app" -type f -name "*-$kind" | sort -V | head -n -2 | while read -r got; do rm -f "$got"; done
+    echo "In linea: https://$(value "$env" HOST)/app/$name"
+}
+# The running one, the one before, and one more.
+tidy() {
+    local keep before one
+    keep="$(running "$1")"
+    before="$(cat "$keep/PRECEDENTE" 2>/dev/null || true)"
+    find "/srv/veil/$1/releases" -mindepth 1 -maxdepth 1 -type d | sort -r | tail -n +4 | while read -r one; do
+        [[ "$one" = "$keep" || "$one" = "$before" ]] || rm -rf "$one"
+    done
+    for one in "/srv/veil/$1/files/"*; do
+        compgen -G "/srv/veil/$1/releases/*/files/$(basename "$one")" >/dev/null || rm -f "$one"
+    done
+}
+back() {
+    known "$1"
+    local now old
+    now="$(running "$1")"
+    [ -n "$now" ] || stop "non c'è nulla di pubblicato"
+    old="$(cat "$now/PRECEDENTE" 2>/dev/null || true)"
+    [ -n "$old" ] && [ -d "$old" ] || stop "non c'è una versione precedente"
+    point "$1" "$old"
+    restart "$1"
+    healthy "$1" || stop "anche la versione precedente non risponde: guarda «journalctl -u veil-group@$1»"
+    echo "Ora gira $(basename "$old"). I dati non sono cambiati. La pagina sul Worker si riporta indietro a parte."
+}
+
+progress() { find "/var/lib/veil-gruppo/$1" -name '*.cfg' -print -quit; }
+backup() {
+    local env="$1" RECIPIENT='' REMOTE='' work out
+    known "$env"
+    . /etc/veil/backup.conf
+    [[ "$RECIPIENT" = age1* ]] || stop "manca la chiave pubblica in /etc/veil/backup.conf: senza, niente copie"
+    work="$(mktemp -d "/var/backups/veil/.work.XXXXXX")"
+    (
+        trap 'rm -rf "$work"' EXIT
+        mkdir -p "$work/dati/gruppo"
+        # The game replaces this file whole, so it may be copied at any time.
+        find "/var/lib/veil-gruppo/$env" -name '*.cfg' -exec cp -t "$work/dati/gruppo" {} +
+        cp "/etc/veil/$env.env" "$work/dati/ambiente.env"
+        if [ -d "/etc/veil/$env-inviti" ]; then cp -r "/etc/veil/$env-inviti" "$work/dati/inviti"; fi
+        echo "$env" >"$work/dati/AMBIENTE"
+        out="/var/backups/veil/$env-$(date -u +%Y%m%d-%H%M%S).tar.age"
+        tar -C "$work" -c dati | age -r "$RECIPIENT" -o "$work/copy"
+        mv "$work/copy" "$out"
+        echo "Copia: $out"
+        if [ -n "$REMOTE" ]; then
+            rclone --config /etc/veil/rclone.conf copy "$out" "$REMOTE"
+            # Names and progress of people: not kept for ever.
+            rclone --config /etc/veil/rclone.conf delete --min-age 30d --include "$env-*.tar.age" "$REMOTE"
+        fi
+    )
+    find /var/backups/veil -maxdepth 1 -name "$env-*.tar.age" -mtime +14 -delete
+    find /var/backups/veil -maxdepth 1 -name "prima-del-ripristino-$env-*" -mtime +14 -exec rm -rf {} +
+}
+backup_all() {
+    local env wrong=0
+    for env in prova produzione; do
+        if [ -e "/etc/veil/$env.env" ]; then (backup "$env") || wrong=1; fi
+    done
+    return "$wrong"
+}
+restore() {
+    local env="$1" file="$2" key="$3" work aside
+    known "$env"
+    [ -n "$(running "$env")" ] || stop "prima pubblica una versione"
+    work="$(mktemp -d /var/backups/veil/.work.XXXXXX)"
+    trap "rm -rf '$work'" EXIT
+    age -d -i "$key" -o "$work/copy" "$file" || stop "la chiave non apre questa copia"
+    tar -C "$work" -xf "$work/copy" --no-same-owner
+    [ "$(cat "$work/dati/AMBIENTE")" = "$env" ] || stop "questa copia è di «$(cat "$work/dati/AMBIENTE")»"
+    systemctl stop "veil-group@$env"
+    # What was there is not thrown away.
+    aside="/var/backups/veil/prima-del-ripristino-$env-$(date -u +%Y%m%d-%H%M%S)"
+    mkdir "$aside" "$aside/gruppo"
+    local folder one
+    folder="$(find "/var/lib/veil-gruppo/$env" -name '*.cfg' -printf '%h\n' | head -1)"
+    for one in "$work"/dati/gruppo/*.cfg; do
+        [ -e "$one" ] || continue
+        if [ -z "$folder" ]; then
+            folder="/var/lib/veil-gruppo/$env/godot/app_userdata/Echoes of the Veil"
+            runuser -u "veil-gruppo-$env" -- mkdir -p "$folder"
+        fi
+        if [ -e "$folder/$(basename "$one")" ]; then mv "$folder/$(basename "$one")" "$aside/gruppo/"; fi
+        install -m 600 -o "veil-gruppo-$env" -g "veil-gruppo-$env" "$one" "$folder/"
+    done
+    if [ -d "$work/dati/inviti" ]; then
+        if [ -d "/etc/veil/$env-inviti" ]; then mv "/etc/veil/$env-inviti" "$aside/inviti"; fi
+        cp -r "$work/dati/inviti" "/etc/veil/$env-inviti"
+        chown -R "veil-gruppo-$env:veil-gruppo-$env" "/etc/veil/$env-inviti"
+        chmod 700 "/etc/veil/$env-inviti"
+    fi
+    restart "$env"
+    healthy "$env" || stop "il gruppo non risponde. I dati di prima sono in $aside"
+    echo "Ripristinata. I dati di prima, in chiaro, sono in $aside: cancellali quando non servono."
+}
+
+group() {
+    local env="$1" folder="/etc/veil/$1-inviti"
+    known "$env"
+    case "$2" in
+        accendi)
+            [ -e "/srv/veil/$env/current/host/game.x86_64" ] || stop "prima pubblica una versione"
+            if [ ! -d "$folder" ]; then
+                python3 "/srv/veil/$env/current/host/invitations.py" "wss://$(value "$env" HOST):443/gruppo" "$folder"
+                chown -R "veil-gruppo-$env:veil-gruppo-$env" "$folder"
+            fi
+            systemctl enable -q --now "veil-group@$env"
+            echo "Acceso. Gli inviti sono in $folder, uno per persona." ;;
+        spegni) systemctl disable -q --now "veil-group@$env"; echo "Spento. Inviti e progressi restano." ;;
+        *) usage ;;
+    esac
+}
+
+close_ssh() {
+    local user="${SUDO_USER:-root}" home
+    home="$(getent passwd "$user" | cut -d: -f6)"
+    grep -qE '^(ssh-|ecdsa-|sk-)' "$home/.ssh/authorized_keys" 2>/dev/null ||
+        stop "non c'è nessuna chiave per $user in $home/.ssh/authorized_keys: resteresti fuori"
+    printf '%s\n' '# Written by veil.' 'PasswordAuthentication no' 'KbdInteractiveAuthentication no' 'PermitRootLogin prohibit-password' >/etc/ssh/sshd_config.d/00-veil.conf
+    chmod 644 /etc/ssh/sshd_config.d/00-veil.conf
+    if ! sshd -t || [ "$(sshd -T | sed -n 's/^passwordauthentication //p')" != no ]; then
+        rm /etc/ssh/sshd_config.d/00-veil.conf
+        stop "la configurazione di SSH non accetta la modifica: non ho cambiato nulla"
+    fi
+    systemctl reload ssh
+    echo "Ora si entra solo con una chiave. Tieni aperta questa finestra e prova un secondo accesso."
+}
+
+state() {
+    local env unit last
+    for env in prova produzione; do
+        [ -e "/etc/veil/$env.env" ] || continue
+        echo "$env  $(value "$env" HOST)"
+        echo "  versione   $(basename "$(running "$env")" 2>/dev/null)"
+        for unit in "veil-group@$env"; do
+            printf '  %-26s %s, %s MB\n' "$unit" "$(systemctl is-active "$unit" || true)" \
+                "$(($(systemctl show -P MemoryCurrent "$unit" | grep -E '^[0-9]{1,15}$' || echo 0) / 1048576))"
+        done
+        last="$(find /var/backups/veil -maxdepth 1 -name "$env-*.tar.age" -printf '%f\n' | sort | tail -1)"
+        echo "  ultima copia   ${last:-NESSUNA}"
+    done
+    grep -q '^RECIPIENT=age1' /etc/veil/backup.conf || echo "ATTENZIONE: manca la chiave delle copie in /etc/veil/backup.conf"
+    grep -q '^REMOTE=.' /etc/veil/backup.conf || echo "ATTENZIONE: le copie restano solo su questa macchina"
+    echo "caddy      $(systemctl is-active caddy || true)"
+    echo "disco      $(df -h --output=pcent,avail / | tail -1 | awk '{print $1" usato, "$2" liberi"}')"
+    echo "memoria    $(free -m | awk '/Mem/{print $3" MB usati di "$2}')"
+    systemctl --failed --no-legend | sed 's/^/GUASTO     /'
+}
+
+[ "$(id -u)" = 0 ] || stop "serve root"
+case "${1:-}:$#" in
+    stato:1) state ;;
+    pubblica:4) publish "$2" "$3" "$4" ;;
+    app:4) app "$2" "$3" "$4" ;;
+    torna:2) back "$2" ;;
+    copia:2) if [ "$2" = tutti ]; then backup_all; else backup "$2"; fi ;;
+    ripristina:4) restore "$2" "$3" "$4" ;;
+    gruppo:3) group "$2" "$3" ;;
+    chiudi-ssh:1) close_ssh ;;
+    *) usage ;;
+esac
