@@ -353,6 +353,9 @@ static func market(g,main: Control):
 					if bag.forge(g):
 						g.CharacterSheet.open(g,2)
 			list.append(ring)
+		else:
+			var ride = g.ride
+			list.append({"id":"Stable","mount":ride.mine if ride.mine>=0 else ride.Mounts.own(g.path.origin)*4,"tint":"6a4a2c","title":"Le cavalcature di Ivo","line":"Un animale per ogni popolo, quattro mantelli per ognuno.","more":"Si comprano al carro di Ivo, dal livello %d."%ride.Mounts.FIRST,"caption":"Ivo","verb":"Guarda","act":preload("res://stable.gd").open.bind(g)})
 		if i==1 and town.met:
 			# The ragman shares the row of Ada, so that the card stays on the screen.
 			ground = HBoxContainer.new()
@@ -362,7 +365,7 @@ static func market(g,main: Control):
 		part.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ground.add_child(part)
 		Folio.heading(part,Bag.NAMES[i]+", sulla strada per il ponte")
-		Folio.shelf(g,2,part,["anvil","mortar-pestle"][i],list,88. if ground!=main else side,14 if ground!=main else 20)
+		Folio.shelf(g,2,part,["anvil","mortar-pestle"][i],list,88.,14)
 	if town.met:
 		town.fill(g)
 		var list := []

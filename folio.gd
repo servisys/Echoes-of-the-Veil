@@ -131,6 +131,7 @@ static func medal(g,page: int,entry: Dictionary,side:=78.) -> Emblem:
 	b.name = entry.id
 	b.symbol = entry.get("icon","star")
 	b.item = entry.get("item",-1)
+	b.mount = entry.get("mount",-1)
 	b.tint = Color(entry.get("tint","7a5a34"))
 	b.side = side
 	b.on = entry.get("on",false)
@@ -317,6 +318,7 @@ static func show(g,page: int,b: Emblem):
 	var picture := Emblem.new()
 	picture.symbol = b.symbol
 	picture.item = b.item
+	picture.mount = b.mount
 	picture.tint = b.tint
 	picture.on = false
 	picture.locked = b.locked
@@ -373,7 +375,7 @@ static func show(g,page: int,b: Emblem):
 		line.add_child(quit)
 
 # Where a waystone leads: a row of places, one touch goes there.
-# Rows: [name, symbol, tint, call, here].
+# Rows: [name, symbol, tint, call, here, portrait of a mount].
 static func crossroads(g,title: String,rows: Array):
 	g.close()
 	g.reset_touch()
@@ -403,6 +405,7 @@ static func crossroads(g,title: String,rows: Array):
 		b.caption = row[0]
 		b.tooltip_text = row[0]
 		b.side = 128.
+		b.mount = row[5] if row.size()>5 else -1
 		b.lit = row[4]
 		b.on = row[4]
 		b.pressed.connect(g.close if row[4] else row[3])

@@ -1028,7 +1028,7 @@ func take(g,i: int):
 	else:
 		finish(g)
 	Foley.play(g.land,"page",-5.)
-	g.say("Incarico • "+T.TASKS[i])
+	g.say("Ercole ti presta un cavallo   •   X Chiama il cavallo" if i==RACE and g.ride.mine<0 else "Incarico • "+T.TASKS[i])
 	if i==HIDE:
 		g.land.road.sheet(g,"LISETTA",T.CLUES[0],[["Novantanove, cento",g.close]])
 	elif i==MIDWIFE:
@@ -1206,7 +1206,7 @@ func errand(g,q,goal: Vector3):
 		WATCHES:
 			return q.step(g,T.TASKS[i]+" • %d/3"%bits(marks[2]),goal,5.,"Raggiungi chi porta l’orologio rubato","Abbattilo",[],help)
 		RACE:
-			return q.step(g,T.TASKS[i]+(" • %d s"%ceili(LAP-lap) if lap>=0. else ""),goal,0.,("Lanterna %d di 8"%(lantern+1) if lap>=0. else "Raggiungi la prima lanterna in sella") if g.ride.mode==g.ride.HORSE else "Chiama il cavallo   •   X","",[],help)
+			return q.step(g,T.TASKS[i]+(" • %d s"%ceili(LAP-lap) if lap>=0. else ""),goal,0.,("Lanterna %d di 8"%(lantern+1) if lap>=0. else "Raggiungi la prima lanterna in sella") if g.ride.mode==g.ride.HORSE else "Monta in sella   •   X","",[],help)
 	return q.step(g,T.TASKS[i]+" • %d/3"%bits(marks[3]),LAND,2.6,"Le porte sono sull’altra riva • Vai al molo","F Torna a valle",[KEY_E],help)
 
 # Along the tracks, not across the woods.

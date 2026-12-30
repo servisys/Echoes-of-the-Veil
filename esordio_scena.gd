@@ -417,21 +417,16 @@ func wood():
 	put(cart,Vector3(.25,1.1,-.5),Vector3(.7,.4,.7),"8a7a60","stone")
 	beast()
 
-# The horse of the valley, paler and lighter, with antlers.
+# The white stag of mounts.gd without its tack, with a light of its own.
 func beast():
 	friend = Node3D.new()
 	land.add_child(friend)
 	var body = Steed.new()
 	friend.add_child(body)
-	body.build()
+	body.build(true,1,preload("res://mounts.gd").COATS[1][1])
 	body.name = "Stag"
 	body.scale = Vector3.ONE*.8
 	body.quiet = true
-	body.parts.Saddle.hide()
-	var pale: ShaderMaterial = Steed.coat(false).duplicate()
-	pale.shader = preload("res://stag.gdshader")
-	for id in body.parts:
-		body.parts[id].material_override = pale
 	var seat := BoneAttachment3D.new()
 	body.skeleton.add_child(seat)
 	seat.bone_name = "head"
@@ -440,13 +435,6 @@ func beast():
 	seat.add_child(crown)
 	var rest: Transform3D = body.skeleton.get_bone_global_rest(body.bones.head)
 	crown.transform = Transform3D(rest.basis.orthonormalized().inverse(),Vector3.ZERO)
-	for side in [-1.,1.]:
-		var from := Vector3(side*.07,.2,.02)
-		for spec in [[Vector3(side*.2,.34,.12)],[Vector3(side*.36,.34,.06)],[Vector3(side*.3,.3,-.06)]]:
-			var to: Vector3 = from+spec[0]*.8
-			horn(crown,from,to,.045)
-			horn(crown,to,to+Vector3(side*.02,.24,-.2),.03)
-			from = to
 	leaf(crown)
 	# A breath of light goes with it, so that it can be followed in the dark.
 	var glow: OmniLight3D = land.open.light(friend,Vector3(0,2.6,0),Color("d6e6ff"),1.7,7.)

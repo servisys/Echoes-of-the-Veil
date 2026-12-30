@@ -125,7 +125,8 @@ func open(g):
 	start(g)
 	g.path.owned[0] = true
 	# No horse in a fight.
-	g.ride.told = true
+	g.ride.told = false
+	g.ride.news = true
 	# The weapon of the class, not one found on the way.
 	g.loot.worn[0] = -1
 	# What the trial starts with is not a reward.
