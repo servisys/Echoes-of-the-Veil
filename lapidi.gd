@@ -70,7 +70,7 @@ func restore(data):
 static func trial() -> String:
 	if OS.has_feature("web"):
 		var query := str(JavaScriptBridge.eval("window.location.search",true))
-		for chapter in ["morvano","elfo","ferino","umano","origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","archivio","lande","monte","cenere","campioni","sale","raid","quadrante","alba","nevi","evaristo","palude","smemora","scontro","classi","valbruma"]:
+		for chapter in ["morvano","elfo","ferino","umano","nano","origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","archivio","lande","monte","cenere","campioni","sale","raid","quadrante","alba","nevi","evaristo","palude","smemora","scontro","classi","valbruma"]:
 			if query.contains("prova="+chapter):
 				return chapter
 	return ""
@@ -88,7 +88,7 @@ func rehearse(g,chapter:="strada"):
 		rehearse(g,"mare")
 		(g.land.nevi if chapter in ["nevi","evaristo"] else g.land.palude).rehearse(g,chapter in ["evaristo","smemora"])
 		return
-	if chapter in ["morvano","elfo","ferino","umano"]:
+	if chapter in ["morvano","elfo","ferino","umano","nano"]:
 		g.onset.rehearse(g,g.onset.T.by_trial(chapter))
 		return
 	if chapter=="origini":

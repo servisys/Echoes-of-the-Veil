@@ -332,6 +332,8 @@ static func spot(g) -> Vector3:
 static func surface(g,at: Vector3) -> Vector3:
 	if g.archive.inside(g) or g.cloister.inside(g):
 		return Valley.ABBEY
+	if g.deep.within(at):
+		return g.land.terra.on(g.deep.DOOR.x,g.deep.DOOR.y)
 	if Torre.within(at):
 		return Vector3(0,0,-239)
 	if space_at(at)==TERRA and at.z<-285.:
@@ -668,6 +670,9 @@ func tick(g,dt: float):
 		herald.note = null if g.duel.trial else g.note
 		herald.duel = g.duel
 		g.hud.add_child(herald)
-	herald.proclaim(title(now)[0],"Luogo scoperto" if fresh else title(now)[4])
+	if g.deep.within(g.hero.position):
+		herald.proclaim(g.deep.NAME.to_upper(),"La città sotto Monte Corvo")
+	else:
+		herald.proclaim(title(now)[0],"Luogo scoperto" if fresh else title(now)[4])
 	if fresh and not first:
 		g.Foley.play(g.land,"bell",-15.,.8)

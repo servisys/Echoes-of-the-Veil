@@ -62,6 +62,7 @@ var raid:
 var lands := preload("res://lande.gd").new()
 var viva := preload("res://valbruma_viva.gd").new()
 var onset := preload("res://esordio.gd").new()
+var deep := preload("res://fondocorvo.gd").new()
 var archive := preload("res://archive.gd").new()
 var salt := preload("res://salt_pass.gd").new()
 # Horse, cart and boat.
@@ -1700,6 +1701,8 @@ func view():
 		camera.position = archive.frame_view(camera.position,focus)
 	if cloister.inside(self):
 		camera.position = cloister.frame_view(camera.position,focus)
+	if deep.within(hero.position):
+		camera.position = deep.frame(camera.position,focus)
 	if sea.place(hero.position)==sea.ABOARD:
 		camera.position = sea.ship.scene.frame(camera.position)
 	var uphill := 0.0
@@ -1936,6 +1939,7 @@ func _physics_process(dt):
 	lands.tick(self,dt)
 	viva.tick(self,dt)
 	onset.tick(self,dt)
+	deep.tick(self,dt)
 	raid.tick(self,dt)
 	for realm in land.realms:
 		realm.tick(self,dt)
@@ -2074,6 +2078,8 @@ func next_point() -> Vector3:
 		return waypoint()
 	if archive.inside(self):
 		return archive.target()
+	if deep.within(hero.position):
+		return deep.way(hero.position,waypoint())
 	if isle.within(hero.position) or sea.within(hero.position):
 		return waypoint()
 	if land.abroad(hero.position):
