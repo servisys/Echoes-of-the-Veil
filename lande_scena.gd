@@ -57,7 +57,7 @@ var sale := preload("res://sale_scena.gd").new()
 var viva := preload("res://valbruma_scena.gd").new()
 # What the other living lands add, by name (contrade.gd).
 # Those beyond the roads: rules and scenery, built by their own land.
-const AWAY := {"nevi":[preload("res://nevi_vita.gd"),preload("res://nevi_vita_scena.gd")],"palude":[preload("res://palude_vita.gd"),preload("res://palude_vita_scena.gd")],"alba":[preload("res://alba_vita.gd"),preload("res://alba_vita_scena.gd")],"largo":[preload("res://largo_vita.gd"),preload("res://largo_vita_scena.gd")]}
+const AWAY := {"nevi":[preload("res://nevi_vita.gd"),preload("res://nevi_vita_scena.gd")],"palude":[preload("res://palude_vita.gd"),preload("res://palude_vita_scena.gd")],"alba":[preload("res://alba_vita.gd"),preload("res://alba_vita_scena.gd")],"largo":[preload("res://largo_vita.gd"),preload("res://largo_vita_scena.gd")],"arcipelago":[preload("res://arcipelago_vita.gd"),preload("res://arcipelago_vita_scena.gd")]}
 var vite := {"selva":preload("res://selva_vita_scena.gd").new(),"piana":preload("res://piana_vita_scena.gd").new(),"delta":preload("res://delta_vita_scena.gd").new(),"colli":preload("res://colli_vita_scena.gd").new(),"cenere":preload("res://cenere_vita_scena.gd").new(),"sale":preload("res://sale_vita_scena.gd").new(),"monte":preload("res://monte_vita_scena.gd").new()}
 const LIFE := {"selva":preload("res://selva_vita.gd"),"piana":preload("res://piana_vita.gd"),"delta":preload("res://delta_vita.gd"),"colli":preload("res://colli_vita.gd"),"cenere":preload("res://cenere_vita.gd"),"sale":preload("res://sale_vita.gd"),"monte":preload("res://monte_vita.gd")}
 # Shapes of the trees, near, middle and far, with their material.

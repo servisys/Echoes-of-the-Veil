@@ -30,6 +30,7 @@ func _init():
 		[Vector2(128,-16),Vector2(172,-34)],
 		[Vector2(-120,88),Vector2(-128,134),Vector2(-70,140),Vector2(-28,124),Vector2(18,84)],
 		[Vector2(-118,-66),Vector2(-162,-58),Vector2(-176,-20)],
+		[MARKET+Vector2(-13,3),MARKET+Vector2(12,6)],
 	]
 	level = [Vector3(LANDING.x,LANDING.y,8),Vector3(TOWN.x,TOWN.y,25),Vector3(WHALE.x,WHALE.y,15),Vector3(MARKET.x,MARKET.y,17)]
 	for p in [Vector2(54,136),Vector2(168,104),Vector2(172,-34),Vector2(-92,-98),Vector2(-176,-20),Vector2(-70,140),Vector2(-54,-94),Vector2(-18,-48),Vector2(-60,-2),Vector2(134,18)]:

@@ -36,6 +36,9 @@ const SHOTS := {
 		"nozze":[Vector2(-90.,14.),Vector2(-78,0),14.,9.,{"flags":["nozze_fatte"]}],"telaio":[Vector2(-72.,5.),Vector2(-64,12),14.,8.,{}],
 		"banco":[Vector2(-34.,-80.),Vector2(-50,-98),16.,12.,{}],"giardino":[Vector2(-38.,-84.),Vector2(-47,-93),11.,10.,{"camp":3}],"basilio":[Vector2(-42.,-86.),Vector2(-47,-93),14.,8.,{"fight":true}],
 		"minuti":[Vector2(-40.,2.),Vector2(-30,2),10.,9.,{"event":"minuti"}],"ferma":[Vector2(-77.,25.),Vector2(-82,6),9.,12.,{"event":"ferma"}],"arazzo":[Vector2(-58.,3.),Vector2(-66,1),10.,8.,{"flags":["tela_cielo"]}]},
+	"arcipelago":{
+		"mattina":[Vector2(-108.,66.),Vector2(-84,60),9.,11.,{}],"notte":[Vector2(-72.,62.),Vector2(-86,58),22.,10.,{}],"pini":[Vector2(24.,26.),Vector2(36,2),16.,13.,{}],"schiena":[Vector2(-92.,-36.),Vector2(-122,-66),10.,14.,{}],
+		"testa":[Vector2(-146.,-72.),Vector2(-164,-80),17.5,10.,{}],"facce":[Vector2(-30.,-92.),Vector2(-18,-112),12.,12.,{}],"faro":[Vector2(100.,-48.),Vector2(112,-66),19.,13.,{}],"vero":[Vector2(140.,82.),Vector2(159,98),18.,13.,{}],"arrivo":[Vector2(-162.,110.),Vector2(-130,100),8.,12.,{}],"lingua":[Vector2(-50.,36.),Vector2(-20,28),12.,12.,{}]},
 	"largo":{
 		"mattina":[Vector2(-114.,84.),Vector2(-92,66),9.,11.,{}],"notte":[Vector2(-80.,64.),Vector2(-94,68),22.,10.,{}],"navi":[Vector2(-8.,56.),Vector2(20,92),16.,13.,{}],"balena":[Vector2(80.,51.),Vector2(104,56),10.,10.,{}],
 		"corallo":[Vector2(-106.,-26.),Vector2(-118,-62),17.5,11.,{}],"fossa":[Vector2(-12.,-112.),Vector2(60,-126),12.,14.,{}],"asta":[Vector2(70.,-26.),Vector2(86,-42),16.,12.,{}],"onda":[Vector2(-20.,50.),Vector2(10,48),10.,9.,{"event":"onda"}],"arrivo":[Vector2(-160.,112.),Vector2(-172,116),8.,12.,{}]},

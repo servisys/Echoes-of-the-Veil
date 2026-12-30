@@ -19,6 +19,7 @@ const GROUPS := {
 	"nevi":{"capo":[0],"presidio":[1,2,3],"canne":[160,161]},
 	"alba":{"capo":[0],"presidio":[1,2,3],"lupi":[150,151]},
 	"palude":{"capo":[0],"presidio":[1,2,3],"giunchi":[120,121,122]},
+	"arcipelago":{"capo":[0],"presidio":[1,2,3],"facce":[140,141,142]},
 	"largo":{"capo":[0],"presidio":[1,2,3],"navi":[140,141,142]},
 	"sale":{"capo":[0],"presidio":[1,2,3],"branco":[100,101]},
 }
