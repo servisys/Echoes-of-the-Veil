@@ -918,7 +918,7 @@ func resolve_contact(wave,z,distance: float):
 		if path.mastery==3 and path.job==5:
 			recovery += 12
 		recovery += loot.bonus(self,"cura")
-		heal(recovery+(5 if path.origin==0 else 0)+(12 if path.job==5 else 0)+(25 if special and payload.hybrid and payload.job==4 else 0))
+		heal(recovery+(5 if path.origin==0 else (3 if path.origin==9 else 0))+(12 if path.job==5 else 0)+(25 if special and payload.hybrid and payload.job==4 else 0))
 		if not descent.level and wardens()==0 and stage==1:
 			stage = 2
 			path.owned[0] = true
@@ -1030,7 +1030,7 @@ func assail(dt):
 		if arts.missed(path.origin):
 			say("Mancato • Eri già un passo più in là")
 			continue
-		var damage := (30 if z==Vesper.KEY else (28 if z in [-40,-30,Collector.KEY] else 16))+(6 if path.curse==1 else 0)-(4 if path.origin==2 else 0)-(4 if path.worn[1]==2 else 0)
+		var damage := (30 if z==Vesper.KEY else (28 if z in [-40,-30,Collector.KEY] else 16))+(6 if path.curse==1 else 0)-int({2:4,8:3,10:2}.get(path.origin,0))-(4 if path.worn[1]==2 else 0)
 		if z>=land.road.FIRST:
 			damage += f.harm-16
 		damage -= 3 if archive.choice==1 else 0

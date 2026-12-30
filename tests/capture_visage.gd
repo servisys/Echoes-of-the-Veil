@@ -50,16 +50,16 @@ func run():
 		for shot in [["race_bodies",Vector2(300,480),false],["race_faces",Vector2(300,360),true]]:
 			var some := []
 			for sex in 2:
-				for origin in [0,5,6,7]:
+				for origin in [8,9,10,11]:
 					some.append([origin,look(origin,sex)])
 			await sheet(shot[0],some,4,shot[1],shot[2])
 	# Dressed, from the front and from behind, bare and under a helm.
 	if "dressed" in only:
 		var some := []
-		for spec in [[5,"guerriero"],[6,"ladro"],[7,"druido"],[5,"barbaro"],[6,"mago"],[7,"ranger"]]:
-			some.append([spec[0],look(spec[0],int(some.size()>2)),spec[1],true])
-		await sheet("race_dressed",some,6,Vector2(230,400),false)
-		await sheet("race_behind",some,6,Vector2(230,400),false)
+		for spec in [[8,"guerriero"],[9,"ranger"],[10,"monaco"],[11,"barbaro"],[8,"negromante"],[9,"mago"],[10,"paladino"],[11,"druido"]]:
+			some.append([spec[0],look(spec[0],int(some.size()>3)),spec[1],true])
+		await sheet("race_dressed",some,8,Vector2(230,400),false)
+		await sheet("race_behind",some,8,Vector2(230,400),false)
 	var rows := []
 	for sex in 2:
 		for origin in 5:

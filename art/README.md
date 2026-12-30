@@ -13,7 +13,7 @@ and the npm package `rigcheck` unpacked in `/tmp/chk/npm/rc`.
 
 5. `kin.py` reshapes the smith's head into the five origins and writes `kin.glb`.
 
-5a. `races.py` makes what the later peoples (orc, goblin, hill folk) carry besides their heads and writes `races.glb`. Their heads come from `visage.py` with `ONLY=5,6,7`, and `visage_pack.gd` adds them to `visage.res` without touching the others. A new people needs a row in every table that `tests/races.gd` lists, a shape and a paint in `kin.py`, a row of `OWN` in `visage.py`.
+5a. `races.py` makes what the later peoples (from the orc on) carry besides their heads and writes `races.glb`. Their heads come from `visage.py` with `ONLY=` and their numbers, and `visage_pack.gd` adds them to `visage.res` without touching the others. A new people needs a row in every table that `tests/races.gd` lists, a shape and a paint in `kin.py`, a row of `OWN` in `visage.py`.
 
 5b. `visage.py <makehuman-data-v1 package> <targets.npz> <visage.json>` makes the faces of man and woman for the five origins with their noses, mouths and eyes, and runs `hair.py`, which grows ten hairstyles and two beards lock by lock and paints `strands.webp`; then `godot --headless --path . -s art/visage_pack.gd -- <visage.json>` writes `visage.res`. It takes the shapes of the origins from `kin.py`. `tests/capture_visage.gd` shows them all.
 

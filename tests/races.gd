@@ -58,7 +58,7 @@ func run():
 	seed(7)
 	var missed := 0
 	for i in 6000:
-		assert(not Arts.missed(i%7))
+		assert(i%12==7 or not Arts.missed(i%12))
 		missed += int(Arts.missed(7))
 	assert(missed in range(420,580),str(missed))
 	# Another people, another class when the one in hand is not for it.

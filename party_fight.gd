@@ -406,6 +406,26 @@ func blood(seat: int,p: Dictionary,m: Man):
 		7:
 			m.left = 8.
 			m.beat = 0.
+		8:
+			m.left = 8.
+			c.buff("guard",8.,.33)
+			c.buff("swift",8.,.25)
+		9:
+			c.heal(20.)
+			p.echo = 0.
+			m.left = 4.
+			c.buff("swift",4.,.3)
+		10:
+			m.left = 8.
+			c.buff("might",8.,.15+.3*(1.-p.hp/100.))
+		11:
+			m.left = 0.
+			if party.boss<=0 or gap(seat)>14.:
+				tell(seat,"Nessun nemico entro 14 metri")
+				m.power = -1
+				return
+			hit(seat,34.,"art")
+			arena.halt(arena.FOE,2.)
 	m.blood = party.world.arts.ORIGIN[p.origin][5]
 	m.gcd = Duel.BRIEF
 	p.cast = p.get("cast",0)+1
@@ -522,6 +542,11 @@ func member(seat: int,m: Man,p: Dictionary,dt: float):
 	var war := fighting(seat)
 	m.energy = minf(Duel.FULL,m.energy+dt*(body(seat).ease if war else Duel.EASE))
 	m.calm = 0. if war else m.calm+dt
+	if p.origin==11 and p.hp>0 and p.hp<100:
+		m.mending += dt/Arts.MEND
+		if m.calm<=Duel.CALM and m.mending>=1.:
+			m.mending -= 1.
+			p.hp += 1
 	if m.calm>Duel.CALM and p.hp<100:
 		m.mending += dt*Duel.MENDING
 		var whole := int(m.mending)
