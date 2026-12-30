@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Pictures of the hero in the saddle, from the side, the front and behind.
-# godot --script res://tests/capture_mount.gd -- /tmp/out [origin,sex,job,mount,speed,graze ...]
+# godot --script res://tests/capture_mount.gd -- /tmp/out [origin,speed,mount ...]
 var g
 
 func _initialize():
@@ -41,6 +41,9 @@ func run():
 		g.view()
 		g.satchel.apply(g)
 		g.hero.look.outfit(g)
+		if spec.size()>2:
+			g.ride.owned = (1<<20)-1
+			g.ride.pick(g,int(spec[2]))
 		if not g.ride.active():
 			g.ride.whistle(g)
 			for i in 100:
@@ -50,8 +53,6 @@ func run():
 		for i in 60:
 			g.ride.speed = fast
 			g.ride.steed.pose(1./30,fast/30.,0.)
-			if spec.size()>2:
-				g.ride.steed.graze = 1.
 			g.hero.pose(1./30,fast/30.,0.,0.,0.,0.,0.,0.)
 		var look = g.hero.look
 		print("look ",look.position," scale ",look.scale," hero ",g.hero.position," steed ",g.ride.steed.position," saddle ",look.saddle)

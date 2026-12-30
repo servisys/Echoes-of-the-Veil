@@ -54,7 +54,10 @@ func seated(g):
 		var hand := -1. if side=="_l" else 1.
 		assert(joint(g,"hand"+side).distance_to(s.rein(hand))<.12,str([side,joint(g,"hand"+side),s.rein(hand)]))
 		var foot := joint(g,"foot"+side)
-		assert(foot.x*hand>.25 and foot.y>.6 and foot.y<1.4 and absf(foot.z)<.4,str([g.path.origin,foot]))
+		# Beside the body, not in it, and off the ground.
+		var g_: Vector3 = s.spec.girth
+		assert(foot.x*hand>.17 and Vector2(foot.x/g_.y,(foot.y-g_.x)/g_.z).length()>1.,str([s.spec.file,g.path.origin,foot]))
+		assert(foot.y>.4 and foot.y<1.4 and absf(foot.z)<.4,str([s.spec.file,g.path.origin,foot]))
 
 func run():
 	var g = start()
@@ -69,6 +72,9 @@ func run():
 	assert(r.mode==r.FOOT)
 	g.land.road.rehearse(g,"mare")
 	g.hero.position = Vector3(0,0,10)
+	# Bought before: tests/mounts.gd tells how.
+	r.owned = 1
+	r.mine = 0
 	g.refresh()
 	step(g,.2)
 
@@ -92,14 +98,23 @@ func run():
 	assert(r.speed==0.)
 	# Every body sits in the saddle, holds the reins and stands in the irons,
 	# on a slope too, and the animal does not graze under a rider.
-	for origin in 5:
-		g.path.origin = origin
-		g.hero.look.outfit(g)
-		for slope in [0.,-.35,.35]:
-			r.steed.rotation.x = slope
-			g.hero.pose(STEP,0.,0.,0.,0.,0.,0.,0.)
-			seated(g)
-	r.steed.rotation.x = 0.
+	# So does everybody on every animal.
+	r.owned = (1<<20)-1
+	for kind in [1,2,3,4,0]:
+		r.pick(g,kind*4+1)
+		assert(r.mode==r.FOOT)
+		g.action(KEY_X)
+		step(g,3.2)
+		assert(r.mode==r.HORSE and r.steed.spec==r.Steed.KINDS[kind])
+		for origin in 5:
+			g.path.origin = origin
+			g.hero.look.outfit(g)
+			for slope in [0.,-.35,.35]:
+				r.steed.rotation.x = slope
+				g.hero.pose(STEP,0.,0.,0.,0.,0.,0.,0.)
+				seated(g)
+		r.steed.rotation.x = 0.
+	r.owned = 2
 	step(g,40.)
 	assert(r.steed.graze==0.)
 	g.action(KEY_X)
@@ -166,23 +181,23 @@ func run():
 	card.set_value("who","name","Oda")
 	var text := Heroes.encode(card)
 	var back := Heroes.inspect(text,g.snapshot())
-	assert(back and back.get_value("ride","told")==true)
+	assert(back and back.get_value("ride","owned")==2 and back.get_value("ride","mine")==1)
 	assert(back.get_value("hero","position").distance_to(here)<1.)
 	g.free()
 	g = start()
 	r = g.ride
-	assert(r.mode==r.FOOT and r.told and g.hero.position.distance_to(here)<1.)
+	assert(r.mode==r.FOOT and r.mine==1 and r.able(g) and g.hero.position.distance_to(here)<1.)
 	step(g,.2)
 	assert(g.hero.position.is_equal_approx(g.land.walkable(g.hero.position,g.hero.position)))
 	assert(g.save())
 	g.free()
-	# A save from before the horse knows nothing about it and still loads.
+	# A save from before the mounts knows nothing about them and still loads.
 	var old := ConfigFile.new()
 	assert(old.load(file)==OK)
 	old.erase_section("ride")
 	old.save(file)
 	g = start()
-	assert(not g.ride.told and g.ride.able(g) and g.ride.open(g,0))
+	assert(g.ride.mine<0 and not g.ride.able(g) and g.ride.open(g,0))
 	g.free()
 	DirAccess.remove_absolute(file)
 	await create_timer(1.2).timeout

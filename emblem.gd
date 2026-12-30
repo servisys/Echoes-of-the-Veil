@@ -7,6 +7,7 @@ const Names = preload("res://emblem_names.gd")
 const SHEET = preload("res://assets/icons/emblems_icons.webp")
 const BOLD = preload("res://assets/fonts/alegreya-latin-700-normal.woff2")
 const CELL := 128.
+const FACE := 192.
 const LOW := Names.ROWS*CELL
 const GOLD := Color("ffdf9e")
 # Letters are this much larger on a small glass, see glass.gd. Read when a
@@ -16,6 +17,9 @@ var letters := roundi(15*big)
 var symbol := "star"
 # An object of the bag instead of a symbol.
 var item := -1
+# The portrait of a mount instead of a symbol: see mounts.gd.
+var mount := -1
+var portraits: Texture2D
 var tint := Color("7a5a34")
 var side := 76.
 var lit := false
@@ -83,7 +87,13 @@ func _draw():
 	var box := Rect2(mid-Vector2(half,half),Vector2(half,half)*2.)
 	disc(self,0,box,Color(.55,.52,.5) if locked else (Color(1.12,1.06,.95) if on or is_hovered() else Color(.82,.78,.74)))
 	disc(self,1,box,Color("2b272d") if locked else tint.darkened(.12 if on else .5))
-	if item<0 and symbol:
+	if mount>=0:
+		# Loaded only where it is looked at, and held while it is drawn.
+		if not portraits:
+			portraits = load("res://assets/icons/mounts.webp")
+		var r := half*.8
+		draw_texture_rect_region(portraits,Rect2(mid-Vector2(r,r),Vector2(r,r)*2.),Rect2(mount%4*FACE,mount/4*FACE,FACE,FACE),Color(.4,.4,.45) if locked else Color.WHITE)
+	elif item<0 and symbol:
 		var r := half*.66
 		var ink := Color("7d766d") if locked else (Color("fff3d6") if on else tint.lerp(Color("f3d9a4"),.72))
 		draw_texture_rect_region(SHEET,Rect2(mid-Vector2(r,r),Vector2(r,r)*2.),piece(symbol).grow(-4),ink)
