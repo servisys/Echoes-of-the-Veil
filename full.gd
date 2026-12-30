@@ -106,6 +106,9 @@ static func fit():
 	for file in ResourceLoader.list_directory("res://"):
 		if file.ends_with(".gdshader"):
 			var shader: Shader = load("res://"+file)
+			# A leftover .uid makes a shader appear in the list that is no more.
+			if not shader:
+				continue
 			shader.code = turned(shader.code)
 			kept.append(shader)
 
