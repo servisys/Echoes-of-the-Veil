@@ -18,6 +18,12 @@ func read(from):
 	own = from.get_script_constant_map()
 	FEAR = own.get("FEAR",FEAR)
 
+func at(p: Vector2) -> Vector3:
+	return viva.at(p)
+
+func flat(p: Vector3) -> Vector2:
+	return viva.flat(p)
+
 func there(_g,id: String) -> bool:
 	return viva.holds(words.THERE.get(id,""))
 

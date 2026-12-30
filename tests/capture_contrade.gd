@@ -12,6 +12,10 @@ const SHOTS := {
 		"ilario":[Vector2(-112.,-80.),Vector2(-112,-88),14.,8.,{"fight":true}],"pioggia":[Vector2(190.,-97.),Vector2(212,-103),12.,9.,{"event":"pioggia"}],
 		"volto":[Vector2(291.4,-117.),Vector2(294.6,-127),16.,9.,{"flags":["volto_dato"]}],"duna":[Vector2(-93.4,-90.4),Vector2(-112,-90),19.4,8.,{}],
 		"carro":[Vector2(78.,-86.),Vector2(83,-88.5),9.,8.,{"event":"convoglio"}]},
+	"nevi":{
+		"mattina":[Vector2(-104.,67.),Vector2(-92,56),9.,11.,{}],"notte":[Vector2(-104.,54.),Vector2(-90,66),22.,10.,{}],"alba":[Vector2(-116.,78.),Vector2(-96,62),6.8,10.,{"flags":["nome_vecchio"]}],
+		"cava":[Vector2(92.,68.),Vector2(110,84),15.,12.,{}],"ascolto":[Vector2(98.,80.),Vector2(110,82),12.,10.,{"camp":3}],"ottavio":[Vector2(104.,76.),Vector2(110,90),13.,8.,{"fight":true}],
+		"volta":[Vector2(-75.,73.),Vector2(-66.4,79),18.4,7.,{"flags":["volta_rende","puntelli"]}],"carro":[Vector2(14.,72.),Vector2(20,78),21.,8.,{"event":"carro"}],"montagna":[Vector2(-66.,52.),Vector2(20,34),12.,14.,{"event":"ascolto"}]},
 	"monte":{
 		"mattina":[Vector2(-349.,-4.),Vector2(-347,-16),9.2,9.,{}],"notte":[Vector2(-350.,-8.),Vector2(-343,-15),21.,8.,{}],
 		"ricostruito":[Vector2(-357.,-13.),Vector2(-345,-11),11.,10.,{"camp":3,"flags":["faro"]}],

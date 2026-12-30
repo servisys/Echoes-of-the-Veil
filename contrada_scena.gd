@@ -15,16 +15,26 @@ var props := {}
 var s
 var land
 var terra
+var C := Vector2.ZERO
 
 func build(scene,life):
-	s = scene
-	land = scene.land
-	terra = scene.terra
-	make(life)
-	for p in life.HERBS:
-		herbs.append(herb(p))
-	# The scenery holds this one: keeping it back would never let either go.
-	s = null
+	for piece in pieces(scene,life):
+		piece.call()
+
+# A far land is built a piece at a time while one travels.
+func pieces(scene,life) -> Array:
+	return [func():
+		s = scene
+		land = scene.land
+		terra = scene.terra
+		C = life.C]+parts(life)+[func():
+		for p in life.HERBS:
+			herbs.append(herb(p))
+		# The scenery holds this one: keeping it back would never let either go.
+		s = null]
+
+func parts(life) -> Array:
+	return [make.bind(life)]
 
 func make(_life):
 	pass
@@ -33,7 +43,7 @@ func herb(p: Vector2) -> Node3D:
 	return bloom(p,"6a7a5a","d8d0ff")
 
 func at(p: Vector2,up:=0.) -> Vector3:
-	return terra.on(p.x,p.y)+Vector3.UP*up
+	return terra.on(C.x+p.x,C.y+p.y)+Vector3.UP*up
 
 # Everything made inside stands only while the condition is true.
 func when(what: String,make_: Callable) -> Node3D:

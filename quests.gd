@@ -46,6 +46,9 @@ static func bar(g) -> String:
 static func abroad(g,id: String) -> String:
 	var at: Vector3 = g.hero.position
 	var far = g.land.abroad(at)
+	for life in g.vite.lands:
+		if life.C and id.begins_with(life.tales.prefix):
+			return "" if life.within(at) else "Si segue sul posto: "+life.title+"."
 	if far:
 		return "" if id.begins_with(far.tag) else "Prima torna in valle con la %s."%("slitta" if far.gate else "barca")
 	if g.isle.within(at):

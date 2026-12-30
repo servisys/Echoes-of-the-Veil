@@ -56,6 +56,8 @@ var cenere := preload("res://cenere_scena.gd").new()
 var sale := preload("res://sale_scena.gd").new()
 var viva := preload("res://valbruma_scena.gd").new()
 # What the other living lands add, by name (contrade.gd).
+# Those beyond the roads: rules and scenery, built by their own land.
+const AWAY := {"nevi":[preload("res://nevi_vita.gd"),preload("res://nevi_vita_scena.gd")]}
 var vite := {"cenere":preload("res://cenere_vita_scena.gd").new(),"sale":preload("res://sale_vita_scena.gd").new(),"monte":preload("res://monte_vita_scena.gd").new()}
 const LIFE := {"cenere":preload("res://cenere_vita.gd"),"sale":preload("res://sale_vita.gd"),"monte":preload("res://monte_vita.gd")}
 # Shapes of the trees, near, middle and far, with their material.

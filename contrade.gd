@@ -8,7 +8,7 @@ const Living = preload("res://living.gd")
 const Beast = preload("res://branco.gd")
 # In the order in which one meets them. A new land is one more line here and
 # one in lande_scena.gd.
-const LANDS := [preload("res://cenere_vita.gd"),preload("res://sale_vita.gd"),preload("res://monte_vita.gd")]
+const LANDS := [preload("res://cenere_vita.gd"),preload("res://sale_vita.gd"),preload("res://monte_vita.gd"),preload("res://nevi_vita.gd")]
 # How long a camp of the open lands stays empty, by who lives there.
 const KINDS := {
 	Beast.WOLF:"predatore",Beast.ALPHA:"predatore",Beast.STRIGE:"predatore",Beast.MOTHER:"predatore",
@@ -76,6 +76,9 @@ func sleep(g,to: float):
 		land.age(g.viva.clock,gap)
 	for key in g.lands.rests:
 		g.lands.rests[key] -= gap
+	for realm in g.land.realms:
+		for key in realm.rests:
+			realm.rests[key] -= gap
 
 # ------------------------------------------------------------ the light
 

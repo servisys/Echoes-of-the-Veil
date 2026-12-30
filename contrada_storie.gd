@@ -51,6 +51,12 @@ func fresh():
 	wrong = {}
 	suspicion = 0.
 
+func place(p: Vector2) -> Vector3:
+	return viva.at(p)
+
+func flat(p: Vector3) -> Vector2:
+	return viva.flat(p)
+
 func middle() -> Vector2:
 	return viva.hearth
 
@@ -304,7 +310,7 @@ func tick(g,dt: float):
 # their backs help; nobody ever fights: whoever is seen is sent away.
 func sneak(g,dt: float,s: Dictionary):
 	caught = maxf(0.,caught-dt)
-	var here := Vector2(g.hero.position.x,g.hero.position.z)
+	var here := flat(g.hero.position)
 	var most := 0.
 	if here.distance_to(s.quiet[0])<s.get("wide",16.):
 		for one in s.rounds:

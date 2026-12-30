@@ -55,6 +55,10 @@ func go(p: Vector2):
 	for one in life.ROLL:
 		if one[0]<600:
 			life.clock.rests[life.first+one[0]] = maxf(life.clock.rests.get(life.first+one[0],0.),900.)
+	if life.C:
+		for c in life.realm(g).camps.size():
+			for i in 6:
+				life.realm(g).rests[life.realm(g).first+c*10+i] = 900.
 	for c in g.lands.CAMPS.size()+g.lands.LAIRS.size():
 		for i in 6:
 			g.lands.rests[g.lands.base(c)+i] = 900.
@@ -235,10 +239,10 @@ func chances():
 				life.interact(g,false)
 				g.close()
 				for i in 200:
-					var way: Vector2 = e.home-Vector2(g.hero.position.x,g.hero.position.z)
+					var way: Vector2 = e.home-life.flat(g.hero.position)
 					if way.length()<4. or life.event=="":
 						break
-					g.hero.position = life.at(Vector2(g.hero.position.x,g.hero.position.z)+way.normalized()*1.5)
+					g.hero.position = life.at(life.flat(g.hero.position)+way.normalized()*1.5)
 					steps(.4)
 				check(life.event=="" and life.holds("+"+e.good.mark[0]),"chi si è perso non torna a casa")
 			"air":

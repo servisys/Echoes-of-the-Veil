@@ -40,6 +40,7 @@ var title := ""
 var icon := "castle"
 var tint := "8a3a3e"
 var first := 0
+var C := Vector2.ZERO
 # For ranks.gd.
 var zone := ""
 # [offset, habit, place, wait of living.gd, condition, round, name, body, more
@@ -266,8 +267,13 @@ func apply(g,fx: Dictionary) -> String:
 
 # --------------------------------------------------------------- questions
 
+# Places are written from the middle of the land, which for those of the
+# valley is the middle of the world. A far land not yet built is flat.
 func at(p: Vector2) -> Vector3:
-	return land.terra.on(p.x,p.y)
+	return land.terra.on(C.x+p.x,C.y+p.y)
+
+func flat(p: Vector3) -> Vector2:
+	return Vector2(p.x-C.x,p.z-C.y)
 
 func within(_p: Vector3) -> bool:
 	return false
@@ -307,7 +313,7 @@ func clears(_g,c: int) -> bool:
 
 func refuge(g,usual: Vector3) -> Vector3:
 	var home := at(hearth)
-	if open(g) and (g.hero.position.x<0.)==(hearth.x<0.) and home.distance_to(g.hero.position)<usual.distance_to(g.hero.position):
+	if open(g) and (C or (g.hero.position.x<0.)==(hearth.x<0.)) and home.distance_to(g.hero.position)<usual.distance_to(g.hero.position):
 		return home
 	return usual
 
@@ -410,7 +416,7 @@ func atmosphere(g):
 
 # What it becomes by itself, never under the eyes of the hero.
 func turn(g):
-	var away: float = Vector2(g.hero.position.x,g.hero.position.z).distance_to(FORT.at)
+	var away: float = flat(g.hero.position).distance_to(FORT.at)
 	if away<62. and inside:
 		return
 	if camp==FREED and since>FORT.build:
@@ -481,7 +487,7 @@ func burn(g,i: int):
 # ------------------------------------------------------------ the enemies
 
 func settle(g):
-	var here := Vector2(g.hero.position.x,g.hero.position.z)
+	var here := flat(g.hero.position)
 	var came := false
 	for one in ROLL:
 		var key: int = first+one[0]
@@ -503,7 +509,7 @@ func summon(g,key: int,breed: int,p: Vector2,more:={}):
 	var spot: Vector3 = g.land.walkable(at(p),at(p))
 	var rank: int = mini(Ranks.RANGES[zone][1]+2,Ranks.level(g,zone)+more.get("more",0))
 	var foe = Foe.new(g.land,key,breed,spot,key,Ranks.force(rank),more.get("name",""),more.get("body",-1))
-	foe.ground = more.get("ground",[])
+	foe.ground = more.get("ground",[]).map(func(q): return q+C)
 	foe.home = self
 	if breed==Foe.OFFICER:
 		foe.song = FORT.song
@@ -534,8 +540,8 @@ func second_half(g,foe):
 		var key := first+HELPERS+i
 		if not g.foes.has(key):
 			var one: Array = SECOND.call[i]
-			var here := Vector2(foe.actor.position.x,foe.actor.position.z)
-			var helper = summon(g,key,one[0],here+one[1],{"name":one[2],"body":one[3],"awake":true})
+			var here := flat(foe.actor.position)
+			var helper = summon(g,key,one[0],here+one[1],{"name":one[2],"body":one[3] if one.size()>3 else -1,"awake":true})
 			helper.vital = int(helper.vital*.6)
 			g.remaining[key] = helper.vital
 			helper.set_meta("raised",true)
@@ -646,7 +652,7 @@ func happen(g,dt: float):
 		var e: Dictionary = EVENTS[event]
 		event_left -= dt
 		if e.kind=="lost" and event_step==1:
-			if Vector2(g.hero.position.x,g.hero.position.z).distance_to(e.home)<9.:
+			if flat(g.hero.position).distance_to(e.home)<9.:
 				end_event(g,true)
 		elif event_left<=0. and not g.duel.fighting:
 			end_event(g,e.kind=="air")
@@ -657,7 +663,7 @@ func happen(g,dt: float):
 	if next_event>0.:
 		return
 	next_event = clock.rng.randf_range(210.,360.)
-	var here := Vector2(g.hero.position.x,g.hero.position.z)
+	var here := flat(g.hero.position)
 	var list := EVENTS.keys().filter(func(one):
 		var e: Dictionary = EVENTS[one]
 		return holds(e.get("if","")) and (e.kind=="air" or not spots_of(e,here).is_empty()))
@@ -671,7 +677,7 @@ func spots_of(e: Dictionary,here: Vector2) -> Array:
 
 func start_event(g,one: String):
 	var e: Dictionary = EVENTS[one]
-	var list := spots_of(e,Vector2(g.hero.position.x,g.hero.position.z)) if e.kind!="air" else []
+	var list := spots_of(e,flat(g.hero.position)) if e.kind!="air" else []
 	event = one
 	event_step = 0
 	event_at = list[clock.rng.randi()%list.size()] if list else (e.at[0] if e.get("at",[]) else Vector2.ZERO)

@@ -3,8 +3,8 @@ extends "res://contrada_scena.gd"
 # What life adds to Monte Corvo: cottages and lights around the refuge, the
 # great cages of the aviary, a rest for whoever climbs once it is free, crows.
 # Where the woods leave room, see monte_scena.gd: middle and radius.
-const CLEARED := [Vector3(-349,-12,13.5),Vector3(-428,81,15.)]
-const HOUSES := [[Vector2(-340.6,-5.6),-.5],[Vector2(-356.4,-26.),.5],[Vector2(-361.6,-6.4),1.3]]
+const CLEARED := [Vector3(-349,-12,13.5),Vector3(-428,81,15.),Vector3(-364.6,-.6,5.5)]
+const HOUSES := [[Vector2(-340.6,-5.6),-.5],[Vector2(-356.4,-26.),.5],[Vector2(-364.6,-.6),1.9]]
 
 func herb(p: Vector2) -> Node3D:
 	return bloom(p,"5a6a60","6a70d8")

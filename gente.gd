@@ -58,6 +58,9 @@ func build(g,region):
 func at(p: Vector2) -> Vector3:
 	return land.terra.on(p.x,p.y)
 
+func flat(p: Vector3) -> Vector2:
+	return Vector2(p.x,p.z)
+
 # The figure is made the first time somebody can see it.
 func body(id: String) -> Node3D:
 	if actors.has(id):
@@ -230,13 +233,13 @@ func seat(id: String,place: String) -> Vector2:
 	for i in 8:
 		var q := p+Vector2.from_angle(PLACES[place][1]+i*TAU/8.)*1.5
 		var clear: Vector3 = land.walkable(at(p),at(q))
-		if Vector2(clear.x,clear.z).distance_to(q)<.1 and free.call(q):
+		if flat(clear).distance_to(q)<.1 and free.call(q):
 			return q
 	return p
 
 func tick(g,dt: float):
 	clock += dt
-	var here := Vector2(g.hero.position.x,g.hero.position.z)
+	var here := flat(g.hero.position)
 	if not woven:
 		weave(10)
 	sweep -= dt
@@ -267,7 +270,7 @@ func plan(g,id: String,s: Dictionary,here: Vector2):
 	s.fear = maxf(0.,s.fear-.5)
 	for key in g.foes:
 		var foe = g.foes[key]
-		var gap := Vector2(foe.actor.position.x,foe.actor.position.z).distance_to(s.at)
+		var gap := flat(foe.actor.position).distance_to(s.at)
 		if gap<15. and foe.get("alert")==true or gap<8.:
 			s.fear = 6.
 	if s.fear>0. and id not in GUARDS and not s.in and place!="perso":
@@ -324,7 +327,7 @@ func live(g,id: String,s: Dictionary,dt: float,gap: float):
 	var quick: bool = s.fear>0.
 	if id==viva.lost() and viva.event_step==1:
 		# He holds on to the cloak of who found him.
-		var way := Vector2(g.hero.position.x,g.hero.position.z)-s.at as Vector2
+		var way := flat(g.hero.position)-s.at as Vector2
 		if way.length()>1.9:
 			s.at += way.normalized()*minf(dt*(5.2 if way.length()>5. else 3.6),way.length()-1.8)
 	elif id in GUARDS and s.fear>0. and stand(g,id,s,dt):
@@ -376,19 +379,19 @@ func stand(g,id: String,s: Dictionary,dt: float) -> bool:
 	var near_ = null
 	var least := 14.
 	for foe in g.foes.values():
-		var gap := Vector2(foe.actor.position.x,foe.actor.position.z).distance_to(s.at)
+		var gap := flat(foe.actor.position).distance_to(s.at)
 		if gap<least:
 			least = gap
 			near_ = foe
 	if not near_:
 		return false
-	var p := Vector2(near_.actor.position.x,near_.actor.position.z)
+	var p := flat(near_.actor.position)
 	s.path = []
 	s.place = ""
 	s.arm = maxf(0.,s.arm-dt)
 	if least>2.2:
 		var to: Vector3 = land.walkable(at(s.at),at(s.at+(p-s.at).normalized()*dt*3.4))
-		s.at = Vector2(to.x,to.z)
+		s.at = flat(to)
 	elif s.arm<=0.:
 		s.arm = 2.1
 		var actor: Node3D = actors[id]

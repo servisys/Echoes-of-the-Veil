@@ -261,7 +261,8 @@ func abroad(at: Vector3):
 func guide_of(g):
 	var here = abroad(g.hero.position)
 	if here:
-		return here if here.guiding(g) else null
+		# A story of its people, once chosen, leads there too.
+		return here if here.guiding(g) and (here.tracked>=0 or not g.vite.leading(g)) else null
 	for realm in realms:
 		if realm.guiding(g):
 			return realm

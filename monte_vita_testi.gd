@@ -11,7 +11,7 @@ const SPOTS := {
 	"corde":[Vector2(-341.6,-17.6),.6,false],"banco":[Vector2(-338.4,-12.6),-1.4,false],"guardia bassa":[Vector2(-336.2,-7.2),-1.2,false],
 	"guardia alta":[Vector2(-359.6,-21.),2.2,false],"soglia":[Vector2(-354.,-14.4),.4,false],"altare":[Vector2(-359.4,-14.6),1.6,false],
 	"terrazza":[Vector2(-344.4,-2.6),2.8,false],"bosco":[Vector2(-355.4,-.6),2.2,false],"sasso":[Vector2(-348.8,-3.2),3.,false],
-	"casa vecchia":[Vector2(-354.6,-17.2),0.,true],"casa bassa":[Vector2(-343.8,-8.2),0.,true],"casa alta":[Vector2(-354.2,-23.6),0.,true],"casa bosco":[Vector2(-358.4,-6.6),0.,true],
+	"casa vecchia":[Vector2(-354.6,-17.2),0.,true],"casa bassa":[Vector2(-343.8,-8.2),0.,true],"casa alta":[Vector2(-354.2,-23.6),0.,true],"casa bosco":[Vector2(-360.6,-2.),0.,true],
 	"voliera":[Vector2(-431.2,79.6),.6,false],"sentiero":[Vector2(-551.6,68.),2.,false],
 }
 const CORNERS := [Vector2(-350.4,-12.8),Vector2(-347.4,-8.8),Vector2(-340.4,-9.4),Vector2(-356.4,-12.),Vector2(-357.6,-18.6),Vector2(-341.4,-14.8),Vector2(-352.,-2.8),Vector2(-359.6,-10.6),Vector2(-347.6,-5.2),Vector2(-358.4,-1.2),Vector2(-355.2,-4.6),Vector2(-363.8,-10.4),Vector2(-345.6,-.6),Vector2(-338.,-1.6),Vector2(-337.6,-9.8)]

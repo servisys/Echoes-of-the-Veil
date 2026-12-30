@@ -100,14 +100,14 @@ func fell_common(g,key: int,foe,at: Vector3) -> bool:
 		for s in sunk.duplicate():
 			if s[0]==foe.mate:
 				sunk.erase(s)
-				rests[s[0]] = REST
+				rests[s[0]] = RESTS[1]
 	return false
 
 func haul(g,dt: float):
 	for s in sunk.duplicate():
 		if not g.foes.has(s[3]):
 			sunk.erase(s)
-			rests[s[0]] = REST
+			rests[s[0]] = RESTS[1]
 			continue
 		s[2] -= dt
 		if s[2]>0.:

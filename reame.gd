@@ -12,9 +12,13 @@ const Omen = preload("res://omen.gd")
 const Ranks = preload("res://ranks.gd")
 const Foley = preload("res://foley.gd")
 const Combat = preload("res://combat_guide.gd")
-const NEAR := 36.
-const FORGET := 52.
-const REST := 420.
+const NEAR := 64.
+const FORGET := 84.
+# Seconds before a camp is taken again, the least and the most, and for who
+# leads one. Nobody comes back in sight.
+const RESTS := [900.,1800.]
+const LONG_REST := 2700.
+const SIGHT := 48.
 enum {CALL,MEET,TRIALS,DUEL,CHOICE,DONE}
 # What "tracked" says for the story; an errand is its own number.
 const MAIN := 90
@@ -65,6 +69,8 @@ var rests := {}
 var people := []
 var plates := []
 var bruise := 0.
+# How thick the mist of the moment is.
+var veil := 0.
 # An errand against time, or a watch to keep: seconds gone, -1 for none.
 var lap := -1.
 var waves := 0
@@ -129,6 +135,24 @@ func empty_lists():
 func store(data):
 	for key in KEPT:
 		data.set_value(id,key,get(key))
+	data.set_value(id,"rests",written(rests))
+
+# Who has fallen and for how long, as a character on a file may hold it.
+static func written(from: Dictionary) -> Dictionary:
+	var out := {}
+	for key in from:
+		if from[key]>0.:
+			out[str(key)] = snappedf(from[key],.01)
+	return out
+
+static func reread(from,low: int,high: int) -> Dictionary:
+	var out := {}
+	if from is Dictionary:
+		for key in from:
+			var n := str(key).to_int()
+			if n>=low and n<=high and from[key] is float and is_finite(from[key]):
+				out[n] = clampf(from[key],0.,LONG_REST)
+	return out
 
 func whole(data,key: String,most: int) -> int:
 	var n = data.get_value(id,key,0)
@@ -143,6 +167,7 @@ func listed(data,key: String,most: int) -> Array:
 
 func restore(data):
 	step = whole(data,"step",DONE)
+	rests = reread(data.get_value(id,"rests",{}),first,first+LAST)
 	nails = whole(data,"nails",7) if step>=TRIALS else 0
 	if step>TRIALS:
 		nails = 7
@@ -207,6 +232,11 @@ func prepare(pieces:=100000):
 		terra = scene.terra
 		plan[0].terra.beyond[index] = terra
 		scene.stage.hide()
+		var away: Dictionary = plan[0].open.AWAY
+		if away.has(id):
+			var stand = away[id][1].new()
+			plan[0].open.vite[id] = stand
+			todo += stand.pieces(scene,away[id][0].new())
 		for kind in T.BODIES:
 			todo.append(func():
 				Look.read(kind)
@@ -276,7 +306,6 @@ func clear(g):
 	for key in g.foes.keys():
 		if key>=first and key<=first+LAST:
 			g.land.road.remove(g,key)
-	rests.clear()
 	lap = -1.
 	waves = 0
 	trial_reset(g)
@@ -322,11 +351,16 @@ func settle_camps(g):
 			if g.foes.has(key):
 				if gap>FORGET and not g.foes[key].alert:
 					g.land.road.remove(g,key)
-			elif not came and gap<NEAR and rests.get(key,0.)<=0. and wakes(c,i) and (gap>16. or not rests.has(key)):
+			elif not came and gap<NEAR and rests.get(key,0.)<=0. and wakes(c,i) and not taken(g,c) and (gap>SIGHT or gap>13. and g.viva.landing>0. or not rests.has(key)):
 				rests.erase(key)
 				came = true
 				var turn: float = i*TAU/camps[c][1].size()+c
 				add(g,key,camps[c][1][i],spot(camps[c][0]+Vector2(sin(turn),cos(turn))*2.8))
+
+# A living land may have put somebody else there.
+func taken(g,c: int) -> bool:
+	var life = g.vite.called(id)
+	return life!=null and life.holds_camp(c)
 
 # Whether one of a camp is still about: an ending may have changed that.
 func wakes(_c: int,_i: int) -> bool:
@@ -343,7 +377,7 @@ func fell(g,key: int,foe) -> bool:
 	return true
 
 func rest(g,key: int,foe,at: Vector3):
-	rests[key] = REST
+	rests[key] = LONG_REST if foe.chief() else randf_range(RESTS[0],RESTS[1])
 	if foe.chief():
 		g.path.renown += 1
 		g.say(foe.title+" non si rialza   •   Fama +1")
@@ -383,6 +417,8 @@ func tick(g,dt: float):
 	if now!=inside:
 		inside = now
 		show(g)
+	for key in rests:
+		rests[key] -= dt
 	if not inside:
 		return
 	clock += dt
@@ -392,8 +428,6 @@ func tick(g,dt: float):
 	moments(g,dt)
 	if g.spirit:
 		return
-	for key in rests:
-		rests[key] -= dt
 	bruise = maxf(0.,bruise-dt)
 	if g.ride.passive():
 		return
@@ -1092,6 +1126,29 @@ func air(g):
 	sun.rotation_degrees = row.from
 	sun.light_color = Color(row.light)
 	sun.light_energy = row.force
+	hours(g,sky,sun,row)
+
+# The hours of the day over the sky that the story has left there.
+func hours(g,sky: ShaderMaterial,sun: DirectionalLight3D,row: Dictionary):
+	var life = g.vite.called(id)
+	if not life or g.party or g.spirit:
+		return
+	var a: Environment = g.land.atmosphere
+	var dark: float = life.clock.night()*row.get("dusk",1.)
+	var red: float = maxf(smoothstep(2.2,.4,absf(life.clock.hour-6.8)),smoothstep(2.6,.5,absf(life.clock.hour-18.6)))*row.get("dusk",1.)
+	var cast := Color.WHITE.lerp(Color(.34,.4,.6),dark)
+	for part in ["low","mid","top"]:
+		var c := Color(row[part])*cast
+		sky.set_shader_parameter("far_"+part,vec(c.lerp(Color("c06a4a"),red*{"low":.45,"mid":.2,"top":0.}[part]).to_html(false)))
+	sky.set_shader_parameter("far_signs",Vector4(maxf(row.get("stars",0.),dark*(1.-.7*row.get("cloud",.6))),row.get("silk",0.),row.get("sun",0.)*(1.-dark),row.get("cloud",.6)))
+	for hill in scene.grown:
+		hill.set_shader_parameter("breath",vec((Color(row.hill)*cast).to_html(false)))
+	a.fog_light_color = Color(row.mist)*cast
+	a.fog_density = row.fog*(1.+1.4*veil)
+	a.ambient_light_color = Color(row.shade)*Color.WHITE.lerp(Color(.62,.68,.86),dark)
+	sun.light_color = Color(row.light).lerp(Color("ffb27a"),red*.5).lerp(Color("8fa6e0"),dark*.7)
+	sun.light_energy = row.force*lerpf(1.,.5,dark)
+	veil = move_toward(veil,life.mist() if life.ready else 0.,.004)
 
 func refresh(g):
 	if inside and scene:

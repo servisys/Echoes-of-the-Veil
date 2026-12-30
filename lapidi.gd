@@ -70,14 +70,14 @@ func restore(data):
 static func trial() -> String:
 	if OS.has_feature("web"):
 		var query := str(JavaScriptBridge.eval("window.location.search",true))
-		for chapter in ["morvano","elfo","origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","archivio","lande","monte","cenere","campioni","sale","raid","quadrante","alba","nevi","evaristo","palude","smemora","scontro","classi","valbruma","cenereviva","saleviva","monteviva"]:
+		for chapter in ["morvano","elfo","origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","neviviva","archivio","lande","monte","cenere","campioni","sale","raid","quadrante","alba","nevi","evaristo","palude","smemora","scontro","classi","valbruma","cenereviva","saleviva","monteviva"]:
 			if query.contains("prova="+chapter):
 				return chapter
 	return ""
 
 # The least level of whoever starts from a chapter: the one its enemies expect.
 const READY := {"strada":9,"villaggio":10,"corte":11,"finale":13,"fazioni":10,"isola":9,"archivio":9,"lande":7,"monte":12,"cenere":11,"campioni":18,"sale":14,"scontro":5,"classi":5,"valbruma":9,
-	"mare":15,"secca":17,"stiva":18,"alba":19,"quadrante":23,"nevi":22,"evaristo":26,"palude":25,"smemora":29,"raid":30}
+	"mare":15,"secca":17,"stiva":18,"alba":19,"quadrante":23,"nevi":22,"evaristo":26,"neviviva":24,"palude":25,"smemora":29,"raid":30}
 
 func rehearse(g,chapter:="strada"):
 	g.path.grow_to(READY.get(chapter,1))
@@ -127,6 +127,18 @@ func stage_of(g,chapter: String):
 		if not g.duel.on:
 			g.duel.begin(g,null)
 		g.hero.position = g.viva.scene.at(Vector2(14,98))
+		return
+	if chapter=="neviviva":
+		# Already there, before the first word of the story of that land.
+		stage_of(g,"mare")
+		if not g.duel.on:
+			g.duel.begin(g,null)
+		var life = g.vite.called(chapter.trim_suffix("viva"))
+		life.realm(g).step = life.realm(g).MEET
+		life.realm(g).prepare()
+		g.path.renown += 12
+		g.hero.position = life.at(life.hearth)
+		life.tick(g,.05)
 		return
 	if chapter.ends_with("viva"):
 		# ?prova=cenereviva: in the village of that living land.

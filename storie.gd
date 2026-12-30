@@ -126,6 +126,12 @@ func page(g,who: String,text: String,rows: Array):
 func plan(_g,_id: String) -> Dictionary:
 	return {}
 
+func place(p: Vector2) -> Vector3:
+	return viva.scene.at(p)
+
+func flat(p: Vector3) -> Vector2:
+	return Vector2(p.x,p.z)
+
 # Where the guide points when a stage says nothing.
 func middle() -> Vector2:
 	return Vector2.ZERO
@@ -156,7 +162,7 @@ func goal(g,id: String) -> Vector3:
 	var p := plan(g,id)
 	if p.has("who"):
 		return viva.folk.where(p.who)
-	var here := Vector2(g.hero.position.x,g.hero.position.z)
+	var here := flat(g.hero.position)
 	var best: Vector2 = p.get("goal",middle())
 	if not p.has("goal") or p.get("any",false):
 		var least := INF
@@ -164,7 +170,7 @@ func goal(g,id: String) -> Vector3:
 			if here.distance_to(s[0])<least:
 				least = here.distance_to(s[0])
 				best = s[0]
-	return viva.scene.at(best)
+	return place(best)
 
 func at_hand(g) -> Array:
 	if not viva.open(g):
@@ -172,7 +178,7 @@ func at_hand(g) -> Array:
 	for id in TALES:
 		if active(id):
 			for s in places(g,id):
-				if g.near(viva.scene.at(s[0]),s[4]):
+				if g.near(place(s[0]),s[4]):
 					return s
 	return []
 
@@ -240,7 +246,7 @@ func target(g) -> Vector3:
 	if p.get("fight",false):
 		var spots := places(g,tracked)
 		if spots and not p.get("free",false):
-			return viva.scene.at(spots[0][0])
+			return place(spots[0][0])
 		var foe = nearest(g)
 		if foe:
 			return foe.actor.position
