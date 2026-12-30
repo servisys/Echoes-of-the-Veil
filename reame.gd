@@ -230,7 +230,7 @@ func prepare(pieces:=100000):
 		scene = make_scene()
 		todo = scene.steps(plan[0],plan[1],plan[2])
 		terra = scene.terra
-		plan[0].terra.beyond[index] = terra
+		plan[0].terra.beyond[int((plan[0].terra.DAWN-C.z)/600.)] = terra
 		scene.stage.hide()
 		var away: Dictionary = plan[0].open.AWAY
 		if away.has(id):

@@ -15,9 +15,10 @@ const CHUNK := 20
 const EAST := 206.
 const FAR := 166.
 # Middle of each land, in the order of "realms" in valley.gd. They lie far
-# north of everything else, one every six hundred metres.
-const MIDDLES := [Vector3(0,0,-2700),Vector3(0,0,-3300),Vector3(0,0,-3900)]
-const NAMES := ["Terre dell’Alba","Nevi Mute","Bassa dei Lumi"]
+# north of everything else, one every six hundred metres; Fondocorvo lies
+# where the fourth and the fifth would be.
+const MIDDLES := [Vector3(0,0,-2700),Vector3(0,0,-3300),Vector3(0,0,-3900),Vector3(0,0,-5700)]
+const NAMES := ["Terre dell’Alba","Nevi Mute","Bassa dei Lumi","Il Largo"]
 var C := Vector3.ZERO
 # Lines of points and level places (x, z, radius), from the middle of the land.
 var paths := []

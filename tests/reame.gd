@@ -154,7 +154,7 @@ func bounds():
 			assert(p.is_finite() and absf(q.x)<=s.Ground.EAST+3. and absf(q.z)<=s.Ground.FAR+3.,str(q))
 
 func places():
-	var goals: Array = [s.arena+Vector2(-6,0)]
+	var goals: Array = [] if s.sites.is_empty() else [s.arena+Vector2(-6,0)]
 	for f in s.T.FOLK:
 		goals.append(f[2]+Vector2(0,1.8))
 	for p in s.sites:

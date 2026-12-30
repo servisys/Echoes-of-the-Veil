@@ -255,7 +255,7 @@ static func inspect(text: String,model: ConfigFile) -> ConfigFile:
 			elif typeof(data.get_value(section,key))!=typeof(model.get_value(section,key)):
 				return null
 	var at = data.get_value("hero","position",Valley.START)
-	if absf(at.x)>620. or absf(at.y)>110. or absf(at.z)>4200. and not preload("res://fondocorvo.gd").within(at):
+	if absf(at.x)>620. or absf(at.y)>110. or absf(at.z)>4200. and not preload("res://fondocorvo.gd").within(at) and Reame.which(at)<0:
 		return null
 	var left: Dictionary = data.get_value("battle","remaining",{})
 	for key in left.keys():

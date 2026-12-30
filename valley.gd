@@ -30,8 +30,9 @@ var raid := preload("res://raid.gd").new()
 var alba := preload("res://alba.gd").new()
 var nevi := preload("res://nevi.gd").new()
 var palude := preload("res://palude.gd").new()
+var largo := preload("res://largo.gd").new()
 # The lands far from the road, in the order of reame_terra.gd.
-var realms := [alba,nevi,palude]
+var realms := [alba,nevi,palude,largo]
 var sides := preload("res://fazioni.gd").new()
 var pines := []
 var peaks: Array[MeshInstance3D] = []

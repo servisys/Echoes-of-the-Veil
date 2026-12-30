@@ -19,7 +19,7 @@ var clock := 0.
 
 # Wood, straw and cloth share one material and differ by the colour of their
 # corners. Only the iron shines on its own.
-const TINTS := {"wood":"a08468","dark":"6e5646","iron":"4c4a50","straw":"d8b064","sack":"b09a78"}
+const TINTS := {"wood":"a08468","dark":"6e5646","iron":"4c4a50","straw":"d8b064","sack":"b09a78","bone":"d6cdb8","coral":"a4564e"}
 
 static func paint(iron: bool) -> StandardMaterial3D:
 	if not paints.has(iron):
@@ -84,7 +84,7 @@ class Joiner:
 			var part := ArrayMesh.new()
 			part.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,pieces)
 			var iron = tint=="iron"
-			if soft and tint in ["straw","sack"]:
+			if soft and tint in ["straw","sack","bone","coral"]:
 				iron = "pale"
 			if not whole.has(iron):
 				whole[iron] = SurfaceTool.new()

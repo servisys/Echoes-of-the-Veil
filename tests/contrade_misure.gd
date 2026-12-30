@@ -13,6 +13,7 @@ const SPOTS := {
 	"sale":[["borgo",Vector2(-232,170)],["cataste",Vector2(-132,165)],["abbazia",Vector2(268,158)]],
 	"nevi":[["sottovoce",Vector2(-92,54)],["cava",Vector2(104,78)]],
 	"palude":[["fondolume",Vector2(-90,66)],["distilleria",Vector2(60,-20)]],
+	"largo":[["chiglia",Vector2(-88,72)],["asta",Vector2(80,-28)]],
 	"alba":[["quasigiorno",Vector2(-83,17)],["banco",Vector2(-42,-86)]],
 }
 

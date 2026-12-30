@@ -3,6 +3,7 @@ extends RefCounted
 # The grave road, north of the abbey. First part of "Il Re Senza Nome".
 # Scenery is laid out once; enemies exist only near the player.
 const Husk = preload("res://husk.gd")
+const Open = preload("res://aperto.gd")
 const GATE := Vector3(0,0,-47)
 const WALLS := Vector3(0,0,-150)
 const DOOR := Vector3(0,0,-148.6)
@@ -70,14 +71,14 @@ func restore(data):
 static func trial() -> String:
 	if OS.has_feature("web"):
 		var query := str(JavaScriptBridge.eval("window.location.search",true))
-		for chapter in ["morvano","elfo","ferino","umano","nano","origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","neviviva","paludeviva","albaviva","archivio","lande","monte","cenere","campioni","sale","raid","quadrante","alba","nevi","evaristo","palude","smemora","scontro","classi","valbruma","cenereviva","saleviva","monteviva","selvaviva","pianaviva","deltaviva","colliviva"]:
+		for chapter in ["morvano","elfo","ferino","umano","nano","origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","neviviva","paludeviva","albaviva","largoviva","largo","archivio","lande","monte","cenere","campioni","sale","raid","quadrante","alba","nevi","evaristo","palude","smemora","scontro","classi","valbruma","cenereviva","saleviva","monteviva","selvaviva","pianaviva","deltaviva","colliviva"]:
 			if query.contains("prova="+chapter):
 				return chapter
 	return ""
 
 # The least level of whoever starts from a chapter: the one its enemies expect.
 const READY := {"selvaviva":7,"pianaviva":9,"deltaviva":10,"colliviva":12,"strada":9,"villaggio":10,"corte":11,"finale":13,"fazioni":10,"isola":9,"archivio":9,"lande":7,"monte":12,"cenere":11,"campioni":18,"sale":14,"scontro":5,"classi":5,"valbruma":9,
-	"mare":15,"secca":17,"stiva":18,"alba":19,"quadrante":23,"nevi":22,"evaristo":26,"neviviva":24,"paludeviva":28,"albaviva":22,"palude":25,"smemora":29,"raid":30}
+	"mare":15,"secca":17,"stiva":18,"alba":19,"quadrante":23,"nevi":22,"evaristo":26,"neviviva":24,"paludeviva":28,"albaviva":22,"largoviva":21,"largo":20,"palude":25,"smemora":29,"raid":30}
 
 func rehearse(g,chapter:="strada"):
 	g.path.grow_to(READY.get(chapter,1))
@@ -91,6 +92,11 @@ func stage_of(g,chapter: String):
 	if chapter in ["alba","quadrante"]:
 		stage_of(g,"mare")
 		g.alba.rehearse(g,chapter)
+		return
+	if chapter=="largo":
+		stage_of(g,"mare")
+		g.sea.step = g.sea.LAMPS
+		g.land.largo.rehearse(g)
 		return
 	if chapter in ["nevi","evaristo","palude","smemora"]:
 		stage_of(g,"mare")
@@ -128,13 +134,13 @@ func stage_of(g,chapter: String):
 			g.duel.begin(g,null)
 		g.hero.position = g.viva.scene.at(Vector2(14,98))
 		return
-	if chapter in ["neviviva","paludeviva","albaviva"]:
+	if chapter in ["neviviva","paludeviva","albaviva","largoviva"]:
 		# Already there, before the first word of the story of that land.
 		stage_of(g,"mare")
 		if not g.duel.on:
 			g.duel.begin(g,null)
 		var life = g.vite.called(chapter.trim_suffix("viva"))
-		life.realm(g).step = life.realm(g).MEET
+		life.realm(g).step = life.realm(g).DONE if life.realm(g) is Open else life.realm(g).MEET
 		life.realm(g).prepare()
 		g.path.renown += 12
 		g.hero.position = life.at(life.hearth)

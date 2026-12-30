@@ -36,6 +36,9 @@ const SHOTS := {
 		"nozze":[Vector2(-90.,14.),Vector2(-78,0),14.,9.,{"flags":["nozze_fatte"]}],"telaio":[Vector2(-72.,5.),Vector2(-64,12),14.,8.,{}],
 		"banco":[Vector2(-34.,-80.),Vector2(-50,-98),16.,12.,{}],"giardino":[Vector2(-38.,-84.),Vector2(-47,-93),11.,10.,{"camp":3}],"basilio":[Vector2(-42.,-86.),Vector2(-47,-93),14.,8.,{"fight":true}],
 		"minuti":[Vector2(-40.,2.),Vector2(-30,2),10.,9.,{"event":"minuti"}],"ferma":[Vector2(-77.,25.),Vector2(-82,6),9.,12.,{"event":"ferma"}],"arazzo":[Vector2(-58.,3.),Vector2(-66,1),10.,8.,{"flags":["tela_cielo"]}]},
+	"largo":{
+		"mattina":[Vector2(-114.,84.),Vector2(-92,66),9.,11.,{}],"notte":[Vector2(-80.,64.),Vector2(-94,68),22.,10.,{}],"navi":[Vector2(-8.,56.),Vector2(20,92),16.,13.,{}],"balena":[Vector2(80.,51.),Vector2(104,56),10.,10.,{}],
+		"corallo":[Vector2(-106.,-26.),Vector2(-118,-62),17.5,11.,{}],"fossa":[Vector2(-12.,-112.),Vector2(60,-126),12.,14.,{}],"asta":[Vector2(70.,-26.),Vector2(86,-42),16.,12.,{}],"onda":[Vector2(-20.,50.),Vector2(10,48),10.,9.,{"event":"onda"}],"arrivo":[Vector2(-160.,112.),Vector2(-172,116),8.,12.,{}]},
 	"palude":{
 		"mattina":[Vector2(-101.,79.),Vector2(-86,70),9.,11.,{}],"notte":[Vector2(-98.,64.),Vector2(-84,74),22.,10.,{}],"tavolo":[Vector2(-91.,87.),Vector2(-81,78),13.,8.,{"flags":["ventiquattro"]}],
 		"distilleria":[Vector2(56.,-14.),Vector2(67,-34),16.,12.,{}],"pozzo":[Vector2(57.,-17.),Vector2(65,-28),11.,10.,{"camp":3}],"perla":[Vector2(60.,-20.),Vector2(64,-28),14.,8.,{"fight":true}],
