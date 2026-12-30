@@ -43,6 +43,8 @@ var air: Environment
 
 # In the game: the renderer must be the full one and the card must follow rays.
 static func begin(g):
+	if g.has_node("Rays"):
+		return g.get_node("Rays")
 	if RenderingServer.get_current_rendering_method()!="forward_plus" or not able():
 		return null
 	var one = new()

@@ -746,6 +746,10 @@ static func options(g,main: Control):
 			g.get_tree().create_timer(.6).timeout.connect(func():
 				if g.panel and g.panel.find_child("Full",true,false):
 					again.call())})
+	if g.Full.offered():
+		var lit: bool = g.Full.wanted()
+		tools.insert(1,{"id":"Rays","icon":"white-balance-sunny","tint":"b0762c","title":"Luce a raggi   •   "+("Accesa" if lit else "Spenta"),"line":"La luce rimbalza su muri e oggetti. Chiede una scheda video recente (RTX, Radeon RX 6000, Arc). Il gioco si chiude e si riapre.","caption":"Accesa" if lit else "Spenta","on":lit,"verb":"Spegni e riapri" if lit else "Accendi e riapri","act":func():
+			g.Full.turn(g,not lit)})
 	var moves := [
 		["door-open","F","Agisci","Parla, apre e raccoglie ciò che hai vicino."],["run-fast","CTRL","Schiva","Una capriola. All’ultimo istante è una schivata perfetta."],
 		["compass-rose","Inizio","Orienta","Gira la visuale verso la meta."],["sword","Clic","Attacca","Il sinistro sceglie un nemico, il destro lo attacca."],

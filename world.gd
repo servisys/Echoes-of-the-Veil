@@ -8,6 +8,7 @@ var camera := Camera3D.new()
 const Relics = preload("res://relics.gd")
 const Overture = preload("res://overture.gd")
 const Native = preload("res://native.gd")
+const Full = preload("res://full.gd")
 const CharacterSheet = preload("res://character_sheet.gd")
 var satchel := preload("res://satchel.gd").new()
 var heft := preload("res://heft.gd").new()
@@ -167,6 +168,10 @@ var speaker := preload("res://speaker.gd").new()
 var score := preload("res://score.gd").new()
 
 func _ready():
+	if Full.switch():
+		# This start is over: the next one draws with the other renderer.
+		process_mode = PROCESS_MODE_DISABLED
+		return
 	add_child(land)
 	hero = land.figure(Valley.START,"419855","79fff1")
 	hero.look = preload("res://champion.gd").attach(hero,"hero")
@@ -289,6 +294,7 @@ func _ready():
 	refresh()
 	view()
 	Native.setup(self)
+	Full.light_up(self)
 	if Overture.wanted():
 		Overture.new().setup(self)
 	else:
