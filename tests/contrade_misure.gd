@@ -4,6 +4,9 @@ extends SceneTree
 # the time of one step of the game in their busiest places. The numbers are of
 # the machine that runs it, not of a phone: run it alone.
 const SPOTS := {
+	"borgo":[["rivastorta",Vector2(32,14)],["banco",Vector2(-26,47)]],
+	"mare":[["paese",Vector2(-46,5)],["cantiere",Vector2(47,-12)]],
+	"isola":[["paese",Vector2(-50,-1)],["scuola",Vector2(46,-2)]],
 	"delta":[["tornacqua",Vector2(-277,92)],["reti",Vector2(-228,104)]],
 	"colli":[["buonriposo",Vector2(270,95)],["salotto",Vector2(304,70)]],
 	"pineta":[["goccialenta",Vector2(-79,8)],["segheria",Vector2(-48,-10)]],
@@ -38,7 +41,10 @@ func run():
 	var worst := 0.
 	for land in SPOTS:
 		var life = g.vite.called(land)
-		if life.C:
+		if life.has_method("grown"):
+			life.rehearse(g)
+			life.prepare(g)
+		elif life.C:
 			life.realm(g).prepare()
 		for spot in SPOTS[land]:
 			g.hero.position = life.at(spot[1])

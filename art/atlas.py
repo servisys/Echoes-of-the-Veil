@@ -149,7 +149,7 @@ def alone(name,ground,dark,fade,warm=.42):
     if name=='isola':
         # Only the land comes from the picture: the water of the game is black from above.
         lum=gaussian_filter(img.max(-1),2.);alpha=alpha*smooth(.05,.12,lum)
-        Y,X=np.mgrid[0:h,0:w];alpha=alpha*smooth(38,34,np.hypot((X-w/2)/D*1.2,(Y-h/2)/D))
+        Y,X=np.mgrid[0:h,0:w];alpha=alpha*smooth(86,81,np.abs(X-w/2)/D)*smooth(57,53,np.abs(Y-h/2)/D)
     if name in ('riva','secca'):
         # The cracks of the salt are finer than the map can say. Wood keeps its detail.
         calm=np.stack([gaussian_filter(median_filter(img[...,i],13),5) for i in range(3)],-1)
@@ -243,7 +243,9 @@ def world():
         if n in('isola','stiva'):
             lum=im.max(-1);r=np.hypot((xx-w/2)/(w*.3),(yy-h/2)/(h*.47))
             keep=(im[...,0]>im[...,2]*1.02)&(lum>.2) if n=='isola' else (lum>.33)
-            t=t*smooth(.25,.6,gaussian_filter(keep.astype(np.float32),2. if n=='isola' else 1.))*smooth(1.05,.95,r)
+            # The island fills its picture: only its own shape counts.
+            t=smooth(0,4,np.minimum(np.minimum(xx,w-1-xx),np.minimum(yy,h-1-yy))) if n=='isola' else t*smooth(1.05,.95,r)
+            t=t*smooth(.25,.6,gaussian_filter(keep.astype(np.float32),2. if n=='isola' else 1.))
         if n in('riva','secca'):t=t*smooth(1.,.55,np.hypot((xx-w/2)/(w/2),(yy-h/2)/(h/2)))
         P=col[y0:y0+h,x0:x0+w]
         shadow=gaussian_filter(t,5);P*=(1-.35*shadow*(1-t))[...,None]
@@ -269,7 +271,7 @@ if __name__=='__main__':
     if 'palude' in which:far('palude','3f5048',.3,1.05)
     if 'largo' in which:far('largo','8d8678',.42,.92)
     if 'arcipelago' in which:far('arcipelago','1d4046',.34,1.)
-    if 'isola' in which:alone('isola','173b44',1.15,(.8,1.15))
+    if 'isola' in which:alone('isola','173b44',1.15,(1.1,1.5))
     if 'riva' in which:alone('riva','8d867b',.8,(.62,.95))
     if 'secca' in which:alone('secca','8d867b',.8,(.62,.95))
     if 'stiva' in which:alone('stiva','0b2a2a',.95,(2,3))

@@ -10,6 +10,9 @@ const Foe = preload("res://valbruma_foe.gd")
 const STEP := 1./30.
 # Who to face: numbers of the table ROLL of the land.
 const GROUPS := {
+	"borgo":{"capo":[0],"presidio":[1,2,3],"lupi":[100,101]},
+	"mare":{"capo":[0],"presidio":[1,2,3],"scafi":[120,121]},
+	"isola":{"capo":[0],"presidio":[1,2,3],"fondo":[120,121]},
 	"delta":{"capo":[0],"presidio":[1,2,3],"canneto":[100,101]},
 	"colli":{"capo":[0],"presidio":[1,2,3],"filari":[130,131]},
 	"pineta":{"capo":[0],"presidio":[1,2,3],"resina":[130,131]},

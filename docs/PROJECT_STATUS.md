@@ -677,3 +677,6 @@ Branch claude/project-thread-xeahoe, commit 9846b0c, not published. Fourteen reg
 
 ## Sky, water and light by rays • 2026-12-30
 On a branch, not online. The owner sent the techniques of a video and asked for them in the style of the game, with path tracing for the computer only. New for everybody: computed clouds, water that repeats the sky, light that bounces in the archive, spray of the waterfall, a colour cast for each land. On computers also a true mirror in the water and rays of the sun. In the Windows game an option, off at first: light by rays, on the Vulkan renderer of the engine. See ARCHITECTURE.md, "The look of the picture". Measured on one card only (RTX 5060); the restart, other cards and trails in movement were not tried on a real Windows.
+
+## Living borgo, island of the Six and sea without water • 2026-12-30
+Branch claude/project-thread-xeahoe, commit cab6ffd, not published. Seventeen regions live besides Valbruma. Rivastorta is a lane on the river beside the borgo, with the pawnbroker of memories beyond the ford; Rimasciutta and Bonaccia are born when the story of the island and of the sea is over. Trials `?prova=borgoviva`, `isolaviva`, `mareviva`. All 183 checks pass. Without a living side: the story road, the Secca and the ship. In groups it stays off. No person has played it yet, and no browser or phone has been tried.
