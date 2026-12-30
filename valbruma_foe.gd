@@ -1,6 +1,6 @@
 extends "res://branco.gd"
 
-# Enemies of living Valbruma: four habits, each with an answer the player can
+# Enemies of the living lands: habits, each with an answer the player can
 # see. They only know what can be seen from where they stand: where the hero
 # is, that a weapon is swinging, that a companion fell. Never which key is
 # pressed. Decisions are taken a few times a second (THINK), not at every
@@ -16,12 +16,18 @@ extends "res://branco.gd"
 #         ring to enter, hammer that stays in the ground, second half.
 # ECHO    something of the Veil: blows pass through it until its song breaks
 #         or the cracks burst.
-enum {PREY,BLADE,SINGER,HEAD,OFFICER,ECHO}
+# BURIED   waits under the ground, where only a stir is seen. Struck to half
+#         it goes down again and comes up behind the hero, where the ground
+#         has just moved.
+#
+# The body is not the habit: each land gives its own ("shape"), and to its
+# officer three blows of his own ("home", contrada.gd BLOWS).
+enum {PREY,BLADE,SINGER,HEAD,OFFICER,ECHO,BURIED}
 const THINK := .3
 const SLEEP := 50.
-const BODY := {PREY:WOLF,BLADE:TOLL,SINGER:WEEPER,HEAD:CHIEF,OFFICER:CHIEF,ECHO:WEEPER}
+const BODY := {PREY:WOLF,BLADE:TOLL,SINGER:WEEPER,HEAD:CHIEF,OFFICER:CHIEF,ECHO:WEEPER,BURIED:FALLEN}
 # Life at the first level, wound, how far it sees.
-const PLAN := {PREY:[80,16,17.],BLADE:[125,22,12.],SINGER:[95,20,14.],HEAD:[260,25,13.],OFFICER:[820,30,12.],ECHO:[340,24,13.]}
+const PLAN := {PREY:[80,16,17.],BLADE:[125,22,12.],SINGER:[95,20,14.],HEAD:[260,25,13.],OFFICER:[820,30,12.],ECHO:[340,24,13.],BURIED:[120,24,7.5]}
 const SHIELD := 2.4
 const SHIELD_REST := 5.5
 # What a raised shield lets through, and how many blows it forgives.
@@ -30,6 +36,12 @@ const PATIENCE := 2
 const BOND := 12.
 const STUCK := 3.2
 var breed := 0
+var frame := 0
+# The land it belongs to, or null in Valbruma.
+var home = null
+# Under the ground: seconds still to spend there, INF until somebody comes.
+var below := 0.
+var dived := false
 var name_ := ""
 var think := 0.
 var sees := 12.
@@ -59,15 +71,16 @@ var flesh := 0.
 var asked := false
 var told := false
 
-func _init(land,id: int,sort: int,place: Vector3,seed_value: int,force: float,called:=""):
-	super(land,id,BODY[sort],place,seed_value,force)
+func _init(land,id: int,sort: int,place: Vector3,seed_value: int,force: float,called:="",shape:=-1):
+	frame = shape if shape>=0 else BODY[sort]
+	super(land,id,frame,place,seed_value,force)
 	breed = sort
 	var plan: Array = PLAN[sort]
 	vital = int(plan[0]*force)
 	harm = plan[1]
 	sees = plan[2]
 	notice = sees
-	name_ = called if called else ["Lupo della bruma","Lama dei Gabellieri","Voce del pedaggio","Caporale della Dogana","Vidone Lamanera","Strappo"][sort]
+	name_ = called if called else ["Lupo della bruma","Lama dei Gabellieri","Voce del pedaggio","Caporale della Dogana","Vidone Lamanera","Strappo","Sepolto"][sort]
 	title = name_
 	think = fmod(seed_value*.07,THINK)
 	song = []
@@ -101,6 +114,15 @@ func _init(land,id: int,sort: int,place: Vector3,seed_value: int,force: float,ca
 			leash = 28.
 			song = ["Canto senza bocca",2]
 			kindled_cold(actor.look)
+		BURIED:
+			leash = 30.
+			haste = 1.2
+			hide_below(INF)
+
+func hide_below(time: float):
+	below = time
+	rising = 0.
+	actor.look.position.y = -2.1
 
 static var pale: ShaderMaterial
 
@@ -257,6 +279,18 @@ func decide(g,gap: float):
 				measure(g)
 		OFFICER:
 			measure(g)
+		BURIED:
+			if not alert and below<=0. and gap>16.:
+				dived = false
+				hide_below(INF)
+			elif alert and below<=0. and not dived and g.remaining[key]<vital*.5:
+				dived = true
+				wind = 0.
+				warning.hide()
+				actor.look.casting = -1.
+				hide_below(1.9)
+				g.impact.sparks(g.land,actor.position+Vector3.UP*.2,Color("b8a890"))
+				g.say(name_+" torna sotto terra • Guarda dove si muove il suolo")
 	if not alert and ground:
 		prowl()
 
@@ -291,7 +325,7 @@ func prepare(target: Vector3):
 	# Its body is that of the toll men of the lands, but these stay and fight:
 	# the habit of taking the coins and running is put aside in tick().
 	var habit := family
-	family = BODY[breed]
+	family = frame
 	super.prepare(target)
 	family = habit
 	if reply:
@@ -327,6 +361,18 @@ func weigh(target: Vector3):
 	calling = false
 	page = page%3+1
 	inner = 0.
+	edge = .3
+	if home:
+		# shape, where, radius, hollow, seconds, whether it stays stuck, word
+		var one: Array = home.BLOWS[page-1]
+		fan = one[0]=="fan"
+		center = target if one[1] else actor.position
+		radius = one[2]
+		inner = one[3]
+		duration = one[4]*(.86 if second else 1.)
+		swinging_hammer = one[5]
+		aim_blow(target)
+		return
 	fan = page==1
 	edge = .3
 	swinging_hammer = page==2
@@ -335,15 +381,23 @@ func weigh(target: Vector3):
 	duration = [1.,1.02,1.25][page-1]*(.86 if second else 1.)
 	if page==3:
 		inner = 2.7
+	aim_blow(target)
+
+func aim_blow(target: Vector3):
 	wind = duration
 	cut = Vector2(target.x-actor.position.x,target.z-actor.position.z).normalized()
 	if cut==Vector2.ZERO:
 		cut = Vector2.RIGHT
 	paint_blow()
 
+func stuck_word() -> String:
+	return home.STUCK_WORD if home else "Il maglio è piantato a terra • Vidone è scoperto: colpisci!"
+
 func cue() -> String:
 	match breed:
 		OFFICER:
+			if home:
+				return home.BLOWS[maxi(0,page-1)][6]
 			return ["","Mannaia • Passa alle spalle","Maglio • Esci: resterà piantato a terra","Giro di catena • Entra accanto a lui"][page]
 		BLADE,HEAD:
 			return "Risposta • Passa alle spalle" if duration<.7 else "Fendente • Passa alle spalle"
@@ -364,6 +418,8 @@ func tick(g,dt: float) -> bool:
 		decide(g,gap)
 	rested = maxf(0.,rested-dt)
 	flesh = maxf(0.,flesh-dt)
+	if below>0.:
+		return lurk(g,dt,gap)
 	if cover>0. and root<=0.:
 		clock += dt
 		cover -= dt
@@ -415,17 +471,17 @@ func tick(g,dt: float) -> bool:
 			return false
 	var sung := chant!="" and wind>0.
 	var hammer := swinging_hammer and wind>0. and not sung
-	if breed==BLADE:
+	if breed in [BLADE,HEAD]:
 		family = -1
 	var hit: bool = super.tick(g,dt)
-	family = BODY[breed]
+	family = frame
 	if sung and wind<=0. and chant!="" and root<=.4:
 		finish(g)
 	if hammer and wind<=0. and root<=0.:
 		swinging_hammer = false
 		if not hit:
 			root = STUCK
-			g.say("Il maglio è piantato a terra • Vidone è scoperto: colpisci!")
+			g.say(stuck_word())
 			g.impact.sparks(g.land,center+Vector3.UP*.3,Color("ffd08a"))
 	if breed==OFFICER:
 		turnover(g)
@@ -433,6 +489,32 @@ func tick(g,dt: float) -> bool:
 		actor.look.set_meta("solid",flesh>0.)
 		title = name_+(" • ha un corpo" if flesh>0. or root>.15 else "")
 	return hit
+
+# Under the ground: nothing but a stir where it is about to come out.
+func lurk(g,dt: float,gap: float) -> bool:
+	actor.visible = gap<46.
+	clock += dt
+	if is_inf(below):
+		if gap>=notice and not alert:
+			if gap<24. and int(clock*1.4)!=int((clock-dt)*1.4):
+				g.impact.sparks(g.land,actor.position+Vector3.UP*.1,Color("8a7a66"))
+			return false
+		alert = true
+	else:
+		below -= dt
+		if below>.75:
+			# Behind the hero, and then it does not move any more.
+			var back: Vector3 = g.hero.position-g.facing.slide(Vector3.UP).normalized()*2.6
+			actor.position = g.land.walkable(actor.position,back)
+		if int(clock*7.)!=int((clock-dt)*7.):
+			g.impact.sparks(g.land,actor.position+Vector3.UP*.1,Color("c8b89a"))
+		if below>0.:
+			return false
+	below = 0.
+	rising = 1.
+	wait = .7
+	Foley.at(g.land,actor.position,"gush",-3.,.7)
+	return false
 
 func behind(g):
 	var best = null
@@ -464,7 +546,7 @@ func finish(g):
 			if good>0:
 				g.remaining[key] += good
 				g.duel.mended(self,good)
-				g.say("La sentenza è letta • Vidone riprende vita: la prossima volta interrompila")
+				g.say(song[0]+" • "+name_+" riprende vita: la prossima volta interrompi")
 
 # Half of him gone, he calls the last two and pours pitch on the ground.
 func turnover(g):
@@ -473,7 +555,7 @@ func turnover(g):
 			second = false
 			hurry = false
 			title = name_
-			g.viva.first_half.call_deferred(g)
+			(home if home else g.viva).first_half.call_deferred(g)
 		return
 	if not second and g.remaining[key]<=vital/2:
 		second = true
@@ -481,4 +563,4 @@ func turnover(g):
 		blows = 0
 		page = 0
 		title = name_+" • furioso"
-		g.viva.second_half(g,self)
+		(home if home else g.viva).second_half(g,self)

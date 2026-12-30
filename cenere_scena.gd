@@ -32,6 +32,8 @@ var land
 var terra
 # What shows that something is still to be done: fires and splinters.
 var signs := []
+# Houses of the village: place, turn, whether burnt, and the house.
+var houses := []
 
 func build(scene,grain: Texture2D,wilds):
 	s = scene
@@ -289,6 +291,7 @@ func village():
 	glass.emission_energy_multiplier = .1
 	for spec in [[Vector2(-8,-4.6),.5,false],[Vector2(2.6,-7.6),-.2,true],[Vector2(9.6,-2.6),-1.4,true],[Vector2(-3.4,10.2),PI-.2,true]]:
 		var house: Node3D = s.cottage(VILLAGE+spec[0],spec[1],spec[2])
+		houses.append([VILLAGE+spec[0],spec[1],spec[2],house])
 		for q in [-1,1]:
 			# What was a window, down to the ground.
 			for k in 4:

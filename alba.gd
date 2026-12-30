@@ -16,6 +16,7 @@ const Omen = preload("res://omen.gd")
 const Ranks = preload("res://ranks.gd")
 const Foley = preload("res://foley.gd")
 const Combat = preload("res://combat_guide.gd")
+const Realm = preload("res://reame.gd")
 const C := Ground.C
 const LAND := C+Vector3(Ground.PIER.x-6.,.32,Ground.PIER.y)
 # The boat on this side: from the landing out into the mist.
@@ -25,9 +26,10 @@ const WAVES := 9440
 const AMBUSH := 9460
 const BOSS := 9490
 const LAST := 9499
-const NEAR := 36.
-const FORGET := 52.
-const REST := 420.
+const NEAR := 64.
+const FORGET := 84.
+# Nobody comes back in sight; how long they rest is told in reame.gd.
+const SIGHT := 48.
 enum {CALL,MEET,NAILS,DUEL,CHOICE,DONE}
 enum {SUNDIAL,GLASS,PENDULUM}
 enum {BREAD,HIDE,CAPTAIN,MIDWIFE,WATCHES,RACE,LETTERS}
@@ -64,6 +66,9 @@ const TITLES := ["F Gira lo specchio","F Capovolgi la clessidra","F Tira la leva
 const SITES := [Ground.DIAL,Ground.GLASS,Ground.NAVE]
 # The name of its lines in the diary.
 var tag := "Alba"
+# As every other land beyond the roads calls them, see reame.gd.
+var first := FIRST
+var camps := CAMPS
 var step := CALL
 var nails := 0
 var ending := 0
@@ -92,6 +97,8 @@ var plates := []
 var ginepro: Node3D
 var mother: Node3D
 var skies := -1
+# How thick the mist of the moment is.
+var veil := 0.
 # The three nails.
 var turns := [2,4,3]
 var pour := -1.
@@ -116,6 +123,7 @@ var ambush := 0
 func store(data):
 	for key in ["step","nails","ending","tasks","marks","finds","verdict","lit","opened","tracked","spoken"]:
 		data.set_value("alba",key,get(key))
+	data.set_value("alba","rests",Realm.written(rests))
 
 static func whole(data,key: String,most: int) -> int:
 	var n = data.get_value("alba",key,0)
@@ -138,6 +146,7 @@ func restore(data):
 	ending = whole(data,"ending",3) if step==DONE else 0
 	if step==DONE and not ending:
 		step = CHOICE
+	rests = Realm.reread(data.get_value("alba","rests",{}),FIRST,LAST)
 	tasks = list(data,"tasks",7,3)
 	marks = list(data,"marks",4,7)
 	finds = whole(data,"finds",4)
@@ -180,6 +189,11 @@ func prepare(pieces:=100000):
 		terra = scene.terra
 		plan[0].terra.beyond[0] = terra
 		scene.stage.hide()
+		# What its living people add, see alba_vita.gd.
+		var away: Array = plan[0].open.AWAY.alba
+		var stand = away[1].new()
+		plan[0].open.vite["alba"] = stand
+		todo += stand.pieces(scene,away[0].new())
 		for id in ["husk","rune","grave","name"]:
 			todo.append(func():
 				Look.read(id)
@@ -272,7 +286,6 @@ func clear(g):
 		w.node.queue_free()
 		w.mark.queue_free()
 	watches.clear()
-	rests.clear()
 	calm_down(g)
 
 # Whatever was going on begins again: glass, bees, lap, walk.
@@ -324,7 +337,7 @@ func settle_camps(g):
 			if g.foes.has(key):
 				if gap>FORGET and not g.foes[key].alert:
 					g.land.road.remove(g,key)
-			elif not came and gap<NEAR and rests.get(key,0.)<=0. and awake(CAMPS[c][1][i]) and (gap>16. or not rests.has(key)) and not watches.any(func(w): return w.key==key):
+			elif not came and gap<NEAR and rests.get(key,0.)<=0. and awake(CAMPS[c][1][i]) and not g.vite.called("alba").holds_camp(c) and (gap>SIGHT or gap>13. and g.viva.landing>0. or not rests.has(key)) and not watches.any(func(w): return w.key==key):
 				rests.erase(key)
 				came = true
 				var turn: float = i*TAU/CAMPS[c][1].size()+c
@@ -344,7 +357,7 @@ func fell(g,key: int,foe) -> bool:
 	return true
 
 func rest(g,key: int,foe,at: Vector3):
-	rests[key] = REST
+	rests[key] = Realm.LONG_REST if foe.chief() else randf_range(Realm.RESTS[0],Realm.RESTS[1])
 	if foe.chief():
 		g.path.renown += 1
 		g.say(foe.title+" si ferma   •   Fama +1")
@@ -434,10 +447,10 @@ func tick(g,dt: float):
 	swing += dt if not nails&(1<<PENDULUM) else 0.
 	for i in 3:
 		scene.blades[i].rotation.x = angle(i)
-	if g.spirit:
-		return
 	for key in rests:
 		rests[key] -= dt
+	if g.spirit:
+		return
 	bruise = maxf(0.,bruise-dt)
 	if g.ride.passive():
 		return
@@ -1384,6 +1397,37 @@ func air(g):
 	sun.rotation_degrees = [Vector3(-24,83,0),Vector3(-20,83,0),Vector3(-38,112,0),Vector3(-40,72,0)][ending]
 	sun.light_color = Color(["ffc096","ffcf94","b9b2f0","fff0da"][ending])
 	sun.light_energy = [.78,1.35,.62,1.3][ending]
+	hours(g,a,sun)
+
+# Until somebody decides it is always one minute to six, and it stays so for
+# whoever keeps the hour. If morning comes, evening comes too.
+const DAYS := {1:[Color(1.,.66,.34),Color(.62,.56,.56),Color(.24,.36,.55)],3:[Color(.80,.74,.66),Color(.50,.61,.72),Color(.20,.37,.60)]}
+
+func hours(g,a: Environment,sun: DirectionalLight3D):
+	var life = g.vite.called("alba")
+	if g.party or g.spirit:
+		return
+	veil = move_toward(veil,life.mist() if life.ready else 0.,.004)
+	a.fog_density *= 1.+5.*veil
+	if not DAYS.has(ending):
+		return
+	var dark: float = life.clock.night()
+	var red: float = maxf(smoothstep(2.2,.4,absf(life.clock.hour-6.8)),smoothstep(2.6,.5,absf(life.clock.hour-18.6)))
+	var cast := Color.WHITE.lerp(Color(.12,.15,.30),dark)
+	var sky: ShaderMaterial = a.sky.sky_material
+	sky.set_shader_parameter("hour",5)
+	for i in 3:
+		var c: Color = (DAYS[ending][i]*cast).lerp(Color("c06a4a"),red*[.45,.2,0.][i])
+		sky.set_shader_parameter("far_"+["low","mid","top"][i],Vector3(c.r,c.g,c.b))
+	sky.set_shader_parameter("far_signs",Vector4(dark,0.,1.-dark,.45))
+	sky.set_shader_parameter("far_way",Vector3(1.,.24,-.12))
+	for id in ["breath","loft"]:
+		var from: Vector3 = {"breath":[Vector3(.86,.62,.44),Vector3(.62,.64,.62)],"loft":[Vector3(.50,.45,.47),Vector3(.38,.46,.54)]}[id][int(ending==3)]
+		scene.grown[0].set_shader_parameter(id,from*Vector3(cast.r,cast.g,cast.b))
+	a.fog_light_color *= cast
+	a.ambient_light_color *= Color.WHITE.lerp(Color(.5,.56,.78),dark)
+	sun.light_color = sun.light_color.lerp(Color("ff9a5a"),red*.4).lerp(Color("8fa6e0"),dark)
+	sun.light_energy *= lerpf(1.,.42,dark)
 
 func refresh(g):
 	if inside and scene:

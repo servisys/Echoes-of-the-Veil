@@ -68,10 +68,10 @@ const FALLEN_LATER := ["","","«Ci conosciamo? Hai una faccia che fa bene.»",""
 const JOURNAL := ["La barca nera conosce un’altra strada, verso sud.","Cerca qualcuno nel paese sulle palafitte.","Riporta i tre lumi presi dalla nebbia","La Smemora aspetta sul palco spento.","Decidi che cosa fare del ricordo di Fondolume.",""]
 # Sky, fog and light: before the end, and after each of the three.
 const AIR := [
-	{"low":"1f4a4c","mid":"14263c","top":"070c1c","hill":"173338","fog":.0115,"mist":"1b3d42","shade":"7fb2bc","from":Vector3(-48,150,0),"light":"a4d4e6","force":.75,"cloud":.55,"stars":.6,"silk":.12,"veil":"3a8f9a"},
+	{"low":"1f4a4c","mid":"14263c","top":"070c1c","hill":"173338","fog":.0115,"mist":"1b3d42","shade":"7fb2bc","from":Vector3(-48,150,0),"light":"a4d4e6","force":.75,"cloud":.55,"stars":.6,"silk":.12,"dusk":.35,"noon":.7,"thick":4.,"veil":"3a8f9a"},
 	{"low":"d99a72","mid":"6d6a86","top":"26365a","hill":"6b5a66","fog":.007,"mist":"8a7270","shade":"7f8296","from":Vector3(-20,150,0),"light":"ffd0a0","force":.75,"cloud":.6,"sun":.8,"stars":.25},
-	{"low":"5a7480","mid":"33485a","top":"14202f","hill":"3c5560","fog":.017,"mist":"4a636c","shade":"6b8a94","from":Vector3(-55,150,0),"light":"bcd4dc","force":.42,"cloud":.9,"stars":.2},
-	{"low":"24305c","mid":"141c44","top":"060818","hill":"1a2444","fog":.0065,"mist":"1c2848","shade":"55689a","from":Vector3(-40,150,0),"light":"a8b8ec","force":.48,"cloud":.2,"stars":1.,"silk":.25,"veil":"5a4ac0"}]
+	{"low":"5a7480","mid":"33485a","top":"14202f","hill":"3c5560","fog":.017,"mist":"4a636c","shade":"6b8a94","from":Vector3(-55,150,0),"light":"bcd4dc","force":.42,"cloud":.9,"stars":.2,"dusk":.5,"thick":3.},
+	{"low":"24305c","mid":"141c44","top":"060818","hill":"1a2444","fog":.0065,"mist":"1c2848","shade":"55689a","from":Vector3(-40,150,0),"light":"a8b8ec","force":.48,"cloud":.2,"stars":1.,"silk":.25,"dusk":.4,"thick":4.,"veil":"5a4ac0"}]
 # --------------------------------------------------------------- the errands
 const ERRANDS := [
 	{"kind":"gather","icon":"candle","tint":"3a7f86","task":"Lanterne alla deriva","points":[Vector2(-126,42),Vector2(-22,28),Vector2(38,96),Vector2(-120,120)],"verb":"Raccogli","sound":"latch","words":"Hai ripreso una lanterna","go":"Cerca le lanterne vicino all’acqua",

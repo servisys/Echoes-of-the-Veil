@@ -187,7 +187,7 @@ func dress():
 	move(Vector2.ZERO)
 
 func usual(of: int) -> float:
-	return clampf([8.,11.,11.,11.,11.,6.,4.,4.,4.][of],lowest(of),NEAREST)
+	return clampf(4. if of>=atlas.ALBA else [8.,11.,11.,11.,11.,6.][of],lowest(of),NEAREST)
 
 func cover() -> float:
 	return maxf(.05,maxf(desk.size.x/atlas.WORLD.x,desk.size.y/atlas.WORLD.y))

@@ -6,10 +6,10 @@ extends SceneTree
 # wider, it is taken apart, six dots a metre: --resolution 4128x713 and the
 # names terra0 terra1 terra2 terra3 after the folder. The mountain, six dots a
 # metre too: --resolution 1680x1020 and the name monte. The eastern shore, five dots a metre:
-# --resolution 2200x1800 and the names alba nevi palude.
+# --resolution 2200x1800 and the names alba nevi palude largo.
 const VIEWS := {
 	"terra0":Vector3(0,0,-225.625),"terra1":Vector3(0,0,-106.875),"terra2":Vector3(0,0,11.875),"terra3":Vector3(0,0,130.625),
-	"isola":Vector3(0,0,-1250),"riva":Vector3(0,0,-1700),"secca":Vector3(0,0,-2000),"stiva":Vector3(0,0,-2300),"monte":Vector3(-470,0,37),"alba":Vector3(0,0,-2700),"nevi":Vector3(0,0,-3300),"palude":Vector3(0,0,-3900),
+	"isola":Vector3(0,0,-1250),"riva":Vector3(0,0,-1700),"secca":Vector3(0,0,-2000),"stiva":Vector3(0,0,-2300),"monte":Vector3(-470,0,37),"alba":Vector3(0,0,-2700),"nevi":Vector3(0,0,-3300),"palude":Vector3(0,0,-3900),"largo":Vector3(0,0,-5700),
 }
 var g
 
@@ -37,7 +37,7 @@ func run():
 func shoot(view: String,out: String):
 	var land = g.land
 	var middle: Vector3 = VIEWS[view]
-	var far = {"alba":land.alba,"nevi":land.nevi,"palude":land.palude}.get(view)
+	var far = {"alba":land.alba,"nevi":land.nevi,"palude":land.palude,"largo":land.largo}.get(view)
 	var wide := 688. if view.begins_with("terra") else (280. if view=="monte" else (440. if far else 230.))
 	if far:
 		far.prepare()

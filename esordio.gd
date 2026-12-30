@@ -123,6 +123,10 @@ func rehearse(g,origin: int):
 func on(g) -> bool:
 	return going() and not g.party
 
+# The very first steps, before anything else of the world counts.
+func fresh() -> bool:
+	return step>0 and step<DONE
+
 # Is one of the two chapters being walked?
 func going() -> bool:
 	return step>0 and step<DONE or step>DONE and step<HOMED

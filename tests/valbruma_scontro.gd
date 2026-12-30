@@ -146,6 +146,10 @@ func rules() -> Array:
 	var v = g.viva
 	var bad := []
 	fight("guerriero","vidone",5,true,1)
+	# The pitch of that fight may still burn: only what follows counts.
+	for one in v.pools:
+		one[2].queue_free()
+	v.pools.clear()
 	for key in g.foes.keys():
 		g.land.road.remove(g,key)
 	var at: Vector3 = v.scene.at(T.CAMP)

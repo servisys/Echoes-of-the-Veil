@@ -251,7 +251,7 @@ static func places(g) -> Array:
 	for entry in list:
 		if entry.id in ["Alba","Nevi","Palude"] and entry.get("locked",false):
 			veil(entry)
-	return [g.viva.journal(g)]+g.lands.entries(g)+list if g.lands.scene else list
+	return [g.viva.journal(g)]+g.vite.journals(g)+g.lands.entries(g)+list if g.lands.scene else list
 
 static func count(bits: int) -> int:
 	return (bits&1)+((bits>>1)&1)+((bits>>2)&1)

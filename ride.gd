@@ -12,6 +12,7 @@ const Isle = preload("res://isola_scena.gd")
 const Dawn = preload("res://alba.gd")
 const Snow = preload("res://nevi.gd")
 const Fen = preload("res://palude.gd")
+const Largo = preload("res://largo.gd")
 enum {FOOT,CALLED,HORSE,CART,BOAT}
 # Name, where to board, vehicle and symbol. The map reads this list too.
 const STOPS := [
@@ -25,7 +26,9 @@ const STOPS := [
 	["Riva dell’Alba",Dawn.LAND,"barca","",""],
 	["Rifugio di Monte Corvo",Snow.GATE,"slitta","",""],
 	["Posta delle Nevi",Snow.LAND,"slitta","",""],
-	["Pontile di Fondolume",Fen.LAND,"barca","",""]]
+	["Pontile di Fondolume",Fen.LAND,"barca","",""],
+	["Riva di sale",Largo.GATE,"slitta","",""],
+	["Boa Secca",Largo.BUOY,"slitta","",""]]
 # Where the axle of the cart rests at each stop.
 const REST := [Vector3(-1.25,0,18.6),Vector3(-1.3,0,-23.4),Vector3(-1.3,0,76.),Vector3(-1.3,0,-161.6),Vector3(-3.3,0,163.6)]
 const TOWN := 3
@@ -157,6 +160,8 @@ func pick(g,id: int):
 func open(g,i: int) -> bool:
 	if g.party or g.spirit:
 		return false
+	if i>10:
+		return g.land.largo.open(g)
 	if i>7:
 		return (g.land.palude if i==10 else g.land.nevi).open(g)
 	if i==7:

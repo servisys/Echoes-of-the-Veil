@@ -27,6 +27,8 @@ const HUT := Vector2(58,84)
 const FARM := Vector2(176,98)
 const STABLE := Vector2(-130,90)
 const POND := Vector2(76,50)
+# Where minutes are pawned, see alba_vita.gd.
+const BANK := Vector2(-46,-92)
 const TRACKS := [
 	[Vector2(-184,14),Vector2(-150,12),Vector2(-118,8),Vector2(-82,6)],
 	[Vector2(-82,6),Vector2(-50,0),Vector2(-22,-24),Vector2(0,-60),Vector2(10,-92),Vector2(10,-104)],
@@ -45,6 +47,7 @@ const TRACKS := [
 	[Vector2(-98,88),Vector2(-128,112),Vector2(-148,128)],
 	[Vector2(-30,104),Vector2(-10,92),Vector2(-4,80)],
 	[Vector2(100,-40),Vector2(140,-44),Vector2(176,-44)],
+	[Vector2(0,-60),Vector2(-20,-80),BANK,Vector2(-76,-84),Vector2(-104,-58)],
 ]
 # Level ground: place and radius.
 const PADS := [
@@ -53,6 +56,7 @@ const PADS := [
 	Vector3(-152,-58,8),Vector3(62,-32,8),Vector3(-4,80,6),Vector3(72,-138,9),Vector3(180,-46,9),Vector3(-150,130,9),
 	Vector3(-60,-144,7),Vector3(184,-136,7),Vector3(102,144,7),Vector3(-176,-104,7),
 	Vector3(-26,-66,6),Vector3(44,-70,7),Vector3(20,34,7),Vector3(120,58,7),Vector3(-140,-16,6),Vector3(-90,132,6),Vector3(-20,142,7),Vector3(150,136,7),
+	Vector3(-46,-92,15),
 ]
 var heights := PackedFloat32Array()
 var tracks := PackedFloat32Array()

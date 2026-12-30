@@ -22,6 +22,9 @@ static func where(g,id: String) -> Vector3:
 		return g.lands.aim(g,id.trim_prefix("Lande").to_int())
 	if id.begins_with("Viva"):
 		return g.viva.tales.aim(g,id.trim_prefix("Viva"))
+	for life in g.vite.lands:
+		if id.begins_with(life.tales.prefix):
+			return life.tales.aim(g,id.trim_prefix(life.tales.prefix))
 	if id=="Banners" or id.begins_with("Task"):
 		var kept: int = g.sides.job
 		g.sides.job = -1 if id=="Banners" else id.trim_prefix("Task").to_int()
