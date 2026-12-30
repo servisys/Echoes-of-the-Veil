@@ -18,6 +18,8 @@ RACE=(human,eared,dwarf,beast,dead,orc,goblin,hill,iron,halfelf,halforc,troll);P
 # ONLY=8,9 makes the heads of those origins alone; visage_pack.gd adds them to
 # the others, which stay as they are to the last byte.
 ONLY=[int(i) for i in os.environ.get('ONLY','').split(',') if i]
+# HAIR=1 grows the hair alone, after a change to hair.py.
+HAIR=bool(os.environ.get('HAIR'))
 
 B=json.load(open(PACK+'/public/data/models/human_full_size.json'));BASE=np.array(B['vertices']).reshape(-1,3)
 Z=np.load(TARGETS)
@@ -134,7 +136,7 @@ def clear(c,sex,gap=.004):
     return out
 for sex in(0,1):
     base,L=fit(sex);FITS.append((base,L));tree=cKDTree(base[:13380]);bare,ids=head(base);SKULLS.append((np.array([v.co for v in bare.verts]),np.array([[v.index for v in f.verts] for f in bare.faces])));SKULL.append(BVHTree.FromBMesh(bare))
-    for i in ONLY or range(len(RACE)):
+    for i in [] if HAIR else ONLY or range(len(RACE)):
         f=RACE[i];own=turn(target(*OWN[i]))*K@L
         for part,bm0 in zip(('Skin','Eyes','Brows'),(bare,HEAD[sex][1],HEAD[sex][2])):
             bm=bm0.copy();bm.verts.index_update();raw=np.array([v.co for v in bm.verts])
@@ -159,6 +161,9 @@ for sex in(0,1):
             if g['col'] is not None:e['c']=pack(np.clip(g['col'],0,2)*127,'u1')
             heads['%s%d%d'%(part,sex,i)]=e
             print('INFO:x',part,sex,i,len(g['raw']),len(g['tri'])//3)
+if HAIR:
+    exec(open(os.path.join(HERE,'hair.py')).read())
+    json.dump(dict(heads={},styles=styles),open(OUTPUT,'w'));sys.exit()
 if ONLY:
     json.dump(dict(heads=heads,styles={}),open(OUTPUT,'w'));sys.exit()
 def relief(h,name,strength,fine,size=512):

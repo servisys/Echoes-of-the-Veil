@@ -9,6 +9,8 @@ uniform float below = 9.;
 varying vec3 along;
 varying float high;
 varying float tone;
+// What lies on the skin has no strands to shine along.
+varying float flat_;
 
 void vertex(){
 	high=VERTEX.y;
@@ -21,10 +23,19 @@ void vertex(){
 void fragment(){
 	vec4 hair=texture(strands,UV);
 	float seen=hair.a*COLOR.a;
-	if(seen<.36 || high>below) discard;
+	// A lock ends in a point, not in a torn edge. The fourth part of the picture
+	// is the hair that lies on the skin, and has no end.
+	float part=UV.x*4.;
+	if(part<3.) seen*=1.-smoothstep(-.10,.10,abs(fract(part)-.5)*2.-mix(1.15,.0,smoothstep(.45,1.,UV.y)));
+	if(high>below) discard;
+	// The edge is as wide as a pixel, whatever the distance. What it covers in
+	// part is left to a second pass, see locks() in visage.gd.
+	float cover=clamp((seen-.36)/max(fwidth(seen),.0001)+.5,0.,1.);
+	if(cover<.98) discard;
 	// Roots are darker, tips a little burnt by the sun.
 	float shade=COLOR.r*mix(.62,1.18,smoothstep(0.,.75,UV.y));
 	tone=hair.r;
+	flat_=step(part,3.);
 	ALBEDO=dye*shade*(.30+1.55*hair.r);
 	ROUGHNESS=.6;
 	SPECULAR=.2;
@@ -41,7 +52,7 @@ void light(){
 	DIFFUSE_LIGHT+=wrap*wrap*got/PI;
 	vec3 h=normalize(LIGHT+VIEW);
 	vec3 t=normalize(normalize(along)+NORMAL*(tone-.55)*.35);
-	float white=shine(normalize(t+NORMAL*.08),h,90.)*.10;
-	float warm=shine(normalize(t-NORMAL*.12),h,22.)*.30;
-	SPECULAR_LIGHT+=(white*vec3(1.)+warm*ALBEDO*1.4)*wrap*got;
+	float white=shine(normalize(t+NORMAL*.08),h,90.)*.05*flat_;
+	float warm=shine(normalize(t-NORMAL*.12),h,22.)*.24*flat_;
+	SPECULAR_LIGHT+=(white*mix(vec3(1.),ALBEDO*2.,.6)+warm*ALBEDO*1.4)*wrap*got;
 }
