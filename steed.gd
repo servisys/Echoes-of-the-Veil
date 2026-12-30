@@ -10,6 +10,16 @@ const WALK := [.25,.75,0.,.5]
 const TROT := [.5,0.,0.,.5]
 const GALLOP := [.42,.56,0.,.13]
 const LEGS := [["fore","knee","fetlock","_l"],["fore","knee","fetlock","_r"],["thigh","hock","heel","_l"],["thigh","hock","heel","_r"]]
+# Where a rider sits (the hips), how wide the body is where the legs hang
+# (height of the middle, half width, half height), the top of the stirrup
+# leathers, the hands, and the rein from the bit along the neck. The points
+# belong to the right side and to the resting pose.
+const SEAT := Vector3(0,1.85,.02)
+const GIRTH := Vector3(1.22,.36,.41)
+const LEATHER := Vector3(.2,1.7,-.09)
+const HANDS := Vector3(.085,2.02,-.4)
+const BIT := Vector3(.075,1.72,-1.6)
+const REIN := [Vector3(.17,1.75,-1.01),Vector3(.155,1.83,-.77)]
 const Foley = preload("res://foley.gd")
 static var skins := {}
 var skeleton: Skeleton3D
@@ -22,7 +32,10 @@ var pace := 0.
 var clock := 0.
 var bend := 0.
 var graze := 0.
-var seat := Vector3.ZERO
+var held := {}
+var straps: MultiMeshInstance3D
+var irons: MultiMeshInstance3D
+var ridden := false
 var landed := [false,false,false,false]
 var quiet := false
 
@@ -40,6 +53,9 @@ func build(harness:=false):
 		mesh.material_override = coat(harness and mesh.name in ["Horse","Hair"])
 	parts.Saddle.visible = not harness
 	parts.Harness.visible = harness
+	for id in ["Cloth","Loose"]:
+		if parts.has(id):
+			parts[id].visible = not harness
 	for i in skeleton.get_bone_count():
 		bones[skeleton.get_bone_name(i)] = i
 		frames[skeleton.get_bone_name(i)] = skeleton.get_bone_global_rest(i).basis.orthonormalized()
@@ -111,7 +127,7 @@ func pose(dt: float,moved: float,steer: float):
 	turn("spine",Basis(Vector3.UP,bend*.18)*pitch(-tip*.25))
 	turn("chest",Basis(Vector3.UP,bend*.25)*pitch(-tip*.3))
 	# At rest the head comes down to the grass now and then.
-	var hungry := (1.-going)*smoothstep(.35,.75,sin(clock*.21-1.1))*float(not quiet)
+	var hungry := (1.-going)*smoothstep(.35,.75,sin(clock*.21-1.1))*float(not quiet and not ridden)
 	graze = move_toward(graze,hungry,dt*.45)
 	var g := smoothstep(0.,1.,graze)
 	var nod := going*(lerpf(.05,.03,trot)*sin(TAU*2.*phase+1.)*(1.-run)+run*.12*sin(TAU*(phase-.3)))
@@ -131,7 +147,101 @@ func pose(dt: float,moved: float,steer: float):
 		if down and not landed[i] and going>.5:
 			knock(i,run)
 		landed[i] = down
-	seat = Vector3(0,bob+sin(tip)*.5,0)
+
+# ------------------------------------------------------------------- rider
+
+# A point of the resting animal, carried by one of its bones.
+func carried(bone: String,at: Vector3) -> Vector3:
+	var i: int = bones[bone]
+	return skeleton.get_bone_global_pose(i)*(skeleton.get_bone_global_rest(i).affine_inverse()*at)
+
+func place() -> Vector3:
+	return carried("spine",SEAT)
+
+# The ankle under the hip, outside the flank, with the knee a little bent.
+func foothold(hand: float,hip: Vector3,long: float) -> Vector3:
+	var goal := Vector3(0,0,hip.z-.03)
+	var down := long*.9
+	for i in 3:
+		goal.y = hip.y-down
+		var off := (goal.y-GIRTH.x)/GIRTH.z
+		goal.x = hand*(GIRTH.y*sqrt(maxf(.12,1.-off*off))+.1)
+		down = sqrt(maxf(.04,pow(long*.9,2.)-pow(goal.x-hip.x,2.)))
+	return goal
+
+func rein(hand: float) -> Vector3:
+	return carried("spine",HANDS*Vector3(hand,1,1))
+
+func hang(hand: float,ball: Vector3):
+	held[["foot",hand]] = ball
+
+func take(hand: float,fist: Vector3):
+	held[["hand",hand]] = fist
+	if hand>0.:
+		tackle()
+
+# Reins and stirrups follow whoever sits there: eight stretched straps and two
+# irons, two draws in all.
+func tackle():
+	if not parts.has("Loose"):
+		return
+	if not straps:
+		var bar := BoxMesh.new()
+		straps = many(bar,8,Color("2a1810"),0.,.7)
+		irons = many(iron(),2,Color("8d8578"),.8,.4)
+	var n := 0
+	for hand in [-1.,1.]:
+		var out := Vector3(hand,1,1)
+		var ball: Vector3 = held[["foot",hand]]
+		var ring := ball+Vector3(0,.115,0)
+		var path := [carried("head",BIT*out),carried("neck2",REIN[0]*out),carried("neck",REIN[1]*out),held[["hand",hand]]]
+		for i in 3:
+			stretch(n,path[i],path[i+1],Vector2(.006,.018))
+			n += 1
+		stretch(n,carried("spine",LEATHER*out),ring,Vector2(.008,.032))
+		n += 1
+		irons.multimesh.set_instance_transform(0 if hand<0. else 1,Transform3D(Basis.IDENTITY,ball+Vector3(0,-.035,0)))
+	saddled(true)
+
+func stretch(i: int,a: Vector3,b: Vector3,thick: Vector2):
+	var way := b-a
+	var y := way.normalized()
+	var z := Vector3.RIGHT.cross(y).normalized()
+	straps.multimesh.set_instance_transform(i,Transform3D(Basis(y.cross(z)*thick.x,y*(way.length()+.01),z*thick.y),(a+b)*.5))
+
+func saddled(on: bool):
+	ridden = on
+	if straps:
+		straps.visible = on
+		irons.visible = on
+		parts.Loose.visible = not on
+
+func many(mesh: Mesh,count: int,tint: Color,metal: float,rough: float) -> MultiMeshInstance3D:
+	var all := MultiMeshInstance3D.new()
+	all.multimesh = MultiMesh.new()
+	all.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	all.multimesh.mesh = mesh
+	all.multimesh.instance_count = count
+	all.custom_aabb = AABB(Vector3(-2,-1,-3),Vector3(4,5,6))
+	var m := StandardMaterial3D.new()
+	m.albedo_color = tint
+	m.metallic = metal
+	m.roughness = rough
+	all.material_override = m
+	all.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(all)
+	return all
+
+# The iron, its tread at the origin.
+static func iron() -> Mesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ring := [Vector3(0,.15,0),Vector3(-.045,.1,0),Vector3(-.065,0,0),Vector3(.065,0,0),Vector3(.045,.1,0),Vector3(0,.15,0)]
+	for i in 5:
+		var bar := BoxMesh.new()
+		bar.size = Vector3(.013,ring[i].distance_to(ring[i+1])+.01,.045 if i==2 else .016)
+		tool.append_from(bar,0,Transform3D(Basis(Quaternion(Vector3.UP,(ring[i+1]-ring[i]).normalized())),(ring[i]+ring[i+1])*.5))
+	return tool.commit()
 
 func step(i: int,at: Vector2,u: float,ground: float,going: float,bob: float,tip: float,run: float):
 	var id: String = LEGS[i][0]
