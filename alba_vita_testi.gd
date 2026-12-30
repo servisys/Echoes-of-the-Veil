@@ -137,7 +137,7 @@ const STORIES := {
 			{"help":"Tre campanelli da porta, lungo il ruscello fermo. Per farsi sentire da chi sta avanti si suona all’indietro: prima il terzo, poi il secondo, poi il primo.","travel":"Raggiungi i tre campanelli",
 				"puzzle":[[Vector2(-18.,24.),"Suona il primo campanello","Il primo campanello fa un suono già finito"],[Vector2(-12.,28.),"Suona il secondo campanello","Il secondo campanello suona un attimo prima che lo tocchi"],[Vector2(-5.,25.),"Suona il terzo campanello","Il terzo campanello non suona • Poi sì, e non sei stato tu"]],"order":[2,1,0],"sound":"bell",
 				"hint":"All’indietro: terzo, secondo, primo.","lost":"Così ti sente chi sta indietro, e quelli è meglio lasciarli stare • Ricomincia","won":"Il minuto che manca si apre come una porta • Dentro c’è qualcuno che non vuole farti passare"},
-			{"help":"È il minuto stesso, che non vuole essere attraversato. I colpi gli passano dentro: interrompi la sua voce con V, o spezzala con due crepe.","travel":"Affronta il Minuto che Manca",
+			{"help":"È il minuto stesso, che non vuole essere attraversato. I colpi gli passano dentro: interrompi la sua voce con 3, o spezzala con due crepe.","travel":"Affronta il Minuto che Manca",
 				"at":Vector2(-12.,20.),"from":Vector2(-20.,18.),"verb":"Entra nel minuto","call":"Il Minuto che Manca • «Non ancora. Non ancora. Non ancora.»","pitch":.5,
 				"fight":[[[Foe.ECHO,Vector2.ZERO,"Il Minuto che Manca",Beast.WEEPER,1]]],"won":"Il minuto si scosta • Dietro c’è un uomo con un fascio di legna"},
 			{"help":"L’uomo con la legna ti ha visto. Un minuto fa.","travel":"Raggiungi l’uomo con la legna",

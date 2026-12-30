@@ -276,18 +276,18 @@ func guide(g,q):
 	var name: String = TITLES[want]
 	if want==VAMPIRE:
 		if step==0:
-			return q.step(g,name,TOMB,3.,"Raggiungi il sepolcro a ovest","T Riempi di nuovo il calice" if chalice==3 else "T Apri il sepolcro",[KEY_E],"Ysolde dorme vicino all’abbazia. Vuole il sangue di chi le dà la caccia."+stop)
+			return q.step(g,name,TOMB,3.,"Raggiungi il sepolcro a ovest","F Riempi di nuovo il calice" if chalice==3 else "F Apri il sepolcro",[KEY_E],"Ysolde dorme vicino all’abbazia. Vuole il sangue di chi le dà la caccia."+stop)
 		if step==1:
 			return preload("res://combat_guide.gd").describe(q,g,name,nearest(g),"Raggiungi i cacciatori • Calice %d/3"%chalice,"Abbatti i tre cacciatori. Il loro sangue riempie il calice."+stop)
 		if hot:
-			return q.step(g,name,ALTAR,2.6,"Il sangue ribolle • Allontanati dalla lanterna!","T Bevi o versa il calice",[KEY_E],"La luce fa evaporare il sangue."+stop)
-		return q.step(g,name,ALTAR,2.6,"Porta il calice all’altare a est • Evita le lanterne","T Bevi o versa il calice",[KEY_E],"Cammina fuori dal sentiero e attraversalo solo nei tratti bui, tra una lanterna e l’altra. Se il sangue ribolle troppo, torni a riempirlo."+stop)
+			return q.step(g,name,ALTAR,2.6,"Il sangue ribolle • Allontanati dalla lanterna!","F Bevi o versa il calice",[KEY_E],"La luce fa evaporare il sangue."+stop)
+		return q.step(g,name,ALTAR,2.6,"Porta il calice all’altare a est • Evita le lanterne","F Bevi o versa il calice",[KEY_E],"Cammina fuori dal sentiero e attraversalo solo nei tratti bui, tra una lanterna e l’altra. Se il sangue ribolle troppo, torni a riempirlo."+stop)
 	if step in [1,3,5] and g.foes.has(BEAST):
 		return preload("res://combat_guide.gd").describe(q,g,name,g.foes[BEAST].actor.position,"Raggiungi il lupo","Il Vecchio Morso cede e fugge due volte. Alla terza non ha più forze."+stop)
 	if step in [2,4]:
 		return q.step(g,name,target(g),1.,"Segui le tracce di sangue","Segui le tracce di sangue",[],"Il lupo perde sangue mentre corre. Le macchie portano dove si è fermato."+stop)
 	if step==6:
-		return q.step(g,name,LAIRS[2],3.4,"Raggiungi il lupo ferito","T Avvicinati al lupo",[KEY_E],"Il Vecchio Morso non può più correre. Decidi tu come finisce."+stop)
+		return q.step(g,name,LAIRS[2],3.4,"Raggiungi il lupo ferito","F Avvicinati al lupo",[KEY_E],"Il Vecchio Morso non può più correre. Decidi tu come finisce."+stop)
 	return q.step(g,name,LAIRS[mini(step/2,2)],3.,"Segui l’ululato a est del sentiero" if step==0 else "Trova il lupo","",[],"Un lupo antico gira intorno all’abbazia. Trovalo."+stop)
 
 func nearest(g) -> Vector3:

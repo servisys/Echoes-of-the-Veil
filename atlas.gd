@@ -294,6 +294,8 @@ var seen := PackedInt64Array()
 var found := 0
 var marked := false
 var mark := Vector3.ZERO
+# How far the small map looks, see compass.gd.
+var reach := 1
 var clock := 0.
 var area := -1
 var waiting := -1
@@ -330,6 +332,8 @@ static func spot(g) -> Vector3:
 static func surface(g,at: Vector3) -> Vector3:
 	if g.archive.inside(g) or g.cloister.inside(g):
 		return Valley.ABBEY
+	if g.deep.within(at):
+		return g.land.terra.on(g.deep.DOOR.x,g.deep.DOOR.y)
 	if Torre.within(at):
 		return Vector3(0,0,-239)
 	if space_at(at)==TERRA and at.z<-285.:
@@ -554,6 +558,7 @@ func store(data: ConfigFile):
 	data.set_value("map","found",found)
 	data.set_value("map","marked",marked)
 	data.set_value("map","mark",mark)
+	data.set_value("map","reach",reach)
 
 func restore(g,data: ConfigFile):
 	recall(g)
@@ -580,6 +585,8 @@ func restore(g,data: ConfigFile):
 		var f = data.get_value("map","found",0)
 		found = f&((1<<(LANDS+EXTRA.size()-3))-1) if f is int and f>=0 else 0
 	reveal(spot(g))
+	var far = data.get_value("map","reach",1)
+	reach = clampi(far,0,3) if far is int else 1
 	var point = data.get_value("map","mark",Vector3.ZERO)
 	marked = data.get_value("map","marked",false)==true and point is Vector3 and point.is_finite() and bounds(space_at(point)).has_point(Vector2(point.x,point.z))
 	mark = point if marked else Vector3.ZERO
@@ -663,6 +670,9 @@ func tick(g,dt: float):
 		herald.note = null if g.duel.trial else g.note
 		herald.duel = g.duel
 		g.hud.add_child(herald)
-	herald.proclaim(title(now)[0],"Luogo scoperto" if fresh else title(now)[4])
+	if g.deep.within(g.hero.position):
+		herald.proclaim(g.deep.NAME.to_upper(),"La città sotto Monte Corvo")
+	else:
+		herald.proclaim(title(now)[0],"Luogo scoperto" if fresh else title(now)[4])
 	if fresh and not first:
 		g.Foley.play(g.land,"bell",-15.,.8)

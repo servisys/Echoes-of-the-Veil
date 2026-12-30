@@ -129,7 +129,7 @@ const STORIES := {
 			{"help":"In cima tre pietre suonano. La montagna si è svegliata in quest’ordine: prima la radice, poi la neve, per ultimo il vento.","travel":"Raggiungi la vetta",
 				"puzzle":[[Vector2(-473.8,36.4),"Tocca la pietra bianca","La pietra bianca suona come neve che cade"],[Vector2(-469.4,39.),"Tocca la pietra forata","La pietra forata fischia"],[Vector2(-464.4,36.),"Tocca la pietra nera","La pietra nera trema fin sotto i piedi"]],"order":[2,0,1],"sound":"echo",
 				"hint":"Radice, neve, vento.","lost":"L’eco ride, prima che tu sbagli • Ricomincia","won":"Le tre pietre suonano una parola sola • Qualcosa la raccoglie"},
-			{"help":"Il Primo Grido non ha corpo: i colpi gli passano attraverso. Interrompi la sua voce con V, o spezzala con due crepe, e per qualche secondo si potrà ferire.","travel":"Affronta il Primo Grido",
+			{"help":"Il Primo Grido non ha corpo: i colpi gli passano attraverso. Interrompi la sua voce con 3, o spezzala con due crepe, e per qualche secondo si potrà ferire.","travel":"Affronta il Primo Grido",
 				"at":Vector2(-468.6,35.4),"from":Vector2(-469.4,30.6),"verb":"Grida per primo","call":"Il Primo Grido • «Questa volta comincio io»","pitch":.35,
 				"fight":[[[Foe.ECHO,Vector2.ZERO,"Il Primo Grido",Beast.WEEPER,1]]],"won":"Il monte tace • Parlagli"},
 			{"help":"Per la prima volta la montagna aspetta che parli tu.","travel":"Torna in vetta",

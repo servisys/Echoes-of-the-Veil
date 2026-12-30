@@ -246,6 +246,22 @@ func chances():
 					steps(.4)
 				check(life.event=="" and life.holds("+"+e.good.mark[0]),"chi si è perso non torna a casa")
 			"air":
+				if id=="minuti":
+					# Every one of them can be reached, and all give the reward.
+					var had: int = g.satchel.coins
+					for one in life.loose.duplicate():
+						g.hero.position = life.at(one[0])
+						steps(.1)
+					check(life.event=="" and g.satchel.coins>had,"i minuti non si raccolgono tutti")
+					continue
+				if id=="lume":
+					var led: float = 0.
+					while life.event==id and led<120.:
+						g.hero.position = life.at(life.event_at)
+						steps(.5)
+						led += .5
+					check(life.event=="" and led<120.,"la luce non arriva da nessuna parte")
+					continue
 				life.event_left = .1
 				steps(.4)
 				check(life.event=="","%s non passa"%id)

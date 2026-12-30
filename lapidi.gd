@@ -70,7 +70,7 @@ func restore(data):
 static func trial() -> String:
 	if OS.has_feature("web"):
 		var query := str(JavaScriptBridge.eval("window.location.search",true))
-		for chapter in ["morvano","elfo","origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","neviviva","paludeviva","albaviva","archivio","lande","monte","cenere","campioni","sale","raid","quadrante","alba","nevi","evaristo","palude","smemora","scontro","classi","valbruma","cenereviva","saleviva","monteviva"]:
+		for chapter in ["morvano","elfo","ferino","umano","nano","origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","neviviva","paludeviva","albaviva","archivio","lande","monte","cenere","campioni","sale","raid","quadrante","alba","nevi","evaristo","palude","smemora","scontro","classi","valbruma","cenereviva","saleviva","monteviva"]:
 			if query.contains("prova="+chapter):
 				return chapter
 	return ""
@@ -96,7 +96,7 @@ func stage_of(g,chapter: String):
 		stage_of(g,"mare")
 		(g.land.nevi if chapter in ["nevi","evaristo"] else g.land.palude).rehearse(g,chapter in ["evaristo","smemora"])
 		return
-	if chapter in ["morvano","elfo"]:
+	if chapter in ["morvano","elfo","ferino","umano","nano"]:
 		g.onset.rehearse(g,g.onset.T.by_trial(chapter))
 		return
 	if chapter=="origini":
@@ -445,7 +445,7 @@ func describe(g,q):
 		return combat.describe(q,g,"%s • %d/%d"%[chapter,names,NEED],target(g),"Cerca gli Svuotati tra le lapidi","Gli Svuotati hanno perso il proprio nome. Abbattili per liberarne nove. Esci dal ventaglio di crepe o passa alle loro spalle. Allontanandoti tornano alla loro tomba e guariscono.")
 	if not keeper:
 		return combat.describe(q,g,chapter,target(g),"Raggiungi il Becchino davanti alle mura","Il Becchino colpisce a ventaglio, poi in cerchio, poi ad anello. Per l’anello entra al centro o salta. A metà vita chiama due Svuotati.")
-	return q.step(g,"Le mura di Senzavolto",DOOR,3.2,"Raggiungi la porta in fondo alla strada","T Bussa alla porta",[KEY_E],"Il Becchino è caduto e la strada è libera. Qualcuno ascolta dietro la porta.")
+	return q.step(g,"Le mura di Senzavolto",DOOR,3.2,"Raggiungi la porta in fondo alla strada","F Bussa alla porta",[KEY_E],"Il Becchino è caduto e la strada è libera. Qualcuno ascolta dietro la porta.")
 
 func interact(g,alt: bool) -> bool:
 	if town.interact(g,alt):

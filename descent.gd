@@ -203,14 +203,14 @@ func guide(g):
 		return trail.guide(g)
 	var title: String = NAMES[level-1]
 	if level==3 and not g.foes.is_empty():
-		return preload("res://combat_guide.gd").describe(g.quest,g,title,g.waypoint(),"Raggiungi la Falciatrice","Esci dalle croci, poi supera l’anello con un salto. Sotto metà vita la Falciatrice accelera. F torna in valle.")
+		return preload("res://combat_guide.gd").describe(g.quest,g,title,g.waypoint(),"Raggiungi la Falciatrice","Esci dalle croci, poi supera l’anello con un salto. Sotto metà vita la Falciatrice accelera. G torna in valle.")
 	if king:
 		title = "Corona di sangue • %d ombre"%g.foes.size()
 	if trail.blessing:
 		title += " • "+trail.title(trail.blessing)
 	if g.foes.is_empty():
-		return g.quest.step(g,title,GATE,2.6,"Raggiungi il varco rosso",["T Scendi al trono","T Entra nel Transetto","T Torna in valle"][level-1],[KEY_E],"Il Transetto conduce alla Meridiana nera. F torna in valle." if level==2 else "La sala è salva. Puoi ripartire dal Diario.")
-	return preload("res://combat_guide.gd").describe(g.quest,g,title,g.waypoint(),"Raggiungi il nemico","Schiva all’ultimo istante e colpisci entro 2,5 s per interrompere il nemico. A metà vita il Re si protegge. Sconfiggi entrambe le ombre. F torna in valle.")
+		return g.quest.step(g,title,GATE,2.6,"Raggiungi il varco rosso",["F Scendi al trono","F Entra nel Transetto","F Torna in valle"][level-1],[KEY_E],"Il Transetto conduce alla Meridiana nera. G torna in valle." if level==2 else "La sala è salva. Puoi ripartire dal Diario.")
+	return preload("res://combat_guide.gd").describe(g.quest,g,title,g.waypoint(),"Raggiungi il nemico","Schiva all’ultimo istante e colpisci entro 2,5 s per interrompere il nemico. A metà vita il Re si protegge. Sconfiggi entrambe le ombre. G torna in valle.")
 
 func tick(time: float):
 	if king:

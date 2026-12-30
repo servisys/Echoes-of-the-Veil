@@ -33,7 +33,7 @@ const BOARD_NEW := "In slitta, verso il silenzio"
 const BOARD_YES := "Sali sulla slitta"
 const BOARD_HEAD := "UNA SLITTA SENZA PADRONE"
 const BOARD_WORDS := ["Accanto al rifugio c’è una slitta. Il cavallo è attaccato, bardato, e sta fermo come una statua.\n\nHa un campanello al collo, avvolto in uno straccio. Qualcuno ha voluto che non suonasse.\n\nSul legno è inciso, con la punta di un chiodo: «Chi sale parli piano. Chi scende non parli affatto.»","Il cavallo ti riconosce e sbuffa. Senza rumore, naturalmente."]
-const WAY := ["Raggiungi la slitta al rifugio di Monte Corvo","T Sali in slitta","La slitta è accanto al rifugio di Agnese, ai piedi del Monte Corvo, a ovest."]
+const WAY := ["Raggiungi la slitta al rifugio di Monte Corvo","F Sali in slitta","La slitta è accanto al rifugio di Agnese, ai piedi del Monte Corvo, a ovest."]
 const BACK_WAY := "Torna alla slitta"
 const MEET_HELP := "Sottovoce è il paese in fondo alla pista. Sibilla è vicino al pozzo."
 # ----------------------------------------------------------------- the story

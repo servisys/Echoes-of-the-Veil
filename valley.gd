@@ -279,6 +279,8 @@ func walkable(previous: Vector3, target: Vector3) -> Vector3:
 	var vault := preload("res://descent.gd").CENTER
 	if previous.distance_squared_to(vault)<144.:
 		return vault+(target-vault).limit_length(8.)
+	if preload("res://fondocorvo.gd").within(previous):
+		return preload("res://fondocorvo.gd").hold(previous,target)
 	if road.tower.within(previous):
 		return road.tower.hold(target)
 	if isle.within(previous):

@@ -118,8 +118,8 @@ func target() -> Vector3:
 
 func guide(g,q):
 	var lost := 100-life()
-	var help := "Il tuo corpo è rimasto dove sei caduto. Raggiungilo per rialzarti lì, con i nemici ancora feriti. Ogni ricordo raccolto lungo la via vale 20 vita. F ti riporta subito in vita al punto di partenza."
-	return q.step(g,"Oltre il Velo",body,TOUCH,"Torna al tuo corpo"+(" • Raccogli i ricordi" if lost else ""),"T Rialzati • Vita %d"%life(),[KEY_E],help)
+	var help := "Il tuo corpo è rimasto dove sei caduto. Raggiungilo per rialzarti lì, con i nemici ancora feriti. Ogni ricordo raccolto lungo la via vale 20 vita. G ti riporta subito in vita al punto di partenza."
+	return q.step(g,"Oltre il Velo",body,TOUCH,"Torna al tuo corpo"+(" • Raccogli i ricordi" if lost else ""),"F Rialzati • Vita %d"%life(),[KEY_E],help)
 
 func build(g):
 	husk = Node3D.new()

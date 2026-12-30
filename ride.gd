@@ -149,7 +149,7 @@ func mounted(g):
 	since = 0.
 	heading = steed.rotation.y
 	speed = 0.
-	g.hero.look.saddle = {"kind":"horse","lift":1.74}
+	g.hero.look.saddle = {"kind":"horse","steed":steed}
 	Foley.play(g.land,"cloth",-5.,.8)
 
 func leave(g):
@@ -160,6 +160,7 @@ func leave(g):
 	mode = FOOT
 	speed = 0.
 	g.hero.look.rise()
+	steed.saddled(false)
 	# Down on the left side, or wherever there is room.
 	var here: Vector3 = g.hero.position
 	for side in [-1.,1.]:
@@ -454,7 +455,7 @@ func carry(g,dt: float,dir: Vector3):
 			steed.rotation = Vector3(lerpf(steed.rotation.x,pitch(g,steed.position),1.-exp(-dt*7.)),heading,0)
 			steed.pose(dt,before.distance_to(g.hero.position),angle_difference(last,heading)/maxf(dt,.001))
 			var run := smoothstep(TROT,GALLOP,speed)
-			g.hero.look.saddle = {"kind":"horse","lift":lerpf(1.2,1.74,smoothstep(0.,.3,since))+steed.seat.y,"bow":.05+.3*run,"back":.03-.05*run}
+			g.hero.look.saddle = {"kind":"horse","steed":steed,"rise":lerpf(.7,1.,smoothstep(0.,.3,since)),"bow":.04+.34*run}
 		CART:
 			g.guard = maxf(g.guard,.3)
 			var most := minf(DRIVE,sqrt(maxf(.05,2.*2.4*left())))

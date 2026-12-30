@@ -127,7 +127,7 @@ const STORIES := {
 			{"help":"Alle barche in secca il mare ha lasciato tre conche. Riempile come si è ritirato: prima l’alta marea, poi la mezza, per ultima la bassa.","travel":"Raggiungi le barche in secca",
 				"puzzle":[[Vector2(-203.8,156.8),"Tocca la conca bassa","La conca più bassa luccica"],[Vector2(-196.4,158.2),"Tocca la conca alta","La conca più alta si riempie di un suono"],[Vector2(-189.4,155.2),"Tocca la conca di mezzo","La conca di mezzo risponde"]],"order":[1,2,0],"sound":"gush",
 				"hint":"Alta, mezza, bassa.","lost":"L’acqua che non c’è si ritira • Non era quello l’ordine","won":"Le tre conche suonano insieme • Qualcosa risale dalla sabbia"},
-			{"help":"La Marea non ha un corpo: i colpi le passano attraverso. Interrompi il suo canto con V, o spezzala con due crepe, e per qualche secondo si potrà ferire.","travel":"Affronta la Marea",
+			{"help":"La Marea non ha un corpo: i colpi le passano attraverso. Interrompi il suo canto con 3, o spezzala con due crepe, e per qualche secondo si potrà ferire.","travel":"Affronta la Marea",
 				"at":Vector2(-196.4,157.),"from":Vector2(-201.,160.),"verb":"Chiama il mare","call":"La Marea • «Chi mi fa voltare di nuovo?»","pitch":.4,
 				"fight":[[[Foe.ECHO,Vector2.ZERO,"La Marea",Beast.WEEPER,1]]],"won":"La Marea si placa • Parlale"},
 			{"help":"Il mare ti ascolta. Puoi chiedergli di tornare, o lasciarlo andare.","travel":"Torna alle barche in secca",

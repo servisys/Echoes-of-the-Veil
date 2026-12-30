@@ -205,23 +205,23 @@ func describe(g,q):
 	if thanked:
 		return road.court.describe(g,q)
 	if not met:
-		return q.step(g,"Senzavolto",ODA,2.6,"Cerca Oda accanto alla colonna","T Parla con Oda",[KEY_E],"La porta è aperta. Oda ti aspetta in piazza. Vicino all’ingresso ferma il carro di Ivo, accanto alla pietra dei passi.")
+		return q.step(g,"Senzavolto",ODA,2.6,"Cerca Oda accanto alla colonna","F Parla con Oda",[KEY_E],"La porta è aperta. Oda ti aspetta in piazza. Vicino all’ingresso ferma il carro di Ivo, accanto alla pietra dei passi.")
 	if given()==3:
-		return q.step(g,"I nomi di Senzavolto",ODA,2.6,"Torna da Oda accanto alla colonna","T Parla con Oda",[KEY_E],"Marta, Corrado e Vieri hanno riavuto il loro nome. Oda ha qualcosa da dirti.")
+		return q.step(g,"I nomi di Senzavolto",ODA,2.6,"Torna da Oda accanto alla colonna","F Parla con Oda",[KEY_E],"Marta, Corrado e Vieri hanno riavuto il loro nome. Oda ha qualcosa da dirti.")
 	var i := next_task(g)
 	var goal := place(g,i)
 	var chapter := "%s • Nomi restituiti %d/3"%[TITLES[i],given()]
 	match tasks[i]:
 		UNKNOWN:
-			return q.step(g,chapter,goal,2.3,"Parla con "+BLANK[i].to_lower(),"T Parla",[KEY_E],"Tre abitanti ricordano ancora qualcosa di sé. Parla con ognuno e riporta il suo nome.")
+			return q.step(g,chapter,goal,2.3,"Parla con "+BLANK[i].to_lower(),"F Parla",[KEY_E],"Tre abitanti ricordano ancora qualcosa di sé. Parla con ognuno e riporta il suo nome.")
 		FOUND:
-			return q.step(g,chapter,goal,2.3,"Riporta il nome a Senzavolto","T Restituisci il nome",[KEY_E],"Hai trovato il nome di %s. Torna in piazza e pronuncialo."%NAMES[i])
+			return q.step(g,chapter,goal,2.3,"Riporta il nome a Senzavolto","F Restituisci il nome",[KEY_E],"Hai trovato il nome di %s. Torna in piazza e pronuncialo."%NAMES[i])
 	if i==0:
 		if ambushed(g):
 			return preload("res://combat_guide.gd").describe(q,g,chapter,goal,"Abbatti chi ha sentito le campanelle","Le campanelle attirano gli Svuotati. Abbattili, poi usa di nuovo Eco sotto l’albero.")
-		return q.step(g,chapter,goal,5.4,"Raggiungi l’albero delle campanelle sulla strada","K Usa Eco sotto l’albero • %d/3"%bells,[KEY_K],"Usa Eco tre volte sotto l’albero. Ogni nota attira dei nemici: abbattili prima di suonare la successiva.")
+		return q.step(g,chapter,goal,5.4,"Raggiungi l’albero delle campanelle sulla strada","2 Usa Eco sotto l’albero • %d/3"%bells,[KEY_K],"Usa Eco tre volte sotto l’albero. Ogni nota attira dei nemici: abbattili prima di suonare la successiva.")
 	if i==1:
-		return q.step(g,chapter,goal,2.2,"Leggi le lapidi con la candela • %d/3"%count(read) if read!=7 else "Scegli la lapide giusta","T Leggi la lapide",[KEY_E],"«Tenevo uno scalpello. Qualcuno contava i miei colpi, e il conto era sempre dispari.» Leggi le tre lapidi con la candela e incidi il nome su quella giusta.")
+		return q.step(g,chapter,goal,2.2,"Leggi le lapidi con la candela • %d/3"%count(read) if read!=7 else "Scegli la lapide giusta","F Leggi la lapide",[KEY_E],"«Tenevo uno scalpello. Qualcuno contava i miei colpi, e il conto era sempre dispari.» Leggi le tre lapidi con la candela e incidi il nome su quella giusta.")
 	return preload("res://combat_guide.gd").describe(q,g,chapter,goal,"Cerca il ladro di volti vicino alla fossa del Becchino","Il ladro colpisce tre volte di fila: ventaglio, cerchio, anello. Resta mobile e contrattacca dopo l’anello.")
 
 static func count(bits: int) -> int:

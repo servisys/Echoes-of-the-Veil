@@ -84,7 +84,7 @@ func plan(g,id: String) -> Dictionary:
 						if not lamps&(1<<i):
 							spots.append([Scena.stone(i),"Tocca "+["la neve *","il grano §","il disgelo ~"][i],touch.bind(g,i),-1,2.])
 					return {"help":"Tre pietre intorno alla campana: neve, grano, disgelo. «L’anno nasce bianco, si scioglie, e finisce in pane.»"+(" Comincia dalla neve, poi il disgelo." if wrong>1 else ""),"travel":"Torna alle pietre intorno alla campana","spots":spots,"count":"%d/3"%bits(lamps),"goal":T.RUIN,"any":true}
-				4: return {"help":"La quarta voce non ha un nome, e nemmeno un corpo: i colpi le passano attraverso. Interrompi il suo canto con V, o fai esplodere due crepe: allora si può ferire.","travel":"Affronta la Quarta Voce","fight":true,"goal":T.RUIN,"spots":[] if g.foes.has(viva.RITE) else [[T.RUIN+Vector2(0,1.2),"Chiama la voce",call_voice.bind(g),-1,3.6]]}
+				4: return {"help":"La quarta voce non ha un nome, e nemmeno un corpo: i colpi le passano attraverso. Interrompi il suo canto con 3, o fai esplodere due crepe: allora si può ferire.","travel":"Affronta la Quarta Voce","fight":true,"goal":T.RUIN,"spots":[] if g.foes.has(viva.RITE) else [[T.RUIN+Vector2(0,1.2),"Chiama la voce",call_voice.bind(g),-1,3.6]]}
 				5: return {"help":"La voce è calma. Puoi darle un nome, o lasciarla dormire.","travel":"Avvicinati alla campana","spots":[[T.RUIN+Vector2(0,1.2),"Parla alla voce",choose_voice.bind(g),-1,3.6]]}
 				6: return {"help":"Oria aspetta da settant’anni di sapere com’è finita.","who":"oria"}
 		"spiriti":
@@ -322,7 +322,7 @@ func touch(g,i: int):
 		call_voice(g)
 
 func call_voice(g):
-	g.say("La Quarta Voce • Non ha corpo: interrompi il canto con V, o spezzala con due crepe")
+	g.say("La Quarta Voce • Non ha corpo: interrompi il canto con 3, o spezzala con due crepe")
 	Foley.play(g.land,"bell",0.,.4)
 	var foe = viva.summon(g,viva.RITE,Foe.ECHO,T.RUIN+Vector2(1.,-4.2),[],1,"Quarta Voce")
 	foe.alert = true

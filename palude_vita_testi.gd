@@ -134,7 +134,7 @@ const STORIES := {
 			{"help":"Sul fiume si segnalava con tre lampade: prima la bassa, poi la media, per ultima l’alta. Vuol dire: «Vieni, è sicuro».","travel":"Raggiungi le tre lampade dei giunchi",
 				"puzzle":[[Vector2(-138.,-24.),"Accendi la lampada media","La luce media tremola sull’acqua"],[Vector2(-147.,-20.),"Accendi la lampada alta","La luce alta si vede fino al fiume"],[Vector2(-140.,-14.),"Accendi la lampada bassa","La luce bassa sfiora i giunchi"]],"order":[2,0,1],"sound":"gush",
 				"hint":"Bassa, media, alta.","lost":"Così vuol dire: «State lontani» • Ricomincia","won":"«Vieni, è sicuro» • Qualcosa risponde, ma non è una voce sola"},
-			{"help":"È l’urlo che quell’uomo non ha mai gettato. I colpi gli passano attraverso: interrompi la sua voce con V, o spezzala con due crepe.","travel":"Affronta la Voce dell’Acqua",
+			{"help":"È l’urlo che quell’uomo non ha mai gettato. I colpi gli passano attraverso: interrompi la sua voce con 3, o spezzala con due crepe.","travel":"Affronta la Voce dell’Acqua",
 				"at":Vector2(-142.,-19.),"from":Vector2(-138.,-28.),"verb":"Rispondi","call":"La Voce dell’Acqua • «Perché tu sì, e noi no?»","pitch":.35,
 				"fight":[[[Foe.ECHO,Vector2.ZERO,"La Voce dell’Acqua",Beast.WEEPER,1]]],"won":"L’acqua tace • Tra i giunchi c’è un uomo in ginocchio"},
 			{"help":"L’uomo dei giunchi non scappa più.","travel":"Raggiungi l’uomo dei giunchi",

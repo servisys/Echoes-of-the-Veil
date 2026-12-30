@@ -138,7 +138,7 @@ const STORIES := {
 			{"help":"Davanti al priorato tre pietre portavano il nome del paese. Dillo intero, nell’ordine giusto.","travel":"Raggiungi le pietre del priorato",
 				"puzzle":[[Vector2(22.,-112.),"Di’ «neve»","«…neve». La pietra trattiene il fiato"],[Vector2(36.,-114.),"Di’ «canta»","«Canta…». La pietra vibra"],[Vector2(28.,-106.),"Di’ «la»","«…la…». La pietra aspetta"]],"order":[1,2,0],"sound":"echo",
 				"hint":"Canta, la, neve.","lost":"Il vento si porta via la sillaba sbagliata • Ricomincia","won":"Cantalaneve • Per un attimo lo sentono tutti, fino al lago. E qualcosa si volta"},
-			{"help":"Il Non Detto è fatto di parole trattenute: i colpi gli passano attraverso. Interrompi la sua voce con V, o spezzala con due crepe.","travel":"Affronta il Non Detto",
+			{"help":"Il Non Detto è fatto di parole trattenute: i colpi gli passano attraverso. Interrompi la sua voce con 3, o spezzala con due crepe.","travel":"Affronta il Non Detto",
 				"at":Vector2(28.,-109.),"from":Vector2(30.,-102.),"verb":"Ripeti il nome","call":"Il Non Detto • «Era mio. Lo avevate lasciato lì»","pitch":.4,
 				"fight":[[[Foe.ECHO,Vector2.ZERO,"Il Non Detto",Beast.WEEPER,1]]],"won":"Il Non Detto si siede nella neve • Ascoltalo"},
 			{"help":"Per la prima volta qualcuno gli chiede che cosa vuole dire.","travel":"Torna alle pietre del priorato",

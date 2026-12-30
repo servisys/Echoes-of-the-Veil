@@ -242,15 +242,19 @@ func follow(g,id: String):
 		g.refresh()
 
 func target(g) -> Vector3:
-	var p := plan(g,tracked)
+	return aim(g,tracked)
+
+# Where a story takes place, led by it or not: the map asks as well.
+func aim(g,id: String) -> Vector3:
+	var p := plan(g,id)
 	if p.get("fight",false):
-		var spots := places(g,tracked)
+		var spots := places(g,id)
 		if spots and not p.get("free",false):
 			return place(spots[0][0])
 		var foe = nearest(g)
 		if foe:
 			return foe.actor.position
-	return goal(g,tracked)
+	return goal(g,id)
 
 func nearest(g):
 	var best = null
@@ -280,9 +284,9 @@ func guide(g,q):
 		return combat.describe(q,g,title,to,p.get("travel","Difenditi"),p.help)
 	if p.has("who"):
 		var name_: String = viva.folk.PEOPLE[p.who][0]
-		return q.step(g,title,to,viva.folk.REACH,"Raggiungi "+name_,"T Parla con "+name_,[KEY_E],p.help)
+		return q.step(g,title,to,viva.folk.REACH,"Raggiungi "+name_,"F Parla con "+name_,[KEY_E],p.help)
 	var s = at_hand(g)
-	return q.step(g,title,to,s[4] if s else 2.,p.travel,"T "+s[1] if s else p.travel,[KEY_E] if s else [],p.help)
+	return q.step(g,title,to,s[4] if s else 2.,p.travel,"F "+s[1] if s else p.travel,[KEY_E] if s else [],p.help)
 
 func errands(g) -> Array:
 	var list := []

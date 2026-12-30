@@ -139,7 +139,7 @@ const STORIES := {
 			{"help":"Rimetti i pezzi sulla testa del colosso, nell’ordine giusto. «Prima ho pensato. Poi ho visto. Poi ho parlato, e mi hanno zittito.»","travel":"Torna alla testa del colosso",
 				"puzzle":[[Vector2(291.2,-122.4),"Posa la bocca","La bocca trova il suo posto"],[Vector2(294.6,-122.),"Posa gli occhi","Gli occhi si chiudono, e poi si aprono"],[Vector2(292.2,-127.6),"Posa la fronte","La fronte aderisce alla pietra"]],"order":[2,1,0],"sound":"open",
 				"hint":"Comincia dalla fronte, finisci con la bocca.","lost":"I pezzi scivolano via • Non era quello l’ordine","won":"Il volto è completo • Qualcosa si stacca dalla pietra"},
-			{"help":"Il Volto non ha un corpo: i colpi gli passano attraverso. Interrompi il suo canto con V, o spezzalo con due crepe, e per qualche secondo si potrà ferire.","travel":"Affronta il Volto",
+			{"help":"Il Volto non ha un corpo: i colpi gli passano attraverso. Interrompi il suo canto con 3, o spezzalo con due crepe, e per qualche secondo si potrà ferire.","travel":"Affronta il Volto",
 				"at":Vector2(290.4,-116.),"from":Vector2(290.4,-111.6),"verb":"Chiama il Volto","call":"Il Volto • «Se non sono stato nessuno, allora nemmeno tu»","pitch":.35,
 				"fight":[[[Foe.ECHO,Vector2.ZERO,"Il Volto",Beast.WEEPER,1]]],"won":"Il Volto torna nella pietra • Parlagli"},
 			{"help":"Il colosso ha di nuovo una faccia. Che cosa ne sarà, lo decidi tu.","travel":"Torna alla testa del colosso",
