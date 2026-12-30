@@ -552,7 +552,7 @@ func hunt(g,dt: float):
 	var ring := []
 	for key in g.foes:
 		var foe = g.foes[key]
-		if key<FIRST or key>LAST or not (foe.wolf or foe.bird) or not foe.alert or foe.fled or foe.root>0. or foe.dart>0.:
+		if (key<FIRST or key>LAST) and (key<g.onset.FIRST or key>g.onset.LAST) or not (foe.wolf or foe.bird) or not foe.alert or foe.fled or foe.root>0. or foe.dart>0.:
 			continue
 		if foe.turn:
 			return

@@ -2,9 +2,11 @@ extends RefCounted
 
 # What stands only in the first chapters: the white stone and the three graves
 # outside the wall, the leaves of the oak, its shoots, the fires in the pines
-# and the white stag. Made only for whoever has walked that chapter.
+# and the white stag; and for the later chapters whatever their steps ask for by
+# name ("thing"). Made only for whoever has walked that chapter.
 const T = preload("res://esordio_testi.gd")
 const Hearth = preload("res://hearth.gd")
+const Wolf = preload("res://wolf.gd")
 const Steed = preload("res://steed.gd")
 const LEAVES := 260
 const FALL := 6.
@@ -24,7 +26,12 @@ var fires := []
 var leaves: MultiMeshInstance3D
 var rests := []
 var falling := -1.
-var stag: Node3D
+# What the steps of the later chapters put down: node, step, which of its
+# places, when it is seen, and what shows only once that place is done.
+var things := []
+var wolf: Node3D
+var phase := 0.
+var friend: Node3D
 var net: Node3D
 var goal := Vector3.ZERO
 var still := true
@@ -50,8 +57,114 @@ func build(g,who: int):
 	race = who
 	if race==T.DEAD:
 		graveyard()
-	else:
+	elif race==T.ELF:
 		wood()
+	else:
+		hoop(plan("watch"))
+		if race==T.FERAL:
+			grey()
+	var all: Array = T.RACES[race].steps
+	for i in all.size():
+		if all[i].has("prop"):
+			var spots: Array = all[i].get("marks",[all[i].get("at")])
+			for k in spots.size():
+				var n := root(spots[k],spots[k].x)
+				things.append([n,i+1,k,all[i].show,thing(n,all[i].prop,all[i].get("names",["","",""])[k%3])])
+
+# The old she-wolf who walks ahead.
+func grey():
+	friend = Node3D.new()
+	land.add_child(friend)
+	wolf = Wolf.new()
+	friend.add_child(wolf)
+	wolf.build(Color("cfe0ff"))
+	wolf.scale = Vector3.ONE*1.15
+	var silver: ShaderMaterial = wolf.Beasts.coat(false).duplicate()
+	silver.set_shader_parameter("dye",Vector3(4.2,3.9,3.4))
+	for fur in wolf.find_children("*","MultiMeshInstance3D",true,false):
+		fur.material_override = silver
+	var glow: OmniLight3D = land.open.light(friend,Vector3(0,2.4,0),Color("d6e6ff"),1.5,7.)
+	glow.distance_fade_begin = 45.
+
+# One thing of a step. Gives back what is seen only once it is done.
+func thing(n: Node3D,what: String,word: String) -> Node3D:
+	var done := Node3D.new()
+	n.add_child(done)
+	match what:
+		"beds":
+			n.rotation.y = 0.
+			for i in 7:
+				var a := i*TAU/6.
+				var p: Vector3 = land.terra.on(n.position.x+(sin(a)*1.9 if i else 0.),n.position.z+(cos(a)*1.9 if i else 0.))-n.position
+				put(n,p+Vector3(0,.05,0),Vector3(1.25,.2,1.05),"6a5a34" if i else "cfc8b8","stone",Vector3(0,a*1.7,0))
+		"scent":
+			Hearth.flame(n,Vector3(0,.12,0),Vector2(.42,.9),"cold")
+			for i in 4:
+				put(n,Vector3(.16-.32*(i%2),.03,-.9+i*.55),Vector3(.2,.03,.26),"9fd0d8","stone")
+			land.open.light(n,Vector3(0,.8,0),Color("9fe0ff"),1.2,5.)
+		"horn":
+			put(n,Vector3(0,.2,0),Vector3(.95,.44,.7),"74707e","stone")
+			var from := Vector3(-.34,.5,0)
+			for i in 6:
+				var to := from+Vector3(.13,.02+i*.018,.03*i)
+				horn(n,from,to,.05+.022*i,"c9b48a")
+				from = to
+			land.open.light(n,Vector3(0,.9,0),Color("ffe0a8"),1.2,4.)
+		"cage":
+			for i in 5:
+				for side in [-.6,.6]:
+					put(n,Vector3(-.8+i*.4,.6,side),Vector3(.05,1.2,.05),"3c3a40")
+					if i in [1,2,3]:
+						put(n,Vector3(side*1.33,.6,-.8+i*.4),Vector3(.05,1.2,.05),"3c3a40")
+			for y in [.05,1.2]:
+				put(n,Vector3(0,y,0),Vector3(1.75,.08,1.3),"4a3a28")
+			put(n,Vector3(0,.35,0),Vector3(.75,.45,.45),"8a5a34","stone")
+			lamp_on(n,Vector3(.9,1.24,.6))
+		"spill":
+			for i in 5:
+				put(n,Vector3(sin(i*2.4)*.13*i,.02,cos(i*2.4)*.13*i),Vector3(.7-.09*i,.03,.55-.06*i),"d8d2c0","stone",Vector3(0,i*1.1,0))
+			land.open.light(n,Vector3(0,.9,0),Color("fff0d0"),.9,4.)
+		"lever":
+			put(n,Vector3(0,.55,0),Vector3(.3,1.1,.3),"4a3a28")
+			put(n,Vector3(0,1.25,.22),Vector3(.09,.95,.09),"8a7a60","box",Vector3(.7,0,0))
+			lamp_on(done,Vector3(0,1.12,-.05))
+			var name__ := Label3D.new()
+			name__.text = word
+			name__.font = preload("res://assets/fonts/alegreya-latin-700-normal.woff2")
+			name__.font_size = 56
+			name__.pixel_size = .006
+			name__.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			name__.modulate = Color("f0d6a0")
+			name__.visibility_range_end = 26.
+			n.add_child(name__)
+			name__.position.y = 2.2
+		"lamp":
+			lamp(n,done)
+		"cart":
+			wagon(n)
+			for i in 3:
+				put(n,Vector3(-.3+i*.35,1.3,-.8+i*.6),Vector3(.6,.5,.75),"cfc4a4","stone")
+		"table":
+			n.rotation.y = .3
+			put(n,Vector3(0,.78,0),Vector3(2.2,.09,1.1),"6a4c30")
+			for x in [-.95,.95]:
+				for z in [-.42,.42]:
+					put(n,Vector3(x,.38,z),Vector3(.1,.76,.1),"4a3422")
+			for i in 3:
+				var at: Vector3 = [Vector3(-.75,0,.95),Vector3(.75,0,.95),Vector3(0,0,-.95)][i]
+				var face: float = signf(at.z)
+				put(n,at+Vector3(0,.45,0),Vector3(.46,.07,.44),"5a4028")
+				put(n,at+Vector3(0,.8,face*.2),Vector3(.46,.65,.06),"5a4028")
+				for leg in [[-.18,-.17],[.18,-.17],[-.18,.17],[.18,.17]]:
+					put(n,at+Vector3(leg[0],.22,leg[1]),Vector3(.06,.44,.06),"4a3422")
+				put(n,Vector3(at.x,.84,face*.3),Vector3(.34,.03,.34),"d8d2c4",1)
+				put(n,Vector3(at.x-.26,.835,face*.3),Vector3(.04,.015,.26),"a8a4a0")
+			lamp_on(n,Vector3(.2,.83,0))
+	return done
+
+func lamp_on(n: Node3D,at: Vector3):
+	Hearth.flame(n,at,Vector2(.2,.34),"warm",true)
+	land.open.light(n,at+Vector3.UP*.4,Color("ffc070"),1.5,7.)
 
 func graveyard():
 	var at: Vector2 = T.RACES[race].stone
@@ -103,16 +216,27 @@ func graveyard():
 	put(rope,Vector3(.8,.1,.1),Vector3(.42,.2,.24),"a0603f")
 	for p in plan("lamps").marks:
 		var n := root(p,p.y)
-		put(n,Vector3(0,.8,0),Vector3(.1,1.6,.1),"3a3230",1)
-		put(n,Vector3(0,1.62,0),Vector3(.34,.06,.34),"2c2826")
-		put(n,Vector3(0,2.1,0),Vector3(.4,.08,.4),"2c2826")
-		for c in [[-1,-1],[1,-1],[-1,1],[1,1]]:
-			put(n,Vector3(c[0]*.14,1.85,c[1]*.14),Vector3(.03,.46,.03),"2c2826")
 		var lit := Node3D.new()
 		n.add_child(lit)
-		Hearth.flame(lit,Vector3(0,1.64,0),Vector2(.24,.4),"warm",true)
-		land.open.light(lit,Vector3(0,1.9,0),Color("ffc070"),1.6,8.)
+		lamp(n,lit)
 		lamps.append(lit)
+
+func lamp(n: Node3D,lit: Node3D):
+	put(n,Vector3(0,.8,0),Vector3(.1,1.6,.1),"3a3230",1)
+	put(n,Vector3(0,1.62,0),Vector3(.34,.06,.34),"2c2826")
+	put(n,Vector3(0,2.1,0),Vector3(.4,.08,.4),"2c2826")
+	for c in [[-1,-1],[1,-1],[-1,1],[1,1]]:
+		put(n,Vector3(c[0]*.14,1.85,c[1]*.14),Vector3(.03,.46,.03),"2c2826")
+	lamp_on(lit,Vector3(0,1.64,0))
+
+func wagon(n: Node3D):
+	put(n,Vector3(0,.85,0),Vector3(1.5,.12,2.5),"5a4630")
+	for side in [-1.,1.]:
+		put(n,Vector3(side*.74,1.1,0),Vector3(.08,.45,2.5),"4a3a28")
+		put(n,Vector3(side*.95,.62,.2),Vector3(1.24,.1,1.24),"3a2d20",1,Vector3(0,0,PI*.5))
+		put(n,Vector3(side*.4,.72,-2.1),Vector3(.08,.08,1.9),"4a3a28","box",Vector3(-.2,0,0))
+	put(n,Vector3(.74,1.62,1.2),Vector3(.06,.7,.06),"3a2d20")
+	lamp_on(n,Vector3(.74,1.95,1.2))
 
 # The edge of a watch: a thin line of light on the ground, which follows it.
 func hoop(one: Dictionary):
@@ -130,7 +254,7 @@ func hoop(one: Dictionary):
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	glow.cull_mode = BaseMaterial3D.CULL_DISABLED
 	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glow.albedo_color = Color(1.,.76,.42,.6) if race==T.DEAD else Color(.66,1.,.55,.6)
+	glow.albedo_color = Color(.66,1.,.55,.6) if race==T.ELF else Color(1.,.76,.42,.6)
 	ring.material_override = glow
 	n.add_child(ring)
 	rings.append([ring,one.id])
@@ -214,24 +338,17 @@ func wood():
 		snares.append(n)
 	var spot: Vector2 = plan("cart").at
 	cart = root(spot+Vector2(-1.2,1.6),.5)
-	put(cart,Vector3(0,.85,0),Vector3(1.5,.12,2.5),"5a4630")
-	for side in [-1.,1.]:
-		put(cart,Vector3(side*.74,1.1,0),Vector3(.08,.45,2.5),"4a3a28")
-		put(cart,Vector3(side*.95,.62,.2),Vector3(1.24,.1,1.24),"3a2d20",1,Vector3(0,0,PI*.5))
-		put(cart,Vector3(side*.4,.72,-2.1),Vector3(.08,.08,1.9),"4a3a28","box",Vector3(-.2,0,0))
+	wagon(cart)
 	put(cart,Vector3(-.2,1.15,.5),Vector3(.9,.45,.8),"7a6248","stone")
 	put(cart,Vector3(.25,1.1,-.5),Vector3(.7,.4,.7),"8a7a60","stone")
-	put(cart,Vector3(.74,1.62,1.2),Vector3(.06,.7,.06),"3a2d20")
-	Hearth.flame(cart,Vector3(.74,1.95,1.2),Vector2(.22,.36),"warm",true)
-	land.open.light(cart,Vector3(.74,2.2,1.),Color("ffc070"),1.8,8.)
 	beast()
 
 # The horse of the valley, paler and lighter, with antlers.
 func beast():
-	stag = Node3D.new()
-	land.add_child(stag)
+	friend = Node3D.new()
+	land.add_child(friend)
 	var body = Steed.new()
-	stag.add_child(body)
+	friend.add_child(body)
 	body.build()
 	body.name = "Stag"
 	body.scale = Vector3.ONE*.8
@@ -258,7 +375,7 @@ func beast():
 			from = to
 	leaf(crown)
 	# A breath of light goes with it, so that it can be followed in the dark.
-	var glow: OmniLight3D = land.open.light(stag,Vector3(0,2.6,0),Color("d6e6ff"),1.7,7.)
+	var glow: OmniLight3D = land.open.light(friend,Vector3(0,2.6,0),Color("d6e6ff"),1.7,7.)
 	glow.distance_fade_begin = 45.
 	net = root(NET)
 	for i in 9:
@@ -288,6 +405,19 @@ func leaf(crown: Node3D):
 func dress(o):
 	for r in rings:
 		r[0].visible = o.step==o.turn(r[1])
+	for one in things:
+		var doing: bool = o.step==one[1]
+		var past: bool = o.step>one[1] or doing and o.plan().has("marks") and o.seen(one[2])
+		match one[3]:
+			"todo": one[0].visible = doing and not past
+			"both": one[0].visible = doing or o.step==one[1]+1
+			"from": one[0].visible = o.step>=one[1]-1
+		one[4].visible = past
+	if race==T.FERAL and leading(o):
+		var next: Vector2 = o.plan().marks[o.marks]
+		goal = land.terra.on(next.x,next.y)
+		if o.marks==0:
+			friend.position = goal
 	if race==T.DEAD:
 		name_.visible = o.pick==1
 		for i in 3:
@@ -297,6 +427,7 @@ func dress(o):
 		candle.get_child(1).visible = o.burning>=0.
 		candle.get_child(2).visible = o.burning>=0.
 		rope.visible = o.step>=o.turn("rope")-1
+	if race!=T.ELF:
 		return
 	if falling<0.:
 		scatter(1. if o.told else 0.)
@@ -319,17 +450,17 @@ func dress(o):
 	if leading(o):
 		p = o.plan().marks[o.marks]
 	goal = land.terra.on(p.x,p.y)
-	if leading(o) and o.marks==0 or not leading(o) and not about(o) or stag.position==Vector3.ZERO:
-		stag.position = goal
+	if leading(o) and o.marks==0 or not leading(o) and not about(o) or friend.position==Vector3.ZERO:
+		friend.position = goal
 	elif o.step>=hunt and not leading(o):
-		stag.position = goal
+		friend.position = goal
 
 func leading(o) -> bool:
 	return o.step<o.DONE and o.plan().kind=="lead"
 
 # Is the stag somewhere to be seen?
 func about(o) -> bool:
-	return o.step<o.DONE and o.step>o.turn("watch")
+	return leading(o) if race==T.FERAL else o.step<o.DONE and o.step>o.turn("watch")
 
 func shed():
 	if race==T.ELF and falling<0.:
@@ -345,34 +476,38 @@ func scatter(t: float):
 		leaves.multimesh.set_instance_transform(i,Transform3D(tilt,at))
 
 func tick(o,g,dt: float):
-	if race!=T.ELF:
+	if not friend:
 		return
 	if falling>=0. and falling<FALL:
 		falling = minf(FALL,falling+dt)
 		scatter(falling/FALL)
 	if not about(o):
-		stag.hide()
+		friend.hide()
 		return
 	if leading(o):
 		var p: Vector2 = o.plan().marks[o.marks]
 		goal = land.terra.on(p.x,p.y)
-	var way: Vector3 = (goal-stag.position).slide(Vector3.UP)
+	var way: Vector3 = (goal-friend.position).slide(Vector3.UP)
 	still = way.length()<.3
-	stag.visible = not g.spirit and stag.position.distance_to(g.hero.position)<110.
-	if not stag.visible and still:
+	friend.visible = not g.spirit and friend.position.distance_to(g.hero.position)<110.
+	if not friend.visible and still:
 		return
 	var moved := 0.
 	var steer := 0.
 	if not still:
 		moved = minf(way.length(),9.5*dt)
-		var turn := angle_difference(stag.rotation.y,atan2(-way.x,-way.z))
+		var turn := angle_difference(friend.rotation.y,atan2(-way.x,-way.z))
 		steer = clampf(turn,-3.*dt,3.*dt)*2.
-		stag.rotation.y += steer
-		var at := stag.position+way.normalized()*moved
-		stag.position = land.terra.on(at.x,at.z)
+		friend.rotation.y += steer
+		var at := friend.position+way.normalized()*moved
+		friend.position = land.terra.on(at.x,at.z)
 	elif leading(o):
 		# It waits, looking back at whoever follows.
-		var back: Vector3 = g.hero.position-stag.position
-		steer = clampf(angle_difference(stag.rotation.y,atan2(-back.x,-back.z)),-1.4*dt,1.4*dt)
-		stag.rotation.y += steer
-	stag.get_node("Stag").pose(dt,moved/.8,steer/maxf(dt,.001))
+		var back: Vector3 = g.hero.position-friend.position
+		steer = clampf(angle_difference(friend.rotation.y,atan2(-back.x,-back.z)),-1.4*dt,1.4*dt)
+		friend.rotation.y += steer
+	if wolf:
+		phase += dt
+		wolf.run(phase,clampf(moved/maxf(dt,.001)/4.,0.,1.))
+		return
+	friend.get_node("Stag").pose(dt,moved/.8,steer/maxf(dt,.001))

@@ -8,20 +8,29 @@ extends RefCounted
 # kind   talk   somebody of the open lands ("who", see lande.gd PEOPLE)
 #        touch  one place ("at"), a word on the button, then a page
 #        three  three places; "echo" asks for Eco instead of the button
+#        trail  places found one after the other, each only after the last
+#        order  three places in the right order, which the pages tell; a wrong
+#               one starts again, and after two the screen shows the way
 #        fight  whoever waits at "at"
 #        watch  stay inside "ring" for "lap" seconds while they come
 #        lead   follow the stag from point to point
 #        mira   the end: the village where all the roads meet
+# prop   what stands at the places of the step (esordio_scena.gd "thing"), and
+#        "show" when: todo, done, both, from (this step on) or always
 # id     named only where esordio_scena.gd puts something of its own
 # foes   family (branco.gd), place from "at", name, share of its usual life;
 #        in a "three" the first number says which place wakes it, in a "watch"
 #        the second at which it comes.
 const Foe = preload("res://branco.gd")
 const Terra = preload("res://lande_terra.gd")
+const MAN := 0
 const ELF := 1
+const FERAL := 3
 const DEAD := 4
 const TEODORA := 7
 const CORRADO := 4
+const BERTA := 1
+const LIVIA := 5
 
 const RACES := {
 	DEAD:{"trial":"morvano","title":"La lapide bianca","home":Vector2(236,79),"look":Vector2(236,93),"stone":Vector2(236,93),
@@ -77,18 +86,71 @@ const RACES := {
 			{"kind":"lead","marks":[Vector2(-78,-2),Vector2(-60,4),Vector2(-42,13),Vector2(-20,21)],"travel":"Segui il cervo bianco","help":"Il cervo va verso il borgo di Mira, dove gli animali del bosco non entrano mai."},
 			{"kind":"mira","travel":"Entra nel borgo e cerca Mira","help":"Il cervo si è fermato davanti a una casa sola. Chi ci abita si chiama Mira."},
 		]},
+	FERAL:{"trial":"ferino","title":"L’ululato che manca","home":Vector2(210,5),"look":Vector2(213,1),
+		"road":[Vector2(222,2),Vector2(244,6),Vector2(264,8),Vector2(284,4),Vector2(196,3),Vector2(176,0),Vector2(158,3),Vector2(146,10),Vector2(122,4),Vector2(98,6),Vector2(84,4),Vector2(62,10),Vector2(30,13),Vector2(12,18)],
+		"steps":[
+			{"kind":"touch","at":Vector2(213,1),"verb":"Fiuta","prop":"beds","show":"always","page":"beds","travel":"Raggiungi i giacigli del branco","help":"Il branco dorme accanto all’ovile da tre inverni. Un giaciglio è ancora caldo, e non sai di chi sia."},
+			{"kind":"talk","who":LIVIA,"page":"livia","help":"Livia divide il pascolo con voi, e di notte tiene un occhio aperto. Abita nella casa dell’ovile."},
+			{"kind":"trail","verb":"Fiuta","prop":"scent","show":"todo","marks":[Vector2(222.6,5.2),Vector2(238,7),Vector2(253,9),Vector2(270,8),Vector2(286,2)],"lines":["Lana bagnata e resina • È passata di qui prima dell’alba","Sangue vecchio, poco • Zoppica dalla zampa davanti","Ferro e sudore • Qualcuno la seguiva","Paura • Non la sua: quella dei suoi","Neve, e poi niente • Come se l’odore avesse dimenticato di chi era"],
+				"foes":[[1,Foe.WOLF,Vector2(6,2),"Lupo smarrito",1.],[1,Foe.WOLF,Vector2(6,-4),"Lupo smarrito",1.],[3,Foe.TOLL,Vector2(5,4),"Cacciatore di pelli",1.]],
+				"travel":"Segui l’odore","help":"C’è una scia, verso est. Ogni traccia porta alla successiva. I lupi che incontri non ti riconoscono: si muovono in cerchio e mordono uno alla volta."},
+			{"kind":"fight","at":Vector2(290,5),"foes":[[0,Foe.WOLF,Vector2(0,3),"Lupo smarrito",1.],[0,Foe.WOLF,Vector2(3,-2),"Lupo smarrito",1.],[0,Foe.WOLF,Vector2(-3,-3),"Lupo smarrito",1.]],"travel":"Raggiungi il branco, in fondo alla scia","help":"Erano il tuo branco fino a ieri. Senza la voce che li chiamava non sanno più chi è amico."},
+			{"kind":"touch","at":Vector2(291.2,4.2),"verb":"Guarda","prop":"horn","show":"todo","page":"horn","travel":"Raggiungi l’oggetto tra l’erba","help":"Qualcosa è caduto nell’erba, dove l’odore finisce."},
+			{"kind":"watch","id":"watch","at":Vector2(277,7),"verb":"Suona il corno","ring":9.,"lap":44.,"foes":[[2.,Foe.TOLL,Vector2(-9,2),"Cacciatore di pelli",1.],[6.,Foe.WOLF,Vector2(8,4),"Lupo smarrito",1.],[7.,Foe.WOLF,Vector2(8,-5),"Lupo smarrito",1.],[24.,Foe.TOLL,Vector2(-8,-5),"Cacciatore di pelli",1.]],
+				"travel":"Raggiungi il dosso sopra il sentiero","help":"Dal dosso il corno si sente fino all’ovile. Suonalo e resta nel cerchio per quarantaquattro secondi. Fuori dal cerchio il tempo si ferma. Risponderà chi ti cerca, e anche chi ti dà la caccia."},
+			{"kind":"fight","at":Vector2(270,8),"foes":[[0,Foe.ALPHA,Vector2(-2,-1),"Il Muto",1.2],[0,Foe.WOLF,Vector2(3,2),"Lupo smarrito",.9]],"travel":"Affronta il Muto","help":"È il più grosso del branco, e da stanotte non riesce più a ululare. Ha preso il comando con i denti. Spostati quando si accuccia."},
+			{"kind":"touch","at":Vector2(269,7),"verb":"Avvicinati","page":"mute","travel":"Torna dove è caduto il Muto","help":"Il Muto respira ancora. Il resto del branco è seduto intorno, e ti guarda."},
+			{"kind":"lead","marks":[Vector2(256,9),Vector2(228,3),Vector2(200,3),Vector2(180,-1)],"travel":"Segui la Grigia","help":"La lupa più vecchia del branco si è alzata per prima. Va verso ovest, e ogni tanto si volta."},
+			{"kind":"three","verb":"Apri la gabbia","prop":"cage","show":"todo","marks":[Vector2(180,-6),Vector2(166,2.8),Vector2(152,6)],"lines":["La prima è aperta • Una volpe esce, si scrolla e non ringrazia","La seconda è aperta • Sul ferro c’è un segno: una campanella","L’ultima è aperta • Dentro c’era un cane. Ha un collare senza nome"],
+				"foes":[[0,Foe.TOLL,Vector2(5,4),"Cacciatore di pelli",1.],[1,Foe.TOLL,Vector2(-5,3),"Cacciatore di pelli",1.],[1,Foe.TOLL,Vector2(-5,-3),"Cacciatore di pelli",1.]],
+				"travel":"Raggiungi una gabbia lungo la strada","help":"La Grigia non va oltre: puzza di ferro. Lungo la strada ci sono tre gabbie. Aprile."},
+			{"kind":"fight","at":Vector2(122.6,2.6),"foes":[[0,Foe.CHIEF,Vector2(-3,0),"Il Conciatore",.9],[0,Foe.TOLL,Vector2(2,3),"Cacciatore di pelli",1.]],"travel":"Segui la strada verso ovest","help":"L’odore di cuoio e di sale viene dal bivio. Il Conciatore compra il silenzio degli animali, uno alla volta. Colpisce a ventaglio e poi in cerchio: guarda il segno a terra."},
+			{"kind":"touch","at":Vector2(65.6,10.8),"verb":"Fiuta","prop":"scent","show":"todo","page":"mill","travel":"Raggiungi il mulino di Berta","help":"Dal mulino arriva odore di pane. Anche lì c’è qualcosa che non torna."},
+			{"kind":"fight","at":Vector2(32,12),"foes":[[0,Foe.FALLEN,Vector2(-2,2),"Viandante senza odore",1.],[0,Foe.FALLEN,Vector2(2,1),"Viandante senza odore",1.],[0,Foe.FALLEN,Vector2(0,-3),"Viandante senza odore",1.]],"travel":"Prosegui verso il borgo di Mira","help":"Tre figure sulla strada. Camminano come persone, ma il vento passa e non porta niente."},
+			{"kind":"mira","travel":"Entra nel borgo e cerca Mira","help":"Nell’aria del borgo c’è un filo di odore di neve. Viene da una casa sola. Chi ci abita si chiama Mira."},
+		]},
+	MAN:{"trial":"umano","title":"Il terzo piatto","home":Vector2(60,12),"look":Vector2(62,1),
+		"road":[Vector2(74,6),Vector2(84,4),Vector2(98,-3),Vector2(110,-8),Vector2(88,-10),Vector2(92,-20),Vector2(46,11),Vector2(30,13),Vector2(12,18)],
+		"steps":[
+			{"kind":"touch","at":Vector2(56.4,13),"verb":"Siediti","reach":3.,"prop":"table","show":"always","page":"table","travel":"Raggiungi la tavola davanti al mulino","help":"Berta apparecchia fuori, quando il tempo tiene. Stamattina ci sono tre piatti."},
+			{"kind":"talk","who":BERTA,"page":"berta","help":"Berta è davanti alla porta, con le mani ferme nel grembiule."},
+			{"kind":"three","verb":"Cerca","prop":"spill","show":"both","marks":[Vector2(72.4,8),Vector2(47.6,-9.4),Vector2(72,2)],"lines":["Un fischietto di legno, sotto una panca • Ha i segni di denti piccoli","Due nomi incisi su un fienile, dentro un cuore storto • Uno è il tuo. L’altro è bianco","Una giacca appesa a un chiodo • Farina sulle spalle, e un biglietto: «Prima l’acqua, poi la pietra, per ultimo il vento»"],
+				"foes":[[1,Foe.FALLEN,Vector2(4,3),"Bracciante senza nome",1.],[1,Foe.FALLEN,Vector2(-4,3),"Bracciante senza nome",1.]],
+				"travel":"Raggiungi un posto che conosci","help":"Chi viveva qui ha lasciato cose in giro, come tutti. Cerca vicino alle case e al vecchio fienile."},
+			{"kind":"order","verb":"Tira la leva","prop":"lever","show":"both","names":["Acqua","Pietra","Vento"],"marks":[Vector2(68,11),Vector2(50.4,3.6),Vector2(56,8)],"lines":["L’acqua scende • Sotto i tuoi piedi, qualcosa si sveglia","La pietra gira • Il pavimento trema come nelle notti d’infanzia, sotto le coperte","Il vento prende le pale • Il mulino canta, e la canzone ha due voci"],"wrong":"Il mulino tossisce e si ferma • Non era questo l’ordine",
+				"foes":[],"travel":"Raggiungi una leva del mulino","help":"Avviare il mulino era compito di chi manca. Le leve sono tre e l’ordine conta: era scritto sul biglietto nella giacca. Prima l’acqua."},
+			{"kind":"watch","id":"watch","at":Vector2(62,11),"verb":"Lascia girare il mulino","ring":9.,"lap":46.,"foes":[[2.,Foe.TOLL,Vector2(9,1),"Decimatore",1.],[5.,Foe.FALLEN,Vector2(-8,2),"Bracciante senza nome",1.],[22.,Foe.TOLL,Vector2(8,4),"Decimatore",1.],[26.,Foe.FALLEN,Vector2(-7,-2),"Bracciante senza nome",1.]],
+				"travel":"Raggiungi l’aia del mulino","help":"Il rumore si sente fino ai campi, e qualcuno viene a farlo smettere. Resta nel cerchio per quarantasei secondi. Fuori dal cerchio il tempo si ferma. Se un Decimatore ti ruba le corone, inseguilo."},
+			{"kind":"trail","verb":"Segui la farina","prop":"spill","show":"both","marks":[Vector2(73.6,6.4),Vector2(86,2.4),Vector2(96,-3),Vector2(103.2,-6.8)],"lines":["Una riga bianca sull’erba • Un sacco bucato, su un carro pesante","Il carro ha girato a est • I solchi sono profondi","Qui qualcuno ha provato a scappare • Un solo paio di scarpe","Fumo, e voci • La farina finisce tra le tende"],
+				"foes":[[2,Foe.TOLL,Vector2(5,2),"Decimatore",1.]],"travel":"Segui la farina","help":"Quando il mulino si ferma, sull’erba resta una scia di farina che ieri non c’era. Seguila."},
+			{"kind":"fight","at":Vector2(111,-9.4),"foes":[[0,Foe.CHIEF,Vector2(1,-2),"Il Decimatore capo",.9],[0,Foe.TOLL,Vector2(-4,1),"Decimatore",1.],[0,Foe.TOLL,Vector2(4,2),"Decimatore",1.]],"travel":"Raggiungi le tende","help":"Prendono la decima di tutto: grano, corone, persone. Il capo colpisce a ventaglio e poi in cerchio: guarda il segno a terra prima di avvicinarti."},
+			{"kind":"touch","at":Vector2(115.2,-7.2),"verb":"Fruga nel carro","reach":3.4,"prop":"cart","show":"from","page":"cart","travel":"Raggiungi il carro della farina","help":"È il carro del mulino. La spiga dipinta sulla sponda l’hai fatta tu."},
+			{"kind":"fight","at":Vector2(93,-21),"foes":[[0,Foe.WEEPER,Vector2(0,-1),"Colei che sparecchia",1.4],[0,Foe.FALLEN,Vector2(4,2),"Bracciante senza nome",1.]],"travel":"Raggiungi il cerchio di pietre, a nord","help":"Da bambini vi nascondevate nel cerchio di pietre. Adesso c’è qualcuno, in mezzo, che canta. Quando canta, interrompila con V."},
+			{"kind":"touch","at":Vector2(95.6,-22.4),"verb":"Leggi la pietra","page":"circle","travel":"Raggiungi la pietra dei vostri giochi","help":"Una delle pietre ha dei segni bassi, all’altezza di un bambino."},
+			{"kind":"touch","at":Vector2(56.4,13),"verb":"Decidi","reach":3.,"page":"plate","travel":"Torna alla tavola del mulino","help":"Berta non ha toccato niente. Il terzo piatto è ancora lì."},
+			{"kind":"three","verb":"Accendi","prop":"lamp","show":"always","marks":[Vector2(46,11),Vector2(33,12),Vector2(21.6,17)],"lines":["Il primo lume è acceso • Berta, dall’aia, alza una mano","Il secondo è acceso • Qualcuno, nei campi, smette di camminare a vuoto","L’ultimo è acceso • Chi torna, adesso, vede la strada"],
+				"foes":[[1,Foe.FALLEN,Vector2(-4,3),"Viandante senza nome",1.],[1,Foe.FALLEN,Vector2(-4,-3),"Viandante senza nome",1.]],
+				"travel":"Accendi i lumi lungo la strada","help":"Berta vuole i lumi accesi fino al borgo, stanotte e tutte le notti. Per chi deve ancora tornare."},
+			{"kind":"mira","travel":"Entra nel borgo e cerca Mira","help":"Mira compra la farina da Berta da sempre. Se qualcuno ricorda chi la portava, è lei."},
+		]},
 }
 
 const OPENING := {
+	FERAL:["L’OVILE DI LIVIA","I Ferini non si chiamano per nome. All’alba uno ulula, gli altri rispondono, e così ognuno sa chi c’è.\n\nPoco prima dell’alba è suonata una campana. Un colpo solo, lontano, verso l’abbazia. Lassù nessuno la suona da anni.\n\nPoi il sole è sorto, e nessuno ha ululato. Il branco aspettava. Tu aspettavi. Nessuno ricordava chi doveva cominciare."],
+	MAN:["IL MULINO DI BERTA","Gli Umani ricordano con le mani: il pane si fa così, la porta si chiude così, a tavola ci si siede in quest’ordine.\n\nPoco prima dell’alba è suonata una campana. Un colpo solo, lontano, verso l’abbazia. Lassù nessuno la suona da anni.\n\nBerta ha apparecchiato come ogni mattina. Poi si è fermata, con un piatto in mano, a contare le sedie."],
 	DEAD:["IL CAMPOSANTO DEI CIPRESSI","I Morvani non temono i morti: li tengono in ordine. Ogni sera, da quando sai camminare, passi tra le tombe e saluti ciascuno per nome.\n\nPoco prima dell’alba è suonata una campana. Un colpo solo, lontano, verso l’abbazia. Lassù nessuno la suona da anni.\n\nHai rifatto il giro. Una lapide è diventata bianca. Ieri c’era un nome, e tu quel nome lo sapevi."],
 	ELF:["LA VECCHIA QUERCIA","Gli Elfi del crepuscolo contano gli anni con le foglie di una quercia sola. Stanotte la veglia toccava a te.\n\nPoco prima dell’alba è suonata una campana. Un colpo solo, lontano, verso l’abbazia. Lassù nessuno la suona da anni.\n\nLa quercia ha avuto un brivido. Poi ha cominciato a perdere le foglie. Tutte."],
 }
 const WELCOME := {
+	FERAL:"Mira non arretra. Quasi tutti lo fanno, almeno di mezzo passo.\n\nAnnusi l’aria sulla soglia. Lei se ne accorge e sorride a metà.\n\n«Stamattina i cani del borgo si sono messi tutti rivolti a est, e hanno aspettato. Ho aspettato anch’io. Non so che cosa.»\n\nLe racconti dell’alba senza voce. Lei chiude la finestra, piano.\n\n«Allora non manca soltanto qui.»",
+	MAN:"Mira ha già in mano le monete per la farina. Poi vede che non hai sacchi, e le mette giù una alla volta.\n\n«Di solito non vieni tu.» Si ferma. «Di solito viene… aspetta. Entrava senza bussare. Mi rubava le noci.»\n\nLe racconti del terzo piatto. Lei guarda la sua tavola, apparecchiata per due.\n\n«Qui non abita nessun altro» dice. Non sembra convinta.",
 	DEAD:"Mira guarda la polvere bianca che hai sulle mani, e non chiede di che cosa sia.\n\n«Vieni dal camposanto dei Cipressi. Teodora mi scriveva ogni autunno: quanti morti nuovi, quanti nomi. Quest’anno la lettera era bianca.»\n\nLe racconti del campanaro, e lei si siede.\n\n«Saliva qui a prendere il pane, prima di andare alla corda. So che lo faceva. Non so più come lo chiamavo.»",
 	ELF:"Mira è sulla porta, con una ciotola d’acqua in mano. Il cervo non c’è più, ma la ciotola è mezza vuota.\n\n«Viene da me da quando ero bambina. Mai di giorno. Mai con qualcuno dietro.»\n\nLe racconti della quercia. Lei si tocca il polso, come chi cerca un bracciale che non c’è.\n\n«Stamattina ho apparecchiato per due. Non so per chi fosse l’altro piatto.»",
 }
 const TOLL := "\n\n«Quella campana porta via i nomi. Tre custodi la tengono sveglia, a nord, sulla strada dell’abbazia. Finché vegliano, suonerà ancora.»"
 const EARLY := {
+	FERAL:"«Hai ancora l’odore di una pista addosso» dice Mira. «Lo sento perfino io. Se vuoi seguirla fino in fondo, io resto qui. Se vuoi restare, il lavoro non manca.»",
+	MAN:"«Berta sa che sei qui?» chiede Mira. «Hai la faccia di chi si è alzato a metà di un pasto. Se vuoi tornare a finire, io resto qui. Se vuoi restare, il lavoro non manca.»",
 	DEAD:"«Hai lasciato una candela accesa da qualche parte» dice Mira. «Si vede da come ti volti. Se vuoi finire quello che hai cominciato, io resto qui. Se vuoi restare, il lavoro non manca.»",
 	ELF:"«C’è un cervo che ti aspetta» dice Mira, guardando il bosco dietro di te. «Loro non aspettano mai nessuno. Se vuoi andare, io resto qui. Se vuoi restare, il lavoro non manca.»",
 }
@@ -96,6 +158,16 @@ const EARLY := {
 # title, words, rows: [answer, what follows]. "next" goes on, "wrong" stays,
 # a number is a choice that is kept, "gift" goes on and gives something to wear.
 const PAGES := {
+	"beds":["I GIACIGLI","Sette conche nell’erba, vicine. Le conosci tutte: resina, latte, cenere, pioggia, cuoio, miele.\n\nLa settima sa di neve. È ancora tiepida. È quella al centro, dove dorme chi si sveglia per primo.\n\nProvi a ricordare un muso, un passo, una voce. C’è solo il posto vuoto in mezzo agli altri.",[["Chiedi a Livia","next"]]],
+	"livia":["LIVIA   •   PASTORA","«Lascio fuori sette ciotole, ogni sera. L’ho fatto anche ieri. E stamattina mi sono chiesta perché sette, se siete in sei.»\n\nLivia ha una ciotola in mano. Dentro c’è un ciuffo di pelo bianco e grigio.\n\n«Il branco è scappato verso est quando è suonata la campana. Correvano come se qualcuno li chiamasse dalla parte sbagliata.»\n\nTi lancia un fagotto. «Copriti. Non tutti, là fuori, capiscono che sei gente.»",[["Cerca la scia","gift"]]],
+	"horn":["IL CORNO","Un corno di montone, consumato dove si appoggiano le labbra. Lo giri tra le mani e le dita trovano da sole le tacche.\n\nChi non aveva più fiato per ululare suonava questo. Ogni alba, per prima, perché voi sapeste di esserci tutti.\n\nEra vecchia. Era vostra. Il resto non torna.\n\nDal dosso, il corno si sentirebbe fino all’ovile.",[["Prendi il corno","next"]]],
+	"mute":["IL MUTO","Il lupo apre la bocca e non esce niente. Ci prova ancora. Ha gli occhi di chi si sveglia in una casa che non è la sua.\n\nNon voleva il comando. Voleva che qualcuno, uno qualsiasi, facesse rumore.\n\nIl branco aspetta. Hai il corno in mano, e qualcuno deve cominciare.",[["Affida il corno al branco\nOgni alba qualcuno potrà chiamare",1],["Tieni il corno e ulula tu\nPrometti di riportare la voce che manca",2]]],
+	"mill":["IL MULINO DI BERTA","Pane, farina, legna di melo. E due odori di persona, intrecciati sulla stessa porta.\n\nUno è di Berta. L’altro è dappertutto: sulla maniglia, sulla panca, su una giacca appesa. Ma quando chiedi di chi sia, Berta guarda la giacca come se la vedesse adesso.\n\n«Sarà rimasta da qualche fiera» dice.\n\nNon manca solo una voce al tuo branco.",[["Prosegui verso il borgo","next"]]],
+	"table":["TRE PIATTI","Il tuo, quello di Berta, e un terzo. Il cucchiaio è a sinistra: chi si siede lì è mancino.\n\nLa sedia ha una gamba più corta, e sotto c’è un pezzo di legno messo apposta perché non balli. L’hai intagliato tu. Ricordi il coltello, il legno, il pomeriggio.\n\nNon ricordi per chi.",[["Parlane con Berta","next"]]],
+	"berta":["BERTA   •   MUGNAIA","«Ho apparecchiato per tre. Le mani lo sapevano, io no.»\n\nBerta si guarda intorno. Il mulino è fermo.\n\n«E poi c’è questo. Io so fare il pane, tu sai caricare i sacchi. Ma chi lo faceva partire, il mulino? Ci pensavo prima, e mi è venuto freddo.»\n\nStacca un indumento dal filo e te lo mette in mano. «Cerca in giro. Chi vive in un posto lascia sempre qualcosa.»",[["«Torno subito.»","gift"]]],
+	"cart":["IL CARRO DEL MULINO","Dodici sacchi, tutti con la spiga. Uno è bucato e non ha smesso di perdere farina.\n\nSotto la panca c’è il libro delle consegne. La grafia pende a sinistra. L’ultima riga dice: «Abbazia. Dodici sacchi e una corda nuova. Pagato prima, da uno che non ha voluto dire il nome.»\n\nIn fondo alla pagina c’è uno scarabocchio: un cerchio di pietre, e due figure piccole in mezzo.",[["Vai al cerchio di pietre","next"]]],
+	"circle":["IL CERCHIO DI PIETRE","Due file di tacche, una per ogni estate. Una è la tua, con le date. L’altra sale accanto, sempre un dito più in alto, e poi ti supera.\n\nSotto c’è una frase storta, scritta in due: «Chi si perde aspetta qui.»\n\nAspetti un poco. Non viene nessuno.\n\nPoi ti accorgi che non sei tu a dover aspettare.",[["Torna al mulino","next"]]],
+	"plate":["TRE PIATTI","Racconti tutto a Berta: il carro, la corda nuova, l’abbazia, le tacche sulla pietra.\n\n«Allora non sono matta» dice lei. Ci mette un po’ a dirlo.\n\n«Mira sta sotto l’abbazia da sempre. Compra la farina da noi, ogni settimana. Se c’è qualcuno che ricorda, è lei.»\n\nGuarda il terzo piatto, ma non lo tocca. Lo lascia decidere a te.",[["Rimetti dritto il terzo piatto\nChi torna deve trovare il suo posto",1],["Porta con te il cucchiaio\nLo restituirai di persona",2]]],
 	"stone":["LA LAPIDE BIANCA","Il marmo è liscio, come se nessuno l’avesse mai toccato. Ci passi sopra le dita e cerchi le lettere.\n\nDa sotto, qualcuno bussa. Tre colpi educati.\n\n«Scusa» dice una voce. «So che è presto. Sapresti dirmi come mi chiamo?»\n\nApri la bocca per rispondere. Non esce niente.",[["«Lo chiedo a Teodora. Non andare via.»","next"]]],
 	"teodora":["TEODORA   •   CUSTODE","Teodora sfoglia il registro fino alla pagina giusta. C’è una riga vuota tra due righe piene.\n\n«L’ho scritta io. È la mia calligrafia, prima e dopo. In mezzo ho scritto qualcuno, e non so chi.»\n\nChiude il libro piano, per non svegliarlo.\n\n«I vivi dimenticano. Chiedi ai tre che stanno fuori dal muro: loro non hanno altro da fare che ricordare. E copriti, che la gente senza nome ha freddo e si attacca.»",[["«Vado a chiedere.»","gift"]]],
 	"riddle":["LA LAPIDE BIANCA","«Sei di nuovo tu» dice la voce. «Ti riconosco dal passo. È bello riconoscere qualcuno.»\n\nGli racconti le mani segnate dalla canapa, i rintocchi contati con le dita, la corda nuova portata all’abbazia.\n\n«Allora, che cosa facevo?»",[["«Il pescatore: tiravi le reti.»","wrong"],["«Il campanaro: suonavi la campana.»","next"],["«Il carrettiere: legavi i carichi.»","wrong"]]],
@@ -106,7 +178,7 @@ Accanto c’è un mattone ancora crudo. Qualcuno ci ha scritto con un chiodo, in
 «L’ho tagliata perché non suoni più. Se suona, non sono io.»
 
 Sotto c’era una firma. Adesso c’è solo il segno di un pollice.",[["Riporta la notizia al camposanto","next"]]],
-	"carve":["LA LAPIDE BIANCA","Colei che cancella non ha lasciato niente, soltanto gesso sull’erba.\n\n«Il campanaro» ripete la voce. «Sì. E la corda l’ho tagliata io, prima di morire. Quella campana non può suonare.»\n\nUn silenzio lungo.\n\n«Eppure stanotte l’ho sentita anch’io. Vai da Mira, al borgo oltre il ponte: abita sotto l’abbazia da sempre. E la pietra… fai tu. Mi fido.»",[["Incidi «Il campanaro»\nQualcosa resta, anche se non è il nome",1],["Lascia la pietra bianca\nPrometti di tornare col nome vero",2]]],
+	"carve":["LA LAPIDE BIANCA","Colei che cancella non ha lasciato niente, soltanto gesso sull’erba.\n\n«Il campanaro» ripete la voce. «Sì. E la corda l’ho tagliata io, prima di morire. Quella campana non può suonare.»\n\nUn silenzio lungo.\n\n«Eppure stanotte l’ho sentita anch’io. Vai da Mira, al borgo oltre il ponte: abita sotto l’abbazia da sempre. E la pietra… fai tu. Mi fido.»",[["Incidi «Il campanaro»\nQualcosa resta, anche se non è il nome",1],["La pietra rimane bianca\nPrometti di tornare col nome vero",2]]],
 	"valbruma":["VALBRUMA","Bussi. La porta si apre da sola.\n\nLa tavola è apparecchiata e il pane è tagliato. Sul muro c’è una fila di chiodi con sopra i nomi di chi ci appendeva il cappello. I nomi sono bianchi.\n\nEsci e provi la casa accanto. E quella dopo.\n\nNel tuo camposanto manca un nome. Qui mancano tutti.",[["Guarda le case rimaste aperte","next"]]],
 	"oak":["LA VECCHIA QUERCIA","La corteccia è fredda. Sotto, dove di solito senti salire la linfa, c’è solo il ricordo di un rumore.\n\nLa quercia sapeva i nomi di tutti gli Elfi nati nella Selva, uno per foglia. Adesso stanno per terra, e non riesci a leggerne nemmeno uno.\n\nIntorno al tronco, tre germogli sono ancora chiusi. Dormono. Forse loro hanno sentito qualcosa.",[["Svegliali con l’Eco","next"]]],
 	"corrado":["CORRADO   •   CACCIATORE","«Bianco, con una foglia sola tra le corna. È passato adesso.»\n\nCorrado non ha più la balestra in mano da anni, ma le mani ancora la cercano.\n\n«Non è l’unico che lo ha visto. Due bracconieri gli stanno dietro da stanotte, e hanno acceso fuochi nella pineta per spingerlo dove vogliono loro.»\n\nStacca qualcosa dal muro. «Prendi. A me stava stretto già quando ero giovane. A est, sul sentiero.»",[["«Grazie. Lo trovo prima di loro.»","gift"]]],
@@ -120,11 +192,13 @@ Nella ciotola delle offerte non ci sono monete. C’è una foglia di quercia, e 
 L’ultima ordinazione è diversa. «Un cervo bianco, vivo o morto, purché con la foglia. Pagamento anticipato. Consegna all’abbazia, a nord.»
 
 Le monete sono in un sacchetto. Hanno il bordo consumato e nessuna faccia sopra. Il nome di chi le ha date è una macchia bianca.",[["Chiudi il registro","next"]]],
-	"free":["IL CERVO BIANCO","Tagli l’ultima corda. Il cervo si alza e non scappa.\n\nAbbassa la testa finché l’ultima foglia della quercia ti sfiora la fronte. C’è scritto un nome, e per un momento lo leggi: è il tuo.\n\nPoi l’inchiostro comincia a sbiadire.",[["Prendi la foglia\nLa terrai tu al sicuro",1],["Lasciala tra le sue corna\nSa dove portarla",2]]],
+	"free":["IL CERVO BIANCO","Tagli l’ultima corda. Il cervo si alza e non scappa.\n\nAbbassa la testa finché l’ultima foglia della quercia ti sfiora la fronte. C’è scritto un nome, e per un momento lo leggi: è il tuo.\n\nPoi l’inchiostro comincia a sbiadire.",[["Prendi la foglia\nLa terrai tu al sicuro",1],["Affida la foglia a lui\nSa dove portarla",2]]],
 }
 const WRONG := "La voce ci pensa • «No. Me lo ricorderei dalle mani.»"
-const KEPT := {DEAD:"La candela è finita • Qualcuno la guarda, dal buio",ELF:"Hai resistito • Il bosco torna a respirare"}
+const KEPT := {FERAL:"Il corno tace • Dal sentiero risponde un respiro pesante",MAN:"Il mulino rallenta • Sull’erba è comparsa una riga bianca",DEAD:"La candela è finita • Qualcuno la guarda, dal buio",ELF:"Hai resistito • Il bosco torna a respirare"}
 const CHOSEN := {
+	FERAL:["","Il corno resta al branco • La prima nota è storta. La seconda no","Ululi • Sei voci rispondono, e tutte lasciano una pausa per la settima"],
+	MAN:["","Il terzo piatto resta dov’è • Berta ci mette sopra una fetta di pane","Hai preso il cucchiaio • È più leggero dalla parte sinistra"],
 	DEAD:["","Hai inciso «Il campanaro» • La voce, piano: «Fa già meno freddo.»","La pietra resta bianca • «Allora ti aspetto. Non ho impegni.»"],
 	ELF:["","Hai l’ultima foglia della quercia • È tiepida, come una mano","Il cervo tiene la foglia • Fa tre passi, e si volta a vedere se lo segui"],
 }

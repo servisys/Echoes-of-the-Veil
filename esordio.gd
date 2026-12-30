@@ -22,6 +22,8 @@ const WAKE := 47.
 const HUSH := 32.
 const HOME := 48.
 # How near the hero must come before the stag moves on.
+# These steps count what has been found.
+const COUNTED := ["three","trail","order"]
 const SHY := 6.5
 # After a watch the last enemies have this long to show themselves.
 const STRAY := 14.
@@ -36,6 +38,8 @@ var pick := 0
 var told := false
 var burning := -1.
 var wait := .7
+# Wrong tries of a step that wants an order.
+var misses := 0
 var land
 var scene
 
@@ -60,7 +64,7 @@ func store(data):
 		data.set_value("esordio",key,get(key))
 
 func restore(g,data):
-	for spec in [["race",-1,4],["step",0,DONE],["marks",0,7],["down",0,1023],["pick",0,2]]:
+	for spec in [["race",-1,99],["step",0,DONE],["marks",0,31],["down",0,1023],["pick",0,2]]:
 		var v = data.get_value("esordio",spec[0],spec[1])
 		set(spec[0],clampi(v,spec[1],spec[2]) if v is int else spec[1])
 	told = data.get_value("esordio","told",false)==true
@@ -136,6 +140,7 @@ func go(g,to: int):
 	marks = 0
 	down = 0
 	burning = -1.
+	misses = 0
 	scene.dress(self)
 	g.lands.refresh(g)
 	refresh(g)
@@ -241,8 +246,9 @@ func places() -> Array:
 	match p.kind:
 		"touch","watch":
 			return [p.at] if p.kind=="touch" or burning<0. else []
-		"three":
-			return range(3).filter(func(i): return not seen(i)).map(func(i): return p.marks[i])
+		"three","order","trail":
+			var left := range(p.marks.size()).filter(func(i): return not seen(i))
+			return left.slice(0,1 if p.kind=="trail" else 9).map(func(i): return p.marks[i])
 	return []
 
 func at_hand(g) -> int:
@@ -254,7 +260,7 @@ func at_hand(g) -> int:
 	var list := places()
 	for i in list.size():
 		if g.near(land.terra.on(list[i].x,list[i].y),p.get("reach",2.8)):
-			return p.marks.find(list[i]) if p.kind=="three" else i
+			return p.marks.find(list[i]) if p.kind in COUNTED else i
 	return -1
 
 func verb(g) -> String:
@@ -284,19 +290,29 @@ func interact(g,alt: bool) -> bool:
 			scene.dress(self)
 			Foley.play(g.land,"gush",-4.,1.2)
 			g.say("Resta nel cerchio")
-		"three":
+		"three","trail":
 			mark(g,at_hand(g))
+		"order":
+			var i := at_hand(g)
+			if i==g.lands.bits(marks):
+				mark(g,i)
+			else:
+				misses += 1
+				marks = 0
+				Foley.play(g.land,"bell",-6.,.5)
+				scene.dress(self)
+				g.say(p.wrong)
 	return true
 
 func mark(g,i: int):
 	marks |= 1<<i
 	var p := plan()
 	var at: Vector3 = land.terra.on(p.marks[i].x,p.marks[i].y)
-	Foley.play(g.land,"echo" if race==T.DEAD or p.get("echo",false) else "gush",-4.,.9)
-	g.impact.sparks(g.land,at+Vector3.UP*.8,Color("cfe0ff") if race==T.DEAD else Color("b8f0a0"))
+	Foley.play(g.land,"echo" if race==T.DEAD or p.get("echo",false) else ("cloth" if p.kind=="trail" else "gush"),-4.,.9)
+	g.impact.sparks(g.land,at+Vector3.UP*.8,Color(["ffe0a8","b8f0a0","ffe0a8","cfe0ff","cfe0ff"][race]))
 	var n: int = g.lands.bits(marks)
 	# The lines tell a story: they come in their order, whatever the place.
-	g.say(p.lines[n-1]+"   •   %d di 3"%n)
+	g.say(p.lines[n-1]+"   •   %d di %d"%[n,p.marks.size()])
 	for k in p.foes.size():
 		if p.foes[k][0]==n-1:
 			call_up(g,k,p.marks[i])
@@ -348,7 +364,7 @@ func fell(g,key: int,foe) -> bool:
 		Foley.play(g.land,"coins",-5.)
 	if foe.family==Foe.BURNER:
 		g.lands.ember(g,at)
-	var chief: bool = foe.family in [Foe.WEEPER,Foe.CHIEF]
+	var chief: bool = foe.family in [Foe.WEEPER,Foe.CHIEF,Foe.ALPHA]
 	if chief:
 		g.say(foe.title+" cade")
 	g.loot.spoils(g,g.loot.COMMON,at,10 if chief else randi()%3,1. if chief else g.loot.SCANT)
@@ -385,15 +401,15 @@ func tick(g,dt: float):
 					call_up(g,k,p.at,true)
 			elif here.distance_to(p.at)>WAKE+14.:
 				clear(g)
-		"three":
-			if marks==7 and not standing(g):
+		"three","trail","order":
+			if marks==(1<<p.marks.size())-1 and not standing(g):
 				onward(g)
 		"watch":
 			if burning>=0.:
 				vigil(g,p,here,dt)
 		"lead":
 			if here.distance_to(p.marks[marks])<SHY and scene.still:
-				if marks==3:
+				if marks==p.marks.size()-1:
 					onward(g)
 				else:
 					marks += 1
@@ -443,10 +459,11 @@ func target(g) -> Vector3:
 	if p.kind=="talk":
 		return g.lands.actors[p.who].position
 	if p.kind=="lead":
-		return scene.stag.position
+		return scene.friend.position
 	var best: Vector3 = land.terra.on(p.at.x,p.at.y) if p.has("at") else here
 	var least := INF
-	for q in places():
+	# Who has tried twice is shown the right one.
+	for q in [p.marks[g.lands.bits(marks)]] if p.kind=="order" and misses>1 and marks+1<1<<p.marks.size() else places():
 		var spot: Vector3 = land.terra.on(q.x,q.y)
 		if spot.distance_to(here)<least:
 			least = spot.distance_to(here)
@@ -462,13 +479,13 @@ func guide(g,q):
 	var p := plan()
 	var title: String = T.RACES[race].title
 	var to := target(g)
-	if p.kind=="three":
-		title += " • %d/3"%g.lands.bits(marks)
+	if p.kind in COUNTED:
+		title += " • %d/%d"%[g.lands.bits(marks),p.marks.size()]
 	elif p.kind=="watch" and burning>=0.:
 		title += " • %d s"%maxi(0,ceili(p.lap-burning))
 	var Combat = preload("res://combat_guide.gd")
 	var close = Combat.focus(g)
-	if p.kind=="fight" or close and close.alert or p.kind=="three" and marks==7:
+	if p.kind=="fight" or close and close.alert or p.kind in COUNTED and places().is_empty():
 		return Combat.describe(q,g,title,to,p.get("travel","Difenditi"),p.help)
 	match p.kind:
 		"mira":
