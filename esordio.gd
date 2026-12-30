@@ -489,15 +489,15 @@ func guide(g,q):
 		return Combat.describe(q,g,title,to,p.get("travel","Difenditi"),p.help)
 	match p.kind:
 		"mira":
-			return q.step(g,title,to,4.,p.travel,"T Parla a Mira",[KEY_E],p.help)
+			return q.step(g,title,to,4.,p.travel,"F Parla a Mira",[KEY_E],p.help)
 		"talk":
 			var who: String = g.lands.PEOPLE[p.who]
-			return q.step(g,title,to,2.8,"Raggiungi "+who,"T Parla con "+who,[KEY_E],p.help)
+			return q.step(g,title,to,2.8,"Raggiungi "+who,"F Parla con "+who,[KEY_E],p.help)
 		"lead":
 			return q.step(g,title,to,0.,p.travel,p.travel,[],p.help)
 		"watch":
 			if burning>=0.:
 				return q.step(g,title,land.terra.on(p.at.x,p.at.y),p.ring,"Torna nel cerchio • Fuori il tempo si ferma","Resta nel cerchio",[],p.help)
 	if p.get("echo",false):
-		return q.step(g,title,to,2.8,p.travel,"K Usa Eco accanto al germoglio",[KEY_K],p.help)
-	return q.step(g,title,to,p.get("reach",2.8),p.travel,"T "+p.verb,[KEY_E],p.help)
+		return q.step(g,title,to,2.8,p.travel,"2 Usa Eco accanto al germoglio",[KEY_K],p.help)
+	return q.step(g,title,to,p.get("reach",2.8),p.travel,"F "+p.verb,[KEY_E],p.help)

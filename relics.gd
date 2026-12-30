@@ -66,5 +66,5 @@ static func guide(g,q):
 	var title = g.Path.ITEMS[g.seeking][0]
 	var stop := " Per interrompere la ricerca tocca l’oggetto tra i legami."
 	if g.seeking==1 and not g.spirit:
-		return q.step(g,title,goal(g),4,"Vai alla campana dell’abbazia","F Attraversa il Velo",[KEY_F],"Alla campana premi F. Cerca il forziere a est nel mondo degli spiriti."+stop)
-	return q.step(g,title,goal(g),2.5,"Cerca il forziere • "+title,"T Apri • "+title,[KEY_E],"Segui il rombo fino al forziere. Poi aprilo tra i legami dello Zaino."+stop)
+		return q.step(g,title,goal(g),4,"Vai alla campana dell’abbazia","G Attraversa il Velo",[KEY_F],"Alla campana premi G. Cerca il forziere a est nel mondo degli spiriti."+stop)
+	return q.step(g,title,goal(g),2.5,"Cerca il forziere • "+title,"F Apri • "+title,[KEY_E],"Segui il rombo fino al forziere. Poi aprilo tra i legami dello Zaino."+stop)

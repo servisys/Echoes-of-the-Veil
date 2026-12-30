@@ -46,7 +46,7 @@ func target(g) -> Vector3:
 func guide(g):
 	var goal := target(g)
 	if g.foes.is_empty():
-		return g.quest.step(g,"Transetto",goal,2. if goal==g.descent.CENTER+EXIT else -1.,"Segui il ponte a nord","T Entra nella Meridiana",[KEY_E],"I due sigilli si sono spezzati. Il passaggio è aperto.")
+		return g.quest.step(g,"Transetto",goal,2. if goal==g.descent.CENTER+EXIT else -1.,"Segui il ponte a nord","F Entra nella Meridiana",[KEY_E],"I due sigilli si sono spezzati. Il passaggio è aperto.")
 	return preload("res://combat_guide.gd").describe(g.quest,g,"Transetto",goal,"Spezza i sigilli laterali • %d/2"%(2-g.foes.size()),"Sconfiggi i custodi nelle due cappelle, in qualsiasi ordine. Il ponte a nord conduce alla Falciatrice.")
 
 func unlock(g,key):

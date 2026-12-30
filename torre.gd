@@ -300,9 +300,9 @@ func describe(g,q):
 		var help := "Il re aspetta in cima. Se cadi, riparti da questa porta e dal punto dello scontro a cui eri arrivato."
 		if fallen:
 			help = "Il re è libero. La prima campana aspetta la tua scelta."
-		return q.step(g,"La torre del re",road.court.TOWER,3.2,"Raggiungi la porta della torre","T Sali sulla torre",[KEY_E],help)
+		return q.step(g,"La torre del re",road.court.TOWER,3.2,"Raggiungi la porta della torre","F Sali sulla torre",[KEY_E],help)
 	if fallen:
-		return q.step(g,"La prima campana",CENTER,3.4,"Torna alla prima campana","T Decidi la sorte della campana",[KEY_E],"La scelta cambia la valle per sempre. Puoi scendere, parlare con chi vuoi e tornare quando hai deciso.")
+		return q.step(g,"La prima campana",CENTER,3.4,"Torna alla prima campana","F Decidi la sorte della campana",[KEY_E],"La scelta cambia la valle per sempre. Puoi scendere, parlare con chi vuoi e tornare quando hai deciso.")
 	var combat = preload("res://combat_guide.gd")
 	match depth:
 		0:

@@ -68,18 +68,18 @@ func title(side: int) -> String:
 func guide(g):
 	var p: Vector3 = g.hero.position-g.descent.CENTER
 	if not g.path.mastery and at_urn(p) and not passage:
-		return g.quest.step(g,"Urna spenta",g.descent.CENTER+Vector3(-blessing*7.7,0,1),1.9,"","T Ispeziona la cenere",[KEY_E],"C’è aria tra le pietre.")
+		return g.quest.step(g,"Urna spenta",g.descent.CENTER+Vector3(-blessing*7.7,0,1),1.9,"","F Ispeziona la cenere",[KEY_E],"C’è aria tra le pietre.")
 	if passage and (beyond(p) or at_urn(p)):
-		return g.quest.step(g,"Cripta del sole",g.descent.CENTER+Vector3(-blessing*16.,0,1),1.75,"Salta la fascia rossa • Raggiungi lo scrigno","T Apri lo scrigno",[KEY_E],"Le spine ti respingono. Salta un passo prima delle punte.")
+		return g.quest.step(g,"Cripta del sole",g.descent.CENTER+Vector3(-blessing*16.,0,1),1.75,"Salta la fascia rossa • Raggiungi lo scrigno","F Apri lo scrigno",[KEY_E],"Le spine ti respingono. Salta un passo prima delle punte.")
 	var goal := target(p)
 	var travel := "Brace +5 mischia • Brina +12 Eco"
-	var action := "T Prendi "+title(-1 if goal.x<0 else 1)
+	var action := "F Prendi "+title(-1 if goal.x<0 else 1)
 	var usable := goal.z==1 and goal.x!=0
 	if blessing:
 		travel = "Segui il ponte fino al varco rosso"
-		action = "T Scendi al trono"
+		action = "F Scendi al trono"
 		usable = goal.x==0 and goal.z<0
-	return g.quest.step(g,"Via delle urne",g.descent.CENTER+goal,1.9 if usable else -1.,travel,action,[KEY_E],"Una sola benedizione fino al ritorno in valle. F per uscire.")
+	return g.quest.step(g,"Via delle urne",g.descent.CENTER+goal,1.9 if usable else -1.,travel,action,[KEY_E],"Una sola benedizione fino al ritorno in valle. G per uscire.")
 
 func interact(g):
 	if blessing:

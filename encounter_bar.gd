@@ -61,13 +61,13 @@ func update_target(game):
 			elif f.root>0:
 				hint = "Bloccato %.1f s   •   %s"%[ceilf(f.root*10)/10,"Spostati" if danger else "Al sicuro"]
 			elif can_parry:
-				hint = "Ora • V Para" + ("   /   L Schiva" if game.dash<=0 else "")
+				hint = "Ora • 3 Para" + ("   /   CTRL Schiva" if game.dash<=0 else "")
 			elif f.perfect_window(game.hero.position) and game.dash<=0:
 				hint = "Schivata perfetta • Ora"
 		elif f.root>0:
-			hint = "Stordito • J Risposta" if game.riposte>0 else "Bloccato • %.1f s"%f.root
+			hint = "Stordito • 1 Risposta" if game.riposte>0 else "Bloccato • %.1f s"%f.root
 		elif game.near(f.actor.position,game.melee_radius()):
-			hint = "J • Colpo finale" if chain==2 else ("In mischia • Tieni J" if game.skin.arranged!=0 or game.battle_bar.auto else "In mischia • Clic destro o J")
+			hint = "1 • Colpo finale" if chain==2 else ("In mischia • Tieni J" if game.skin.arranged!=0 else ("In mischia" if game.battle_bar.auto else "In mischia • Clic destro o 1"))
 		else:
 			hint = "Avvicinati • %.1f m"%game.hero.position.distance_to(f.actor.position)
 	# Countdown and life bar move in small steps, not at every tick.

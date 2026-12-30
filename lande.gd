@@ -1211,7 +1211,9 @@ func guiding(g) -> bool:
 	return scene and tracked>=0 and calm(g) and tasks[tracked] in [1,2]
 
 func target(g) -> Vector3:
-	var i := tracked
+	return aim(g,tracked)
+
+func aim(g,i: int) -> Vector3:
 	if tasks[i]==2:
 		return actors[i].position
 	if i==1:
@@ -1254,20 +1256,20 @@ func guide(g,q):
 	var goal := target(g)
 	var stop := " Per abbandonarlo, apri il Diario."
 	if tasks[i]==2:
-		return q.step(g,TASKS[i],goal,2.8,"Torna da "+PEOPLE[i],"T Parla a "+PEOPLE[i],[KEY_E],"Hai fatto quello che serviva. Torna a raccontarlo.")
+		return q.step(g,TASKS[i],goal,2.8,"Torna da "+PEOPLE[i],"F Parla a "+PEOPLE[i],[KEY_E],"Hai fatto quello che serviva. Torna a raccontarlo.")
 	var help: String = HINTS[i]+stop
 	var combat = preload("res://combat_guide.gd")
 	if i==1:
 		if combat.focus(g):
 			return combat.describe(q,g,"La farina di Berta",goal,"Prendi i sacchi con la spiga",help)
-		return q.step(g,TASKS[1]+" • "+tally(1),goal,2.,"Raggiungi i sacchi nel campo dei Gabellieri","T Prendi il sacco",[KEY_E],help)
+		return q.step(g,TASKS[1]+" • "+tally(1),goal,2.,"Raggiungi i sacchi nel campo dei Gabellieri","F Prendi il sacco",[KEY_E],help)
 	if i==2 and not combat.focus(g):
-		return q.step(g,TASKS[2]+" • "+tally(2),goal,2.6,"Raggiungi il campanile a ovest" if rings<3 else "Affronta gli Annegati","T Suona la campana" if rings<3 else "Affronta gli Annegati",[KEY_E] if rings<3 else [],help)
+		return q.step(g,TASKS[2]+" • "+tally(2),goal,2.6,"Raggiungi il campanile a ovest" if rings<3 else "Affronta gli Annegati","F Suona la campana" if rings<3 else "Affronta gli Annegati",[KEY_E] if rings<3 else [],help)
 	if i>3 and not combat.focus(g):
 		var count: String = {9:"alla miniera",13:"al forte",17:"alle nozze"}.get(i,tally(i))
 		if i==6 and burning:
 			count += " • %d s"%ceili(oil)
-		return q.step(g,TASKS[i]+" • "+count,goal,7. if i in [7,9,13,17] else (3.2 if i==5 else (2.4 if i in THREES else 2.6)),["Cerca la prossima traccia","Raggiungi la pecora","Raggiungi la lanterna","Raggiungi le quattro lapidi in disparte","Raggiungi l’ometto caduto","Raggiungi la miniera sulla parete di ponente","Raggiungi il cippo da leggere","Raggiungi il focolaio","Raggiungi la scheggia che brilla","Raggiungi il forte in fondo alle dune","Raggiungi la chiusa abbassata","Raggiungi il compagno di Mirta","Raggiungi l’osso che brilla","Raggiungi l’arco delle nozze, in fondo alle saline"][i-4],["T Osserva la traccia","T Richiama la pecora","T Accendi la lanterna","T Tocca le lapidi nell’ordine giusto" if stone(g)>=0 else "Avvicinati a una lapide • Toccale nell’ordine giusto","T Rialza l’ometto","Abbatti il Ricevitore","T Leggi il nome","T Spegni il focolaio","T Raccogli la scheggia","Abbatti il Fonditore","T Alza la chiusa","T Libera il compagno","T Raccogli l’osso","Spezza la crosta della Voltata"][i-4],[KEY_E] if errand(g)>=0 else [],help)
+		return q.step(g,TASKS[i]+" • "+count,goal,7. if i in [7,9,13,17] else (3.2 if i==5 else (2.4 if i in THREES else 2.6)),["Cerca la prossima traccia","Raggiungi la pecora","Raggiungi la lanterna","Raggiungi le quattro lapidi in disparte","Raggiungi l’ometto caduto","Raggiungi la miniera sulla parete di ponente","Raggiungi il cippo da leggere","Raggiungi il focolaio","Raggiungi la scheggia che brilla","Raggiungi il forte in fondo alle dune","Raggiungi la chiusa abbassata","Raggiungi il compagno di Mirta","Raggiungi l’osso che brilla","Raggiungi l’arco delle nozze, in fondo alle saline"][i-4],["F Osserva la traccia","F Richiama la pecora","F Accendi la lanterna","F Tocca le lapidi nell’ordine giusto" if stone(g)>=0 else "Avvicinati a una lapide • Toccale nell’ordine giusto","F Rialza l’ometto","Abbatti il Ricevitore","F Leggi il nome","F Spegni il focolaio","F Raccogli la scheggia","Abbatti il Fonditore","F Alza la chiusa","F Libera il compagno","F Raccogli l’osso","Spezza la crosta della Voltata"][i-4],[KEY_E] if errand(g)>=0 else [],help)
 	if i>3:
 		return combat.describe(q,g,TASKS[i],goal,"Prima difenditi",help)
 	return combat.describe(q,g,TASKS[i],goal,["Segui il sentiero fino alla tana, a ovest","","Difenditi vicino al campanile","Cerca la Prefica in fondo ai filari"][i],help)
