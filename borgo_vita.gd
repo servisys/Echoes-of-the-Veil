@@ -96,12 +96,17 @@ func settle(g):
 			if mine(key) and not g.foes[key].alert:
 				g.land.road.remove(g,key)
 		return
-	if not g.foes.keys().any(func(k): return not mine(k) and g.foes[k].alert and g.foes[k].actor.position.distance_to(here)<34.):
+	if not g.foes.keys().any(func(k): return not mine(k) and busy(g.foes[k],here)):
 		super(g)
 		return
 	for key in g.foes.keys():
 		if mine(key) and not g.foes[key].alert and g.foes[key].actor.position.distance_to(here)>24.:
 			g.land.road.remove(g,key)
+
+# The guardians of the story have no rest to be woken from: near is enough.
+func busy(foe,here: Vector3) -> bool:
+	var gap: float = foe.actor.position.distance_to(here)
+	return gap<34. and foe.alert if "alert" in foe else gap<20.
 
 # The road keeps the light it always had, the lane and the bank live by hours.
 func daylight(p: Vector3) -> float:
