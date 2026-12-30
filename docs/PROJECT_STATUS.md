@@ -638,3 +638,6 @@ Published 296668b as gh-pages 1e641fa, Pages run 52475216839, pull request 23, a
 
 ## A map that begins with the world • 2026-12-29
 Published ceace54 as gh-pages ff010dd, Pages run 52479007568; all 82 release checks passed. The owner wanted to see how large the world is, go into a zone by touching it, zoom in both maps, and see the details only of zones already visited. The page now opens on a picture of the world put together from those of the lands, to scale, with 25 zones; the ones never visited are dark shapes with a name and a size. See "The map" in ARCHITECTURE.md. Tried in Chromium at 956 x 440 with touches and a two-finger pinch, not on a real phone.
+
+## A phone turned during the preparation • 2026-12-30
+On the trial 0.1.362.941 the owner's iPhone still showed the upright page cut, at step 2: the engine had started before the page was laid out again, either on the early word of the phone or with the button "Avvia comunque". See ARCHITECTURE.md, "The loading page". `tests/load.cjs` tries the early word, a phone that cannot be turned and a width that never comes. Not tried on a real iPhone. The compressed pack for phones, pull request 36, was published as gh-pages 095d446, Pages run 52393322925.
