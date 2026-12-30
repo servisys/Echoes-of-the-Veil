@@ -11,26 +11,26 @@ extends Node3D
 # middle, half width, half height), the top of the stirrup leathers, the
 # hands, and the rein from the bit along the neck. The points belong to the
 # right side and to the resting pose, as art/mounts.py prints them.
-const HORSE := {"file":"horse","hips":Vector2(1.36,.52),"swing":1.,"graze":1.,"tail":1.,
-	"fore":[Vector2(1.12,-.5),Vector2(.66,-.5),Vector2(.2,-.485)],"thigh":[Vector2(1.2,.52),Vector2(.68,.79),Vector2(.2,.73)],
-	"seat":Vector3(0,1.85,.02),"girth":Vector3(1.22,.36,.41),"leather":Vector3(.2,1.7,-.09),"hands":Vector3(.085,2.02,-.4),
-	"bit":Vector3(.075,1.72,-1.6),"rein":[Vector3(.17,1.75,-1.01),Vector3(.155,1.83,-.77)]}
-const STAG := {"file":"stag","hips":Vector2(1.36,.5),"swing":1.1,"graze":.9,"tail":.15,
-	"fore":[Vector2(1.12,-.48),Vector2(.64,-.48),Vector2(.19,-.465)],"thigh":[Vector2(1.18,.5),Vector2(.7,.76),Vector2(.19,.69)],
-	"seat":Vector3(0,1.83,.04),"girth":Vector3(1.24,.32,.36),"leather":Vector3(.2,1.66,-.08),"hands":Vector3(.085,2.02,-.38),
-	"bit":Vector3(.085,1.98,-1.22),"rein":[Vector3(.17,1.91,-.85),Vector3(.13,1.93,-.66)]}
+const HORSE := {"file":"horse","ready":.21,"hips":Vector2(1.44,.5),"swing":1.,"graze":1.,"tail":1.,
+	"fore":[Vector2(1.171,-.498),Vector2(.634,-.474),Vector2(.192,-.489)],"thigh":[Vector2(1.248,.577),Vector2(.706,.874),Vector2(.192,.769)],
+	"seat":Vector3(0,1.87,.03),"girth":Vector3(1.31,.34,.36),"leather":Vector3(.26,1.59,-.05),"hands":Vector3(.085,2.04,-.39),
+	"bit":Vector3(.095,1.73,-1.435),"rein":[Vector3(.11,1.78,-1.02),Vector3(.16,1.88,-.72)]}
+const STAG := {"file":"stag","ready":.38,"hips":Vector2(1.38,.44),"swing":1.1,"graze":.9,"tail":.15,
+	"fore":[Vector2(1.06,-.49),Vector2(.56,-.545),Vector2(.15,-.575)],"thigh":[Vector2(1.12,.52),Vector2(.68,.74),Vector2(.15,.69)],
+	"seat":Vector3(0,1.79,.03),"girth":Vector3(1.24,.31,.34),"leather":Vector3(.2,1.5,-.05),"hands":Vector3(.085,1.95,-.39),
+	"bit":Vector3(.075,1.6,-1.44),"rein":[Vector3(.19,1.66,-1.03),Vector3(.12,1.77,-.73)]}
 const RAM := {"file":"ram","hips":Vector2(1.14,.44),"swing":.9,"graze":.75,"tail":.15,
 	"fore":[Vector2(.9,-.42),Vector2(.5,-.42),Vector2(.155,-.41)],"thigh":[Vector2(.95,.44),Vector2(.53,.66),Vector2(.155,.6)],
 	"seat":Vector3(0,1.65,.02),"girth":Vector3(1.06,.38,.4),"leather":Vector3(.22,1.48,-.1),"hands":Vector3(.085,1.86,-.4),
 	"bit":Vector3(.1,1.45,-1.1),"rein":[Vector3(.2,1.56,-.78),Vector3(.15,1.68,-.6)]}
-const CAT := {"file":"cat","hips":Vector2(1.1,.56),"swing":1.5,"graze":0.,"tail":.35,"cat":true,
-	"fore":[Vector2(.94,-.5),Vector2(.4,-.49),Vector2(.12,-.5)],"thigh":[Vector2(.96,.54),Vector2(.4,.84),Vector2(.12,.7)],
-	"seat":Vector3(0,1.55,.04),"girth":Vector3(1.02,.29,.36),"leather":Vector3(.18,1.38,-.08),"hands":Vector3(.085,1.76,-.38),
-	"bit":Vector3(.21,1.245,-.83),"rein":[Vector3(.21,1.42,-.66),Vector3(.14,1.58,-.52)]}
-const BONES := {"file":"bones","hips":Vector2(1.36,.52),"swing":1.,"graze":0.,"tail":.8,
-	"fore":[Vector2(1.12,-.5),Vector2(.66,-.5),Vector2(.2,-.485)],"thigh":[Vector2(1.2,.52),Vector2(.68,.79),Vector2(.2,.73)],
-	"seat":Vector3(0,1.85,.02),"girth":Vector3(1.25,.34,.4),"leather":Vector3(.2,1.68,-.1),"hands":Vector3(.085,2.02,-.4),
-	"bit":Vector3(.07,1.73,-1.6),"rein":[Vector3(.13,1.8,-1.),Vector3(.12,1.88,-.76)]}
+const CAT := {"file":"cat","ready":.5,"hips":Vector2(1.163,.578),"swing":1.5,"graze":0.,"tail":.35,"cat":true,"chin":.42,
+	"fore":[Vector2(1.004,-.603),Vector2(.465,-.557),Vector2(.13,-.603)],"thigh":[Vector2(.977,.606),Vector2(.391,.857),Vector2(.13,.745)],
+	"seat":Vector3(0,1.67,.03),"girth":Vector3(1.05,.31,.41),"leather":Vector3(.21,1.38,-.05),"hands":Vector3(.085,1.83,-.39),
+	"bit":Vector3(.22,1.02,-.79),"rein":[Vector3(.22,1.25,-.72),Vector3(.15,1.5,-.6)]}
+const BONES := {"file":"bones","ready":1.,"hips":Vector2(1.472,.6),"swing":1.,"graze":0.,"tail":.8,
+	"fore":[Vector2(1.012,-.468),Vector2(.552,-.403),Vector2(.156,-.376)],"thigh":[Vector2(1.38,.784),Vector2(.589,.931),Vector2(.156,.876)],
+	"seat":Vector3(0,1.92,.03),"girth":Vector3(1.33,.31,.38),"leather":Vector3(.23,1.63,-.05),"hands":Vector3(.085,2.08,-.39),
+	"bit":Vector3(.06,1.73,-1.18),"rein":[Vector3(.08,1.82,-.95),Vector3(.09,1.95,-.68)]}
 # One for each origin, in the order of path.gd.
 const KINDS := [HORSE,STAG,RAM,CAT,BONES]
 # Moment each hoof lands within a stride: fore and hind, left and right.
@@ -78,6 +78,10 @@ func build(harness:=false,kind:=0,coat:={}):
 	if parts.has("Harness"):
 		parts.Harness.visible = harness
 	dress(harness,coat)
+	if parts.has("Armour"):
+		# The plates lie where the mane falls.
+		parts.Armour.visible = coat.has("armour") and not harness
+		parts.Mane.visible = not parts.Armour.visible
 	for i in skeleton.get_bone_count():
 		bones[skeleton.get_bone_name(i)] = i
 		frames[skeleton.get_bone_name(i)] = skeleton.get_bone_global_rest(i).basis.orthonormalized()
@@ -89,11 +93,19 @@ func dress(harness: bool,coat: Dictionary):
 	for id in parts:
 		var mesh: MeshInstance3D = parts[id]
 		match id:
+			"Horse" when spec.has("ready"):
+				mesh.material_override = drawn(spec.file,coat,"body",spec.ready)
+			"Armour" when spec.has("ready"):
+				mesh.material_override = drawn("tack",{"id":"steel","steel":["22252b","8b919b","eef0f4"]},"steel",.3)
+			"Saddle","Loose" when spec.has("ready"):
+				mesh.material_override = drawn("tack",{},"",0.)
+			"Cloth" when spec.has("ready"):
+				mesh.material_override = drawn("tack",coat,"cloth",.17)
 			"Horse":
 				if coat.has("body"):
 					mesh.mesh = rested(mesh.mesh)
 				mesh.material_override = pelt(spec.file+"Horse"+str(coat.get("id","")),coat,"body") if coat.has("body") else plain(harness)
-			"Hair":
+			"Hair","Mane":
 				mesh.material_override = pelt(spec.file+"Hair"+str(coat.get("id","")),coat,"hair") if coat.has("hair") else plain(harness)
 			"Horns":
 				mesh.material_override = pelt("Horns"+str(coat.get("id","")),coat,"horns") if coat.has("horns") else plain(false)
@@ -117,6 +129,46 @@ static func plain(pale: bool) -> ShaderMaterial:
 			m.set_shader_parameter("cast",Color(.93,.95,1.))
 		skins[pale] = m
 	return skins[pale]
+
+# Colour from the pictures that art/ready.py keeps beside the mesh. "usual" is
+# how light the picture is on the whole.
+static func drawn(file: String,coat: Dictionary,part: String,usual: float) -> ShaderMaterial:
+	var id := "drawn"+file+part+str(coat.get("id",""))
+	if not skins.has(id):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://skin.gdshader")
+		m.set_shader_parameter("grain",grain())
+		for slot in [["skin",""],["relief","_n"]]:
+			var path := "res://assets/materials/mounts/%s%s.webp"%[file,slot[1]]
+			if ResourceLoader.exists(path):
+				m.set_shader_parameter(slot[0],load(path))
+		m.set_shader_parameter("bone",1. if file=="bones" else 0.)
+		if file=="tack":
+			m.set_shader_parameter("fur",0.)
+			m.set_shader_parameter("rough",.5)
+		if part=="steel":
+			m.set_shader_parameter("rough",.34)
+		if coat.has("pattern") and part=="body":
+			m.set_shader_parameter("pattern",coat.pattern)
+			m.set_shader_parameter("mark",Color(coat.mark))
+			m.set_shader_parameter("figure",load("res://assets/materials/coats.webp"))
+		if coat.has("cast") and part=="body":
+			m.set_shader_parameter("cast",Color(coat.cast))
+		if coat.has("sock") and part=="body":
+			m.set_shader_parameter("socks",1.)
+			m.set_shader_parameter("sock",Color(coat.sock))
+		if coat.has("horns") and part=="body":
+			m.set_shader_parameter("horned",1.)
+			for i in 3:
+				m.set_shader_parameter(["horn_deep","horn","horn_bright"][i],Color(coat.horns[i]))
+		if coat.has(part):
+			m.set_shader_parameter("dyed",1.)
+			m.set_shader_parameter("usual",usual)
+			var three: Array = coat[part] if coat[part] is Array else [Color(coat[part]).darkened(.6),coat[part],Color(coat[part]).lightened(.35)]
+			for i in 3:
+				m.set_shader_parameter(["deep","middle","bright"][i],Color(three[i]))
+		skins[id] = m
+	return skins[id]
 
 # Three colours from dark to light in place of those of the mesh, and a
 # pattern: 1 stripes, 2 rosettes, 3 dapples.
@@ -241,9 +293,10 @@ func pose(dt: float,moved: float,steer: float):
 	var g: float = smoothstep(0.,1.,graze)*spec.graze
 	var nod := going*(lerpf(.05,.03,trot)*sin(TAU*2.*phase+1.)*(1.-run)+run*.12*sin(TAU*(phase-.3)))
 	var glance := (1.-going)*(1.-g)*.22*sin(clock*.37)*sin(clock*.83)
-	turn("neck",Basis(Vector3.UP,bend*.6+glance)*pitch(-.05-run*.3-trot*.06*(1.-run)+nod*.6-g*1.12))
-	turn("neck2",Basis(Vector3.UP,bend*.6+glance)*pitch(-run*.12+nod*.4-g*.62+.02*sin(clock*1.1)))
-	turn("head",Basis(Vector3.UP,bend*.3+glance)*pitch(.05+run*.3-nod+g*.5+.02*sin(clock*1.7)))
+	turn("neck",Basis(Vector3.UP,bend*.6+glance)*pitch(-.05-run*.12-trot*.06*(1.-run)+nod*.6-g*1.12))
+	var chin: float = spec.get("chin",0.)
+	turn("neck2",Basis(Vector3.UP,bend*.6+glance)*pitch(chin*.5-run*.12+nod*.4-g*.62+.02*sin(clock*1.1)))
+	turn("head",Basis(Vector3.UP,bend*.3+glance)*pitch(chin*.5+.05+run*.3-nod+g*.5+.02*sin(clock*1.7)))
 	var swish := sin(clock*1.9)*.1+sin(clock*.6)*.09*(1.-going)
 	if spec.has("cat"):
 		# Low and slow at rest, straight behind in the leap.

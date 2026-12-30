@@ -39,7 +39,7 @@ func run():
 		steed.build(false,int(spec[0]),Mounts.COATS[int(spec[0])][int(spec[1])])
 		steed.quiet = true
 		var fast := float(spec[2])
-		for i in 53:
+		for i in int(OS.get_environment("STEPS")) if OS.has_environment("STEPS") else 53:
 			steed.pose(1./30,fast/30.,0.)
 		camera.position = [Vector3(5.6,1.7,-.3),Vector3(2.6,1.9,-5.2),Vector3(2.6,2.3,4.8),Vector3(1.5,2.,-3.2),Vector3(2.6,.7,-3.),Vector3(1.6,2.1,2.6)][int(spec[3])]
 		var head: Vector3 = steed.carried("head",steed.skeleton.get_bone_global_rest(steed.bones.head).origin)

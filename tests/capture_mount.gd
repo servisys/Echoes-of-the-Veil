@@ -62,6 +62,11 @@ func run():
 			var turned: Vector3 = way.rotated(Vector3.UP,g.hero.rotation.y)
 			g.camera.position = g.hero.position+turned+Vector3.UP*1.6
 			g.camera.look_at(g.hero.position+Vector3.UP*1.55)
+			# Only the head, from near.
+			if OS.has_environment("HEAD"):
+				var head: Vector3 = g.ride.steed.to_global(g.ride.steed.carried("head",g.ride.steed.spec.bit*Vector3(0,1,1)))
+				g.camera.position = head+turned*.42+Vector3.UP*.25
+				g.camera.look_at(head)
 			room.position = g.hero.position
 			lamp.position = g.camera.position+Vector3(0,2.,0)
 			RenderingServer.render_loop_enabled = true
