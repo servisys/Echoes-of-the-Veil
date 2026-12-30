@@ -35,12 +35,16 @@ func press(key: int):
 func fight(id: String,group: String,level: int) -> Dictionary:
 	var d = g.duel
 	var l = g.lands
-	seed(hash(id+group))
+	seed(hash(id+group+option("seed")))
 	g.close()
 	g.cancel_motion()
 	for key in g.foes.keys():
 		g.land.road.remove(g,key)
 	g.battle_bar.clear()
+	# Nobody else comes: the road forgets its pauses after a defeat.
+	for c in g.land.road.CAMPS.size():
+		for i in 10:
+			g.land.road.rests[1000+c*10+i] = 9999.
 	g.path.renown = 0
 	g.path.feats = 0
 	g.path.grow_to(level)
@@ -147,8 +151,13 @@ func run():
 	var who := option("only","guerriero,mago,ranger,chierico").split(",")
 	for group in option("group","strigi,cera,calco,civetta").split(","):
 		for id in who:
-			# The snow begins at 21: nine levels below it one is meant to lose.
-			var level := int(option("level",str(maxi(12,Ranks.RANGES.nevi[0] if group=="civetta" else 0))))
+			# Those with a name are met at the lowest level of their land.
+			var lair = GROUPS[group]
+			var low := 12
+			if lair is int:
+				var at: Vector2 = g.lands.LAIRS[lair][0]
+				low = Ranks.RANGES[g.lands.zone(Vector3(at.x,0,at.y))][0]
+			var level := int(option("level",str(low)))
 			var r := fight(id,group,level)
 			if table:
 				print("%-11s %-10s liv %2d  %s %5.1f s  vita %3d  persa %3d"%[group,id,level,"vinto" if r.won else "PERSO",r.time,r.left,r.lost])
@@ -156,7 +165,10 @@ func run():
 				bad.append([group,id,r])
 	for b in bad:
 		print("FAIL ",b)
-	assert(bad.is_empty())
+	# Not an assert: it would leave the game open.
+	if bad:
+		push_error("%d fights out of measure"%bad.size())
 	g.free()
-	print("PASS champions_fight")
+	if not bad:
+		print("PASS champions_fight")
 	quit()

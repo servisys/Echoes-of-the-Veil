@@ -36,7 +36,7 @@ static func vigour(level_: int) -> float:
 # Life of an enemy of that level: from the eleventh on a fight between equals
 # always lasts the same.
 static func force(level_: int) -> float:
-	return (.95+.2*minf(1.,(level_-1.)/(GROWN-1)))*vigour(level_)
+	return (.95+.05*minf(1.,(level_-1.)/(GROWN-1)))*vigour(level_)
 
 # For the lives written by hand of the road and of the raid.
 static func hand(rank: int) -> float:
