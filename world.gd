@@ -604,8 +604,7 @@ func parry():
 	riposte = 1.8
 	parry_wait = .34 if path.branches[2]>=2 else .64
 	if foe.actor.position.distance_squared_to(hero.position)>.001:
-		facing = hero.position.direction_to(foe.actor.position)
-		hero.look_at(foe.actor.position)
+		turn_to(foe.actor.position)
 	impact.sparks(land,hero.position+facing*.7,Color("ffe09c"))
 	Foley.play(land,"parry",0.)
 	say("Parata perfetta • J per contrattaccare")
@@ -665,8 +664,7 @@ func attack(special: bool):
 					power += 24
 			if closest>.01 and roll<=0:
 				align = false
-				facing = hero.position.direction_to(target.position)
-				hero.look_at(target.position)
+				turn_to(target.position)
 		else:
 			combo = 0
 	if not special:
@@ -968,7 +966,7 @@ func evade():
 	if facing.is_zero_approx():
 		# A blow at an enemy on the very same spot leaves no direction.
 		facing = Vector3.FORWARD.rotated(Vector3.UP,hero.rotation.y)
-	hero.look_at(hero.position+facing)
+	turn_to(hero.position+facing)
 	jump = 0.
 	roll = Motion.ROLL
 	rush = 0.26
@@ -1370,6 +1368,14 @@ func steer():
 
 func keyed() -> Vector2:
 	return Motion.keys(mouse_look,autorun or (mouse_look and orbiting))
+
+# The hero turns on the spot and stays upright: whoever stands lower down the
+# slope must not tip them over.
+func turn_to(point: Vector3):
+	var flat := (point-hero.position).slide(Vector3.UP)
+	if flat.length()>.001:
+		facing = flat.normalized()
+	hero.rotation = Vector3(0,atan2(-facing.x,-facing.z),0)
 
 func travel() -> Vector3:
 	if stick.length()>.05:

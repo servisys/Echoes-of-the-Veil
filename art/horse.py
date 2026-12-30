@@ -287,7 +287,9 @@ def bridle(k):
         q=np.array(d);k.solid(lambda p,q=q:np.abs(np.linalg.norm((p-q)[...,1:],axis=-1)-.03)+np.abs(p[...,0]-q[0])-.009,q-.05,q+.05,.006,180,lambda V,N:np.tile(IRON,(len(V),1)),.35)
         yield s,d
 def tack():
-    k=Kit()
+    # Loose: reins and stirrups while nobody rides. With a rider steed.gd draws
+    # them where hands and feet are.
+    k=Kit();loose=Kit();blanket=Kit()
     for s,d in list(bridle(k)):
         # Reins, resting low on the neck before the saddle.
         a=np.array(d);P=[a]
@@ -298,12 +300,12 @@ def tack():
                 if whole(q[None])[0]>.014:break
                 q[0]+=s*.01
             P.append(q)
-        k.strap(P,.009,[(s,.2,0)]*11,DARK,.004)
+        loose.strap(P,.009,[(s,.2,0)]*11,DARK,.004)
     # Blanket under the saddle.
     def cloth(u,v):
         z=-.42+.8*u;a=-1.72+3.44*v;w=np.array([np.sin(a),np.cos(a),0]);p=push((0,1.25,z),w,.014+.004*np.sin(z*40)*abs(np.sin(a)))
         edge=min(u,1-u,v,1-v);tone=np.array((1.5,1.15,.6)) if .02<edge<.055 else np.ones(3);return p,tone*(.85+.25*np.sin(z*90)*.3+.12*np.cos(a))
-    k.grid(cloth,26,30,H('4a1d20'),rough=.95)
+    blanket.grid(cloth,26,30,H('4a1d20'),rough=.95)
     def hem(u,v):
         p,c=cloth(u,v);q=np.array(p);d=np.array([p[0],p[1]-1.25,0]);d/=np.linalg.norm(d);return p-d*.012,c*.5
     # Saddle: a deep seat between pommel and cantle, with flaps.
@@ -323,10 +325,10 @@ def tack():
         def flap(u,v,s=s):
             a=s*(.42+1.02*u);z=-.03+(v-.5)*(.4-.12*np.sin(u*2.6))-.08*u;w=np.array([np.sin(a),np.cos(a),0]);e=min(v,1-v,1-u);return push((0,1.25,z),w,.03+.006*(e>.06)),1.25 if e<.05 else .95+.1*np.sin(v*9+u*5)
         k.grid(flap,12,10,LEATHER,rough=.5)
-        # Stirrup leather and iron. The foot of the rider rests at STIRRUP.
+        # Stirrup leather and iron.
         top=push((0,1.25,-.1),(s,.12,0),.045);foot=np.array((s*.455,.93,-.13))
-        k.strap([top,top*.5+foot*.5+(s*.02,0,0),foot+(0,.12,0)],.018,[(s,0,0)]*3,DARK)
-        k.strap([foot+(0,.13,0),foot+(0,.08,-.055),foot+(0,0,-.062),foot+(0,-.012,0),foot+(0,0,.062),foot+(0,.08,.055),foot+(0,.13,0)],.02,[(0,1,0),(0,.4,-1),(0,-.4,-1),(0,-1,0),(0,-.4,1),(0,.4,1),(0,1,0)],IRON,.008,.35)
+        loose.strap([top,top*.5+foot*.5+(s*.02,0,0),foot+(0,.12,0)],.018,[(s,0,0)]*3,DARK)
+        loose.strap([foot+(0,.13,0),foot+(0,.08,-.055),foot+(0,0,-.062),foot+(0,-.012,0),foot+(0,0,.062),foot+(0,.08,.055),foot+(0,.13,0)],.02,[(0,1,0),(0,.4,-1),(0,-.4,-1),(0,-1,0),(0,-.4,1),(0,.4,1),(0,1,0)],IRON,.008,.35)
         # Saddle bag behind the leg, with its lid and buckle.
         c=np.array((s*.375,1.27,.47))
         def bag(p,c=c,s=s):
@@ -341,7 +343,7 @@ def tack():
     for x in(-.17,.17):
         k.strap([np.array((x,yb+.1*np.cos(a),.47+.1*np.sin(a))) for a in np.linspace(0,2*np.pi,13)],.013,[(0,np.cos(a),np.sin(a)) for a in np.linspace(0,2*np.pi,13)],DARK)
     P,N=ring(-.2,1.2,.022,1.35,2*np.pi-1.35,24);k.strap(P,.036,N,DARK)
-    chestband(k,.02,DARK);k.done('Saddle',trunk_only)
+    chestband(k,.02,DARK);k.done('Saddle',trunk_only);blanket.done('Cloth',trunk_only);loose.done('Loose')
 def chestband(k,w,col):
     P=[];N=[]
     for i in range(25):
