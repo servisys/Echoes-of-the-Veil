@@ -4,8 +4,8 @@
 # exports, because two exports of Godot never give the same files.
 # usage: build.sh REPOSITORY GAME-COMMIT APPS-COMMIT OUT [prova|produzione]
 #   OUT   a new folder: receives app/, pagina/, the package and SHA256.txt
-# "produzione" wants VEIL_OWNER and VEIL_CONTACT for the privacy notice, and has
-# no installers yet: the public apps need a name and keys of their own.
+# "produzione" has no installers yet: the public apps need a name and keys of
+# their own.
 # VEIL_KEYSTORE and VEIL_KEYSTORE_PASS_FILE sign the Android package; without
 # them only the Windows installers are made, and the page offers only those.
 set -euo pipefail
@@ -13,8 +13,7 @@ repo="$(cd "${1:?}" && pwd)" game="${2:?}" apps="${3:?}" out="${4:?}"
 env="${5:-prova}"
 case "$env" in
     prova) site=https://echoes-prova.layertre.it files=https://echoes-prova-vps.layertre.it; export VEIL_TRIAL=1 ;;
-    produzione) site=https://echoes.layertre.it files=https://echoes-vps.layertre.it; unset VEIL_TRIAL
-        : "${VEIL_OWNER:?Who answers for the data}" "${VEIL_CONTACT:?The address to write to}"; export VEIL_OWNER VEIL_CONTACT ;;
+    produzione) site=https://echoes.layertre.it files=https://echoes-vps.layertre.it; unset VEIL_TRIAL ;;
     *) echo 'prova or produzione' >&2; exit 2 ;;
 esac
 [ ! -e "$out" ] || { echo "$out exists already" >&2; exit 2; }

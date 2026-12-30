@@ -20,10 +20,10 @@ ACCOUNT = os.environ.get('VEIL_ACCOUNT','off')
 # The one that vouches for the players: only the host, nothing secret.
 ENTRA = os.environ.get('VEIL_ENTRA','https://layer3giochi.ciamlogin.com')
 # Who answers for the data of the players, as the privacy notice names them, and
-# the address to write to. Without them the game with accounts is only for
-# trials: VEIL_TRIAL=1 says that this is one.
-OWNER = os.environ.get('VEIL_OWNER','')
-CONTACT = os.environ.get('VEIL_CONTACT','')
+# the address to write to: the words of the owner. Emptied, there is no notice
+# and the game with accounts is only for trials, with VEIL_TRIAL=1.
+OWNER = os.environ.get('VEIL_OWNER','Layer3 S.r.l.')
+CONTACT = os.environ.get('VEIL_CONTACT','info@layertre.it')
 # The day of the last change to accounts/page/privacy.html.
 NOTICE = '30 dicembre 2026'
 

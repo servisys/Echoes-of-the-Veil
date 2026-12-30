@@ -20,7 +20,7 @@ source src/scripts/pc/env.sh tools
 VEIL_KEYSTORE=… VEIL_KEYSTORE_PASS_FILE=… VEIL_UPDATE_KEY=… bash src/scripts/pc/build.sh src COMMIT-GIOCO COMMIT-APP out/NOME
 ```
 
-Con `produzione` in fondo prepara invece la versione pubblica, senza app, e vuole `VEIL_OWNER` e `VEIL_CONTACT` per l'informativa.
+Con `produzione` in fondo prepara invece la versione pubblica, senza app.
 
 Costruisce, prova il gioco esportato in un browser, controlla che la pagina chieda proprio i file prodotti e scrive `SHA256.txt`. **Non pubblica niente.** Poi, in quest'ordine: `veil app` e `veil pubblica` sul VPS, e solo dopo la pagina, da `accounts/` del commit del gioco, con `npx wrangler deploy --env prova --assets …/pagina`.
 
