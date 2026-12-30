@@ -23,8 +23,8 @@ vec3 cloud_at(vec3 way,vec2 push){
 }
 vec3 heaven(vec3 way,vec3 veil){
 	vec3 air=air_at(max(0.,way.y));
-	float glow=pow(max(0.,dot(way,west)),14.);
-	air+=blaze*glow*.16;
+	float halo=pow(max(0.,dot(way,west)),14.);
+	air+=blaze*halo*.16;
 	vec3 color=air*(1.-veil.g*much)+(blaze*veil.r*veil.r*1.2+wool*veil.b*1.9)*much;
 	return mix(air,color,smoothstep(0.,.05,way.y));
 }
