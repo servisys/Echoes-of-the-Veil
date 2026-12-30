@@ -454,7 +454,7 @@ static func market(g,main: Control):
 			list.append(ring)
 		else:
 			var ride = g.ride
-			list.append({"id":"Stable","mount":ride.mine if ride.mine>=0 else g.path.origin*4,"tint":"6a4a2c","title":"Le cavalcature di Ivo","line":"Un animale per ogni popolo, quattro mantelli per ognuno.","more":"Si comprano al carro di Ivo, dal livello %d."%ride.Mounts.FIRST,"caption":"Ivo","verb":"Guarda","act":preload("res://stable.gd").open.bind(g)})
+			list.append({"id":"Stable","mount":ride.mine if ride.mine>=0 else ride.Mounts.own(g.path.origin)*4,"tint":"6a4a2c","title":"Le cavalcature di Ivo","line":"Un animale per ogni popolo, quattro mantelli per ognuno.","more":"Si comprano al carro di Ivo, dal livello %d."%ride.Mounts.FIRST,"caption":"Ivo","verb":"Guarda","act":preload("res://stable.gd").open.bind(g)})
 		if i==1 and town.met:
 			# The ragman shares the row of Ada, so that the card stays on the screen.
 			ground = HBoxContainer.new()

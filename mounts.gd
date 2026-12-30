@@ -11,7 +11,11 @@ const KINDS := ["Cavallo","Cervo","Ariete","Felino","Destriero d’ossa"]
 const ORIGINS := ["degli Umani","degli Elfi","dei Nani","dei Ferini","dei Morvani"]
 # The level at which somebody of one origin may buy an animal.
 static func needed(kind: int,origin: int) -> int:
-	return FIRST if kind==origin else ANY
+	return FIRST if kind==own(origin) else ANY
+
+# An origin without an animal of its own yet rides the horse.
+static func own(origin: int) -> int:
+	return origin if origin<KINDS.size() else 0
 
 const COUNT := 20
 const PRICE := [90,140,200,280]

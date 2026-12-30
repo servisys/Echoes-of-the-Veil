@@ -38,6 +38,8 @@ func run():
 	for kind in 5:
 		for origin in 5:
 			assert(Mounts.needed(kind,origin)==(10 if kind==origin else 20))
+	# Peoples still to come ride the horse until they have an animal.
+	assert(Mounts.needed(0,7)==10 and Mounts.needed(1,7)==20)
 
 	var g = start()
 	var r = g.ride

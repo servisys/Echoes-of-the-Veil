@@ -313,7 +313,7 @@ func menu(g,from: int):
 	for i in REST.size():
 		if open(g,i):
 			rows.append([STOPS[i][0],STOPS[i][3],STOPS[i][4],drive.bind(g,from,i),i==from])
-	rows.append(["Cavalcature","","6a4a2c",preload("res://stable.gd").open.bind(g),false,maxi(0,mine if mine>=0 else g.path.origin*4)])
+	rows.append(["Cavalcature","","6a4a2c",preload("res://stable.gd").open.bind(g),false,maxi(0,mine if mine>=0 else Mounts.own(g.path.origin)*4)])
 	preload("res://folio.gd").crossroads(g,"IL CARRO DI IVO",rows)
 
 # Along the middle of the road, and around the well of Valbruma.

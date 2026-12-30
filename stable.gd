@@ -12,7 +12,7 @@ static func open(g,kind:=-1):
 	var ride = g.ride
 	var level: int = g.path.level()
 	if kind<0:
-		kind = ride.mine/4 if ride.mine>=0 else g.path.origin
+		kind = ride.mine/4 if ride.mine>=0 else Mounts.own(g.path.origin)
 	var main := Folio.shell(g,2)
 	# When the phone turns or the window changes, stay on this page.
 	for child in g.panel.get_children():
