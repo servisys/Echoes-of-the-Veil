@@ -658,3 +658,6 @@ The owner asked for it: Windows, Android and the page. How it works is in docs/A
 
 ## Installed games take only what changed • 2026-12-29
 The owner asked for it: the installer only for who has never installed, updates by themselves for the others. See docs/ARCHITECTURE.md, "Updates in pieces". Updates are signed with a key that is on no server. The first version with it still arrives as a whole installer, because 0.1.362.627 does not know the pieces. Tried under Wine with real installers: 0.1.362.832 opened as 0.1.362.842 after two seconds and 80 kB, then as 0.1.362.863 with a new class and a new picture; a pack broken on purpose was given up at the third start. On Android the packages were compared, but none was run: no real phone and no real Windows has tried it.
+
+## Living Valbruma • 2026-12-29
+Goes to the trial first; not on the public site. The owner found the fights won by pressing anything, enemies back too soon, the same missions for everybody. Valbruma now has hours, thirteen people with a day of their own, a wood, a custom house in five states, a ruin of the Veil, an optional red glade, six events, three chains and three class stories, and enemies with four habits led by Vidone Lamanera. See "Living Valbruma" in ARCHITECTURE.md. Only automatic players have tried it.

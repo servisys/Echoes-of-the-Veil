@@ -88,6 +88,9 @@ static func deal(g,f,payload: Dictionary,damage: int) -> int:
 			"Ranged": m *= 1.1 if f.actor.position.distance_to(g.hero.position)>7. else 1.
 			"Caster": m *= 1.15 if f.root>.15 else 1.
 	damage = int((damage+more)*m)
+	if f.has_method("ward"):
+		# Shields, companions and bodies of mist: see valbruma_foe.gd.
+		damage = int(damage*f.ward(g,payload,burst))
 	return maxi(1,int(damage*guarded(g,f,burst)))
 
 # What reaches the hero, after the role and before the shields.

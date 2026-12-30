@@ -265,3 +265,17 @@ An installed game takes only the files that changed. `boot.tscn` is its first sc
 - When the server no longer has a file (only the last versions stay), the answer is asked once more. The files may lie only on the site or on another machine of the same domain.
 
 `tests/ota.mjs`, `tests/renew.mjs` and `tests/renew.cjs` try all this. **A name that changes, or a page without `VEIL_APPS`, stops the updates.**
+
+## Living Valbruma
+
+The region between z 62 and 118 (`valbruma_terra.gd` `within`) goes on living while one plays. `world.gd` holds one object, `viva`, and calls it where it calls the open lands.
+
+- `living.gd` knows nothing of Valbruma: the hour (50 seconds of play each, `HOUR`), the waits after a fall by kind (`WAITS`, the only table to change to make a land busier; `tempo` stretches all of it), and the last events. Another land makes one of its own.
+- `valbruma_viva.gd` is the state of the region: who holds the custom house (`HELD, WEAK, FREED, REBUILT, THREATENED`), who stands where (`ROLL`), events (`HAPPENS`), light by the hour, herbs, hidden places, and the section `viva` of the save. `VERSION` and `migrate` are there for the next change of format; a journey without the section starts from the first day. Dictionary keys must be `String`: `d.word = 1` writes another kind of word, which the file of an exported character refuses.
+- `valbruma_gente.gd`: the people. Hours and places in `PEOPLE` and `PLACES`; paths over `WAYS` are woven a few at a time after the start. Beyond 62 m nobody walks: they are where the hour wants them. They have the bones of the hero but not the steps, which `lend` copies.
+- `valbruma_storie.gd`: the stories. `plan()` says for each stage whom to talk to, what to touch or whom to face; the guide, the button, the diary and the marks over the heads read only that. A new class story is a line in `TALES` with its `trade`, its stages in `plan` and its pages.
+- `valbruma_foe.gd`: enemies on top of `branco.gd`. `decide` runs about three times a second and only for who is within 50 m or already alert. `ward` is what gets through and is asked by `ranks.gd` `deal`; `cover` in `valbruma_viva.gd` is how far eyes reach, from movement, darkness, mist and trade.
+- `valbruma_scena.gd` builds the places with its own dice after everything else, so woods and vines stand where they always did. `dress` in `valbruma_viva.gd` shows what the state asks for.
+- Keys 10000 to 10999 are enemies of the region: 10000 custom house, 10100 wood, 10200 red glade, 10300 events, 10400 stories, 10600 who comes back; 10900 are herbs. `viva.fell` comes first in the chain of `lapidi.gd` because the older ones take any key above theirs.
+- Nobody appears within `Living.SIGHT` (48 m) of the hero, except in the second and a half after a load or a passage, and then beyond 13 m. The six older camps of the region (`OLDER`) follow the same waits and are saved.
+- Try it with `?prova=valbruma`. Tests: `valbruma_viva`, `valbruma_storie`, `valbruma_eventi`, `valbruma_scontro`, `valbruma_misure`; pictures with `capture_valbruma.tscn`.

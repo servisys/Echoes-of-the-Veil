@@ -54,6 +54,9 @@ var land
 var monte := preload("res://monte_scena.gd").new()
 var cenere := preload("res://cenere_scena.gd").new()
 var sale := preload("res://sale_scena.gd").new()
+var viva := preload("res://valbruma_scena.gd").new()
+# Shapes of the trees, near, middle and far, with their material.
+var kinds := {}
 var trees := {"pine":[],"oak":[],"cypress":[],"snag":[]}
 var crows: MultiMeshInstance3D
 
@@ -123,6 +126,7 @@ func plant(wilds,grain: Texture2D):
 	monte.build(self,grain,wilds)
 	cenere.build(self,grain,wilds)
 	sale.build(self,grain,wilds)
+	viva.build(self)
 	birds()
 
 # ---------------------------------------------------------------- ground
@@ -566,9 +570,11 @@ func vineyard():
 			while z<field.end.y:
 				var p := Vector2(x+rng.randf_range(-.12,.12),z)
 				if roomy(p,1.2,.12):
-					plants.append(Transform3D(Basis(Vector3.UP,rng.randf_range(-.2,.2)).scaled(Vector3(1.,rng.randf_range(.85,1.15),1.)),spot(p)))
-					if int(z*10.)%3==0:
-						wall(p,.42)
+					var one := Transform3D(Basis(Vector3.UP,rng.randf_range(-.2,.2)).scaled(Vector3(1.,rng.randf_range(.85,1.15),1.)),spot(p))
+					if not Terra.Viva.clear(p):
+						plants.append(one)
+						if int(z*10.)%3==0:
+							wall(p,.42)
 				z += 1.55
 			x += 3.3
 	var vine := vine_mesh()
@@ -1053,7 +1059,7 @@ func fume(p: Vector2,height: float):
 func roomy(p: Vector2,margin: float,path:=.02) -> bool:
 	if absf(p.x)<16. or absf(p.x)>Terra.WIDE-2. or p.y<Terra.RIM+1. or p.y>Terra.SOUTH-1.:
 		return false
-	if Terra.TABLE.grow(3.).has_point(p) or absf(p.y-Terra.river(p.x))<8.6+margin or terra.track(p.x,p.y)>path:
+	if Terra.TABLE.grow(3.).has_point(p) or absf(p.y-Terra.river(p.x))<8.6+margin or terra.worn(p.x,p.y)>path:
 		return false
 	for pad in Terra.PADS:
 		if Vector2(pad.x,pad.y).distance_to(p)<pad.z+margin*3.:
@@ -1091,7 +1097,7 @@ func forest(wilds):
 			if n>.24 and chance<.3 or chance<.012:
 				kind = "oak"
 		elif p.x<0.:
-			if chance<.075 and terra.at(p.x,p.y)>-.7:
+			if chance<.075 and terra.sample(p.x,p.y,terra.rude)>-.7:
 				kind = "snag"
 			elif (p.x<-118. and p.x>-176. or p.x<-292.) and p.y>78. and n>-.2 and chance<.4:
 				kind = "pine"
@@ -1113,10 +1119,17 @@ func forest(wilds):
 	var plans := {"pine":[wilds.pine(),wilds.pine(true),sketch(wilds,"pine"),land.canopy],
 		"cypress":[crown(wilds,"cypress",false),crown(wilds,"cypress",true),sketch(wilds,"cypress"),land.canopy],
 		"oak":[crown(wilds,"oak",false),crown(wilds,"oak",true),sketch(wilds,"oak"),land.canopy]}
+	kinds = plans
+	terra.rude.clear()
 	for kind in plans:
 		var plots := {}
 		for p in trees[kind]:
 			var size := rng.randf_range(.85,1.45)
+			if Terra.Viva.clear(p):
+				# The dice are thrown all the same, or every other tree would move.
+				rng.randf()
+				rng.randf()
+				continue
 			wall(p,(.5 if kind=="cypress" else .62)*size)
 			var slot := Vector2i(floori(p.x/PLOT),floori(p.y/PLOT))
 			if not plots.has(slot):
@@ -1137,6 +1150,9 @@ func forest(wilds):
 		if not bones.has(slot):
 			bones[slot] = []
 		var size := rng.randf_range(.7,1.2)
+		if Terra.Viva.clear(p):
+			rng.randf()
+			continue
 		wall(p,.5*size)
 		bones[slot].append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*size),spot(p)-Vector3.UP*.3))
 	var dead: ArrayMesh = land.road.snag(wilds,2)
@@ -1252,6 +1268,10 @@ func stones(grain: Texture2D):
 		if rng.randf()>(.62 if p.x<0. and not south else (.2 if not south else .26)):
 			continue
 		var size := rng.randf_range(.8,1.7)*(1.7 if rng.randf()<.14 else 1.)
+		if Terra.Viva.clear(p):
+			for skip in 3:
+				rng.randf()
+			continue
 		wall(p,.46*size)
 		var slot := Vector3i(floori(p.x/40.),floori(p.y/40.),i%3)
 		if not plots.has(slot):

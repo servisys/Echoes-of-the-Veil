@@ -302,6 +302,8 @@ static func advise(g) -> Array:
 	if d.hushed(g):
 		return [0,"Non rispondere: resta fermo finché chiama"]
 	var order: String = g.raid.order(g)
+	if not order:
+		order = g.viva.order(g)
 	if order:
 		return [0,order]
 	var best := 0

@@ -120,11 +120,18 @@ func run():
 		land.lit = 1
 		land.opened = 1
 		land.spoken = true
+	current_scene.viva.flags = ["provato"]
+	current_scene.viva.since["prova"] = 3.
 	play(41)
 	await exchange()
 	there = await elsewhere()
 	assert(coins(there.fresh[0].data)==41 and there.fresh[0].version==2)
 	var copy := Heroes.decode(there.fresh[0].data)
+	# So does the life of Valbruma, whole.
+	var here: ConfigFile = Heroes.read(Heroes.path(0))
+	assert(copy.get_section_keys("viva")==here.get_section_keys("viva") and "provato" in copy.get_value("viva","flags"))
+	for key in here.get_section_keys("viva"):
+		assert(copy.get_value("viva",key)==here.get_value("viva",key),key)
 	for land in [current_scene.land.nevi,current_scene.land.palude]:
 		var twin = land.get_script().new()
 		twin.restore(copy)

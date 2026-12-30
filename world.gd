@@ -60,6 +60,7 @@ var raid:
 	get:
 		return land.raid
 var lands := preload("res://lande.gd").new()
+var viva := preload("res://valbruma_viva.gd").new()
 var archive := preload("res://archive.gd").new()
 var salt := preload("res://salt_pass.gd").new()
 # Horse, cart and boat.
@@ -197,6 +198,7 @@ func _ready():
 	salt.build(land)
 	satchel.build(self)
 	lands.build(self)
+	viva.build(self)
 	land.debris = preload("res://breakage.gd").new()
 	land.debris.build(self)
 	# A separate save lets the owner try a chapter without finishing the story.
@@ -232,6 +234,8 @@ func _ready():
 		satchel.restore(data,descent.completed)
 		land.ridge.restore(data)
 		lands.restore(data)
+		viva.restore(data)
+		viva.hand_back(self)
 		forms.restore(data,path.curse)
 		if phase==4:
 			village.restore(data)
@@ -353,6 +357,8 @@ func snapshot() -> ConfigFile:
 	archive.store(data)
 	land.ridge.store(data)
 	lands.store(data)
+	viva.remember(self)
+	viva.store(data)
 	atlas.store(data)
 	if duel.on and not duel.trial:
 		duel.store(data)
@@ -425,6 +431,7 @@ func refresh():
 	sides.refresh(self)
 	sea.refresh(self)
 	lands.refresh(self)
+	viva.refresh(self)
 	for realm in land.realms:
 		realm.refresh(self)
 	if spirit or archive.inside(self):
@@ -463,7 +470,7 @@ func interact(alt:=false):
 			satchel.destination = -1
 		CharacterSheet.open(self,2,merchant)
 		return
-	if passage.interact(self,alt) or land.realms.any(func(r): return r.interact(self,alt)) or isle.interact(self,alt) or sea.interact(self,alt) or sides.interact(self,alt) or bane.interact(self,alt) or rise.interact(self,alt) or lands.interact(self,alt) or brina.interact(self,alt) or archive.interact(self,alt):
+	if passage.interact(self,alt) or land.realms.any(func(r): return r.interact(self,alt)) or isle.interact(self,alt) or sea.interact(self,alt) or sides.interact(self,alt) or bane.interact(self,alt) or rise.interact(self,alt) or viva.interact(self,alt) or lands.interact(self,alt) or brina.interact(self,alt) or archive.interact(self,alt):
 		refresh()
 		save()
 		return
@@ -729,6 +736,7 @@ func resound() -> int:
 	salt.listen(self)
 	land.ridge.listen(self)
 	lands.listen(self)
+	viva.tales.listen(self)
 	if chorus.answer(hero.position):
 		say("Coro di Valbruma • Eco cura 10 per due minuti")
 	if chorus.blessing>0:
@@ -1067,6 +1075,8 @@ func assail(dt):
 					back = land.abroad(hero.position).refuge(hero.position)
 				if lands.outside(hero.position):
 					back = lands.refuge(hero.position)
+				if viva.T.within(hero.position) and viva.calm(self):
+					back = viva.refuge(self)
 				passage.begin(self,back)
 			refresh()
 			save()
@@ -1881,6 +1891,7 @@ func _physics_process(dt):
 	sides.tick(self,dt)
 	sea.tick(self,dt)
 	lands.tick(self,dt)
+	viva.tick(self,dt)
 	raid.tick(self,dt)
 	for realm in land.realms:
 		realm.tick(self,dt)
@@ -1963,6 +1974,8 @@ func waypoint() -> Vector3:
 		return bane.target(self)
 	if rise.guiding(self):
 		return rise.target(self)
+	if viva.tales.guiding(self):
+		return viva.tales.target(self)
 	if lands.guiding(self):
 		return lands.target(self)
 	if salt.complete and hero.position.z>118 and not land.ridge.tracked and chorus.remaining<=0:

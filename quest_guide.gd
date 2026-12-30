@@ -41,7 +41,7 @@ func step(game,title,goal,range_m,travel,action,inputs,help):
 
 # The sea without water waits behind anything else that was chosen.
 func seaward(g) -> bool:
-	return g.sea.guiding(g) and (g.sea.within(g.hero.position) or not (g.sides.guiding(g) or g.bane.guiding(g) or g.rise.guiding(g) or g.lands.guiding(g) or g.land.ridge.tracked))
+	return g.sea.guiding(g) and (g.sea.within(g.hero.position) or not (g.sides.guiding(g) or g.bane.guiding(g) or g.rise.guiding(g) or g.viva.tales.guiding(g) or g.lands.guiding(g) or g.land.ridge.tracked))
 
 # Nothing chosen: whoever starts to lead calls this first. Tasks and rites
 # stay in hand, only the screen stops pointing at them.
@@ -56,6 +56,7 @@ func quiet(g):
 		realm.tracked = -1
 	g.sides.tracked = false
 	g.lands.tracked = -1
+	g.viva.tales.tracked = ""
 	g.land.ridge.tracked = false
 
 func describe(g):
@@ -91,6 +92,8 @@ func describe(g):
 		return g.bane.guide(g,self)
 	if g.rise.guiding(g):
 		return g.rise.guide(g,self)
+	if g.viva.tales.guiding(g):
+		return g.viva.tales.guide(g,self)
 	if g.lands.guiding(g):
 		return g.lands.guide(g,self)
 	if g.spirit:
