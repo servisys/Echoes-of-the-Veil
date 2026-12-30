@@ -206,10 +206,10 @@ func run():
 	for i in 20:
 		g._physics_process(1./60.)
 	assert(is_zero_approx(g.yaw))
-	key(KEY_B,true)
-	key(KEY_B,false)
+	key(KEY_L,true)
+	key(KEY_L,false)
 	g._physics_process(.2)
-	assert(g.panel and is_zero_approx(g.yaw))
+	assert(g.panel.get_meta("page")==6 and is_zero_approx(g.yaw))
 	# C shows what is worn from any page and closes it again; Y runs and walks.
 	var pace: bool = g.running
 	for page in [6,2]:
@@ -221,6 +221,22 @@ func run():
 	key(KEY_C,true)
 	key(KEY_C,false)
 	assert(not g.panel)
+	# The pages of World of Warcraft: each key opens its own and closes it.
+	for pair in [[KEY_B,0],[KEY_N,3],[KEY_P,5],[KEY_L,6],[KEY_M,9]]:
+		key(pair[0],true)
+		key(pair[0],false)
+		assert(g.panel.get_meta("page")==pair[1])
+	key(KEY_M,true)
+	key(KEY_M,false)
+	assert(not g.panel)
+	# Ctrl dodges, also with W held. L does no longer.
+	key(KEY_W,true)
+	key(KEY_CTRL,true)
+	key(KEY_CTRL,false)
+	assert(g.roll>0. and g.dash>0.)
+	g.roll = 0.
+	g.dash = 0.
+	key(KEY_W,false)
 	key(KEY_Y,true)
 	key(KEY_Y,false)
 	assert(g.running!=pace and not g.panel)
@@ -235,9 +251,9 @@ func run():
 	g._physics_process(.1)
 	assert(g.yaw==last)
 	g.hero.position = home
-	assert(g.buttons[KEY_E].text.begins_with("T"))
-	key(KEY_T,true)
-	key(KEY_T,false)
+	assert(g.buttons[KEY_E].text.begins_with("F"))
+	key(KEY_F,true)
+	key(KEY_F,false)
 	assert(g.stage==1)
 	g.yaw = 0.
 	right_button(true)

@@ -3,6 +3,7 @@ extends RefCounted
 # The grave road, north of the abbey. First part of "Il Re Senza Nome".
 # Scenery is laid out once; enemies exist only near the player.
 const Husk = preload("res://husk.gd")
+const Open = preload("res://aperto.gd")
 const GATE := Vector3(0,0,-47)
 const WALLS := Vector3(0,0,-150)
 const DOOR := Vector3(0,0,-148.6)
@@ -65,28 +66,48 @@ func restore(data):
 
 # The public page starts a chapter when its address ends with ?prova=strada
 # or ?prova=villaggio, ?prova=corte, ?prova=finale. ?prova=isola
-# waits by the black boat, ?prova=mare under the salt arch, ?prova=secca and ?prova=stiva further into the same chapter, ?prova=fazioni near the first of the three sides. ?prova=lande in the fields east of the road, ?prova=monte at the foot of Monte Corvo, ?prova=cenere among the ash dunes, ?prova=raid is the Foundry with a grown character, ?prova=campioni at level twelve among the ash dunes, ?prova=sale at the first breach of the Passo del Sale, ?prova=alba by the black boat again, with a second place to sail to, and ?prova=quadrante before the last fight there, ?prova=nevi and ?prova=palude where one leaves for those lands, ?prova=evaristo and ?prova=smemora before their last fights, ?prova=scontro is the slow fight of duel.gd on the grave road, ?prova=classi is the same with a path and an evolution, ?prova=origini is a fresh
+# waits by the black boat, ?prova=mare under the salt arch, ?prova=secca and ?prova=stiva further into the same chapter, ?prova=fazioni near the first of the three sides. ?prova=lande in the fields east of the road, ?prova=monte at the foot of Monte Corvo, ?prova=cenere among the ash dunes, ?prova=raid is the Foundry with a grown character, ?prova=campioni at level eighteen among the ash dunes, ?prova=sale at the first breach of the Passo del Sale, ?prova=alba by the black boat again, with a second place to sail to, and ?prova=quadrante before the last fight there, ?prova=nevi and ?prova=palude where one leaves for those lands, ?prova=evaristo and ?prova=smemora before their last fights, ?prova=scontro is the slow fight of duel.gd on the grave road, ?prova=classi is the same with a path and an evolution, ?prova=origini is a fresh
 # start, to try the origins before talking to Mira.
 static func trial() -> String:
 	if OS.has_feature("web"):
 		var query := str(JavaScriptBridge.eval("window.location.search",true))
-		for chapter in ["origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","archivio","lande","monte","cenere","campioni","sale","raid","quadrante","alba","nevi","evaristo","palude","smemora","scontro","classi","valbruma"]:
+		for chapter in ["morvano","elfo","ferino","umano","nano","origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","neviviva","paludeviva","albaviva","largoviva","largo","arcipelagoviva","arcipelago","archivio","lande","monte","cenere","campioni","sale","raid","quadrante","alba","nevi","evaristo","palude","smemora","scontro","classi","valbruma","cenereviva","saleviva","monteviva","selvaviva","pianaviva","deltaviva","colliviva"]:
 			if query.contains("prova="+chapter):
 				return chapter
 	return ""
 
+# The least level of whoever starts from a chapter: the one its enemies expect.
+const READY := {"selvaviva":7,"pianaviva":9,"deltaviva":10,"colliviva":12,"strada":9,"villaggio":10,"corte":11,"finale":13,"fazioni":10,"isola":9,"archivio":9,"lande":7,"monte":12,"cenere":11,"campioni":18,"sale":14,"scontro":5,"classi":5,"valbruma":9,
+	"mare":15,"secca":17,"stiva":18,"alba":19,"quadrante":23,"nevi":22,"evaristo":26,"neviviva":24,"paludeviva":28,"albaviva":22,"largoviva":21,"largo":20,"arcipelagoviva":14,"arcipelago":13,"palude":25,"smemora":29,"raid":30}
+
 func rehearse(g,chapter:="strada"):
+	g.path.grow_to(READY.get(chapter,1))
+	stage_of(g,chapter)
+
+func stage_of(g,chapter: String):
 	if chapter in ["secca","stiva"]:
-		rehearse(g,"mare")
+		stage_of(g,"mare")
 		g.sea.rehearse(g,chapter)
 		return
 	if chapter in ["alba","quadrante"]:
-		rehearse(g,"mare")
+		stage_of(g,"mare")
 		g.alba.rehearse(g,chapter)
 		return
+	if chapter=="arcipelago":
+		stage_of(g,"mare")
+		g.land.arcipelago.rehearse(g)
+		return
+	if chapter=="largo":
+		stage_of(g,"mare")
+		g.sea.step = g.sea.LAMPS
+		g.land.largo.rehearse(g)
+		return
 	if chapter in ["nevi","evaristo","palude","smemora"]:
-		rehearse(g,"mare")
+		stage_of(g,"mare")
 		(g.land.nevi if chapter in ["nevi","evaristo"] else g.land.palude).rehearse(g,chapter in ["evaristo","smemora"])
+		return
+	if chapter in ["morvano","elfo","ferino","umano","nano"]:
+		g.onset.rehearse(g,g.onset.T.by_trial(chapter))
 		return
 	if chapter=="origini":
 		g.say("Scegli l’origine nel Patto • Il tuo salvataggio non cambia")
@@ -116,6 +137,28 @@ func rehearse(g,chapter:="strada"):
 		if not g.duel.on:
 			g.duel.begin(g,null)
 		g.hero.position = g.viva.scene.at(Vector2(14,98))
+		return
+	if chapter in ["neviviva","paludeviva","albaviva","largoviva","arcipelagoviva"]:
+		# Already there, before the first word of the story of that land.
+		stage_of(g,"mare")
+		if not g.duel.on:
+			g.duel.begin(g,null)
+		var life = g.vite.called(chapter.trim_suffix("viva"))
+		life.realm(g).step = life.realm(g).DONE if life.realm(g) is Open else life.realm(g).MEET
+		life.realm(g).prepare()
+		g.path.renown += 12
+		g.hero.position = life.at(life.hearth)
+		life.tick(g,.05)
+		return
+	if chapter.ends_with("viva"):
+		# ?prova=cenereviva: in the village of that living land.
+		names = NEED
+		keeper = true
+		if not g.duel.on:
+			g.duel.begin(g,null)
+		var living = g.vite.called(chapter.trim_suffix("viva"))
+		g.path.renown = 38
+		g.hero.position = living.at(living.hearth)
 		return
 	if chapter in ["scontro","classi"]:
 		names = NEED
@@ -246,6 +289,8 @@ func remove(g,key: int):
 
 func add(g,key: int,kind: int,place: Vector3):
 	var foe := Husk.new(g.land,key,kind,place,key%100+int(-place.z))
+	if key<g.isle.FIRST:
+		foe.vital = int(foe.vital*g.Ranks.hand(g.Ranks.ROAD.get(kind,10)))
 	g.foes[key] = foe
 	g.remaining[key] = foe.vital
 	return foe
@@ -318,7 +363,7 @@ func fell(g,key: int,foe):
 		return
 	var at: Vector3 = foe.actor.position
 	fallen = foe.kind
-	if g.viva.fell(g,key,foe) or g.land.realms.any(func(r): return r.fell(g,key,foe)) or g.rise.fell(g,key,at) or g.lands.fell(g,key,foe) or g.sea.fell(g,key,at) or g.sides.fell(g,key,at) or g.isle.fell(g,key,at) or g.bane.fell(g,key,at):
+	if g.onset.fell(g,key,foe) or g.viva.fell(g,key,foe) or g.vite.fell(g,key,foe) or g.land.realms.any(func(r): return r.fell(g,key,foe)) or g.rise.fell(g,key,at) or g.lands.fell(g,key,foe) or g.sea.fell(g,key,at) or g.sides.fell(g,key,at) or g.isle.fell(g,key,at) or g.bane.fell(g,key,at):
 		return
 	if tower.fell(g,key,at):
 		return
@@ -410,7 +455,7 @@ func describe(g,q):
 		return combat.describe(q,g,"%s • %d/%d"%[chapter,names,NEED],target(g),"Cerca gli Svuotati tra le lapidi","Gli Svuotati hanno perso il proprio nome. Abbattili per liberarne nove. Esci dal ventaglio di crepe o passa alle loro spalle. Allontanandoti tornano alla loro tomba e guariscono.")
 	if not keeper:
 		return combat.describe(q,g,chapter,target(g),"Raggiungi il Becchino davanti alle mura","Il Becchino colpisce a ventaglio, poi in cerchio, poi ad anello. Per l’anello entra al centro o salta. A metà vita chiama due Svuotati.")
-	return q.step(g,"Le mura di Senzavolto",DOOR,3.2,"Raggiungi la porta in fondo alla strada","T Bussa alla porta",[KEY_E],"Il Becchino è caduto e la strada è libera. Qualcuno ascolta dietro la porta.")
+	return q.step(g,"Le mura di Senzavolto",DOOR,3.2,"Raggiungi la porta in fondo alla strada","F Bussa alla porta",[KEY_E],"Il Becchino è caduto e la strada è libera. Qualcuno ascolta dietro la porta.")
 
 func interact(g,alt: bool) -> bool:
 	if town.interact(g,alt):

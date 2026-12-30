@@ -117,12 +117,16 @@ func _draw():
 	if not g:
 		return
 	auras.turn()
+	taken.clear()
+	leader = null if g.party else g.duel.Tactics.first(g)
 	var chosen = g.battle_bar.current()
 	if chosen:
 		crown(chosen)
 	for foe in g.foes.values():
 		if foe!=chosen and g.duel.engaged(g,foe) and foe.actor.visible:
 			plate(foe)
+	if not g.party:
+		duties(chosen)
 	if vital():
 		own()
 	if g.raid.on():
@@ -162,7 +166,8 @@ func boons():
 	var x: float = 18.+(g.deck.margin.x if phone else 0.)
 	var side := 34. if phone else 28.
 	var step := side+6.
-	var y := 134. if phone else 62.
+	# On the computer below the two rows of keys.
+	var y := 134. if phone else 100.
 	if g.duel.mate and g.duel.mate.here:
 		y = 142. if phone else 188.
 	# In a group the companions stand there first.
@@ -225,7 +230,7 @@ func squire(mate):
 # The three companions of a raid: duty by colour, life, and who is down.
 func company():
 	var phone: bool = g.skin.arranged==1
-	var at := Vector2(128.,136.) if phone else Vector2(24.,330.)
+	var at := Vector2(128.,136.) if phone else Vector2(24.,368.)
 	for m in g.raid.mates:
 		var tint := Color(m.TINTS[m.role])
 		var low: bool = m.life<=40.
@@ -278,8 +283,51 @@ func crown(f):
 		ailments(list,middle)
 	if f.wind>0.:
 		chant(Rect2(left+40,73,WIDE-80,26),f,true)
+	elif f.get("apart") and f.apart>0.:
+		letters(BOLD,Vector2(left,96),"Isolato • se lo colpisci torna libero • %.0f s"%ceilf(f.apart),WIDE,big(20,26),Color("b8c0ff"))
 	elif f.root>0.:
 		letters(BOLD,Vector2(left,96),"Fermo • colpi più forti • %.1f s"%f.root,WIDE,big(20,26),Color("9fe8ff"))
+
+# Words over the enemies that already have their place in this picture.
+var taken := []
+var leader
+
+# A place for a block of words that covers no other: here, or a step away.
+func settle(box: Rect2,highest: float) -> float:
+	for step in [0.,-1.,1.,-2.,2.,-3.,3.]:
+		var there := Rect2(box.position+Vector2(0,step*(box.size.y+2.)),box.size)
+		if there.position.y>=highest and not taken.any(func(t): return t.intersects(there)):
+			taken.append(there)
+			return there.position.y-box.position.y
+	taken.append(box)
+	return 0.
+
+# Symbol and name of a duty, centred on a point. Whom to strike first glows.
+func duty(f,at: Vector2):
+	var row: Array = g.duel.Tactics.DUTY[f.duty]
+	var tint := Color(row[2]) if f.apart<=0. else Color("9aa0b8")
+	if f==leader and f!=g.battle_bar.current():
+		tint = tint.lightened(.4*absf(sin(clock*5.)))
+		draw_colored_polygon(PackedVector2Array([at+Vector2(-7,-34),at+Vector2(7,-34),at+Vector2(0,-25)]),tint)
+	var pixels := big(16,22)
+	var side := float(big(20,26))
+	var wide := BOLD.get_string_size(row[0],HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x
+	var x := at.x-(wide+side+6.)*.5
+	draw_texture_rect_region(Emblem.SHEET,Rect2(x,at.y-side*.82,side,side),Emblem.piece(row[1]),tint)
+	letters(BOLD,Vector2(x+side+6.,at.y),row[0],-1,pixels,tint.lightened(.25),HORIZONTAL_ALIGNMENT_LEFT)
+
+# The duty of whoever has no plate: the chosen one, and those still at peace.
+# One decides from afar whom to strike first.
+func duties(chosen):
+	for f in g.foes.values():
+		if not f.duty or not f.actor.visible or not g.near(f.actor.position,26.) or f!=chosen and g.duel.engaged(g,f):
+			continue
+		var top: Vector3 = f.actor.global_position+Vector3.UP*2.25*f.actor.scale.y
+		if not g.camera.is_position_in_frustum(top):
+			continue
+		var at: Vector2 = g.camera.unproject_position(top)
+		at.y += settle(Rect2(at.x-70,at.y-big(20,26),140,big(24,30)),60.)
+		duty(f,at)
 
 func plate(f):
 	var top: Vector3 = f.actor.global_position+Vector3.UP*2.25*f.actor.scale.y
@@ -287,14 +335,20 @@ func plate(f):
 		return
 	var at: Vector2 = g.camera.unproject_position(top)
 	at.y = maxf(at.y,160.)
+	var up := 0.
+	if f.get("duty"):
+		up = float(big(20,26))
+	at.y += settle(Rect2(at.x-75,at.y-22.-up,150,34.+up+(26. if f.wind>0. else 0.)),130.)
+	if up:
+		duty(f,at-Vector2(0,big(24,28)))
 	var list: Array = auras.on_foe(f)
 	var shown := mini(list.size(),OTHERS)
 	var side := 28. if g.skin.arranged==1 else 24.
 	for i in shown:
 		# Symbol and time only: the name is read by choosing this enemy.
 		var x := at.x-(side+12.)*shown*.5+(side+12.)*i+6.
-		token(Rect2(x,at.y-side-46.,side,side),list[i])
-		letters(BOLD,Vector2(x-12.,at.y-28.),auras.clock(list[i].left),side+24.,big(15,19),hour(list[i]))
+		token(Rect2(x,at.y-side-46.-up,side,side),list[i])
+		letters(BOLD,Vector2(x-12.,at.y-28.-up),auras.clock(list[i].left),side+24.,big(15,19),hour(list[i]))
 	var rank: int = g.Ranks.shown(g,f)
 	letters(BOLD,at+Vector2(-130,-6),("%d  "%rank if rank else "")+g.encounter.known(g,f),260,big(15,20),Color("ffcf5a") if f.gifts else (g.Ranks.tint(g,rank).lerp(Color("e8d3ab"),.45) if rank else Color("e8d3ab")))
 	bar(Rect2(at.x-46,at.y,92,8),float(g.remaining[f.key])/g.encounter.full(g,f),Color("c23a30"))

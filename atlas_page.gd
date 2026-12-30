@@ -9,6 +9,7 @@ const Folio = preload("res://folio.gd")
 const TITLE = preload("res://assets/fonts/cinzel-latin-700-normal.woff2")
 const BOLD = preload("res://assets/fonts/alegreya-latin-700-normal.woff2")
 const MIST = preload("res://atlas_mist.gdshader")
+const Tasks = preload("res://quest_places.gd")
 const FOLDER := "res://assets/atlas/%s.webp"
 const NIGHT := Color("0b090b")
 const GOLD := Color("ffdf9e")
@@ -41,6 +42,9 @@ var travelled := 0.
 var pressed := false
 var clock := 0.
 var goal := Vector3.INF
+# Everything in hand and where it is, then what of it one sees together.
+var tasks := []
+var flags := []
 var here := Vector3.ZERO
 # One for each zone: has one been there, how many places were found.
 var been := []
@@ -57,6 +61,7 @@ static func open(game,book):
 	page.g = game
 	page.atlas = book
 	page.name = "Atlas"
+	page.set_meta("page",9)
 	game.panel = page
 	game.hud.add_child(page)
 
@@ -77,6 +82,7 @@ func _ready():
 	over.draw.connect(draw_pins)
 	live.draw.connect(draw_live)
 	here = atlas.spot(g)
+	tasks = Tasks.all(g)
 	goal = find_goal()
 	var home: int = atlas.zone_of(here)
 	for i in atlas.ZONES.size():
@@ -144,6 +150,11 @@ func find_goal() -> Vector3:
 	if g.descent.level or g.archive.inside(g) or g.cloister.inside(g) or g.raid.on():
 		return Vector3.INF
 	var at: Vector3 = g.satchel.SITES[g.satchel.destination] if g.satchel.destination>=0 else g.waypoint()
+	# These two lead the hero without the usual point.
+	if g.satchel.destination<0:
+		for task in tasks:
+			if task.followed and task.id in ["RidgeQuest","Relic"]:
+				at = task.at
 	return Vector3.INF if at.distance_to(g.hero.position)<1. else atlas.surface(g,at)
 
 # The whole world, or the stretch where the hero stands.
@@ -176,7 +187,7 @@ func dress():
 	move(Vector2.ZERO)
 
 func usual(of: int) -> float:
-	return clampf([8.,11.,11.,11.,11.,6.,4.,4.,4.][of],lowest(of),NEAREST)
+	return clampf(4. if of>=atlas.ALBA else [8.,11.,11.,11.,11.,6.][of],lowest(of),NEAREST)
 
 func cover() -> float:
 	return maxf(.05,maxf(desk.size.x/atlas.WORLD.x,desk.size.y/atlas.WORLD.y))
@@ -397,6 +408,7 @@ func veil():
 # until one looks closer.
 func gather():
 	pins.clear()
+	raise_flags()
 	var near: float = scale_*(1.25 if whole else 1.)
 	for p in atlas.PLACES:
 		if (whole or p[1]==space) and atlas.known(p[2]) and (not whole or near>=1.7 and p[6]>=(6 if near<2.6 else 4)):
@@ -411,6 +423,21 @@ func gather():
 	pins.sort_custom(func(a,b): return a.weight>b.weight)
 	var taken := []
 	var spoken: Array = labels.map(func(l): return l.box)
+	for flag_ in flags:
+		flag_.name = ""
+		if whole:
+			continue
+		var text: String = flag_.tasks[0].title if flag_.tasks.size()==1 else "%d missioni"%flag_.tasks.size()
+		var long := BOLD.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x
+		# Below the point, or above the head where a place is in the way.
+		for y in [flag_.at.y+2.,cover_of(flag_).position.y-21.]:
+			var words := Rect2(flag_.at.x-long*.5,y,long,20.)
+			if y>100. and not spoken.any(func(box): return box.intersects(words)) and not pins.any(func(p): return words.grow(p.side*.4).has_point(p.at)):
+				flag_.name = text
+				flag_.words = Vector2(flag_.at.x,y+16.)
+				spoken.append(words)
+				break
+		spoken.append(cover_of(flag_))
 	for pin in pins:
 		var half: float = pin.side*.5
 		var disc := Rect2(pin.at-Vector2(half,half),Vector2(half,half)*2.)
@@ -425,6 +452,54 @@ func gather():
 		taken.append(disc)
 		if pin.named:
 			spoken.append(words)
+
+# The tasks of the page. Those that would cover each other share one sign with
+# their number, and part when one looks closer.
+func raise_flags():
+	flags.clear()
+	for task in tasks:
+		if not on_page(task.at):
+			continue
+		var at := place_of(task.at)
+		var home: Array = flags.filter(func(f): return f.at.distance_to(at)<(27. if whole else 34.))
+		if home:
+			home[0].tasks.append(task)
+		else:
+			flags.append({"at":at,"tasks":[task]})
+
+# The room a sign takes on the page.
+func cover_of(flag_: Dictionary) -> Rect2:
+	var r := size_of_flag()+3.
+	return Rect2(flag_.at-Vector2(r,r*2.4),Vector2(r*2.,r*2.4))
+
+func size_of_flag() -> float:
+	return 14. if whole else 20.
+
+# A golden drop with its point on the place, so that it is never taken for one
+# of the round places. Brighter is what the screen follows.
+func draw_flags():
+	var r := size_of_flag()
+	for flag_ in flags:
+		var first: Dictionary = flag_.tasks[0]
+		var lead: bool = flag_.tasks.any(func(t): return t.followed)
+		var mid: Vector2 = flag_.at-Vector2(0,r*1.55)
+		var gold := Color("ffd35e") if lead else Color("e0a53c")
+		for pair in [[r+3.,Color("140d08")],[r,gold]]:
+			var k: float = pair[0]
+			live.draw_colored_polygon(PackedVector2Array([mid+Vector2(-k*.86,k*.5),flag_.at+Vector2(0,k-r),mid+Vector2(k*.86,k*.5)]),pair[1])
+			live.draw_circle(mid,k,pair[1],true,-1,true)
+		live.draw_circle(mid,r*.78,Color(first.tint).darkened(.45),true,-1,true)
+		if flag_.tasks.size()>1:
+			letters(live,BOLD,mid+Vector2(0,r*.42),str(flag_.tasks.size()),roundi(r*1.25),Color("fff3d6"))
+		else:
+			live.draw_texture_rect_region(Emblem.SHEET,Rect2(mid-Vector2(r,r)*.62,Vector2(r,r)*1.24),Emblem.piece(first.icon).grow(-4),Color("fff0cd"))
+		if flag_.name:
+			letters(live,BOLD,flag_.words,flag_.name,18,Color("ffd98a"))
+		# Done, one only has to go back and tell.
+		if flag_.tasks.any(func(t): return t.ready):
+			var spot := mid+Vector2(r*.8,-r*.75)
+			live.draw_circle(spot,r*.46,Color("140d08"),true,-1,true)
+			live.draw_circle(spot,r*.36,Color("7fe08a"),true,-1,true)
 
 # The names of the zones, broken in short lines to stay inside them.
 func name_zones():
@@ -464,6 +539,14 @@ func name_zones():
 				room_left = room_left and at.y-size_.y*.5>from.y-4. and at.y+size_.y*.5<from.y+room.y+4.
 		if not room_left:
 			continue
+		# Nor are the tasks: below them or above, if the zone has the room.
+		for flag_ in flags if whole else []:
+			var sign_ := cover_of(flag_)
+			if sign_.intersects(Rect2(at-size_*.5,size_)):
+				for y in [sign_.end.y+size_.y*.5+2.,sign_.position.y-size_.y*.5-2.]:
+					if y-size_.y*.5>from.y-9. and y+size_.y*.5<from.y+room.y+9.:
+						at.y = y
+						break
 		labels.append({"box":Rect2(at-size_*.5,size_),"parts":parts,"pixels":pixels,"dim":not been[i]})
 
 func draw_art():
@@ -533,6 +616,8 @@ func draw_pins():
 	var now := -1 if whole else current()
 	var head: String = "Il mondo" if whole else atlas.ZONES[now][0]
 	var note := "Zone visitate: %d di %d"%[been.count(true),been.size()]
+	if tasks:
+		note += "   •   Missioni: %d"%tasks.size()
 	if not whole:
 		note = "Luoghi trovati: %d di %d"%[count[now].x,count[now].y] if been[now] else "Mai visitata"
 	letters(over,TITLE,Vector2(desk.size.x*.5,46.),head,34,Color("f3dcae"))
@@ -580,11 +665,14 @@ func pointer(at: Vector2,target: Vector2,color: Color):
 
 func draw_live():
 	var beat := fmod(clock,1.8)/1.8
+	draw_flags()
 	if on_page(goal):
 		var where := place_of(goal)
 		var at := edge(where)
 		live.draw_arc(at,13.+14.*beat,0,TAU,32,Color(GOLD,.7*(1.-beat)),2.,true)
-		diamond(at+Vector2(0,-1.5*sin(clock*3.)),13.,Color("ffcf5c"))
+		# Where the task that leads has its sign already, one is enough.
+		if not flags.any(func(f): return f.at.distance_to(at)<20. and f.tasks.any(func(t): return t.followed)):
+			diamond(at+Vector2(0,-1.5*sin(clock*3.)),13.,Color("ffcf5c"))
 		pointer(at,where,Color("ffcf5c"))
 	if atlas.marked and on_page(atlas.mark):
 		var where := place_of(atlas.mark)
@@ -685,10 +773,22 @@ func zone_under(at: Vector2) -> int:
 				best = i
 	return best
 
+# What one has to do in a zone, by name.
+func errands_of(zone: int) -> String:
+	var names := tasks.filter(func(t): return atlas.zone_of(t.at)==zone).map(func(t): return t.title)
+	return " Da fare qui: %s."%", ".join(names) if names else ""
+
+# The card of a sign: one task with what it asks, or the names of all.
+func paper(flag_: Dictionary) -> Dictionary:
+	var first: Dictionary = flag_.tasks[0]
+	if flag_.tasks.size()>1:
+		return {"at":flag_.at,"icon":"script-text","tint":"a8752f","title":"%d missioni qui"%flag_.tasks.size(),"line":" • ".join(flag_.tasks.map(func(t): return t.title)),"spot":first.at,"goal":true}
+	return {"at":flag_.at,"icon":first.icon,"tint":first.tint,"title":first.title,"line":first.line,"spot":first.at,"goal":true,"task":first}
+
 # A zone where nobody has been says only how wide it is and where it lies.
 func stranger(zone: int) -> Dictionary:
 	var box: Rect2 = atlas.frame(zone)
-	return {"icon":"lock","tint":"4d4038","title":atlas.ZONES[zone][0],"zone":zone,"line":"Mai visitata, circa %d × %d metri. %s."%[roundi(box.size.x/10.)*10,roundi(box.size.y/10.)*10,atlas.ZONES[zone][4]]}
+	return {"icon":"lock","tint":"4d4038","title":atlas.ZONES[zone][0],"zone":zone,"line":"Mai visitata, circa %d × %d metri. %s."%[roundi(box.size.x/10.)*10,roundi(box.size.y/10.)*10,atlas.ZONES[zone][4]]+errands_of(zone)}
 
 func touch(at: Vector2):
 	if whole:
@@ -700,6 +800,12 @@ func touch(at: Vector2):
 		else:
 			choose(stranger(zone))
 		return
+	# The tasks lie over the places.
+	var r := size_of_flag()
+	for flag_ in flags:
+		if at.distance_to(flag_.at-Vector2(0,r*1.55))<r+7.:
+			choose(paper(flag_))
+			return
 	var best := {}
 	var gap := 40.
 	for pin in pins:
@@ -747,6 +853,7 @@ func choose(what: Dictionary):
 	card.offset_right = 320.
 	card.offset_top = -122.
 	card.offset_bottom = -18.
+	card.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation",16)
 	card.add_child(line)
@@ -769,11 +876,18 @@ func choose(what: Dictionary):
 	body.add_child(Folio.words(what.title+away,23,"f6dfae"))
 	body.add_child(Folio.words(what.line,18,"cfc2ab"))
 	var verb := ""
-	if what.has("spot") and not what.get("goal",false):
+	if what.has("task"):
+		if not what.task.followed and not what.task.off and what.task.act:
+			verb = "Segui"
+	elif what.has("spot") and not what.get("goal",false):
 		verb = "Togli" if atlas.marked and atlas.mark.distance_to(Vector3(what.spot.x,0,what.spot.z))<1. else "Segna"
 	if verb:
 		var act = g.button(verb,func():
 			match verb:
+				"Segui":
+					# It closes the page and saves, as the diary does.
+					what.task.act.call()
+					return
 				"Segna": atlas.pin(what.spot)
 				"Togli": atlas.unpin()
 			g.save()

@@ -13,6 +13,8 @@ and the npm package `rigcheck` unpacked in `/tmp/chk/npm/rc`.
 
 5. `kin.py` reshapes the smith's head into the five origins and writes `kin.glb`.
 
+5a. `races.py` makes what the later peoples (orc, goblin, hill folk) carry besides their heads and writes `races.glb`. Their heads come from `visage.py` with `ONLY=5,6,7`, and `visage_pack.gd` adds them to `visage.res` without touching the others. A new people needs a row in every table that `tests/races.gd` lists, a shape and a paint in `kin.py`, a row of `OWN` in `visage.py`.
+
 5b. `visage.py <makehuman-data-v1 package> <targets.npz> <visage.json>` makes the faces of man and woman for the five origins with their noses, mouths and eyes, and runs `hair.py`, which grows ten hairstyles and two beards lock by lock and paints `strands.webp`; then `godot --headless --path . -s art/visage_pack.gd -- <visage.json>` writes `visage.res`. It takes the shapes of the origins from `kin.py`. `tests/capture_visage.gd` shows them all.
 
 6. `calling.py` models and bakes the gear of the six classes and the bedroll of the human, and writes `calling.glb`. `calling.py preview` only renders them from behind.
@@ -30,8 +32,8 @@ and the npm package `rigcheck` unpacked in `/tmp/chk/npm/rc`.
 ## Music
 `score.py [track]` writes the six pieces of `assets/music`. Every instrument is synthesised with numpy; `ffmpeg` packs the result. The site serves the files next to the game (`scripts/public_web.py`), the Web packs leave them out.
 
-## Horse
-`horse.py` sculpts the horse with its saddle and harness and writes `horse.glb`. The gaits are not clips: `steed.gd` places the hooves at every step. `whistle.py` synthesises the call.
+## Mounts
+`ready.py FOLDER horse stag ram cat bones` makes the animals that carry a rider from ready models (authors and links in `assets/ASSETS.md`; the folder holds the downloaded `.glb` files, which are not in the repository). A new animal is one table: its size, where its joints are, read on the model as it is, and where they should be when both legs of a pair stand alike. The script finds the weights by heat, fits the saddle of the horse to the new back and prints the points a rider needs, which stand in `KINDS` of `steed.gd`. The gaits are not clips: `steed.gd` places the hooves at every step. `skin.gdshader` draws hide and tack from pictures and gives each coat of `mounts.gd` its colours. `coats.py` draws the stripes and dapples of `coats.webp`. `whistle.py` synthesises the call. The heads on the page of the shop come from `tests/capture_portraits.gd`: run it again when a coat changes.
 
 ## Finer files for the installed game
 The game installed on Windows can carry finer models and pictures than the page. The same scripts make them with `BIG=2` (pictures of twice the side) and `MORE=2` (about twice the triangles; leave it out for the models with animations inside, whose pictures alone are replaced, and for `calling.py`, `finds.py` and `wear.py`). `rich.py` collects the results and smooths the relief of the cloth, `scripts/rich_pack.sh <project copy> <folder>` checks that every file has the pieces, bones, clips and size of the one it stands for and lays it over a disposable copy. The finer files are kept in `rich/`, which Godot ignores and `git archive` leaves out: only `scripts/apps.sh windows` uses them, the page and the phones never get them.

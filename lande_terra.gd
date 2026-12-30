@@ -8,6 +8,7 @@ const Monte = preload("res://monte_terra.gd")
 const Cenere = preload("res://cenere_terra.gd")
 const Sale = preload("res://sale_terra.gd")
 const Viva = preload("res://valbruma_terra.gd")
+const Valle = preload("res://valle_terra.gd")
 const WIDE := 334.
 # In the west the ground goes on, for the mountain.
 const WEST := -614.
@@ -108,12 +109,12 @@ func _init():
 	var level: Array = PADS+Cenere.PADS+Sale.PADS
 	for p in level:
 		pads.append(raw(p.x,p.y))
-	for one in Viva.PADS:
+	for one in Viva.PADS+Valle.PADS:
 		level.append(Vector3(one[0].x,one[0].y,one[1]))
 		pads.append(raw(one[0].x,one[0].y) if is_inf(one[2]) else one[2])
 	heights.resize(COLUMNS*ROWS)
 	rude.resize(COLUMNS*ROWS)
-	var last_pad := level.size()-Viva.PADS.size()
+	var last_pad := level.size()-Viva.PADS.size()-Valle.PADS.size()
 	tracks.resize(COLUMNS*ROWS)
 	trace(TRACKS)
 	trace(Cenere.TRACKS)
@@ -121,6 +122,7 @@ func _init():
 	trace([flat(monte.line,6),flat(monte.stairs,4)])
 	elder = tracks.duplicate()
 	trace(Viva.TRACKS)
+	trace(Valle.TRACKS)
 	var close := []
 	for j in ROWS:
 		var z := NORTH+j*CELL
@@ -162,6 +164,10 @@ func bank_up(h: float,x: float,z: float,walked: float) -> float:
 	if walked>0. and absf(z-river(x))>8. and (z<SOUTH or absf(x)>Sale.CLIFF):
 		return lerpf(h,maxf(h,.18),smoothstep(0.,.45,walked)*smoothstep(EDGE,EDGE+4.,absf(x)))
 	return h
+
+# Where the older scenery gives way to the living lands of the valley.
+static func cleared(p: Vector2) -> bool:
+	return Viva.clear(p) or Valle.clear(p)
 
 static func flat(points: PackedVector3Array,every: int) -> Array:
 	var out := []

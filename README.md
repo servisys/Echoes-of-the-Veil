@@ -9,16 +9,23 @@ Seleziona un nemico entro 28 metri con **Tab**, **Maiusc + Tab** in senso invers
 | 1 | Attiva o ferma gli attacchi automatici sul bersaglio. Avvicinati per colpire. |
 | 2 | Eco ad area |
 | 3 | Parata a tempo |
-| 4 | Schivata |
+| Ctrl oppure 4 | Schivata. Nel browser, se con Ctrl premuto tocchi W, la pagina chiede conferma prima di chiudersi |
 | 5 e 6 | Le due abilità della classe, 3 secondi più pronte con Prontezza |
 | 7 | L’abilità dell’origine |
 | 8 | L’abilità del percorso, dal livello 3 |
 | 9 | L’abilità dell’evoluzione segreta, quando ne hai una |
-| U | Colpo con l’arma, per ogni classe: rompe anche casse e vasi |
+| T | Colpo con l’arma, per ogni classe: rompe anche casse e vasi |
 | X | Chiama il cavallo, oppure scendi da cavallo o dal carro |
 | Tab | Cambia bersaglio |
 | Barra PE sotto le azioni | Apri i talenti di livello anche con un tocco |
-| O | Apri Bottino per anelli, argento e incarichi di bottega |
+| F | Parla, apre, raccoglie |
+| G | La seconda scelta, quando c’è |
+| C oppure B | Personaggio e zaino, sulla stessa pagina |
+| N, P, L, M | Talenti, Patto, Diario, Mappa. Lo stesso tasto richiude |
+| O | In compagnia, il gruppo |
+| Y oppure / del tastierino | Alterna corsa e passo |
+| Inizio | Orienta la visuale verso la meta |
+| Esc | Toglie il bersaglio, poi apre il menu |
 
 ### Classi, percorsi ed evoluzioni
 
@@ -36,23 +43,23 @@ In compagnia decide il server: classe, percorso ed evoluzione si scelgono da **G
 
 ### Il Patto delle botteghe
 
-I tre custodi della valle, l’Esattore e il Serafide lasciano ciascuno un anello vincolato. Tocca l’avviso di bottino o apri **O** e scegli un anello quando sei al sicuro. Gli anelli sbloccati e la prima raccolta di argento vengono riconosciuti anche nelle vecchie partite.
+I tre custodi della valle, l’Esattore e il Serafide lasciano ciascuno un anello vincolato. Tocca l’avviso di bottino o apri **C** e scegli un anello quando sei al sicuro. Gli anelli sbloccati e la prima raccolta di argento vengono riconosciuti anche nelle vecchie partite.
 
-**Bottino sul campo**. I nemici abbattuti in solitaria lasciano corone e oggetti a terra. Un fascio di luce ne indica la qualità: bianco comune, verde non comune, blu raro, viola epico, arancio leggendario. Passaci sopra per raccogliere. Ci sono quindici oggetti fra armi, elmi e armature, tutti visibili addosso. Il primo per uno slot vuoto viene indossato da solo, gli altri si scelgono in **O**. Una copia uguale migliora l’oggetto fino a +4. Ogni custode lascia la prima volta un oggetto suo, poi la scelta è a sorte. **Critico** moltiplica il danno per 1,75, **Difesa** riduce i danni subiti fino a un minimo di 4, **Vita** cura a ogni colpo a segno. Ciò che resta a terra in valle si ritrova dopo il salvataggio, ciò che resta nelle sale ti segue all’uscita.
+**Bottino sul campo**. I nemici abbattuti in solitaria lasciano corone e oggetti a terra. Un fascio di luce ne indica la qualità: bianco comune, verde non comune, blu raro, viola epico, arancio leggendario. Passaci sopra per raccogliere. Ci sono quindici oggetti fra armi, elmi e armature, tutti visibili addosso. Il primo per uno slot vuoto viene indossato da solo, gli altri si scelgono in **C**. Una copia uguale migliora l’oggetto fino a +4. Ogni custode lascia la prima volta un oggetto suo, poi la scelta è a sorte. **Critico** moltiplica il danno per 1,75, **Difesa** riduce i danni subiti fino a un minimo di 4, **Vita** cura a ogni colpo a segno. Ciò che resta a terra in valle si ritrova dopo il salvataggio, ciò che resta nelle sale ti segue all’uscita.
 
-Consegna il corno a Rugo e la polvere runica ad Ada. Dal pannello **Bottino** al banco di uno dei due puoi forgiare il sesto anello spendendo tre frammenti d’argento. I frammenti si vendono trascinandoli sul banco per tre corone ciascuno. Se ti manca argento, dopo la scelta all’abbazia torna lì e premi **T** per sfidare di nuovo i custodi.
+Consegna il corno a Rugo e la polvere runica ad Ada. Dal pannello **Bottino** al banco di uno dei due puoi forgiare il sesto anello spendendo tre frammenti d’argento. I frammenti si vendono trascinandoli sul banco per tre corone ciascuno. Se ti manca argento, dopo la scelta all’abbazia torna lì e premi **F** per sfidare di nuovo i custodi.
 
 Il Guerriero usa **Fermezza** per resistere ai danni, il Mago blocca un nemico con **Gelo**, il Ladro prepara la Risposta con **Agguato**. Il Ranger immobilizza i nemici vicini con **Radici**, il Chierico recupera vita con **Grazia** e il Negromante recupera vita ed Eco con **Sifone**. Passa il mouse sulle icone per leggere gli effetti. Su touch tocca le caselle della barra.
 
 Al borgo, **!** indica un incarico disponibile e **?** una consegna o un incontro da completare.
 
-Fai clic destro su un nemico per l’attacco automatico oppure tieni premuto **J** o **Colpo** sul touch per concatenare i fendenti. Puoi anche premere una volta per colpo. Il gioco accetta il comando successivo negli ultimi 160 ms di recupero. Le tre tacche sotto la vita del nemico mostrano la combo. Il terzo colpo dall’alto può interrompere un attacco in preparazione nella valle, al massimo una volta ogni quattro secondi per bersaglio.
+Fai clic destro su un nemico per l’attacco automatico oppure tieni premuto **Colpo** sul touch per concatenare i fendenti. Puoi anche premere una volta per colpo. Il gioco accetta il comando successivo negli ultimi 160 ms di recupero. Le tre tacche sotto la vita del nemico mostrano la combo. Il terzo colpo dall’alto può interrompere un attacco in preparazione nella valle, al massimo una volta ogni quattro secondi per bersaglio.
 
-Quando la barra diventa dorata, premi **V** o tocca **Para** negli ultimi 240 ms prima dell’impatto. La parata funziona a terra, in mischia e fuori dalla capriola. Interrompe il nemico e apre una **Risposta** potenziata con **J** per 1,8 secondi. Una parata mancata richiede 1,4 secondi di recupero. Contro gli anelli usa **Spazio** per saltare oppure **L** per schivare.
+Quando la barra diventa dorata, premi **3** o tocca **Para** negli ultimi 240 ms prima dell’impatto. La parata funziona a terra, in mischia e fuori dalla capriola. Interrompe il nemico e apre una **Risposta** potenziata con **1** per 1,8 secondi. Una parata mancata richiede 1,4 secondi di recupero. Contro gli anelli usa **Spazio** per saltare oppure **Ctrl** per schivare.
 
 **Equipaggiamento visibile**. L’eroe parte con elmo, corazza semplice, lama corta e mantello logoro. Ogni oggetto indossato si vede addosso: gli **anelli** aggiungono bracciali e guanti d’arme con la pietra dell’anello, il **sigillo** gli spallacci di bronzo o d’argento lunare, il **mantello** pelliccia e drappo di cenere o di marea, i **piedi** schinieri e cosciali, il **collo** l’amuleto, la **mano** spada lunga o bastone. In cooperativa tutti mostrano l’armatura completa.
 
-**Comandi in stile World of Warcraft**. **W** e **S** vanno avanti e indietro, **A** e **D** girano il personaggio con la telecamera alle spalle, **Q** ed **E** sono il passo laterale a sinistra e a destra. Vanno bene anche le frecce. Tieni premuto il **tasto destro** e muovi il mouse per guidare il personaggio. In quel caso A e D diventano passi laterali. Con il **tasto sinistro** guardi attorno senza cambiare direzione. Quando riprendi a camminare la telecamera torna alle spalle. Con i due tasti insieme corri avanti. **Bloc Num** attiva la corsa automatica. **Clic sinistro** seleziona un nemico, **clic destro** lo attacca in automatico o parla con chi hai vicino. **N** orienta verso la meta e ripristina l’inclinazione automatica.
+**Comandi in stile World of Warcraft**. **W** e **S** vanno avanti e indietro, **A** e **D** girano il personaggio con la telecamera alle spalle, **Q** ed **E** sono il passo laterale a sinistra e a destra. Vanno bene anche le frecce. Tieni premuto il **tasto destro** e muovi il mouse per guidare il personaggio. In quel caso A e D diventano passi laterali. Con il **tasto sinistro** guardi attorno senza cambiare direzione. Quando riprendi a camminare la telecamera torna alle spalle. Con i due tasti insieme corri avanti. **Bloc Num** attiva la corsa automatica. **Clic sinistro** seleziona un nemico, **clic destro** lo attacca in automatico o parla con chi hai vicino. **Inizio** orienta verso la meta e ripristina l’inclinazione automatica.
 
 [Gioca dal browser](https://servisys.github.io/Echoes-of-the-Veil/) • Anteprima pubblica in solitaria. Su telefono usa la modalità orizzontale. Il primo caricamento scarica il motore e i dati del gioco. I salvataggi rimangono nel browser sul dispositivo.
 

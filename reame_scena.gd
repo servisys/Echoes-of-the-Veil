@@ -71,9 +71,10 @@ func steps(where,wilds_,grain_: Texture2D) -> Array:
 	var list := [func(): terra.trace()]
 	for j in range(0,Ground.ROWS,16):
 		list.append(terra.rise.bind(j,j+16))
+	for j in range(0,Ground.ROWS,46):
+		list.append(func(): terra.survey(sward_of,j,j+46))
 	list.append(func():
 		land.add_child(stage)
-		terra.survey(sward_of)
 		land.scenery.dress(soil)
 		soil.set_shader_parameter("grain",grain)
 		soil.set_shader_parameter("seat",Vector2(C.x,C.z))

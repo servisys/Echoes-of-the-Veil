@@ -7,6 +7,7 @@ const Wardrobe = preload("res://wardrobe.gd")
 const Folio = preload("res://folio.gd")
 const Pages = preload("res://pages.gd")
 const Calls = preload("res://calling_pages.gd")
+const Trade = preload("res://trade_pages.gd")
 
 static func text(value: String,size:=20,color:="d2c9b8") -> Label:
 	var l := Label.new()
@@ -40,28 +41,14 @@ static func open(g,tab:=0,merchant:=-1):
 				Pages.shop(g,main,merchant)
 			else:
 				Pages.market(g,main)
-		3: Pages.talents(g,main)
+		3: Trade.draw(g,main)
 		5: Pages.pact(g,main)
 		6: Pages.journal(g,main)
 		10: Calls.vocation(g,main)
 		11: Calls.veil(g,main)
+		12: g.masters.draw(g,main)
 		7: Pages.options(g,main)
 		8: Pages.bonds(g,main)
-
-static func invest(g,branch: int,tier: int):
-	if g.descent.level or not g.satchel.safe(g):
-		return
-	var old: Array = g.path.branches.duplicate()
-	var drills: Array = g.path.ranks.duplicate()
-	if branch==-1:
-		g.path.branches = [0,0,0]
-		g.path.ranks = [0,0,0]
-	elif not g.path.learn(branch,tier):
-		return
-	if not g.save():
-		g.path.branches = old
-		g.path.ranks = drills
-	open(g,3)
 
 static func portrait(g,parent,frame: Vector2,bare:=false,tall:=false):
 	var container := TextureRect.new()

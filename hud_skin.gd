@@ -113,7 +113,7 @@ func arrange():
 		g.note.enlarge()
 		g.speaker.add_theme_font_size_override("font_size",28)
 		return
-	for key in [KEY_5,KEY_6,KEY_7,KEY_8,KEY_9]:
+	for key in g.deck.ARTS:
 		g.buttons[key].modulate.a = 0.
 		g.buttons[key].mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for key in CLUSTER:
@@ -126,8 +126,10 @@ func arrange():
 	seat(g.buttons[KEY_P],14,14,92,34,0.,0.)
 	seat(g.buttons[KEY_B],112,14,92,34,0.,0.)
 	seat(g.buttons[KEY_M],210,14,92,34,0.,0.)
-	seat(g.buttons[KEY_O],308,14,186,34,0.,0.)
-	seat(g.buttons[KEY_ESCAPE],500,14,100,34,0.,0.)
+	# On a second row: in one line they would cover the bar of the chosen enemy,
+	# which on the narrowest screen starts 361 from the left.
+	seat(g.buttons[KEY_O],14,54,186,34,0.,0.)
+	seat(g.buttons[KEY_ESCAPE],206,54,96,34,0.,0.)
 	seat(g.buttons[KEY_Z],-150,150,68,28,1.,0.)
 	seat(g.buttons[KEY_N],-78,150,68,28,1.,0.)
 	for key in [KEY_P,KEY_B,KEY_M,KEY_O,KEY_ESCAPE,KEY_Z,KEY_N]:

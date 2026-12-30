@@ -15,9 +15,10 @@ const CHUNK := 20
 const EAST := 206.
 const FAR := 166.
 # Middle of each land, in the order of "realms" in valley.gd. They lie far
-# north of everything else, one every six hundred metres.
-const MIDDLES := [Vector3(0,0,-2700),Vector3(0,0,-3300),Vector3(0,0,-3900)]
-const NAMES := ["Terre dell’Alba","Nevi Mute","Bassa dei Lumi"]
+# north of everything else, one every six hundred metres; Fondocorvo lies
+# where the fourth and the fifth would be.
+const MIDDLES := [Vector3(0,0,-2700),Vector3(0,0,-3300),Vector3(0,0,-3900),Vector3(0,0,-5700),Vector3(0,0,-6300)]
+const NAMES := ["Terre dell’Alba","Nevi Mute","Bassa dei Lumi","Il Largo","Le Affiorate"]
 var C := Vector3.ZERO
 # Lines of points and level places (x, z, radius), from the middle of the land.
 var paths := []
@@ -233,15 +234,21 @@ func way(here: Vector3,goal: Vector3) -> Vector3:
 
 # ---------------------------------------------------------------- drawing
 
-# Height, track, density of the grass and its kind, for the shaders.
-func survey(grass: Callable):
-	var img := Image.create_empty(COLUMNS,ROWS,false,Image.FORMAT_RGBAH)
-	for j in ROWS:
+# Height, track, density of the grass and its kind, for the shaders. In
+# pieces too, and with the last row the picture is ready.
+var plate: Image
+
+func survey(grass: Callable,first:=0,last:=ROWS):
+	if not plate:
+		plate = Image.create_empty(COLUMNS,ROWS,false,Image.FORMAT_RGBAH)
+	for j in range(first,mini(last,ROWS)):
 		for i in COLUMNS:
 			var slot := j*COLUMNS+i
 			var g: Vector2 = grass.call(i*CELL-WIDE,j*CELL-LONG,heights[slot],tracks[slot])
-			img.set_pixel(i,j,Color(heights[slot],tracks[slot],g.x,g.y))
-	chart = ImageTexture.create_from_image(img)
+			plate.set_pixel(i,j,Color(heights[slot],tracks[slot],g.x,g.y))
+	if last>=ROWS:
+		chart = ImageTexture.create_from_image(plate)
+		plate = null
 
 func patch(left: int,top: int) -> ArrayMesh:
 	var points := PackedVector3Array()

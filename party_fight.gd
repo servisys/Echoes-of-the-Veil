@@ -7,6 +7,7 @@ extends RefCounted
 # it for everybody, and it goes for whoever worries it most: a tank three times
 # as much as the others.
 const Foe = preload("res://sentinel.gd")
+const Arts = preload("res://arts.gd")
 const Duel = preload("res://duel.gd")
 const Lore = preload("res://duel_lore.gd")
 const Path = preload("res://path.gd")
@@ -389,6 +390,22 @@ func blood(seat: int,p: Dictionary,m: Man):
 		4:
 			m.left = 8.
 			m.beat = 0.
+		5:
+			m.left = 0.
+			if party.boss>0 and gap(seat)<=4.:
+				hit(seat,26.,"art")
+				arena.halt(arena.FOE,1.6)
+		6:
+			m.left = 0.
+			if party.boss<=0 or gap(seat)>14.:
+				tell(seat,"Nessun nemico entro 14 metri")
+				m.power = -1
+				return
+			hit(seat,38.,"art")
+			arena.halt(arena.FOE,1.)
+		7:
+			m.left = 8.
+			m.beat = 0.
 	m.blood = party.world.arts.ORIGIN[p.origin][5]
 	m.gcd = Duel.BRIEF
 	p.cast = p.get("cast",0)+1
@@ -451,7 +468,7 @@ func arm(seat: int,p: Dictionary,m: Man):
 func wounded(seat: int,harm: float,light: bool):
 	var p: Dictionary = party.players[seat]
 	var m := enlist(seat)
-	if p.rush>0. or m.power==1 and m.left>0.:
+	if p.rush>0. or m.power==1 and m.left>0. or Arts.missed(p.origin):
 		return
 	var n := harm*might()
 	if not light and p.sigil==Sigils.BASTION:
@@ -517,6 +534,11 @@ func member(seat: int,m: Man,p: Dictionary,dt: float):
 		if m.beat<=0.:
 			m.beat = 1.
 			hit(seat,14.,"art")
+	if m.power==7 and m.left>0.:
+		m.beat -= dt
+		if m.beat<=0.:
+			m.beat = .8
+			p.hp = mini(100,p.hp+5)
 	if m.left<=0.:
 		m.power = -1
 	for flight in m.flights.duplicate():

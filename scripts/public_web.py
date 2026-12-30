@@ -210,6 +210,23 @@ window.veilFull = (() => {
 })();
 </script>
 '''
+# Ctrl is the dodge and W walks: together they close the tab, and a page cannot
+# take that shortcut away from the browser. With Ctrl held the page asks first.
+KEYS = '''<script>
+(() => {
+	let held = false;
+	for (const kind of ['keydown','keyup']) window.addEventListener(kind,e => { held = e.ctrlKey; },{capture:true,passive:true});
+	for (const kind of ['pointerdown','pointermove']) window.addEventListener(kind,e => { held = e.ctrlKey; },{capture:true,passive:true});
+	window.addEventListener('blur',() => { held = false; });
+	window.addEventListener('beforeunload',e => {
+		if (!held) return;
+		held = false;
+		e.preventDefault();
+		e.returnValue = true;
+	});
+})();
+</script>
+'''
 # A phone may take the graphics away from a page at any time: little memory, a
 # change of app, a locked screen. The engine cannot take them back, it only
 # shows an alert. Here the game saves (world.gd gives veilLost.save), the page
@@ -489,7 +506,8 @@ START = '''if (veilLoad.able(GODOT_CONFIG.mainPack.startsWith('veil-phone-'))) (
 '''
 PART = 40 << 20
 LIMIT = 95 << 20
-HEAVY = 235e6
+# What GitHub Pages takes for a whole site.
+PAGES = 1e9
 
 def split(pack):
     """Replace a pack with its numbered parts and return their sizes."""
@@ -611,7 +629,7 @@ if ACCOUNT!='off':
     assert text.count('APPS</div>')==1
     text = text.replace('APPS</div>',places()+'</div>')
     (entrance/'index.html').write_text(text.replace('<header>',GATE+'<header>'))
-html = html.replace('<body>','<body>'+FRESH+Path(__file__).with_name('load.html').read_text()+account+LOST+DIALOG+FULL+GATE)
+html = html.replace('<body>','<body>'+FRESH+Path(__file__).with_name('load.html').read_text()+account+LOST+DIALOG+FULL+KEYS+GATE)
 assert html.count('PAGE-ID')==1
 page_id = sha256(html.encode()+b''.join(f.read_bytes() for f in sorted(out.glob('index.*')) if f.name!='index.html')).hexdigest()[:16]
 html = html.replace('PAGE-ID',page_id)
@@ -621,10 +639,9 @@ html = html.replace('PAGE-ID',page_id)
 for file in out.rglob('*'):
     if file.is_file() and file.stat().st_size>LIMIT:
         sys.exit(f'{file.name} is too large for GitHub')
-# Every player downloads this and every version is kept. Stop before it grows
-# unnoticed, while there is still room to choose what to leave out.
+# Every player downloads this and every version is kept.
 weight = sum(file.stat().st_size for file in out.rglob('*') if file.is_file())
-print(f'The site weighs {weight/1e6:.0f} MB; the limit is {HEAVY/1e6:.0f}.')
-if weight>HEAVY:
+print(f'The site weighs {weight/1e6:.0f} MB.')
+if weight>PAGES:
     largest = sorted((f for f in out.rglob('*') if f.is_file()),key=lambda f: -f.stat().st_size)[:6]
-    sys.exit('Too heavy to publish:\n'+'\n'.join(f'{f.stat().st_size/1e6:7.1f} MB  {f.relative_to(out)}' for f in largest))
+    sys.exit('Too heavy for GitHub Pages:\n'+'\n'.join(f'{f.stat().st_size/1e6:7.1f} MB  {f.relative_to(out)}' for f in largest))

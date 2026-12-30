@@ -25,9 +25,12 @@ func sheet(name_: String,rows: Array,columns: int,size: Vector2,close: bool):
 		p.path.origin = row[0]
 		p.path.choose(row[2] if row.size()>2 else "guerriero")
 		p.path.visage = row[1]
+		p.whole = row.size()>3
 		CharacterSheet.portrait(p,grid,size)
 		if name_ in ["hair","noses"]:
 			grid.get_child(-1).find_child("Preview",true,false).rotation.y = 0.
+		if name_=="race_behind":
+			grid.get_child(-1).find_child("Preview",true,false).rotation.y = PI
 		if close:
 			CharacterSheet.approach(grid.get_child(-1))
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
@@ -42,6 +45,21 @@ func run():
 	CharacterSheet = load("res://character_sheet.gd")
 	DirAccess.make_dir_recursive_absolute("res://build")
 	var only := OS.get_cmdline_user_args()
+	# "races": the later peoples alone, whole and close.
+	if "races" in only:
+		for shot in [["race_bodies",Vector2(300,480),false],["race_faces",Vector2(300,360),true]]:
+			var some := []
+			for sex in 2:
+				for origin in [0,5,6,7]:
+					some.append([origin,look(origin,sex)])
+			await sheet(shot[0],some,4,shot[1],shot[2])
+	# Dressed, from the front and from behind, bare and under a helm.
+	if "dressed" in only:
+		var some := []
+		for spec in [[5,"guerriero"],[6,"ladro"],[7,"druido"],[5,"barbaro"],[6,"mago"],[7,"ranger"]]:
+			some.append([spec[0],look(spec[0],int(some.size()>2)),spec[1],true])
+		await sheet("race_dressed",some,6,Vector2(230,400),false)
+		await sheet("race_behind",some,6,Vector2(230,400),false)
 	var rows := []
 	for sex in 2:
 		for origin in 5:

@@ -38,6 +38,8 @@ var timber := ShaderMaterial.new()
 var signs := []
 var wheel: Node3D
 var figures := []
+# Houses of the hamlet: place, turn, whether broken, and the house.
+var houses := []
 
 func build(scene,grain: Texture2D,wilds):
 	s = scene
@@ -208,6 +210,7 @@ func boats():
 func hamlet():
 	for spec in [[Vector2(-7.5,-5.6),.6,false],[Vector2(3.4,-8.2),-.2,true],[Vector2(9.6,4.2),-1.3,true],[Vector2(-9.4,5.4),1.9,true]]:
 		var house: Node3D = s.cottage(HAMLET+spec[0],spec[1],spec[2])
+		houses.append([HAMLET+spec[0],spec[1],spec[2],house])
 		for i in 7:
 			var q := -1. if i%2 else 1.
 			salt(house,Vector3(q*(2.9+.3*sin(i*4.)),.4+.2*sin(i*2.),-2.6+i*.85),Vector3(2.,1.6+.8*sin(i*3.),1.7))

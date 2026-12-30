@@ -119,8 +119,9 @@ func run():
 	assert(walk(Vector3(0,0,10)))
 	# With the whole game running nobody on this side is sent away and made
 	# again at every step: that alone would halve the pace of a phone.
+	# One newcomer at a time, and camps wake from further away than they did.
 	stand(Vector2(-40,-66))
-	for i in 4:
+	for i in 20:
 		g._physics_process(.016)
 	assert(g.foes.has(7260))
 	var body = g.foes[7260].actor
@@ -130,20 +131,21 @@ func run():
 	l.sweep(g)
 	# Whoever burns bursts after falling: it hurts who stays, friend or foe,
 	# spares who steps back, and never kills.
-	stand(Vector2(-111,-74))
-	still(3)
-	assert(g.foes.has(7270) and g.foes[7270].family==Foe.BURNER)
+	# The foundry has a life of its own now: these are at the rift.
+	stand(Vector2(160,-98))
+	still(12)
+	assert(g.foes.has(7340) and g.foes[7340].family==Foe.BURNER)
 	for near_ in [true,false]:
-		stand(Vector2(-111,-80))
-		for key in [7270,7271,7272]:
+		stand(Vector2(160,-92))
+		for key in [7340,7341,7342]:
 			if not g.foes.has(key):
 				l.rests.erase(key)
-		still(3)
-		var spot: Vector3 = g.foes[7270].actor.position
-		var other: Vector3 = g.foes[7271].actor.position
-		g.foes[7271].actor.position = spot+Vector3(1,0,0)
-		var had: int = g.remaining[7271]
-		slay(7270)
+		still(12)
+		var spot: Vector3 = g.foes[7340].actor.position
+		var other: Vector3 = g.foes[7341].actor.position
+		g.foes[7341].actor.position = spot+Vector3(1,0,0)
+		var had: int = g.remaining[7341]
+		slay(7340)
 		assert(l.bursts.size()==1)
 		g.hero.position = spot+Vector3(1. if near_ else 5.,0,0)
 		g.guard = 0.
@@ -152,8 +154,8 @@ func run():
 			l.smoulder(g,.05)
 		assert(l.bursts.is_empty())
 		assert(g.health==1 if near_ else g.health==100,str(g.health))
-		assert(g.remaining[7271]<had and g.remaining[7271]>0)
-		g.foes[7271].actor.position = other
+		assert(g.remaining[7341]<had and g.remaining[7341]>0)
+		g.foes[7341].actor.position = other
 	l.sweep(g)
 	# Three stones to read.
 	for i in 3:
@@ -184,7 +186,7 @@ func run():
 	l.sweep(g)
 	# The singer of the pit raises her own.
 	stand(Vector2(-234,-100))
-	still(3)
+	still(12)
 	assert(g.foes.has(7290) and g.foes.has(7291))
 	g.foes[7290].root = 99.
 	slay(7291)

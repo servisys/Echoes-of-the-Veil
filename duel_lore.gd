@@ -52,9 +52,13 @@ const QUICK := 10.
 # group the class plays them, and here is what kind of answer they are.
 const ELDER := {"Fermezza":["regge",""],"Carica":["ferma","travolgila"],"Gelo":["ferma","fermala"],"Fuoco":["apre","dalle fuoco"],"Agguato":["muove","prendila alle spalle"],"Lame":["apre","falla sanguinare"],
 	"Radici":["ferma","fermala"],"Lupo":["nutre","chiama il lupo"],"Grazia":["salva",""],"Giudizio":["ferma","giudicala"],"Sifone":["salva",""],"Ossa":["nutre","chiama un compagno"]}
-const CRAFTS := [KEY_5,KEY_6,KEY_7,KEY_8,KEY_9]
+# The two spells of the masters: the next codes after KEY_9, keys 0 and ' on
+# the keyboard (world.gd).
+const NEW0 := KEY_5+5
+const NEW1 := KEY_5+6
+const CRAFTS := [KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,NEW0,NEW1]
 const KEYS := {
-	KEY_V:["Interrompi","Spezza un canto e lascia il nemico fermo: ogni colpo gli fa metà danno in più.","La sua barra diventa d’oro."],
+	KEY_V:["Interrompi","Spezza un canto e lascia il nemico fermo. Se nessuno canta diventa Isola: toglie dallo scontro per 10 secondi uno di quelli che non stai colpendo. Se lo ferisci, torna.","Una barra diventa d’oro, oppure i nemici sono più di uno."],
 	KEY_L:["Schiva","Ti porta fuori in un attimo.","La terra brucia sotto di te e a piedi non fai in tempo."],
 	KEY_H:["Tonico","Ti restituisce vita. Ne hai tre.","La tua vita è scesa sotto metà."]
 }
@@ -135,11 +139,17 @@ static func when(g,key: int) -> String:
 
 static func price(g,key: int) -> float:
 	if key in [KEY_J,KEY_K]:
-		return main_(g,key)[3]
+		return eased(g,main_(g,key)[3],"open" if key==KEY_J else "burst")
 	if not key in CRAFTS:
 		return 0.
 	var row := art(g,key)
-	return row[0] if row else 0.
+	if not row:
+		return 0.
+	return row[0] if key==KEY_7 else eased(g,row[0],g.craft.Talents.SLOTS[g.craft.PLACE[key-KEY_5]])
+
+# A price after what the talents take off it: never under half.
+static func eased(g,full: float,slot: String) -> float:
+	return maxf(full*.5,full-g.craft.book.cheaper(slot)) if g.craft.active and g.craft.get("book") and full>0. else full
 
 static func urgency(g,key: int) -> int:
 	match key:
@@ -154,7 +164,7 @@ static func urgency(g,key: int) -> int:
 static func rest(g,key: int) -> float:
 	match key:
 		KEY_K: return g.echo if g.echo>0. or g.echo_available() else 99.
-		KEY_V: return g.parry_wait
+		KEY_V: return g.parry_wait if g.duel.singer(g) else (0. if g.duel.Tactics.spare(g) else g.parry_wait)
 		KEY_L: return g.dash
 		KEY_H: return g.satchel.wait if g.satchel.tonics>0 else 99.
 		KEY_J: return 0.
@@ -171,7 +181,10 @@ static func moment(g,key: int) -> String:
 	var share: float = float(g.remaining[f.key])/g.encounter.full(g,f)
 	match key:
 		KEY_V:
-			return "sta cantando" if d.singer(g) else ""
+			if d.singer(g):
+				return "sta cantando" if g.parry_wait<=0. else ""
+			var other = d.Tactics.spare(g)
+			return "isola "+other.title if other and d.silence>=d.Tactics.LATE else ""
 		KEY_L:
 			return "via dalla terra che brucia" if threat(g,1.) else ""
 		KEY_H:
@@ -274,6 +287,9 @@ static func craft_moment(g,key: int,f,gap: float) -> String:
 		"muove":
 			if p.reach>0. and gap>5. and gap<=p.reach:
 				return "raggiungilo"
+	if slot>=c.NEW0:
+		# Learnt from a master: the class does not count on it.
+		return why if here and (kind(p)[0]!="colpo" or f.cracks<3) and g.duel.energy>=45. else ""
 	return why if c.advise()==slot and (p.reach<=0. or gap<=p.reach) else ""
 
 # A blow about to fall where the hero stands.
@@ -304,6 +320,8 @@ static func advise(g) -> Array:
 	var order: String = g.raid.order(g)
 	if not order:
 		order = g.viva.order(g)
+	if not order:
+		order = g.vite.order(g)
 	if order:
 		return [0,order]
 	var best := 0

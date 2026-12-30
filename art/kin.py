@@ -68,6 +68,25 @@ def dead(c):
     s=1 if c.x>0 else -1;h=bump(c,(.052,-.115,1.565),(.02,.04,.028))
     c=V((c.x*(.97-.05*low(c)),c.y,c.z));c+=V((-s*.012,.008,0))*h
     return c+V((0,.005,0))*bump(c,(.036,-.135,1.625),(.016,.03,.012))+V((s*.004,-.004,0))*bump(c,(.055,-.125,1.60),(.02,.03,.010))
+# The later peoples. Their heads are only in visage.py, their traits in races.py.
+def orc(c):
+    # a heavy jaw that comes forward, a shelf of a brow, small torn ears
+    s=1 if c.x>0 else -1;w=.42*ear(c)*ease(1.585,1.635,c.z)
+    c=V((c.x*(1.05+.17*low(c)),c.y,c.z))
+    c+=V((0,-.013,.002))*bump(c,(.028,-.14,1.652),(.045,.04,.011))
+    c+=V((0,-.013,.003))*bump(c,(.012,-.13,1.532),(.042,.05,.020))
+    return c+V((s*.034,.040,.030))*w
+def goblin(c):
+    # all nose, chin and ears: these stand straight out, as long as the face
+    s=1 if c.x>0 else -1;w=ear(c)*ease(1.585,1.640,c.z)
+    c=V((c.x*(1.03-.15*low(c)),c.y,c.z))
+    c+=V((0,-.026,-.010))*bump(c,(0,-.170,1.588),(.017,.030,.020))+V((0,-.012,-.008))*bump(c,(0,-.13,1.512),(.022,.05,.016))
+    return c+V((s*.120,.050,.030))*w**1.35
+def hill(c):
+    # round, with apples for cheeks and the least point to the ears
+    s=1 if c.x>0 else -1;w=.40*ear(c)*ease(1.585,1.635,c.z)
+    c=V((c.x*(1.05+.05*low(c)),c.y,c.z));c+=V((s*.006,-.007,.003))*bump(c,(.044,-.125,1.583),(.022,.04,.018))
+    return c+V((s*.014,.018,.040))*w
 W=V((1,1,1))
 def mix(a,b,t):return a.lerp(b,max(0.,min(1.,t)))
 def p_human(c):return W,0
@@ -83,6 +102,18 @@ def p_dead(c):
         for q,w,z0,z1 in((.034,.0035,1.53,1.62),(.020,.0025,1.515,1.545),(.008,.0025,1.515,1.545),(.034,.003,1.64,1.68)):
             if z0<c.z<z1:t=max(t,1.3-x_(x,q)/w)
     return mix(W,V((.05,.06,.075)),t),0
+def p_orc(c):
+    # ash drawn with two fingers from the eyes to the jaw, dark about the eyes
+    x=abs(c.x);t=.75*bump(c,(.034,-.135,1.628),(.024,.05,.014))+.35*bump(c,(0,-.14,1.560),(.034,.05,.008));k=mix(W,V((.30,.24,.24)),t)
+    if c.y<-.07:
+        for q in(.030,.043):k=mix(k,V((2.,2.1,2.4)),1.*ease(.0060,.0030,abs(x-q))*ease(1.522,1.535,c.z)*ease(1.612,1.600,c.z))
+    return k,0
+def p_goblin(c):
+    # blood under a thin skin: the tips of nose and ears, warts of darker green
+    x=abs(c.x);t=.75*bump(c,(0,-.195,1.580),(.018,.035,.020))+.75*ease(.105,.185,x);k=mix(W,V((1.45,.62,.55)),t)
+    k=mix(k,V((.42,.44,.36)),.8*bump(c,(.034,-.135,1.626),(.022,.05,.013))+.55*ease(.35,.60,noise.noise(c*62)))
+    return k,0
+def p_hill(c):return mix(W,V((1.22,.68,.60)),.75*bump(c,(.046,-.125,1.585),(.020,.05,.015))+.45*bump(c,(0,-.17,1.595),(.018,.04,.014))),0
 def x_(x,q):return abs(x-q)
 def p_beast(c):
     x=abs(c.x);dark=V((.050,.030,.020));pale=V((.80,.68,.50))

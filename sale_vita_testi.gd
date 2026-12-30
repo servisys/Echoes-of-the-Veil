@@ -1,0 +1,201 @@
+extends RefCounted
+
+# The people of the living salt lands and the stories they give. See
+# contrada_gente.gd and contrada_storie.gd; enemies and places are in
+# sale_vita.gd.
+const Beast = preload("res://branco.gd")
+const Foe = preload("res://valbruma_foe.gd")
+const FEAR := ["Non voltarti!","Dentro, dentro!","Tieni gli occhi avanti!","La porta, la porta!"]
+const SPOTS := {
+	"fuoco":[Vector2(-231.2,166.2),.9,false],"fuoco due":[Vector2(-235.4,167.8),-1.6,false],"pozzo":[Vector2(-229.6,171.4),1.2,false],
+	"reti":[Vector2(-236.6,172.2),-1.2,false],"banco":[Vector2(-226.6,168.4),1.4,false],"porta est":[Vector2(-223.4,168.4),-1.57,false],
+	"porta ovest":[Vector2(-241.6,161.4),1.2,false],"soglia":[Vector2(-236.4,166.),-.8,false],"soglia nord":[Vector2(-229.6,165.2),0.,false],
+	"casa ovest":[Vector2(-237.4,166.6),0.,true],"casa nord":[Vector2(-228.6,165.4),0.,true],"casa est":[Vector2(-225.6,173.6),0.,true],"casa sud":[Vector2(-237.6,174.4),0.,true],
+	"duna":[Vector2(-226.6,177.4),2.6,false],"preghiera":[Vector2(-232.6,161.),0.,false],"muretto":[Vector2(-227.2,165.4),.4,false],"macina":[Vector2(-117.8,167.4),.4,false],"bilancia":[Vector2(-75.6,169.),0.,false],"strada":[Vector2(-54.,146.6),1.57,false],
+}
+const CORNERS := [Vector2(-233.8,170.4),Vector2(-227.6,171.),Vector2(-232.,174.6),Vector2(-235.2,164.4),Vector2(-228.8,167.6),Vector2(-226.2,165.6),Vector2(-233.6,160.6),Vector2(-238.4,159.6)]
+const FOLK := {
+	"nerina":["Nerina","Apre le porte","mira",Color(.75,.78,.85),Color("d8d4d0"),1.02,[[6.,"soglia"],[10.,"pozzo"],[13.,"soglia nord"],[18.,"fuoco"],[22.,"casa ovest"]]],
+	"attilio":["Attilio","Pescatore, senza il mare","ferry",Color(.5,.62,.75),Color("a8a4a0"),1.,[[6.,"reti"],[12.5,"fuoco due"],[14.,"reti"],[20.,"fuoco due"],[23.,"casa sud"]]],
+	"marta":["Marta","Cuoce quello che c’è","mira",Color(.95,.75,.55),Color("6a3a20"),1.04,[[5.5,"fuoco"],[14.,"banco"],[16.,"fuoco"],[22.5,"casa nord"]]],
+	"saverio":["Saverio","Guardia, conta all’indietro","smith",Color(.62,.66,.74),Color("3a3030"),1.05,[[6.,"porta est"],[13.,"fuoco due"],[14.5,"porta ovest"],[20.,"porta est"],[2.,"casa nord"]]],
+	"rocca":["Rocca","Guardia, un occhio solo","mira",Color(.55,.55,.62),Color("1c1818"),1.08,[[7.,"porta ovest"],[12.,"pozzo"],[14.,"porta est"],[21.,"porta ovest"],[3.,"casa est"]]],
+	"zeno":["Zeno","Vende al peso giusto","smith",Color(.9,.8,.5),Color("4a3828"),.98,[[8.,"banco"],[14.,"porta est"],[16.,"banco"],[20.,"fuoco"],[22.5,"casa est"]]],
+	"gino":["Gino","Nove anni, molte voci","ferry",Color(1.,.72,.5),Color("8a5a30"),.72,[[8.,"duna"],[12.,"pozzo"],[15.,"reti"],[18.,"duna"],[20.5,"casa ovest"]]],
+	"quieto":["Fra Quieto","Prega ancora per la pioggia","ferry",Color(.7,.55,.4),Color("5a4a40"),1.02,[[4.,"preghiera"],[9.,"muretto"],[12.,"fuoco"],[14.,"muretto"],[18.,"preghiera"],[23.5,"casa sud"]]],
+	"isotta":["Isotta","Aveva una canzone","mira",Color(.8,.45,.5),Color("a04a2a"),1.,[[7.,"fuoco due"],[12.,"soglia"],[17.,"pozzo"],[23.,"fuoco due"],[1.,"casa nord"]]],
+	"tommaso":["Tommaso","Era sale, adesso no","smith",Color(1.,.98,.95),Color(1.5,1.5,1.5),1.,[[7.,"banco"],[12.,"fuoco due"],[14.,"soglia"],[21.,"casa sud"]]],
+	"viandante":["Un uomo che cammina","Non si ferma e non si volta","ferry",Color(.65,.62,.6),Color("4a4040"),1.,[[0.,"strada"]]],
+}
+const GUARDS := ["saverio","rocca"]
+const THERE := {"tommaso":"calm","viandante":"@viandante"}
+const CALLED := [
+	["tommaso","built day","macina"],["zeno","built day","bilancia"],
+	["gino","@vento","casa ovest"],["nerina","@vento","casa ovest"],["*","@vento","casa nord"],
+]
+const MEET := {"nerina":"soglia","attilio":"fuoco due","marta":"fuoco","saverio":"porta est","rocca":"porta ovest","zeno":"banco","gino":"duna","quieto":"muretto","isotta":"pozzo"}
+const SERVICES := {
+	"marta":[["rest"],["brew"]],
+	"zeno":[["tonic",11],["brew"]],
+	"attilio":[["gift",30,"Attilio tira su dalla sabbia una rete arrotolata. Dentro c’è qualcosa di duro.\n\n«L’ultima cosa che ho pescato. Pesava troppo per essere un pesce e troppo poco per essere fortuna.»"]],
+	"viandante":[["alms"]],
+}
+const HELLO := {
+	"nerina":["«Ogni mattina scavo tre porte. Ogni sera ne ritrovo due. Una la vinco sempre.»","«Entra pure dalla finestra. Ormai è la porta.»"],
+	"attilio":["«Il mare torna. L’acqua va via per farsi desiderare, come tutti.»","«Una rete va rammendata anche se non serve. Soprattutto se non serve.»"],
+	"marta":["«Zuppa. Non chiedere se ho messo il sale.»","«Qui si mangia guardando avanti. Regola della casa.»"],
+	"saverio":["«Novecento. Ottocentonovantanove. Se arrivo a zero e non è successo niente, ricomincio.»","«Quando il vento chiama il tuo nome, rispondi col nome di un altro.»"],
+	"rocca":["«Con un occhio solo non puoi guardarti alle spalle. È per questo che sono ancora viva.»","«Li vedi, quelli bianchi? Uno era mio cognato. Era sempre stato curioso.»"],
+	"zeno":["«Il peso giusto. Sembra una sciocchezza finché non ti pesano loro.»","«Prezzo da vicino di casa. Siamo rimasti in pochi, siamo tutti vicini.»"],
+	"gino":["«So fare la voce di Rocca. Vuoi sentire? “Chi va là!” Uguale.»","«Le statue di notte non si muovono. Io ho controllato. Quasi non si muovono.»"],
+	"quieto":["«All’abbazia pregavamo a turno, giorno e notte, per la pioggia. Il mio turno non è mai finito.»","«Una goccia. Non chiedo un temporale. Una goccia, per educazione.»"],
+	"isotta":["«Mi manca un verso. Non dirmi le parole a caso: ho già provato.»","«Le canzoni finiscono, di solito. La mia si è fermata.»"],
+	"tommaso":["«È strano avere sete. È bellissimo.»","«Da dentro si sentiva tutto. Il vento, i passi. Le macine, più di tutto.»"],
+	"viandante":["«Se mi fermo mi raggiunge. Non so che cosa. Per questo non mi fermo.»"],
+}
+const SHORT := ["gino","viandante"]
+const TRADE := {"bardo":"«Isotta cerca uno come te da mesi. O la eviti, o la salvi.»","monaco":"«Fra Quieto ti ha visto camminare, e ha sorriso. Non succedeva da due inverni.»","barbaro":"«Rocca dice che uno come te non si volterebbe nemmeno se lo pagassero.»","negromante":"«Quelli là fuori non sono morti. Non ti illudere.»","chierico":"«Benedici il pozzo, già che ci sei. Male non fa.»","ladro":"«Non c’è niente da prendere. Però il pensiero lusinga.»","mago":"«Sai fare la pioggia? No, eh. Nessuno la sa fare.»","guerriero":"«Le lame qui arrugginiscono in tre giorni. Ungila.»","druido":"«C’è un filo d’erba dietro casa di Marta. Lo salutiamo tutti.»","ranger":"«Le tracce nel sale restano per sempre. Le tue comprese.»"}
+const CAMP := [
+	"«Alle cataste bianche, a est, macinano il sale. Lo sai di che cosa è fatto, quel sale? Chiedilo alle statue che mancano.»",
+	"«Le macine sono ferme. Bianca Pesamorti adesso pesa i suoi, e a nessuno torna il conto.»",
+	"«Senti che silenzio, a est. Le macine le sentivo anche nel sonno.»",
+	"«Adesso alle cataste il sale lo raccolgono dal mare vecchio, onestamente. E quelli bianchi, uno alla volta, li svegliano.»",
+	"«Macinano di nuovo. Stanotte ho contato le statue: ne mancano due.»",
+]
+const NEWS := [
+	["#17","«La sposa delle nozze ha smesso di camminare. Donata ha lasciato il velo sull’altare. Il vento non lo porta via.»"],
+	["#14","«Gaspare ha riaperto le chiuse. Attilio ha messo i sandali vicino alla porta, per quando torna l’acqua.»"],
+	["+caduto_200","«Il Cane di Sale è morto? Allora posso ricominciare a buttare gli ossi fuori dalla porta.»"],
+	["+gino_voci","«Gino fa ancora le voci, la sera. Adesso però lo chiediamo noi.»"],
+	["+gino_zitto","«Di notte non chiama più nessuno. Dormiamo meglio. Mi manca, un po’.»"],
+	["+mare_chiamato","«C’è acqua nelle vasche! Due dita. Attilio ci è entrato con gli stivali e non vuole uscire.»"],
+	["+mare_libero","«Attilio ha venduto una rete. Una. Dice che le altre sono per ricordo.»"],
+	["+canzone_finita","«La canzone di Isotta ce l’ho in testa da tre giorni. Finisce bene, sai?»"],
+	["cenere.free","«Dicono che nelle terre di cenere abbiano spento la fonderia. Allora si può spegnere anche una macina.»"],
+	["valbruma.free","«La strada di Valbruma è libera, dice Zeno. Peccato che da qui a Valbruma ci sia di mezzo tutto il resto.»"],
+]
+const BARKS := [
+	["gino","@gino",["Non mi sono voltato. Neanche una volta."]],
+	["gino","",["“Chi va là!” Hai visto? Uguale.","Uno, due, tre… statua!","Quella ti assomiglia."]],
+	["*","@vento",["Non voltarti.","Conta fino a dieci e cammina."]],
+	["guards","again",["Occhi a est.","Conta le statue. Contale bene."]],
+	["guards","",["Settecentododici…","Niente di nuovo. Niente di vecchio.","Sguardo avanti."]],
+	["*","night",["Hai chiamato me?","Non rispondere.","Buona notte. Guarda avanti."]],
+	["*","built",["Il sale buono sa di mare.","Ne hanno svegliato un altro!"]],
+	["*","free",["Niente macine, stanotte.","Tommaso ha chiesto dell’acqua!"]],
+	["*","again",["Le senti anche tu? Le macine."]],
+	["*","",["Che sete.","Hai chiuso la porta?","Il vento gira.","Era alta fin qui, l’acqua."]],
+]
+
+const STORIES := {
+	"voci":{"title":"Qualcuno chiama di notte","icon":"candle","tint":"6f8fb0","giver":"nerina",
+		"offer":"Nerina tiene una pala come altri tengono una borsa.\n\n«Mio marito si è voltato due inverni fa. È là fuori, terza statua. E da nove notti lo sento chiamarmi. “Nerina, la minestra.” Con la sua voce, con quel modo lì.»\n\nStringe la pala.\n\n«Se è il vento, è un vento cattivo. Se è lui… non lo so, se è lui. Vai a vedere tu. Io se esco mi volto.»",
+		"yes":"Vado a sentire","steps":[
+			{"help":"Una voce chiama Nerina, di notte. Cerca vicino alle statue, dietro le case, sul sale fresco.","travel":"Cerca da dove viene la voce",
+				"seek":[[Vector2(-227.2,176.8),"Osserva","Impronte piccole, vicino alla terza statua • Qualcuno le ha spazzate, male"],[Vector2(-236.,176.8),"Osserva","Una conchiglia bucata • Ci si parla dentro, e la voce diventa grande"],[Vector2(-242.8,165.8),"Osserva","Una scodella pulita, un cucchiaio da bambino • Qualcuno mangia qui, di nascosto"]],
+				"won":"Piedi piccoli, una conchiglia, tante voci • Parla con Gino"},
+			{"help":"C’è una sola persona, al Borgo di sale, che sa fare tutte le voci.","who":"gino",
+				"say":"Gino prova a fare la voce di Rocca, poi quella di un cane. Poi smette.\n\n«Lei piangeva. Allora ho fatto la sua voce. E ha smesso, capisci? Ha smesso di piangere e ha messo su la minestra per due. L’altra scodella la prendevo io.»\n\nSi guarda i piedi.\n\n«Le faccio a tutti, le voci. A Saverio faccio la mamma. Mi dicono: “ti ho sentito, stanotte”. E sono contenti.»",
+				"choices":[{"row":"«È una bugia, Gino.»","fx":{"mark":["gino_zitto"]},"then":"«Lo so.» Poi, dopo un po’: «Ma era una bugia che faceva la minestra.»\n\nTi dà la conchiglia. È calda di mano."},
+					{"row":"«Diglielo tu. Poi, se lo vuole ancora, fallo.»","fx":{"mark":["gino_voci"],"love":5},"then":"Ci pensa. Si vede che ci pensa, perché sta zitto con la sua voce.\n\n«E se si arrabbia?»\n\n«Le fai quella del cane.»"}]},
+			{"help":"Nerina aspetta di sapere chi la chiama.","who":"nerina",
+				"say":[["+gino_voci","Gino è già passato. Nerina ha due scodelle in mano.\n\n«Gli ho detto che ero arrabbiata. Poi gli ho chiesto di rifarla. Una volta sola.» Guarda le scodelle. «Adesso l’altra è la sua. Col suo nome.»"],"Le dai la conchiglia. Nerina ci accosta l’orecchio e aspetta, a lungo.\n\n«Niente» dice. «Era così comodo, crederci.»\n\nPosa la conchiglia sul davanzale, dove il sale non arriva ancora."],
+				"yes":"Buona notte, Nerina","end":[60,3,7,false]},
+		]},
+	"macine":{"title":"Il sale che era qualcuno","icon":"castle","tint":"9a8a7a","giver":"saverio",
+		"offer":[["held","Saverio smette di contare, e si capisce che è grave.\n\n«Le statue mancano. Ogni settimana qualcuna in meno. Pensavo al vento. Poi ho seguito il carro.»\n\n«Alle cataste, a est, ci sono tre macine. Bianca Pesamorti compra le statue a peso, le macina, e vende il sale ai Gabellieri. È gente, capisci? È gente che si è voltata. Qualcuno dentro respira ancora.»\n\n«Guarda prima da lontano. Poi fai quello che io non so fare.»"],"«Non sento più le macine.» Saverio ha gli occhi lucidi. «Sei stato tu.»"],
+		"yes":"Fermo le macine","steps":[
+			{"help":"Dalla banchina a ovest delle cataste si vede il cortile delle macine.","travel":"Guarda le macine da ovest","skip":"calm",
+				"read":[Vector2(-139.6,164.6),"Osserva"],"head":"Le macine",
+				"say":"Tre macine, tre uomini per ognuna, sacchi bianchi. Su un carro, sdraiate come persone che dormono, quattro statue.\n\nBianca Pesamorti le guarda una a una, con una stadera in mano. Quando fa girare il contrappeso, il cerchio è largo: ma vicino a lei non arriva.\n\nIn un angolo due dei suoi litigano per la paga. «Il peso è peso» dice uno. «E chi lo dice?» dice l’altro.",
+				"yes":"Ho visto abbastanza","fx":{"reveal":[Vector2(-119,172),30.]}},
+			{"help":[["+peso_giusto","Hai il peso campione, quello vero. Mettilo sulla grande bilancia delle saline morte, a est, dove i Gabellieri vengono pagati: che vedano da soli quanto li ha derubati."],"Tre strade: batti Bianca Pesamorti; spezza le tre macine, e metà dei suoi se ne andrà; oppure mostra ai suoi uomini che li paga con pesi falsi. Il peso giusto era a bordo della barca del dazio, in secca a est del borgo."],
+				"travel":"Ferma le macine a modo tuo","skip":"calm",
+				"ways":[[Vector2(-192.6,147.4),"Prendi il peso campione","-peso_giusto",{"mark":["peso_giusto"],"sound":"coins"},"Un cilindro di bronzo, col sigillo del porto • Portalo alla grande bilancia delle saline morte"],
+					[Vector2(-75.4,169.4),"Pesa il sale","+peso_giusto",{"free":"bilancia","mark":["bianca_via"],"sound":"coins","pitch":.7},"Metti il peso vero da una parte e una paga dall’altra. La bilancia non esita neanche un momento.\n\nUn Gabelliere guarda. Ne chiama altri due. Poi tornano tutti verso le cataste, senza correre, e questo è peggio.\n\nDa lontano senti Bianca gridare numeri. Poi non li grida più.\n\nQuando arrivi, le macine sono ferme. Lei se n’è andata con la stadera sotto il braccio. Sul carro, una delle statue ha aperto gli occhi."]],
+				"won":"Le macine sono ferme • Torna da Saverio"},
+			{"help":"Le macine sono ferme. Dillo a Saverio, al Borgo di sale.","who":"saverio",
+				"say":[["+bilancia","«Con una bilancia.» Saverio ride, piano, come chi ha perso l’abitudine. «Io conto da due anni per non impazzire. E tu li hai battuti contando.»"],["+affamati","«Una macina, due macine, tre.» Le conta sulle dita. «E loro, a mani vuote, sono tornati a essere gente qualunque. È così che si fa.»"],"«Dritto da lei.» Saverio ti guarda le mani. «Io non avrei potuto. Avrei contato i passi, e a metà avrei ricominciato.»"],
+				"yes":"E quelli sul carro?","then":"Vicino al fuoco c’è un uomo coperto di polvere bianca. Beve. Riempie la tazza e beve ancora.\n\n«Tommaso» dice Saverio. «Era il quarto da sinistra. Ha chiesto acqua, e poi se il porto è ancora al suo posto.» Una pausa. «Gli ho detto di sì.»","bye":"Hai fatto bene","end":[100,5,10,true]},
+		]},
+	"marea":{"title":"Dov’è andato il mare","icon":"waves","tint":"3f7f8f","giver":"attilio",
+		"offer":"Attilio rammenda la stessa maglia da stamattina.\n\n«Un martedì. Era lì, e poi si è tirato indietro, come uno che ha sentito il suo nome. E non è tornato.»\n\n«Tutti dicono: il vento, la siccità, il Velo. Io dico che un mare non va via senza una ragione. Bisogna chiederglielo.»\n\nTi indica tre punti lontani. «L’orecchio della balena. La pompa. La grotta azzurra. Lì si sente ancora.»",
+		"yes":"Vado ad ascoltare","steps":[
+			{"help":"Il mare ha lasciato la sua voce in tre posti: la testa della balena, la pompa, la grotta dei cristalli.","travel":"Ascolta dove il mare si sente ancora",
+				"seek":[[Vector2(112.4,164.),"Ascolta","L’orecchio della balena • «Mi hanno chiamato da sotto, e la voce era quella di mia madre»"],[Vector2(-109.4,146.2),"Ascolta","La pompa • «Mi hanno spinto avanti e indietro finché non ho più saputo quale era avanti»"],[Vector2(135.6,146.4),"Ascolta","La grotta • «Mi sono voltato. Anch’io»"]],
+				"won":"Anche il mare si è voltato • Raggiungi l’ultima vasca, alle barche in secca"},
+			{"help":"Alle barche in secca il mare ha lasciato tre conche. Riempile come si è ritirato: prima l’alta marea, poi la mezza, per ultima la bassa.","travel":"Raggiungi le barche in secca",
+				"puzzle":[[Vector2(-203.8,156.8),"Tocca la conca bassa","La conca più bassa luccica"],[Vector2(-196.4,158.2),"Tocca la conca alta","La conca più alta si riempie di un suono"],[Vector2(-189.4,155.2),"Tocca la conca di mezzo","La conca di mezzo risponde"]],"order":[1,2,0],"sound":"gush",
+				"hint":"Alta, mezza, bassa.","lost":"L’acqua che non c’è si ritira • Non era quello l’ordine","won":"Le tre conche suonano insieme • Qualcosa risale dalla sabbia"},
+			{"help":"La Marea non ha un corpo: i colpi le passano attraverso. Interrompi il suo canto con 3, o spezzala con due crepe, e per qualche secondo si potrà ferire.","travel":"Affronta la Marea",
+				"at":Vector2(-196.4,157.),"from":Vector2(-201.,160.),"verb":"Chiama il mare","call":"La Marea • «Chi mi fa voltare di nuovo?»","pitch":.4,
+				"fight":[[[Foe.ECHO,Vector2.ZERO,"La Marea",Beast.WEEPER,1]]],"won":"La Marea si placa • Parlale"},
+			{"help":"Il mare ti ascolta. Puoi chiedergli di tornare, o lasciarlo andare.","travel":"Torna alle barche in secca",
+				"read":[Vector2(-196.4,157.),"Parla al mare"],"reach":4.,"head":"Il mare",
+				"say":"«Se torno» dice il mare «torno con tutto. Con quello che ho visto quando mi sono voltato. L’acqua sarà poca, e fredda, e di notte dirà dei nomi.»\n\n«Se mi lasci andare, qui resterà il sale. Ma il sale, senza di me, prima o poi smette di chiamare la gente.»\n\nLe barche, intorno, scricchiolano come se una di loro si fosse mossa.",
+				"choices":[{"row":"Torna. Anche se fa male.","fx":{"mark":["mare_chiamato"],"love":8},"then":"Non arriva un’onda. Arriva una riga lucida, in fondo, e poi due dita d’acqua nelle vasche.\n\nPuzza. È la cosa più bella che si senta da due anni."},
+					{"row":"Vai. Non voltarti più.","fx":{"mark":["mare_libero"],"lasting":1.3,"love":2},"then":"Il vento si ferma. Per la prima volta da quando sei qui, si ferma del tutto.\n\nIl sale scricchiola, come una casa quando gli ospiti sono andati via."}]},
+			{"help":"Attilio aspetta notizie del mare.","who":"attilio",
+				"say":[["+mare_chiamato","Attilio ha gli stivali bagnati. Se li guarda.\n\n«Due dita» dice. «Mio padre diceva che basta. Diceva: due dita, e il resto è pazienza.»\n\nPrende la rete rammendata. Sa esattamente dove metterla."],"Glielo dici. Attilio finisce la maglia, taglia il filo, annoda.\n\n«Allora è andato bene» dice. «Non sopportavo l’idea che fosse rimasto da qualche parte ad aspettare noi.»"],
+				"yes":"Buona pesca","end":[80,5,10,true]},
+		]},
+	"turni":{"title":"L’ultimo turno","icon":"candle","tint":"b89050","giver":"quieto","trade":"monaco",
+		"offer":"Fra Quieto ti guarda respirare, e aspetta la fine del respiro per parlare.\n\n«All’abbazia, a oriente, pregavamo a turno. Sette ore ciascuno, per la pioggia, senza smettere mai. Poi una notte chi doveva svegliarmi si è addormentato. E io ho dormito. Hanno smesso tutti insieme.»\n\n«Se qualcuno finisse quel turno. Una volta sola. Da solo, a mente ferma. Io non ci riesco: appena chiudo gli occhi mi addormento.»",
+		"yes":"Finisco io il turno","steps":[
+			{"help":"Il turno comincia dalle tre cose che un monaco lascia fuori dalla porta: la fame, la rabbia, il nome. Sono tre pietre, lungo la strada per l’abbazia.","travel":"Lascia tre cose lungo la strada per l’abbazia",
+				"seek":[[Vector2(222.,156.6),"Lascia la fame","La fame • Posi il pane sulla pietra. Resta lì, e non ti chiama"],[Vector2(250.,155.2),"Lascia la rabbia","La rabbia • Apri le mani. Pesavano"],[Vector2(273.,152.4),"Lascia il nome","Il nome • Per un po’ non ti servirà"]],
+				"won":"Hai le mani vuote • Entra nel chiostro, dove ci sono gli inginocchiatoi"},
+			{"help":"Il turno si fa con quattro respiri: dentro, fermo, fuori, vuoto. Tocca le pietre in quest’ordine.","travel":"Raggiungi il chiostro dell’abbazia",
+				"puzzle":[[Vector2(289.2,147.4),"Fuori","Fuori. Il chiostro esce con te"],[Vector2(294.4,147.8),"Dentro","Dentro. L’aria sa di pietra"],[Vector2(289.6,151.2),"Vuoto","Vuoto. Non c’è fretta di riempirlo"],[Vector2(294.6,151.6),"Fermo","Fermo. Anche il vento aspetta"]],"order":[1,3,0,2],"sound":"echo",
+				"hint":"Dentro, fermo, fuori, vuoto.","lost":"Il respiro si spezza • Ricomincia da capo","won":"Il turno è cominciato • Qualcuno non vuole che finisca"},
+			{"help":"Il Sonno che ha preso l’abbazia viene a riprendersi il turno. Resta nel chiostro.","travel":"Finisci il turno",
+				"at":Vector2(292.,151.),"from":Vector2(292.,159.6),"verb":"Riprendi il turno","call":"Il Sonno • «Appoggia la testa. Solo un momento»","again":"«Dormivano così bene…»","pitch":.3,"hold":true,
+				"fight":[[[Foe.BURIED,Vector2(-2.,0),"Confratello che dorme"],[Foe.BURIED,Vector2(2.,0),"Confratello che dorme"]],[[Foe.SINGER,Vector2.ZERO,"Ninnananna",Beast.WEEPER,1],[Foe.BLADE,Vector2(1.6,-2.),"Il Priore che dorme",Beast.FALLEN]]],"won":"L’ultimo turno è finito • Ascolta"},
+			{"help":"Il turno è finito. Il cielo aspetta la fine della frase.","travel":"Torna al centro del chiostro",
+				"read":[Vector2(292.,151.),"Finisci la preghiera"],"reach":4.,"head":"Il chiostro",
+				"say":"Settecento giorni di preghiera si fermano davanti all’ultima parola. Sta a te dirla.\n\nPuoi chiedere la pioggia, come hanno sempre fatto. O puoi chiedere che chi l’ha chiesta, finalmente, dorma.",
+				"choices":[{"row":"«Pioggia.»","fx":{"mark":["pioggia_chiesta"],"herbs":3,"love":6},"then":"Cade una goccia. Una. Fa un buco nella polvere grande come un’unghia.\n\nIl giorno dopo, in quel buco, c’è un filo verde."},
+					{"row":"«Riposo.»","fx":{"mark":["riposo_chiesto"],"heal":100,"fame":1},"then":"Le pietre degli inginocchiatoi si raffreddano, tutte insieme. Qualcuno, molto in fondo, sospira come chi si gira nel letto.\n\nNon ti eri accorto di quanto fossi stanco anche tu."}]},
+			{"help":"Racconta a Fra Quieto com’è finito il suo turno.","who":"quieto",
+				"say":[["+pioggia_chiesta","«Una goccia?»\n\n«Una.»\n\nFra Quieto si siede per terra, come se gli avessero tagliato i fili. «Per educazione» dice, e ride, e piange. Sono due gocce, adesso."],"Fra Quieto non risponde. Si è addormentato in piedi, con la schiena contro il muro. Gli metti addosso il suo mantello.\n\nNella mano aperta c’è una cosa per te."],
+				"yes":"Dormi bene","end":[70,5,8,true]},
+		]},
+	"canzone":{"title":"La canzone senza fine","icon":"drama-masks","tint":"b05a6a","giver":"isotta","trade":"bardo",
+		"offer":"Isotta canta tre versi e si ferma. Li ricanta. Si ferma nello stesso punto.\n\n«La cantavamo in viaggio. Io, mia sorella e il ragazzo del tamburo. Lui sapeva la seconda strofa, lei il ritornello. Si sono voltati insieme, per guardarsi.»\n\n«Una canzone rotta è peggio del silenzio. Tu hai orecchio: si sente da come stai zitto.»",
+		"yes":"La finiamo insieme","steps":[
+			{"help":"I pezzi della canzone sono rimasti dove li hanno cantati: alla capanna del salinaro, alle saline morte, sotto i monti bianchi.","travel":"Raccogli i versi",
+				"seek":[[Vector2(-50.,145.8),"Ascolta","La prima strofa • «Chi parte lascia il pane sulla porta…»"],[Vector2(-83.8,160.6),"Ascolta","Il ritornello • «…e il mare, il mare non risponde mai»"],[Vector2(-127.8,166.4),"Ascolta","La seconda strofa • «Chi resta impara il nome delle onde…»"]],
+				"won":"Hai tre pezzi di canzone • Manca il finale. Cantala alle nozze di sale"},
+			{"help":"Alle nozze di sale tutti gli invitati sono ancora in piedi. È il pubblico più attento del mondo. Canta nell’ordine giusto: prima strofa, seconda, ritornello.","travel":"Raggiungi le nozze di sale",
+				"puzzle":[[Vector2(-291.6,158.6),"Il ritornello","«…e il mare, il mare non risponde mai»"],[Vector2(-288.8,160.),"La prima strofa","«Chi parte lascia il pane sulla porta…»"],[Vector2(-285.8,158.8),"La seconda strofa","«Chi resta impara il nome delle onde…»"]],"order":[1,2,0],"sound":"bell",
+				"hint":"Prima strofa, seconda strofa, ritornello.","lost":"La canzone inciampa • Le statue non si offendono","won":"L’ultima nota resta in aria • Manca il finale. Tocca a te"},
+			{"help":"Gli invitati aspettano. Un finale non si trova: si sceglie.","travel":"Canta il finale alle nozze di sale",
+				"read":[Vector2(-288.8,158.8),"Canta il finale"],"reach":4.,"head":"Il finale",
+				"say":"Il vento si è fermato apposta. Trenta facce bianche ti guardano, e nessuna può applaudire.\n\nTi vengono in mente due finali. Uno è vero. L’altro è bello.",
+				"choices":[{"row":"«…ma chi l’ha amato lo sente respirare.»","fx":{"mark":["canzone_finita","finale_bello"],"love":8},"then":"Una delle statue ha una riga umida sulla guancia. Il sale si scioglie, dove passa.\n\nNon si muove. Ma adesso ascolta."},
+					{"row":"«…e noi, che lo sappiamo, cantiamo uguale.»","fx":{"mark":["canzone_finita","finale_vero"],"fame":1,"lasting":1.15},"then":"Non succede niente. Poi, da qualche parte tra gli invitati, un tamburo. Tre colpi. Piano.\n\nPotrebbe essere stato il vento, se ci fosse vento."}]},
+			{"help":"Isotta deve sentirla intera.","who":"isotta",
+				"say":[["+finale_bello","La canti per intero. Isotta muove le labbra un attimo dopo di te, come chi segue una luce.\n\n«Respira» dice alla fine. «L’ultima parola è respirare. Che stupida, era facile.»"],"La canti per intero. Isotta non piange: tiene il tempo col piede.\n\n«Cantiamo uguale» ripete. «Sì. Lei avrebbe detto così. Lui avrebbe sbagliato l’attacco.»"],
+				"yes":"Cantala tu, adesso","end":[60,5,10,true]},
+		]},
+	"voltarsi":{"title":"Quelli che non si voltano","icon":"axe","tint":"a0503a","giver":"rocca","trade":"barbaro",
+		"offer":"Rocca ti guarda con l’occhio che ha.\n\n«Dalle mie parti c’era una prova. Ti mettevano davanti alla porta, e dietro gridavano tutto quello che ti faceva paura. Se ti voltavi, a casa. Se non ti voltavi, avevi un nome.»\n\n«Qui la prova la fa il vento, ogni notte, e non dà nomi a nessuno. Ma c’è un branco, alla balena, che caccia chi si volta. Il suo capo porta al collo quello che resta del mio occhio.» Sputa. «Voglio dire: una collana. Non essere disgustoso.»",
+		"yes":"Vado dal branco","steps":[
+			{"help":"Il branco della balena fiuta la paura. Fatti fiutare: tre punti, intorno alle ossa.","travel":"Lascia il tuo odore intorno alla balena",
+				"seek":[[Vector2(97.6,164.),"Urla","L’eco torna indietro prima di te"],[Vector2(116.2,176.),"Urla","Un ringhio, sotto le costole • Ti hanno sentito"],[Vector2(102.8,181.),"Urla","Adesso sanno il tuo nome • Meglio così"]],
+				"won":"Il branco ti aspetta • Mettiti tra le costole, e non voltarti"},
+			{"help":"Vengono a ondate, da ogni parte. Stai vicino alle costole, così non ti girano tutti intorno.","travel":"Aspetta il branco sotto la balena",
+				"at":Vector2(100.,163.6),"from":Vector2(88.,161.),"verb":"Urla il tuo nome","call":"Il branco arriva • Non voltarti","again":"Il capo si è stancato di guardare","sound":"howl","pitch":.7,"hold":true,
+				"fight":[[[Foe.PREY,Vector2.ZERO,"Cane di sale",Beast.WOLF],[Foe.PREY,Vector2(2.,1.4),"Cane di sale",Beast.WOLF]],[[Foe.PREY,Vector2.ZERO,"Il Senzapaura",Beast.ALPHA,1],[Foe.PREY,Vector2(2.4,1.),"Cane di sale",Beast.WOLF]]],"won":"Il branco si ferma • Il capo porta una collana di conchiglie"},
+			{"help":"Il branco non scappa e non attacca. Aspetta di sapere chi comanda.","travel":"Torna alla balena",
+				"read":[Vector2(100.,163.6),"Il branco"],"reach":4.,"head":"Il branco",
+				"say":"Sono seduti in cerchio. Non ringhiano. Uno, giovane, trema.\n\nIl capo è a terra e ti guarda. Non si è voltato nemmeno una volta. Tu nemmeno.",
+				"choices":[{"row":"Batti il pugno sul petto, e lasciali andare","fx":{"mark":["branco_libero"],"love":4,"fame":1},"then":"Il capo si alza, zoppica, ti annusa la mano. Poi se ne va davanti agli altri.\n\nLa collana è rimasta per terra. L’ha lasciata, non l’ha persa."},
+					{"row":"Urla finché non scappano","fx":{"mark":["branco_cacciato"],"coins":40},"then":"L’urlo dura quanto un respiro lungo. Quando finisce, sotto la balena non c’è più nessuno.\n\nNella polvere una collana di conchiglie, e qualche osso che vale qualcosa."}]},
+			{"help":"Rocca rivuole la collana. O forse vuole il racconto.","who":"rocca",
+				"say":[["+branco_libero","«Non ti sei voltato e non li hai finiti.» Rocca si rigira la collana tra le dita. «Era di mia figlia. L’occhio l’ho perso per riprenderla. Non l’avevo ripresa.»\n\nTe la mette in mano, poi ci ripensa, e in mano ti mette altro."],"«L’hanno sentito fin qui, quell’urlo. Saverio ha perso il conto.» Rocca si allaccia la collana, senza guardarla. «Dalle mie parti, adesso, avresti un nome.»"],
+				"yes":"Ce l’ho già","end":[70,5,8,true]},
+		]},
+	"ritorno_sale":{"title":"Macinano di nuovo","icon":"castle","tint":"a03a2a","giver":"","forced":true,
+		"steps":[{"help":"Alle cataste bianche le macine girano ancora, e al Borgo di sale mancano due statue. Fermale prima che ne manchino tre.","travel":"Riprendi le cataste","ways":[],"won":""}]},
+}

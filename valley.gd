@@ -30,8 +30,10 @@ var raid := preload("res://raid.gd").new()
 var alba := preload("res://alba.gd").new()
 var nevi := preload("res://nevi.gd").new()
 var palude := preload("res://palude.gd").new()
+var largo := preload("res://largo.gd").new()
 # The lands far from the road, in the order of reame_terra.gd.
-var realms := [alba,nevi,palude]
+var arcipelago := preload("res://arcipelago.gd").new()
+var realms := [alba,nevi,palude,largo,arcipelago]
 var sides := preload("res://fazioni.gd").new()
 var pines := []
 var peaks: Array[MeshInstance3D] = []
@@ -261,7 +263,8 @@ func abroad(at: Vector3):
 func guide_of(g):
 	var here = abroad(g.hero.position)
 	if here:
-		return here if here.guiding(g) else null
+		# A story of its people, once chosen, leads there too.
+		return here if here.guiding(g) and (here.tracked>=0 or not g.vite.leading(g)) else null
 	for realm in realms:
 		if realm.guiding(g):
 			return realm
@@ -278,6 +281,8 @@ func walkable(previous: Vector3, target: Vector3) -> Vector3:
 	var vault := preload("res://descent.gd").CENTER
 	if previous.distance_squared_to(vault)<144.:
 		return vault+(target-vault).limit_length(8.)
+	if preload("res://fondocorvo.gd").within(previous):
+		return preload("res://fondocorvo.gd").hold(previous,target)
 	if road.tower.within(previous):
 		return road.tower.hold(target)
 	if isle.within(previous):

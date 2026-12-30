@@ -5,6 +5,7 @@ extends RefCounted
 const Terra = preload("res://lande_terra.gd")
 const Monte = preload("res://monte_terra.gd")
 const Hearth = preload("res://hearth.gd")
+const Life = preload("res://monte_vita_scena.gd")
 const REFUGE := Vector2(-350,-17)
 const LEDGE := Vector2(-512,-32)
 const MINE := Vector2(-575,28)
@@ -42,6 +43,10 @@ func build(scene,grain: Texture2D,wilds):
 	weather(grain)
 	s = null
 	land = null
+
+# Where somebody lives nothing grows.
+func lived(p: Vector2) -> bool:
+	return Life.CLEARED.any(func(q): return p.distance_to(Vector2(q.x,q.y))<q.z)
 
 func out(p: Vector2) -> float:
 	# The turn that looks away from the middle of the mountain.
@@ -229,6 +234,8 @@ func woods(wilds):
 			continue
 		taken[cell] = true
 		var size := rng.randf_range(.7,1.25)*lerpf(1.,.6,clampf(h/66.,0.,1.))
+		if lived(p):
+			continue
 		s.wall(p,.6*size)
 		var slot := Vector2i(floori(p.x/24.),floori(p.y/24.))
 		if not plots.has(slot):
@@ -257,6 +264,8 @@ func rocks(grain: Texture2D):
 		if terra.track(p.x,p.y)>0. or terra.at(p.x,p.y)<.2 or absf(p.y-Monte.FALL)<8. and p.x> -418. or Terra.PADS.any(func(q): return p.distance_to(Vector2(q.x,q.y))<q.z+1.):
 			continue
 		var size := rng.randf_range(.7,2.)*(2.1 if terra.sheer(p.x,p.y) else 1.)
+		if lived(p):
+			continue
 		if not terra.sheer(p.x,p.y):
 			s.wall(p,.46*size)
 		var slot := Vector3i(floori(p.x/40.),floori(p.y/40.),i%2)
@@ -352,7 +361,11 @@ func breathe(g):
 	g.camera.far = 700. if clouds.visible else 420.
 	if clouds.visible:
 		clouds.position.y = lerpf(-30.,-6.,smoothstep(14.,34.,at.y))
-	var snow: bool = here and at.y>Monte.SNOW-8.
+	# In a blizzard it snows on the whole mountain, and sideways.
+	var storm: bool = here and not g.party and g.vite.called("monte").event=="bufera"
+	var snow: bool = here and (at.y>Monte.SNOW-8. or storm)
+	flakes.speed_scale = 2.6 if storm else 1.
+	flakes.gravity.x = 5. if storm else .3
 	if snow!=flakes.visible:
 		flakes.visible = snow
 		flakes.emitting = snow

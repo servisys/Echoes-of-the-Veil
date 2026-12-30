@@ -101,7 +101,7 @@ static func tidy(value: String) -> String:
 	clean = clean.strip_edges().left(LONGEST).strip_edges()
 	return clean if clean else NAMELESS
 
-static func create(seat: int,name_: String,origin: int,job: int,vocation:="",look:=[]) -> bool:
+static func create(seat: int,name_: String,origin: int,job: int,vocation:="",look:=[],scores:=[]) -> bool:
 	if exists(seat) or seat not in range(SEATS):
 		return false
 	var data := ConfigFile.new()
@@ -112,6 +112,10 @@ static func create(seat: int,name_: String,origin: int,job: int,vocation:="",loo
 	if Path.Vocations.known(vocation):
 		data.set_value("path","job",Path.Vocations.page(vocation).trunk)
 		data.set_value("calling","vocation",vocation)
+		data.set_value("calling","talents",{})
+		if Path.Dice.fair(scores):
+			data.set_value("calling","scores",scores)
+	preload("res://esordio.gd").prepare(data,clampi(origin,0,Path.ORIGINS.size()-1))
 	return write(path(seat),data)
 
 static func rename(seat: int,name_: String) -> bool:
@@ -127,7 +131,7 @@ static func reshape(seat: int,look: Array) -> bool:
 	if not data:
 		return false
 	var origin = data.get_value("path","origin",0)
-	data.set_value("path","visage",Path.Visage.tidy(look,clampi(origin,0,4) if origin is int else 0))
+	data.set_value("path","visage",Path.Visage.tidy(look,clampi(origin,0,Path.ORIGINS.size()-1) if origin is int else 0))
 	return write(path(seat),data)
 
 static func erase(seat: int) -> bool:
@@ -254,7 +258,7 @@ static func inspect(text: String,model: ConfigFile) -> ConfigFile:
 			elif typeof(data.get_value(section,key))!=typeof(model.get_value(section,key)):
 				return null
 	var at = data.get_value("hero","position",Valley.START)
-	if absf(at.x)>620. or absf(at.y)>110. or absf(at.z)>4200.:
+	if absf(at.x)>620. or absf(at.y)>110. or absf(at.z)>4200. and not preload("res://fondocorvo.gd").within(at) and Reame.which(at)<0:
 		return null
 	var left: Dictionary = data.get_value("battle","remaining",{})
 	for key in left.keys():
@@ -285,7 +289,7 @@ static func portrait(data: ConfigFile) -> Portrait:
 	p.path.ring = p.satchel.ring
 	p.path.ring2 = p.satchel.ring2
 	var worn := ConfigFile.new()
-	for key in ["owned","worn","more"]:
+	for key in ["owned","levels","worn","more"]:
 		worn.set_value("loot",key,data.get_value("loot",key,[]))
 	p.loot.restore(p,worn)
 	return p
@@ -296,6 +300,8 @@ static func where(data: ConfigFile) -> String:
 		return ""
 	if data.get_value("hero","spirit",false)==true:
 		return "Oltre il Velo"
+	if preload("res://fondocorvo.gd").within(at):
+		return "Fondocorvo"
 	if Isola.within(at):
 		return "Isola dei Sei"
 	if Reame.which(at)>=0:

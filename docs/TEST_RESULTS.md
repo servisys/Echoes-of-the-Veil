@@ -169,3 +169,11 @@ Living Valbruma, 2026-12-29, local branch from 0046ba7, headless on Linux. The 8
 `valbruma_scontro`, four classes twice each at level 5, whoever follows the advice against whoever presses at random: wolves 8 and 8 wins of 8, life lost 0 against 20; custom house 8 and 5, 49 against 129; Vidone 8 and 3, 49 against 159; Fourth Voice 8 and 8, 6 against 41. Following the advice, each of the 21 classes beat the custom house and Vidone once at level 5; warrior and mage also at levels 1, 3, 8 and 12.
 
 Not run: Web export, any browser, any phone, two clients.
+
+Living regions, 2026-12-30, branch claude/project-thread-xeahoe, headless on Linux. The 124 checks of the list pass on d41e221 (six lands, dwarf city merged): 123 at the first run, `nevi` when run again alone, since its longest step of the crossing was 172 ms with others running and 93 ms alone (limit 150). After that Selva Alta and the plain of the reapers were added and 30 checks of what they touch were run: all PASS. The whole list was not run again.
+
+`contrade_scontro`, four classes twice each, whoever follows the advice against whoever presses at random, wins of 8 and life lost: Elvio (level 7) 8, 34 against 2, 139; Fulgenzio (level 9) 8, 36 against 7, 130; scarecrows 8, 28 against 8, 116.
+
+`contrade_misure`: step 2.1 to 4.8 ms, 95 of 100 within 6.5 ms, 689 MB, opening 4.9 s.
+
+Not run: Web export, any browser, any phone, two clients.

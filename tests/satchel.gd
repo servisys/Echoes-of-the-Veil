@@ -20,15 +20,18 @@ func run():
 	var g = start(file)
 	var bag = g.satchel
 	g.path.renown = 5
+	g.path.choose("guerriero")
 	g.battle_bar.refresh()
 	assert("Livello 3" in g.battle_bar.notice)
 	g.battle_bar.press(Vector2(160,77))
-	for tier in 2:
-		assert(g.CharacterSheet.Folio.use(g,"Node1%d"%tier))
-	assert(g.echo_radius()==6.5 and g.path.damage(true,0)==48)
-	assert(g.CharacterSheet.Folio.use(g,"Refund"))
+	for n in 2:
+		assert(g.CharacterSheet.Folio.use(g,"Node1%d"%n))
+	assert(g.path.talent(1,0)==1 and g.path.talent(1,1)==1 and g.path.available()==0)
+	g.panel.find_child("Refund",true,false).pressed.emit()
 	assert(g.echo_radius()==5.5 and g.path.available()==2)
 	g.close()
+	g.path.vocation = ""
+	g.craft.sync(g)
 	g.path.renown = 0
 	g.seeking = 2
 	for i in 2:

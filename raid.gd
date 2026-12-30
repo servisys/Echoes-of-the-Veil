@@ -203,8 +203,12 @@ func sweep(g):
 func add(g,key: int,who: String,at: Vector3):
 	var f := Foe.new(g.land,key,who,at,key)
 	f.hall = self
-	# Life is written by hand for the raid: only the wounds of the hero follow the level.
-	f.rank = g.Ranks.RANGES.raid[1]
+	# Life is written by hand for the raid and grows with the level of the hero,
+	# as do the blows of the companions (chip) and what the slag gives back.
+	f.rank = g.Ranks.level(g,"raid")
+	f.vital = int(f.vital*g.Ranks.hand(f.rank))
+	if key!=FIRST:
+		f.set_meta("raised",true)
 	g.foes[key] = f
 	g.remaining[key] = f.vital
 	return f
@@ -544,8 +548,9 @@ func melt(g,f):
 		return
 	slags.erase(f.key)
 	g.land.road.remove(g,f.key)
-	g.remaining[boss.key] = mini(int(boss.vital*TURNS[phase-1]) if phase else boss.vital,g.remaining[boss.key]+FEED)
-	g.duel.mended(boss,FEED)
+	var food := int(FEED*g.Ranks.hand(boss.rank))
+	g.remaining[boss.key] = mini(int(boss.vital*TURNS[phase-1]) if phase else boss.vital,g.remaining[boss.key]+food)
+	g.duel.mended(boss,food)
 	g.impact.sparks(g.land,boss.actor.position+Vector3.UP*2.,Color("ffb45e"))
 	g.say("Una scoria è tornata nel metallo • Ferrante recupera vita")
 
@@ -602,7 +607,7 @@ func struck(g,f,amount: int) -> int:
 func chip(g,f,amount: int):
 	if not g.foes.has(f.key):
 		return
-	amount = struck(g,f,amount)
+	amount = struck(g,f,int(amount*g.Ranks.hand(f.rank)))
 	if g.remaining[f.key]<=amount:
 		# Whoever falls does it the usual way.
 		g.arts.hit(g,f.key,amount+9999)
@@ -716,11 +721,11 @@ func target(g) -> Vector3:
 
 func guide(g,q) -> String:
 	if not on():
-		return q.step(g,"Raid • La Fonderia",door(g),2.6,"Raggiungi la bocca del forno nelle Dune di Cenere","T Entra nella Fonderia",[KEY_E],"Vai con tre compagni guidati dal gioco: tank, healer e attaccanti, secondo la tua classe. Qui cadono oggetti epici e leggendari.")
+		return q.step(g,"Raid • La Fonderia",door(g),2.6,"Raggiungi la bocca del forno nelle Dune di Cenere","F Entra nella Fonderia",[KEY_E],"Vai con tre compagni guidati dal gioco: tank, healer e attaccanti, secondo la tua classe. Qui cadono oggetti epici e leggendari.")
 	if step==READY:
-		return q.step(g,"Raid • La Fonderia",target(g),2.4,"Raggiungi la grata quando sei pronto","T Comincia",[KEY_E],"Prepara equipaggiamento e tonici. La scala in fondo riporta alle dune.")
+		return q.step(g,"Raid • La Fonderia",target(g),2.4,"Raggiungi la grata quando sei pronto","F Comincia",[KEY_E],"Prepara equipaggiamento e tonici. La scala in fondo riporta alle dune.")
 	if step==WON:
-		return q.step(g,"Raid • La Fonderia",target(g),2.3,"Raccogli il bottino" if target(g)!=C+Scene.ENTRY else "Torna alla scala","T Esci",[KEY_E],"Puoi tornare quando vuoi: ogni vittoria lascia un oggetto.")
+		return q.step(g,"Raid • La Fonderia",target(g),2.3,"Raccogli il bottino" if target(g)!=C+Scene.ENTRY else "Torna alla scala","F Esci",[KEY_E],"Puoi tornare quando vuoi: ogni vittoria lascia un oggetto.")
 	var title: String = "Fase %d di 3 • "%(phase+1)+["La forgia","Le scorie","Il rintocco"][phase]
 	var tip: String = order(g)
 	if not tip:

@@ -420,7 +420,8 @@ func sweep(g,beyond:=0.):
 
 func add(g,key: int,sort: int,at: Vector3):
 	var spot: Vector3 = g.land.walkable(at,at)
-	var rank: int = Ranks.level(g,zone(at))
+	# The first chapters cross lands meant for later, see esordio.gd.
+	var rank: int = Ranks.level(g,"valle" if g.onset.on(g) and not g.onset.back() else zone(at))
 	var foe = Foe.new(g.land,key,sort,spot,key,Ranks.force(rank))
 	g.foes[key] = foe
 	Ranks.weigh_in(g,foe,rank)
@@ -448,9 +449,11 @@ static func camp_of(key: int) -> int:
 
 # The first of a camp may be a champion. The lot is drawn once, until it falls.
 func anoint(g,c: int,foe):
-	if c>=PLAIN and c<PLAIN+NAMED.size():
+	# Who had a name and lost it to the hero does not come back under it.
+	if c>=PLAIN and c<PLAIN+NAMED.size() and (g.party or not beaten&(1<<(c-PLAIN))):
 		var one: Array = NAMED[c-PLAIN]
-		Ranks.crown(g,foe,one[1],one[0],1.35)
+		# Who calls others is less hard to bring down alone.
+		Ranks.crown(g,foe,one[1],one[0],1. if Ranks.CALLER in one[1] else 1.35)
 		return
 	if g.path.level()<TRIED or foe.family in [Foe.ALPHA,Foe.CHIEF,Foe.FERRYMAN,Foe.WEEPER,Foe.FOUNDER,Foe.TURNED,Foe.SALT]:
 		return
@@ -470,7 +473,7 @@ func rally(g):
 		elif not foe.called and g.remaining[key]<=foe.vital/2:
 			foe.called = true
 			g.say(foe.title+" chiama i suoi")
-			divide(g,foe,KIN.get(foe.family,foe.family),1.)
+			divide(g,foe,KIN.get(foe.family,foe.family),.5)
 
 # A copy of wax brought to half becomes two smaller ones, unless a burst of
 # cracks or a blow while it stood still brought it there.
@@ -515,12 +518,18 @@ func settle_camps(g):
 	for c in CAMPS.size()+LAIRS.size():
 		var plan: Array = CAMPS[c] if c<PLAIN else LAIRS[c-PLAIN]
 		var gap: float = Vector2(g.hero.position.x,g.hero.position.z).distance_to(plan[0])
-		if gap>FORGET+20.:
-			continue
 		var first := base(c)
-		# In living Valbruma nobody comes back within sight, see living.gd.
+		if gap>FORGET+20. or g.onset.hushed(g,plan[0]):
+			# After a jump the camps left behind would stay for ever.
+			for i in plan[1].size():
+				if g.foes.has(first+i) and not g.foes[first+i].alert:
+					g.land.road.remove(g,first+i)
+			continue
+		# Nobody comes back within sight, see living.gd and contrade.gd.
 		# Whoever an errand asks for is there at once, as before.
-		var quiet_: bool = g.viva.OLDER.has(c) and not plan[2] and not g.party and not (c==CHOIR and tasks[3]==1)
+		if g.vite.empty(g,c):
+			continue
+		var quiet_: bool = g.vite.slow(g,c)
 		var reach: float = 9.5 if plan[2] else (g.viva.WAKE if quiet_ else NEAR)
 		var close: float = g.viva.Living.SIGHT if quiet_ and g.viva.landing<=0. else 16.
 		var rose := false
@@ -529,7 +538,7 @@ func settle_camps(g):
 			if g.foes.has(key):
 				if gap>(FORGET if not quiet_ else FORGET+18.) and not g.foes[key].alert:
 					g.land.road.remove(g,key)
-			elif not came and gap<reach and rests.get(key,0.)<=0. and (plan[2] or gap>close or not rests.has(key) and (not quiet_ or g.viva.landing>0.)):
+			elif not came and gap<reach and not g.vite.gone(g,c,i) and rests.get(key,0.)<=0. and (plan[2] or gap>close or not rests.has(key) and (not quiet_ or g.viva.landing>0.)):
 				if plan[2] and rests.has(key) and gap<5.:
 					continue
 				rests.erase(key)
@@ -551,7 +560,7 @@ func hunt(g,dt: float):
 	var ring := []
 	for key in g.foes:
 		var foe = g.foes[key]
-		if key<FIRST or key>LAST or not (foe.wolf or foe.bird) or not foe.alert or foe.fled or foe.root>0. or foe.dart>0.:
+		if (key<FIRST or key>LAST) and (key<g.onset.FIRST or key>g.onset.LAST) or not (foe.wolf or foe.bird) or not foe.alert or foe.fled or foe.root>0. or foe.dart>0.:
 			continue
 		if foe.turn:
 			return
@@ -1210,7 +1219,9 @@ func guiding(g) -> bool:
 	return scene and tracked>=0 and calm(g) and tasks[tracked] in [1,2]
 
 func target(g) -> Vector3:
-	var i := tracked
+	return aim(g,tracked)
+
+func aim(g,i: int) -> Vector3:
 	if tasks[i]==2:
 		return actors[i].position
 	if i==1:
@@ -1253,20 +1264,20 @@ func guide(g,q):
 	var goal := target(g)
 	var stop := " Per abbandonarlo, apri il Diario."
 	if tasks[i]==2:
-		return q.step(g,TASKS[i],goal,2.8,"Torna da "+PEOPLE[i],"T Parla a "+PEOPLE[i],[KEY_E],"Hai fatto quello che serviva. Torna a raccontarlo.")
+		return q.step(g,TASKS[i],goal,2.8,"Torna da "+PEOPLE[i],"F Parla a "+PEOPLE[i],[KEY_E],"Hai fatto quello che serviva. Torna a raccontarlo.")
 	var help: String = HINTS[i]+stop
 	var combat = preload("res://combat_guide.gd")
 	if i==1:
 		if combat.focus(g):
 			return combat.describe(q,g,"La farina di Berta",goal,"Prendi i sacchi con la spiga",help)
-		return q.step(g,TASKS[1]+" • "+tally(1),goal,2.,"Raggiungi i sacchi nel campo dei Gabellieri","T Prendi il sacco",[KEY_E],help)
+		return q.step(g,TASKS[1]+" • "+tally(1),goal,2.,"Raggiungi i sacchi nel campo dei Gabellieri","F Prendi il sacco",[KEY_E],help)
 	if i==2 and not combat.focus(g):
-		return q.step(g,TASKS[2]+" • "+tally(2),goal,2.6,"Raggiungi il campanile a ovest" if rings<3 else "Affronta gli Annegati","T Suona la campana" if rings<3 else "Affronta gli Annegati",[KEY_E] if rings<3 else [],help)
+		return q.step(g,TASKS[2]+" • "+tally(2),goal,2.6,"Raggiungi il campanile a ovest" if rings<3 else "Affronta gli Annegati","F Suona la campana" if rings<3 else "Affronta gli Annegati",[KEY_E] if rings<3 else [],help)
 	if i>3 and not combat.focus(g):
 		var count: String = {9:"alla miniera",13:"al forte",17:"alle nozze"}.get(i,tally(i))
 		if i==6 and burning:
 			count += " • %d s"%ceili(oil)
-		return q.step(g,TASKS[i]+" • "+count,goal,7. if i in [7,9,13,17] else (3.2 if i==5 else (2.4 if i in THREES else 2.6)),["Cerca la prossima traccia","Raggiungi la pecora","Raggiungi la lanterna","Raggiungi le quattro lapidi in disparte","Raggiungi l’ometto caduto","Raggiungi la miniera sulla parete di ponente","Raggiungi il cippo da leggere","Raggiungi il focolaio","Raggiungi la scheggia che brilla","Raggiungi il forte in fondo alle dune","Raggiungi la chiusa abbassata","Raggiungi il compagno di Mirta","Raggiungi l’osso che brilla","Raggiungi l’arco delle nozze, in fondo alle saline"][i-4],["T Osserva la traccia","T Richiama la pecora","T Accendi la lanterna","T Tocca le lapidi nell’ordine giusto" if stone(g)>=0 else "Avvicinati a una lapide • Toccale nell’ordine giusto","T Rialza l’ometto","Abbatti il Ricevitore","T Leggi il nome","T Spegni il focolaio","T Raccogli la scheggia","Abbatti il Fonditore","T Alza la chiusa","T Libera il compagno","T Raccogli l’osso","Spezza la crosta della Voltata"][i-4],[KEY_E] if errand(g)>=0 else [],help)
+		return q.step(g,TASKS[i]+" • "+count,goal,7. if i in [7,9,13,17] else (3.2 if i==5 else (2.4 if i in THREES else 2.6)),["Cerca la prossima traccia","Raggiungi la pecora","Raggiungi la lanterna","Raggiungi le quattro lapidi in disparte","Raggiungi l’ometto caduto","Raggiungi la miniera sulla parete di ponente","Raggiungi il cippo da leggere","Raggiungi il focolaio","Raggiungi la scheggia che brilla","Raggiungi il forte in fondo alle dune","Raggiungi la chiusa abbassata","Raggiungi il compagno di Mirta","Raggiungi l’osso che brilla","Raggiungi l’arco delle nozze, in fondo alle saline"][i-4],["F Osserva la traccia","F Richiama la pecora","F Accendi la lanterna","F Tocca le lapidi nell’ordine giusto" if stone(g)>=0 else "Avvicinati a una lapide • Toccale nell’ordine giusto","F Rialza l’ometto","Abbatti il Ricevitore","F Leggi il nome","F Spegni il focolaio","F Raccogli la scheggia","Abbatti il Fonditore","F Alza la chiusa","F Libera il compagno","F Raccogli l’osso","Spezza la crosta della Voltata"][i-4],[KEY_E] if errand(g)>=0 else [],help)
 	if i>3:
 		return combat.describe(q,g,TASKS[i],goal,"Prima difenditi",help)
 	return combat.describe(q,g,TASKS[i],goal,["Segui il sentiero fino alla tana, a ovest","","Difenditi vicino al campanile","Cerca la Prefica in fondo ai filari"][i],help)

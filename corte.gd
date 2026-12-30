@@ -124,7 +124,7 @@ func target(g) -> Vector3:
 
 func describe(g,q):
 	if not opened:
-		return q.step(g,"La voce dietro il portone",road.town.STAIR,3.4,"Sali al portone in fondo alla piazza","T Fai tacere l’Araldo",[KEY_E],"L’Araldo legge i nomi da prendere. Marta, Corrado e Vieri ti aspettano davanti al portone.")
+		return q.step(g,"La voce dietro il portone",road.town.STAIR,3.4,"Sali al portone in fondo alla piazza","F Fai tacere l’Araldo",[KEY_E],"L’Araldo legge i nomi da prendere. Marta, Corrado e Vieri ti aspettano davanti al portone.")
 	if not silenced:
 		return preload("res://combat_guide.gd").describe(q,g,"L’Araldo",target(g),"Attraversa la corte e affronta l’Araldo","Quando l’Araldo comincia l’appello, non colpire e non usare Eco finché non ha finito. Se resti in silenzio la voce gli si spezza e rimane scoperto. Se rispondi, ti ferisce e recupera vita.")
 	return road.tower.describe(g,q)

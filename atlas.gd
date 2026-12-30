@@ -29,9 +29,11 @@ const ALBA := 6
 # And the lands after it, in the order of reame_terra.gd.
 const NEVI := 7
 const PALUDE := 8
+const LARGO := 9
+const ARCIPELAGO := 10
 # Each stretch of the world: its pictures from north to south, the northern
 # edge, and how many rows of ten metres it takes.
-const SPACES := [[["terra0","terra1","terra2","terra3"],-285.,48],[["isola"],-1309.375,12],[["riva"],-1759.375,12],[["secca"],-2059.375,12],[["stiva"],-2359.375,12],[["monte"],-48.,17],[["alba"],-2880.,36],[["nevi"],-3480.,36],[["palude"],-4080.,36]]
+const SPACES := [[["terra0","terra1","terra2","terra3"],-285.,48],[["isola"],-1309.375,12],[["riva"],-1759.375,12],[["secca"],-2059.375,12],[["stiva"],-2359.375,12],[["monte"],-48.,17],[["alba"],-2880.,36],[["nevi"],-3480.,36],[["palude"],-4080.,36],[["largo"],-5880.,36],[["arcipelago"],-6480.,36]]
 const STRIP := 118.75
 # Metres each side of the road, for the mainland and for the other lands.
 const HALF := 340.
@@ -45,13 +47,17 @@ const COLUMNS := 68
 const PART := 34
 # The columns that the smaller lands use begin here.
 const ASIDE := 25
-const ROWS := 221
+const ROWS := 293
 # So many there were before the mountain.
 const FORMER := 96
 # And before the eastern shore.
 const BEFORE := 113
 # And before the two after it.
 const SINCE := 149
+# And before the open sea.
+const PRIOR := 221
+# And before the islands north of the lake.
+const THEN := 257
 # The far lands: western edge, northern edge from the middle, breadth, length.
 const DAWN := Vector3(-220,440,360)
 const SIGHT := 26.
@@ -63,6 +69,7 @@ const BOARD := [
 	[Vector2(1290,656.25),Vector2(0,0),1.25],[Vector2(1890,600),Vector2(0,-1250),1.25],[Vector2(1130,1036),Vector2(0,-1700),1.25],
 	[Vector2(740,1010),Vector2(0,-2000),1.25],[Vector2(390,900),Vector2(0,-2300),1.25],[Vector2(1290,656.25),Vector2(0,0),1.25],
 	[Vector2(2270,560),Vector2(0,-2700),1.],[Vector2(640,370),Vector2(0,-3300),1.],[Vector2(1960,975),Vector2(0,-3900),1.],
+	[Vector2(232,640),Vector2(0,-5700),1.],[Vector2(1960,196),Vector2(0,-6300),1.],
 ]
 # The zones the world is divided in: name, stretch, corners on the ground, symbol,
 # where it lies. Neighbours share their corners. A zone counts as visited
@@ -93,6 +100,8 @@ const ZONES := [
 	["Terre dell’Alba",ALBA,[-200,-2868,200,-2868,212,-2700,200,-2532,-200,-2532,-190,-2700],"candelabra","Sull’altra riva del lago"],
 	["Nevi Mute",NEVI,[-200,-3470,200,-3470,212,-3300,200,-3132,-200,-3132,-212,-3300],"snowflake","A nord di Monte Corvo"],
 	["Bassa dei Lumi",PALUDE,[-180,-4068,200,-4068,212,-3900,200,-3732,-180,-3732,-190,-3900],"mushroom","Dove il fiume lascia il lago"],
+	["Il Largo",LARGO,[-200,-5868,200,-5868,212,-5700,200,-5532,-200,-5532,-212,-5700],"compass-rose","Oltre il mare senza acqua"],
+	["Le Affiorate",ARCIPELAGO,[-200,-6468,200,-6468,212,-6300,200,-6132,-200,-6132,-212,-6300],"waves","A nord del lago"],
 ]
 # So many cells of ten metres one has to have seen of a zone: more than
 # those that a look over its border gives.
@@ -116,7 +125,7 @@ const EXTRA := [["Osservatorio di Alise",0,0.,0.,"Valle di Mira"],["Archivio del
 	["Monte Corvo",0,0.,0.,"Sopra la Selva Alta"],
 	["Dune di Cenere",0,0.,0.,"A ovest della Strada delle lapidi"],["Terre Spaccate",0,0.,0.,"A est della Strada delle lapidi"],
 	["Saline di Ponente",0,0.,0.,"A ovest del Passo del Sale"],["Calanchi",0,0.,0.,"A est del Passo del Sale"],
-	["Terre dell’Alba",0,0.,0.,"Oltre il lago"],["Nevi Mute",0,0.,0.,"A nord di Monte Corvo"],["Bassa dei Lumi",0,0.,0.,"Dove il fiume lascia il lago"]]
+	["Terre dell’Alba",0,0.,0.,"Oltre il lago"],["Nevi Mute",0,0.,0.,"A nord di Monte Corvo"],["Bassa dei Lumi",0,0.,0.,"Dove il fiume lascia il lago"],["Il Largo",0,0.,0.,"Oltre il mare senza acqua"],["Le Affiorate",0,0.,0.,"A nord del lago"]]
 # Name, stretch, point, symbol, colour, what one finds, weight when names collide.
 const PLACES := [
 	["Prima campana",TERRA,Vector3(0,0,-239),"bell","c79a3a","La torre in cima alla Cittadella.",7],
@@ -146,6 +155,13 @@ const PLACES := [
 	["Cascina bruciata",TERRA,Vector3(126,0,50),"torch","a0503a","Il tetto non c’è più, il focolare sì.",4],
 	["Vedetta delle vigne",TERRA,Vector3(150,0,76),"torch","c07a2a","Da accesa, mostra tutte le vigne.",6],
 	["Capanno di Corrado",TERRA,Vector3(-200,0,-9),"axe","5a6a4a","Un cacciatore che ha appeso la balestra.",5],
+	["Ceppovivo",TERRA,Vector3(-184,0,-27),"tree","4a6a44","Un albero piantato per ogni nato.",7],
+	["Carbonaia",TERRA,Vector3(-282,0,-27),"torch","8a4a2a","Tre cataste che bruciano piano.",6],
+	["Nonaspiga",TERRA,Vector3(219,0,-23),"candelabra","b08a3a","Nove spighe a noi, la decima al dazio.",7],
+	["Tornacqua",TERRA,Vector3(-277,0,98),"waves","3f7f8a","Il paese dove il fiume restituisce.",7],
+	["Le Reti",TERRA,Vector3(-222,0,98),"hand-coin","8c4a3a","Il fiume passa di qui, se lo lasciano.",6],
+	["Buonriposo",TERRA,Vector3(274,0,98),"church","77707f","Di giorno i vivi, di notte gli altri.",7],
+	["Salotto dei Lutti",TERRA,Vector3(309,0,61),"coffin","5a4a6a","Un funerale che dura da quarant’anni.",6],
 	["Tana vecchia",TERRA,Vector3(-252,0,-22),"paw","6a5a5a","Qui è nato il branco.",5],
 	["Vecchia quercia",TERRA,Vector3(-300,0,4),"tree","5f7a4a","Più vecchia del nome della valle.",5],
 	["Bivacco dei Gabellieri",TERRA,Vector3(-232,0,17),"hand-coin","8c4a3a","Tende nascoste tra i pini.",4],
@@ -285,7 +301,42 @@ const PLACES := [
 	["Bosco dei nati",TERRA,Vector3(-40,0,101),"tree","5a7a46","Un albero per ogni bambino del villaggio.",9],
 	["Campana capovolta",TERRA,Vector3(-94,0,104),"bell","4f86b4","Una cappella senza tetto, e una voce.",8],
 	["Radura rossa",TERRA,Vector3(-127,0,106),"skull","a03038","Chi ci va, lo fa apposta.",9],
-	["Dogana sulla collina",TERRA,Vector3(133,0,97),"castle","8a3a3e","Lo steccato dei Gabellieri.",13]
+	["Dogana sulla collina",TERRA,Vector3(133,0,97),"castle","8a3a3e","Lo steccato dei Gabellieri.",13],
+	# Strongholds of the other living lands, see contrada.gd.
+	["Voliera",MONTE,Vector3(-428,0,81),"castle","8a3a3e","Gabbie piene di corvi, e uomini con le reti.",6],
+	["Cava delle Voci",NEVI,Vector3(108,0,-3216),"castle","8a3a3e","Qui si tagliano le parole gelate, per venderle.",6],
+	["Distilleria",PALUDE,Vector3(64,0,-3926),"castle","8a3a3e","Bolle la nebbia e la mette in bottiglia.",6],
+	["Banco dei Minuti",ALBA,Vector3(-46,0,-2792),"castle","8a3a3e","Si prestano minuti. Si rivogliono con gli interessi.",6],
+	["Boa Secca",LARGO,Vector3(-168,0,-5580),"waves","3f7f8a","La vela sulle ruote aspetta qui.",6],
+	["Chiglia",LARGO,Vector3(-92,0,-5634),"candelabra","c08a4a","Un paese dentro gli scafi rovesciati.",8],
+	["Le Navi Ferme",LARGO,Vector3(24,0,-5600),"waves","6a5a5a","Non sono mai andate a fondo. È il fondo che è venuto su.",7],
+	["La Balena",LARGO,Vector3(104,0,-5644),"skull","8a8578","Ci si passa in mezzo.",6],
+	["Bosco di corallo",LARGO,Vector3(-116,0,-5756),"tree","a4564e","Fiorisce una volta ogni mai.",7],
+	["La Fossa",LARGO,Vector3(70,0,-5826),"star-crescent","4f86b4","L’ultima acqua è là in fondo.",7],
+	["Asta del Mare",LARGO,Vector3(84,0,-5734),"castle","8a3a3e","Chi è diventato sale, qui ha un prezzo.",6],
+	["Il Pilota Cieco",LARGO,Vector3(54,0,-5564),"skull","77707f","Crede di essere ancora in mare.",4],
+	["Il Palombaro Vuoto",LARGO,Vector3(168,0,-5816),"skull","77707f","Dentro lo scafandro non c’è nessuno.",4],
+	["La Regina dei Granchi",LARGO,Vector3(-92,0,-5804),"skull","77707f","Era la gatta di bordo.",4],
+	["Ultimo faro",LARGO,Vector3(150,0,-5621),"lighthouse-on","b0506a","Una lente portata giù a spalle.",5],
+	["Vedetta del banco alto",LARGO,Vector3(-176,0,-5720),"torch","c07a2a","Da accesa, mostra la terra intorno.",6],
+	["Vedetta delle navi",LARGO,Vector3(54,0,-5554),"torch","c07a2a","Da accesa, mostra la terra intorno.",6],
+	["Vedetta di levante",LARGO,Vector3(178,0,-5740),"torch","c07a2a","Da accesa, mostra la terra intorno.",6],
+	["Vedetta dell’orlo",LARGO,Vector3(-50,0,-5804),"torch","c07a2a","Da accesa, mostra la terra intorno.",6],
+	["Molo di Riparo",ARCIPELAGO,Vector3(-176,0,-6190),"waves","3f7f8a","La barca nera aspetta qui.",6],
+	["Riparo",ARCIPELAGO,Vector3(-84,0,-6240),"candelabra","c08a4a","Case tonde intorno a un palo che misura la marea.",8],
+	["Pini Grandi",ARCIPELAGO,Vector3(28,0,-6284),"tree","4a7a4a","L’isola più grande. Il vento è già passato di qui.",7],
+	["Faro Vero",ARCIPELAGO,Vector3(154,0,-6204),"lighthouse-on","b08a40","Bianco, alto, spento da anni.",7],
+	["Faro Falso",ARCIPELAGO,Vector3(112,0,-6358),"castle","8a3a3e","Una luce dove non c’è nessun porto.",6],
+	["La Schiena",ARCIPELAGO,Vector3(-122,0,-6366),"mushroom","5f7a5a","Un’isola tonda, a scaglie. È tiepida.",7],
+	["Le Facce",ARCIPELAGO,Vector3(-18,0,-6412),"drama-masks","7a7f86","Undici, di pietra. Guardano l’acqua.",7],
+	["Regno dello Scoglio",ARCIPELAGO,Vector3(-52,0,-6178),"crown","8a5fa0","Confini: tutti visibili dal trono.",5],
+	["Il Capitano Senza Scusa",ARCIPELAGO,Vector3(20,0,-6164),"skull","77707f","Spiega ancora la rotta.",4],
+	["La Sposa dell’Alta Marea",ARCIPELAGO,Vector3(172,0,-6438),"skull","77707f","Il velo è acqua.",4],
+	["L’Ultimo Baleniere",ARCIPELAGO,Vector3(-144,0,-6444),"skull","77707f","Cerca la sua balena.",4],
+	["Vedetta delle facce",ARCIPELAGO,Vector3(-4,0,-6428),"torch","c07a2a","Da accesa, mostra la terra intorno.",6],
+	["Vedetta del velo",ARCIPELAGO,Vector3(176,0,-6422),"torch","c07a2a","Da accesa, mostra la terra intorno.",6],
+	["Vedetta del capitano",ARCIPELAGO,Vector3(2,0,-6160),"torch","c07a2a","Da accesa, mostra la terra intorno.",6],
+	["Vedetta delle isole",ARCIPELAGO,Vector3(194,0,-6282),"torch","c07a2a","Da accesa, mostra la terra intorno.",6]
 ]
 # Where carts and boats stop. ride.gd owns the list once it is there.
 const STOPS := [["Molo",Vector3(9.4,0,23.6),"barca"]]
@@ -294,6 +345,8 @@ var seen := PackedInt64Array()
 var found := 0
 var marked := false
 var mark := Vector3.ZERO
+# How far the small map looks, see compass.gd.
+var reach := 1
 var clock := 0.
 var area := -1
 var waiting := -1
@@ -310,7 +363,7 @@ static func space_at(at: Vector3) -> int:
 	if Ground.Monte.within(at):
 		return MONTE
 	if at.z< -2500.:
-		return ALBA+clampi(int((-2400.-at.z)/600.),0,2)
+		return ALBA+maxi(Reame.which(at),0) if Reame.which(at)>=0 else ALBA+clampi(int((-2400.-at.z)/600.),0,2)
 	if Mare.C.z+80.>at.z:
 		for i in [RIVA,SECCA,STIVA]:
 			if absf(at.z-[Mare.C.z,Secca.C.z,Stiva.C.z][i-RIVA])<80.:
@@ -330,6 +383,8 @@ static func spot(g) -> Vector3:
 static func surface(g,at: Vector3) -> Vector3:
 	if g.archive.inside(g) or g.cloister.inside(g):
 		return Valley.ABBEY
+	if g.deep.within(at):
+		return g.land.terra.on(g.deep.DOOR.x,g.deep.DOOR.y)
 	if Torre.within(at):
 		return Vector3(0,0,-239)
 	if space_at(at)==TERRA and at.z<-285.:
@@ -554,11 +609,12 @@ func store(data: ConfigFile):
 	data.set_value("map","found",found)
 	data.set_value("map","marked",marked)
 	data.set_value("map","mark",mark)
+	data.set_value("map","reach",reach)
 
 func restore(g,data: ConfigFile):
 	recall(g)
 	var rows = data.get_value("map","seen",[])
-	if rows is Array and rows.size() in [FORMER,FORMER*2,BEFORE*2,SINCE*2,ROWS*2] and rows.all(func(n): return n is int and n>=0 and n<1<<36):
+	if rows is Array and rows.size() in [FORMER,FORMER*2,BEFORE*2,SINCE*2,PRIOR*2,THEN*2,ROWS*2] and rows.all(func(n): return n is int and n>=0 and n<1<<36):
 		if rows.size()==ROWS*2:
 			for i in rows.size():
 				seen[i] = rows[i]&((1<<PART)-1)
@@ -578,8 +634,10 @@ func restore(g,data: ConfigFile):
 						var column: int = k+(COLUMNS-many)/2
 						seen[i+column/PART*ROWS] |= 1<<column%PART
 		var f = data.get_value("map","found",0)
-		found = f&((1<<(LANDS+EXTRA.size()-3))-1) if f is int and f>=0 else 0
+		found = f&((1<<(LANDS+EXTRA.size()-5))-1) if f is int and f>=0 else 0
 	reveal(spot(g))
+	var far = data.get_value("map","reach",1)
+	reach = clampi(far,0,3) if far is int else 1
 	var point = data.get_value("map","mark",Vector3.ZERO)
 	marked = data.get_value("map","marked",false)==true and point is Vector3 and point.is_finite() and bounds(space_at(point)).has_point(Vector2(point.x,point.z))
 	mark = point if marked else Vector3.ZERO
@@ -663,6 +721,9 @@ func tick(g,dt: float):
 		herald.note = null if g.duel.trial else g.note
 		herald.duel = g.duel
 		g.hud.add_child(herald)
-	herald.proclaim(title(now)[0],"Luogo scoperto" if fresh else title(now)[4])
+	if g.deep.within(g.hero.position):
+		herald.proclaim(g.deep.NAME.to_upper(),"La città sotto Monte Corvo")
+	else:
+		herald.proclaim(title(now)[0],"Luogo scoperto" if fresh else title(now)[4])
 	if fresh and not first:
 		g.Foley.play(g.land,"bell",-15.,.8)
