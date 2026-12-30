@@ -1,25 +1,43 @@
 extends Node3D
 
-# The horse, made by art/horse.py. Every leg is solved from where its hoof
-# has to be, so the hooves stay on the ground at any speed and slope.
-const UPPER := {"fore":Vector2(1.12,-.5),"thigh":Vector2(1.2,.52)}
-const KNEE := {"fore":Vector2(.66,-.5),"thigh":Vector2(.68,.79)}
-const HOOF := {"fore":Vector2(.2,-.485),"thigh":Vector2(.2,.73)}
+# What carries a rider: the horse made by art/horse.py and the animals of the
+# other origins made by art/mounts.py, all on the same bones. Every leg is
+# solved from where its hoof has to be, so the hooves stay on the ground at
+# any speed and slope.
+#
+# Height and depth of the joints; the hips; how much the gait swings the
+# trunk; whether it grazes; how the tail hangs. Then what a rider needs: where
+# the hips sit, how wide the body is where the legs hang (height of the
+# middle, half width, half height), the top of the stirrup leathers, the
+# hands, and the rein from the bit along the neck. The points belong to the
+# right side and to the resting pose, as art/mounts.py prints them.
+const HORSE := {"file":"horse","hips":Vector2(1.36,.52),"swing":1.,"graze":1.,"tail":1.,
+	"fore":[Vector2(1.12,-.5),Vector2(.66,-.5),Vector2(.2,-.485)],"thigh":[Vector2(1.2,.52),Vector2(.68,.79),Vector2(.2,.73)],
+	"seat":Vector3(0,1.85,.02),"girth":Vector3(1.22,.36,.41),"leather":Vector3(.2,1.7,-.09),"hands":Vector3(.085,2.02,-.4),
+	"bit":Vector3(.075,1.72,-1.6),"rein":[Vector3(.17,1.75,-1.01),Vector3(.155,1.83,-.77)]}
+const STAG := {"file":"stag","hips":Vector2(1.36,.5),"swing":1.1,"graze":.9,"tail":.15,
+	"fore":[Vector2(1.12,-.48),Vector2(.64,-.48),Vector2(.19,-.465)],"thigh":[Vector2(1.18,.5),Vector2(.7,.76),Vector2(.19,.69)],
+	"seat":Vector3(0,1.83,.04),"girth":Vector3(1.24,.32,.36),"leather":Vector3(.2,1.66,-.08),"hands":Vector3(.085,2.02,-.38),
+	"bit":Vector3(.085,1.98,-1.22),"rein":[Vector3(.17,1.91,-.85),Vector3(.13,1.93,-.66)]}
+const RAM := {"file":"ram","hips":Vector2(1.14,.44),"swing":.9,"graze":.75,"tail":.15,
+	"fore":[Vector2(.9,-.42),Vector2(.5,-.42),Vector2(.155,-.41)],"thigh":[Vector2(.95,.44),Vector2(.53,.66),Vector2(.155,.6)],
+	"seat":Vector3(0,1.65,.02),"girth":Vector3(1.06,.38,.4),"leather":Vector3(.22,1.48,-.1),"hands":Vector3(.085,1.86,-.4),
+	"bit":Vector3(.1,1.45,-1.1),"rein":[Vector3(.2,1.56,-.78),Vector3(.15,1.68,-.6)]}
+const CAT := {"file":"cat","hips":Vector2(1.1,.56),"swing":1.5,"graze":0.,"tail":.35,"cat":true,
+	"fore":[Vector2(.94,-.5),Vector2(.4,-.49),Vector2(.12,-.5)],"thigh":[Vector2(.96,.54),Vector2(.4,.84),Vector2(.12,.7)],
+	"seat":Vector3(0,1.55,.04),"girth":Vector3(1.02,.29,.36),"leather":Vector3(.18,1.38,-.08),"hands":Vector3(.085,1.76,-.38),
+	"bit":Vector3(.21,1.245,-.83),"rein":[Vector3(.21,1.42,-.66),Vector3(.14,1.58,-.52)]}
+const BONES := {"file":"bones","hips":Vector2(1.36,.52),"swing":1.,"graze":0.,"tail":.8,
+	"fore":[Vector2(1.12,-.5),Vector2(.66,-.5),Vector2(.2,-.485)],"thigh":[Vector2(1.2,.52),Vector2(.68,.79),Vector2(.2,.73)],
+	"seat":Vector3(0,1.85,.02),"girth":Vector3(1.25,.34,.4),"leather":Vector3(.2,1.68,-.1),"hands":Vector3(.085,2.02,-.4),
+	"bit":Vector3(.07,1.73,-1.6),"rein":[Vector3(.13,1.8,-1.),Vector3(.12,1.88,-.76)]}
+# One for each origin, in the order of path.gd.
+const KINDS := [HORSE,STAG,RAM,CAT,BONES]
 # Moment each hoof lands within a stride: fore and hind, left and right.
 const WALK := [.25,.75,0.,.5]
 const TROT := [.5,0.,0.,.5]
 const GALLOP := [.42,.56,0.,.13]
 const LEGS := [["fore","knee","fetlock","_l"],["fore","knee","fetlock","_r"],["thigh","hock","heel","_l"],["thigh","hock","heel","_r"]]
-# Where a rider sits (the hips), how wide the body is where the legs hang
-# (height of the middle, half width, half height), the top of the stirrup
-# leathers, the hands, and the rein from the bit along the neck. The points
-# belong to the right side and to the resting pose.
-const SEAT := Vector3(0,1.85,.02)
-const GIRTH := Vector3(1.22,.36,.41)
-const LEATHER := Vector3(.2,1.7,-.09)
-const HANDS := Vector3(.085,2.02,-.4)
-const BIT := Vector3(.075,1.72,-1.6)
-const REIN := [Vector3(.17,1.75,-1.01),Vector3(.155,1.83,-.77)]
 const Foley = preload("res://foley.gd")
 static var skins := {}
 var skeleton: Skeleton3D
@@ -32,6 +50,8 @@ var pace := 0.
 var clock := 0.
 var bend := 0.
 var graze := 0.
+var spec := HORSE
+var limb := 1.
 var held := {}
 var straps: MultiMeshInstance3D
 var irons: MultiMeshInstance3D
@@ -39,30 +59,56 @@ var ridden := false
 var landed := [false,false,false,false]
 var quiet := false
 
-# Bay for riding, dun for the cart.
-func build(harness:=false):
-	var scene: Node3D = load("res://assets/characters/horse.glb").instantiate()
+# Bay for riding, dun for the cart. "coat" is one of the coats of mounts.gd.
+func build(harness:=false,kind:=0,coat:={}):
+	spec = KINDS[kind]
+	limb = spec.fore[0].x/1.12
+	var scene: Node3D = load("res://assets/characters/%s.glb"%spec.file).instantiate()
 	add_child(scene)
 	skeleton = scene.find_children("*","Skeleton3D",true,false)[0]
 	for mesh: MeshInstance3D in scene.find_children("*","MeshInstance3D",true,false):
 		parts[String(mesh.name)] = mesh
 		mesh.extra_cull_margin = 1.
 		# The shadow of the body is enough for what lies against it.
-		if mesh.name!="Horse":
+		if mesh.name not in ["Horse","Horns"]:
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mesh.material_override = coat(harness and mesh.name in ["Horse","Hair"])
-	parts.Saddle.visible = not harness
-	parts.Harness.visible = harness
-	for id in ["Cloth","Loose"]:
+	for id in ["Saddle","Cloth","Loose"]:
 		if parts.has(id):
 			parts[id].visible = not harness
+	if parts.has("Harness"):
+		parts.Harness.visible = harness
+	dress(harness,coat)
 	for i in skeleton.get_bone_count():
 		bones[skeleton.get_bone_name(i)] = i
 		frames[skeleton.get_bone_name(i)] = skeleton.get_bone_global_rest(i).basis.orthonormalized()
 	pose(.016,0.,0.)
 	return self
 
-static func coat(pale: bool) -> ShaderMaterial:
+# The same shapes in another coat.
+func dress(harness: bool,coat: Dictionary):
+	for id in parts:
+		var mesh: MeshInstance3D = parts[id]
+		match id:
+			"Horse":
+				if coat.has("body"):
+					mesh.mesh = rested(mesh.mesh)
+				mesh.material_override = pelt(spec.file+"Horse"+str(coat.get("id","")),coat,"body") if coat.has("body") else plain(harness)
+			"Hair":
+				mesh.material_override = pelt(spec.file+"Hair"+str(coat.get("id","")),coat,"hair") if coat.has("hair") else plain(harness)
+			"Horns":
+				mesh.material_override = pelt("Horns"+str(coat.get("id","")),coat,"horns") if coat.has("horns") else plain(false)
+			"Cloth":
+				mesh.material_override = pelt(spec.file+"Cloth"+str(coat.get("id","")),coat,"cloth") if coat.has("cloth") else plain(false)
+			"Eyes":
+				mesh.material_override = gazing(coat.eyes) if coat.has("eyes") else plain(false)
+			"Glow":
+				mesh.material_override = burning(coat.get("glow","6fd8ff"),true)
+			"Flame":
+				mesh.material_override = burning(coat.get("glow","6fd8ff"),false)
+			_:
+				mesh.material_override = plain(false)
+
+static func plain(pale: bool) -> ShaderMaterial:
 	if not skins.has(pale):
 		var m := ShaderMaterial.new()
 		m.shader = preload("res://hide.gdshader")
@@ -71,6 +117,65 @@ static func coat(pale: bool) -> ShaderMaterial:
 			m.set_shader_parameter("cast",Color(.93,.95,1.))
 		skins[pale] = m
 	return skins[pale]
+
+# Three colours from dark to light in place of those of the mesh, and a
+# pattern: 1 stripes, 2 rosettes, 3 dapples.
+static func pelt(id: String,coat: Dictionary,part: String) -> ShaderMaterial:
+	if not skins.has(id):
+		var m: ShaderMaterial = plain(false).duplicate()
+		m.set_shader_parameter("dyed",1. if part!="cloth" else 2.)
+		if part=="cloth":
+			m.set_shader_parameter("middle",Color(coat.cloth))
+		else:
+			for i in 3:
+				m.set_shader_parameter(["deep","middle","bright"][i],Color(coat[part][i]))
+		if id.begins_with("horseHair"):
+			m.set_shader_parameter("gain",15.)
+		if part=="body" and coat.has("pattern"):
+			m.set_shader_parameter("pattern",coat.pattern)
+			m.set_shader_parameter("mark",Color(coat.mark))
+			m.set_shader_parameter("figure",load("res://assets/materials/coats.webp"))
+		skins[id] = m
+	return skins[id]
+
+static func gazing(tint: String) -> ShaderMaterial:
+	return lit("gaze"+tint,preload("res://gaze.gdshader"),tint)
+
+static func burning(tint: String,within: bool) -> ShaderMaterial:
+	var m := lit("fire%s%s"%[tint,within],preload("res://ghostfire.gdshader"),tint)
+	m.set_shader_parameter("orb",1. if within else 0.)
+	return m
+
+static func lit(id: String,shader: Shader,tint: String) -> ShaderMaterial:
+	if not skins.has(id):
+		var m := ShaderMaterial.new()
+		m.shader = shader
+		m.set_shader_parameter("tint",Color(tint))
+		skins[id] = m
+	return skins[id]
+
+# The pattern must not slide while the legs move: the place of each point at
+# rest travels along in the second pair of coordinates.
+static var restful := {}
+static func rested(mesh: Mesh) -> Mesh:
+	if restful.has(mesh):
+		return restful[mesh]
+	var made := ArrayMesh.new()
+	for i in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(i)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var side := PackedVector2Array()
+		var deep := PackedVector2Array()
+		side.resize(points.size())
+		deep.resize(points.size())
+		for k in points.size():
+			side[k] = Vector2(points[k].z,points[k].y)
+			deep[k] = Vector2(points[k].x,0)
+		arrays[Mesh.ARRAY_TEX_UV] = side
+		arrays[Mesh.ARRAY_TEX_UV2] = deep
+		made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	restful[mesh] = made
+	return made
 
 static func grain() -> Texture2D:
 	if not skins.has("grain"):
@@ -104,6 +209,7 @@ static func path(u: float,ground: float,reach: float,lift: float) -> Vector2:
 # moved is the way covered in metres, steer the turn in radians per second.
 func pose(dt: float,moved: float,steer: float):
 	clock += dt
+	# Shorter legs take more steps for the same way.
 	var speed := moved/maxf(dt,.001)
 	pace = lerpf(pace,speed,1.-exp(-dt*7.))
 	bend = lerpf(bend,clampf(steer*.16,-.34,.34),1.-exp(-dt*6.))
@@ -112,33 +218,44 @@ func pose(dt: float,moved: float,steer: float):
 	gait = move_toward(gait,smoothstep(2.3,3.8,pace)+smoothstep(6.4,8.8,pace),dt*3.2)
 	var trot := clampf(gait,0.,1.)
 	var run := clampf(gait-1.,0.,1.)
-	var stride := lerpf(lerpf(1.75,2.7,trot),5.4,run)+.12*maxf(0.,pace-10.)
+	var stride := (lerpf(lerpf(1.75,2.7,trot),5.4,run)+.12*maxf(0.,pace-10.))*limb
 	phase = fposmod(phase+moved/stride,1.)
 	var ground := lerpf(lerpf(.62,.46,trot),.27,run)
-	var reach := minf(stride*ground*.5,.66)*going
-	var lift := lerpf(lerpf(.12,.24,trot),.4,run)*going
+	var reach := minf(stride*ground*.5,.66*limb)*going
+	var lift := lerpf(lerpf(.12,.24,trot),.4,run)*going*limb
 	var bob := .012*sin(clock*1.4)*(1.-going)
 	bob += going*(1.-run)*lerpf(.016,.05,trot)*cos(TAU*2.*phase+.6)+run*.085*sin(TAU*(phase-.62))-going*.03-run*.05
 	var tip := run*.085*sin(TAU*(phase-.42))+going*(1.-run)*(1.-trot)*.012*sin(TAU*2.*phase)
+	tip *= spec.swing
 	var roll := going*(1.-run)*.02*sin(TAU*phase)-bend*.32*run
 	var trunk := Basis(Vector3.BACK,roll)*pitch(tip)
-	skeleton.set_bone_pose_position(bones.hips,Vector3(0,1.36+bob,.52)+Vector3(0,.0,0))
+	skeleton.set_bone_pose_position(bones.hips,Vector3(0,spec.hips.x+bob,spec.hips.y))
 	turn("hips",trunk)
-	turn("spine",Basis(Vector3.UP,bend*.18)*pitch(-tip*.25))
-	turn("chest",Basis(Vector3.UP,bend*.25)*pitch(-tip*.3))
+	# The back of a cat closes and opens with every leap.
+	var arch := .16*run*sin(TAU*(phase-.3)) if spec.has("cat") else 0.
+	turn("spine",Basis(Vector3.UP,bend*.18)*pitch(-tip*.25+arch))
+	turn("chest",Basis(Vector3.UP,bend*.25)*pitch(-tip*.3-arch))
 	# At rest the head comes down to the grass now and then.
-	var hungry := (1.-going)*smoothstep(.35,.75,sin(clock*.21-1.1))*float(not quiet and not ridden)
+	var hungry := (1.-going)*smoothstep(.35,.75,sin(clock*.21-1.1))*float(not quiet and not ridden)*signf(spec.graze)
 	graze = move_toward(graze,hungry,dt*.45)
-	var g := smoothstep(0.,1.,graze)
+	var g: float = smoothstep(0.,1.,graze)*spec.graze
 	var nod := going*(lerpf(.05,.03,trot)*sin(TAU*2.*phase+1.)*(1.-run)+run*.12*sin(TAU*(phase-.3)))
 	var glance := (1.-going)*(1.-g)*.22*sin(clock*.37)*sin(clock*.83)
 	turn("neck",Basis(Vector3.UP,bend*.6+glance)*pitch(-.05-run*.3-trot*.06*(1.-run)+nod*.6-g*1.12))
 	turn("neck2",Basis(Vector3.UP,bend*.6+glance)*pitch(-run*.12+nod*.4-g*.62+.02*sin(clock*1.1)))
 	turn("head",Basis(Vector3.UP,bend*.3+glance)*pitch(.05+run*.3-nod+g*.5+.02*sin(clock*1.7)))
 	var swish := sin(clock*1.9)*.1+sin(clock*.6)*.09*(1.-going)
-	turn("tail",Basis(Vector3.BACK,swish-bend*.5)*pitch(-going*.12-run*.62-.1*run*sin(TAU*phase)))
-	turn("tail2",Basis(Vector3.BACK,swish*1.2)*pitch(-run*.42-.16*run*sin(TAU*phase-.8)-.04*going))
-	turn("tail3",Basis(Vector3.BACK,swish*1.5)*pitch(run*.16-.2*run*sin(TAU*phase-1.6)))
+	if spec.has("cat"):
+		# Low and slow at rest, straight behind in the leap.
+		var sly := sin(clock*1.1)
+		turn("tail",Basis(Vector3.UP,sly*.22-bend*.6)*pitch(-.12*going-.2*run))
+		turn("tail2",Basis(Vector3.UP,sin(clock*1.1-.9)*.4-bend*.5)*pitch(.05+.12*run*sin(TAU*phase)))
+		turn("tail3",Basis(Vector3.UP,sin(clock*1.1-1.9)*.6)*pitch(-.35-.2*sin(clock*.7)+.3*going))
+	else:
+		var hangs: float = spec.tail
+		turn("tail",Basis(Vector3.BACK,(swish-bend*.5)*hangs)*pitch((-going*.12-run*.62-.1*run*sin(TAU*phase))*hangs))
+		turn("tail2",Basis(Vector3.BACK,swish*1.2*hangs)*pitch((-run*.42-.16*run*sin(TAU*phase-.8)-.04*going)*hangs))
+		turn("tail3",Basis(Vector3.BACK,swish*1.5*hangs)*pitch((run*.16-.2*run*sin(TAU*phase-1.6))*hangs))
 	for i in 4:
 		var u := fposmod(phase-lerpf(lerpf(WALK[i],TROT[i],smoothstep(0.,1.,trot)),GALLOP[i],run),1.)
 		var at := path(u,ground,reach,lift*(1. if i<2 else .82))
@@ -156,7 +273,7 @@ func carried(bone: String,at: Vector3) -> Vector3:
 	return skeleton.get_bone_global_pose(i)*(skeleton.get_bone_global_rest(i).affine_inverse()*at)
 
 func place() -> Vector3:
-	return carried("spine",SEAT)
+	return carried("spine",spec.seat)
 
 # The ankle under the hip, outside the flank, with the knee a little bent.
 func foothold(hand: float,hip: Vector3,long: float) -> Vector3:
@@ -164,13 +281,13 @@ func foothold(hand: float,hip: Vector3,long: float) -> Vector3:
 	var down := long*.9
 	for i in 3:
 		goal.y = hip.y-down
-		var off := (goal.y-GIRTH.x)/GIRTH.z
-		goal.x = hand*(GIRTH.y*sqrt(maxf(.12,1.-off*off))+.1)
+		var off: float = (goal.y-spec.girth.x)/spec.girth.z
+		goal.x = hand*(spec.girth.y*sqrt(maxf(.12,1.-off*off))+.1)
 		down = sqrt(maxf(.04,pow(long*.9,2.)-pow(goal.x-hip.x,2.)))
 	return goal
 
 func rein(hand: float) -> Vector3:
-	return carried("spine",HANDS*Vector3(hand,1,1))
+	return carried("spine",spec.hands*Vector3(hand,1,1))
 
 func hang(hand: float,ball: Vector3):
 	held[["foot",hand]] = ball
@@ -194,11 +311,11 @@ func tackle():
 		var out := Vector3(hand,1,1)
 		var ball: Vector3 = held[["foot",hand]]
 		var ring := ball+Vector3(0,.115,0)
-		var path := [carried("head",BIT*out),carried("neck2",REIN[0]*out),carried("neck",REIN[1]*out),held[["hand",hand]]]
+		var path := [carried("head",spec.bit*out),carried("neck2",spec.rein[0]*out),carried("neck",spec.rein[1]*out),held[["hand",hand]]]
 		for i in 3:
 			stretch(n,path[i],path[i+1],Vector2(.006,.018))
 			n += 1
-		stretch(n,carried("spine",LEATHER*out),ring,Vector2(.008,.032))
+		stretch(n,carried("spine",spec.leather*out),ring,Vector2(.008,.032))
 		n += 1
 		irons.multimesh.set_instance_transform(0 if hand<0. else 1,Transform3D(Basis.IDENTITY,ball+Vector3(0,-.035,0)))
 	saddled(true)
@@ -247,17 +364,20 @@ func step(i: int,at: Vector2,u: float,ground: float,going: float,bob: float,tip:
 	var id: String = LEGS[i][0]
 	var side := 1. if i<2 else -1.
 	# The joint rides with the trunk, which tips around the hips.
-	var hip: Vector2 = UPPER[id]+Vector2(bob+(-(UPPER[id].y-.52))*sin(tip),0)
-	var goal: Vector2 = HOOF[id]+Vector2(at.y,-at.x)
-	var a: float = UPPER[id].distance_to(KNEE[id])
-	var b: float = KNEE[id].distance_to(HOOF[id])
+	var upper: Vector2 = spec[id][0]
+	var knee: Vector2 = spec[id][1]
+	var hoof: Vector2 = spec[id][2]
+	var hip: Vector2 = upper+Vector2(bob-(upper.y-spec.hips.y)*sin(tip),0)
+	var goal: Vector2 = hoof+Vector2(at.y,-at.x)
+	var a := upper.distance_to(knee)
+	var b := knee.distance_to(hoof)
 	var line := goal-hip
 	var span := clampf(line.length(),.3,a+b-.004)
 	var way := atan2(-line.y,-line.x)
 	var one := acos(clampf((a*a+span*span-b*b)/(2.*a*span),-1.,1.))
 	var two := acos(clampf((b*b+span*span-a*a)/(2.*b*span),-1.,1.))
-	var rest_one := atan2(-(KNEE[id].y-UPPER[id].y),UPPER[id].x-KNEE[id].x)
-	var rest_two := atan2(-(HOOF[id].y-KNEE[id].y),KNEE[id].x-HOOF[id].x)
+	var rest_one := atan2(-(knee.y-upper.y),upper.x-knee.x)
+	var rest_two := atan2(-(hoof.y-knee.y),knee.x-hoof.x)
 	var high := way+one*side-rest_one
 	var low := way-two*side-rest_two
 	var fold := 0.
@@ -273,6 +393,6 @@ func step(i: int,at: Vector2,u: float,ground: float,going: float,bob: float,tip:
 	turn(LEGS[i][2]+tail,pitch(fold-low))
 
 func knock(i: int,run: float):
-	if quiet or not is_inside_tree() or not visible:
+	if quiet or spec.has("cat") or not is_inside_tree() or not visible:
 		return
 	Foley.at(get_parent(),global_position,Foley.ground(global_position),lerpf(-9.,-3.,run)-(2. if i%2 else 0.),.62+.05*i)

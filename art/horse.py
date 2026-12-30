@@ -242,14 +242,19 @@ def push(pt,way,gap):
     return pt+way*t
 class Kit:
     def __init__(s):s.V=[];s.F=[];s.C=[];s.R=[]
-    def grid(s,fn,nu,nv,color,close=False,rough=.8,thick=0.):
-        b=len(s.V)
+    def grid(s,fn,nu,nv,color,close=False,rough=.8,thick=0.,around=None):
+        b=len(s.V);first=len(s.F)
         for i in range(nu):
             for j in range(nv):
                 p,c=fn(i/(nu-1),j/((nv) if close else (nv-1)));s.V.append(p);s.C.append(color*c);s.R.append(rough)
         for i in range(nu-1):
             for j in range(nv if close else nv-1):
                 k=(j+1)%nv;s.F.append((b+i*nv+j,b+i*nv+k,b+(i+1)*nv+k,b+(i+1)*nv+j))
+        # Leather and cloth show their outer side, away from the trunk.
+        out=0
+        for f in s.F[first:]:
+            q=np.array([s.V[i] for i in f]);c=q.mean(0);w=c-around if around is not None else c*(1,1,0)-(0,1.2,0);out+=np.sign(np.cross(q[2]-q[0],q[3]-q[1])@w)
+        if out<0:s.F[first:]=[f[::-1] for f in s.F[first:]]
     def strap(s,path,width,normals,color,thick=.006,rough=.6):
         n=len(s.V);ribbon(s.V,s.F,s.C,path,width,np.array(normals),color,thick,False);s.R+=[rough]*(len(s.V)-n)
     def solid(s,f,lo,hi,h,tris,paint,rough=.7):
