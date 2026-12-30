@@ -4,7 +4,7 @@
 # the horse and the saddle of the horse on everybody. Writes assets/characters
 # and the pictures in assets/materials/mounts. Units are metres, y is up and
 # the animal looks toward -z.
-# python art/ready.py FOLDER_OF_MODELS horse stag cat bones ...
+# python art/ready.py FOLDER_OF_MODELS horse stag cat wolf ...
 import sys,os
 import numpy as np,bpy,bmesh
 from mathutils import Vector
@@ -552,6 +552,51 @@ def pony():
     def bridle(t,V,F,m):
         loop(t,(0,1.27,-1.08),(0,-.6,-.8),(0,.8,-.6),.006,.013,V,F,30,.25)
     beast('pony',PONY,bridle)
+def blunt(m):
+    # Two thorns beside the tail, left there by the generator.
+    V=game(points(m));k=(np.abs(V[:,0])>.13)&(V[:,2]>1.);V[k,2]=1.;o=faces_uv(m);L=np.empty(len(m.data.loops),int);m.data.loops.foreach_get('vertex_index',L);f=k[L]
+    good=np.nonzero(~k&(np.abs(V[:,0])>.13)&(V[:,2]>.93)&(np.abs(V[:,1]-1.22)<.1))[0][0];o[f]=o[np.nonzero(L==good)[0][0]];set_uv(m,o);put(m,back(V))
+BOAR=dict(file='cinghiale',turn=180,tall=1.85,scale=1.,mid=.4,axis=1.,sock=(0,.12),bit=(.1,1.24,-1.32),fleece=(6,.025),eye=(1.46,-1.145,.03),fix=lambda m:blunt(m),
+ S=dict(hips=(0,1.2,-.72),spine=(0,1.2,-.4),chest=(0,1.2,.05),neck=(0,1.3,.38),neck2=(0,1.35,.54),head=(0,1.38,.68),tail=(0,1.24,-1.),tail2=(0,1.23,-1.06),tail3=(0,1.22,-1.1),
+  fore=(.2,.78,.25),knee=(.19,.42,.25),fetlock=(.2,.13,.27),thigh=(.19,.85,-.75),hock=(.18,.42,-.97),heel=(.2,.13,-.92)),
+ ends=dict(head=(0,1.15,1.08)),horn=lambda P:st(.16,.18,np.abs(P[:,0]))*(P[:,2]<-1.25)*(P[:,1]>1.1))
+def boar():
+    def bridle(t,V,F,m):
+        loop(t,(0,1.2,-1.24),(0,-.3,-1),(0,1,0),.006,.016,V,F,30,.17)
+    beast('boar',BOAR,bridle)
+BEAR=dict(file='orso',turn=180,tall=1.75,scale=1.,mid=.3,axis=1.05,sock=(0,.1),bit=(.12,1.3,-1.3),fleece=(4,.035),
+ S=dict(hips=(0,1.25,-.75),spine=(0,1.25,-.35),chest=(0,1.2,.08),neck=(0,1.25,.4),neck2=(0,1.3,.58),head=(0,1.36,.76),tail=(0,1.2,-1.24),tail2=(0,1.15,-1.27),tail3=(0,1.1,-1.29),
+  fore=(.27,.9,.18),knee=(.3,.46,.15),fetlock=(.3,.13,.13),thigh=(.27,.85,-.88),hock=(.31,.42,-1.05),heel=(.33,.13,-1.1)),
+ ends=dict(head=(0,1.25,1.25)))
+def bear():
+    def bridle(t,V,F,m):
+        loop(t,(0,1.28,-1.34),(0,-.15,-1),(0,1,0),.006,.016,V,F,30,.2)
+    beast('bear',BEAR,bridle)
+MOOSE=dict(file='alce',turn=180,tall=2.4,scale=.95,mid=.38,axis=1.2,sock=(0,.1),bit=(.1,1.45,-1.35),fleece=(4,.02),
+ S=dict(hips=(0,1.4,-.72),spine=(0,1.4,-.35),chest=(0,1.38,.08),neck=(0,1.5,.42),neck2=(0,1.6,.62),head=(0,1.7,.8),tail=(0,1.5,-1.1),tail2=(0,1.48,-1.17),tail3=(0,1.42,-1.21),
+  fore=(.18,1.,.29),knee=(.17,.56,.31),fetlock=(.17,.16,.28),thigh=(.17,1.05,-.78),hock=(.165,.62,-1.06),heel=(.22,.16,-1.02)),
+ ends=dict(head=(0,1.45,1.2)),horn=lambda P:np.maximum(st(1.83,1.87,P[:,1])*(np.abs(P[:,0])>.13),(np.abs(P[:,0])>.33))*(P[:,2]<-.7)*(P[:,1]>1.65))
+def moose():
+    def bridle(t,V,F,m):
+        loop(t,(0,1.42,-1.36),(0,-.4,-1),(0,1,0),.006,.014,V,F,30,.25);loop(t,(0,1.55,-1.17),(0,.35,-1),(0,1,0),.006,.014,V,F,30,.22)
+        for s in(-1,1):cheek(t,(s*.1,1.45,-1.36),(s*.1,1.56,-1.17),.008,.011,V,F)
+    beast('moose',MOOSE,bridle)
+BISON=dict(file='bisonte',turn=180,tall=1.95,scale=.95,mid=.52,axis=1.1,sock=(0,.1),bit=(.12,1.05,-1.6),fleece=(2,.02),
+ S=dict(hips=(0,1.25,-.85),spine=(0,1.25,-.45),chest=(0,1.25,.05),neck=(0,1.3,.5),neck2=(0,1.35,.68),head=(0,1.45,.85),tail=(0,1.42,-1.24),tail2=(0,1.32,-1.31),tail3=(0,1.22,-1.33),
+  fore=(.2,.85,.33),knee=(.2,.45,.33),fetlock=(.2,.14,.32),thigh=(.2,.95,-.92),hock=(.2,.52,-1.16),heel=(.23,.14,-1.12)),
+ T=dict(heel=(.22,.14,-1.07)),ends=dict(head=(0,1.05,1.2)),horn=lambda P:st(.31,.34,np.abs(P[:,0]))*(P[:,2]<-1.27)*(P[:,1]>1.15))
+def bison():
+    def bridle(t,V,F,m):
+        loop(t,(0,1.08,-1.58),(0,-.5,-1),(0,1,-.4),.006,.016,V,F,30,.25)
+    beast('bison',BISON,bridle)
+RHINO=dict(file='rinoceronte',turn=180,tall=1.85,scale=.95,mid=.42,axis=1.1,sock=(0,.1),bit=(.16,1.,-1.42),fleece=(4,.05),
+ S=dict(hips=(0,1.2,-.85),spine=(0,1.2,-.42),chest=(0,1.2,.05),neck=(0,1.25,.42),neck2=(0,1.25,.6),head=(0,1.28,.78),tail=(0,1.35,-1.36),tail2=(0,1.2,-1.4),tail3=(0,1.05,-1.4),
+  fore=(.24,.8,.2),knee=(.24,.44,.16),fetlock=(.23,.14,.17),thigh=(.25,.9,-1.),hock=(.235,.42,-1.2),heel=(.24,.14,-1.14)),
+ T=dict(heel=(.24,.14,-1.11)),ends=dict(head=(0,.95,1.25)),horn=lambda P:np.maximum((P[:,2]<-1.52)*st(1.02,1.08,P[:,1]),(P[:,2]<-1.35)*st(1.2,1.25,P[:,1])))
+def rhino():
+    def bridle(t,V,F,m):
+        loop(t,(0,1.,-1.4),(0,-.35,-1),(0,1,0),.006,.018,V,F,30,.3)
+    beast('rhino',RHINO,bridle)
 GLOW=[A(.07,2.02,-1.2)]
 def flames(F,n):
     # Three points for each step of a ribbon; a new ribbon starts where no

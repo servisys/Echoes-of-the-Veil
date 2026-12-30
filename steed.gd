@@ -40,8 +40,30 @@ const PONY := {"file":"pony","hips":Vector2(1.188,.514),"ready":.4,"swing":1.,"g
 	"fore":[Vector2(.855,-.455),Vector2(.475,-.488),Vector2(.162,-.464)],"thigh":[Vector2(.95,.542),Vector2(.475,.666),Vector2(.162,.628)],
 	"seat":Vector3(0,1.56,.03),"girth":Vector3(1,.39,.36),"leather":Vector3(.28,1.28,-.05),"hands":Vector3(.085,1.73,-.39),
 	"bit":Vector3(.09,1.25,-1.12),"rein":[Vector3(.15,1.37,-.83),Vector3(.27,1.51,-.62)]}
+const BOAR := {"file":"boar","ready":.22,"swing":.9,"graze":.7,"tail":.15,"hips":Vector2(1.2,.34),
+	"fore":[Vector2(.78,-.63),Vector2(.42,-.63),Vector2(.13,-.65)],"thigh":[Vector2(.85,.37),Vector2(.42,.59),Vector2(.13,.54)],
+	"seat":Vector3(0,1.64,.03),"girth":Vector3(.99,.4,.45),"leather":Vector3(.3,1.36,-.05),"hands":Vector3(.085,1.81,-.39),
+	"bit":Vector3(.1,1.24,-1.32),"rein":[Vector3(.25,1.39,-.95),Vector3(.17,1.56,-.69)]}
+const BEAR := {"file":"bear","ready":.27,"swing":1.1,"graze":0.,"tail":0.,"cat":true,"hips":Vector2(1.25,.47),
+	"fore":[Vector2(.9,-.46),Vector2(.46,-.43),Vector2(.13,-.41)],"thigh":[Vector2(.85,.6),Vector2(.42,.77),Vector2(.13,.82)],
+	"seat":Vector3(0,1.71,.03),"girth":Vector3(1.01,.47,.5),"leather":Vector3(.32,1.43,-.05),"hands":Vector3(.085,1.88,-.39),
+	"bit":Vector3(.12,1.3,-1.3),"rein":[Vector3(.3,1.46,-.94),Vector3(.1,1.63,-.68)]}
+const MOOSE := {"file":"moose","ready":.2,"swing":1.,"graze":.8,"tail":.1,"hips":Vector2(1.33,.343),
+	"fore":[Vector2(.95,-.616),Vector2(.532,-.635),Vector2(.152,-.607)],"thigh":[Vector2(.997,.4),Vector2(.589,.666),Vector2(.152,.628)],
+	"seat":Vector3(0,1.77,.03),"girth":Vector3(1.2,.39,.37),"leather":Vector3(.25,1.49,-.05),"hands":Vector3(.085,1.94,-.39),
+	"bit":Vector3(.1,1.45,-1.35),"rein":[Vector3(.19,1.57,-.97),Vector3(.09,1.72,-.7)]}
+const BISON := {"file":"bison","ready":.2,"swing":.8,"graze":.6,"tail":.15,"hips":Vector2(1.188,.333),
+	"fore":[Vector2(.807,-.787),Vector2(.427,-.787),Vector2(.133,-.778)],"thigh":[Vector2(.902,.4),Vector2(.494,.628),Vector2(.133,.542)],
+	"seat":Vector3(0,1.77,.03),"girth":Vector3(1.07,.48,.5),"leather":Vector3(.29,1.49,-.05),"hands":Vector3(.085,1.94,-.39),
+	"bit":Vector3(.12,1.05,-1.6),"rein":[Vector3(.27,1.33,-1.12),Vector3(.36,1.59,-.78)]}
+const RHINO := {"file":"rhino","ready":.29,"swing":.7,"graze":.6,"tail":.15,"hips":Vector2(1.14,.428),
+	"fore":[Vector2(.76,-.569),Vector2(.418,-.531),Vector2(.133,-.54)],"thigh":[Vector2(.855,.571),Vector2(.399,.761),Vector2(.133,.676)],
+	"seat":Vector3(0,1.73,.03),"girth":Vector3(.99,.6,.53),"leather":Vector3(.29,1.45,-.05),"hands":Vector3(.085,1.9,-.39),
+	"bit":Vector3(.16,1,-1.42),"rein":[Vector3(.32,1.28,-1.01),Vector3(.29,1.54,-.72)]}
+# Horns and tusks keep their own colour under a coat that says nothing of them.
+const HORN := {"boar":["2a1c10","b8a684","f0e6cc"],"moose":["1c140e","6a5540","b8a488"],"bison":["0a0807","2e2722","8a7a66"],"rhino":["1a1512","5e5246","a8977e"]}
 # One for each origin, in the order of path.gd.
-const KINDS := [HORSE,STAG,RAM,CAT,BONES,HORSE,WOLF,PONY,HORSE,HORSE,HORSE,HORSE]
+const KINDS := [HORSE,STAG,RAM,CAT,BONES,BOAR,WOLF,PONY,BEAR,MOOSE,BISON,RHINO]
 # Moment each hoof lands within a stride: fore and hind, left and right.
 const WALK := [.25,.75,0.,.5]
 const TROT := [.5,0.,0.,.5]
@@ -158,10 +180,11 @@ static func drawn(file: String,coat: Dictionary,part: String,usual: float) -> Sh
 		if coat.has("sock") and part=="body":
 			m.set_shader_parameter("socks",1.)
 			m.set_shader_parameter("sock",Color(coat.sock))
-		if coat.has("horns") and part=="body":
+		var horns: Array = coat.get("horns",HORN.get(file,[]) if coat.has("body") else [])
+		if horns and part=="body":
 			m.set_shader_parameter("horned",1.)
 			for i in 3:
-				m.set_shader_parameter(["horn_deep","horn","horn_bright"][i],Color(coat.horns[i]))
+				m.set_shader_parameter(["horn_deep","horn","horn_bright"][i],Color(horns[i]))
 		if coat.has(part):
 			m.set_shader_parameter("dyed",1.)
 			m.set_shader_parameter("usual",usual)
