@@ -1,0 +1,486 @@
+extends RefCounted
+
+# The first chapter, one for each people: it begins in a place of their own
+# and ends in front of Mira, where the story of everybody starts. It leads the
+# screen as the story does (quest_guide.gd, tale), because it is the story.
+# The words and the steps are in esordio_testi.gd, what stands there in
+# esordio_scena.gd. Kept in the section "esordio": a journey made before does
+# not have it and nothing changes for it.
+const T = preload("res://esordio_testi.gd")
+const Scena = preload("res://esordio_scena.gd")
+const Foe = preload("res://branco.gd")
+const Foley = preload("res://foley.gd")
+const Ranks = preload("res://ranks.gd")
+const Valley = preload("res://valley.gd")
+const DONE := 100
+const FIRST := 11000
+const LAST := 11199
+# Enemies are made ready just beyond the distance at which a figure is drawn.
+const WAKE := 47.
+# While the chapter lasts the camps along its road keep quiet: they are meant
+# for whoever comes later, with better clothes.
+const HUSH := 32.
+const HOME := 48.
+# How near the hero must come before the stag moves on.
+const SHY := 6.5
+# After a watch the last enemies have this long to show themselves.
+const STRAY := 14.
+const AWAY := 16.
+var race := -1
+# 0 none, then the steps from 1, DONE at the end.
+var step := 0
+# One bit for each of three things, or how far the stag has come.
+var marks := 0
+var down := 0
+var pick := 0
+var told := false
+var burning := -1.
+var wait := .7
+var land
+var scene
+
+static func has(origin: int) -> bool:
+	return T.RACES.has(origin)
+
+static func home(origin: int) -> Vector3:
+	var p: Vector2 = T.RACES[origin].home
+	return Vector3(p.x,0,p.y)
+
+# What a character just made carries, see heroes.gd.
+static func prepare(data: ConfigFile,origin: int):
+	if has(origin):
+		data.set_value("esordio","race",origin)
+		data.set_value("esordio","step",1)
+		data.set_value("hero","position",home(origin))
+
+# ------------------------------------------------------------- the save
+
+func store(data):
+	for key in ["race","step","marks","down","pick","told"]:
+		data.set_value("esordio",key,get(key))
+
+func restore(g,data):
+	for spec in [["race",-1,4],["step",0,DONE],["marks",0,7],["down",0,1023],["pick",0,2]]:
+		var v = data.get_value("esordio",spec[0],spec[1])
+		set(spec[0],clampi(v,spec[1],spec[2]) if v is int else spec[1])
+	told = data.get_value("esordio","told",false)==true
+	if not has(race) or step>steps().size() and step!=DONE or g.stage>0 and step!=DONE:
+		step = DONE if has(race) and step else 0
+	begin(g)
+
+# For the trials, and for whoever is just made.
+func begin(g):
+	land = g.land
+	if not has(race) or not step:
+		return
+	if not scene:
+		scene = Scena.new()
+		scene.build(g,race)
+	if step==1 and not told:
+		g.hero.position = land.terra.on(T.RACES[race].home.x,T.RACES[race].home.y)
+		var way: Vector2 = T.RACES[race].look-T.RACES[race].home
+		g.yaw = atan2(-way.x,-way.y)
+		g.travel_yaw = g.yaw
+		g.hero.rotation.y = g.yaw
+		g.facing = Vector3(way.x,0,way.y).normalized()
+	scene.dress(self)
+
+func rehearse(g,origin: int):
+	race = origin
+	step = 1
+	g.path.origin = origin
+	begin(g)
+
+# ------------------------------------------------------------ what is on
+
+func on(g) -> bool:
+	return step>0 and step<DONE and not g.party
+
+func calm(g) -> bool:
+	return on(g) and g.lands.calm(g) and not g.duel.trial
+
+func steps() -> Array:
+	return T.RACES[race].steps
+
+# Which step something of the scenery belongs to, by its name.
+func turn(id: String) -> int:
+	for i in steps().size():
+		if steps()[i].get("id","")==id:
+			return i+1
+	return 0
+
+func plan() -> Dictionary:
+	return steps()[step-1]
+
+# Does a camp at this place keep quiet for now?
+func hushed(g,p: Vector2) -> bool:
+	if not on(g):
+		return false
+	var here: Dictionary = T.RACES[race]
+	return p.distance_to(here.home)<HOME or here.road.any(func(q): return p.distance_to(q)<HUSH)
+
+func seen(i: int) -> bool:
+	return marks&(1<<i)!=0
+
+func refuge(g) -> Vector3:
+	# Where one wakes again: the last stretch of the road already walked.
+	var here := Vector2(g.hero.position.x,g.hero.position.z)
+	var best: Vector2 = T.RACES[race].home
+	for q in T.RACES[race].road:
+		if q.distance_to(here)<best.distance_to(here) and q.distance_to(here)>14.:
+			best = q
+	return land.terra.on(best.x,best.y)
+
+func go(g,to: int):
+	step = to
+	marks = 0
+	down = 0
+	burning = -1.
+	scene.dress(self)
+	g.lands.refresh(g)
+	refresh(g)
+	Foley.play(g.land,"page",-8.)
+	g.save.call_deferred()
+
+func onward(g):
+	go(g,step+1)
+
+func give(g) -> String:
+	var id: int = g.loot.choose(g.loot.COMMON)
+	g.loot.gain(g,id)
+	g.refresh()
+	return g.loot.FINDS[id][0]
+
+func refresh(g):
+	if not on(g) or not g.lands.actors:
+		return
+	var p := plan()
+	if p.kind=="talk":
+		g.lands.plates[p.who].text = "?\n"+g.lands.PEOPLE[p.who]
+		g.lands.plates[p.who].visibility_range_end = 40.
+
+# ----------------------------------------------------------------- pages
+
+func page(g,id: String):
+	var one: Array = T.PAGES[id]
+	var rows := []
+	for row in one[2]:
+		rows.append([row[0],answer.bind(g,row[1])])
+	g.land.road.sheet(g,one[0],one[1],rows)
+
+func answer(g,what):
+	g.close()
+	if what is int:
+		pick = what
+		g.satchel.tonics = mini(9,g.satchel.tonics+1)
+		var got := give(g)
+		onward(g)
+		g.say(T.CHOSEN[race][pick]+"   •   "+got+" • Un tonico")
+		return
+	match what:
+		"wrong":
+			Foley.play(g.land,"bell",-4.,.45)
+			g.say(T.WRONG)
+		"gift":
+			g.satchel.tonics = mini(9,g.satchel.tonics+1)
+			var got := give(g)
+			onward(g)
+			g.say("Ricevuto • "+got+"   •   Un tonico")
+		_:
+			onward(g)
+
+func opening(g):
+	told = true
+	var one: Array = T.OPENING[race]
+	Foley.play(g.land,"bell",0.,.5)
+	var rows := [["Alzati",wake.bind(g)]]
+	if known(g):
+		rows.append(["Salta l’inizio e vai al borgo",skip.bind(g)])
+	g.land.road.sheet(g,one[0],one[1],rows)
+
+func wake(g):
+	g.close()
+	scene.shed()
+	g.save()
+
+# Somebody of the same people has already walked this road.
+func known(g) -> bool:
+	if not g.rostered:
+		return false
+	for seat in g.Heroes.SEATS:
+		if seat!=g.Heroes.current and g.Heroes.exists(seat):
+			var data: ConfigFile = g.Heroes.read(g.Heroes.path(seat))
+			if data and data.get_value("esordio","race",-1)==race and data.get_value("esordio","step",0)==DONE:
+				return true
+	return false
+
+func skip(g):
+	g.close()
+	clear(g)
+	go(g,DONE)
+	if not g.near(Valley.MIRA,12.):
+		g.hero.position = Valley.START
+		g.cancel_motion()
+	g.refresh()
+	g.say("Il borgo di Mira • Qui le strade si incontrano")
+
+func finish(g):
+	g.close()
+	clear(g)
+	g.path.renown += 2
+	g.satchel.coins = mini(9999,g.satchel.coins+30)
+	go(g,DONE)
+	# From here on it is the story of everybody: Mira speaks as she always did.
+	if g.near(Valley.MIRA):
+		g.interact()
+
+# ------------------------------------------------------------ the button
+
+func places() -> Array:
+	var p := plan()
+	match p.kind:
+		"touch","watch":
+			return [p.at] if p.kind=="touch" or burning<0. else []
+		"three":
+			return range(3).filter(func(i): return not seen(i)).map(func(i): return p.marks[i])
+	return []
+
+func at_hand(g) -> int:
+	if not calm(g):
+		return -1
+	var p := plan()
+	if p.kind=="talk":
+		return 0 if g.near(g.lands.actors[p.who].position,2.8) else -1
+	var list := places()
+	for i in list.size():
+		if g.near(land.terra.on(list[i].x,list[i].y),p.get("reach",2.8)):
+			return p.marks.find(list[i]) if p.kind=="three" else i
+	return -1
+
+func verb(g) -> String:
+	if at_hand(g)<0 or g.duel.fighting and g.battle_bar.current():
+		return ""
+	var p := plan()
+	return "" if p.get("echo",false) else ("Parla" if p.kind=="talk" else p.verb)
+
+func interact(g,alt: bool) -> bool:
+	if alt or not calm(g):
+		return false
+	if g.near(Valley.MIRA) and g.stage==0:
+		if plan().kind=="mira":
+			g.land.road.sheet(g,"MIRA   •   IL BORGO",T.WELCOME[race]+T.TOLL,[["«Allora comincio da loro.»",finish.bind(g)]])
+		else:
+			g.land.road.sheet(g,"MIRA   •   IL BORGO",T.EARLY[race],[["Torna a finire",g.close],["Resta al borgo\nLasci qui il tuo primo capitolo",skip.bind(g)]])
+		return true
+	if verb(g)=="":
+		return false
+	var p := plan()
+	match p.kind:
+		"talk","touch":
+			page(g,p.page)
+		"watch":
+			burning = 0.
+			down = 0
+			scene.dress(self)
+			Foley.play(g.land,"gush",-4.,1.2)
+			g.say("Resta nel cerchio")
+		"three":
+			mark(g,at_hand(g))
+	return true
+
+func mark(g,i: int):
+	marks |= 1<<i
+	var p := plan()
+	var at: Vector3 = land.terra.on(p.marks[i].x,p.marks[i].y)
+	Foley.play(g.land,"echo" if race==T.DEAD or p.get("echo",false) else "gush",-4.,.9)
+	g.impact.sparks(g.land,at+Vector3.UP*.8,Color("cfe0ff") if race==T.DEAD else Color("b8f0a0"))
+	var n: int = g.lands.bits(marks)
+	# The lines tell a story: they come in their order, whatever the place.
+	g.say(p.lines[n-1]+"   •   %d di 3"%n)
+	for k in p.foes.size():
+		if p.foes[k][0]==n-1:
+			call_up(g,k,p.marks[i])
+	scene.dress(self)
+	g.save.call_deferred()
+
+# Eco answers beside whoever sleeps.
+func listen(g):
+	if calm(g) and plan().get("echo",false) and at_hand(g)>=0:
+		mark(g,at_hand(g))
+
+# ----------------------------------------------------------- the enemies
+
+func call_up(g,k: int,at: Vector2,quiet:=false):
+	var spec: Array = plan().foes[k]
+	var key := FIRST+k
+	if g.foes.has(key) or down&(1<<k):
+		return
+	var p: Vector2 = at+spec[2]
+	var spot: Vector3 = land.walkable(land.terra.on(p.x,p.y),land.terra.on(p.x,p.y))
+	var foe = Foe.new(g.land,key,spec[1],spot,key,Ranks.force(1)*spec[4])
+	foe.title = spec[3]
+	g.foes[key] = foe
+	Ranks.weigh_in(g,foe,1)
+	g.remaining[key] = foe.vital
+	foe.face(g.hero.position,1.)
+	if not quiet:
+		foe.alert = true
+		if spec[1]==Foe.FALLEN:
+			foe.rising = 1.
+
+func clear(g):
+	for key in g.foes.keys():
+		if key>=FIRST and key<=LAST:
+			g.foes[key].warning.hide()
+			g.land.road.remove(g,key)
+
+func standing(g) -> bool:
+	return g.foes.keys().any(func(k): return k>=FIRST and k<=LAST)
+
+func fell(g,key: int,foe) -> bool:
+	if key<FIRST or key>LAST:
+		return false
+	down |= 1<<(key-FIRST)
+	var at: Vector3 = foe.actor.position
+	if foe.purse:
+		g.satchel.coins = mini(9999,g.satchel.coins+foe.purse)
+		g.say("Ripreso il maltolto • +%d corone"%foe.purse)
+		Foley.play(g.land,"coins",-5.)
+	if foe.family==Foe.BURNER:
+		g.lands.ember(g,at)
+	var chief: bool = foe.family in [Foe.WEEPER,Foe.CHIEF]
+	if chief:
+		g.say(foe.title+" cade")
+	g.loot.spoils(g,g.loot.COMMON,at,10 if chief else randi()%3,1. if chief else g.loot.SCANT)
+	return true
+
+# ------------------------------------------------------------------ time
+
+func tick(g,dt: float):
+	if not scene:
+		return
+	scene.tick(self,g,dt)
+	if not calm(g):
+		return
+	if not told:
+		wait -= dt
+		if wait<=0.:
+			opening(g)
+		return
+	for key in g.foes.keys():
+		# Who ran away with the purse is not coming back.
+		if key>=FIRST and key<=LAST and g.foes[key].gone:
+			down |= 1<<(key-FIRST)
+			g.land.road.remove(g,key)
+	var p := plan()
+	var here := Vector2(g.hero.position.x,g.hero.position.z)
+	match p.kind:
+		"fight":
+			var all: int = (1<<p.foes.size())-1
+			if down&all==all:
+				onward(g)
+				return
+			if here.distance_to(p.at)<WAKE:
+				for k in p.foes.size():
+					call_up(g,k,p.at,true)
+			elif here.distance_to(p.at)>WAKE+14.:
+				clear(g)
+		"three":
+			if marks==7 and not standing(g):
+				onward(g)
+		"watch":
+			if burning>=0.:
+				vigil(g,p,here,dt)
+		"lead":
+			if here.distance_to(p.marks[marks])<SHY and scene.still:
+				if marks==3:
+					onward(g)
+				else:
+					marks += 1
+					Foley.play(g.land,"cloth",-6.,1.3)
+
+func vigil(g,p: Dictionary,here: Vector2,dt: float):
+	# A step too far only stops the time; walking away puts an end to it.
+	var gap := here.distance_to(p.at)
+	if gap>p.ring and gap<p.ring+AWAY:
+		return
+	if gap>p.ring:
+		burning = -1.
+		down = 0
+		clear(g)
+		scene.dress(self)
+		g.say("Troppo lontano dal cerchio • La veglia ricomincia da capo")
+		return
+	burning += dt
+	for k in p.foes.size():
+		if burning>=p.foes[k][0]:
+			call_up(g,k,p.at)
+	for key in g.foes:
+		if key>=FIRST and key<=LAST:
+			g.foes[key].alert = true
+	# Whoever does not dare to come in is not waited for.
+	if burning>=p.lap and not standing(g) or burning>=p.lap+STRAY:
+		clear(g)
+		g.say(T.KEPT[race])
+		onward(g)
+
+# Down and back on one's feet where the road began: whoever won goes away.
+func fallback(g):
+	if on(g):
+		clear(g)
+		if burning>=0.:
+			burning = -1.
+			down = 0
+			scene.dress(self)
+
+# -------------------------------------------------------------- guidance
+
+func target(g) -> Vector3:
+	var p := plan()
+	var here: Vector3 = g.hero.position
+	if p.kind=="mira":
+		return Valley.MIRA
+	if p.kind=="talk":
+		return g.lands.actors[p.who].position
+	if p.kind=="lead":
+		return scene.stag.position
+	var best: Vector3 = land.terra.on(p.at.x,p.at.y) if p.has("at") else here
+	var least := INF
+	for q in places():
+		var spot: Vector3 = land.terra.on(q.x,q.y)
+		if spot.distance_to(here)<least:
+			least = spot.distance_to(here)
+			best = spot
+	if p.kind=="fight" or least==INF:
+		for key in g.foes:
+			if key>=FIRST and key<=LAST and g.foes[key].actor.position.distance_to(here)<least:
+				least = g.foes[key].actor.position.distance_to(here)
+				best = g.foes[key].actor.position
+	return best
+
+func guide(g,q):
+	var p := plan()
+	var title: String = T.RACES[race].title
+	var to := target(g)
+	if p.kind=="three":
+		title += " • %d/3"%g.lands.bits(marks)
+	elif p.kind=="watch" and burning>=0.:
+		title += " • %d s"%maxi(0,ceili(p.lap-burning))
+	var Combat = preload("res://combat_guide.gd")
+	var close = Combat.focus(g)
+	if p.kind=="fight" or close and close.alert or p.kind=="three" and marks==7:
+		return Combat.describe(q,g,title,to,p.get("travel","Difenditi"),p.help)
+	match p.kind:
+		"mira":
+			return q.step(g,title,to,4.,p.travel,"T Parla a Mira",[KEY_E],p.help)
+		"talk":
+			var who: String = g.lands.PEOPLE[p.who]
+			return q.step(g,title,to,2.8,"Raggiungi "+who,"T Parla con "+who,[KEY_E],p.help)
+		"lead":
+			return q.step(g,title,to,0.,p.travel,p.travel,[],p.help)
+		"watch":
+			if burning>=0.:
+				return q.step(g,title,land.terra.on(p.at.x,p.at.y),p.ring,"Torna nel cerchio • Fuori il tempo si ferma","Resta nel cerchio",[],p.help)
+	if p.get("echo",false):
+		return q.step(g,title,to,2.8,p.travel,"K Usa Eco accanto al germoglio",[KEY_K],p.help)
+	return q.step(g,title,to,p.get("reach",2.8),p.travel,"T "+p.verb,[KEY_E],p.help)

@@ -279,3 +279,14 @@ The region between z 62 and 118 (`valbruma_terra.gd` `within`) goes on living wh
 - Keys 10000 to 10999 are enemies of the region: 10000 custom house, 10100 wood, 10200 red glade, 10300 events, 10400 stories, 10600 who comes back; 10900 are herbs. `viva.fell` comes first in the chain of `lapidi.gd` because the older ones take any key above theirs.
 - Nobody appears within `Living.SIGHT` (48 m) of the hero, except in the second and a half after a load or a passage, and then beyond 13 m. The six older camps of the region (`OLDER`) follow the same waits and are saved.
 - Try it with `?prova=valbruma`. Tests: `valbruma_viva`, `valbruma_storie`, `valbruma_eventi`, `valbruma_scontro`, `valbruma_misure`; pictures with `capture_valbruma.tscn`.
+
+## The first chapter of each people
+
+A people may begin in a place of its own and reach Mira on its own road. So far Elfi and Morvani do; the others begin beside Mira. `world.gd` holds one object, `onset`.
+
+- `esordio_testi.gd` holds the words, the places and the steps of each chapter (`RACES`). A step has a `kind` (talk, touch, three, fight, watch, lead, mira) explained at the top of the file. A new people is a line there, its pages, and a corner in `esordio_scena.gd` if it needs things to look at (found by the `id` of the step, never by its number).
+- `esordio.gd` plays the steps. `heroes.gd` `create` writes the section `esordio` of the save and the first position: a journey without that section is an older one and nothing changes for it. The people of the chapter is kept apart from `path.origin`, which can still change at the Patto.
+- While a chapter lasts (`on`) it is the story: `quest_guide.gd` `tale`, `waypoint` and the button ask it first. The camps near its road stay empty (`hushed`), everything met in the open lands is of the first levels, and whoever falls wakes along the road (`refuge`). Groups do not see it.
+- Enemies have the keys 11000 to 11199. `down` remembers who fell, one bit each; the rest come back after a reload.
+- Mira lets one leave the chapter. Whoever has already finished it with another character may skip it from the first page.
+- Trials: `?prova=morvano`, `?prova=elfo`. `tests/esordio.gd` plays both to the end (`-- --table` prints the seconds of each step, `--race=`, `--class=`), `tests/capture_esordio.tscn` takes the pictures.

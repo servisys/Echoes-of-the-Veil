@@ -420,7 +420,8 @@ func sweep(g,beyond:=0.):
 
 func add(g,key: int,sort: int,at: Vector3):
 	var spot: Vector3 = g.land.walkable(at,at)
-	var rank: int = Ranks.level(g,zone(at))
+	# The first chapters cross lands meant for later, see esordio.gd.
+	var rank: int = Ranks.level(g,"valle" if g.onset.on(g) else zone(at))
 	var foe = Foe.new(g.land,key,sort,spot,key,Ranks.force(rank))
 	g.foes[key] = foe
 	Ranks.weigh_in(g,foe,rank)
@@ -515,7 +516,7 @@ func settle_camps(g):
 	for c in CAMPS.size()+LAIRS.size():
 		var plan: Array = CAMPS[c] if c<PLAIN else LAIRS[c-PLAIN]
 		var gap: float = Vector2(g.hero.position.x,g.hero.position.z).distance_to(plan[0])
-		if gap>FORGET+20.:
+		if gap>FORGET+20. or g.onset.hushed(g,plan[0]):
 			continue
 		var first := base(c)
 		# In living Valbruma nobody comes back within sight, see living.gd.

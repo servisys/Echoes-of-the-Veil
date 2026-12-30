@@ -88,6 +88,7 @@ func interact(g,alt: bool) -> bool:
 		g.land.road.clear(g)
 		g.bane.fallback(g)
 		g.rise.fallback(g)
+		g.onset.fallback(g)
 		g.isle.fallback(g)
 		g.sides.fallback(g)
 		g.sea.fallback(g)
