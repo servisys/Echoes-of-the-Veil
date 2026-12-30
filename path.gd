@@ -16,7 +16,6 @@ const ITEMS = [
 	["Mantello di cenere","Riduce i danni di 4.","Esplora la sponda ovest a nord del ponte."],
 	["Mantello di marea","Schiva riduce la ricarica di Eco.","Torna alle colonne orientali dopo il guado."]
 ]
-const TALENTS = ["Vigore   +3 al colpo","Risonanza   +5 a Eco","Sollievo   +5 vita per vittoria"]
 # 0 locked, 1 discovered, 2 offensive branch, 3 utility branch.
 const MASTERIES = [
 	["Spaccaterra • Crepe +24 danni","Baluardo • Eco concede 0,8 s di guardia"],
@@ -49,7 +48,6 @@ var verses := 0
 var secret := false
 var owned := [false,false,false,false]
 var worn := [-1,-1]
-var ranks := [0,0,0]
 # The class by its lasting name, see vocations.gd. "job" stays its trunk: the
 # old tables of the story are written for those six. Empty only where nobody
 # has been created, as in a test: the rules of the classes then sleep.
@@ -81,6 +79,9 @@ func choose(id: String):
 		return
 	if vocation!=id:
 		spec = ""
+		forget()
+		scores = []
+		skills = {}
 	vocation = id
 	job = Vocations.page(id).trunk
 	study = study.filter(func(d): return Disciplines.fits(d,page()))
@@ -141,14 +142,47 @@ func examine(id: String) -> bool:
 
 # Permanent fame is the XP ledger, including rewards in pre-level saves.
 const THRESHOLDS := [0,100,250,500,850,1300,1900,2700,3600,4700,6000,7500]
-const TIERS := 5
-const BRANCHES := ["Lama","Velo","Guardia"]
-const NODES := [
-	["Affondo\nColpo +3","Fendente\nCrepe +12 danni","Duello\nRisposta +20","Finitore\nSotto un terzo di vita, danni +12%","Rovina\nTre crepe scoppiate +45 danni"],
-	["Impulso\nEco +6","Onde\nRaggio Eco +1 m","Riflusso\nEco torna 0,5 s prima","Risacca\nTre crepe scoppiate +18 energia","Velo sottile\nAbilità di classe +12% danni"],
-	["Respiro\nVittoria +6 vita","Sentinella\nInterrompi torna 1 s prima","Prontezza\nAbilità tornano 3 s prima","Scorza\nDanni subiti −8%","Ultimo respiro\nUn colpo mortale ti lascia 30 vita, ogni 2 minuti"]
-]
-var branches := [0,0,0]
+# What the character has made of the class: points in its three trees (the key
+# is "tree.place"), the six abilities as chosen when it was created and the
+# points of growth put on them, and the rank of each blow and art as taught by
+# a master. The lists themselves are in trades/ and talents.gd.
+const Talents = preload("res://talents.gd")
+const Dice = preload("res://dice.gd")
+var talents := {}
+var scores := []
+var raised := [0,0,0,0,0,0]
+var skills := {}
+# A character of before these rules: its points are back, and it is told so.
+var renewed := false
+
+func talent(tree: int,n: int) -> int:
+	return talents.get("%d.%d"%[tree,n],0)
+
+func planted(tree: int) -> int:
+	return range(Talents.RANKS.size()).reduce(func(sum,n): return sum+talent(tree,n),0)
+
+func spent() -> int:
+	return talents.values().reduce(func(sum,r): return sum+r,0)
+
+func rank(slot: String) -> int:
+	return skills.get(slot,0 if slot.begins_with("new") else 1)
+
+# Everything the rules of the fight read, to know when it has changed.
+func sheet() -> int:
+	return hash([talents,scores,raised,skills,origin])
+
+func forget():
+	talents = {}
+	raised = [0,0,0,0,0,0]
+
+func rises() -> int:
+	return Dice.rises(level())-raised.reduce(func(sum,n): return sum+n,0)
+
+func raise(i: int) -> bool:
+	if i not in range(6) or rises()<=0 or Dice.score(self,i)>=Dice.TOP:
+		return false
+	raised[i] += 1
+	return true
 
 func xp() -> int:
 	return mini(renown*50,THRESHOLDS[-1])
@@ -157,7 +191,7 @@ func level() -> int:
 	return THRESHOLDS.bsearch(xp(),false)
 
 func available() -> int:
-	return level()-1-branches[0]-branches[1]-branches[2]
+	return level()-1-spent()
 
 func progress() -> String:
 	var lv := level()
@@ -165,10 +199,18 @@ func progress() -> String:
 		return "Liv. %d  •  MAX"%lv
 	return "Liv. %d  •  %d / %d PE"%[lv,xp()-THRESHOLDS[lv-1],THRESHOLDS[lv]-THRESHOLDS[lv-1]]
 
-func learn(branch: int,tier: int) -> bool:
-	if branch not in range(3) or tier not in range(TIERS) or branches[branch]!=tier or available()<=0:
+# Why a talent cannot take another point, or nothing.
+func barred(tree: int,n: int) -> String:
+	if talent(tree,n)>=Talents.RANKS[n]:
+		return "Lo conosci fino in fondo."
+	if planted(tree)<Talents.NEED[n]:
+		return "Servono %d punti spesi in questo albero: ne hai %d."%[Talents.NEED[n],planted(tree)]
+	return "" if available()>0 else "Serve un punto: arriva con il prossimo livello."
+
+func learn(tree: int,n: int) -> bool:
+	if vocation=="" or tree not in range(3) or n not in range(Talents.RANKS.size()) or barred(tree,n):
 		return false
-	branches[branch] += 1
+	talents["%d.%d"%[tree,n]] = talent(tree,n)+1
 	return true
 
 func title():
@@ -197,7 +239,6 @@ func damage(special,ending):
 		base += (5 if bears(1) else 0)+(10 if bears(4) else 0)+(6 if bears(5) else 0)
 	else:
 		base += (2 if bears(0) else 0)+(3 if bears(5) else 0)
-	base += (6 if branches[1] else 0) if special else (3 if branches[0] else 0)
 	base += (6 if special and weapon==2 else 0)+(4 if not special and weapon==1 else 0)
 	if mastery==2:
 		base += [0,15,0,0,14,0][job] if special else [0,0,0,6,0,7][job]
@@ -209,15 +250,8 @@ func damage(special,ending):
 		elif not special and job==4:
 			base -= 6
 	if special:
-		return base+(6 if origin==4 else 0)+(10 if hybrid else 0)+ranks[1]*5
-	return base+(12 if worn[0]==0 else 0)+(12 if curse==2 else 0)-(6 if hybrid else 0)+ranks[0]*3
-
-func points() -> int:
-	return mini(6,renown/3)-ranks[0]-ranks[1]-ranks[2]
-
-func train(index: int):
-	if index>=0 and index<3 and ranks[index]<3 and points()>0:
-		ranks[index] += 1
+		return base+(6 if origin==4 else 0)+(10 if hybrid else 0)
+	return base+(12 if worn[0]==0 else 0)+(12 if curse==2 else 0)-(6 if hybrid else 0)
 
 func wear(item: int):
 	if item>=0 and item<4 and owned[item]:
@@ -229,9 +263,9 @@ func store(data: ConfigFile):
 		data.set_value("path",key,get(key))
 	data.set_value("path","known",known)
 	data.set_value("path","visage",visage.duplicate())
-	for key in ["vocation","spec","rise","risen","clues","deeds","lore","study"]:
+	for key in ["vocation","spec","rise","risen","clues","deeds","lore","study","talents","scores","raised","skills"]:
 		data.set_value("calling",key,get(key).duplicate() if get(key) is Array or get(key) is Dictionary else get(key))
-	for key in ["owned","worn","ranks","branches"]:
+	for key in ["owned","worn"]:
 		data.set_value("progress",key,get(key))
 	data.set_value("hero","equipped",worn[0]==0)
 
@@ -251,11 +285,50 @@ func recall(data: ConfigFile):
 	study = []
 	for d in names(data.get_value("calling","study",[]),Disciplines.ALL):
 		examine(d)
+	learned(data)
 	rise = ""
 	remember()
 	var now = data.get_value("calling","rise","")
 	if now is String and now in risen:
 		evolve(now)
+
+# Points are planted one by one with the same rules of the page, so a save that
+# asks for more than its level allows keeps only what it could have had.
+func learned(data: ConfigFile):
+	forget()
+	scores = []
+	skills = {}
+	var had = data.get_value("calling","talents",0) if data.has_section_key("calling","talents") else null
+	var list = data.get_value("calling","scores",[])
+	if list is Array and list.size()==6 and list.all(func(n): return n is int or n is float):
+		list = list.map(func(n): return int(n))
+		if Dice.fair(list):
+			scores = list
+	list = data.get_value("calling","raised",[])
+	if list is Array and list.size()==6:
+		for i in 6:
+			for n in clampi(int(list[i]),0,Dice.TOP) if list[i] is int or list[i] is float else 0:
+				raise(i)
+	if had is Dictionary:
+		for n in Talents.RANKS.size():
+			for tree in 3:
+				var r = had.get("%d.%d"%[tree,n],0)
+				for i in clampi(int(r),0,3) if r is int or r is float else 0:
+					learn(tree,n)
+	var taught_ = data.get_value("calling","skills",{})
+	if taught_ is Dictionary:
+		for slot in Talents.SKILLS:
+			var r = taught_.get(slot,0)
+			if (r is int or r is float) and r>0:
+				skills[slot] = clampi(int(r),1,Talents.highest(slot,level()))
+				if skills[slot]<1:
+					skills.erase(slot)
+	if had==null and level()>1:
+		# What was practised with the older rules is not forgotten.
+		renewed = true
+		for slot in Talents.SKILLS:
+			if not slot.begins_with("new"):
+				skills[slot] = Talents.highest(slot,level())
 
 static func names(list,known_: Dictionary) -> Array:
 	var good := []
@@ -284,12 +357,6 @@ func restore(data: ConfigFile,stage: int):
 			known[i] = rites[i]==true
 	known[curse] = true
 	renown = maxi(0,data.get_value("path","renown",0))
-	branches = [0,0,0]
-	var learned = data.get_value("progress","branches",[])
-	if learned is Array and learned.size()==3:
-		for i in 3:
-			if learned[i] is int:
-				branches[i] = clampi(learned[i],0,mini(TIERS,available()))
 	hybrid = renown>=3 and data.get_value("path","hybrid",false)==true
 	# Whoever learned the path before the island existed keeps it.
 	taught = hybrid or data.get_value("path","taught",false)==true
@@ -309,8 +376,3 @@ func restore(data: ConfigFile,stage: int):
 				wear(slots[i])
 	elif data.get_value("hero","equipped",false):
 		wear(0)
-	var talents = data.get_value("progress","ranks",[])
-	if talents is Array:
-		for i in mini(3,talents.size()):
-			if talents[i] is int:
-				ranks[i] = clampi(talents[i],0,mini(3,points()))

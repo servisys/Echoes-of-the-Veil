@@ -62,8 +62,15 @@ func bag():
 	sheet.Calls.leaf[3] = 0
 	sheet.open(g,3)
 	await process_frame
-	assert(g.panel.find_children("Node*","Button",true,false).size()==3*g.path.TIERS)
+	assert(g.panel.find_children("Node*","Button",true,false).size()==8)
 	assert(g.panel.find_child("Refund",true,false))
+	for leaf in [1,2]:
+		sheet.Calls.leaf[3] = leaf
+		sheet.open(g,3)
+		await process_frame
+		await process_frame
+		assert(g.panel.find_child("Ability5" if leaf==1 else "Rolls",true,false))
+	sheet.Calls.leaf[3] = 0
 
 func run():
 	Heroes.folder = "user://glass-heroes-%s"%Time.get_ticks_usec()
@@ -111,7 +118,7 @@ func run():
 				assert(least()*unit>=READ)
 		# The second step, on every shelf, for who has a beard and who has not.
 		for sex in 2:
-			Roster.draft = {"name":"Prova","origin":2,"vocation":"ladro","visage":[sex],"step":2}
+			Roster.draft = {"name":"Prova","origin":2,"vocation":"ladro","visage":[sex],"step":3}
 			Roster.forge(g)
 			assert(g.panel.find_child("Shelf6",true,false).disabled==(sex==1))
 			for i in 7-sex:
@@ -141,7 +148,7 @@ func run():
 		g.path.choose("tessitore")
 		for i in 9:
 			g.loot.owned[i*3] = 1+i%2
-		for page in [[10,0],[10,1],[10,2],[11,0],[11,1],[0,0],[0,1],[0,2],[3,0],[3,1],[6,0],[6,1],[6,2],[7,0]]:
+		for page in [[10,0],[10,1],[10,2],[11,0],[11,1],[0,0],[0,1],[0,2],[3,0],[3,1],[3,2],[6,0],[6,1],[6,2],[7,0]]:
 			var tab: int = page[0]
 			if tab in g.CharacterSheet.Calls.leaf:
 				g.CharacterSheet.Calls.leaf[tab] = page[1]

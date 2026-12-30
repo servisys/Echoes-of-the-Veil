@@ -16,7 +16,7 @@ const FULL := 100.
 const EASE := 26.
 const GAIN := 8.
 # Blows and arts have the prices of the class, in duel_lore.gd.
-const COST := {KEY_J:0.,KEY_K:0.,KEY_L:20.,KEY_V:0.,KEY_5:0.,KEY_6:0.,KEY_7:0.,KEY_8:0.,KEY_9:0.}
+const COST := {KEY_J:0.,KEY_K:0.,KEY_L:20.,KEY_V:0.,KEY_5:0.,KEY_6:0.,KEY_7:0.,KEY_8:0.,KEY_9:0.,KEY_5+5:0.,KEY_5+6:0.}
 # Pause that every deliberate blow imposes on the next one.
 const PACE := 1.4
 # After an art the next blow comes sooner, to profit from it.
@@ -253,8 +253,8 @@ func wins(g,key: int) -> int:
 	return step+1-maxi(lessons,1)
 
 func known(g,key: int) -> bool:
-	if key in [KEY_8,KEY_9]:
-		# The arts of the path and of the evolution are explained where they are
+	if key in [KEY_8,KEY_9,Lore.NEW0,Lore.NEW1]:
+		# The arts of the path, of the evolution and of the masters are explained where they are
 		# chosen, and wait only for the beginner's lessons to be over.
 		return trial or lessons>=PACKS.size()-1
 	if key==KEY_U or not (COST.has(key) or key==KEY_H):
@@ -765,7 +765,7 @@ func release(g,key: int,apt: String):
 	else:
 		launch(g,what,key==KEY_K)
 	if key==KEY_K:
-		g.echo = ECHO_REST
+		g.echo = maxf(ECHO_REST*.4,ECHO_REST-g.craft.book.spared("burst")) if g.craft.active and g.craft.book else ECHO_REST
 	judge(g,key,apt)
 	pay(key)
 
@@ -806,7 +806,7 @@ func shoot(g,f,what: String):
 	var power: int = g.path.damage(special,g.stage)+g.loot.bonus(g,"eco" if special else "colpo")+g.arts.fury(g)
 	var counter: bool = what=="heavy" and g.riposte>0.
 	if what=="heavy":
-		power += 20 if g.path.branches[0]>=2 else 8
+		power += 8
 		# A spell that takes time is worth more than one thrown while walking.
 		power = int(power*(1.25 if main[Lore.CAST]>0. else 1.))
 	if counter:
@@ -991,7 +991,7 @@ func interrupt(g):
 	judge(g,KEY_V,"canto")
 	foe.open_up()
 	broken += 1
-	g.parry_wait = BREAK_REST-(1. if g.path.branches[2]>=2 else 0.)
+	g.parry_wait = BREAK_REST
 	g.hero.brace = .32
 	if not g.battle_bar.current():
 		g.battle_bar.selected = foe.actor.get_instance_id()
@@ -1018,13 +1018,13 @@ func guarded() -> bool:
 # Grazia goes to whoever is worse off. False when nobody needs it.
 func grace(g) -> bool:
 	if mate and mate.up() and mate.life<Mate.FULL and mate.life<=g.health:
-		mate.heal(g,35.)
+		mate.heal(g,g.arts.grown(g,0,35.))
 		g.arts.light(mate.body,Vector3.UP*2.1,Vector2(1.7,4.4),Color("ffe08a"),true,1.1)
 		return true
 	if g.health>=100:
 		g.say("Nessuno è ferito")
 		return false
-	g.heal(35)
+	g.heal(roundi(g.arts.grown(g,0,35.)))
 	g.arts.light(g.hero,Vector3.UP*2.1,Vector2(1.7,4.4),Color("ffe08a"),true,1.1)
 	return true
 

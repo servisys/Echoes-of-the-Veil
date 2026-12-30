@@ -91,6 +91,9 @@ func identify(game):
 		elif game.near(game.land.GUIDE):
 			select(game.land.guide,"Guida","Parla")
 		return
+	if game.masters.verb(game):
+		verb = game.masters.verb(game)
+		return
 	if game.ride.identify(game):
 		verb = "Carro"
 		return

@@ -52,6 +52,8 @@ var wounds := []
 var ally := {}
 var lights := []
 var told := {}
+# Which art the wounds of now come from, for the ranks and the talents.
+var source := ""
 
 func spec(g,slot: int) -> Array:
 	if g.craft.owns(slot):
@@ -76,7 +78,11 @@ func full(g,slot: int) -> float:
 	if g.craft.owns(slot):
 		return g.craft.full(slot)
 	var time: float = spec(g,slot)[5]
-	return time-3. if g.path.branches[2]>=3 else time
+	return maxf(time*.4,time-g.craft.book.spared("art%d"%slot)) if g.craft.active and slot<2 else time
+
+# What an art gives back, greater with its rank and with the care of the hero.
+func grown(g,slot: int,n: float) -> float:
+	return n*g.craft.book.grade(g.path,"art%d"%slot)*(1.+g.craft.book.share("care")) if g.craft.active else n
 
 func rest(g,slot: int):
 	match slot:
@@ -97,7 +103,9 @@ func use(g,slot: int):
 	var apt: String = g.duel.Lore.moment(g,KEY_5+slot) if g.duel.on else ""
 	var plan := spec(g,slot)
 	var owned: bool = g.craft.owns(slot)
+	source = "" if owned or slot==BLOOD else "art%d"%slot
 	var done: bool = g.craft.use(slot) if owned else [first,other,origin][slot].call(g,plan)
+	source = ""
 	if not done:
 		return
 	if not owned:
@@ -159,7 +167,7 @@ func face(g,f):
 
 func force(g) -> float:
 	var base: float = g.path.damage(false,g.stage)+g.loot.bonus(g,"colpo")
-	return base+maxf(0.,(g.loot.bonus(g,"eco")+g.path.ranks[1]*5)*.5)+(fury(g) if g.path.origin==BEAST else 0)
+	return base+maxf(0.,g.loot.bonus(g,"eco")*.5)+(fury(g) if g.path.origin==BEAST else 0)
 
 func fury(_g) -> int:
 	return 9 if power==BEAST else 0
@@ -183,7 +191,7 @@ func hit(g,key: int,amount: float,stun:=0.,far:=true,tag:="ferro"):
 		f.root = maxf(f.root,stun)
 
 func bleed(key: int,amount: float,times: int,every: float,tint: Color,id:="lama"):
-	wounds.append({"id":id,"key":key,"amount":amount,"times":times,"every":every,"wait":every,"tint":tint})
+	wounds.append({"id":id,"key":key,"amount":amount,"times":times,"every":every,"wait":every,"tint":tint,"src":"open" if id=="rot" else "art1"})
 
 # ----------------------------------------------------------------- light
 
@@ -206,7 +214,7 @@ func first(g,plan: Array) -> bool:
 	var tint := Color(plan[3])
 	match g.path.job:
 		0:
-			g.guard = maxf(g.guard,1.6)
+			g.guard = maxf(g.guard,1.6*g.craft.book.grade(g.path,"art0") if g.craft.active else 1.6)
 			for key in around(g,g.hero.position,3.2):
 				g.foes[key].stagger()
 				g.heft.shove(g.foes[key].actor,g.hero.position.direction_to(g.foes[key].actor.position),.5)
@@ -251,7 +259,7 @@ func first(g,plan: Array) -> bool:
 				g.say("Vita già al massimo")
 				return false
 			else:
-				g.heal(32)
+				g.heal(roundi(grown(g,0,32.)))
 				light(g.hero,Vector3.UP*2.1,Vector2(1.7,4.4),tint,true,1.1)
 			g.heft.release(g.land,g.hero.position,tint,1.)
 		5:
@@ -260,7 +268,7 @@ func first(g,plan: Array) -> bool:
 				return false
 			face(g,f)
 			g.echo = maxf(0.,g.echo-2.)
-			g.heal(20)
+			g.heal(roundi(grown(g,0,20.)))
 			g.heft.flash(f.actor,Color(tint,.6),.6)
 			for i in 6:
 				bolts.append({"kind":"soul","node":wisp(g,f.actor.position+Vector3.UP*1.2,tint,.42),"delay":i*.07,"key":0,"age":0.,"turn":i*1.9})
@@ -327,13 +335,13 @@ func other(g,plan: Array) -> bool:
 					caught.append(key)
 			for key in caught:
 				var gap: float = g.foes[key].actor.position.distance_to(g.hero.position)
-				wounds.append({"key":key,"amount":force(g)*.9,"times":1,"every":gap/20.,"wait":gap/20.,"tint":tint,"cut":true})
+				wounds.append({"key":key,"amount":force(g)*.9,"times":1,"every":gap/20.,"wait":gap/20.,"tint":tint,"cut":true,"src":"art1"})
 			Foley.play(g.land,"swing",0.,1.4)
 		3,5: summon(g,g.path.job==3,tint)
 		4:
 			f.root = maxf(f.root,.5)
 			light(g.land,f.actor.position+Vector3.UP*4.,Vector2(3.4,8.5),tint,true,1.1)
-			wounds.append({"key":key_of(g,f),"amount":force(g)*2.1,"times":1,"every":.3,"wait":.3,"tint":tint,"sun":f.actor.position})
+			wounds.append({"key":key_of(g,f),"amount":force(g)*2.1,"times":1,"every":.3,"wait":.3,"tint":tint,"sun":f.actor.position,"src":"art1"})
 	g.impact.play(g.land,2+g.path.job)
 	return true
 
@@ -542,6 +550,7 @@ func land_leap(g,moved: float,dt: float):
 	leap = 0.
 	if not prey:
 		return
+	source = "art1"
 	var tint := Color(CLASS[0][SECOND][3])
 	var at: Vector3 = g.hero.position+way*1.2
 	ground(g,at,2.8,tint)
@@ -558,6 +567,7 @@ func land_leap(g,moved: float,dt: float):
 			hit(g,key,force(g)*.7,.8,false)
 	if main:
 		hit(g,main,force(g)*1.5,1.3,false)
+	source = ""
 	prey = 0
 
 func fly(g,dt: float):
@@ -608,6 +618,7 @@ func explode(g,at: Vector3,main: int):
 func tick(g,dt: float):
 	second = maxf(0.,second-dt)
 	blood = maxf(0.,blood-dt)
+	source = "art1"
 	fly(g,dt)
 	escort(g,dt)
 	for i in range(wounds.size()-1,-1,-1):
@@ -619,6 +630,7 @@ func tick(g,dt: float):
 			continue
 		w.wait = w.every
 		w.times -= 1
+		source = w.get("src","art1")
 		if w.times<=0:
 			wounds.remove_at(i)
 		if w.has("sun"):
@@ -637,6 +649,7 @@ func tick(g,dt: float):
 		hit(g,w.key,w.amount)
 		if w.has("cut"):
 			bleed(w.key,force(g)*.2,4,.7,w.tint)
+	source = ""
 	for i in range(lights.size()-1,-1,-1):
 		var l: Dictionary = lights[i]
 		l.left -= dt

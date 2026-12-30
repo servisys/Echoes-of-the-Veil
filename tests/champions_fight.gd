@@ -27,7 +27,7 @@ func option(name: String,usual:="") -> String:
 func press(key: int):
 	if key in [KEY_5,KEY_6,KEY_7]:
 		g.battle_bar.activate(4+key-KEY_5)
-	elif key in [KEY_8,KEY_9]:
+	elif key in [KEY_8,KEY_9,KEY_5+5,KEY_5+6]:
 		g.battle_bar.activate(key)
 	elif key:
 		g.action(key)
@@ -44,12 +44,7 @@ func fight(id: String,group: String,level: int) -> Dictionary:
 	g.path.renown = [0,2,5,10,17,26,38,54,72,94,120,150][level-1]
 	g.path.choose(id)
 	g.path.spec = Vocations.page(id).specs.keys()[0] if level>2 else ""
-	g.path.branches = [0,0,0]
-	var tier := 0
-	while g.path.available()>0:
-		var i: int = [0,0,0,2,0,2,0,2,2,2,1][tier]
-		g.path.learn(i,g.path.branches[i])
-		tier += 1
+	g.CharacterSheet.Trade.Talents.plant(g.path)
 	g.refresh()
 	g.craft.c.clear(true)
 	g.craft.c.rng.seed = 7
@@ -57,7 +52,6 @@ func fight(id: String,group: String,level: int) -> Dictionary:
 	g.health = 100
 	g.echo = 0.
 	g.parry_wait = 0.
-	g.breath_wait = 0.
 	d.energy = d.FULL
 	d.gcd = 0.
 	d.shell = 0.

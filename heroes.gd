@@ -101,7 +101,7 @@ static func tidy(value: String) -> String:
 	clean = clean.strip_edges().left(LONGEST).strip_edges()
 	return clean if clean else NAMELESS
 
-static func create(seat: int,name_: String,origin: int,job: int,vocation:="",look:=[]) -> bool:
+static func create(seat: int,name_: String,origin: int,job: int,vocation:="",look:=[],scores:=[]) -> bool:
 	if exists(seat) or seat not in range(SEATS):
 		return false
 	var data := ConfigFile.new()
@@ -112,6 +112,9 @@ static func create(seat: int,name_: String,origin: int,job: int,vocation:="",loo
 	if Path.Vocations.known(vocation):
 		data.set_value("path","job",Path.Vocations.page(vocation).trunk)
 		data.set_value("calling","vocation",vocation)
+		data.set_value("calling","talents",{})
+		if Path.Dice.fair(scores):
+			data.set_value("calling","scores",scores)
 	return write(path(seat),data)
 
 static func rename(seat: int,name_: String) -> bool:

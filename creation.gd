@@ -11,8 +11,9 @@ const Pages = preload("res://pages.gd")
 const Path = preload("res://path.gd")
 const Calls = preload("res://calling_pages.gd")
 const Look = preload("res://visage_page.gd")
-const STEPS := ["Razza","Classe","Aspetto","Nome"]
-enum {RACE,CLASS,LOOKS,NAME}
+const Trade = preload("res://trade_pages.gd")
+const STEPS := ["Razza","Classe","Valori","Aspetto","Nome"]
+enum {RACE,CLASS,SCORES,LOOKS,NAME}
 
 static func desk():
 	return load("res://roster.gd")
@@ -28,6 +29,7 @@ static func draw(g):
 				read(g,draft)
 			else:
 				calling(g,draft)
+		SCORES: scores(g,draft)
 		LOOKS: looks(g,draft)
 		NAME: named(g,draft)
 
@@ -181,13 +183,29 @@ static func calling(g,draft: Dictionary):
 	more.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	more.custom_minimum_size = Vector2(150*Emblem.big,70)
 	line.add_child(more)
-	ends(g,column,["Back","Indietro",go.bind(g,RACE)],["Next","Avanti",go.bind(g,LOOKS)])
+	ends(g,column,["Back","Indietro",go.bind(g,RACE)],["Next","Avanti",go.bind(g,SCORES)])
 
 # Everything about a class and its three paths, on a page of its own.
 static func read(g,draft: Dictionary):
 	var column := stage(g,draft)
 	Calls.about(g,column,draft,draw.bind(g))
-	ends(g,column,["Close","Altre classi",go.bind(g,CLASS)],["Next","Scelgo questa",go.bind(g,LOOKS)])
+	ends(g,column,["Close","Altre classi",go.bind(g,CLASS)],["Next","Scelgo questa",go.bind(g,SCORES)])
+
+# Six abilities with the distribution of the class already made: whoever is in
+# a hurry goes on, whoever wants another character moves the points.
+static func scores(g,draft: Dictionary):
+	var column := stage(g,draft)
+	var held: Dictionary = draft.get("sheet",{})
+	# A distribution belongs to the class it was made for.
+	if held.get("vocation","")!=draft.vocation:
+		held = {"vocation":draft.vocation,"scores":Path.Dice.suggested(draft.vocation)}
+		draft.sheet = held
+	Trade.spend(g,column,{"vocation":draft.vocation,"origin":draft.origin,"scores":held.scores},func(list: Array):
+		held.scores = list
+		draw(g))
+	var p := Calls.Vocations.page(draft.vocation)
+	pane(column).add_child(Folio.words("%s: già distribuite nel modo consigliato. La caratteristica principale è %s, in oro. I tiri li fa il gioco da solo."%[p.name,Path.Dice.NAMES[Path.Talents.trade(draft.vocation).KEY]],17,"d2c9b8"))
+	ends(g,column,["Back","Indietro",go.bind(g,CLASS)],["Next","Avanti",go.bind(g,LOOKS)])
 
 static func looks(g,draft: Dictionary):
 	var view := {"hero":figure(draft),"list":Path.Visage.tidy(draft.get("visage",[]),draft.origin),"next":"Avanti","step":LOOKS,"shelf":draft.get("face",0)}
@@ -197,7 +215,7 @@ static func looks(g,draft: Dictionary):
 	view.keep = func(list: Array,shelf: int):
 		draft.visage = list.duplicate()
 		draft.face = shelf
-	Look.open(g,view,go.bind(g,CLASS))
+	Look.open(g,view,go.bind(g,SCORES))
 
 static func named(g,draft: Dictionary):
 	var column := stage(g,draft)
@@ -229,7 +247,7 @@ static func named(g,draft: Dictionary):
 		# The account may have filled the place meanwhile.
 		if Heroes.exists(desk().picked):
 			desk().picked = Heroes.vacant()
-		if Heroes.create(desk().picked,draft.name,draft.origin,p.trunk,draft.vocation,Path.Visage.tidy(draft.get("visage",[]),draft.origin)):
+		if Heroes.create(desk().picked,draft.name,draft.origin,p.trunk,draft.vocation,Path.Visage.tidy(draft.get("visage",[]),draft.origin),draft.get("sheet",{}).get("scores",[]) if draft.get("sheet",{}).get("vocation","")==draft.vocation else []):
 			desk().play(g,desk().picked)
 		else:
 			desk().open(g,"Non riesco a salvare su questo dispositivo.")])

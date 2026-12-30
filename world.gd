@@ -2,6 +2,7 @@ extends Node3D
 const Valley = preload("res://valley.gd")
 const Path = preload("res://path.gd")
 const Ranks = preload("res://ranks.gd")
+const Dice = preload("res://dice.gd")
 var land := Valley.new()
 var hero: Node3D
 var camera := Camera3D.new()
@@ -10,6 +11,7 @@ const Overture = preload("res://overture.gd")
 const Native = preload("res://native.gd")
 const CharacterSheet = preload("res://character_sheet.gd")
 var satchel := preload("res://satchel.gd").new()
+var masters := preload("res://masters.gd").new()
 var heft := preload("res://heft.gd").new()
 var gore := preload("res://gore.gd").new()
 # Metres left of the step that carries a blow to its target, and its way.
@@ -470,7 +472,7 @@ func interact(alt:=false):
 			satchel.destination = -1
 		CharacterSheet.open(self,2,merchant)
 		return
-	if passage.interact(self,alt) or land.realms.any(func(r): return r.interact(self,alt)) or isle.interact(self,alt) or sea.interact(self,alt) or sides.interact(self,alt) or bane.interact(self,alt) or rise.interact(self,alt) or viva.interact(self,alt) or lands.interact(self,alt) or brina.interact(self,alt) or archive.interact(self,alt):
+	if passage.interact(self,alt) or land.realms.any(func(r): return r.interact(self,alt)) or isle.interact(self,alt) or sea.interact(self,alt) or sides.interact(self,alt) or bane.interact(self,alt) or rise.interact(self,alt) or viva.interact(self,alt) or lands.interact(self,alt) or masters.interact(self,alt) or brina.interact(self,alt) or archive.interact(self,alt):
 		refresh()
 		save()
 		return
@@ -555,7 +557,7 @@ func heal(amount):
 	health = mini(100,health+amount)
 
 func echo_radius() -> float:
-	return Path.reach(path.job,true)+(1 if path.origin==1 else 0)-(3 if path.secret and path.job==3 else 0)+(1 if path.branches[1]>=2 else 0)
+	return Path.reach(path.job,true)+(1 if path.origin==1 else 0)-(3 if path.secret and path.job==3 else 0)
 
 func melee_radius() -> float:
 	return craft.melee(Path.reach(path.job,false))+(1 if forms.beast() else 0)
@@ -588,7 +590,7 @@ func parry():
 	if party or spirit or archive.inside(self) or jump>0 or roll>0 or parry_wait>0:
 		return
 	var foe = parry_target()
-	parry_wait = 1.1 if path.branches[2]>=2 else 1.4
+	parry_wait = 1.4
 	hero.brace = .32
 	queued_hit = false
 	if impact.interrupt():
@@ -602,7 +604,7 @@ func parry():
 	foe.root = maxf(foe.root,.72)
 	foe.actor.recoil = .3
 	riposte = 1.8
-	parry_wait = .34 if path.branches[2]>=2 else .64
+	parry_wait = .64
 	if foe.actor.position.distance_squared_to(hero.position)>.001:
 		facing = hero.position.direction_to(foe.actor.position)
 		hero.look_at(foe.actor.position)
@@ -659,8 +661,6 @@ func attack(special: bool):
 			hero.hand = -1 if combo==2 else 1
 			if combo==3:
 				power += 8
-				if path.branches[0]>=2:
-					power += 12
 				if path.mastery==2 and path.job==0:
 					power += 24
 			if closest>.01 and roll<=0:
@@ -712,7 +712,7 @@ func attack(special: bool):
 
 # What a counter adds to the blow.
 func reprisal() -> int:
-	return (32 if satchel.charm==2 else 14)+(18 if path.bears(3) else 0)+(20 if path.branches[0]>=3 else 0)+(28 if path.mastery==2 and path.job==2 else 0)
+	return (32 if satchel.charm==2 else 14)+(18 if path.bears(3) else 0)+(28 if path.mastery==2 and path.job==2 else 0)
 
 func payload(power: int,counter: bool,counter_bonus: int,charged: bool,finisher: bool,how: String) -> Dictionary:
 	return {"mend":path.bears(2),"charm":satchel.charm,"counter":counter,"counter_bonus":counter_bonus,"power":power,"vampire":forms.vampire(),"curse":path.curse,
@@ -744,8 +744,8 @@ func resound() -> int:
 	if village.choice==2:
 		heal(10)
 	echo = (6.0 if path.curse==2 else 4.0)-(1 if fate==2 and phase==4 else 0)
-	if path.branches[1]>=3:
-		echo -= .5
+	if craft.active and craft.c.book:
+		echo = maxf(echo*.4,echo-craft.c.book.spared("burst"))
 	if path.secret and path.job==2:
 		echo -= 1.5
 	heal((14 if path.job==4 else 0)+(25 if stage==3 else 0))
@@ -809,9 +809,9 @@ func resolve_contact(wave,z,distance: float):
 	if not special and payload.curse==1:
 		heal(4)
 	var damage: int = payload.power+(16 if payload.hybrid and payload.job==1 and distance<=2 else 0)
-	var critical := randf()*100.<loot.bonus(self,"critico")
+	var critical := Dice.critical(self,f,payload)
 	if critical:
-		damage = int(damage*1.75)
+		damage = int(damage*Dice.double(self))
 	if payload.finisher:
 		heal(loot.bonus(self,"sangue"))
 	if payload.finisher and path.owned[0] and not forms.beast() and (not duel.on or f.cracks==2):
@@ -843,6 +843,7 @@ func resolve_contact(wave,z,distance: float):
 	var held: int = raid.struck(self,f,loss) if raid.on() else sides.struck(self,f,sea.struck(self,z,special,payload,loss))
 	if held!=loss and loss>0:
 		damage = damage*maxi(0,held)/loss
+	Dice.told(self,f,payload,held)
 	var strong: bool = payload.finisher or payload.charged or payload.counter or critical
 	impact.number(land,f.actor,damage,strong,critical)
 	remaining[z] -= held
@@ -896,10 +897,8 @@ func resolve_contact(wave,z,distance: float):
 		var recovery := 5 if descent.level or z>=land.road.FIRST else 15
 		if path.mastery==3 and path.job==5:
 			recovery += 12
-		if path.branches[2]:
-			recovery += 6
 		recovery += loot.bonus(self,"cura")
-		heal(recovery+(5 if path.origin==0 else 0)+(12 if path.job==5 else 0)+path.ranks[2]*5+(25 if special and payload.hybrid and payload.job==4 else 0))
+		heal(recovery+(5 if path.origin==0 else 0)+(12 if path.job==5 else 0)+(25 if special and payload.hybrid and payload.job==4 else 0))
 		if not descent.level and wardens()==0 and stage==1:
 			stage = 2
 			path.owned[0] = true
@@ -1019,8 +1018,9 @@ func assail(dt):
 		damage = arts.ward(damage)
 		if duel.on:
 			damage = duel.soak(self,f,damage)
-		damage = int(Ranks.take(self,damage))
-		damage = craft.suffer(z,damage)
+		damage = int(Ranks.take(self,damage,f))
+		if damage>0:
+			damage = craft.suffer(z,damage)
 		if damage<=0:
 			continue
 		health -= damage
@@ -1033,7 +1033,7 @@ func assail(dt):
 			skin.wound = 1.
 			impact.play(land,1)
 			say("−%d vita"%damage)
-		if health<=0 and not isle.breath(self) and not arts.spare(self) and not craft.spare() and not last_breath():
+		if health<=0 and not isle.breath(self) and not arts.spare(self) and not craft.spare():
 			if duel.trial:
 				duel.lost(self,f.title)
 				return
@@ -1081,17 +1081,6 @@ func assail(dt):
 			refresh()
 			save()
 			return
-
-# The last gift of the branch Guardia.
-var breath_wait := 0.
-func last_breath() -> bool:
-	if party or path.branches[2]<5 or breath_wait>0.:
-		return false
-	breath_wait = 120.
-	health = 30
-	guard = maxf(guard,1.)
-	say("Ultimo respiro • Resti in piedi con 30 vita")
-	return true
 
 func objective():
 	if raid.on():
@@ -1167,7 +1156,7 @@ var vitals := Trim.new()
 var cooldowns := {}
 
 # Key, caption, offset and anchor of every action button.
-const SEATS = [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"Y  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1],[KEY_5,"Abilità",-380,-250,1,1],[KEY_6,"Abilità",-504,-250,1,1],[KEY_7,"Origine",-504,-169,1,1],[KEY_8,"Percorso",-752,-250,1,1],[KEY_9,"Evoluzione",-752,-169,1,1],[KEY_O,"C   Equipaggiamento",14,136,0,0],[KEY_U,"U   Arma",-628,-250,1,1],[KEY_H,"H   Tonico",-628,-88,1,1],[KEY_X,"X  Cavallo",-628,-169,1,1],[KEY_M,"M   Mappa",14,197,0,0],[KEY_ESCAPE,"Esc  Menu",14,258,0,0]]
+const SEATS = [[KEY_P,"P   Patto",14,14,0,0],[KEY_B,"B   Diario",14,75,0,0],[KEY_Z,"Vista",-135,151,1,0],[KEY_N,"Orienta",-135,212,1,0],[KEY_J,"J   Colpo",-132,-88,1,1],[KEY_K,"K   Eco",-256,-88,1,1],[KEY_L,"L  Schiva",-132,-169,1,1],[KEY_SPACE,"Salta",-380,-88,1,1],[KEY_C,"Y  Corri",-380,-169,1,1],[KEY_E,"T   Agisci",-256,-169,1,1],[KEY_F,"F   Scelta",-132,-250,1,1],[KEY_R,"R   Muta",-256,-250,1,1],[KEY_5,"Abilità",-380,-250,1,1],[KEY_6,"Abilità",-504,-250,1,1],[KEY_7,"Origine",-504,-169,1,1],[KEY_8,"Percorso",-752,-250,1,1],[KEY_9,"Evoluzione",-752,-169,1,1],[KEY_5+5,"Magia",-752,-250,1,1],[KEY_5+6,"Magia",-876,-169,1,1],[KEY_O,"C   Equipaggiamento",14,136,0,0],[KEY_U,"U   Arma",-628,-250,1,1],[KEY_H,"H   Tonico",-628,-88,1,1],[KEY_X,"X  Cavallo",-628,-169,1,1],[KEY_M,"M   Mappa",14,197,0,0],[KEY_ESCAPE,"Esc  Menu",14,258,0,0]]
 
 func layout():
 	ornaments.lay(self)
@@ -1253,14 +1242,6 @@ func specialize(branch: int):
 	if not save():
 		path.mastery = before
 	menu(true)
-
-func spend(i):
-	if i<0:
-		path.ranks = [0,0,0]
-	else:
-		path.train(i)
-	save()
-	CharacterSheet.open(self,3)
 
 func equip(i):
 	path.wear(i)
@@ -1349,7 +1330,7 @@ func action(key):
 			Relics.dress(self)
 			save()
 		KEY_5,KEY_6,KEY_7: battle_bar.activate(key-KEY_1)
-		KEY_8,KEY_9: battle_bar.activate(key)
+		KEY_8,KEY_9,KEY_5+5,KEY_5+6: battle_bar.activate(key)
 		KEY_H:
 			if not duel.on or duel.known(self,KEY_H):
 				satchel.sip(self)
@@ -1447,8 +1428,9 @@ func _input(event):
 			stop_look()
 			get_viewport().set_input_as_handled()
 			return
-		if event.keycode in [KEY_8,KEY_9]:
-			battle_bar.activate(event.keycode)
+		var far_: int = {KEY_8:KEY_8,KEY_9:KEY_9,KEY_0:KEY_5+5,KEY_APOSTROPHE:KEY_5+6,KEY_MINUS:KEY_5+6}.get(event.keycode,0)
+		if far_:
+			battle_bar.activate(far_)
 			get_viewport().set_input_as_handled()
 			return
 		if event.keycode>=KEY_1 and event.keycode<=KEY_7:
@@ -1682,6 +1664,8 @@ func view():
 	land.canopy.set_shader_parameter("player_chest",hero.global_position+Vector3.UP*(1.12+Motion.height(jump)))
 	land.road.ash.set_shader_parameter("player_chest",hero.global_position+Vector3.UP*(1.12+Motion.height(jump)))
 	satchel.frame(self,focus)
+	if not party:
+		masters.tick(self)
 	speaker.follow(self)
 	if descent.level:
 		buttons[KEY_F].text = "F   Torna"
@@ -1752,7 +1736,7 @@ func view():
 	buttons[KEY_H].visible = buttons[KEY_5].visible and (duel.known(self,KEY_H) if duel.on else not party)
 	buttons[KEY_U].visible = buttons[KEY_5].visible and duel.on
 	if not party:
-		for i in [3,4]:
+		for i in [3,4,5,6]:
 			buttons[KEY_5+i].visible = buttons[KEY_5].visible and craft.offers(i)
 	buttons[KEY_H].text = "H  %.0f s"%satchel.wait if satchel.wait>0. else "H  Tonico ×%d"%satchel.tonics
 	if not party:
@@ -1828,7 +1812,6 @@ func _physics_process(dt):
 		set(key,maxf(0,get(key)-dt))
 	elapsed += dt
 	parry_wait = maxf(0.,parry_wait-dt)
-	breath_wait = maxf(0.,breath_wait-dt)
 	gesture_time = fmod(gesture_time+dt,TAU*100.)
 	if descent.level:
 		descent.tick(elapsed)

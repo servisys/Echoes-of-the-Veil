@@ -18,7 +18,7 @@ func run():
 		root.size = screen[1]
 		for shot in [["corpo",0,2],["capelli",1,0],["occhi",1,1]]:
 			Roster.draft = {"name":"Vesna","origin":shot[2],"vocation":"ladro","visage":[shot[1],0,0,0,1,1,1,1,8,2,0]}
-			Roster.draft.step = 2
+			Roster.draft.step = 3
 			Roster.forge(g)
 			if shot[0]!="corpo":
 				g.panel.find_child("Shelf%d"%(5 if shot[0]=="capelli" else 2),true,false).pressed.emit()

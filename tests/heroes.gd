@@ -125,6 +125,11 @@ func run():
 	press("Close")
 	press("Next")
 	await inside()
+	press("Less4")
+	press("More1")
+	assert(current_scene.panel.find_child("Suggested",true,false).disabled==false)
+	press("Next")
+	await inside()
 	press("Next")
 	await inside()
 	press("Name")
@@ -133,12 +138,13 @@ func run():
 	# Any step can be opened again and nothing chosen is lost.
 	press("Step0")
 	assert(current_scene.panel.find_child("Origin4",true,false).on)
-	press("Step3")
+	press("Step4")
 	await inside()
 	await reload("Begin")
 	g = current_scene
 	g.set_physics_process(false)
 	assert(not g.choosing and Heroes.current==1 and g.who=="Vesna")
+	assert(g.path.scores.size()==6 and g.path.scores!=g.path.Dice.suggested("negromante"))
 	assert(g.path.job==5 and g.path.origin==4 and g.stage==0 and g.satchel.coins==24 and g.hero.position==g.Valley.START)
 	assert(FileAccess.get_file_as_bytes(Heroes.path(0))==kept)
 	var plain = preload("res://world.tscn").instantiate()
@@ -147,6 +153,7 @@ func run():
 	plain.path.job = 5
 	plain.path.origin = 4
 	plain.path.choose("negromante")
+	plain.path.scores = g.path.scores.duplicate()
 	same(plain.snapshot(),g.snapshot())
 	plain.free()
 	g.satchel.coins = 31

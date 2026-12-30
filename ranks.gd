@@ -16,7 +16,9 @@ const STEP := .06
 # From here on every level adds this to all the hero does.
 const VETERAN := 7
 const GROWTH := .05
-const ROLE_LEVEL := 10
+# The step of the class (talents.gd, STEPS) that gives the mastery of the role.
+const ROLE_STEP := 10
+const Dice = preload("res://dice.gd")
 
 static func force(level: int) -> float:
 	return .82+.13*level
@@ -65,43 +67,31 @@ static func deal(g,f,payload: Dictionary,damage: int) -> int:
 	if g.party or damage<=0:
 		return damage
 	var p = g.path
-	var full: float = maxf(1.,g.encounter.full(g,f))
 	var burst: int = f.burst
 	f.burst = 0
 	if f.get("solid")!=null:
 		# How a copy of wax was brought to half: see lande.gd, melt.
 		f.solid = burst>1 or f.root>.15
 	var m := veteran(p.level())
-	if p.branches[0]>=4 and g.remaining[f.key]<full/3.:
-		m *= 1.12
-	if p.branches[1]>=5 and payload.has("art"):
-		m *= 1.12
-	var more := 0
-	if burst==3:
-		if p.branches[0]>=5:
-			more = 45
-		if p.branches[1]>=4:
-			g.duel.energy = minf(g.duel.FULL,g.duel.energy+18.)
-	if p.level()>=ROLE_LEVEL and g.duel.on:
+	m *= Dice.deal(g,f,payload,burst)
+	if Dice.Talents.step(p.level())>=ROLE_STEP and g.duel.on:
 		match g.duel.role(g).role:
 			"Melee": m *= 1.2 if burst==3 else 1.
 			"Ranged": m *= 1.1 if f.actor.position.distance_to(g.hero.position)>7. else 1.
 			"Caster": m *= 1.15 if f.root>.15 else 1.
-	damage = int((damage+more)*m)
+	damage = int(damage*m)
 	if f.has_method("ward"):
 		# Shields, companions and bodies of mist: see valbruma_foe.gd.
 		damage = int(damage*f.ward(g,payload,burst))
 	return maxi(1,int(damage*guarded(g,f,burst)))
 
 # What reaches the hero, after the role and before the shields.
-static func take(g,damage: float) -> float:
+static func take(g,damage: float,f=null) -> float:
 	if g.party:
 		return damage
-	if g.path.branches[2]>=4:
-		damage *= .92
-	if g.path.level()>=ROLE_LEVEL and g.duel.on and g.duel.role(g).role=="Tank":
+	if Dice.Talents.step(g.path.level())>=ROLE_STEP and g.duel.on and g.duel.role(g).role=="Tank":
 		damage *= .88
-	return damage
+	return Dice.take(g,f,damage)
 
 # ------------------------------------------------------------- the champions
 

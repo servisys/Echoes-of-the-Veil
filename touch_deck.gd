@@ -24,11 +24,14 @@ const RING := {
 	KEY_7:[Vector2(-310,-148),SIZE,"",""],
 	KEY_8:[Vector2(-358,-232),SIZE,"",""],
 	KEY_9:[Vector2(-407,-148),SIZE,"",""],
+	KEY_5+5:[Vector2(-455,-232),SIZE,"",""],
+	KEY_5+6:[Vector2(-455,-64),SIZE,"",""],
 	KEY_R:[Vector2(-213,-316),SIZE,"d25a74","Muta"],
 	KEY_X:[Vector2(-116,-316),SIZE,"c89a62",""]}
 # Two arts of the class, one of the origin, one of the path and one of the
-# evolution: arts.gd names and paints them. The last two appear once earned.
-const ARTS := [KEY_5,KEY_6,KEY_7,KEY_8,KEY_9]
+# evolution: arts.gd names and paints them. These two appear once earned, like
+# the two spells of the masters after them.
+const ARTS := [KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_5+5,KEY_5+6]
 # Centre from the top right corner.
 const MENU := {KEY_O:[Vector2(-190,46),31.],KEY_B:[Vector2(-262,46),31.],KEY_P:[Vector2(-334,46),31.],KEY_ESCAPE:[Vector2(-406,46),31.],KEY_M:[Vector2(-80,184),31.]}
 const PILLS := {KEY_E:Vector2(-316,-330),KEY_F:Vector2(-316,-404)}
@@ -228,7 +231,7 @@ func symbol(key: int,c: Color):
 				bar.icon(0 if key==KEY_J else 1,c,on)
 		KEY_V: bar.icon(2,c,on)
 		KEY_L: bar.icon(3,c,on)
-		KEY_5,KEY_6,KEY_7,KEY_8,KEY_9: bar.rune(key-KEY_5,c,on)
+		KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_5+5,KEY_5+6: bar.rune(key-KEY_5,c,on)
 		KEY_U: bar.emblem(g.duel.Lore.weapon(g),c,on)
 		KEY_H:
 			# A corked flask, half full.

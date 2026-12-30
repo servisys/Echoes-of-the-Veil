@@ -113,7 +113,7 @@ func arrange():
 		g.note.enlarge()
 		g.speaker.add_theme_font_size_override("font_size",28)
 		return
-	for key in [KEY_5,KEY_6,KEY_7,KEY_8,KEY_9]:
+	for key in g.deck.ARTS:
 		g.buttons[key].modulate.a = 0.
 		g.buttons[key].mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for key in CLUSTER:

@@ -9,6 +9,9 @@ const COLORS := ["eb984b","50d2ef","efc45c","85aeff","","","","f47c6d"]
 # TALL is what the bar takes from the bottom of the screen: whatever lies over
 # it (hud_skin.gd, pool_bar.gd, duel_hud.gd) is measured from there.
 const WIDTH := 48
+# The spells of the masters: see duel_lore.gd.
+const NEW0 := KEY_5+5
+const NEW1 := KEY_5+6
 const BOX := Vector2(44,46)
 const STRIP := 50
 const TALL := 72
@@ -143,7 +146,7 @@ func activate(i: int):
 		3: g.action(KEY_L)
 		4,5,6: g.arts.use(g,i-4)
 		7: cycle()
-		KEY_8,KEY_9: g.arts.use(g,i-KEY_5)
+		KEY_8,KEY_9,NEW0,NEW1: g.arts.use(g,i-KEY_5)
 
 func key_of(i: int) -> int:
 	return i if i>7 else [KEY_J,KEY_K,KEY_V,KEY_L,KEY_5,KEY_6,KEY_7,0][i]
@@ -232,7 +235,7 @@ func cell(x: float) -> int:
 
 func measure():
 	var now := [0,1,2,3,4,5,6]
-	for key in [KEY_8,KEY_9]:
+	for key in [KEY_8,KEY_9,NEW0,NEW1]:
 		if g.craft.offers(key-KEY_5):
 			now.append(key)
 	now.append(7)
@@ -243,7 +246,11 @@ func measure():
 
 func about(key: int) -> String:
 	var plan: Array = g.arts.spec(g,key-5)
-	return "%d • %s  %s"%[key,plan[1],plan[6]]
+	return "%s • %s  %s"%[digit(key),plan[1],plan[6]]
+
+# After 9 come 0 and the key on its right.
+static func digit(n: int) -> String:
+	return str(n) if n<10 else ("0" if n==10 else "'")
 
 # The symbol of an art, from the sheet of the menus.
 func rune(slot: int,c: Color,on: CanvasItem=self):
@@ -286,7 +293,7 @@ func icon(i: int,c: Color,on: CanvasItem=self):
 			for x in [-10,1]:
 				on.draw_polyline(PackedVector2Array([Vector2(x,-11),Vector2(x+10,0),Vector2(x,11)]),c,4,true)
 		4,5,6: rune(i-4,c,on)
-		KEY_8,KEY_9: rune(i-KEY_5,c,on)
+		KEY_8,KEY_9,NEW0,NEW1: rune(i-KEY_5,c,on)
 		7:
 			on.draw_arc(Vector2.ZERO,11,0,TAU,32,c,2,true)
 			for j in 4:
@@ -360,7 +367,7 @@ func _draw():
 			draw_rect(box.grow(-1.),Color("060508c4"))
 			draw_string(font,Vector2(x,28),"%.1f"%left,HORIZONTAL_ALIGNMENT_CENTER,WIDTH,18)
 		draw_rect(box,Color("ffe39a") if glow else (Color("e0b977") if hovered==i and not shut else Color("2f2820" if shut else "5a4730")),false,2. if glow else 1.)
-		var key := str(i+1) if i<7 else ("Tab" if i==7 else str(i-KEY_0))
+		var key := str(i+1) if i<7 else ("Tab" if i==7 else digit(i-KEY_0))
 		var pixels := 11
 		while pixels>8 and font.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x>BOX.x-1.:
 			pixels -= 1

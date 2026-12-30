@@ -16,3 +16,7 @@ Chosen while building, open to change: SQLite in one process, since the game goe
 ## 2026-12-26 • Accounts on Cloudflare
 Asked by the owner in the evening, with a scheme already used elsewhere: Entra, a Worker and D1 in the European jurisdiction; sessions of 30 days, renewed by use, at most 180; an address used by another way in is an error and joins nothing; people can be blocked; everything under `/api`, `/auth` and `/riservato` is closed unless declared open; 120 requests a minute to `/auth` for each line. It replaces the SQLite process, the sessions of 90 days and the joining by address of the entry above. The rest of that entry stands.
 Chosen while building, open to change: characters live in D1 too, a few kB each; joining two ways in stays possible from inside, with both proven, since the hidden address of Apple can never match.
+
+## 2026-12-30 • Rules, talents and masters
+Asked by the owner: rules of D&D for the characters, so that classes differ; talents of each class only, not the same line for all; new spells from a master, with ranks to study again after some levels. Dice and defence are worked out by the game and seen only in the record of the fight; abilities are distributed at creation with a suggested set; existing characters keep level and finds and get their points back.
+Chosen while building, open to change: only the SRD 5.2.1 is used, with its attribution; an ability the player chooses never fails; one point of talent a level, three trees of twenty points; free redistribution in a safe place; masters ask for crowns; ranks 7% each.

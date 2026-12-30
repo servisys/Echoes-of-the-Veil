@@ -5,10 +5,17 @@ extends SceneTree
 # own arts and never be told to press something that does nothing.
 # Alone it fights with one path for each class; "-- --all" takes the sixty-three,
 # "--part=1/4" a share of them, "--table" prints the measures, "--rise" fights with the evolutions, "--only=id" one class.
+# "--level=40" fights as a character of that level with all its talents, ranks and
+# spells, "--bare" the same without them: the difference is what they are worth.
 const Guide = preload("res://combat_guide.gd")
 const Vocations = preload("res://vocations.gd")
 const Evolutions = preload("res://evolutions.gd")
 const STEP := 1./30.
+class Grown extends "res://path.gd":
+	var forced := 1
+	func level() -> int: return forced
+	func progress() -> String: return "Liv. %d"%forced
+
 var g
 var table := false
 
@@ -24,7 +31,7 @@ func option(name: String) -> String:
 func press(key: int):
 	if key in [KEY_5,KEY_6,KEY_7]:
 		g.battle_bar.activate(4+key-KEY_5)
-	elif key in [KEY_8,KEY_9]:
+	elif key in [KEY_8,KEY_9,KEY_5+5,KEY_5+6]:
 		g.battle_bar.activate(key)
 	elif key:
 		g.action(key)
@@ -39,9 +46,11 @@ func fight(id: String,spec: String,rise:="") -> Dictionary:
 	g.path.spec = spec
 	g.path.risen = Evolutions.ALL.keys()
 	g.path.evolve(rise)
+	grow()
 	g.refresh()
 	g.craft.c.clear(true)
 	g.craft.c.rng.seed = 7
+	bare()
 	g.arts.wounds.clear()
 	g.arts.ally = {}
 	d.restart(g,3)
@@ -57,6 +66,15 @@ func fight(id: String,spec: String,rise:="") -> Dictionary:
 	var lowest := 100
 	var stuck := 0.
 	while clock<130. and d.falls==0 and d.beaten.size()<4:
+		if option("level"):
+			# Enemies as tough as those of that level, or a fight would be over
+			# before anything of what is measured comes into play.
+			for foe in g.foes.values():
+				if not foe.has_meta("heavy"):
+					foe.set_meta("heavy",true)
+					var more: float = g.Ranks.veteran(g.path.level())
+					foe.vital = int(foe.vital*more)
+					g.remaining[foe.key] = int(g.remaining[foe.key]*more)
 		var f = g.battle_bar.current()
 		var here: Vector3 = g.hero.position
 		var way := Vector3.ZERO
@@ -89,6 +107,27 @@ func fight(id: String,spec: String,rise:="") -> Dictionary:
 	g.stick = Vector2.ZERO
 	return {"time":d.clock,"won":d.beaten.size()==4,"left":g.health,"lowest":lowest,"used":used,"duds":duds}
 
+func bare():
+	if "--bare" in OS.get_cmdline_user_args():
+		var book = g.craft.book
+		for list in [book.sum,book.vs,book.whens,book.guards,book.moments]:
+			list.clear()
+
+func grow():
+	if not option("level"):
+		return
+	var Talents = g.CharacterSheet.Trade.Talents
+	g.path.forget()
+	g.path.skills = {}
+	if not "--bare" in OS.get_cmdline_user_args():
+		Talents.plant(g.path)
+		for slot in Talents.SKILLS:
+			if Talents.highest(slot,g.path.level()):
+				g.path.skills[slot] = Talents.highest(slot,g.path.level())
+		var key: int = Talents.trade(g.path.vocation).KEY
+		while g.path.raise(key) or g.path.raise(2):
+			pass
+
 func run():
 	table = "--table" in OS.get_cmdline_user_args()
 	g = preload("res://world.tscn").instantiate()
@@ -99,6 +138,12 @@ func run():
 	g.land.road.rehearse(g,"scontro")
 	g.file = ""
 	g.welcome()
+	if option("level"):
+		var grown := Grown.new()
+		for word in ["origin","job","curse","renown","vocation","spec","owned","worn"]:
+			grown.set(word,g.path.get(word))
+		grown.forced = int(option("level"))
+		g.path = grown
 	var list := []
 	for id in Vocations.ALL:
 		if "--rise" in OS.get_cmdline_user_args():
@@ -136,7 +181,9 @@ func run():
 			bad.append([row,r])
 	for b in bad:
 		print("FAIL ",b)
-	assert(bad.is_empty())
+	# Not an assert: it would leave the game open.
+	if bad:
+		push_error("%d fights out of measure"%bad.size())
 	g.free()
 	if bad.is_empty():
 		print("PASS duel_classes")

@@ -60,15 +60,14 @@ func run():
 		assert(p.level()==row[1],str(row))
 	assert(p.available()==11 and Vocations.growth("guerriero","").size()==12)
 	for id in Vocations.ALL:
-		assert(Vocations.growth(id,Vocations.page(id).specs.keys()[0]).size()==p.THRESHOLDS.size())
-	for tier in 5:
-		assert(p.learn(0,tier) and p.learn(2,tier))
-	assert(not p.learn(0,5) and p.available()==1)
+		assert(Vocations.growth(id,Vocations.page(id).specs.keys()[0]).size()==g.CharacterSheet.Trade.Talents.STEPS.size())
+	g.CharacterSheet.Trade.Talents.plant(p)
+	assert(p.available()==0 and p.planted(0)==11)
 	var data := ConfigFile.new()
 	p.store(data)
 	var copy = g.Path.new()
 	copy.restore(data,3)
-	assert(copy.branches==[5,0,5] and copy.level()==12)
+	assert(copy.talents==p.talents and copy.level()==12)
 	# The level of a land keeps between its two ends.
 	for row in [[0,"valle",1],[999,"valle",6],[0,"cenere",4],[999,"sale",11],[999,"monte",10],[0,"raid",12]]:
 		p.renown = row[0]
@@ -86,7 +85,7 @@ func run():
 		assert(g.land.walkable(spot,spot).slide(Vector3.UP).distance_to(spot.slide(Vector3.UP))<1.5,str(lair[0]))
 	# A stronger enemy wounds more, a weaker one less.
 	p.renown = 38
-	p.branches = [0,0,0]
+	p.talents = {}
 	assert(near_(Ranks.edge(g,9),1.12) and near_(Ranks.edge(g,4),.82))
 	g.hero.position = g.land.terra.on(60,-118)
 	# Nobody else comes to watch.
@@ -99,15 +98,6 @@ func run():
 	assert(plain.rank==7 and Ranks.deal(g,plain,{},100)==100)
 	p.renown = 150
 	assert(Ranks.deal(g,plain,{},100)>=125)
-	p.branches = [5,5,5]
-	plain.burst = 3
-	g.duel.energy = 10.
-	assert(Ranks.deal(g,plain,{},100)>=175 and g.duel.energy>=28.)
-	assert(near_(Ranks.take(g,100.),81.))
-	# The last breath, once.
-	g.health = 0
-	assert(g.last_breath() and g.health==30 and not g.last_breath())
-	p.branches = [0,0,0]
 	clean()
 	# The strige: half a wound in the air, a dive along a line, then the ground.
 	var bird = put(7990,Foe.STRIGE,Vector3(0,0,-7))

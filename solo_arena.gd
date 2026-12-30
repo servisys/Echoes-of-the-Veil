@@ -10,10 +10,13 @@ const Husk = preload("res://husk.gd")
 const Guide = preload("res://combat_guide.gd")
 # Bigger than this and nobody pushes them about.
 const MIGHTY := 600
-const PLACE := {0:0,1:1,3:2,4:3}
+const Talents = preload("res://talents.gd")
+const PLACE := {0:0,1:1,3:2,4:3,5:4,6:5}
 var g
 var c
 var view
+# Talents, privileges and learnt spells, see talents.gd.
+var book
 var active := false
 var known := []
 # Blows and falls of this step, told to the rules once the world is at rest.
@@ -36,7 +39,7 @@ func sync(game):
 		if active:
 			stop()
 		return
-	var now := [p.vocation,p.spec,p.level(),p.rise,p.learnt(),p.curse,p.branches[2]>=3,g.duel.on]
+	var now := [p.vocation,p.spec,p.level(),p.rise,p.learnt(),p.curse,p.sheet(),g.duel.on]
 	if active and now==known:
 		return
 	known = now
@@ -47,9 +50,12 @@ func sync(game):
 		view = Show.new()
 	active = true
 	c.slow = 2. if g.duel.on else 1.
-	c.ease = .85 if p.branches[2]>=3 else 1.
 	c.deeds = p.deeds
-	c.setup(self,p.vocation,p.spec,p.level(),p.rise,p.learnt(),p.curse)
+	c.setup(self,p.vocation,p.spec,Talents.step(p.level()),p.rise,p.learnt(),p.curse)
+	if not book:
+		book = Talents.new()
+	book.gather(g,p)
+	c.bind(book)
 
 func stop():
 	if c:
@@ -68,7 +74,12 @@ func release():
 		c.trade = null
 		c.rise = null
 		c.a = null
+		c.book = null
 		c = null
+	if book:
+		book.g = null
+		book.path = null
+		book = null
 	active = false
 
 # Death, a door or another character.
@@ -109,7 +120,7 @@ func full(slot: int) -> float:
 	return c.full(PLACE[slot])
 
 func short(slot: int) -> bool:
-	return active and c.pool<c.plan(PLACE[slot]).get("cost",0.)
+	return active and c.pool<c.bill(PLACE[slot])
 
 func use(slot: int) -> bool:
 	align()
@@ -128,7 +139,8 @@ func after(slot: int):
 
 func rested():
 	if active:
-		c.wait = [0.,0.,c.wait[2],c.wait[3]]
+		c.wait[0] = 0.
+		c.wait[1] = 0.
 		last = [0.,0.]
 
 func clock(slot: int) -> float:
@@ -168,6 +180,7 @@ func tick(dt: float):
 				if g.foes.has(n[1]):
 					c.resound(n[1])
 			"fall": c.slew(n[1],n[2])
+			"moment": book.moment(c,n[1],n[2])
 	news.clear()
 	c.tick(dt)
 	if native():
@@ -252,11 +265,17 @@ func decoy(f) -> Vector3:
 # Wounds asked for while the world counts its own enemies wait their turn.
 func lock(on: bool):
 	locked = on
-	if not on:
+	if not on and pending:
 		var list := pending
 		pending = []
 		for p in list:
+			c.src = p[3]
+			c.by = p[4]
+			c.dotting = p[5]
 			wound(p[0],p[1],p[2])
+		c.src = -1
+		c.by = ""
+		c.dotting = ""
 
 # ----------------------------------------------------- what the rules ask for
 
@@ -289,11 +308,15 @@ func force() -> float: return g.arts.force(g)
 
 func wound(k: int,n: float,tag: String) -> bool:
 	if locked:
-		pending.append([k,n,tag])
+		pending.append([k,n,tag,c.src,c.by,c.dotting])
 		return false
 	if g.foes.has(k):
 		rouse(k)
+		# Whatever the class does by itself is nobody's art.
+		var was: String = g.arts.source
+		g.arts.source = ""
 		g.arts.hit(g,k,n,0.,true,tag)
+		g.arts.source = was
 	return not g.foes.has(k)
 
 func halt(k: int,s: float):
