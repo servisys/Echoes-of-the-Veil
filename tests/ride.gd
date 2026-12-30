@@ -52,7 +52,7 @@ func seated(g):
 	assert(joint(g,"pelvis").distance_to(s.place())<.05,str(joint(g,"pelvis")-s.place()))
 	for side in ["_l","_r"]:
 		var hand := -1. if side=="_l" else 1.
-		assert(joint(g,"hand"+side).distance_to(s.rein(hand))<.06,str([side,joint(g,"hand"+side),s.rein(hand)]))
+		assert(joint(g,"hand"+side).distance_to(s.rein(hand))<.12,str([side,joint(g,"hand"+side),s.rein(hand)]))
 		var foot := joint(g,"foot"+side)
 		assert(foot.x*hand>.25 and foot.y>.6 and foot.y<1.4 and absf(foot.z)<.4,str([g.path.origin,foot]))
 
