@@ -200,32 +200,137 @@ static func solid(arrays: Array,mapped: bool) -> Mesh:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	return mesh
 
-static func hair(number,sex: int) -> Mesh:
-	var key := "hair%s%d"%[number,sex]
+# Hair was grown on the skull of a man and of a woman. Other peoples have a
+# higher, a flatter or a wider one: the locks follow it, or the skin would show.
+static func hair(number,sex: int,origin: int = HUMAN) -> Mesh:
+	var key := "hair%s%d%d"%[number,sex,origin]
 	if not heads.has(key):
 		var row: Dictionary = shelf("styles")[str(number)]
 		var arrays: Array = row.arrays.duplicate()
+		var after: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX].duplicate()
 		if sex==1:
-			var after: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX].duplicate()
 			var moves: PackedVector3Array = row.shapes.woman[1]
 			for i in after.size():
 				after[i] += moves[i]
-			arrays[Mesh.ARRAY_VERTEX] = after
+		if origin not in [HUMAN,BEAST]:
+			var way := swell(origin,sex)
+			# A chin has too many bends for the wide mesh of swell().
+			var chins: Dictionary = jaws.get(origin,{}) if str(number).begins_with("beard") else {}
+			for i in after.size():
+				after[i] += led(way,after[i]) if chins.is_empty() else drawn(chins,way,after[i])
+		arrays[Mesh.ARRAY_VERTEX] = after
 		heads[key] = solid(arrays,true)
 	return heads[key]
 
 # A short beard or a long one, grown like the hair.
-static func beard(long:=false) -> Mesh:
-	return hair("beard2" if long else "beard1",0)
+static func beard(long:=false,origin: int = HUMAN) -> Mesh:
+	return hair("beard2" if long else "beard1",0,origin)
 
-# Some origins have a wider or a narrower skull, or fur under the hair.
+# How far the skull of a people lies from the one the hair was grown on, seen
+# from the middle of the head: rows from below to the top, columns around.
+const MIDDLE := Vector3(0.,1.665,.03)
+const ROWS := 16
+const COLUMNS := 28
+static var skulls := {}
+static var jaws := {}
+const GRAIN := .011
+
+static func swell(origin: int,sex: int) -> PackedVector3Array:
+	var key := origin*2+sex
+	if skulls.has(key):
+		return skulls[key]
+	var first: Array = shelf("heads")["Skin%d%d"%[sex,HUMAN]].arrays
+	var other: Array = shelf("heads")["Skin%d%d"%[sex,origin]].arrays
+	# The same point of the picture is the same point of the face.
+	var there := {}
+	for i in other[Mesh.ARRAY_VERTEX].size():
+		there[(other[Mesh.ARRAY_TEX_UV][i]*8192.).round()] = other[Mesh.ARRAY_VERTEX][i]
+	var sum := PackedVector3Array()
+	var many := PackedFloat32Array()
+	var chins := {}
+	sum.resize(ROWS*COLUMNS)
+	many.resize(ROWS*COLUMNS)
+	for i in first[Mesh.ARRAY_VERTEX].size():
+		var p: Vector3 = first[Mesh.ARRAY_VERTEX][i]
+		var q = there.get((first[Mesh.ARRAY_TEX_UV][i]*8192.).round())
+		if q!=null and sex==0 and p.y<1.67:
+			var box := Vector3i((p/GRAIN).round())
+			if not chins.has(box):
+				chins[box] = []
+			chins[box].append([p,q-p])
+		# Ears go their own way, and the neck has no hair on it.
+		if q==null or p.y<1.50 or absf(p.x)>.0735 and p.y<1.675:
+			continue
+		var at := spot(p)
+		var cell := int(roundf(at.x))*COLUMNS+int(roundf(at.y))%COLUMNS
+		sum[cell] += q-p
+		many[cell] += 1.
+	# Where no point fell, what lies around decides.
+	var known: Array = range(sum.size()).map(func(i): return many[i]>0.)
+	for i in sum.size():
+		if known[i]:
+			sum[i] /= many[i]
+	for turn in ROWS:
+		var next := sum.duplicate()
+		var found := known.duplicate()
+		for i in sum.size():
+			if many[i]>0.:
+				continue
+			var row := i/COLUMNS
+			var column := i%COLUMNS
+			var total := Vector3.ZERO
+			var n := 0
+			for k in [row*COLUMNS+(column+1)%COLUMNS,row*COLUMNS+(column+COLUMNS-1)%COLUMNS,mini(row+1,ROWS-1)*COLUMNS+column,maxi(row-1,0)*COLUMNS+column]:
+				if known[k]:
+					total += sum[k]
+					n += 1
+			if n:
+				next[i] = total/n
+				found[i] = true
+		sum = next
+		known = found
+	skulls[key] = sum
+	if sex==0:
+		jaws[origin] = chins
+	return sum
+
+static func spot(p: Vector3) -> Vector2:
+	var d := p-MIDDLE
+	return Vector2(clampf((atan2(d.y,Vector2(d.x,d.z).length())+PI*.5)/PI,0.,1.)*(ROWS-1),fposmod(atan2(d.x,d.z)/TAU,1.)*COLUMNS)
+
+static func led(way: PackedVector3Array,p: Vector3) -> Vector3:
+	var at := spot(p)
+	var row := mini(int(at.x),ROWS-2)
+	var column := int(at.y)%COLUMNS
+	var side := (column+1)%COLUMNS
+	var t := at.y-floorf(at.y)
+	var low := way[row*COLUMNS+column].lerp(way[row*COLUMNS+side],t)
+	var high := way[(row+1)*COLUMNS+column].lerp(way[(row+1)*COLUMNS+side],t)
+	# Long hair lies on the shoulders, which are the same for everybody.
+	return low.lerp(high,at.x-row)*smoothstep(1.46,1.57,p.y)
+
+# What the skin right below does.
+static func drawn(chins: Dictionary,way: PackedVector3Array,p: Vector3) -> Vector3:
+	var box := Vector3i((p/GRAIN).round())
+	var total := Vector3.ZERO
+	var weight := .0
+	for x in range(-1,2):
+		for y in range(-1,2):
+			for z in range(-1,2):
+				for row in chins.get(box+Vector3i(x,y,z),[]):
+					var w := 1./(p.distance_squared_to(row[0])+.00001)
+					total += row[1]*w
+					weight += w
+	# Far from the skin the two ways join.
+	var near := clampf(weight/20000.,0.,1.)
+	return led(way,p).lerp(total/maxf(weight,1.),near)
+
+# Fur lies under the hair.
 static func crown(origin: int) -> Transform3D:
 	if origin==BEAST:
 		var middle := Vector3(0.,1.64,-.03)
 		return Transform3D(Basis.from_scale(Vector3(1.09,1.07,1.09)),middle-middle*Vector3(1.09,1.07,1.09))
-	if origin==ELF:
-		return Transform3D(Basis.from_scale(Vector3(1.02,1.05,1.08)),Vector3(0.,-1.62*.05,-.004))
-	return Transform3D(Basis.from_scale(Vector3([1.,1.,1.10,1.,.985,1.05,1.03,1.05,1.02,1.,1.03,1.02][origin],1.,1.)),Vector3.ZERO)
+	return Transform3D.IDENTITY
 
 # ---------------------------------------------------------------- materials
 
@@ -246,7 +351,22 @@ static func locks(tint: Color,below:=9.) -> Material:
 		m.set_shader_parameter("strands",load("res://champion.gd").texture("strands"))
 		m.set_shader_parameter("dye",tint)
 		m.set_shader_parameter("below",below)
+		# The soft edge of the locks: without it they end in steps.
+		var edge := ShaderMaterial.new()
+		edge.shader = fringe()
+		for id in ["strands","dye","below"]:
+			edge.set_shader_parameter(id,m.get_shader_parameter(id))
+		m.next_pass = edge
 		return m)
+
+static var soft: Shader
+
+# The same shader, for the points that a lock covers only in part.
+static func fringe() -> Shader:
+	if not soft:
+		soft = Shader.new()
+		soft.code = load("res://hair.gdshader").code.replace("cull_disabled;","cull_disabled,blend_mix,depth_draw_never;").replace("if(cover<.98) discard;","if(cover>=.98 || cover<=.02) discard;\n\tALPHA=cover;")
+	return soft
 
 # The colour of the cheeks in each picture of a face, over the paleness of the
 # skin in the pictures of the clothes: with it the body matches the head.

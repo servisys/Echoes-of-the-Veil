@@ -55,6 +55,28 @@ func run():
 					assert(far>.0008 and far<.03,"%d %d %d %d: %f"%[origin,sex,field,i,far])
 	for i in range(1,Visage.BALD):
 		assert(Visage.hair(i,0)!=Visage.hair(i,1) and Visage.hair(i,1).get_aabb().size.length()<1.6)
+	# No bare patch on the top of any head: what covers the skin under the
+	# locks lies outside it, whatever the shape of the skull.
+	for origin in Visage.SKINS.size():
+		if origin==Visage.BEAST:
+			continue
+		for sex in 2:
+			var bare: PackedVector3Array = Visage.shelf("heads")["Skin%d%d"%[sex,origin]].arrays[Mesh.ARRAY_VERTEX]
+			var hair: Array = Visage.hair(7,sex,origin).surface_get_arrays(0)
+			var cover := []
+			for k in hair[Mesh.ARRAY_VERTEX].size():
+				if hair[Mesh.ARRAY_TEX_UV][k].x>.75 and hair[Mesh.ARRAY_VERTEX][k].y>1.67:
+					cover.append(hair[Mesh.ARRAY_VERTEX][k]-Visage.MIDDLE)
+			var out := 0
+			var all := 0
+			for p in bare:
+				if p.y<1.705 or absf(p.x)>.055 or p.z<-.05:
+					continue
+				var way: Vector3 = p-Visage.MIDDLE
+				var near: Vector3 = cover.reduce(func(a,b): return a if a.angle_to(way)<b.angle_to(way) else b)
+				all += 1
+				out += int(near.length()<way.length()-.0005)
+			assert(all>20 and out<=all/20,str([origin,sex,out,all]))
 
 	# A woman in the same clothes has a waist: the outline itself changes.
 	assert(Figure.cut(Vector3(.16,1.07,0.)).x<.16*.9 and Figure.cut(Vector3(.3,1.7,0.))==Vector3(.3,1.7,0.))
@@ -119,7 +141,7 @@ func run():
 	shelf(5)
 	pick(Visage.HAIR,8)
 	pick(Visage.DYE,3)
-	assert(figure.look.find_child("Hair",true,false).mesh==Visage.hair(8,0))
+	assert(figure.look.find_child("Hair",true,false).mesh==Visage.hair(8,0,2))
 	# The picture has the lines of the screen, not those of the interface.
 	var frame: Control = g.panel.find_child("Portrait",true,false)
 	var lines: int = figure.get_viewport().size.y
