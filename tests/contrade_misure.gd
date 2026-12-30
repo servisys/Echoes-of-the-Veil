@@ -7,6 +7,9 @@ const SPOTS := {
 	"cenere":[["borgo",Vector2(212,-102)],["fonderia",Vector2(-104,-78)],["dune",Vector2(-60,-84)]],
 	"monte":[["rifugio",Vector2(-349,-6)],["voliera",Vector2(-410,75)],["vetta",Vector2(-463,40)]],
 	"sale":[["borgo",Vector2(-232,170)],["cataste",Vector2(-132,165)],["abbazia",Vector2(268,158)]],
+	"nevi":[["sottovoce",Vector2(-92,54)],["cava",Vector2(104,78)]],
+	"palude":[["fondolume",Vector2(-90,66)],["distilleria",Vector2(60,-20)]],
+	"alba":[["quasigiorno",Vector2(-83,17)],["banco",Vector2(-42,-86)]],
 }
 
 func _initialize():
@@ -27,6 +30,8 @@ func run():
 	var worst := 0.
 	for land in SPOTS:
 		var life = g.vite.called(land)
+		if life.C:
+			life.realm(g).prepare()
 		for spot in SPOTS[land]:
 			g.hero.position = life.at(spot[1])
 			g.viva.clock.hour = 10.
