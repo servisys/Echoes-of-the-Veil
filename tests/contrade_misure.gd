@@ -6,6 +6,8 @@ extends SceneTree
 const SPOTS := {
 	"delta":[["tornacqua",Vector2(-277,92)],["reti",Vector2(-228,104)]],
 	"colli":[["buonriposo",Vector2(270,95)],["salotto",Vector2(304,70)]],
+	"pineta":[["goccialenta",Vector2(-79,8)],["segheria",Vector2(-48,-10)]],
+	"campi":[["tavolalunga",Vector2(141,-13)],["forno",Vector2(74,-13)]],
 	"selva":[["ceppovivo",Vector2(-186,-22)],["carbonaia",Vector2(-280,-18)]],
 	"piana":[["nonaspiga",Vector2(218,-19)],["torre",Vector2(258,-6)]],
 	"cenere":[["borgo",Vector2(212,-102)],["fonderia",Vector2(-104,-78)],["dune",Vector2(-60,-84)]],

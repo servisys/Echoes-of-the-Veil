@@ -177,3 +177,9 @@ Living regions, 2026-12-30, branch claude/project-thread-xeahoe, headless on Lin
 `contrade_misure`: step 2.1 to 4.8 ms, 95 of 100 within 6.5 ms, 689 MB, opening 4.9 s.
 
 Not run: Web export, any browser, any phone, two clients.
+
+Fourteen living regions, 2026-12-30, commit 9846b0c, headless on Linux. All 168 checks of the list pass at the first run (158 of 158 on cfec78c, with twelve regions). `contrade_misure`, alone: mean step 2.0 to 5.7 ms, 95 of 100 within 8.2 ms at worst, 752 MB, opening 5.2 s; with eight regions it was 2.1 to 4.8 ms and 689 MB.
+
+`contrade_scontro`, four classes twice each, advice followed against random, wins of 8 and life lost: Anselmo 8, 55 against 4, 113; Crispino 8, 40 against 4, 127.
+
+Not run: Web export, any browser, any phone, two clients, the graphics card, `cloud.mjs`, `access`, `vps.sh`.

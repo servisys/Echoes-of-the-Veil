@@ -485,6 +485,9 @@ func way(here: Vector3,goal: Vector3) -> Vector3:
 			for edge in [[table.position,Vector2(table.end.x,table.position.y)],[Vector2(table.position.x,table.end.y),table.end],[Vector2(table.end.x,table.position.y),table.end]]:
 				if Geometry2D.segment_intersects_segment(p,q,edge[0],edge[1])!=null:
 					return on(corner.x,corner.y)
+	if here.x< -EDGE and goal.x< -EDGE and here.z<28.:
+		var by := Valle.pass_by(Vector2(here.x,here.z),Vector2(goal.x,goal.z))
+		goal = Vector3(by.x,goal.y,by.y)
 	return Vector3(goal.x,at(goal.x,goal.z),goal.z) if absf(goal.x)>EDGE else goal
 
 # The next point to walk to between two places on the same side of the ash

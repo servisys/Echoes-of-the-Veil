@@ -670,3 +670,5 @@ Goes to the trial first; not on the public site. The owner found the rider hangi
 
 ## Production made ready, not opened • 2026-12-30
 The owner asked for the privacy notice, the production environment and the sign at the old address, without publishing. See accounts/README.md, "Il giorno della produzione". The owner approved the notice the same day. The production database does not exist, and wrangler refuses until then. The public apps still need a name and keys of their own. `scripts/pc/build.sh` with `produzione` has not been run.
+## Living regions, all of the green valley and the far lands • 2026-12-30
+Branch claude/project-thread-xeahoe, commit 9846b0c, not published. Fourteen regions besides Valbruma have people with hours, stories, a stronghold, events and enemies that come back slowly; Il Largo and Le Affiorate are new lands. Trials `?prova=<id>viva`. All 168 checks pass. Without it: the borgo, the story road, Isola dei Sei and the sea places. In groups the living side stays off. No person has played it yet, and no browser or phone has been tried.
