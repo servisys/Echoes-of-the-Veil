@@ -641,11 +641,18 @@ func target(g) -> Vector3:
 			spot = g.foes[key].actor.position
 	if spot!=Vector3.ZERO:
 		return spot
+	if step==TOWN:
+		return town.target(g)
+	return C+Scene.GATE if step in [HOLD,HELM,CHOICE] else aim(g)
+
+# Where the chapter takes place, wherever the hero is: the map asks as well.
+func aim(g) -> Vector3:
 	match step:
 		LAMPS:
 			if not greeted:
 				return C+Scene.TULLIO
-			best = INF
+			var best := INF
+			var spot := Vector3.ZERO
 			for i in 3:
 				var gap: float = g.hero.position.distance_to(C+Scene.LAMPS[i])
 				if not lit&(1<<i) and gap<best:
@@ -657,9 +664,10 @@ func target(g) -> Vector3:
 		WAKE:
 			return C+Scene.FOOT
 		TOWN:
-			return town.target(g)
+			var goal: Vector3 = town.target(g,true)
+			return town.target(g,false) if goal==town.C+town.Scene.ENTRY else goal
 		HOLD,HELM,CHOICE:
-			return C+Scene.GATE
+			return ship.target(g) if place(g.hero.position)==ABOARD else ship.C+ship.Scene.HEART
 	return LAND
 
 func guide(g,q):

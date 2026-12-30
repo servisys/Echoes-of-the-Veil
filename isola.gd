@@ -502,6 +502,10 @@ func guiding(g) -> bool:
 func target(g) -> Vector3:
 	if not within(g.hero.position):
 		return BOAT
+	return aim(g)
+
+# The same from anywhere: the map asks as well.
+func aim(g) -> Vector3:
 	var best := INF
 	var spot := Vector3.ZERO
 	for key in g.foes:

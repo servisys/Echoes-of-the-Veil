@@ -644,15 +644,18 @@ func follow(g,id: String):
 		g.refresh()
 
 func target(g) -> Vector3:
-	var p := plan(g,tracked)
+	return aim(g,tracked)
+
+func aim(g,id: String) -> Vector3:
+	var p := plan(g,id)
 	if p.get("fight",false):
-		var spots := places(g,tracked)
-		if spots and tracked!="dogana":
+		var spots := places(g,id)
+		if spots and id!="dogana":
 			return viva.scene.at(spots[0][0])
 		var foe = nearest(g)
 		if foe:
 			return foe.actor.position
-	return goal(g,tracked)
+	return goal(g,id)
 
 func nearest(g):
 	var best = null

@@ -1210,7 +1210,9 @@ func guiding(g) -> bool:
 	return scene and tracked>=0 and calm(g) and tasks[tracked] in [1,2]
 
 func target(g) -> Vector3:
-	var i := tracked
+	return aim(g,tracked)
+
+func aim(g,i: int) -> Vector3:
 	if tasks[i]==2:
 		return actors[i].position
 	if i==1:
