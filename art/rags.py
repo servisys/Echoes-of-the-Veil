@@ -86,12 +86,12 @@ def join(parts):
             q=bm.faces.new([m[v] for v in f.verts]);q[l]=s
     return bm
 # ------------------------------------------------------------------- stuffs
-SKIN_,CLOTH,WOOL,LEATHER,IRON,WRAP,ROPE,HIDE,DARK=range(9)
+SKIN_,CLOTH,WOOL,LEATHER,IRON,WRAP,ROPE,HIDE,DARK,PELT,BONE,LINEN=range(12)
 def painted(kind,P,N,AO,CU,col):
     """Colour, relief, roughness and metal of a stuff, read from the place."""
     n=lambda s,o=0.:noise3(P+o,s);one=np.ones(P.shape[:-1]);c=np.array(col);h=0*one;metal=0*one;r=.9*one;edge=np.clip(-CU*3.,-1,1)
-    if kind in(CLOTH,WOOL,WRAP):
-        f=n(26.)*.6+n(60.,2.)*.35;h=.0016*f+.0004*n(260.,4.);t=1+.13*n(18.,1.)+.10*n(70.,5.)+.06*n(330.,6.);C=c*t[...,None];dirt=smooth(.05,.55,n(14.,8.)+.25*n(60.,9.));C=C*(1-.40*dirt[...,None]*np.array([.85,1.,1.1]));r=.93*one
+    if kind in(CLOTH,WOOL,WRAP,LINEN):
+        f=n(26.)*.6+n(60.,2.)*.35;h=.0016*f+.0004*n(260.,4.);t=1+.13*n(18.,1.)+.10*n(70.,5.)+.06*n(330.,6.);C=c*t[...,None];dirt=smooth(.05,.55,n(14.,8.)+.25*n(60.,9.))*(.18 if kind==LINEN else .38 if kind==WOOL else 1.);C=C*(1-.40*dirt[...,None]*np.array([.85,1.,1.1]));r=.93*one
         if kind==WRAP:
             # turns of a bandage, each over the one before
             x=np.where(abs(P[...,0])>.35,abs(P[...,0])*1.0+.10*(P[...,2]-1.384),P[...,2]*1.0+.10*P[...,1]);v=(x*34+.10*n(20.))%1.;h=h+.0020*v;C=C*(.52+.48*smooth(.0,.22,v))[...,None]*(1.05-.12*smooth(.8,1.,v))[...,None]
@@ -99,15 +99,27 @@ def painted(kind,P,N,AO,CU,col):
         g=cells(P,330.);h=.00045*(g-.45)+.0006*n(45.);t=1+.16*n(22.,1.)+.10*n(110.,3.);C=c*t[...,None];C=C+np.clip(edge,0,1)[...,None]*.16+np.clip(-edge,0,1)[...,None]*-.10;scr=smooth(.72,.80,np.abs(n(90.,7.)));C=C*(1+.35*scr[...,None]);r=.66+.12*n(80.)-.08*np.clip(edge,0,1)
     elif kind==IRON:
         g=cells(P,75.);h=.0011*(g-.5)+.00025*n(420.);t=1+.12*n(40.,1.)+.10*(g-.5);C=c*t[...,None];rust=smooth(.18,.62,n(30.,3.)+.4*n(120.,4.)-.5*edge);C=C*(1-rust[...,None])+np.array([.30,.155,.085])*rust[...,None]*(1+.3*n(200.,2.))[...,None];C=C+np.clip(edge,0,1)[...,None]*.24;metal=(.92-.75*rust);r=.40+.34*rust+.10*n(60.,6.)
+    elif kind==PELT:
+        q=P*np.array([1.,1.,.16]);f=noise3(q,420.)*.6+noise3(q+2,190.)*.6;t=1+.42*f+.20*n(24.,1.);C=c*t[...,None]*(.72+.5*smooth(-.4,.5,f))[...,None];h=.0016*f;r=.92*one
+    elif kind==BONE:
+        t=1+.12*n(60.)+.10*n(260.,2.);C=c*t[...,None];C=C*(1-.35*smooth(.1,.5,n(45.,5.)))[...,None];h=.0003*n(200.);r=.55*one
     elif kind==ROPE:
         v=np.sin((P[...,2]*1.+P[...,0]*.6+P[...,1]*.4)*900);h=.0005*v;C=c*(1+.22*v)[...,None];r=.9*one
     s=np.clip(AO,0,1);C=C*(.30+.78*s)[...,None];return C,h,np.clip(r,.2,.95),metal
 SETS={}
+SKINTREE=BVHTree.FromPolygons([V(c) for c in BP],[tuple(int(i) for i in (q if np.median((np.cross(BP[BF[:,1]]-BP[BF[:,0]],BP[BF[:,2]]-BP[BF[:,0]])*BN[BF[:,0]]).sum(1))>0 else q[::-1])) for q in BF])
 def bake(name,pieces,paints,skin=False):
     """Unwraps the pieces on one picture, engraves and paints it, writes the file."""
     t0=time.time();bpy.ops.object.select_all(action='DESELECT');obs=[]
     for s in pieces:
         me=bpy.data.meshes.new(s.name);bm=s.bm
+        # Thinned cloth may dip under the skin: nothing does.
+        if not skin:
+            for v in bm.verts:
+                q,m,_,_=SKINTREE.find_nearest(v.co,.03)
+                if q is not None:
+                    d=(v.co-q).dot(m)
+                    if d<.0042:v.co+=m*(.0042-d)
         for f in bm.faces:f.smooth=True
         bmesh.ops.triangulate(bm,faces=bm.faces[:]);bm.normal_update();bm.to_mesh(me);o=bpy.data.objects.new(s.name,me);bpy.context.scene.collection.objects.link(o);o.select_set(True);obs.append(o)
     bpy.context.view_layer.objects.active=obs[0];bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.smart_project(angle_limit=math.radians(55),island_margin=.004,area_weight=.3,correct_aspect=False,scale_to_bounds=False);bpy.ops.object.mode_set(mode='OBJECT')
@@ -159,27 +171,32 @@ def hanging(top,low):
 def necked(p):
     w=drape(p);a=smooth(1.445,1.50,p[:,2])*smooth(.085,.055,abs(p[:,0]))[:];h=smooth(1.515,1.59,p[:,2]-.25*p[:,1]*0)*.85;m=np.zeros_like(w);m[:,BONES.index('neck_01')]=1-h;m[:,BONES.index('Head')]=h;return w*(1-a[:,None])+m*a[:,None]
 # --------------------------------------------------------------- the bare body
+LEAN=False
 def muscles(P,N,AO,CU,hit):
     """The fine body read below the light one: muscles, veins, knuckles, skin."""
     fine=ironed(BP,BA,1);soft_=ironed(BP,BA,26);swell=((fine-soft_)*BN).sum(1);sh=ironed(swell[:,None],BA,1)[:,0]
     q=P[hit];d,i=TREE.query(q,k=12);w=np.exp(-(d/np.maximum(.006,d[:,3:4]*.8))**2);w/=w.sum(1,keepdims=True);h=np.zeros(P.shape[:2]);h[hit]=(sh[i]*w).sum(1);near=distance_transform_edt(~hit,return_distances=False,return_indices=True);h=gaussian_filter(h[near[0],near[1]],2.2);form=np.clip(h/.006,-1,1)
     x=np.abs(P[...,0]);z=P[...,2]
-    g=cells(P,430.);H=1.3*h+.00016*(g-.45)+.00035*noise3(P,70.)-.00016*smooth(.3,.1,cells(P+.3,900.))
+    g=cells(P,430.);H=(.75 if LEAN else 1.3)*h+.00016*(g-.45)+.00035*noise3(P,70.)-.00016*smooth(.3,.1,cells(P+.3,900.))
     # veins on the forearm and over the back of the hand
-    v=np.abs(noise3(P*np.array([.35,1.,1.]),62.));vein=np.exp(-(v/.055)**2)*smooth(.46,.56,x)*smooth(.86,.78,x)*(z>1.2);H=H+.0007*vein
-    t=.655*(1+.42*form)*(1+.07*noise3(P,16.)+.05*noise3(P+3,55.)+.04*noise3(P+5,190.))*(.42+.62*np.clip(AO,0,1));C=t[...,None]*np.array([1.,1.,1.])
+    v=np.abs(noise3(P*np.array([.35,1.,1.]),62.));vein=np.exp(-(v/.055)**2)*smooth(.46,.56,x)*smooth(.86,.78,x)*(z>1.2);H=H+(.0002 if LEAN else .0007)*vein
+    t=.655*(1+(.20 if LEAN else .42)*form)*(1+.07*noise3(P,16.)+.05*noise3(P+3,55.)+.04*noise3(P+5,190.))*(.42+.62*np.clip(AO,0,1));C=t[...,None]*np.array([1.,1.,1.])
     red=.55*smooth(.80,.88,x)+.30*np.exp(-((x-.44)/.03)**2)+.20*smooth(.35,.75,noise3(P+7,22.));C=C*(1+red[...,None]*np.array([.12,-.07,-.09]))
     nip=np.exp(-(((x-.103)/.0105)**2+((z-1.262)/.0095)**2)**2)*(N[...,1]<-.2)*(z>1.2);C=C*(1-nip[...,None]*np.array([.28,.42,.40]))
     # old scars on the ribs and the arm
-    for pts in([(-.13,-.10,1.24),(-.07,-.14,1.17),(-.03,-.14,1.13)],[(.10,-.12,1.10),(.15,-.05,1.05)],[(.31,-.05,1.41),(.36,-.045,1.385),(.39,-.04,1.36)]):
+    for pts in () if LEAN else ([(-.13,-.10,1.24),(-.07,-.14,1.17),(-.03,-.14,1.13)],[(.10,-.12,1.10),(.15,-.05,1.05)],[(.31,-.05,1.41),(.36,-.045,1.385),(.39,-.04,1.36)]):
         e,_t=line(P,pts,False);s=np.exp(-(e/.0032)**2);C=C*(1+.38*s[...,None]*np.array([1.,.86,.84]));H=H+.0009*np.exp(-(e/.0042)**2)-.0007*np.exp(-(e/.0014)**2)
     return C,H,np.clip(.58-.06*form+.06*noise3(P,90.)-.05*smooth(.8,.9,x),.35,.72)
 def skin():
     # The head goes; the neck stays as high as the jaw can hide it.
-    bm=patch(lambda c:(c[:,2]<1.60)|(c[:,1]>.02)&(c[:,2]<1.62)&(abs(c[:,0])<.07));cut(bm,(0,0,1.572),(0,-.45,1.))
+    bm=patch(lambda c:(c[:,2]<1.60)|(c[:,1]>.02)&(c[:,2]<1.62)&(abs(c[:,0])<.07))
+    if LEAN:cut(bm,(0,0,1.570),(0,-.58,1.))
+    else:cut(bm,(0,0,1.572),(0,-.45,1.))
     # A powerful neck, wide enough to fill the head from below.
     for v in bm.verts:
-        if v.co.z>1.44 and abs(v.co.x)<.12:k=float(smooth(1.45,1.545,v.co.z));v.co.x*=1+.24*k;v.co.y=.012+(v.co.y-.012)*(1+.26*k)
+        if v.co.z>1.44 and abs(v.co.x)<.12:k=float(smooth(1.45,1.545,v.co.z));v.co.x*=1+(.14 if LEAN else .24)*k;v.co.y=.012+(v.co.y-.012)*(1+(0 if LEAN else .26)*k)
+        # Under the chin a slender neck goes in behind the edge of the head.
+        if LEAN and v.co.z>1.475 and v.co.y<0:v.co.y=max(v.co.y,float(np.interp(v.co.z,[1.475,1.500,1.525],[-.125,-.101,-.089])))
     me=bpy.data.meshes.new('b');bm.to_mesh(me);o=bpy.data.objects.new('b',me);bpy.context.scene.collection.objects.link(o);p=np.array([v.co for v in me.vertices]);g=o.vertex_groups.new(name='w')
     for i,c in enumerate(p):g.add([i],float(.30 if abs(c[0])>.70 else (.55 if c[2]<.10 else (.85 if c[2]<.9 else .25))),'REPLACE')
     m=o.modifiers.new('d','DECIMATE');m.ratio=.34;m.vertex_group='w';m.vertex_group_factor=.6;m.use_symmetry=True;m.symmetry_axis='X';dg=bpy.context.evaluated_depsgraph_get();bm=bmesh.new();bm.from_mesh(o.evaluated_get(dg).to_mesh());bpy.data.objects.remove(o);bmesh.ops.triangulate(bm,faces=bm.faces[:])
@@ -266,10 +283,139 @@ def shell_arm(a,b,faces=520):
             g=[v for v in bm.verts if v.co.x*s>0];gs=set(g);geom=g+[e for e in bm.edges if e.verts[0] in gs]+[f for f in bm.faces if f.verts[0] in gs];bmesh.ops.bisect_plane(bm,geom=geom,plane_co=(s*x,0,0),plane_no=(s*w,0,.12*s*w),clear_outer=True)
     for v in bm.verts:v.co+=v.normal*.0030*((abs(v.co.x)*34+.1*0)%1.)
     return thick(thinner(bm,faces),.005)
-OUTFITS={'skin':skin,'iron':iron}
+def skirt(top,low,flare,off,torn=0.,seed=1,n=40,m=8,split=0.):
+    """Cloth all round the hips, from the belt down. split: open in front."""
+    rng=np.random.default_rng(seed);ring=BP[(abs(BP[:,2]-.95)<.05)&(abs(BP[:,0])<.25)];bm=bmesh.new();g=[];hem=rng.random(n)*torn
+    for j in range(m):
+        t=j/(m-1);row=[]
+        for i in range(n+(1 if split else 0)):
+            a=(i/n*2*math.pi if not split else split+(2*math.pi-2*split)*i/n);d=np.array([math.sin(a),-math.cos(a)]);R=((ring[:,:2]-[0,.0])@d).max();R=R+off+flare*t+(.011*math.sin(a*9+seed)+.006*math.sin(a*17+2))*t;row.append(bm.verts.new((d[0]*R,d[1]*R,top-(top-low)*t+hem[i%n]*t**3)))
+        g.append(row)
+    k=len(g[0])
+    for j in range(m-1):
+        for i in range(k if not split else k-1):bm.faces.new((g[j][i],g[j+1][i],g[j+1][(i+1)%k],g[j][(i+1)%k]))
+    bm.normal_update()
+    if sum(f.normal@V((f.calc_center_median().x,f.calc_center_median().y,0)) for f in bm.faces)<0:bmesh.ops.reverse_faces(bm,faces=bm.faces[:])
+    return bm
+def split(bm,keep):
+    """The faces that pass and the others."""
+    out=[]
+    for yes in(True,False):
+        b=bmesh.new();m={}
+        for f in bm.faces:
+            if bool(keep(f.calc_center_median()))==yes:
+                for v in f.verts:
+                    if v not in m:m[v]=b.verts.new(v.co)
+                b.faces.new([m[v] for v in f.verts])
+        b.normal_update();out.append(b)
+    return out
+def shirt(sleeve,low,off,smoothing,neck_=1.478,faces=1900,folds=.006,seed=1.,wide=.0):
+    """Trunk and arms in one piece. sleeve: how far out; low: how far down."""
+    bm=cloth_on(lambda c:(abs(c[:,0])<sleeve+.05)&(c[:,2]>low-.05)&(c[:,2]<1.52)&((c[:,2]>1.22)|(abs(c[:,0])<.23)),lambda p:np.where(abs(p[:,0])>.25,off+wide*smooth(.25,sleeve,abs(p[:,0])),off),smoothing,folds,seed,(14,14,9))
+    cut(bm,(0,0,neck_),(0,-.55,1.));cut(bm,(0,0,low),(0,0,-1))
+    if sleeve<.75:
+        for s in(1,-1):
+            geom=[v for v in bm.verts if v.co.x*s>.2];gs=set(geom);geom=geom+[e for e in bm.edges if all(v in gs for v in e.verts)]+[f for f in bm.faces if all(v in gs for v in f.verts)];bmesh.ops.bisect_plane(bm,geom=geom,plane_co=(s*sleeve,0,0),plane_no=(s,0,0),clear_outer=True)
+    return thick(thinner(bm,faces),.007)
+def armband(a,b,off,smoothing=4,faces=300,only=0):
+    bm=cloth_on(lambda c:(abs(c[:,0])>a-.05)&(abs(c[:,0])<b+.05)&(c[:,2]>1.2)&((c[:,0]*only>0)|(only==0)),off,smoothing)
+    for s in(1,-1):
+        for x,w in((a,-1),(b,1)):
+            g=[v for v in bm.verts if v.co.x*s>0];gs=set(g)
+            if g:bmesh.ops.bisect_plane(bm,geom=g+[e for e in bm.edges if e.verts[0] in gs]+[f for f in bm.faces if f.verts[0] in gs],plane_co=(s*x,0,0),plane_no=(s*w,0,0),clear_outer=True)
+    return thick(thinner(bm,faces),.006)
+def plate_belt(z,half,off,faces=380):return band(lambda c:(c[:,2]>z-.09)&(c[:,2]<z+.11)&(abs(c[:,0])<.25),(0,0,z),(0,.06,1.),half,off,30,faces)
+def tufts(p,n,way_,long,w,seed=1):
+    """Locks of fur along a border: flat leaves that hang."""
+    r=np.random.default_rng(seed);bm=bmesh.new()
+    for q,m,d in zip(p,n,way_):
+        d=unit(d+r.normal(size=3)*.22);s=unit(np.cross(d,m));l=long*(.7+.6*r.random());k=w*(.7+.6*r.random());a=[q+s*k*e+m*.003 for e in(-.5,.5)];b=[q+s*k*e*1.1+d*l*.5+m*.012 for e in(-.5,.5)];v=[bm.verts.new(x) for x in(a[0],a[1],b[1],b[0],q+d*l+m*.006)];o=bm.verts.new(q+d*l*.45+m*.020)
+        for f in((0,1,5),(1,2,5),(2,4,5),(4,3,5),(3,0,5)):bm.faces.new([(v+[o])[i] for i in f])
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:]);
+    for f in bm.faces:
+        i=int(np.argmin(((p-np.array(f.calc_center_median()))**2).sum(1)))
+        if np.array(f.normal)@n[i]<0:f.normal_flip()
+    return bm
+def tube(L,r,sides=5):
+    """A closed cord along points."""
+    L=np.array(L);n=len(L);D=unit(np.roll(L,-1,0)-np.roll(L,1,0));bm=bmesh.new();g=[]
+    for q,d in zip(L,D):
+        a=unit(np.cross(d,[0,0,1.]));b=np.cross(d,a);g.append([bm.verts.new(q+(a*math.cos(k*2*math.pi/sides)+b*math.sin(k*2*math.pi/sides))*r) for k in range(sides)])
+    for i in range(n):
+        for k in range(sides):bm.faces.new((g[i][k],g[i][(k+1)%sides],g[(i+1)%n][(k+1)%sides],g[(i+1)%n][k]))
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:]);return bm
+def around(n,front,back_,off):
+    """Places round the neck, low on the chest and high behind, with the way
+    out of the skin at each."""
+    tree=BVHTree.FromPolygons([V(c) for c in BP],[tuple(int(i) for i in q) for q in BF]);L=[]
+    for k in range(n):
+        a=2*math.pi*k/n;z=back_-(back_-front)*(.5+.5*math.cos(a))**1.35;d=np.array([math.sin(a)*(.70 if math.cos(a)>0 else 1.),-math.cos(a),0.]);d=unit(d);h=tree.ray_cast(V(np.array([0,.0,z])+d*.7),V(-d));m=np.array(h[1]);m*=np.sign(m@d+1e-9);L.append((np.array(h[0])+m*off,m))
+    P=np.array([q for q,_ in L])
+    for _ in range(3):P=.5*P+.25*(np.roll(P,1,0)+np.roll(P,-1,0))
+    return [(p,m) for p,(_,m) in zip(P,L)]
+def halfelf():
+    """Travelling clothes of the woods: a fitted tunic, a leather bodice cut to
+    a point, sleeves tied at the wrist, tall soft boots."""
+    paints=[(LINEN,(.165,.150,.120)),(LINEN,(.135,.155,.105)),(LEATHER,(.215,.125,.075)),(IRON,(.52,.44,.27)),(LINEN,(.300,.250,.150)),(LEATHER,(.160,.095,.062)),(LINEN,(.40,.37,.29))]
+    legs=trousers(.335,1100);top=shirt(.665,1.0,.0085,12,faces=1700,folds=.0035,wide=.004);under=patch(lambda c:(abs(c[:,0])<.11)&(c[:,2]>1.42)&(c[:,2]<1.53),ironed(BP,BA,8)+vertex_normals(ironed(BP,BA,8),BF)*.0065);cut(under,(0,0,1.498),(0,-.50,1.));cut(under,(0,0,1.462),(0,.55,-1.));under=thick(thinner(under,260),.006)
+    p=ironed(BP,BA,14);bodice=cloth_on(lambda c:(abs(c[:,0])<.20)&(c[:,2]>.97)&(c[:,2]<1.40),.0155,14);cut(bodice,(0,0,1.005),(0,0,-1))
+    for s in(1,-1):cut(bodice,(s*.045,0,1.325),(s*.62,-.02,1.))
+    for s in(1,-1):cut(bodice,(s*.155,0,1.20),(s*1.,0,.32))
+    bodice=thick(thinner(bodice,620),.008);tree=BVHTree.FromBMesh(bodice);laces=[]
+    for z in np.linspace(1.045,1.245,6):
+        q=[]
+        for x in(-.020,.020):
+            h=tree.ray_cast(V((x,-.6,z)),V((0,1,0)))
+            if h[0]:q.append(np.array(h[0]));laces.append((outward(nail(q[-1],(0,-1,0),.0045)),3))
+        if len(q)==2:
+            for w_ in(0,1):d=q[1-w_]+[0,0,.034]-q[w_];laces.append((box((q[0]+q[1])/2+[0,-.004,.017],(np.linalg.norm(d),.0035,.0045),np.array([[d[0],0,-d[2]],[0,1,0],[d[2],0,d[0]]])/np.linalg.norm(d)),4))
+    trim,skirt_=split(skirt(1.0,.735,.075,.020,.012,3,44,12,.30),lambda c:c.z<.762)
+    belt=plate_belt(.995,.020,.024,320);y=min(v.co.y for v in belt.verts if abs(v.co.x)<.03);clasp=hoop((0,y-.004,.995),(0,-1,0),.021,.0042,18,6);leafs=[(outward(nail((s*.028,y-.002,.995),(0,-1,0),.0075)),3) for s in(1,-1)]
+    pouch=box((.165,-.075,.945),(.050,.034,.066),bevel=.3)
+    boots=join([(shoes(.16,760),5),(shins(.13,.385,360),5),(band(lambda c:(c[:,2]>.30)&(c[:,2]<.45),(0,0,.378),(0,0,1.),.014,.016,8,200),2)])
+    return [Piece('LegHalfelf',join([(legs,0)]),0),Piece('TopHalfelf',join([(top,1),(under,6),(bodice,2)]+laces),0),Piece('LowHalfelf',join([(skirt_,1),(trim,4)]),0,weights=hanging(1.0,.62)),Piece('WaHalfelf',join([(belt,5),(outward(clasp),3),(outward(pouch),2)]+leafs),0,weights=belted),Piece('CuffHalfelf',join([(armband(.560,.668,.0150),2),(armband(.655,.672,.0165,4,140),4)]),0),Piece('BootHalfelf',boots,0)],paints
+def halforc():
+    """A drover's clothes: an open jerkin of hide, a pelt on one shoulder, a
+    broad belt; bandaged forearms."""
+    paints=[(WOOL,(.165,.125,.090)),(HIDE,(.215,.130,.080)),(LEATHER,(.130,.080,.055)),(IRON,(.42,.40,.38)),(PELT,(.235,.175,.120)),(WRAP,(.32,.27,.20)),(CLOTH,(.200,.085,.060))]
+    vest=cloth_on(lambda c:(abs(c[:,0])<.205)&(c[:,2]>.95)&(c[:,2]<1.52)&((c[:,1]>-.02)|(abs(c[:,0])>.055+.10*np.maximum(0,c[:,2]-1.30))),.0135,12,.004,2.);cut(vest,(0,0,.985),(0,0,-1));cut(vest,(0,.02,1.475),(0,-.6,1.))
+    for s in(1,-1):cut(vest,(s*.182,0,1.35),(s,0,0))
+    vest=thick(thinner(vest,900),.010);edge=[]
+    keep=lambda c:(c[:,0]>.06)&(c[:,0]<.345)&(c[:,2]>1.33)&(c[:,2]<1.468)&(c[:,0]>.088);q=ironed(BP,BA,10);n=vertex_normals(q,BF);pelt=cloth_on(keep,.021,10,.006,4.,(20,20,20));pelt=thick(thinner(pelt,340),.012)
+    r=np.random.default_rng(3);ids=np.flatnonzero((BP[:,0]>.095)&(BP[:,0]<.345)&(BP[:,2]>1.335)&(BP[:,2]<1.465)&(n[:,2]>-.35));ids=r.choice(ids,150,replace=False);down=np.c_[.75*np.ones(len(ids)),.5*n[ids,1],-.55*np.ones(len(ids))];fur=tufts(q[ids]+n[ids]*.022,n[ids],down,.058,.030,2)
+    strap=band(lambda c:(abs(c[:,0])<.27)&(c[:,2]>.90)&(c[:,2]<1.52),np.array([-.01,-.03,1.245]),(-.62,0,.78),.019,.0185,14,360);cut(strap,(0,0,1.0),(0,0,-1.))
+    belt=plate_belt(.992,.040,.028);y=min(v.co.y for v in belt.verts if abs(v.co.x)<.03);studs=[]
+    for a in np.linspace(.5,2.7,7):
+        for s in(1,-1):
+            d=np.array([s*math.sin(a),-math.cos(a)*.75,0]);c=[v for v in belt.verts if abs(v.co.z-.992)<.034];b=max(c,key=lambda v:np.array(v.co)[:2]@d[:2]);studs.append((outward(nail(np.array([b.co.x,b.co.y,.992]),d,.0080)),3))
+    buckle=[(outward(box((0,y-.005,.992),(.072,.012,.070),bevel=.35)),3),(outward(hoop((0,y-.013,.992),(0,-1,0),.017,.0045,16,6)),3)];pouch=[(outward(box((-.170,-.070,.935),(.060,.042,.078),bevel=.3)),1),(outward(nail((-.176,-.094,.945),(-.3,-1,0),.007)),3)]
+    low=join([(skirt(.985,.735,.030,.022,.075,7,40,7,.42),1)]);cuffs=join([(armband(.535,.672,.0125),2),(armband(.548,.560,.0150,4,130),1),(armband(.648,.660,.0150,4,130),1)])
+    return [Piece('LegHalforc',join([(trousers(.285),0)]),0),Piece('TopHalforc',join([(vest,1),(pelt,4),(fur,4),(strap,2)]),0),Piece('LowHalforc',low,0,weights=hanging(.985,.60)),Piece('WaHalforc',join([(belt,2)]+buckle+studs+pouch),0,weights=belted),Piece('CuffHalforc',cuffs,0),Piece('BindHalforc',join([(band(lambda c:(abs(c[:,0])<.19)&(c[:,2]>1.10)&(c[:,2]<1.44),(0,0,1.262),(0,-.05,1.),.068,.0085,16,520),6)]),0),Piece('BootHalforc',join([(shoes(.17),1),(shins(.155,.330,380),5)]),0)],paints
+def troll():
+    """Hardly dressed: a hide round the hips tied with rope, fangs at the neck,
+    rings of copper on one arm, and the big feet bare."""
+    paints=[(WOOL,(.150,.120,.085)),(HIDE,(.200,.125,.070)),(ROPE,(.300,.235,.140)),(BONE,(.62,.55,.42)),(PELT,(.260,.170,.095)),(WRAP,(.31,.25,.165)),(IRON,(.52,.27,.13)),(CLOTH,(.330,.115,.060))]
+    legs=trousers(.545,900);rope=[(plate_belt(.985,.0085,.026,240),2),(plate_belt(1.006,.0085,.027,240),2)]
+    rope+=[(outward(hoop((.055,-.150,.990),(.3,-1,.2),.013,.0065,12,6)),2)]+[(outward(nail((.052+.012*k,-.156,.978-.030*0),(0.05*k,-.10,-1),.0068,14.,6)),2) for k in(0,1)]
+    front=join([(panel(True,.215,.985,.520,.10,4),1),(panel(False,.250,.985,.500,.11,8),1),(panel(True,.110,.984,.640,.06,3,7,7),7)])
+    for v in front.verts:pass
+    side=join([(skirt(.985,.835,.030,.024,.05,5,40,5),4)])
+    ring_=around(36,1.335,1.487,.0125);neck_=[(tube([q for q,_ in ring_],.0032),2)]
+    for i in range(-7,8):
+        q,m=ring_[i%36]
+        if i%2:neck_.append((outward(nail(q,m,.0075,1.2,8)),6))
+        else:l=.052-.0035*abs(i);neck_.append((outward(nail(q+m*.002,unit(np.array([0,0,-1.])+m*.12),.0074,l/.0074,7)),3))
+    arm=join([(armband(.300,.312,.0065,4,150,1),6),(armband(.322,.334,.0065,4,150,1),6),(armband(.344,.356,.0065,4,150,1),6),(armband(.285,.330,.0055,5,220,-1),5)])
+    return [Piece('LegTroll',join([(legs,0),(shins(.115,.300,360),5)]),0),Piece('WaTroll',join(rope),0,weights=belted),Piece('LowTroll',join([(front,1),(side,4)]) if False else front,0,weights=hanging(.985,.50)),Piece('TopTroll',join(neck_),0),Piece('CuffTroll',arm,0),Piece('WristTroll',join([(armband(.590,.668,.0070,5,260),5)]),0),Piece('BindTroll',join([(band(lambda c:(abs(c[:,0])<.19)&(c[:,2]>1.10)&(c[:,2]<1.44),(0,0,1.262),(0,-.05,1.),.064,.0095,16,560),1)]),0)],paints
+def lean():
+    global LEAN,BP,BN
+    LEAN=True;BP=ironed(BP,BA,2);a,b=skin()
+    for s in a:s.name=s.name.replace('Skin','Lean')
+    return a,b
+OUTFITS={'skin':skin,'lean':lean,'iron':iron,'halfelf':halfelf,'halforc':halforc,'troll':troll}
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=os.path.join(HERE,'..','assets','characters','garb.glb'));ARM=[x for x in bpy.data.objects if x.type=='ARMATURE'][0]
 for x in list(bpy.data.objects):
     if x is not ARM:bpy.data.objects.remove(x)
 for what in WHAT:
-    pieces,paints=OUTFITS[what]();bake({'skin':'body'}.get(what,'rag_'+what),pieces,paints,what=='skin')
+    pieces,paints=OUTFITS[what]();bake({'skin':'body','lean':'body_lean'}.get(what,'rag_'+what),pieces,paints,what in('skin','lean'))

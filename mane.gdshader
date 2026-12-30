@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode cull_disabled;
 // Hair modelled in locks (art/manes.py). The picture holds single hairs; red
 // of the vertex colour is the shade between the locks, green 0 is iron.
-uniform sampler2D strands : source_color,filter_linear_mipmap;
+uniform sampler2D strands : source_color,filter_linear_mipmap_anisotropic;
 uniform vec3 dye : source_color = vec3(.3,.15,.08);
 // Nothing above this height is drawn: a hat or a helm is there.
 uniform float below = 9.;
@@ -22,7 +22,7 @@ void vertex(){
 void fragment(){
 	vec4 hair=texture(strands,UV);
 	iron=1.-COLOR.g;
-	if((hair.a<.5 && iron<.5) || high>below) discard;
+	if((hair.a<.38 && iron<.5) || high>below) discard;
 	tone=hair.r;
 	float root=mix(.72,1.12,smoothstep(0.,.6,UV.y));
 	// Even black hair has a lighter strand here and there.

@@ -6,9 +6,13 @@ extends SkeletonModifier3D
 # arms raised for a blow are left alone.
 # stoop: the back. head: how far the head goes forward, the eyes stay level.
 # arms, legs: how much they are held away. sway: the trunk over the step.
-# elbow: how much the forearms stay bent.
+# elbow: how much the forearms stay bent. hang: the arms come forward, out of
+# the way of a bent back. knees: how much they stay bent, the feet do not move.
 const RACE := {
-	8:{"stoop":.30,"head":.22,"arms":.24,"legs":.085,"sway":.9,"elbow":.18}}
+	8:{"stoop":.30,"head":.22,"arms":.24,"legs":.085,"sway":.9,"elbow":.18},
+	9:{"stoop":-.05,"head":-.05,"arms":.04,"legs":-.012,"sway":.30,"elbow":.05},
+	10:{"stoop":.14,"head":.10,"arms":.15,"legs":.055,"sway":.55,"elbow":.12},
+	11:{"stoop":.52,"head":.36,"arms":.12,"legs":.10,"sway":1.3,"elbow":.10,"hang":.62,"knees":.34}}
 # A woman carries less of it.
 const WOMAN := .6
 var way := {}
@@ -45,8 +49,11 @@ static func place(s: Skeleton3D,bone: int) -> Transform3D:
 	var before := []
 	for i in s.get_bone_count():
 		before.append(s.get_bone_pose_rotation(i))
+	var hips := s.find_bone("pelvis")
+	var high := s.get_bone_pose_position(hips)
 	layer.bend(s)
 	var found := s.get_bone_global_pose(bone)
+	s.set_bone_pose_position(hips,high)
 	for i in before.size():
 		s.set_bone_pose_rotation(i,before[i])
 	return found
@@ -58,7 +65,7 @@ func _process_modification_with_delta(_dt: float):
 
 func bend(s: Skeleton3D):
 	if bones.is_empty():
-		for id in ["spine_01","spine_02","spine_03","neck_01","Head","upperarm_l","upperarm_r","lowerarm_l","lowerarm_r","hand_l","hand_r","thigh_l","thigh_r","foot_l","foot_r"]:
+		for id in ["root","pelvis","calf_l","calf_r","spine_01","spine_02","spine_03","neck_01","Head","upperarm_l","upperarm_r","lowerarm_l","lowerarm_r","hand_l","hand_r","thigh_l","thigh_r","foot_l","foot_r"]:
 			bones[id] = s.find_bone(id)
 	var x := Vector3.RIGHT
 	var z := Vector3.BACK
@@ -67,6 +74,10 @@ func bend(s: Skeleton3D):
 	if up<=0.:
 		return
 	var lift := clampf(s.get_bone_global_pose(bones.foot_l).origin.y-s.get_bone_global_pose(bones.foot_r).origin.y,-.2,.2)
+	var knees: float = way.get("knees",0.)*up
+	if knees>0.:
+		var leg := s.get_bone_rest(bones.calf_l).origin.length()+s.get_bone_rest(bones.foot_l).origin.length()
+		s.set_bone_pose_position(bones.pelvis,s.get_bone_pose_position(bones.pelvis)+s.get_bone_global_pose(bones.root).basis.inverse()*Vector3(0,-leg*(1.-cos(knees)),0))
 	for id in ["spine_01","spine_02","spine_03"]:
 		turn(s,bones[id],Basis(x,way.stoop*up/3.)*Basis(z,lift*way.sway*up/3.))
 	turn(s,bones.neck_01,Basis(x,way.head*up)*Basis(z,-lift*way.sway*up*.5))
@@ -76,10 +87,12 @@ func bend(s: Skeleton3D):
 		var fore: int = bones["lowerarm"+side[0]]
 		var down: Vector3 = (s.get_bone_global_pose(fore).origin-s.get_bone_global_pose(arm).origin).normalized()
 		var hangs := clampf(-down.y*1.6-.5,0.,1.)*up
-		turn(s,arm,Basis(z,side[1]*way.arms*hangs))
+		turn(s,arm,Basis(z,side[1]*way.arms*hangs)*Basis(x,-way.get("hang",0.)*hangs))
 		turn(s,fore,Basis(z,-side[1]*way.elbow*hangs))
-		turn(s,bones["thigh"+side[0]],Basis(z,side[1]*way.legs*up))
-		turn(s,bones["foot"+side[0]],Basis(z,-side[1]*way.legs*up))
+		turn(s,bones["thigh"+side[0]],Basis(z,side[1]*way.legs*up)*Basis(x,-knees))
+		if knees>0.:
+			turn(s,bones["calf"+side[0]],Basis(x,knees*2.))
+		turn(s,bones["foot"+side[0]],Basis(z,-side[1]*way.legs*up)*Basis(x,-knees))
 
 func turn(s: Skeleton3D,bone: int,by: Basis):
 	var above := s.get_bone_global_pose(s.get_bone_parent(bone)).basis.orthonormalized()

@@ -19,9 +19,9 @@ const RACE := [
 	{"size":.90,"legs":.84,"trunk":.90,"neck":.86,"arms":1.18,"shoulders":.88,"chest":.86,"waist":.86,"hips":.90,"limb":.80,"head":1.26},
 	{"size":.92,"legs":.79,"trunk":.90,"neck":.78,"arms":.92,"shoulders":.90,"chest":1.,"waist":1.14,"hips":1.08,"limb":.98,"head":1.22},
 	{"size":1.24,"legs":.95,"trunk":1.03,"neck":.80,"arms":1.12,"shoulders":1.30,"chest":1.34,"waist":1.13,"hips":1.08,"limb":1.38,"head":1.10,"hands":1.25,"feet":1.14,"sister":.60},
-	{"size":1.125,"legs":1.05,"trunk":1.01,"neck":1.10,"arms":1.02,"shoulders":.98,"chest":.95,"waist":.93,"hips":.96,"limb":.93,"head":.99},
-	{"size":1.17,"legs":.98,"trunk":1.02,"neck":.90,"arms":1.05,"shoulders":1.12,"chest":1.14,"waist":1.07,"hips":1.03,"limb":1.17,"head":1.02},
-	{"size":1.29,"legs":1.05,"trunk":.98,"neck":.90,"arms":1.27,"shoulders":1.10,"chest":1.08,"waist":.94,"hips":.96,"limb":1.04,"head":1.08}]
+	{"size":1.125,"legs":1.08,"trunk":1.02,"neck":1.14,"arms":1.03,"shoulders":1.02,"chest":.95,"waist":.86,"hips":.93,"limb":.90,"head":.98,"hands":.96,"feet":.97,"throat":1.02},
+	{"size":1.17,"legs":.98,"trunk":1.03,"neck":.88,"arms":1.07,"shoulders":1.18,"chest":1.20,"waist":1.04,"hips":1.03,"limb":1.24,"head":1.04,"hands":1.12,"feet":1.06,"throat":1.14,"sister":.75},
+	{"size":1.29,"legs":1.03,"trunk":1.02,"neck":1.12,"arms":1.32,"shoulders":1.17,"chest":1.09,"waist":.86,"hips":.94,"limb":1.08,"head":1.07,"hands":1.42,"feet":1.34,"throat":1.14,"sister":.70}]
 const WOMAN := {"size":.935,"legs":1.04,"trunk":.97,"neck":1.06,"arms":.95,"shoulders":.80,"chest":.86,"waist":.76,"hips":1.06,"limb":.78,"head":.97,"hands":.90,"feet":.94}
 const KEYS := ["size","legs","trunk","neck","arms","shoulders","chest","waist","hips","limb","head","hands","feet"]
 # Where a people is made otherwise than the hero, on the points of whatever it
@@ -33,9 +33,17 @@ const FORM := {
 		[Vector3(.10,1.31,.11),Vector3(.11,.09,.09),Vector3(.0,.0,.028)],
 		[Vector3(.17,1.24,-.03),Vector3(.07,.12,.12),Vector3(.030,.0,-.010)],
 		[Vector3(.0,1.36,-.13),Vector3(.16,.12,.09),Vector3(.0,.0,-.022)],
-		[Vector3(.0,1.06,.12),Vector3(.13,.09,.10),Vector3(.0,.0,.010)]]}
+		[Vector3(.0,1.06,.12),Vector3(.13,.09,.10),Vector3(.0,.0,.010)]],
+	10:[[Vector3(.085,1.455,-.02),Vector3(.075,.055,.09),Vector3(.0,.024,-.002)],
+		[Vector3(.215,1.405,-.01),Vector3(.075,.10,.12),Vector3(.003,.016,.0)],
+		[Vector3(.10,1.31,.11),Vector3(.11,.09,.09),Vector3(.0,.0,.016)],
+		[Vector3(.17,1.24,-.03),Vector3(.07,.12,.12),Vector3(.018,.0,-.005)]],
+	11:[[Vector3(.0,1.40,-.13),Vector3(.17,.13,.10),Vector3(.0,.012,-.038)],
+		[Vector3(.09,1.455,-.03),Vector3(.07,.055,.09),Vector3(.0,.026,-.010)],
+		[Vector3(.17,1.25,-.03),Vector3(.07,.11,.12),Vector3(.022,.0,-.008)],
+		[Vector3(.0,1.08,.10),Vector3(.13,.09,.09),Vector3(.0,.0,-.014)]]}
 # Thicker towards the hand: the forearms of those who carry iron.
-const FOREARM := {8:.30}
+const FOREARM := {8:.30,10:.16,11:.34}
 # How much one step of build adds to each part.
 const HEAVY := {"shoulders":.03,"chest":.07,"waist":.10,"hips":.06,"limb":.09}
 static var skins := {}
@@ -48,6 +56,7 @@ static func plan(origin: int,list: Array) -> Dictionary:
 	for key in KEYS:
 		p[key] = RACE[origin].get(key,1.)*(lerpf(1.,WOMAN[key],RACE[origin].get("sister",1.)) if list[Visage.SEX]==1 else 1.)*(1.+HEAVY.get(key,0.)*bulk)
 	p.size *= Visage.TALL[list[Visage.HEIGHT]]
+	p["throat"] = RACE[origin].get("throat",sqrt(p.limb))*(.92 if RACE[origin].has("throat") and list[Visage.SEX]==1 else 1.)
 	return p
 
 # Length of each bone, as the place of the next one, and thickness: x and z
@@ -55,7 +64,7 @@ static func plan(origin: int,list: Array) -> Dictionary:
 static func measure(p: Dictionary) -> Array:
 	var long := {"spine_01":p.trunk,"spine_02":p.trunk,"spine_03":p.trunk,"neck_01":p.trunk,"Head":p.neck}
 	var thick := {"pelvis":Vector3(p.hips,1.,p.hips),"spine_01":Vector3(p.waist,p.trunk,p.waist),"spine_02":Vector3(lerpf(p.waist,p.chest,.5),p.trunk,lerpf(p.waist,p.chest,.5)),
-		"spine_03":Vector3(p.chest,p.trunk,p.chest),"neck_01":Vector3(sqrt(p.limb),p.neck,sqrt(p.limb))}
+		"spine_03":Vector3(p.chest,p.trunk,p.chest),"neck_01":Vector3(p.throat,p.neck,p.throat)}
 	for side in ["_l","_r"]:
 		for finger in ["thumb","index","middle","ring","pinky"]:
 			for joint in ["_01","_02","_03"]:

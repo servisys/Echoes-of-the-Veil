@@ -41,10 +41,14 @@ const SETS := [
 # Classes that show their back: the cloak comes only with a mantle found.
 const OPEN := [6,8,9,11,12,13,14,15,16,17,18,19,20]
 # The first gear made by art/forged.py: how its pieces end, and their picture.
-const FORGES := {"Forged":"forged","Thief":"thief","Mage":"mage","Cleric":"cleric","Warden":"warden","Necro":"necro","Warlock":"warlock","Barbarian":"barbarian","Ossuary":"ossuary","Mapmaker":"mapmaker","Forgeman":"forgeman","Dreamer":"dreamer","Puppeteer":"puppeteer","Pack":"pack","Druid":"druid","Hemomancer":"hemomancer","Weaver":"weaver","Bard":"bard","Monk":"monk","Paladin":"paladin","Sorcerer":"sorcerer","Linen":"linen","Skin":"body","Iron":"rag_iron"}
+const FORGES := {"Forged":"forged","Thief":"thief","Mage":"mage","Cleric":"cleric","Warden":"warden","Necro":"necro","Warlock":"warlock","Barbarian":"barbarian","Ossuary":"ossuary","Mapmaker":"mapmaker","Forgeman":"forgeman","Dreamer":"dreamer","Puppeteer":"puppeteer","Pack":"pack","Druid":"druid","Hemomancer":"hemomancer","Weaver":"weaver","Bard":"bard","Monk":"monk","Paladin":"paladin","Sorcerer":"sorcerer","Linen":"linen","Skin":"body","Lean":"body_lean","Iron":"rag_iron","Halfelf":"rag_halfelf","Halforc":"rag_halforc","Troll":"rag_troll"}
 # Peoples with a body of their own (art/body.py) and what they wear before they
 # find anything (art/rags.py).
-const RAGS := {8:"Iron"}
+const RAGS := {
+	8:{"set":"Iron","skin":["Skin","Skin"],"bare":["Top","Arm"],"wears":["Top","Low","Wa","Cuff","Leg","Boot","Bind"]},
+	9:{"set":"Halfelf","skin":["Lean","Lean"],"bare":[],"wears":["Top","Low","Wa","Cuff","Leg","Boot"]},
+	10:{"set":"Halforc","skin":["Skin","Lean"],"bare":["Top","Arm"],"wears":["Top","Low","Wa","Cuff","Leg","Boot","Bind"]},
+	11:{"set":"Troll","skin":["Skin","Lean"],"bare":["Top","Arm","Leg","Foot"],"wears":["Top","Low","Wa","Cuff","Wrist","Leg","Bind"]}}
 # What goes under a breastplate found on the road in place of a piece of those.
 const OLDER := {"TopThief":["TopJerkin","WaBelt"],"TopMage":["TopRobe","WaSash"],"TopCleric":["TopMail","WaRope"],"TopWarden":["TopJerkin","WaBelt"],"TopNecro":["TopBone","WaPlain"],"TopWarlock":["TopRobe","NeHigh"],"TopMonk":["TopGi","WaRope"],"TopBard":["TopDoublet","WaBelt"],"TopDruid":["TopFur","WaRope"],"TopHemomancer":["TopCoat","WaVials"],"TopWeaver":["TopGi","WaSash"],"TopPack":["TopFur","WaBelt"],"TopDreamer":["TopVest","WaSash"],"TopPuppeteer":["TopDoublet","NeRuff"],"TopForgeman":["TopStrap","WaPlain"],"TopMapmaker":["TopCoat","WaBelt"],"TopOssuary":["TopBone","WaPlain"],"TopPaladin":["TopPlate","WaPlain"],"TopBarbarian":["TopStrap","WaPlain"],"TopSorcerer":["TopVest","WaSash"]}
 # What of the class one has earned, see champion.gd clad: the places of the body.
@@ -52,20 +56,25 @@ enum {CHEST,HANDS,LEGS,FEET,ARMS}
 # Pieces that hang around the neck and would fight with a collar of fur.
 const COLLARS := ["ShCape","ShRag","NeHigh","NeRuff","NeBeads"]
 static var pieces := {}
+static var opened := {}
 static var skin_: Skin
 static var sewn := {}
 static var cloths := {}
 
 static func piece(id: String) -> Mesh:
-	if pieces.is_empty():
-		# What art/forged.py makes hangs on the same bones, in the same order.
-		for file in ["garb"]+FORGES.values():
-			var scene: Node3D = load("res://assets/characters/%s.glb"%file).instantiate()
-			for mesh: MeshInstance3D in scene.find_children("*","MeshInstance3D",true,false):
-				pieces[String(mesh.name)] = Bulk.grown(mesh.mesh,String(mesh.name))
-				if mesh.skin and not skin_:
-					skin_ = mesh.skin
-			scene.free()
+	# Only what somebody wears is read. What art/forged.py and art/rags.py make
+	# hangs on the same bones, in the same order.
+	var set_ := painted(id)
+	for file in ["garb",set_]:
+		if file=="gear" or opened.has(file):
+			continue
+		opened[file] = true
+		var scene: Node3D = load("res://assets/characters/%s.glb"%file).instantiate()
+		for mesh: MeshInstance3D in scene.find_children("*","MeshInstance3D",true,false):
+			pieces[String(mesh.name)] = Bulk.grown(mesh.mesh,String(mesh.name))
+			if mesh.skin and not skin_:
+				skin_ = mesh.skin
+		scene.free()
 	return pieces.get(id)
 
 static func cloth(set_: String) -> ShaderMaterial:
@@ -205,24 +214,35 @@ static func choice(look: Node3D,job: int,woman: bool,helm: bool,origin:=0) -> Ar
 	if not clad[FEET] and not "FootBare" in ids:
 		swap.call("Boot","BootPoor")
 	if RAGS.has(origin):
-		var own: String = RAGS[origin]
+		var rag: Dictionary = RAGS[origin]
+		var flesh: String = rag.skin[int(woman)]
+		var dress := func(start: String):
+			if start in rag.wears:
+				ids.append(start+rag.set)
+			if start in rag.bare:
+				ids.append(start+flesh)
 		if not clad[CHEST]:
 			for start in ["Top","Arm","Wa"]:
-				swap.call(start,start+"Skin" if start!="Wa" else "Wa"+own)
-			ids.append_array(["Top"+own,"Low"+own])
+				swap.call(start,"")
+				dress.call(start)
+			dress.call("Low")
 			if woman:
-				ids.append("Bind"+own)
+				dress.call("Bind")
 			if not clad[HANDS]:
-				ids.append("Cuff"+own)
+				dress.call("Cuff")
+				dress.call("Wrist")
 		if not clad[LEGS]:
-			swap.call("Leg","Leg"+own)
+			swap.call("Leg","")
+			dress.call("Leg")
 		if not clad[FEET] and not "FootBare" in ids:
-			swap.call("Boot","Boot"+own)
+			swap.call("Boot","")
+			dress.call("Boot")
+			dress.call("Foot")
 		# The neck belongs to the body, whatever covers the rest.
-		ids.append("ThroatSkin")
+		ids.append("Throat"+flesh)
 		for id in ["Arm","Hand","Foot"]:
 			if id+"Bare" in ids:
-				swap.call(id,id+"Skin")
+				swap.call(id,id+flesh)
 	# The bracer of a ring is cut on the plate of old, or it would go through
 	# the forged steel.
 	if gear[5]>=0 and "ArmForged" in ids:
@@ -238,7 +258,7 @@ static func choice(look: Node3D,job: int,woman: bool,helm: bool,origin:=0) -> Ar
 		for id in COLLARS:
 			ids.erase(id)
 	# Steel on the forearm does not go through a wide sleeve.
-	if gear[5]>=0 and not "ArmPlate" in ids and not "ArmBare" in ids and not "ArmSkin" in ids and not "ArmLinen" in ids:
+	if gear[5]>=0 and not "ArmPlate" in ids and not "ArmBare" in ids and not "ArmSkin" in ids and not "ArmLean" in ids and not "ArmLinen" in ids:
 		swap.call("Arm","ArmSleeve")
 	if worn.size()>4:
 		var apt: bool = worn[2]>=0 and suits(job,2,Loot.FINDS[worn[2]][4])
@@ -303,7 +323,7 @@ static func wear(look: Node3D,job: int,origin: int,list: Array,helm: bool):
 	# The gorget closes the neck: no scarf.
 	var wrap: Node = look.find_child("Wrap",true,false)
 	if wrap:
-		wrap.visible = not "TopForged" in ids and not "TopSkin" in ids
+		wrap.visible = not "TopForged" in ids and not (RAGS.has(origin) and "Top"+RAGS[origin].set in ids)
 	if look.get_meta("garb","")!=key:
 		look.set_meta("garb",key)
 		if not sewn.has(key):

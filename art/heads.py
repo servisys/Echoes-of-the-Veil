@@ -137,9 +137,9 @@ for i in WHO:
         # The neck of the head only fills the one of the body (ThroatSkin of
         # rags.py), which bends: it is short and goes in under the skin.
         for _ in range(6):P[rim]=.5*P[rim]+.25*(P[np.roll(rim,1)]+P[np.roll(rim,-1)])
-        c=P[rim].mean(0);P[rim]=c+(P[rim]-c)*[.94,.94,1.]
+        c=P[rim].mean(0);P[rim]=c+(P[rim]-c)*np.array([people.get('rim',(.94,.94))[sex]]*2+[1.])
         for k,ring in enumerate(RINGS[1:],1):
-            q=P[rim]+(P[ring]-P[rim])*.28;c=q.mean(0);P[ring]=c+(q-c)*(1-.12*k)
+            q=P[rim]+(P[ring]-P[rim])*people.get('fall',(.28,.28))[sex];c=q.mean(0);P[ring]=c+(q-c)*(1-.12*k)
         ball=full.copy()
         for s,d in zip((1,-1),moved_):
             idx=np.arange(14598,14742);idx=idx[ball[idx,0]*s>0];ball[idx]+=d

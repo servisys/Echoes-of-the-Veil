@@ -58,7 +58,7 @@ const FACE := [[0,0,0,1,1],[0,0,0,0,0],[2,2,2,1,2],[0,0,0,0,0],[3,3,3,3,3],[2,2,
 # Peoples whose head is of the second generation (art/heads.py): a skin painted
 # and engraved for them, a neck, eyeballs behind the lids. The number is that
 # of the picture; the colour of the cheeks in it goes to the body.
-const SCULPTED := {IRON:Vector3(.232,.226,.226)}
+const SCULPTED := {IRON:Vector3(.232,.226,.226),HALFELF:Vector3(.545,.412,.345),HALFORC:Vector3(.300,.265,.196),TROLL:Vector3(.185,.248,.276)}
 const IRISES := [
 	["7a5a3a","3f78c0","4f9a4a","8a8f98","b8862a","2c2420"],
 	["9fd0ff","62ffd8","c79bff","ffe08a","ff9ab0","ffffff"],
@@ -409,7 +409,9 @@ static func cast(list: Array,origin: int) -> Color:
 	var tint: Color = FLESH[origin][list[SKIN]]
 	if SCULPTED.has(origin):
 		var first: Color = FLESH[origin][0]
-		return Color(tint.r/first.r,tint.g/first.g,tint.b/first.b)
+		# The skins of long ago were painted on two photographs.
+		var was: Vector3 = MEAN[FACE[origin][list[SKIN]]]/MEAN[FACE[origin][0]]
+		return Color(tint.r/first.r*was.x,tint.g/first.g*was.y,tint.b/first.b*was.z)
 	return tint
 
 static func bareness(list: Array,origin: int) -> Color:

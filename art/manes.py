@@ -1,4 +1,4 @@
-# Hair modelled in locks: python manes.py <heads.json.npz of the man> <of the woman> <manes.json> <people> [folder of the pictures]
+# Hair modelled in locks: python manes.py <folder of h<people><sex>.json.npz> - <manes.json> <people> [folder of the pictures]
 # A lock is a solid thing: it has a back that curves, a thickness, a root and
 # a tip, and hides what is behind it. No clouds of thin strips. Each sculpted
 # people has the hair of its own (STYLES), grown on its own skull. The same
@@ -8,12 +8,14 @@ import numpy as np
 from mathutils import Vector as V
 from mathutils.bvhtree import BVHTree
 from PIL import Image
-MAN,WOMAN,OUT=sys.argv[1:4];WHO=[int(i) for i in sys.argv[4].split(',')];IMAGES=sys.argv[5] if len(sys.argv)>5 else None
+FOLDER,_same,OUT=sys.argv[1:4];WHO=[int(i) for i in sys.argv[4].split(',')];IMAGES=sys.argv[5] if len(sys.argv)>5 else None
 unit=lambda v:v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-12)
 def sm(a,b,x):x=np.clip((x-a)/(b-a),0,1);return x*x*(3-2*x)
 class Skull:
     def __init__(s,file,i,sex):
-        d=np.load(file);s.p=d['p%d_%d'%(i,sex)];s.q=d['q'];s.n=d['n%d_%d'%(i,sex)];s.tree=BVHTree.FromPolygons([V(c) for c in s.p],[tuple(int(x) for x in f) for f in s.q]);s.mid=np.array([0,-.035,1.655]);s.sex=sex
+        d=np.load(file);s.p=d['p%d_%d'%(i,sex)];s.q=d['q'];s.n=d['n%d_%d'%(i,sex)];s.tree=BVHTree.FromPolygons([V(c) for c in s.p],[tuple(int(x) for x in f) for f in s.q]);s.mid=np.array([0,-.035,1.655]);s.sex=sex;s.i=i
+        # Ears do not lift the hair: they count as flat as the temple.
+        r=np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'head_layout.npz'))['p'];e=(abs(r[:,0])>.0735)&(r[:,1]>-.075)&(r[:,1]<.03)&(r[:,2]>1.55)&(r[:,2]<1.67);q=s.p.copy();q[e,0]=np.sign(r[e,0])*np.minimum(abs(q[e,0]),np.quantile(abs(s.p[~e][:,0][(r[~e][:,2]>1.60)&(r[~e][:,2]<1.67)]),.97));q[e,1]=np.clip(q[e,1],-.075,.03);s.bare=BVHTree.FromPolygons([V(c) for c in q],[tuple(int(x) for x in f) for f in s.q])
     def lay(s,q,gap):
         """A point pushed out until it lies that far from the skin."""
         h=s.tree.find_nearest(V(q));o=np.array(h[0]);n=np.array(h[1]);r=unit(o-s.mid)
@@ -21,9 +23,9 @@ class Skull:
         n=unit(n+r*.35);d=(q-o)@n
         if d<gap:q=o+n*gap
         return q,n
-    def on(s,way,gap=0.):
+    def on(s,way,gap=0.,ears=True):
         """Where a line from the middle of the head comes out."""
-        d=unit(np.array(way,float));h=s.tree.ray_cast(V(s.mid+d*.25),V(-d));o=np.array(h[0]);return o+d*gap,d
+        d=unit(np.array(way,float));h=(s.tree if ears else s.bare).ray_cast(V(s.mid+d*.30),V(-d));o=np.array(h[0]);return o+d*gap,d
 class Hair:
     def __init__(s,seed=1):s.p=[];s.n=[];s.uv=[];s.c=[];s.t=[];s.rng=np.random.default_rng(seed)
     def lock(s,P,N,w,thick,shade=1.,prof=None,across=5,tip=.10):
@@ -32,7 +34,7 @@ class Hair:
         k=(prof(t) if prof else (.72+.28*sm(0,.25,t))*(1-(1-tip)*sm(.45,1.,t)**1.3))
         for i in range(m):
             for e in np.linspace(-1,1,across):
-                h=(1-abs(e)**2.2)-.35*abs(e)**3;s.p.append(P[i]+S[i]*e*w*k[i]*.5+U[i]*thick*k[i]**.7*h);s.n.append(unit(U[i]+S[i]*e*.95));s.uv.append(((col+.5+e*.48)/4,t[i]));s.c.append((shade,1.))
+                h=(1-abs(e)**2.2)-.35*abs(e)**3;s.p.append(P[i]+S[i]*e*w*k[i]*.5+U[i]*thick*k[i]**.7*h);s.n.append(unit(U[i]+S[i]*e*.95));s.uv.append(((col+.5+e*.48)/4,t[i]*.95));s.c.append((shade,1.))
         for i in range(m-1):
             for j in range(across-1):
                 q=b+i*across+j;s.t+=[(q,q+1,q+across),(q+1,q+across+1,q+across)]
@@ -127,12 +129,99 @@ def iron(sk):
             for j in range(4):
                 b_=j*1.57;M=np.array([q+np.array([math.cos(b_)*.004*math.sin(t*3),math.sin(b_)*.004*math.sin(t*3),.003-.036*t]) for t in np.linspace(0,1,5)]);h.lock(M,np.tile(unit(np.array([math.cos(b_),math.sin(b_)+.3,0])),(5,1)),.0075,.0016,.9,tip=.05,across=3)
     return h
-STYLES={8:iron}
+# ------------------------------------------------- hair that covers the head
+def way(az,el):return np.array([math.sin(az)*math.cos(el),-math.cos(az)*math.cos(el),math.sin(el)])
+class Line:
+    """Where the hair begins: how high, going round from the forehead (0) to
+    the nape (pi). High above the ear, low behind it."""
+    def __init__(s,front=.60,temple=.50,ear=.24,behind=-.10,nape=-.58):s.k=[0,.45,.85,1.45,1.95,2.5,math.pi],[front,front+.03,temple,ear,behind,nape*.8,nape]
+    def __call__(s,az):return float(np.interp(abs(az),*s.k))
+def slerp(a,b,u):
+    w=math.acos(max(-1,min(1,float(a@b))));return a if w<1e-4 else (a*math.sin((1-u)*w)+b*math.sin(u*w))/math.sin(w)
+def cap(h,sk,edge,shade=.62,n=44,m=10,gap=.0022,top=1.5):
+    """Short hair on the skull itself, so that no skin shows between the locks."""
+    b=len(h.p)
+    for j in range(m):
+        for i in range(n+1):
+            az=-math.pi+2*math.pi*i/n;e=edge(az)+.03*math.sin(i*2.7)*(j==0);el=e+(0 if j==0 else .045+(top-e-.045)*((j-1)/(m-2)));d=way(az,el);P,_=sk.on(d,-.0016 if j==0 else gap,False);h.p.append(P);h.n.append(d);h.uv.append((i/n*4%1. if False else abs((i/n*6)%2-1),.70*(1-j/(m-1))+.02));h.c.append((shade*(.75 if j==0 else 1.),1.))
+    for j in range(m-1):
+        for i in range(n):q=b+j*(n+1)+i;h.t+=[(q,q+1,q+n+1),(q+1,q+n+2,q+n+1)]
+def flow(h,sk,edge,rows,around,end,fall,vol=.010,w=.020,thick=.0045,steps=10,shade=.85,wild=.0,tip=.12,part=0.,back_=True,only=None,lift=.0,curl=0.,start=0.):
+    """Locks rooted over the whole head. end(az,j): the place on the head they
+    are combed to; fall(az): how far they hang below it."""
+    r=h.rng
+    for j in range(rows):
+        f=start+(1-start)*(j/rows)**.85;n=max(3,int(round(around*math.cos(min(1.45,.25+f*1.15)))))
+        for i in range(n):
+            az=-math.pi+2*math.pi*(i+.5*(j%2)+.5+.35*(r.random()-.5))/n
+            if only and not only(az,f):continue
+            e=edge(az);el=e+(1.42-e)*f+.03*r.normal()*(j>0);d0=way(az,el);side=1. if (math.sin(az)*math.cos(el)-part)>=0 else -1.;az1,el1=end(abs(az),f);d1=way(side*az1,el1+.05*r.normal());L=[];up=max(3,int(round(steps*(.62 if fall else 1.))))
+            deep=.0010+vol*(.25+.75*f)*(.85+.3*r.random());crown=.013*max(0.,1-abs(f-.55)*1.1);long=fall(abs(az),f)*(.86+.28*r.random()) if fall else 0
+            for k in range(up):
+                u=k/(up-1);d=slerp(d0,d1,u);g=.0008-(.0045 if f>.05 else .0012)*max(0.,1-u*5)+crown*max(0.,d[2])**2*min(1.,u*3+f)+deep*math.sin(min(1.,u*1.7+.05)*math.pi/2)+lift*math.sin(u*math.pi)**.7*(.6+.6*f);L.append(sk.on(d,g,False)[0])
+            if long:
+                a=L[-1];v=unit(L[-1]-L[-2]);out=np.array([side*math.sin(az1),-math.cos(az1),0]);ph=r.random()*6.28
+                for k in range(1,steps-up+1):
+                    u=k/(steps-up);p_=a+v*.030*(1-(1-u)**2)+np.array([0,0,-long*u])+out*(.010*u)+curl*np.array([math.cos(ph+u*9),math.sin(ph+u*9),0])*u;L.append(back(p_) if back_ else p_)
+            L=np.array(L)
+            if wild:L[1:]+=r.normal(size=(len(L)-1,3))*wild*np.linspace(.2,1,len(L)-1)[:,None]
+            L=line(L,steps);N=unit(L-np.array([0,.0,1.0])*L*0-np.array([0,-.015,1.]) * np.array([1,1,0])-np.c_[np.zeros((steps,2)),np.minimum(L[:,2],sk.mid[2])]);ww=w*(.82+.4*r.random());h.lock(L,N,ww,thick*(.8+.5*r.random()),shade*(.86+.20*r.random())*(.88+.14*f),tip=tip,across=4,prof=lambda t,q=tip:(.42+.58*sm(0,.16,t))*(1-(1-q)*sm(.55,1.,t)**1.5))
+def tie(h,c,axis,r,long,n=16,drop=None,w=.017,spread=.030,shade=.9):
+    """A tail that leaves a ring: c the ring, axis where the hair points."""
+    g=h.rng;ax=unit(np.array(axis,float));h.ring(c+ax*.006,ax,r,.0075,face=[1,0,0])
+    for k in range(n):
+        a=k*2.39996;q=math.sqrt((k+.5)/n);x,y=math.cos(a)*q,math.sin(a)*q;l=long*(.82+.3*g.random());b=c+ax*.010;pts=[b+np.array([x*r*.6,y*r*.4,y*r*.4]),b+ax*.035+np.array([x*spread*.7,y*.012,0]),b+ax*.052+np.array([x*spread,y*.016,-l*.28]),b+ax*.050+np.array([x*spread*1.1+.004*g.normal(),y*.018,-l*.64]),b+ax*.044+np.array([x*spread*.7+.007*g.normal(),y*.014,-l])];L=np.array([back(z) for z in line(pts,11)]);h.lock(L,unit(np.tile(np.array([x,y+.9,.2]),(11,1))),w*(.9+.4*g.random()),.0050,shade*(.80+.25*g.random()),tip=.07,across=4)
+def plait(h,sk,pts,w,turns,m=30,rings=(),on_=False,shade=.92,tuft=True):
+    L=np.array([back(q) for q in line(pts,m)]);N=unit(L-np.c_[np.zeros(m),np.full(m,-.02),L[:,2]]);h.braid(L,N,w,turns,.68,shade)
+    for t in rings:i=int(t*(m-1));h.ring(L[i],L[min(m-1,i+1)]-L[i-1],w*.86,.0058,10)
+    if tuft:
+        q=L[-1]
+        for k in range(4):
+            b=k*1.57;M=np.array([q+np.array([math.cos(b)*.35*w*math.sin(t*3),math.sin(b)*.35*w*math.sin(t*3),.003-.034*t]) for t in np.linspace(0,1,5)]);h.lock(M,np.tile(unit(np.array([math.cos(b),math.sin(b)+.3,0])),(5,1)),w*.72,.0016,shade,tip=.05,across=3)
+def halfelf(sk):
+    """Long and combed back, two thin plaits from the temples; the ears free."""
+    h=Hair(19+sk.sex);girl=sk.sex==1;edge=Line(.46 if girl else .50,.45 if girl else .56,.32,-.02,-.55);cap(h,sk,edge)
+    flow(h,sk,edge,6,34,(lambda a,f:(max(a,math.pi-.62*min(a,1.45)),-.42)),lambda a,f:(.235 if girl else .135)*(1-.12*f),vol=.013 if girl else .010,w=.0215,steps=11,part=0.,lift=.004 if girl else .002)
+    for s in(1,-1):
+        a=sk.on(way(s*1.00,.60),.005,False)[0];b=sk.on(way(s*1.55,.46),.012,False)[0];c=sk.on(way(s*2.25,.28),.017,False)[0];e=sk.on(way(s*2.95,.10),.021,False)[0];plait(h,sk,[a,b,c,e],.0066,7,24,tuft=False)
+    k=sk.on(way(math.pi,.04),.013,False)[0];h.ring(k,[0,.12,-1],.0120,.0075,face=[1,0,0]);plait(h,sk,[k,k+[0,.003,-.05],k+[0,.000,-.13 if girl else -.09]],.0085,6,20,(.9,))
+    return h
+def halforc(sk):
+    """The man: shaved sides, the rest pulled back into a knot of iron. The
+    woman: heavy ropes of hair with rings."""
+    h=Hair(29+sk.sex)
+    if sk.sex==0:
+        edge=Line(.72,.80,.92,.80,.62);cap(h,sk,edge,.55);T,_=sk.on(way(math.pi,.62),.016,False);flow(h,sk,edge,4,30,lambda a,f:(math.pi-.10,.64),None,vol=.010,w=.0195,steps=9,shade=.88);tie(h,T,[0,.8,.45],.0165,.150,15)
+        return h
+    edge=Line(.50,.50,.34,.0,-.5);cap(h,sk,edge,.5);r=h.rng
+    for j,(f,n) in enumerate(((.0,19),(.25,16),(.52,12),(.78,7))):
+        for i in range(n):
+            az=-math.pi+2*math.pi*(i+.5+.25*(r.random()-.5))/n;e=edge(az);el=e+(1.42-e)*f;s=1. if math.sin(az)>=0 else -1.;a=abs(az);d0=way(az,el);d1=way(s*max(a,math.pi-.62*min(a,1.45)),-.32);L=[sk.on(slerp(d0,d1,u),.003-.0025*max(0.,1-u*5)+.016*max(0.,slerp(d0,d1,u)[2])**2+.010*(f+.3)*math.sin(min(1,u*1.6)*math.pi/2),False)[0] for u in np.linspace(0,1,6)];l=(.12+.10*r.random())*(1.15-.3*f);q=L[-1];L+=[q+np.array([s*.006,.012,-l*.4]),q+np.array([s*.010+.004*r.normal(),.014,-l])];L=np.array([back(z) for z in line(L,13)]);N=unit(L-np.array([0,-.02,0])-np.c_[np.zeros((13,2)),np.minimum(L[:,2],1.655)])
+            h.lock(L,N,.0195,.0100,.74+.22*r.random(),tip=.45,across=4,prof=lambda t,p=r.random()*6:(.35+.65*sm(0,.14,t))*(.95-.25*t)*(1+.07*np.sin(t*34+p)))
+            if r.random()<.28:k=int(8+3*r.random());h.ring(L[k],L[k+1]-L[k-1],.0098,.0060,10)
+    return h
+def troll(sk):
+    """A crest of stiff spikes from the brow to the nape, like a fan of flames;
+    hers is lower and ends in plaits."""
+    h=Hair(37+sk.sex);r=h.rng;girl=sk.sex==1;lean=lambda x,a:np.array([x,math.sin(a),math.cos(a)])
+    for row,(n,w0) in enumerate(((15,.0),(14,.30),(14,-.30),(12,.13),(12,-.13))):
+        for i in range(n):
+            u=(i+.5*(row%2)+.3*r.random())/n;a=-.98+u*2.75;q=lean(w0*(.9 if row<3 else 1.),a);P,d=sk.on(q,-.002,False);big=(.100 if not girl else .070)*(.55+.65*math.sin(min(1,u*1.25+.12)*math.pi)**.8)*(.86+.3*r.random());t_=unit(np.array([0,math.cos(a),-math.sin(a)]));side=np.array([math.copysign(1,w0) if w0 else r.normal()*.4,0,0]);G=unit(d*1.05+t_*(.42+.35*u)+side*(.34 if row in(1,2) else .13))
+            L=line([P,P+d*big*.30+G*big*.12,P+d*big*.42+G*big*.42,P+G*big+t_*big*.22],8);N=unit(side+np.array([0,-.35,.25])+d*.1);N=np.tile(N,(8,1));h.lock(L,N,.030 if row<3 else .024,.0085,.78+.28*r.random(),tip=.02,across=5,prof=lambda t:(.62+.45*np.sin(np.pi*np.clip(t*1.1+.06,0,1)))*(1-t**2.2)+.02)
+    if girl:
+        for s in(1,-1):
+            for k,(a,el,l) in enumerate(((1.05,.62,.17),(1.95,.22,.21),(2.55,-.02,.24))):
+                p=sk.on(way(s*a,el),.004,False)[0];q=sk.on(way(s*(a+.25),el-.35),.012,False)[0];plait(h,sk,[p,q,q+np.array([s*.010,.006,-l*.5]),q+np.array([s*.014,.004-.02*(k==0),-l])],.0096,7,24,(.55,.88))
+    else:
+        for s in(1,-1):
+            p=sk.on(way(s*1.05,.45),.003,False)[0];q=p+np.array([s*.010,-.010,-.045]);plait(h,sk,[p,q,q+np.array([s*.006,-.008,-.060]),q+np.array([s*.004,-.012,-.115])],.0088,6,22,(.5,.86))
+    return h
+STYLES={8:iron,9:halfelf,10:halforc,11:troll}
 if __name__=='__main__':
     styles={}
     for i in WHO:
-        for sex,f in((0,MAN),(1,WOMAN)):
-            t0=time.time();h=STYLES[i](Skull(f,i,sex));styles['own%d%d'%(i,sex)]=h.close(None);print('INFO:x hair',i,sex,len(h.p),len(h.t),'%.1fs'%(time.time()-t0))
+        for sex in(0,1):
+            t0=time.time();f=FOLDER+'/h%d%d.json.npz'%(i,sex);h=STYLES[i](Skull(f,i,sex));styles['own%d%d'%(i,sex)]=h.close(None);print('INFO:x hair',i,sex,len(h.p),len(h.t),'%.1fs'%(time.time()-t0))
     json.dump(dict(some=True,heads={},styles=styles),open(OUT,'w'))
     if IMAGES:
         # Four bundles of single hairs, closed: light, dark, and a frayed end.

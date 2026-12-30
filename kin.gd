@@ -217,10 +217,16 @@ static func wear(look: Node3D,origin: int,helm: bool,job:=-1,list:=[]):
 		HALFELF:
 			hang(seat,HALFELF,helm or job==2,list,1.32)
 		HALFORC:
-			put(seat,"Tusks2",paint("tusk",plain.bind(Color("d8c9a4"))))
+			if Visage.SCULPTED.has(origin):
+				put(seat,"Fangs",paint("fangs",horn),Visage.part("Fangs",origin,list))
+			else:
+				put(seat,"Tusks2",paint("tusk",plain.bind(Color("d8c9a4"))))
 			hang(seat,HALFORC,helm or job==2,list,1.32)
 		TROLL:
-			put(seat,"Tusks%d"%(4 if woman else 3),paint("tusk",plain.bind(Color("d8c9a4"))))
+			if Visage.SCULPTED.has(origin):
+				put(seat,"Fangs",paint("fangs",horn),Visage.part("Fangs",origin,list))
+			else:
+				put(seat,"Tusks%d"%(4 if woman else 3),paint("tusk",plain.bind(Color("d8c9a4"))))
 			hang(seat,TROLL,helm or job==2,list,1.12)
 	for node in look.traits:
 		for part in node.find_children("*","GeometryInstance3D",true,false):
