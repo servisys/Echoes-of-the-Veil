@@ -104,7 +104,7 @@ npx wrangler d1 migrations apply echoes-prova --env prova --remote
 npx wrangler deploy --env prova --assets <cartella della pagina>
 ```
 
-Il nome `echoes-prova.layertre.it` lo crea il Worker, perché la zona è su Cloudflare. La cartella della pagina è la parte leggera del sito: una risorsa del Worker non può superare 25 MiB, quindi i pacchetti del gioco e `index.wasm` stanno altrove. L'ambiente di produzione si aggiunge a `wrangler.jsonc` solo quando il proprietario lo decide.
+Il nome `echoes-prova.layertre.it` lo crea il Worker, perché la zona è su Cloudflare. La cartella della pagina è la parte leggera del sito: una risorsa del Worker non può superare 25 MiB, quindi i pacchetti del gioco e `index.wasm` stanno altrove. L'ambiente di produzione è già in `wrangler.jsonc`, ma non è aperto: vedi [Il giorno della produzione](#il-giorno-della-produzione).
 
 `GET /api/salute` dice se il Worker e il database stanno bene. `npx wrangler rollback --env prova` torna alla versione precedente del Worker, e `npx wrangler d1 time-travel` a un momento precedente del database.
 
@@ -118,14 +118,35 @@ Limiti del piano gratuito: 100.000 richieste al giorno in tutto l'account e 10 m
 
 ## Il sito
 
-`npm ci` in `accounts/`, poi `scripts/public_web.py` con `VEIL_ACCOUNT=required`. Senza informativa (`VEIL_PRIVACY`, il suo indirizzo) si ferma; per un ambiente di prova si dichiara `VEIL_TRIAL=1`.
+`npm ci` in `accounts/`, poi `scripts/public_web.py` con `VEIL_ACCOUNT=required`. L'informativa è `page/privacy.html` e va online a `/privacy/`: `VEIL_OWNER` dice chi è il titolare, `VEIL_CONTACT` l'email a cui scrivere. Senza tutti e due si ferma; per un ambiente di prova si dichiara `VEIL_TRIAL=1`. Se cambia ciò che si conserva, chi lo tratta o per quanto, cambiano insieme la tabella qui sopra, l'informativa e la sua data, `NOTICE` in `public_web.py`.
 
 La schermata d'avvio offre anche le app da installare. `VEIL_APPS` è la cartella con i file di `scripts/apps.sh`, `VEIL_APPS_AT` l'indirizzo da cui si scaricheranno: la pagina prende da lì nome, versione e peso dell'ultima, e non copia niente. Serve anche il file `.pezzi` accanto a ogni installatore, che va pubblicato con lui: da lì le app già installate prendono solo ciò che è cambiato. Senza, restano le istruzioni per installare dal browser su iPhone e Mac.
+
+## Il giorno della produzione
+
+Solo con il sì esplicito del proprietario. La produzione ha indirizzo, database e limiti suoi; con la prova condivide soltanto le due app di Entra. I personaggi della prova non passano da soli: si portano con Esporta e Importa.
+
+Prima, una volta sola:
+
+1. L'informativa è stata letta e approvata, e si sanno titolare ed email. Con Contabo l'accordo sui dati personali va concluso a mano: nel suo pannello, Data Processing Agreement.
+2. In Entra `https://echoes.layertre.it/accesso/` è tra gli indirizzi di ritorno, di tipo Single-page application, in tutte e due le app: Layer3 Giochi e quella aziendale.
+3. Su Cloudflare un record A `echoes-vps`, solo DNS, verso il VPS. Sul VPS `bash install.sh produzione echoes-vps.layertre.it echoes.layertre.it`.
+4. `npx wrangler d1 create echoes-produzione --jurisdiction=eu`; il suo ID prende il posto di `DA-CREARE` in `wrangler.jsonc`. Finché c'è quella parola niente si può pubblicare.
+
+Poi, a ogni versione:
+
+1. `VEIL_OWNER=… VEIL_CONTACT=… bash scripts/pc/build.sh … produzione`. Non fa le app: quelle pubbliche vogliono nome e chiavi proprie.
+2. Il pacchetto sul VPS, con `veil pubblica produzione`.
+3. `npx wrangler d1 migrations apply echoes-produzione --env produzione --remote`, poi `npx wrangler deploy --env produzione --assets <cartella della pagina>`.
+4. Si prova `https://echoes.layertre.it/api/salute`, un ingresso vero per ogni modo e un personaggio che arriva su un secondo dispositivo.
+
+Per ultimo, quando tutto questo va bene, il vecchio indirizzo di GitHub: su una copia di `gh-pages`, `python3 scripts/moved.py <copia> https://echoes.layertre.it/` e un commit. Chi non ha personaggi lì passa subito al nuovo indirizzo; chi ne ha li scarica prima. Il gioco vecchio resta a `gioco.html`. Si torna indietro annullando quel commit. Da allora `release-web.sh --publish` si ferma, per non cancellare il rimando.
 
 ## Prove
 
 - `node --test accounts/test.mjs`: il servizio sul motore di D1 e il Worker intero, con un Entra simulato che firma come quello vero;
 - `node accounts/page.test.cjs`: le pagine, in Chromium;
+- `node tests/moved.cjs`: il rimando dal vecchio indirizzo;
 - `node tests/cloud.mjs`: il gioco e il servizio, due dispositivi, senza rete, sessione scaduta;
 - `node tests/account.cjs <sito>`: il giro intero con il gioco esportato.
 

@@ -757,3 +757,16 @@ test('the Worker, as wrangler packs it and with the settings of the trial', asyn
 		rmSync(folder, { recursive: true })
 	}
 })
+
+test('the trial and the production share nothing but the way in', () => {
+	const text = readFileSync(new URL('wrangler.jsonc', import.meta.url), 'utf8'), { prova, produzione } = JSON.parse(text.replace(/^\s*\/\/.*$/gm, '')).env
+	const one = (all, what) => [all.routes[0].pattern, all.d1_databases[0].database_id, all.d1_databases[0].database_name, all.ratelimits[0].namespace_id, all.vars.SITE][what]
+	for (let i = 0; i < 5; i++) assert.notEqual(one(prova, i), one(produzione, i))
+	for (const all of [prova, produzione]) {
+		assert.equal(all.vars.SITE, `https://${one(all, 0)}`)
+		// Without it wrangler would make a database by itself, outside Europe too.
+		assert.ok(one(all, 1))
+	}
+	const same = ({ vars: { SITE, ...vars }, routes, d1_databases, ratelimits, ...rest }) => ({ vars, rest })
+	assert.deepEqual(same(produzione), same(prova))
+})

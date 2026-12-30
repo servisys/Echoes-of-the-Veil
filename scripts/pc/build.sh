@@ -1,14 +1,22 @@
 #!/usr/bin/env bash
-# Builds one trial version whole, from commits, and publishes nothing: the page
+# Builds one version whole, from commits, and publishes nothing: the page
 # for the Worker, the package of the VPS and the installers, all from the same
 # exports, because two exports of Godot never give the same files.
-# usage: build.sh REPOSITORY GAME-COMMIT APPS-COMMIT OUT
+# usage: build.sh REPOSITORY GAME-COMMIT APPS-COMMIT OUT [prova|produzione]
 #   OUT   a new folder: receives app/, pagina/, the package and SHA256.txt
+# "produzione" wants VEIL_OWNER and VEIL_CONTACT for the privacy notice, and has
+# no installers yet: the public apps need a name and keys of their own.
 # VEIL_KEYSTORE and VEIL_KEYSTORE_PASS_FILE sign the Android package; without
 # them only the Windows installers are made, and the page offers only those.
 set -euo pipefail
 repo="$(cd "${1:?}" && pwd)" game="${2:?}" apps="${3:?}" out="${4:?}"
-site=https://echoes-prova.layertre.it files=https://echoes-prova-vps.layertre.it
+env="${5:-prova}"
+case "$env" in
+    prova) site=https://echoes-prova.layertre.it files=https://echoes-prova-vps.layertre.it; export VEIL_TRIAL=1 ;;
+    produzione) site=https://echoes.layertre.it files=https://echoes-vps.layertre.it; unset VEIL_TRIAL
+        : "${VEIL_OWNER:?Who answers for the data}" "${VEIL_CONTACT:?The address to write to}"; export VEIL_OWNER VEIL_CONTACT ;;
+    *) echo 'prova or produzione' >&2; exit 2 ;;
+esac
 [ ! -e "$out" ] || { echo "$out exists already" >&2; exit 2; }
 mkdir -p "$out/app" "$out/log"
 out="$(cd "$out" && pwd)"
@@ -30,11 +38,15 @@ run() { local log="$out/log/$1.txt"; shift; "$@" >"$log" 2>&1 || { tail -40 "$lo
 git -C "$repo" worktree add -q --detach "$work/game" "$game"
 git -C "$repo" worktree add -q --detach "$work/apps" "$apps"
 
+offer=()
+if [ "$env" = prova ]; then
 say 'Installers'
 kinds=(windows)
 if [ -n "${VEIL_KEYSTORE:-}" ]; then kinds+=(android); else echo 'No key: no Android package'; fi
 (cd "$work/apps"; VEIL_SITE="$site" run apps bash scripts/apps.sh "$out/app" "${kinds[@]}")
 rm -f "$out"/app/*.zip
+offer=(VEIL_APPS="$(native "$out/app")" VEIL_APPS_AT="$files/app")
+fi
 
 cd "$work/game"
 say 'Game'
@@ -56,17 +68,16 @@ kill "$server"; server=
 
 say 'Page and package'
 run npm npm ci --prefix accounts
-VEIL_ACCOUNT=required VEIL_TRIAL=1 VEIL_APPS="$(native "$out/app")" VEIL_APPS_AT="$files/app" \
-    run site python3 scripts/public_web.py "$work/site"
-run package bash scripts/vps-package.sh prova "$work/site" "$out"
+run site env VEIL_ACCOUNT=required "${offer[@]}" python3 scripts/public_web.py "$work/site"
+run package bash scripts/vps-package.sh "$env" "$work/site" "$out"
 
 # The page must ask only for what this very build gives to the VPS. The pieces
 # of an update are named only where the installed games look, in versione.json.
-package="$(cd "$out"; ls veil-prova-*.tar.gz)"
+package="$(cd "$out"; ls veil-"$env"-*.tar.gz)"
 (cd "$out"; tar -tzf "$package" | sed -n 's|^files/||p' | grep . | sort) >"$work/given"
 grep -ohE "$files/(app/)?[A-Za-z0-9._-]+" "$out/pagina/index.html" "$out/pagina/accesso/index.html" "$out/pagina/versione.json" | sed "s|$files/||" | sort -u >"$work/asked"
-(cat "$work/given"; cd "$out"; ls app/*) | sort >"$work/all"
+(cat "$work/given"; cd "$out"; find app -type f) | sort >"$work/all"
 diff "$work/asked" "$work/all" || { echo 'The page and the files do not match' >&2; exit 1; }
-(cd "$out"; sha256sum "$package" app/* $(find pagina -type f | sort) >SHA256.txt)
+(cd "$out"; sha256sum "$package" $(find app pagina -type f | sort) >SHA256.txt)
 say "Done: $package"
 grep -v pagina/ "$out/SHA256.txt"

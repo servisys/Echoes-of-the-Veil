@@ -9,6 +9,10 @@ scratch=$(mktemp -d)
 trap 'if [[ -n "${server:-}" ]]; then kill "$server" 2>/dev/null || true; fi; rm -rf -- "$scratch"' EXIT
 git fetch origin gh-pages:refs/remotes/origin/gh-pages
 base=$(git rev-parse origin/gh-pages)
+# After the move (scripts/moved.py) a new version here would take the sign away.
+if git show "$base:index.html" | grep -q 'name="veil-moved"' && [[ "$1" == --publish ]]; then
+    echo 'The game has moved: this address only sends people on' >&2; exit 1
+fi
 mkdir -p "$scratch/game/build" "$scratch/site"
 git archive "$source_sha" | tar -x -C "$scratch/game"
 for file in Godot-LICENSE.txt Godot-COPYRIGHT.txt; do
@@ -59,6 +63,7 @@ node "$scratch/game/tests/lost.cjs" "http://127.0.0.1:$(cat "$scratch/port")/"
     node --test accounts/test.mjs
     node accounts/page.test.cjs
     XDG_DATA_HOME="$scratch/data" node tests/cloud.mjs
+    node tests/moved.cjs
     node tests/app.mjs
     node tests/renew.mjs
     node tests/ota.mjs

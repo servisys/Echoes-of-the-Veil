@@ -664,3 +664,6 @@ Goes to the trial first; not on the public site. The owner found the fights won 
 
 ## A phone turned during the preparation • 2026-12-30
 On the trial 0.1.362.941 the owner's iPhone still showed the upright page cut, at step 2: the engine had started before the page was laid out again, either on the early word of the phone or with the button "Avvia comunque". See ARCHITECTURE.md, "The loading page". `tests/load.cjs` tries the early word, a phone that cannot be turned and a width that never comes. Not tried on a real iPhone. The compressed pack for phones, pull request 36, was published as gh-pages 095d446, Pages run 52393322925.
+
+## Production made ready, not opened • 2026-12-30
+The owner asked for the privacy notice, the production environment and the sign at the old address, without publishing. See accounts/README.md, "Il giorno della produzione". The notice waits for the owner's reading, for who answers for the data and for an address to write to; the production database does not exist, and the build and wrangler refuse until then. The public apps still need a name and keys of their own. `scripts/pc/build.sh` with `produzione` has not been run.

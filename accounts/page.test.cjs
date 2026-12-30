@@ -4,7 +4,7 @@
 const { chromium } = require('playwright')
 const { createHash } = require('node:crypto')
 const { execFileSync } = require('node:child_process')
-const { mkdtempSync, mkdirSync, writeFileSync } = require('node:fs')
+const { existsSync, mkdtempSync, mkdirSync, writeFileSync } = require('node:fs')
 const { tmpdir } = require('node:os')
 const { join } = require('node:path')
 const assert = require('node:assert/strict')
@@ -28,7 +28,13 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     writeFileSync(join(apps, `Echoes-of-the-Veil-0.1.10.1-${tipo}.pezzi`), Buffer.concat([words, end]))
   }
   mkdirSync(join(apps, 'chiave-di-prova'))
-  execFileSync('python3', [join(__dirname, 'page.test.py'), folder], { env: { VEIL_APPS: apps, VEIL_APPS_AT: 'https://files.example.test/app', ...process.env, VEIL_ACCOUNT: 'required', VEIL_TRIAL: '1', VEIL_ENTRA: HOST, VEIL_WORK: '1' } })
+  const build = more => execFileSync('python3', [join(__dirname, 'page.test.py'), folder], { stdio: 'pipe', env: { VEIL_APPS: apps, VEIL_APPS_AT: 'https://files.example.test/app', ...process.env, VEIL_ACCOUNT: 'required', VEIL_ENTRA: HOST, VEIL_WORK: '1', ...more } })
+  // Only a trial goes without the privacy notice, and that needs both words.
+  assert.throws(() => build({ VEIL_OWNER: 'Prova S.r.l.' }), /privacy notice/)
+  build({ VEIL_TRIAL: '1' })
+  assert.ok(!existsSync(join(folder, 'privacy')))
+  build({ VEIL_OWNER: 'Prova & Figli S.r.l.', VEIL_CONTACT: 'privacy@example.org' })
+  assert.ok(!existsSync(join(folder, 'accesso/privacy.html')))
   const db = await database()
   PEOPLE.clerk = { oid: 'bbbbbbbb-0000-4000-8000-000000000001', email: 'ada@firm.example', firm: FIRM }
   const { world, env } = trial('', PEOPLE, db)
@@ -73,6 +79,16 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
     assert.ok(await a.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     assert.equal(await a.page.getByRole('button', { name: 'Gioca senza account' }).count(), 0)
     await a.shot('ingresso')
+    await a.press('ENTRA')
+    await a.page.locator('#panel').getByRole('link', { name: 'informativa sulla privacy' }).click()
+    await a.title('Chi risponde dei dati')
+    const notice = await a.page.locator('main').innerText()
+    assert.match(notice, /Prova & Figli S\.r\.l\./)
+    assert.doesNotMatch(notice, /OWNER|CONTACT|DATE/)
+    assert.ok(await a.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    if (process.argv[2]) await a.page.screenshot({ path: `${process.argv[2]}/privacy.png`, fullPage: true })
+    await a.page.getByRole('link', { name: 'Torna all’ingresso' }).click()
+    await a.page.getByRole('button', { name: 'ENTRA', exact: true }).waitFor()
     // The game for each device: two files, two ways without one.
     assert.deepEqual(await a.page.locator('.place .get').evaluateAll(all => all.map(l => [l.textContent, l.href])),
       ['Windows windows.exe', 'Android android.apk'].map(one => one.split(' ')).map(([name, file]) => [`Scarica per ${name} • 2 MB`, `https://files.example.test/app/Echoes-of-the-Veil-0.1.10.1-${file}`]))

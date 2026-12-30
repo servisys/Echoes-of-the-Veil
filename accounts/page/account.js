@@ -124,6 +124,7 @@
 				button('Codice via email',() => travel(purpose,prompt))),
 			say(`${offices ? 'Microsoft aziendale è l’account di lavoro o di scuola. ' : ''}Usa lo stesso modo dell’altra volta, così ritrovi i tuoi personaggi.`,'small'),
 			code && say(`Dopo ti chiediamo di confermare il codice dell’app: ${code.slice(0,4)}-${code.slice(4)}.`,'small'),
+			root.dataset.privacy && el('p',{className:'small'},'Che cosa conserviamo, e per quanto: ',el('a',{href:root.dataset.privacy,textContent:'informativa sulla privacy'}),'.'),
 			row(button('Indietro',back,'quiet')));
 	}
 	// With a way in that they already have.

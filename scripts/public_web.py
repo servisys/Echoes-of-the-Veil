@@ -19,9 +19,13 @@ from pieces import words
 ACCOUNT = os.environ.get('VEIL_ACCOUNT','off')
 # The one that vouches for the players: only the host, nothing secret.
 ENTRA = os.environ.get('VEIL_ENTRA','https://layer3giochi.ciamlogin.com')
-# The address of the privacy notice. Without it the game with accounts is only
-# for trials: VEIL_TRIAL=1 says that this is one.
-PRIVACY = os.environ.get('VEIL_PRIVACY','')
+# Who answers for the data of the players, as the privacy notice names them, and
+# the address to write to. Without them the game with accounts is only for
+# trials: VEIL_TRIAL=1 says that this is one.
+OWNER = os.environ.get('VEIL_OWNER','')
+CONTACT = os.environ.get('VEIL_CONTACT','')
+# The day of the last change to accounts/page/privacy.html.
+NOTICE = '30 dicembre 2026'
 
 # Times every frame for the readout in gauge.gd: how long the game worked and
 # how long the browser waited between two frames.
@@ -573,8 +577,9 @@ assert html.count('<body>')==1
 assert ACCOUNT in ('off','free','required'), ACCOUNT
 account = ''
 if ACCOUNT!='off':
-    if not PRIVACY and os.environ.get('VEIL_TRIAL')!='1':
-        sys.exit('The game with accounts does not open to the public without a privacy notice: set VEIL_PRIVACY')
+    notice = bool(OWNER and CONTACT)
+    if not notice and os.environ.get('VEIL_TRIAL')!='1':
+        sys.exit('The game with accounts does not open to the public without a privacy notice: set VEIL_OWNER and VEIL_CONTACT')
     account = DOOR.replace('REQUIRED',dumps(ACCOUNT=='required'))
     entrance = out/'accesso'
     entrance.mkdir(exist_ok=True)
@@ -582,7 +587,16 @@ if ACCOUNT!='off':
     # The door for the accounts of companies is there when the service has it.
     WORK = 'https://login.microsoftonline.com' if os.environ.get('VEIL_WORK') or re.search(r'"WORK_CLIENT": "[0-9a-f-]{36}"',(build.parent/'accounts/wrangler.jsonc').read_text()) else ''
     for file in page.iterdir():
-        copyfile(file,entrance/file.name)
+        if file.name!='privacy.html':
+            copyfile(file,entrance/file.name)
+    if notice:
+        assert re.fullmatch(r'[^@\s<>"?&]+@[a-z0-9.-]+',CONTACT), 'VEIL_CONTACT is an e-mail address'
+        letter = (page/'privacy.html').read_text()
+        for word,value,times in [('OWNER',OWNER,1),('CONTACT',CONTACT,2),('DATE',NOTICE,1)]:
+            assert letter.count(word)==times, word
+            letter = letter.replace(word,escape(value))
+        (out/'privacy').mkdir(exist_ok=True)
+        (out/'privacy/index.html').write_text(letter)
     copyfile(build.parent/'assets/fonts/cinzel-latin-700-normal.woff2',entrance/'cinzel.woff2')
     # The library of Microsoft, as "npm ci" in accounts/ brings it.
     copyfile(build.parent/'accounts/node_modules/@azure/msal-browser/lib/msal-browser.min.js',entrance/'msal-browser.min.js')
@@ -591,7 +605,7 @@ if ACCOUNT!='off':
     seal = b64encode(sha256(script.encode()).digest()).decode()
     policy = f"default-src 'none'; script-src 'self' 'sha256-{seal}'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self' {ENTRA}{WORK and ' '+WORK}; form-action 'none'; base-uri 'none'"
     text = (page/'index.html').read_text()
-    for word,value in [('POLICY',policy),('MODE',ACCOUNT),('PRIVACY',PRIVACY),('WORK',WORK and '1')]:
+    for word,value in [('POLICY',policy),('MODE',ACCOUNT),('PRIVACY','../privacy/' if notice else ''),('WORK',WORK and '1')]:
         assert text.count(f'"{word}"')==1
         text = text.replace(f'"{word}"',f'"{escape(value)}"')
     assert text.count('APPS</div>')==1
