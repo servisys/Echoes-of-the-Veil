@@ -58,8 +58,8 @@ var viva := preload("res://valbruma_scena.gd").new()
 # What the other living lands add, by name (contrade.gd).
 # Those beyond the roads: rules and scenery, built by their own land.
 const AWAY := {"nevi":[preload("res://nevi_vita.gd"),preload("res://nevi_vita_scena.gd")],"palude":[preload("res://palude_vita.gd"),preload("res://palude_vita_scena.gd")],"alba":[preload("res://alba_vita.gd"),preload("res://alba_vita_scena.gd")],"largo":[preload("res://largo_vita.gd"),preload("res://largo_vita_scena.gd")],"arcipelago":[preload("res://arcipelago_vita.gd"),preload("res://arcipelago_vita_scena.gd")]}
-var vite := {"selva":preload("res://selva_vita_scena.gd").new(),"piana":preload("res://piana_vita_scena.gd").new(),"delta":preload("res://delta_vita_scena.gd").new(),"colli":preload("res://colli_vita_scena.gd").new(),"cenere":preload("res://cenere_vita_scena.gd").new(),"sale":preload("res://sale_vita_scena.gd").new(),"monte":preload("res://monte_vita_scena.gd").new()}
-const LIFE := {"selva":preload("res://selva_vita.gd"),"piana":preload("res://piana_vita.gd"),"delta":preload("res://delta_vita.gd"),"colli":preload("res://colli_vita.gd"),"cenere":preload("res://cenere_vita.gd"),"sale":preload("res://sale_vita.gd"),"monte":preload("res://monte_vita.gd")}
+var vite := {"pineta":preload("res://pineta_vita_scena.gd").new(),"campi":preload("res://campi_vita_scena.gd").new(),"selva":preload("res://selva_vita_scena.gd").new(),"piana":preload("res://piana_vita_scena.gd").new(),"delta":preload("res://delta_vita_scena.gd").new(),"colli":preload("res://colli_vita_scena.gd").new(),"cenere":preload("res://cenere_vita_scena.gd").new(),"sale":preload("res://sale_vita_scena.gd").new(),"monte":preload("res://monte_vita_scena.gd").new()}
+const LIFE := {"pineta":preload("res://pineta_vita.gd"),"campi":preload("res://campi_vita.gd"),"selva":preload("res://selva_vita.gd"),"piana":preload("res://piana_vita.gd"),"delta":preload("res://delta_vita.gd"),"colli":preload("res://colli_vita.gd"),"cenere":preload("res://cenere_vita.gd"),"sale":preload("res://sale_vita.gd"),"monte":preload("res://monte_vita.gd")}
 # Shapes of the trees, near, middle and far, with their material.
 var kinds := {}
 var trees := {"pine":[],"oak":[],"cypress":[],"snag":[]}
@@ -380,7 +380,7 @@ func hunters():
 func fields():
 	mill()
 	cottage(MILL+Vector2(-7.,-3.5),.9)
-	for spec in [[MILL+Vector2(5.5,4.5),.7],[Vector2(47,-22),2.],[Vector2(52,-13),.2],[Vector2(132,-17),1.2],[Vector2(118,17),2.2],[Vector2(140,-24),.4]]:
+	for spec in [[MILL+Vector2(5.5,4.5),.7],[Vector2(47,-22),2.],[Vector2(52,-13),.2],[Vector2(160,-27),1.2],[Vector2(118,17),2.2],[Vector2(162,-18),.4]]:
 		rick(spec[0],spec[1])
 	# The camp of the toll men, with what they took.
 	tent(THIEVES+Vector2(-5.5,-4),.6)
@@ -464,12 +464,19 @@ func drystone(a: Vector2,b: Vector2):
 	var n := int(length/.85)
 	for i in n:
 		var p := a+way*(i+.5)*length/n
-		if terra.track(p.x,p.y)>.12 or i%13==7:
+		if terra.worn(p.x,p.y)>.12 or i%13==7:
 			continue
+		# The dice are thrown also for stones that a village took away, so that
+		# nothing drawn after them moves.
+		var gone: bool = terra.track(p.x,p.y)>.12 or Terra.Valle.clear(p)
 		var y: float = terra.at(p.x,p.y)-r.position.y
 		for k in 2:
-			put(r,Vector3(p.x-a.x,y+.22+k*.36,p.y-a.y),Vector3(rng.randf_range(.85,1.15),.46,rng.randf_range(.5,.7)),["6b6878","5a5868","74707e"][rng.randi()%3],"stone",Vector3(0,atan2(-way.y,way.x)+rng.randf_range(-.3,.3),0))
-		if i%2==0:
+			var size := Vector3(rng.randf_range(.85,1.15),.46,rng.randf_range(.5,.7))
+			var shade: String = ["6b6878","5a5868","74707e"][rng.randi()%3]
+			var turn := atan2(-way.y,way.x)+rng.randf_range(-.3,.3)
+			if not gone:
+				put(r,Vector3(p.x-a.x,y+.22+k*.36,p.y-a.y),size,shade,"stone",Vector3(0,turn,0))
+		if i%2==0 and not gone:
 			wall(p,.62)
 	seal(r,110.)
 

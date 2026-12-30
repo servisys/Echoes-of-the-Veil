@@ -10,7 +10,7 @@ const WORKS := Vector2(-112,-86)
 func _init():
 	id = "cenere"
 	title = "Terre di Cenere"
-	icon = "fire"
+	icon = "torch"
 	tint = "a04a26"
 	first = 21000
 	zone = "cenere"

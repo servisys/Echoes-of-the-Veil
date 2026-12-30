@@ -12,6 +12,8 @@ const STEP := 1./30.
 const GROUPS := {
 	"delta":{"capo":[0],"presidio":[1,2,3],"canneto":[100,101]},
 	"colli":{"capo":[0],"presidio":[1,2,3],"filari":[130,131]},
+	"pineta":{"capo":[0],"presidio":[1,2,3],"resina":[130,131]},
+	"campi":{"capo":[0],"presidio":[1,2,3],"stoppie":[120,121]},
 	"selva":{"capo":[0],"presidio":[1,2,3],"radici":[140,141]},
 	"piana":{"capo":[0],"presidio":[1,2,3],"campo":[120,121,122]},
 	"cenere":{"capo":[0],"fornaciai":[1,2,3],"sepolti":[120,121],"branco":[100,101]},

@@ -12,6 +12,12 @@ const SHOTS := {
 	"colli":{
 		"buonriposo":[Vector2(284.,89.),Vector2(273,99),9.,12.,{}],"buonriposo_notte":[Vector2(270.,95.),Vector2(280,102),22.,9.,{}],"forno_notte":[Vector2(271.,96.),Vector2(270.6,90),21.,7.,{}],
 		"salotto":[Vector2(309.,73.),Vector2(309,58),18.4,10.,{}],"ballo":[Vector2(305.,71.),Vector2(309,61),21.,10.,{"camp":3}],"ifigenia":[Vector2(306.,67.),Vector2(310,59),14.,8.,{"fight":true}]},
+	"pineta":{
+		"mattina":[Vector2(-79.,3.),Vector2(-79,16),9.,12.,{}],"notte":[Vector2(-84.,12.),Vector2(-78,18),22.,9.,{}],"gocce":[Vector2(-82.,17.),Vector2(-81,23),17.,7.,{}],
+		"segheria":[Vector2(-44.,-6.),Vector2(-44,-22),16.,12.,{}],"vivaio":[Vector2(-48.,-7.),Vector2(-44,-18),11.,11.,{"camp":3}],"pigna":[Vector2(-50.,-5.),Vector2(-55,-15),11.,14.,{"camp":3,"flags":["pino_cresciuto"]}],"anselmo":[Vector2(-47.,-11.),Vector2(-43,-20),14.,8.,{"fight":true}],"tronchi":[Vector2(-104.,8.),Vector2(-104,16),10.,10.,{}]},
+	"campi":{
+		"mattina":[Vector2(139.,-4.),Vector2(145,-18),9.,12.,{}],"notte":[Vector2(142.,-13.),Vector2(147,-19),22.,9.,{}],"cippo":[Vector2(135.,-20.),Vector2(131,-26),11.,8.,{}],
+		"forno":[Vector2(73.,-9.),Vector2(72,-26),17.,12.,{}],"mensa":[Vector2(74.,-11.),Vector2(72,-20),12.,10.,{"camp":3}],"crispino":[Vector2(70.,-14.),Vector2(73,-22),14.,8.,{"fight":true}],"gino":[Vector2(117.,-27.),Vector2(114,-32),11.,8.,{}]},
 	"selva":{
 		"mattina":[Vector2(-188.,-15.),Vector2(-184,-30),9.,11.,{}],"notte":[Vector2(-190.,-24.),Vector2(-181,-30),22.,9.,{}],"filare":[Vector2(-197.,-24.),Vector2(-209,-31),11.,10.,{"flags":["nome_dato","innesto"]}],
 		"carbonaia":[Vector2(-283.,-13.),Vector2(-282,-32),17.4,12.,{}],"alberelli":[Vector2(-284.,-16.),Vector2(-281,-32),11.,11.,{"camp":3}],"elvio":[Vector2(-284.,-20.),Vector2(-281,-29),14.,8.,{"fight":true}],

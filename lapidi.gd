@@ -71,13 +71,13 @@ func restore(data):
 static func trial() -> String:
 	if OS.has_feature("web"):
 		var query := str(JavaScriptBridge.eval("window.location.search",true))
-		for chapter in ["morvano","elfo","ferino","umano","nano","origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","neviviva","paludeviva","albaviva","largoviva","largo","arcipelagoviva","arcipelago","archivio","lande","monte","cenere","campioni","sale","raid","quadrante","alba","nevi","evaristo","palude","smemora","scontro","classi","valbruma","cenereviva","saleviva","monteviva","selvaviva","pianaviva","deltaviva","colliviva"]:
+		for chapter in ["morvano","elfo","ferino","umano","nano","origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","neviviva","paludeviva","albaviva","largoviva","largo","arcipelagoviva","arcipelago","archivio","lande","monte","cenere","campioni","sale","raid","quadrante","alba","nevi","evaristo","palude","smemora","scontro","classi","valbruma","cenereviva","saleviva","monteviva","pinetaviva","campiviva","selvaviva","pianaviva","deltaviva","colliviva"]:
 			if query.contains("prova="+chapter):
 				return chapter
 	return ""
 
 # The least level of whoever starts from a chapter: the one its enemies expect.
-const READY := {"selvaviva":7,"pianaviva":9,"deltaviva":10,"colliviva":12,"strada":9,"villaggio":10,"corte":11,"finale":13,"fazioni":10,"isola":9,"archivio":9,"lande":7,"monte":12,"cenere":11,"campioni":18,"sale":14,"scontro":5,"classi":5,"valbruma":9,
+const READY := {"pinetaviva":4,"campiviva":5,"selvaviva":7,"pianaviva":9,"deltaviva":10,"colliviva":12,"strada":9,"villaggio":10,"corte":11,"finale":13,"fazioni":10,"isola":9,"archivio":9,"lande":7,"monte":12,"cenere":11,"campioni":18,"sale":14,"scontro":5,"classi":5,"valbruma":9,
 	"mare":15,"secca":17,"stiva":18,"alba":19,"quadrante":23,"nevi":22,"evaristo":26,"neviviva":24,"paludeviva":28,"albaviva":22,"largoviva":21,"largo":20,"arcipelagoviva":14,"arcipelago":13,"palude":25,"smemora":29,"raid":30}
 
 func rehearse(g,chapter:="strada"):

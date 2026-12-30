@@ -81,7 +81,7 @@ func _init():
 	learn(preload("res://piana_vita_testi.gd"))
 
 func within(p: Vector3) -> bool:
-	return p.x>150. and p.x<334. and p.z>-47. and p.z<25.
+	return p.x>160. and p.x<334. and p.z>-47. and p.z<25.
 
 func daylight(_p: Vector3) -> float:
 	return day
