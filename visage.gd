@@ -170,7 +170,7 @@ static func part(id: String,origin: int,list: Array) -> Mesh:
 		var moves: PackedVector3Array = shape[1]
 		# On a muzzle they were drawn for no nose: the eyes would close, the
 		# leather would hang.
-		var push: float = {"eyes":1.,"nose":.55,"mouth":1.2}[f[0]] if origin==BEAST else PUSH[f[0]][f[1]]
+		var push: float = {"eyes":1.8,"nose":.7,"mouth":2.}[f[0]] if origin==BEAST else PUSH[f[0]][f[1]]
 		var at := 0
 		for i in shape[0]:
 			after[i] += moves[at]*push
