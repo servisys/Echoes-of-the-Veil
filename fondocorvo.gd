@@ -14,6 +14,13 @@ const DOOR := Vector2(-431,-25)
 const ROOMS := [
 	[Rect2(-10,-8,20,16),6.2],[Rect2(-2.2,-21,4.4,14),4.4],[Rect2(-20,-57,40,37),12.],[Rect2(-34,-40.2,15,4.4),4.4],[Rect2(-58,-50,25,24),7.5],
 	[Rect2(19,-40.2,15,4.4),4.4],[Rect2(33,-49,24,22),8.],[Rect2(7.8,-70,4.4,14),4.4],[Rect2(-1,-89,22,20),8.]]
+# What opens when the city lets everybody in (fondo_vita.gd): Bassavolta with
+# its two corridors, the dig, the way round by the gate, the vein, the garden
+# of the mushrooms.
+const LOWER := [
+	[Rect2(-60,-18,37,36),10.],[Rect2(-24,-4.8,15,4.2),4.4],[Rect2(-52,-26,4.6,9),4.4],[Rect2(-52,-61,4.6,12),4.4],[Rect2(-66,-96,38,36),12.],
+	[Rect2(-29,-82,29,4.4),4.4],[Rect2(20,-82,14,4.4),4.4],[Rect2(33,-90,27,28),8.],[Rect2(40.4,-63,4.6,15),4.4],
+	[Rect2(48.4,-28,4.6,11),4.4],[Rect2(26.5,-18,37.5,34),9.],[Rect2(9,-6.4,18.5,4.2),4.4]]
 # Pillars of the great hall, then the anvil and the furnace: place and radius.
 const SOLID := [Vector3(-12,-29,1.2),Vector3(12,-29,1.2),Vector3(-12,-38.4,1.2),Vector3(12,-38.4,1.2),Vector3(-12,-48,1.2),Vector3(12,-48,1.2),Vector3(0,-38,1.5),Vector3(0,-54,3.2)]
 const HOME := Vector2(0,4)
@@ -21,6 +28,22 @@ var scene
 var inside := false
 var before := []
 var arch: Node3D
+# The ground of the rooms below, while somebody may go there.
+var wider = null:
+	set(v):
+		if v==wider and v==more:
+			return
+		wider = v
+		more = v
+		rooms = ROOMS+LOWER if v else ROOMS
+		if scene:
+			scene.shut.visible = not v
+static var more = null
+static var rooms := ROOMS
+
+func _init():
+	more = null
+	rooms = ROOMS
 # The gate as one leaves by it, from the middle.
 const GATE := Vector2(10,-85)
 const DWARF := 2
@@ -31,10 +54,14 @@ static func within(p: Vector3) -> bool:
 
 # The room of a point of the floor, or -1 in the rock.
 static func room(p: Vector2,slack:=0.) -> int:
-	for i in ROOMS.size():
-		if ROOMS[i][0].grow(slack).has_point(p):
+	for i in rooms.size():
+		if rooms[i][0].grow(slack).has_point(p):
 			return i
 	return -1
+
+# In one of the rooms below, open or not.
+static func lower(p: Vector2) -> bool:
+	return LOWER.any(func(r): return r[0].has_point(p))
 
 static func flat(p: Vector3) -> Vector2:
 	return Vector2(p.x,p.z-MIDDLE)
@@ -42,6 +69,9 @@ static func flat(p: Vector3) -> Vector2:
 static func hold(from: Vector3,to: Vector3) -> Vector3:
 	var a := flat(from)
 	var b := flat(to)
+	if not more and room(a)<0 and lower(a):
+		# Reopened down there, a moment before it is there.
+		return to if lower(b) else from
 	if room(b)<0:
 		if room(Vector2(b.x,a.y))>=0:
 			b.y = a.y
@@ -55,7 +85,11 @@ static func hold(from: Vector3,to: Vector3) -> Vector3:
 		var gap := b-Vector2(s.x,s.y)
 		if gap.length()<s.z+.35:
 			b = Vector2(s.x,s.y)+(gap.normalized() if gap else Vector2.DOWN)*(s.z+.35)
-	return Vector3(b.x,0,b.y+MIDDLE)
+	var out := Vector3(b.x,0,b.y+MIDDLE)
+	if more:
+		var past: Vector3 = more.hold(out,out)
+		return past if room(flat(past))>=0 else (from if room(a)>=0 else out)
+	return out
 
 # The next point to walk to: the opening that leads towards the goal.
 static func way(from: Vector3,to: Vector3) -> Vector3:
@@ -70,19 +104,19 @@ static func way(from: Vector3,to: Vector3) -> Vector3:
 	var line := [goal]
 	while line:
 		var i: int = line.pop_front()
-		for j in ROOMS.size():
-			if not far.has(j) and ROOMS[i][0].intersects(ROOMS[j][0]):
+		for j in rooms.size():
+			if not far.has(j) and rooms[i][0].intersects(rooms[j][0]):
 				far[j] = far[i]+1
 				line.append(j)
 	var here := -1
-	for i in ROOMS.size():
-		if ROOMS[i][0].grow(.05).has_point(a) and (here<0 or far[i]<far[here]):
+	for i in rooms.size():
+		if rooms[i][0].grow(.05).has_point(a) and (here<0 or far[i]<far[here]):
 			here = i
 	if here<0 or here==goal:
 		return around(from,to)
-	for j in ROOMS.size():
-		if far[j]==far[here]-1 and ROOMS[here][0].intersects(ROOMS[j][0]):
-			var p: Vector2 = ROOMS[here][0].intersection(ROOMS[j][0]).get_center()
+	for j in rooms.size():
+		if far[j]==far[here]-1 and rooms[here][0].intersects(rooms[j][0]):
+			var p: Vector2 = rooms[here][0].intersection(rooms[j][0]).get_center()
 			return around(from,Vector3(p.x,0,p.y+MIDDLE))
 	return to
 
@@ -105,9 +139,9 @@ static func frame(eye: Vector3,focus: Vector3) -> Vector3:
 	for i in range(1,25):
 		var p := focus.lerp(eye,i/24.)
 		var k := room(flat(p),-.1)
-		if k<0 or p.y>ROOMS[k][1]-.5:
+		if k<0 or p.y>rooms[k][1]-.5:
 			# In an opening two rooms overlap and the higher one counts.
-			if not ROOMS.any(func(r): return r[0].grow(-.1).has_point(flat(p)) and p.y<r[1]-.5):
+			if not rooms.any(func(r): return r[0].grow(-.1).has_point(flat(p)) and p.y<r[1]-.5):
 				break
 		best = p
 	# With the back to a wall the eye still keeps off the head.
@@ -123,9 +157,19 @@ func at(_x: float,_z: float) -> float:
 func slope(_x: float,_z: float) -> Vector3:
 	return Vector3.UP
 
-# Whoever is not of the city can only listen at the door.
+# Whoever is not of the city can only listen at the door, until the city opens
+# to everybody.
 func own(g) -> bool:
-	return g.path.origin==DWARF and not (g.onset.on(g) and not g.onset.back())
+	return g.path.origin==DWARF and not (g.onset.on(g) and not g.onset.back()) or g.vite.called("fondo").open(g)
+
+# Where to go next in here: round the houses once somebody lives below.
+func next(g,goal: Vector3) -> Vector3:
+	var life = g.vite.called("fondo")
+	if not life.ready or not life.open(g):
+		return way(g.hero.position,goal)
+	if not within(goal):
+		goal = Vector3(GATE.x,0,GATE.y+MIDDLE)
+	return life.lead(g,goal)
 
 func at_door(g) -> bool:
 	return not g.party and not g.spirit and Vector2(g.hero.position.x,g.hero.position.z).distance_to(DOOR)<3.6
@@ -155,7 +199,7 @@ func interact(g,alt: bool) -> bool:
 		"Parla":
 			g.say(whom(g)+" • "+WORDS[whom(g)])
 		_:
-			g.say("La porta è chiusa dall’interno • Dietro, qualcuno batte a tempo")
+			g.say("La porta è chiusa dall’interno • Dietro, qualcuno batte a tempo. Aprono solo agli amici del monte: chi libera la Voliera lo è")
 	return true
 
 func pass_to(g,to: Vector3):
@@ -172,6 +216,7 @@ func tick(g,_dt: float):
 		if now and not scene:
 			scene = Scena.new()
 			scene.build(g.land)
+			scene.shut.visible = not wider
 		if scene:
 			scene.stage.visible = now
 		var a: Environment = g.land.atmosphere
@@ -189,3 +234,5 @@ func tick(g,_dt: float):
 		a.fog_light_color = Color("2a7480") if g.spirit else Color("2a1c18")
 		a.ambient_light_color = Color("b89a88")
 		scene.tick(g)
+		if wider:
+			g.vite.called("fondo").glow(a)

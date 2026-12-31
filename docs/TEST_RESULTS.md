@@ -197,3 +197,11 @@ New: `approdo` (the arrow round the dunes), `chi_cerca` (who looks for the hero)
 `contrade_scontro`, four classes once each, the twelve bosses of the great stories: whoever follows the advice wins 48 of 48, random 22 of 48. Salvo Errore of the Secca, twice each: 8 of 8, random 6 of 8. `contrade_misure` alone on 72d2644: 862 MB, Secca 1.7 ms a step.
 
 Not run: Web export, any browser, any phone, two clients, the graphics card, `cloud.mjs`, `access`, `vps.sh`.
+
+Browser, 2026-12-31, Web export of 84dd20a in Chromium with drawing done by the processor: 25 of 25 trial addresses open without an error, pictures looked at. Not a phone, not Safari, not a graphics card.
+
+Soprabruma and Bassavolta, 2026-12-31, headless on Linux. `tactics` failed on the tree joined with the infrastructure branch: people of the living Terre di Cenere walked into its fight. No defect of the game; the test already left out the older camps and now leaves out the living ones too, and passes (719 against 118).
+
+New: `cielo` and `fondo` (what only those two places do), and both in `approdo`, `contrade`, `contrade_storie`, `contrade_scontro`, `contrade_misure`, `prove`. In `fondo`: the door shut before the aviary is free and open after, the walls of before and the ways of after, a save made below that reopens there, the ceiling that hits whoever stands still and never whoever moves.
+
+`contrade_scontro`, four classes twice each, wins of 8 and life lost, advice followed against random. Soprabruma: Ser Cerimonio 8 against 3, guards 8 against 6, emptied ones 8 against 8. Bassavolta: Mastro Ancora 8, 32 against 4, 173; guards 8, 46 against 6, 140; the ones of the vein 8, 14 against 8, 40.

@@ -31,7 +31,7 @@ func run():
 	g.set_physics_process(false)
 	await process_frame
 	var bad := 0
-	for id in ["isola","mare","secca","cielo"]:
+	for id in ["isola","mare","secca","cielo","fondo"]:
 		g.land.road.rehearse(g,id+"viva")
 		var life = g.vite.called(id)
 		var was := Time.get_ticks_usec()

@@ -10,6 +10,8 @@ const FLAGS := ["5a5868","625c68","5a5868","6b6878"]
 const FOLK := [["Borla",Vector2(6.2,-3),"rune",Color(.9,.62,.42),Color("a5583a")],["Dorno",Vector2(-15,-34),"smith",Color(.7,.66,.6),Color(.5,.42,.36)],
 	["Ghisa",Vector2(16,-45),"mira",Color(.8,.55,.45),Color("4a3428")],["Il vecchio Tufo",Vector2(36.5,-31),"ferry",Color(.75,.72,.7),Color(1.6,1.6,1.6)]]
 var stage: Node3D
+# The walls where one day there will be a passage.
+var shut: Node3D
 var land
 var fire: Node3D
 var cold: Node3D
@@ -29,14 +31,17 @@ func build(of):
 	stage.position = Vector3(0,0,Deep.MIDDLE)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 300
+	shut = Node3D.new()
+	stage.add_child(shut)
 	for i in Deep.ROOMS.size():
-		chamber(rng,i)
+		chamber(rng,Deep.ROOMS,i,i in [1,3,5,7])
 	hall(rng)
 	names(rng)
 	mine(rng)
 	gate()
 	home()
 	land.scenery.settle(stage)
+	land.scenery.settle(shut)
 	fire = Node3D.new()
 	stage.add_child(fire)
 	cold = Node3D.new()
@@ -97,18 +102,28 @@ func outside(of) -> Node3D:
 	return n
 
 # Floor, ceiling and the walls, open where another room begins.
-func chamber(rng: RandomNumberGenerator,i: int):
-	var r: Rect2 = Deep.ROOMS[i][0]
-	var tall: float = Deep.ROOMS[i][1]
+func chamber(rng: RandomNumberGenerator,rooms: Array,i: int,low: bool):
+	var r: Rect2 = rooms[i][0]
+	var tall: float = rooms[i][1]
 	var wide := r.grow(.7)
-	var low := i==1 or i==3 or i==5 or i==7
 	var c := r.get_center()
 	put(Vector3(c.x,-.3-.02*float(low),c.y),Vector3(wide.size.x,.5,wide.size.y),"2f2a2c")
-	put(Vector3(c.x,tall+.4,c.y),Vector3(wide.size.x+2.,.8,wide.size.y+2.),"35313c")
+	# A passage keeps its ceiling to itself: nothing of it hangs in the halls.
+	var lid := Vector2(wide.size.x+2.,wide.size.y+2.)
+	if low:
+		lid[int(r.size.y>r.size.x)] -= 5.3
+	put(Vector3(c.x,tall+.4,c.y),Vector3(lid.x,.8,lid.y),"35313c")
 	var step := 2.4
-	for x in int(r.size.x/step):
-		for z in int(r.size.y/step):
-			put(Vector3(r.position.x+(x+.5)*r.size.x/int(r.size.x/step),-.07+rng.randf()*.02,r.position.y+(z+.5)*r.size.y/int(r.size.y/step)),Vector3(step*.985,.12,step*.985),FLAGS[rng.randi()%4])
+	var nx := roundi(r.size.x/step)
+	var nz := roundi(r.size.y/step)
+	for x in nx:
+		for z in nz:
+			put(Vector3(r.position.x+(x+.5)*r.size.x/nx,-.07+rng.randf()*.02,r.position.y+(z+.5)*r.size.y/nz),Vector3(r.size.x/nx*.985,.12,r.size.y/nz*.985),FLAGS[rng.randi()%4])
+	# The corners, unless they stand in the next room.
+	for q in [Vector2(-1,-1),Vector2(1,-1),Vector2(-1,1),Vector2(1,1)]:
+		var p: Vector2 = c+q*(r.size*.5+Vector2.ONE*.8)
+		if not range(rooms.size()).any(func(j): return j!=i and rooms[j][0].grow(.8).has_point(p)):
+			put(Vector3(p.x,tall*.5,p.y),Vector3(1.1,tall,1.1),"514655")
 	for side in 4:
 		var long: float = r.size.x if side<2 else r.size.y
 		var many := maxi(2,roundi(long/2.2))
@@ -117,10 +132,20 @@ func chamber(rng: RandomNumberGenerator,i: int):
 			var p: Vector2 = [Vector2(r.position.x+t,r.position.y),Vector2(r.position.x+t,r.end.y),Vector2(r.position.x,r.position.y+t),Vector2(r.end.x,r.position.y+t)][side]
 			var out: Vector2 = [Vector2.UP,Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT][side]
 			var base := 0.
-			for j in Deep.ROOMS.size():
-				if j!=i and Deep.ROOMS[j][0].grow(.3).has_point(p+out*.3):
+			for j in rooms.size():
+				if j!=i and rooms[j][0].grow(.3).has_point(p+out*.3):
 					# Over a lower room the wall goes on above its arch.
-					base = maxf(base,Deep.ROOMS[j][1])
+					base = maxf(base,rooms[j][1])
+			if base>=tall:
+				continue
+			if shut and base==0. and i<Deep.ROOMS.size():
+				for one in Deep.LOWER:
+					if one[0].grow(.3).has_point(p+out*.3):
+						# Stone for now, up to the height of the arch.
+						var stop: float = one[1]
+						put(Vector3(p.x+out.x*.75,stop*.5,p.y+out.y*.75),Vector3(long/many+.04,stop,.98),STONE[k%4],"box",Vector3(0,PI*.5 if side>1 else 0.,0)).reparent(shut)
+						base = stop
+						break
 			if base>=tall:
 				continue
 			var at := p+out*.75
@@ -180,7 +205,9 @@ func names(rng: RandomNumberGenerator):
 	for row in 4:
 		for k in 9:
 			for side in [-48.,-28.1]:
-				put(Vector3(35.4+k*2.45,1.1+row*1.5,side),Vector3(1.7,1.1,.34),["a08f84","a3957f","8a8073"][rng.randi()%3] if rng.randf()>.12 else "d8d2c4")
+				var one := put(Vector3(35.4+k*2.45,1.1+row*1.5,side),Vector3(1.7,1.1,.34),["a08f84","a3957f","8a8073"][rng.randi()%3] if rng.randf()>.12 else "d8d2c4")
+				if side<-40. and k in [2,3,4] or side>-40. and k in [5,6,7]:
+					one.reparent(shut)
 	for p in [Vector2(38,-45),Vector2(52,-45),Vector2(45,-31)]:
 		put(Vector3(p.x,.7,p.y),Vector3(1.2,1.4,.5),"74707e")
 		put(Vector3(p.x,1.5,p.y),Vector3(1.4,.24,.7),"9a7554")
@@ -192,6 +219,9 @@ func mine(rng: RandomNumberGenerator):
 		var a := rng.randf()*TAU
 		var p := Vector2(-45.5+cos(a)*12.6,-38+sin(a)*12.2)
 		if absf(p.y+38.)<3.4 and p.x>-40.:
+			continue
+		if absf(p.x+49.7)<4.2:
+			# The way north and the way south.
 			continue
 		var s := rng.randf_range(.9,2.4)
 		put(Vector3(p.x,s*.25,p.y),Vector3(s,s,s),STONE[rng.randi()%4],"stone",Vector3(rng.randf(),rng.randf()*3.,0))

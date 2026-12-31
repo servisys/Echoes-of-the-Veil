@@ -18,6 +18,10 @@ const SHOTS := {
 		"mutua":[Vector2(-42.,20.),Vector2(-52,-4),17.,11.,{}],"perito":[Vector2(-46.,16.),Vector2(-49,8),14.,8.,{"fight":true}],"ballo":[Vector2(-43.,16.),Vector2(-46,4),19.,10.,{"camp":3}],
 		"prua":[Vector2(49.,-22.),Vector2(54,-36),20.,10.,{}],"pompa":[Vector2(-2.,44.),Vector2(-7,50),12.,7.,{}],"acqua":[Vector2(20.,29.),Vector2(40,14),11.,11.,{"sea":1}],"case":[Vector2(48.,3.),Vector2(58,-7),10.,6.,{}],
 		"stiva":[Vector2(0.,-260.),Vector2(-1,-276),12.6,6.,{}],"brande":[Vector2(0.,-280.),Vector2(0,-290),12.,6.,{"flags":["arrivati"]}],"giornale":[Vector2(-1.,-322.),Vector2(1,-330),12.,6.,{}]},
+	"fondo":{
+		"piazza":[Vector2(-30.,42.),Vector2(-46,34),10.,12.,{}],"notte":[Vector2(-34.,46.),Vector2(-44,30),22.,10.,{}],"locanda":[Vector2(-34.,38.),Vector2(-29,28),10.,7.,{}],"ingresso":[Vector2(-26.,37.4),Vector2(-40,38),10.,8.,{}],
+		"scavo":[Vector2(-42.,-36.),Vector2(-58,-48),9.,11.,{}],"mastro":[Vector2(-44.,-36.),Vector2(-52,-42),14.,8.,{"fight":true}],"giardino":[Vector2(34.,38.),Vector2(54,46),16.,12.,{}],"lago":[Vector2(45.,41.),Vector2(56,47),20.,8.,{}],
+		"vena":[Vector2(44.,-30.),Vector2(48,-46),12.,11.,{}],"domenica":[Vector2(-48.,-38.),Vector2(-57,-48),16.,9.,{"camp":3}]},
 	"cielo":{
 		"ponte":[Vector2(14.,.6),Vector2(40,-2),10.,12.,{}],"mattina":[Vector2(36.,4.),Vector2(60,-8),9.,12.,{}],"notte":[Vector2(41.,1.),Vector2(60,-8),22.,10.,{}],"case":[Vector2(48.,4.),Vector2(42,-15),16.,8.,{}],
 		"anticamera":[Vector2(-32.,-6.),Vector2(-60,-10),12.,12.,{}],"ciambellano":[Vector2(-53.,-6.),Vector2(-60,-10),14.,8.,{"fight":true}],"porta":[Vector2(-58.,-8.),Vector2(-73,-10),18.6,9.,{"camp":3}],
