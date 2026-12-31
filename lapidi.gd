@@ -68,12 +68,17 @@ func restore(data):
 # or ?prova=villaggio, ?prova=corte, ?prova=finale. ?prova=isola
 # waits by the black boat, ?prova=mare under the salt arch, ?prova=secca and ?prova=stiva further into the same chapter, ?prova=fazioni near the first of the three sides. ?prova=lande in the fields east of the road, ?prova=monte at the foot of Monte Corvo, ?prova=cenere among the ash dunes, ?prova=raid is the Foundry with a grown character, ?prova=campioni at level eighteen among the ash dunes, ?prova=sale at the first breach of the Passo del Sale, ?prova=alba by the black boat again, with a second place to sail to, and ?prova=quadrante before the last fight there, ?prova=nevi and ?prova=palude where one leaves for those lands, ?prova=evaristo and ?prova=smemora before their last fights, ?prova=scontro is the slow fight of duel.gd on the grave road, ?prova=classi is the same with a path and an evolution, ?prova=origini is a fresh
 # start, to try the origins before talking to Mira.
+const CHAPTERS := ["marealta","largoalta","albaalta","nevialta","paludealta","morvano","elfo","ferino","umano","nano","origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","neviviva","paludeviva","albaviva","largoviva","largo","arcipelagoviva","arcipelago","archivio","lande","monte","cenere","campioni","sale","raid","quadrante","alba","nevi","evaristo","palude","smemora","scontro","classi","valbruma","cenereviva","saleviva","monteviva","isolaviva","mareviva","seccaviva","borgoviva","pinetaviva","campiviva","selvaviva","pianaviva","deltaviva","colliviva"]
+
 static func trial() -> String:
-	if OS.has_feature("web"):
-		var query := str(JavaScriptBridge.eval("window.location.search",true))
-		for chapter in ["marealta","largoalta","albaalta","nevialta","paludealta","morvano","elfo","ferino","umano","nano","origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","neviviva","paludeviva","albaviva","largoviva","largo","arcipelagoviva","arcipelago","archivio","lande","monte","cenere","campioni","sale","raid","quadrante","alba","nevi","evaristo","palude","smemora","scontro","classi","valbruma","cenereviva","saleviva","monteviva","isolaviva","mareviva","borgoviva","pinetaviva","campiviva","selvaviva","pianaviva","deltaviva","colliviva"]:
-			if query.contains("prova="+chapter):
-				return chapter
+	return asked(str(JavaScriptBridge.eval("window.location.search",true))) if OS.has_feature("web") else ""
+
+# The whole word counts: "mareviva" also begins with the name of an older trial.
+static func asked(query: String) -> String:
+	for part in query.trim_prefix("?").split("&"):
+		if part.begins_with("prova="):
+			var name := part.trim_prefix("prova=").strip_edges().trim_suffix("/").to_lower()
+			return name if name in CHAPTERS else ""
 	return ""
 
 # The least level of whoever starts from a chapter: the one its enemies expect.
