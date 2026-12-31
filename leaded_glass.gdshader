@@ -40,7 +40,7 @@ void fragment(){
 		glow=1.45;
 		glass=mix(vec3(.20,.112,.08),vec3(1.,.61,.26)*warmth,lattice);
 	}
-	else if(abs(pane-.52)<.004 && glass.r>glass.b){
+	else if((abs(pane-.52)<.004 || abs(pane-.342)<.002) && glass.r>glass.b){
 		// Street lanterns: a flame behind sooty horn panes.
 		float seed=dot(floor(world.xz),vec2(2.14,4.7));
 		float height=local.y*.5+.5;
@@ -48,6 +48,8 @@ void fragment(){
 		flame*=.9+.07*sin(TIME*7.+seed)+.05*sin(TIME*12.3+seed*3.);
 		float soot=.75+.25*sin(world.x*31.+world.y*17.)*sin(world.z*29.-world.y*11.);
 		glow=1.9;
+		// The small ones of the villages are seen from far away.
+		if(pane<.4) {flame=mix(flame,1.,.35);glow=2.3;}
 		glass=mix(vec3(.42,.13,.03),vec3(1.,.55,.16),smoothstep(.05,.6,flame))*soot+vec3(1.,.72,.36)*pow(flame,3.)*.75;
 	}
 	else if(abs(pane-4.23)<.01){

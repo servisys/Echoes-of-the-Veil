@@ -1104,6 +1104,7 @@ func show(g):
 			actor.hide()
 		weather(g,0.)
 		g.land.atmosphere.fog_density = g.land.HAZE
+		g.land.atmosphere.ambient_light_energy = g.land.FILL_FORCE
 		g.land.atmosphere.sky.sky_material.set_shader_parameter("hour",0)
 		g.land.moon.rotation_degrees = Vector3(-32,142,0)
 		g.land.road.tower.refresh(g)
@@ -1120,6 +1121,7 @@ func air(g):
 	a.fog_density = row.fog
 	a.fog_light_color = Color("2a7480") if g.spirit else Color(row.mist)
 	a.ambient_light_color = Color(row.shade)
+	a.ambient_light_energy = g.land.FILL_FORCE
 	var sky: ShaderMaterial = a.sky.sky_material
 	sky.set_shader_parameter("hour",5)
 	for part in ["low","mid","top"]:
@@ -1152,6 +1154,8 @@ func hours(g,sky: ShaderMaterial,sun: DirectionalLight3D,row: Dictionary):
 	a.fog_light_color = (Color(row.mist)*cast).lightened(clampf(veil*row.get("thick",0.)*.07+noon*.18,0.,.6))
 	a.fog_density = row.fog*(1.+maxf(1.4,row.get("thick",0.))*veil)
 	a.ambient_light_color = Color(row.shade)*Color.WHITE.lerp(Color(.62,.68,.86),dark)
+	# By day the sky fills the shadows: under a low cloud more than anywhere.
+	a.ambient_light_energy = g.land.FILL_FORCE*(1.+1.9*(1.-life.clock.night())*row.get("dusk",1.))
 	sun.light_color = Color(row.light).lerp(Color("ffb27a"),red*.5).lerp(Color("8fa6e0"),dark*.7)
 	sun.light_energy = row.force*lerpf(1.+noon,.5,dark)
 	veil = move_toward(veil,life.mist() if life.ready else 0.,.004)

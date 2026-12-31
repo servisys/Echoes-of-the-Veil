@@ -125,7 +125,7 @@ func village():
 	# The spring in the middle, where both shifts drink.
 	var w: Node3D = s.root(Vector2(273.4,95.8))
 	s.put(w,Vector3(0,.35,0),Vector3(1.9,.7,1.9),"6a6674",1)
-	s.put(w,Vector3(0,.68,0),Vector3(1.55,.06,1.55),"4f8aa0",1)
+	s.put(w,Vector3(0,.68,0),Vector3(1.55,.06,1.55),"24424c",1)
 	s.put(w,Vector3(0,1.,0),Vector3(.3,1.2,.3),"77707f",.7)
 	s.put(w,Vector3(0,1.7,0),Vector3(.4,.4,.4),"8a8494","sphere")
 	s.wall(Vector2(273.4,95.8),1.1)
