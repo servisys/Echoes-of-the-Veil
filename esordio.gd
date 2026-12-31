@@ -231,7 +231,7 @@ func refresh(g):
 # ----------------------------------------------------------------- pages
 
 func page(g,id: String):
-	var one: Array = R.PAGES[id] if back() else T.page(id)
+	var one: Array = R.page(id) if back() else T.page(id)
 	var rows := []
 	for row in one[2]:
 		rows.append([row[0],answer.bind(g,row[1])])

@@ -5,6 +5,8 @@ extends Node
 const T = preload("res://esordio_testi.gd")
 # people, step, hero, where the camera looks, distance, seconds, marks
 const SHOTS := {
+	"ro-anima":[5,107,Vector2(110.6,61.4),Vector2(109,58),6.,2.,0],"rg-anima":[6,108,Vector2(-233.6,12.4),Vector2(-236.4,10.8),6.,2.,0],"rp-anima":[7,107,Vector2(58.6,82.4),Vector2(61,80),6.,2.,0],
+	"ri-anima":[8,107,Vector2(263,.8),Vector2(265,-2.6),6.,2.,0],"rx-anima":[9,108,Vector2(-182.6,-21),Vector2(-180.4,-22.8),6.,2.,0],"rz-anima":[10,108,Vector2(-251,98.4),Vector2(-253.6,96.6),6.,2.,0],"rt-anima":[11,108,Vector2(-133,63.4),Vector2(-135,61.4),7.,2.,0],"rt-sassi":[11,103,Vector2(-90,73),Vector2(-94,73),7.,2.,0],
 	"g-lanterne2":[6,8,Vector2(-154,4),Vector2(-146,3),9.,1.2,0],"z-pesca2":[10,8,Vector2(-181.6,83),Vector2(-180,78),7.,2.,0],"t-sasso":[11,3,Vector2(-134,79),Vector2(-133,76.4),6.,2.,0],
 	"g-inizio":[6,1,Vector2(-231.4,13.4),Vector2(-236.4,13),7.,2.,0],"g-forzieri":[6,3,Vector2(-228,9),Vector2(-226.6,13.4),7.,2.,0],"g-lanterne":[6,4,Vector2(-209,3),Vector2(-198,2),9.,1.2,0],
 	"g-parte":[6,10,Vector2(-104,2),Vector2(-100.4,.6),6.,2.,0],"g-esattore":[6,9,Vector2(-131,9),Vector2(-122,8),8.,3.,-2],

@@ -38,6 +38,8 @@ var phase := 0.
 var embers := []
 # Who came back, person or wolf: they turn to whoever comes near.
 var souls := []
+# The face of the hero: a twin has the same.
+var mine := []
 # People of a chapter, lanterns of who keeps watch, bells of a tune, the banner
 # of a march and what floats while one fishes.
 var folk := []
@@ -77,6 +79,9 @@ func returns() -> Array:
 func build(g,who: int):
 	land = g.land
 	race = who
+	mine = g.path.visage.duplicate()
+	if mine:
+		mine[0] = 0
 	if race==T.DEAD:
 		graveyard()
 	elif race==T.ELF:
@@ -354,19 +359,7 @@ func thing(n: Node3D,what: String,word: String) -> Node3D:
 # and what they look at.
 func person(one: Array):
 	var n := root(one[1])
-	var actor: Node3D = land.body(n.position)
-	actor.reparent(n)
-	actor.position = Vector3.ZERO
-	var look = Look.attach(actor,"hero")
-	actor.look = look
-	var origin: int = one[5] if one.size()>5 else race
-	var list: Array = preload("res://visage.gd").tidy(one[2],origin)
-	var dressed: bool = one[3]>=0
-	look.clad = [dressed,dressed,dressed,dressed,false]
-	look.dress([0,int(dressed),0,-1,-1,-1,maxi(0,one[3])])
-	Look.Kin.wear(look,origin,false,0,list)
-	Look.Garb.wear(look,maxi(0,one[3]),origin,list,false)
-	Look.Figure.wear(look,origin,list)
+	var actor: Node3D = dressed(n,one[2],one[3],one[5] if one.size()>5 else race)
 	var way: Vector2 = one[4]-one[1]
 	n.rotation.y = atan2(-way.x,-way.y)
 	if one.size()>6:
@@ -384,6 +377,21 @@ func person(one: Array):
 	plate.visibility_range_end = 18.
 	folk.append(n)
 	souls.append(n)
+
+func dressed(n: Node3D,visage: Array,job: int,origin: int) -> Node3D:
+	var actor: Node3D = land.body(n.position)
+	actor.reparent(n)
+	actor.position = Vector3.ZERO
+	var look = Look.attach(actor,"hero")
+	actor.look = look
+	var list: Array = preload("res://visage.gd").tidy(visage,origin)
+	var clothed := job>=0
+	look.clad = [clothed,clothed,clothed,clothed,false]
+	look.dress([0,int(clothed),0,-1,-1,-1,maxi(0,job)])
+	Look.Kin.wear(look,origin,false,0,list)
+	Look.Garb.wear(look,maxi(0,job),origin,list,false)
+	Look.Figure.wear(look,origin,list)
+	return actor
 
 func patrol() -> Node3D:
 	var n := Node3D.new()
@@ -445,16 +453,25 @@ func label(n: Node3D,word: String) -> Label3D:
 
 # Who came back from the abbey: a person, seen through a veil of light.
 func soul(n: Node3D):
-	var kind: Array = R.SOULS[race]
 	souls.append(n)
+	if not R.SOULS.has(race):
+		var who: Array = R.spirit(race)
+		var twin: Node3D = dressed(n,who[0] if who[0] else mine,who[1],who[2] if who.size()>2 else race)
+		veil(twin)
+		land.open.light(n,Vector3(0,1.8,.8),Color("b8e4ff"),1.6,6.)
+		return
+	var kind: Array = R.SOULS[race]
 	var actor: Node3D = land.figure(n.position,"3a3430","9fe0ff")
 	actor.reparent(n)
 	actor.look = Look.attach(actor,kind[0],kind[1],"",Color(kind[2]))
 	if race==T.DWARF:
 		actor.scale = Vector3(.98,.76,.98)
+	veil(actor)
+	land.open.light(n,Vector3(0,1.8,.8),Color("b8e4ff"),1.6,6.)
+
+func veil(actor: Node3D):
 	for part in actor.look.find_children("*","MeshInstance3D",true,false):
 		part.material_overlay = Arts.ghostly(Color("9fd8ff"))
-	land.open.light(n,Vector3(0,1.8,.8),Color("b8e4ff"),1.6,6.)
 
 func lamp_on(n: Node3D,at: Vector3):
 	Hearth.flame(n,at,Vector2(.2,.34),"warm",true)

@@ -139,8 +139,8 @@ func unseen():
 	return Vector3(best.x,0,best.y)
 
 # The answers that a riddle wants, by page.
-const RIGHT := {"riddle":1,"dead_name":1,"feral_name":1,"man_circle":1,"dwarf_name":1,"pog_riddle":1,"tro_word":2}
-const CHOICES := ["carve","free","mute","plate","hammer","dead_end","elf_end","feral_end","man_end","dwarf_end","orc_soup","gob_share","pog_end","fer_name","mez_bud","riv_bag","tro_name"]
+const RIGHT := {"riddle":1,"dead_name":1,"feral_name":1,"man_circle":1,"dwarf_name":1,"pog_riddle":1,"tro_word":2,"borc_name":1,"bgob_name":2,"bpog_name":1,"bfer_name":2,"bmez_name":1,"briv_name":2,"btro_name":2}
+const CHOICES := ["carve","free","mute","plate","hammer","dead_end","elf_end","feral_end","man_end","dwarf_end","orc_soup","gob_share","pog_end","fer_name","mez_bud","riv_bag","tro_name","borc_end","bgob_end","bpog_end","bfer_end","bmez_end","briv_end","btro_end"]
 
 func play(race: int,vocation: String,pick: int,table: bool,back:=false) -> float:
 	var o = g.onset
