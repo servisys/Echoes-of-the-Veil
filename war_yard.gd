@@ -14,7 +14,7 @@ const ROWS := [
 	[Vector3(-1,0,-82),"Il Guaritore","Uno colpisce, l’altro lo cura. Chi batti per primo?",[[Husk.HUSK,Tactics.BRUTE,1.,""],[Husk.MOURNER,Tactics.HEAL,.8,""]]],
 	[Vector3(1,0,-101),"Tre mestieri","Interrompi quello che conta: un lancio, un ordine, oppure chi salta alle spalle.",[[Husk.HUSK,Tactics.CAST,.75,""],[Husk.SOLDIER,Tactics.LEAD,.85,""],[Husk.HUSK,Tactics.KNIFE,.7,""]]],
 	[Vector3(-1,0,-118),"Il Richiamatore","Se finisce il richiamo ne arriva un altro.",[[Husk.MOURNER,Tactics.CALLER,1.3,""],[Husk.HUSK,Tactics.BRUTE,.9,""]]],
-	[Vector3(0,0,-130),"Il Campione","Un colpo grigio non si interrompe: serve una difesa.",[[Husk.CAPTAIN,Tactics.LEAD,1.55,"Il Campione"]]],
+	[Vector3(0,0,-130),"Il Campione","Un colpo grigio non si interrompe: serve una difesa.",[[Husk.CAPTAIN,Tactics.LEAD,1.85,"Il Campione"]]],
 	[Vector3(0,0,-137),"Il Custode della Frattura","Tre fasi. Leggi la barra, scegli chi colpire, conserva qualcosa.",[]]]
 const LEVELS := [1,5,10,20]
 var d

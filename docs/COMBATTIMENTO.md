@@ -125,6 +125,7 @@ Fatte da un giocatore automatico, livello 10, nel campo di prova. "Attento" segu
 | Un nemico comune | 21 classi su 21, 17-32 s | |
 | Tre mestieri insieme | 21 su 21, 33-77 s | 4 su 21 |
 | Richiamatore e Guerriero | 21 su 21, 43-85 s | |
+| Il Campione | 21 su 21, 45-80 s | |
 | Custode della Frattura | 21 su 21, circa 170-260 s | |
 
 Gli scontri con due compagni (Oreste e Ilde) durano quanto da soli, con meno vita persa nella maggior parte dei casi.
