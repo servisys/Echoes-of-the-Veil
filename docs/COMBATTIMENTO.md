@@ -128,6 +128,8 @@ Fatte da un giocatore automatico, livello 10, nel campo di prova. "Attento" segu
 | Il Campione | 21 su 21, 45-80 s | |
 | Custode della Frattura | 21 su 21, circa 170-260 s | |
 
+Nel mondo aperto a livello 5 è più facile: chi preme a caso vince quasi sempre anche contro tre nemici, ma perde quasi il doppio della vita (da 1,7 a 1,9 volte, tre giri) e spesso ci mette di più.
+
 Gli scontri con due compagni (Oreste e Ilde) durano quanto da soli, con meno vita persa nella maggior parte dei casi.
 
 ## Prove

@@ -8,7 +8,7 @@ const WIDTH := 64.
 const BOX := Vector2(61,48)
 # On a phone they are six rounds above the others, under the same thumb.
 const ROUND := 34.
-const FIRST := Vector2(-52,-318)
+const FIRST := Vector2(-52,-330)
 const APART := 75.
 var g
 var hovered := -1
@@ -165,9 +165,16 @@ func disc(key: int,where: Vector2):
 		draw_arc(where,ROUND-5.,-PI*.5,-PI*.5+TAU*clampf(d.gcd/d.PAUSE,0.,1.),30,Color(1,1,1,.6),4.,true)
 	var word: String = r[d.Kits.NAME] if not shut else "Liv. %d"%r[d.Kits.LV]
 	if word.length()>11:
-		word = word.get_slice(" ",0)
-	say_(where+Vector2(0,ROUND-3.),word,15 if word.length()<9 else 13,Color("f3e9d6") if not shut else Color("9a9088"))
+		var short := word.get_slice(" ",0)
+		# Two that begin alike are told apart by how they end.
+		var twin: bool = d.BAR.any(func(k): return k!=key and d.row(g,k)[d.Kits.NAME].get_slice(" ",0)==short)
+		word = word.get_slice(" ",word.get_slice_count(" ")-1).capitalize() if twin else short
+	# One name above and the next below: side by side they would touch.
+	var high: bool = where.x!=center(0).x and roundi(absf(where.x-center(0).x)/APART)%2==1
+	say_(where+Vector2(0,-ROUND-4. if high else ROUND+3.),word,20 if word.length()<11 else 18,Color("f3e9d6") if not shut else Color("9a9088"))
 
 func say_(where: Vector2,text: String,pixels: int,tint: Color):
-	draw_string_outline(BOLD,where-Vector2(60,0),text,HORIZONTAL_ALIGNMENT_CENTER,120,pixels,6,Color(0,0,0,.85))
-	draw_string(BOLD,where-Vector2(60,0),text,HORIZONTAL_ALIGNMENT_CENTER,120,pixels,tint)
+	# Never past the edge of the screen.
+	where.x = minf(where.x,size.x-4.-BOLD.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x*.5)
+	draw_string_outline(BOLD,where-Vector2(80,0),text,HORIZONTAL_ALIGNMENT_CENTER,160,pixels,6,Color(0,0,0,.85))
+	draw_string(BOLD,where-Vector2(80,0),text,HORIZONTAL_ALIGNMENT_CENTER,160,pixels,tint)
