@@ -234,6 +234,10 @@ func run():
 	for c in g.lands.CAMPS.size()+g.lands.LAIRS.size():
 		for i in 10:
 			g.lands.rests[g.lands.base(c)+i] = 9999.
+	# Nor do those who live in the region around: this is about one group.
+	for v in g.vite.lands:
+		for one in v.ROLL:
+			v.clock.rests[v.first+one[0]] = 9999.
 	var cost := {"svelto":0,"attento":0}
 	var table := "--table" in OS.get_cmdline_user_args()
 	var bad := []
