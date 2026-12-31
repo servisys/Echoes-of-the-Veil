@@ -27,7 +27,7 @@ func pieces(scene,life) -> Array:
 		s = scene
 		land = scene.land
 		terra = scene.terra
-		C = life.C]+parts(life)+[func():
+		C = life.C]+parts(life)+[traces.bind(life),func():
 		for p in life.HERBS:
 			herbs.append(herb(p))
 		# The scenery holds this one: keeping it back would never let either go.
@@ -38,6 +38,89 @@ func parts(life) -> Array:
 
 func make(_life):
 	pass
+
+# What the great stories leave behind (TRACES of <land>_grandi.gd): small
+# things to walk through, seen from the day they end.
+func traces(life):
+	var more = preload("res://contrada_storie.gd").great(life.id)
+	if not more:
+		return
+	for one in more.TRACES:
+		when(one[0],trace.bind(one[1],one[2],one[3],one[4]))
+
+func trace(kind: String,p: Vector2,tint: String,text: String):
+	var r: Node3D = s.root(p,.3)
+	match kind:
+		"panche":
+			s.put(r,Vector3(0,.75,0),Vector3(3.2,.1,.9),"5a4634")
+			for x in [-1.4,1.4]:
+				s.put(r,Vector3(x,.37,0),Vector3(.1,.74,.7),"3d2f26")
+			for z in [-.95,.95]:
+				s.put(r,Vector3(0,.42,z),Vector3(3.,.08,.34),"6a5440")
+			for i in 5:
+				s.put(r,Vector3(-1.2+i*.6,.83,.1*sin(i*3.)),Vector3(.26,.05,.26),"d8d0c0","sphere")
+			for x in [-1.9,1.9]:
+				s.put(r,Vector3(x,1.3,-1.3),Vector3(.09,2.6,.09),"392b30")
+			s.put(r,Vector3(0,2.35,-1.3),Vector3(3.8,.5,.04),tint)
+			words(r,Vector3(0,2.35,-1.3),text,52)
+			dusk(r,Vector3(0,1.6,0),2.2,8.)
+		"cartello":
+			s.put(r,Vector3(0,.8,0),Vector3(.12,1.6,.12),"4a3a2e")
+			s.put(r,Vector3(0,1.55,.04),Vector3(1.8,.5,.08),tint)
+			words(r,Vector3(0,1.55,.04),text,34)
+		"riga":
+			# The line where the ground ends, at the height of the eyes.
+			var ray := MeshInstance3D.new()
+			var thin := BoxMesh.new()
+			thin.size = Vector3(26.,.04,.04)
+			var white := StandardMaterial3D.new()
+			white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			white.albedo_color = Color(tint).lightened(.5)
+			thin.material = white
+			ray.mesh = thin
+			ray.position.y = 1.6
+			ray.visibility_range_end = 120.
+			r.add_child(ray)
+			dusk(r,Vector3(0,1.8,.6),1.6,9.,tint)
+		"scatola":
+			s.put(r,Vector3(0,.3,0),Vector3(1.1,.34,.3),"5a4634")
+			s.put(r,Vector3(0,.49,0),Vector3(1.16,.05,.34),tint)
+			dusk(r,Vector3(0,.8,.3),1.2,3.,tint)
+		"statua":
+			s.put(r,Vector3(0,.25,0),Vector3(.9,.5,.9),"6a6460","stone")
+			s.put(r,Vector3(0,1.15,0),Vector3(.56,1.4,.46),tint,"stone")
+			s.put(r,Vector3(0,2.05,.04),Vector3(.36,.46,.38),tint,"sphere")
+			s.put(r,Vector3(0,2.12,-.12),Vector3(.46,.5,.3),"6a4a34","sphere")
+			if text:
+				words(r,Vector3(0,.27,.46),text,24,"f0e8d8")
+		"tenda":
+			for x in [-3.2,3.2]:
+				for z in [-2.4,2.4]:
+					s.put(r,Vector3(x,1.6,z),Vector3(.12,3.2,.12),"4a3a2e")
+			for i in 4:
+				s.put(r,Vector3(-2.4+i*1.6,3.12-.16*(1 if i in [1,2] else 0),0),Vector3(1.7,.05,5.2),tint,"box",Vector3(0,0,[.1,.03,-.03,-.1][i]*-1.))
+			dusk(r,Vector3(0,2.4,0),1.8,8.)
+		"candele":
+			for i in 10:
+				var a := i*TAU/10.
+				s.put(r,Vector3(sin(a)*.8,.16,cos(a)*.8),Vector3(.1,.3+.08*(i%3),.1),"e8e0cc")
+				s.put(r,Vector3(sin(a)*.8,.4+.04*(i%3),cos(a)*.8),Vector3(.06,.12,.06),"ffcb78","sphere")
+			dusk(r,Vector3(0,.9,0),1.8,6.,tint)
+		"fucili":
+			for i in 7:
+				s.put(r,Vector3(-1.5+i*.5,.12,.2*sin(i*2.1)),Vector3(.07,.07,1.3),"4a3a2e","box",Vector3(0,.4*sin(i*1.7),0))
+			for i in 3:
+				bloom(p+Vector2(-1.2+i*1.2,.9),"6a7a5a","e8ecff")
+		"fuoco":
+			for i in 5:
+				var a := i*TAU/5.
+				s.put(r,Vector3(sin(a)*.3,.2,cos(a)*.3),Vector3(.12,.12,.9),"3a2a20","box",Vector3(.5,a,0))
+			for i in 8:
+				var a := i*TAU/8.
+				s.put(r,Vector3(sin(a)*1.9,.2,cos(a)*1.9),Vector3(.7,.4,.36),"6a5440","box",Vector3(0,a,0))
+			Hearth.bed(land,r,Vector3(0,.04,0),.55,1.4)
+			dusk(r,Vector3(0,.8,0),2.8,10.,tint)
+	s.seal(r,60.)
 
 func herb(p: Vector2) -> Node3D:
 	return bloom(p,"6a7a5a","d8d0ff")

@@ -56,11 +56,20 @@ var sign_: Node3D
 
 func read(words,id: String,first: int):
 	TALES = words.STORIES
+	# The great stories of a land for grown heroes stay in a file of their own.
+	var more = great(id)
+	if more:
+		TALES = TALES.duplicate()
+		TALES.merge(more.TALES)
 	meet = words.MEET
 	order_ = TALES.keys()
 	prefix = "Vita"+id.capitalize()
 	from_key = first
 	to_key = first+999
+
+static func great(id: String):
+	var file := "res://%s_grandi.gd"%id
+	return load(file) if ResourceLoader.exists(file) else null
 
 func fresh():
 	wave = {}
@@ -272,10 +281,25 @@ func call_wave(g,id: String,n: int):
 			foe.post = viva.at(s.at+Vector2(i%2*2.-1.,i*1.2))
 			foe.leash = 80.
 
+# While a great story is being fought the older camps nearby keep out of it.
+func hush(g):
+	var r = viva.realm(g) if viva.has_method("realm") else null
+	for key in g.foes.keys():
+		var foe = g.foes[key]
+		if viva.mine(key) or not "alert" in foe or foe.alert or foe.actor.position.distance_to(g.hero.position)>48.:
+			continue
+		g.land.road.remove(g,key)
+		if r and "rests" in r:
+			r.rests[key] = maxf(r.rests.get(key,0.),90.)
+
+func embattled(g) -> bool:
+	return order_.any(func(id): return active(id) and TALES[id].has("level") and engaged(g,id))
+
 # Those of a story, with the level it asks for and the blows of who leads.
 func bring(g,id: String,list: Array,middle: Vector2,first:=0):
 	var extra := {}
 	if TALES[id].has("level"):
+		hush(g)
 		var lv: int = TALES[id].level
 		extra.rank = clampi(g.path.level(),lv,lv+viva.Ranks.SPREAD)
 	viva.company(g,keys(id)+first,list,middle,true,extra)
@@ -297,6 +321,7 @@ func set_out(g,id: String,kind: String):
 	if g.ride.active():
 		g.say("Questo si fa a piedi")
 		return
+	hush(g)
 	trial = {"id":id,"kind":kind,"left":s.get("time",0.),"leg":0,"sum":0.,"wave":0,"next":s.get("first",1.),"at":s.gates[0] if kind=="race" else s[kind][0]}
 	g.say(s.call)
 	Foley.play(g.land,s.get("sound","bell"),-3.,s.get("pitch",1.))
@@ -461,6 +486,8 @@ func tick(g,dt: float):
 		strive(g,dt)
 	if wake<=0.:
 		wake = 1.
+		if trial or embattled(g):
+			hush(g)
 		# The defence of the stronghold enters the diary by itself.
 		var id: String = viva.FORT.again
 		var wanted: bool = viva.camp==viva.THREATENED

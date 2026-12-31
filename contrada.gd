@@ -74,7 +74,7 @@ var NOTES := []
 # Everybody and everything that is said, from one file of words.
 func learn(words):
 	folk = Folk.new()
-	folk.read(words)
+	folk.read(words,id)
 	tales = Tales.new()
 	tales.read(words,id,first)
 

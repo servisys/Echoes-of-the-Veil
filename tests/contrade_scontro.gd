@@ -95,8 +95,19 @@ func fight(id: String,group: String,level: int,smart: bool,dice: int) -> Diction
 	v.pools.clear()
 	v.camp = v.HELD
 	v.flags.clear()
-	var list: Array = GROUPS[life.id][group]
-	for i in list.size():
+	var tale := group.trim_prefix("storia:") if group.begins_with("storia:") else ""
+	var list: Array = GROUPS[life.id][group] if not tale else []
+	if tale:
+		# Who leads a great story, in the place and with the company it has there.
+		var s: Dictionary = v.tales.TALES[tale].steps.filter(func(x): return x.has("boss"))[0]
+		middle = s.get("from",s.at)
+		g.hero.position = v.at(middle+Vector2(-1,7.5))
+		v.tales.stage[tale] = v.tales.TALES[tale].steps.find(s)+1
+		list = s.fight[-1]
+		v.tales.fresh()
+		v.tales.wave[tale] = s.fight.size()
+		v.tales.bring(g,tale,list,middle)
+	for i in 0 if tale else list.size():
 		var one: Array = v.ROLL.filter(func(o): return o[0]==list[i])[0]
 		var foe = v.summon(g,v.first+(0 if i==0 and group=="capo" else 700+i),one[1],middle+Vector2(-1+i*2.4,-3.5),{"name":one[6],"body":one[7] if one.size()>7 else -1})
 		foe.alert = true
@@ -172,13 +183,18 @@ func run():
 	var table := "--table" in OS.get_cmdline_user_args()
 	var bad := []
 	var times := int(option("seeds","2"))
-	for group in option("group",",".join(GROUPS[id_].keys())).split(","):
+	var all_: Array = GROUPS[id_].keys()
+	for t in life.tales.TALES:
+		if life.tales.TALES[t].has("level"):
+			all_.append("storia:"+t)
+	for group in option("group",",".join(all_)).split(","):
 		var sum := {true:[0,0.,0],false:[0,0.,0]}
 		var who := option("only","guerriero,mago,ladro,chierico").split(",")
 		for id in who:
 			for smart in [false,true]:
 				for n in times:
-					var r := fight(id,group,int(option("level",str(g.land.road.READY.get(id_+"viva",g.land.road.READY.get(id_,8))))),smart,n+1)
+					var lv: int = life.tales.TALES[group.trim_prefix("storia:")].level if group.begins_with("storia:") else 0
+					var r := fight(id,group,lv if lv else int(option("level",str(g.land.road.READY.get(id_+"viva",g.land.road.READY.get(id_,8))))),smart,n+1)
 					sum[smart][0] += int(r.won)
 					sum[smart][1] += r.time
 					sum[smart][2] += r.lost
@@ -189,7 +205,7 @@ func run():
 		print("%s: chi legge vince %d su %d, %.0f s, vita persa %d; a caso %d su %d, %.0f s, %d"%[group,sum[true][0],all,sum[true][1]/all,sum[true][2]/all,sum[false][0],all,sum[false][1]/all,sum[false][2]/all])
 		if sum[true][0]<all*.75:
 			bad.append(group+": chi legge deve poter vincere")
-		if group=="capo" and sum[false][0]>=sum[true][0] and sum[false][2]<sum[true][2]*1.5:
+		if (group=="capo" or group.begins_with("storia:")) and sum[false][0]>=sum[true][0] and sum[false][2]<sum[true][2]*1.5:
 			bad.append(group+": capire non conviene abbastanza")
 	for b in bad:
 		print("  - ",b)

@@ -169,3 +169,15 @@ func order(g) -> String:
 	if event=="richiamo" and calm(g) and ahead!=Vector3.ZERO and not g.duel.fighting:
 		return "Non voltarti: chi si volta resta di sale"
 	return super(g)
+
+# The great stories cross the old way of the lanterns: while one of them is
+# under way the three watches of the first chapter keep to themselves.
+func settle(g):
+	super(g)
+	for id in tales.order_:
+		if tales.active(id) and tales.TALES[id].has("level"):
+			for key in range(g.sea.FIRST,g.sea.FIRST+30):
+				g.sea.rests[key] = maxf(g.sea.rests.get(key,0.),30.)
+				if g.foes.has(key) and not g.foes[key].alert:
+					g.land.road.remove(g,key)
+			return

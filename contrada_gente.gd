@@ -8,8 +8,10 @@ const Common = preload("res://valbruma_testi.gd")
 var words
 # All that file says, by name.
 var own := {}
+# What they say of what happened, the great stories included.
+var news_ := []
 
-func read(from):
+func read(from,id: String):
 	words = from
 	PLACES = from.SPOTS
 	WAYS = from.CORNERS
@@ -17,6 +19,8 @@ func read(from):
 	GUARDS = from.GUARDS
 	own = from.get_script_constant_map()
 	FEAR = own.get("FEAR",FEAR)
+	var more = preload("res://contrada_storie.gd").great(id)
+	news_ = from.NEWS+more.NEWS if more else from.NEWS
 
 func at(p: Vector2) -> Vector3:
 	return viva.at(p)
@@ -51,7 +55,7 @@ func line(g,id: String) -> String:
 	if about and id not in words.SHORT and (n+id.length())%3:
 		parts.append(about[(n+id.length())%about.size()])
 	var world := [words.CAMP[v.camp]]
-	for one in words.NEWS:
+	for one in news_:
 		if v.holds(one[0]):
 			world.append(one[1])
 	if id not in words.SHORT:

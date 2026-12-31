@@ -50,7 +50,7 @@ func steps(time: float):
 # The road is walked by somebody else: here only the stories matter.
 func go(p: Vector2):
 	for key in g.foes.keys():
-		if key<life.first+400 or key>=life.first+600:
+		if key<life.first+400 or (key>=life.first+600 and key<life.first+700) or key>=life.first+900:
 			g.land.road.remove(g,key)
 	for one in life.ROLL:
 		if one[0]<600:
@@ -140,11 +140,15 @@ func play(id: String,choice: int,way:=0) -> int:
 				touch(s.puzzle[i])
 		elif s.has("quiet"):
 			touch(s.quiet)
+		elif s.has("race") or s.has("stand") or s.has("follow"):
+			trial(id,s)
 		elif s.has("fight"):
 			touch([s.at,s.verb])
 			var base: int = life.first+tales.keys(id)
 			check(tales.engaged(g,id),"«%s»: non viene nessuno"%one.title)
 			for w in s.fight.size():
+				if s.has("boss") and w==s.fight.size()-1:
+					lead(one,s,base)
 				kill(base,base+16)
 				steps(5.5)
 		elif s.has("ways"):
@@ -170,6 +174,67 @@ func play(id: String,choice: int,way:=0) -> int:
 			return most
 	check(tales.at(id)==tales.DONE,"«%s» non finisce"%one.title)
 	return most
+
+# Who leads a great story has blows, words and a level of its own.
+func lead(one: Dictionary,s: Dictionary,base: int):
+	var boss = null
+	for key in range(base,base+16):
+		if g.foes.has(key) and g.foes[key].breed==life.Foe.OFFICER:
+			boss = g.foes[key]
+	check(boss!=null and boss.rules==s.boss,"«%s»: manca chi comanda"%one.title)
+	if boss==null:
+		return
+	check(boss.rank>=one.level,"%s è di livello %d"%[boss.name_,boss.rank])
+	check(s.boss.blows.any(func(b): return b[5]),"%s non resta mai scoperto"%boss.name_)
+	for b in s.boss.blows+s.boss.second.get("blows",[]):
+		check(b.size()>=7 and b[6]!="" and b[4]>=.9,"%s ha un colpo senza parole"%boss.name_)
+
+# Against time, holding a place, in company: first losing, then as asked.
+func trial(id: String,s: Dictionary):
+	var kind: String = "race" if s.has("race") else ("stand" if s.has("stand") else "follow")
+	var title: String = tales.TALES[id].title
+	var base: int = life.first+tales.keys(id)
+	var was: int = tales.at(id)
+	touch(s[kind])
+	check(tales.trial.get("id","")==id,"«%s»: la prova non comincia"%title)
+	if kind=="race":
+		steps(s.time+1.)
+	else:
+		g.hero.position = life.at(s[kind][0]+Vector2(50,0) if s[kind][0].x<0. else s[kind][0]-Vector2(50,0))
+		steps(1.)
+	check(tales.at(id)==was and tales.trial.is_empty(),"«%s»: la prova persa non si ferma"%title)
+	touch(s[kind])
+	var clock := 0.
+	match kind:
+		"race":
+			# Along the ground, no faster than somebody on foot in a hurry.
+			for p in s.gates:
+				while clock<s.time+2. and life.flat(g.hero.position).distance_to(p)>s.get("reach",3.2)-.3:
+					var here: Vector3 = g.hero.position
+					var next: Vector3 = g.land.walkable(here,here+(life.at(p)-here).normalized()*5.4*1.2*.05)
+					g.hero.position = next
+					clock += .05
+					steps(.05)
+			check(tales.at(id)!=was,"«%s»: non si arriva in tempo (%.0f s su %.0f)"%[title,clock,s.time])
+		"stand":
+			while tales.at(id)==was and clock<150.:
+				g.hero.position = life.at(s.stand[0]+Vector2(.6,.6))
+				steps(.5)
+				clock += .5
+				if int(clock*2.)%12==0:
+					kill(base,base+16)
+			check(clock>=s.time*.6,"«%s»: la difesa finisce subito"%title)
+		"follow":
+			while tales.at(id)==was and clock<200.:
+				var to: Vector2 = tales.trial.get("at",s.follow[0])
+				var there: Vector3 = life.at(to+Vector2(.8,.8))
+				check(g.land.walkable(there,there).distance_to(there)<2.5,"«%s»: non si cammina a %s"%[title,to])
+				g.hero.position = g.land.walkable(there,there)
+				steps(.5)
+				clock += .5
+				if int(clock*2.)%6==0:
+					kill(base,base+16)
+	check(tales.at(id)!=was,"«%s»: la prova non si supera (%.0f s)"%[title,clock])
 
 # In front of the stronghold, where one is when they are seen standing there.
 func before_fort():
@@ -214,6 +279,32 @@ func reply(id: String,choice: int) -> int:
 	var rows := list.filter(func(b): return not b.text.begins_with("Chiudi"))
 	rows[mini(choice,rows.size()-1)].pressed.emit()
 	return rows.size()
+
+# The great stories: heard of before their level, given from there on, worth a
+# good part of a level each.
+func grown(list: Array,k: int):
+	for id in list:
+		var one: Dictionary = tales.TALES[id]
+		check(one.has("soon") and one.level<=40,"«%s» non dice quando"%one.title)
+		if g.path.level()<one.level:
+			check(not tales.offered(g,id,one.giver),"«%s» comincia prima del livello %d"%[one.title,one.level])
+			if tales.ready_for(g,id):
+				var rows: Array = tales.speech(g,one.giver).rows.filter(func(r): return r[0].begins_with(one.title))
+				check(rows.size()==1 and "livello" in rows[0][0],"nessuno parla di «%s» a chi è troppo giovane"%one.title)
+	for id in list:
+		var one: Dictionary = tales.TALES[id]
+		g.path.grow_to(one.level)
+		check(tales.ready_for(g,id),"non si arriva a «%s»"%one.title)
+		if id=="palude_ospite" and k==2:
+			# Whoever followed the thread through every land has one answer more.
+			for one_ in [["mare","passeggero"],["largo","numero_sette"],["alba","compleanno"],["nevi","voce_sola"]]:
+				g.vite.called(one_[0]).mark(one_[1])
+		var had: int = g.path.xp()
+		var full: int = g.path.THRESHOLDS[one.level]-g.path.THRESHOLDS[one.level-1]
+		play(id,k)
+		var gain: int = g.path.xp()-had
+		check(id!="palude_ospite" or k!=2 or life.has("ospite_tavola"),"nessuno chiama tutti a tavola")
+		check(gain>full*.35 and gain<full*1.1,"«%s» vale %d su %d"%[one.title,gain,full])
 
 func chances():
 	for id in life.EVENTS:
@@ -294,7 +385,8 @@ func run():
 			if one.has("trade"):
 				by_trade[one.trade] = id
 				check(not tales.offered(g,id,one.giver),"«%s» è offerta a tutti"%one.title)
-		var usual: Array = tales.TALES.keys().filter(func(t): return not tales.TALES[t].has("trade") and tales.TALES[t].giver!="")
+		var usual: Array = tales.TALES.keys().filter(func(t): return not tales.TALES[t].has("trade") and tales.TALES[t].giver!="" and not tales.TALES[t].has("level"))
+		var great: Array = tales.TALES.keys().filter(func(t): return tales.TALES[t].has("level"))
 		var most := 1
 		var k := 0
 		while k<maxi(3,most):
@@ -310,6 +402,10 @@ func run():
 						left.erase(id)
 						most = maxi(most,play(id,k,k))
 			check(left.is_empty(),"non si arriva a %s"%[left])
+			if great:
+				grown(great,k)
+				for id in great:
+					most = maxi(most,2)
 			if k==0:
 				# It is built again, then they come back; beaten, all is well.
 				g.hero.position = life.at(life.hearth)

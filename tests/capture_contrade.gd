@@ -9,6 +9,7 @@ const SHOTS := {
 		"mattina":[Vector2(28.,12.6),Vector2(40,13),9.,8.,{}],"notte":[Vector2(40.,14.),Vector2(28,13),22.,9.,{}],"fiume":[Vector2(43.,12.),Vector2(32,14),11.,9.,{}],"torta":[Vector2(33.,15.),Vector2(27,13),18.4,7.,{"flags":["festa_oggi"]}],
 		"banco":[Vector2(-22.,47.),Vector2(-29,55),17.,8.,{}],"cauto":[Vector2(-26.,46.),Vector2(-28,53),14.,8.,{"fight":true}],"porta":[Vector2(26.4,-20.4),Vector2(22.6,-26),18.6,6.,{"flags":["casa_ricordata"]}],"piazza":[Vector2(9.,18.),Vector2(24,14),12.,12.,{}]},
 	"mare":{
+		"speranza":[Vector2(-34.6,5.),Vector2(-39,10.6),11.,6.,{"flags":["speranza_scesa","orizzonte_scatola"]}],"riga":[Vector2(6.,-34.),Vector2(8,-44),10.,8.,{"flags":["orizzonte_su"]}],
 		"mattina":[Vector2(-38.,8.),Vector2(-54,2),9.,13.,{}],"notte":[Vector2(-44.,10.),Vector2(-54,-2),22.,10.,{}],"passaggio":[Vector2(-14.,8.),Vector2(-34,8),10.,12.,{}],
 		"cantiere":[Vector2(46.,-11.),Vector2(52,-30),17.,7.,{}],"varata":[Vector2(58.,-20.),Vector2(82,-30),11.,7.,{"camp":3,"flags":["varata"]}],"domani":[Vector2(47.,-11.),Vector2(50,-21),14.,8.,{"fight":true}],
 		"barche":[Vector2(44.,20.),Vector2(54,22),18.4,10.,{}],"acqua":[Vector2(-40.,8.),Vector2(-54,6),11.,11.,{"sea":1}],"dune":[Vector2(-44.,-22.),Vector2(-52,-36),10.,11.,{}]},
@@ -44,10 +45,12 @@ const SHOTS := {
 		"volto":[Vector2(291.4,-117.),Vector2(294.6,-127),16.,9.,{"flags":["volto_dato"]}],"duna":[Vector2(-93.4,-90.4),Vector2(-112,-90),19.4,8.,{}],
 		"carro":[Vector2(78.,-86.),Vector2(83,-88.5),9.,8.,{"event":"convoglio"}]},
 	"nevi":{
+		"fuoco":[Vector2(26.,53.),Vector2(30,58),18.6,7.,{"flags":["fuoco_campo","slitta"]}],"fucili":[Vector2(27.,54.),Vector2(30,58),11.,6.,{"flags":["tutti_fuori"]}],
 		"mattina":[Vector2(-104.,67.),Vector2(-92,56),9.,11.,{}],"notte":[Vector2(-104.,54.),Vector2(-90,66),22.,10.,{}],"alba":[Vector2(-116.,78.),Vector2(-96,62),6.8,10.,{"flags":["nome_vecchio"]}],
 		"cava":[Vector2(92.,68.),Vector2(110,84),15.,12.,{}],"ascolto":[Vector2(98.,80.),Vector2(110,82),12.,10.,{"camp":3}],"ottavio":[Vector2(104.,76.),Vector2(110,90),13.,8.,{"fight":true}],
 		"volta":[Vector2(-75.,73.),Vector2(-66.4,79),18.4,7.,{"flags":["volta_rende","puntelli"]}],"carro":[Vector2(14.,72.),Vector2(20,78),21.,8.,{"event":"carro"}],"montagna":[Vector2(-66.,52.),Vector2(20,34),12.,14.,{"event":"ascolto"}]},
 	"alba":{
+		"torta":[Vector2(-76.6,5.),Vector2(-80.4,9.6),11.,6.,{"flags":["dieci_fatti","ora_piazza"]}],"candele":[Vector2(-78.,6.8),Vector2(-80.4,9.6),19.6,5.,{"flags":["dieci_candele"]}],
 		"mattina":[Vector2(-77.,25.),Vector2(-82,6),9.,12.,{}],"giorno":[Vector2(-77.,25.),Vector2(-82,6),11.,12.,{"ending":1}],"notte":[Vector2(-77.,25.),Vector2(-82,6),22.5,12.,{"ending":3}],
 		"nozze":[Vector2(-90.,14.),Vector2(-78,0),14.,9.,{"flags":["nozze_fatte"]}],"telaio":[Vector2(-72.,5.),Vector2(-64,12),14.,8.,{}],
 		"banco":[Vector2(-34.,-80.),Vector2(-50,-98),16.,12.,{}],"giardino":[Vector2(-38.,-84.),Vector2(-47,-93),11.,10.,{"camp":3}],"basilio":[Vector2(-42.,-86.),Vector2(-47,-93),14.,8.,{"fight":true}],
@@ -56,9 +59,11 @@ const SHOTS := {
 		"mattina":[Vector2(-108.,66.),Vector2(-84,60),9.,11.,{}],"notte":[Vector2(-72.,62.),Vector2(-86,58),22.,10.,{}],"pini":[Vector2(24.,26.),Vector2(36,2),16.,13.,{}],"schiena":[Vector2(-92.,-36.),Vector2(-122,-66),10.,14.,{}],
 		"testa":[Vector2(-146.,-72.),Vector2(-164,-80),17.5,10.,{}],"facce":[Vector2(-30.,-92.),Vector2(-18,-112),12.,12.,{}],"faro":[Vector2(100.,-48.),Vector2(112,-66),19.,13.,{}],"vero":[Vector2(140.,82.),Vector2(159,98),18.,13.,{}],"arrivo":[Vector2(-162.,110.),Vector2(-130,100),8.,12.,{}],"lingua":[Vector2(-50.,36.),Vector2(-20,28),12.,12.,{}]},
 	"largo":{
+		"polena":[Vector2(-94.4,71.),Vector2(-98.4,75.4),11.,6.,{"flags":["polena_sorella"]}],"vela":[Vector2(-64.,52.),Vector2(-72,56),11.,8.,{"flags":["rotta_vela","rotta_passi"]}],
 		"mattina":[Vector2(-114.,84.),Vector2(-92,66),9.,11.,{}],"notte":[Vector2(-80.,64.),Vector2(-94,68),22.,10.,{}],"navi":[Vector2(-8.,56.),Vector2(20,92),16.,13.,{}],"balena":[Vector2(80.,51.),Vector2(104,56),10.,10.,{}],
 		"corallo":[Vector2(-106.,-26.),Vector2(-118,-62),17.5,11.,{}],"fossa":[Vector2(-12.,-112.),Vector2(60,-126),12.,14.,{}],"asta":[Vector2(70.,-26.),Vector2(86,-42),16.,12.,{}],"onda":[Vector2(-20.,50.),Vector2(10,48),10.,9.,{"event":"onda"}],"arrivo":[Vector2(-160.,112.),Vector2(-172,116),8.,12.,{}]},
 	"palude":{
+		"ospite":[Vector2(-75.,59.),Vector2(-80,64),20.,7.,{"flags":["ospite_nome","ospite_tavola","lidia_busta"]}],"ignazio":[Vector2(145.,-5.),Vector2(150,-10),20.,8.,{"flags":["festa_fatta"]}],
 		"mattina":[Vector2(-101.,79.),Vector2(-86,70),9.,11.,{}],"notte":[Vector2(-98.,64.),Vector2(-84,74),22.,10.,{}],"tavolo":[Vector2(-91.,87.),Vector2(-81,78),13.,8.,{"flags":["ventiquattro"]}],
 		"distilleria":[Vector2(56.,-14.),Vector2(67,-34),16.,12.,{}],"pozzo":[Vector2(57.,-17.),Vector2(65,-28),11.,10.,{"camp":3}],"perla":[Vector2(60.,-20.),Vector2(64,-28),14.,8.,{"fight":true}],
 		"lume":[Vector2(-61.,57.),Vector2(-48,57),22.,8.,{"event":"lume"}],"albero":[Vector2(-36.,86.),Vector2(-29,80),21.,9.,{"flags":["fulmine_albero"]}],"nebbia":[Vector2(-98.,60.),Vector2(-86,72),8.,10.,{"event":"oblio"}]},
