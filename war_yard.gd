@@ -17,13 +17,17 @@ const ROWS := [
 	[Vector3(0,0,-130),"Il Campione","Un colpo grigio non si interrompe: serve una difesa.",[[Husk.CAPTAIN,Tactics.LEAD,1.85,"Il Campione"]]],
 	[Vector3(0,0,-137),"Il Custode della Frattura","Tre fasi. Leggi la barra, scegli chi colpire, conserva qualcosa.",[]]]
 const LEVELS := [1,5,10,20]
-var d
+# The duel holds this yard: the yard must not hold it back, or neither would
+# ever be freed.
+var duel_: WeakRef
+var d:
+	get: return duel_.get_ref()
 var beaten := []
 var level := 10
 var close_ := 0.
 
 func setup(g,duel):
-	d = duel
+	duel_ = weakref(duel)
 	d.lessons = 4
 	d.welcomed = true
 	d.briefed = true
