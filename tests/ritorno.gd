@@ -53,7 +53,7 @@ func run():
 			people = a.get_slice("=",1)
 	Heroes.folder = "user://ritorno-%d"%Time.get_ticks_usec()
 	var R = Onset.new().R
-	for race in T.RACES:
+	for race in Onset.R.RACES:
 		# Every page, call and choice is there.
 		for step in R.RACES[race].steps:
 			assert(not step.has("page") or R.PAGES.has(step.page))
@@ -108,7 +108,7 @@ func door():
 
 # Saved on the way home and opened again; and who goes straight on.
 func halfway():
-	for race in T.RACES:
+	for race in Onset.R.RACES:
 		var data := ConfigFile.new()
 		for one in [["race",race],["step",Onset.DONE+2],["told",true],["pick",1]]:
 			data.set_value("esordio",one[0],one[1])

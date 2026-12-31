@@ -5,6 +5,18 @@ extends Node
 const T = preload("res://esordio_testi.gd")
 # people, step, hero, where the camera looks, distance, seconds, marks
 const SHOTS := {
+	"g-lanterne2":[6,8,Vector2(-154,4),Vector2(-146,3),9.,1.2,0],"z-pesca2":[10,8,Vector2(-181.6,83),Vector2(-180,78),7.,2.,0],"t-sasso":[11,3,Vector2(-134,79),Vector2(-133,76.4),6.,2.,0],
+	"g-inizio":[6,1,Vector2(-231.4,13.4),Vector2(-236.4,13),7.,2.,0],"g-forzieri":[6,3,Vector2(-228,9),Vector2(-226.6,13.4),7.,2.,0],"g-lanterne":[6,4,Vector2(-209,3),Vector2(-198,2),9.,1.2,0],
+	"g-parte":[6,10,Vector2(-104,2),Vector2(-100.4,.6),6.,2.,0],"g-esattore":[6,9,Vector2(-131,9),Vector2(-122,8),8.,3.,-2],
+	"p-inizio":[7,1,Vector2(54,85.4),Vector2(59.4,77),7.,2.,0],"p-colazione":[7,4,Vector2(58,81),Vector2(56.4,74),7.,2.,0],"p-storia":[7,8,Vector2(80,106),Vector2(80,98),10.,7.,-1],
+	"p-prefica":[7,10,Vector2(46,100),Vector2(38,99),8.,3.,-2],"p-pagina":[7,2,Vector2(60.4,79),Vector2(62.6,77),6.,1.,0],
+	"i-inizio":[8,1,Vector2(263,2),Vector2(262,-6),7.,2.,0],"i-linea":[8,5,Vector2(262,7),Vector2(262,14),10.,8.,-1],"i-marcia":[8,7,Vector2(258,8),Vector2(252,6),8.,1.5,1],"i-pagina":[8,3,Vector2(261,-3),Vector2(260.6,-6),6.,1.,0],
+	"x-inizio":[9,1,Vector2(-184,-18),Vector2(-182,-24),7.,2.,0],"x-foglie":[9,3,Vector2(-182,-16.6),Vector2(-186,-16),6.,2.,0],"x-orme":[9,10,Vector2(-170,3),Vector2(-165,5),7.,2.,1],"x-lupo":[9,11,Vector2(-131,9),Vector2(-122,8),8.,3.,-2],"x-pagina":[9,2,Vector2(-187,-22),Vector2(-188.4,-24.4),6.,1.,0],
+	"z-inizio":[10,1,Vector2(-277.4,98.4),Vector2(-275,103),7.,2.,0],"z-pesca":[10,3,Vector2(-250.6,98),Vector2(-252,93),7.,2.,0],"z-tronchi":[10,6,Vector2(-218,100),Vector2(-211,104),8.,2.,0],"z-barcaiolo":[10,9,Vector2(-159,95),Vector2(-150,95),8.,3.,-2],"z-borsa":[10,10,Vector2(-128,95),Vector2(-124.2,96),6.,2.,0],
+	"t-inizio":[11,1,Vector2(-139,64),Vector2(-133,59),8.,2.,0],"t-campane":[11,2,Vector2(-134,64),Vector2(-133.6,69.6),8.,2.2,0],"t-nina":[11,5,Vector2(-122,76),Vector2(-120,79),7.,2.,0],"t-sassi":[11,4,Vector2(-128,75),Vector2(-122,71),8.,2.,0],"t-pagina":[11,5,Vector2(-122,76),Vector2(-120,79),6.,1.,0],
+	"o-inizio":[5,1,Vector2(107.6,64),Vector2(112,60),7.,2.,0],"o-tacche":[5,4,Vector2(110,59),Vector2(111,55.4),6.,2.,0],
+	"o-cerchio":[5,5,Vector2(110,66),Vector2(113,60),10.,6.,-1],"o-zuppa":[5,8,Vector2(110,63),Vector2(112,60),6.,2.,0],
+	"o-barriere":[5,8,Vector2(99,41),Vector2(100.4,36),7.,2.,0],"o-vivandiere":[5,9,Vector2(98,17),Vector2(98,6),9.,3.,-2],"o-pagina":[5,4,Vector2(110,59),Vector2(111,55.4),6.,1.,0],
 	"r-morvano":[T.DEAD,107,Vector2(239.4,87.6),Vector2(237.6,91.),6.,2.,0],"r-elfo":[T.ELF,107,Vector2(-293.6,9.6),Vector2(-297.4,12.4),6.,2.,0],
 	"r-ferino":[T.FERAL,108,Vector2(215.8,3.6),Vector2(213,1.1),5.,2.,0],"r-umano":[T.MAN,107,Vector2(55.4,17.4),Vector2(58.4,14.6),6.,2.,0],
 	"r-nano":[T.DWARF,105,Vector2(0,-4734.6),Vector2(1.2,-4739),6.,2.,0],"r-cerchio":[T.MAN,105,Vector2(95.4,-20),Vector2(94.4,-24),6.,2.,0],
@@ -51,7 +63,7 @@ func start(race: int):
 	for node in g.get_children():
 		if node is CanvasLayer and node!=g.hud and node.get_script()==preload("res://overture.gd"):
 			node.queue_free()
-	g.path.choose(["guerriero","ranger","guerriero","ranger","negromante"][race])
+	g.path.choose(["guerriero","ranger","guerriero","ranger","negromante","barbaro","ladro","burattinaio","guerriero","ladro","paladino","druido"][race])
 	g.onset.rehearse(g,race)
 	g.duel.welcomed = true
 
@@ -87,11 +99,11 @@ func shoot(id: String,folder: String):
 	g.travel_yaw = g.yaw
 	g.facing = Vector3(way.x,0,way.y).normalized()
 	g.hero.rotation.y = g.yaw
-	g.hud.visible = id in ["pagina","m-inizio","m-veglia","f-pagina","u-pagina","u-leve","n-incudine","f-traccia"]
+	g.hud.visible = id.ends_with("pagina") or id in ["m-inizio","m-veglia","f-pagina","u-pagina","u-leve","n-incudine","f-traccia"]
 	for i in int(spec[5]/.05):
 		g.health = 100
 		g._physics_process(.05)
-	if id in ["f-pagina","u-pagina"]:
+	if id.ends_with("-pagina"):
 		o.page(g,o.plan().page)
 	await get_tree().process_frame
 	RenderingServer.render_loop_enabled = true

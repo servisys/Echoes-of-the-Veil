@@ -9,10 +9,14 @@ const Onset = preload("res://esordio.gd")
 const Heroes = preload("res://heroes.gd")
 const Guide = preload("res://combat_guide.gd")
 const STEP := 1./30.
+# The peoples that came later: tests/esordio_sud.gd and tests/esordio_strada.gd.
+const LATER := [[5,"barbaro",1],[6,"ladro",0],[7,"burattinaio",1],[8,"guerriero",0],[9,"ranger",1],[10,"paladino",0],[11,"druido",1]]
 var g
 # tests/esordio_nano.gd plays the longest one, so that both can run together.
 var label := "esordio"
 var people := ""
+# Only the chapters, without what is the same for everybody.
+var brief := false
 var words := 0
 var falls := 0
 
@@ -62,6 +66,17 @@ func live():
 			way = foe.actor.position-here
 		if d.casting.is_empty() and d.gcd<=0. and d.advised:
 			press(d.advised)
+	elif g.onset.going() and g.onset.plan().kind=="sneak" and unseen()!=null:
+		way = unseen()
+	elif g.onset.going() and g.onset.plan().kind=="tune":
+		# Who has listened knows which bell comes next.
+		var p: Dictionary = g.onset.plan()
+		var bell: Vector3 = g.onset.ground(p.marks[p.tune[g.onset.marks]].x,p.marks[p.tune[g.onset.marks]].y)
+		g.objective()
+		if here.distance_to(bell)<1.6:
+			g.action(KEY_E)
+		else:
+			way = bell-here
 	else:
 		g.objective()
 		g.speaker.follow(g)
@@ -88,9 +103,44 @@ func live():
 	g.stick = Vector2(way.x,way.z).normalized().rotated(g.yaw) if way else Vector2.ZERO
 	g._physics_process(STEP)
 
+# Who walks where no lantern will look in the next moments: null when there is
+# nothing to be afraid of, or when what is wanted is at hand.
+func unseen():
+	var o = g.onset
+	var p: Dictionary = o.plan()
+	var here := Vector2(g.hero.position.x,g.hero.position.z)
+	if o.at_hand(g)>=0 or o.places().is_empty() or not p.lamps.any(func(l): return o.lantern(l).distance_to(here)<16.):
+		return null
+	g.objective()
+	var to: Vector3 = g.next_point()-g.hero.position
+	var goal := here+Vector2(to.x,to.z).limit_length(9.)
+	var best := Vector2.ZERO
+	var least := INF
+	var now: float = o.pulse
+	for k in 17:
+		var dir := Vector2.from_angle(k*TAU/16.) if k else Vector2.ZERO
+		var cost := INF
+		var fear := 0.
+		for i in 9:
+			o.pulse = now+i*.2
+			var at := here+dir*5.*.2*i
+			cost = minf(cost,at.distance_to(goal)+.02*i)
+			for l in p.lamps:
+				var near: float = o.lantern(l).distance_to(at)
+				if near<o.SEEN+.9:
+					fear += 40.*(o.SEEN+1.4-near)
+			if g.land.terra.blocked(Vector3(at.x,0,at.y)):
+				fear += 30.
+		o.pulse = now
+		cost += fear
+		if cost<least:
+			least = cost
+			best = dir
+	return Vector3(best.x,0,best.y)
+
 # The answers that a riddle wants, by page.
-const RIGHT := {"riddle":1,"dead_name":1,"feral_name":1,"man_circle":1,"dwarf_name":1}
-const CHOICES := ["carve","free","mute","plate","hammer","dead_end","elf_end","feral_end","man_end","dwarf_end"]
+const RIGHT := {"riddle":1,"dead_name":1,"feral_name":1,"man_circle":1,"dwarf_name":1,"pog_riddle":1,"tro_word":2}
+const CHOICES := ["carve","free","mute","plate","hammer","dead_end","elf_end","feral_end","man_end","dwarf_end","orc_soup","gob_share","pog_end","fer_name","mez_bud","riv_bag","tro_name"]
 
 func play(race: int,vocation: String,pick: int,table: bool,back:=false) -> float:
 	var o = g.onset
@@ -100,7 +150,7 @@ func play(race: int,vocation: String,pick: int,table: bool,back:=false) -> float
 	var goal: int = o.HOMED if back else o.DONE
 	words = 0
 	falls = 0
-	while o.step!=goal and clock<1100.:
+	while o.step!=goal and clock<700. and clock-since<260.:
 		if g.panel:
 			var page: String = o.plan().get("page","") if o.told and o.going() else ""
 			answer(RIGHT.get(page,pick if page in CHOICES else 0))
@@ -117,7 +167,7 @@ func play(race: int,vocation: String,pick: int,table: bool,back:=false) -> float
 			last = o.step
 			since = clock
 	assert(o.step==goal,"stuck at step %d, %s, %s, %s %s"%[o.step,g.hero.position,g.quest.instruction,o.burning,g.foes.keys().map(func(k): return [k,g.foes[k].actor.position,g.remaining[k]])])
-	print("%s %s%s: %.0f s on foot and fighting, %d falls, %d letters"%[T.RACES[race].trial,vocation," back home" if back else "",clock,falls,words])
+	print("%s %s%s: %.0f s on foot and fighting, %d falls, %d letters, level %d"%[T.RACES[race].trial,vocation," back home" if back else "",clock,falls,words,g.path.level()])
 	return clock
 
 func run():
@@ -130,9 +180,9 @@ func run():
 			people = a.get_slice("=",1)
 	Heroes.folder = "user://esordio-%d"%Time.get_ticks_usec()
 	var seat := 0
-	for plan in [[T.DEAD,"negromante",0],[T.ELF,"ranger",1],[T.FERAL,"ranger",0],[T.MAN,"guerriero",1],[T.DWARF,"chierico",0]]:
+	for plan in [[T.DEAD,"negromante",0],[T.ELF,"ranger",1],[T.FERAL,"ranger",0],[T.MAN,"guerriero",1],[T.DWARF,"chierico",0]]+LATER:
 		var race: int = plan[0]
-		if people!=T.RACES[race].trial if people else race==T.DWARF:
+		if not T.RACES[race].trial in people.split(",") if people else race>=T.DWARF and race!=T.FERAL and race!=T.DEAD:
 			continue
 		var vocation: String = only if only else plan[1]
 		assert(Heroes.create(seat,"Prova",race,0,vocation))
@@ -150,7 +200,7 @@ func run():
 			assert(o.hushed(g,spec[0])==(spec[0].distance_to(T.RACES[race].home)<o.HOME or T.RACES[race].road.any(func(q): return spec[0].distance_to(q)<o.HUSH)))
 		var time := play(race,vocation,plan[2],table)
 		# A floor against a chapter that skips steps: the fights vary by 20 seconds.
-		assert(time>130.)
+		assert(time>(130. if race<5 else 95.),"too short: %.0f s"%time)
 		assert(g.stage==1 and g.foes.size()>=3 and g.path.renown>=2 and o.pick==plan[2]+1)
 		assert(g.near(g.land.MIRA) and not o.on(g) and not g.lands.CAMPS.any(func(c): return o.hushed(g,c[0])))
 		assert(g.loot.owned.any(func(n): return n>0))
@@ -161,6 +211,10 @@ func run():
 		open(file)
 		assert(g.onset.step==Onset.DONE and g.onset.pick==plan[2]+1 and g.stage==1)
 		g.free()
+	if brief:
+		print("PASS "+label)
+		quit()
+		return
 	# Halfway, saved at every step and opened again: nothing is lost.
 	for race in T.RACES:
 		for step in range(1,T.RACES[race].steps.size()+1):

@@ -31,8 +31,14 @@ const BEAT := 1.7
 const OPEN := .62
 # How near the hero must come before the stag moves on.
 # These steps count what has been found.
-const COUNTED := ["three","trail","order"]
+const COUNTED := ["three","trail","order","sneak"]
 const SHY := 6.5
+# A lantern sees this far; a fish bites for this long.
+const SEEN := 3.4
+const BITE := 1.
+# The notes of a tune, and how long before it is played again.
+const NOTE := .85
+const AGAIN := 9.
 # After a watch the last enemies have this long to show themselves.
 const STRAY := 14.
 const AWAY := 16.
@@ -54,6 +60,13 @@ var wait := .7
 # Wrong tries of a step that wants an order.
 var misses := 0
 var pulse := 0.
+# How long the next fish makes one wait.
+var gap := 2.
+# Blows given to what has to be broken, and where the banner is.
+var blows := 0
+var walker := Vector2.ZERO
+# Which bell of the tune is sounding, -1 for none.
+var note := -1
 var land
 var scene
 
@@ -110,6 +123,7 @@ func begin(g):
 		g.travel_yaw = g.yaw
 		g.hero.rotation.y = g.yaw
 		g.facing = Vector3(way.x,0,way.y).normalized()
+	ready_step()
 	scene.dress(self)
 
 func rehearse(g,origin: int):
@@ -145,7 +159,7 @@ func turn(id: String) -> int:
 	for i in T.RACES[race].steps.size():
 		if T.RACES[race].steps[i].get("id","")==id:
 			return i+1
-	for i in R.RACES[race].steps.size():
+	for i in (R.RACES[race].steps.size() if R.RACES.has(race) else 0):
 		if R.RACES[race].steps[i].get("id","")==id:
 			return DONE+i+1
 	return 0
@@ -178,11 +192,19 @@ func go(g,to: int):
 	down = 0
 	burning = -1.
 	misses = 0
+	ready_step()
 	scene.dress(self)
 	g.lands.refresh(g)
 	refresh(g)
 	Foley.play(g.land,"page",-8.)
 	g.save.call_deferred()
+
+func ready_step():
+	pulse = 0.
+	blows = 0
+	note = -1
+	if going() and plan().kind=="march":
+		walker = plan().marks[clampi(marks-1,0,plan().marks.size()-1)]
 
 func onward(g):
 	var way = plan().get("to")
@@ -209,11 +231,11 @@ func refresh(g):
 # ----------------------------------------------------------------- pages
 
 func page(g,id: String):
-	var one: Array = (R.PAGES if back() else T.PAGES)[id]
+	var one: Array = R.PAGES[id] if back() else T.page(id)
 	var rows := []
 	for row in one[2]:
 		rows.append([row[0],answer.bind(g,row[1])])
-	g.land.road.sheet(g,one[0],one[1].replace("{pick}",R.RECALL[race][pick]),rows)
+	g.land.road.sheet(g,one[0],one[1].replace("{pick}",R.RECALL[race][pick] if R.RECALL.has(race) else ""),rows)
 
 func answer(g,what):
 	g.close()
@@ -313,7 +335,7 @@ func later(g,dt: float):
 		return
 	var due := -1
 	if step==DONE:
-		if g.phase==4 and not g.village.started:
+		if R.RACES.has(race) and g.phase==4 and not g.village.started:
 			due = 4
 	elif home_:
 		var past := [g.village.started,g.village.choice>0,g.salt.complete,g.archive.choice>0]
@@ -339,7 +361,9 @@ func later(g,dt: float):
 func finish(g):
 	g.close()
 	clear(g)
-	g.path.renown += 2
+	g.path.renown += 6
+	# Some chapters have more fights than others: everybody sets out alike.
+	g.path.grow_to(4)
 	g.satchel.coins = mini(9999,g.satchel.coins+30)
 	go(g,DONE)
 	# From here on it is the story of everybody: Mira speaks as she always did.
@@ -351,9 +375,15 @@ func finish(g):
 func places() -> Array:
 	var p := plan()
 	match p.kind:
-		"touch","watch","beat":
+		"touch","watch","beat","fish":
 			return [p.at] if p.kind!="watch" or burning<0. else []
-		"three","order","trail":
+		"carry":
+			if burning<0.:
+				return [p.marks[0]]
+			return p.marks.slice(1).filter(func(q): return not seen(p.marks.find(q))).slice(0,1)
+		"tune":
+			return [p.marks[p.tune[marks]]] if misses>1 and marks<p.tune.size() else p.marks
+		"three","order","trail","sneak":
 			var left := range(p.marks.size()).filter(func(i): return not seen(i))
 			return left.slice(0,1 if p.kind=="trail" else 9).map(func(i): return p.marks[i])
 	return []
@@ -367,14 +397,14 @@ func at_hand(g) -> int:
 	var list := places()
 	for i in list.size():
 		if g.near(ground(list[i].x,list[i].y),p.get("reach",2.8)):
-			return p.marks.find(list[i]) if p.kind in COUNTED else i
+			return p.marks.find(list[i]) if p.has("marks") else i
 	return -1
 
 func verb(g) -> String:
 	if at_hand(g)<0 or g.duel.fighting and g.battle_bar.current():
 		return ""
 	var p := plan()
-	return "" if p.get("echo",false) else ("Parla" if p.kind=="talk" else p.verb)
+	return "" if p.get("echo",false) else ("Parla" if p.kind=="talk" else (p.give if p.kind=="carry" and burning>=0. else p.verb))
 
 func interact(g,alt: bool) -> bool:
 	if alt or not calm(g):
@@ -397,10 +427,22 @@ func interact(g,alt: bool) -> bool:
 			scene.dress(self)
 			Foley.play(g.land,"gush",-4.,1.2)
 			g.say("Resta nel cerchio")
-		"beat":
+		"beat","fish":
 			strike(g)
-		"three","trail":
-			mark(g,at_hand(g))
+		"carry":
+			load_up(g)
+		"tune":
+			ring(g,at_hand(g))
+		"three","trail","sneak":
+			blows += 1
+			if blows<p.get("hits",1):
+				var at: Vector2 = p.marks[at_hand(g)]
+				Foley.play(g.land,"fall",-8.,.9+.15*blows)
+				g.impact.sparks(g.land,ground(at.x,at.y)+Vector3.UP*.9,Color("d8c8a8"))
+				g.say(p.crack+"   •   %d di %d"%[blows,p.hits])
+			else:
+				blows = 0
+				mark(g,at_hand(g))
 		"order":
 			var i := at_hand(g)
 			if i==g.lands.bits(marks):
@@ -416,20 +458,61 @@ func interact(g,alt: bool) -> bool:
 func mark(g,i: int):
 	marks |= 1<<i
 	var p := plan()
+	if p.has("lap") and p.kind in COUNTED and burning<0.:
+		burning = 0.
 	var at: Vector3 = ground(p.marks[i].x,p.marks[i].y)
 	Foley.play(g.land,"echo" if race==T.DEAD or p.get("echo",false) else ("cloth" if p.kind=="trail" else "gush"),-4.,.9)
-	g.impact.sparks(g.land,at+Vector3.UP*.8,Color(["ffe0a8","b8f0a0","ffe0a8","ffe0a8","cfe0ff"][race]))
+	g.impact.sparks(g.land,at+Vector3.UP*.8,Color({T.ELF:"b8f0a0",T.DEAD:"cfe0ff"}.get(race,"ffe0a8")))
 	var n: int = g.lands.bits(marks)
 	# The lines tell a story: they come in their order, whatever the place.
-	g.say(p.lines[n-1]+"   •   %d di %d"%[n,p.marks.size()])
-	for k in p.foes.size():
+	g.say(p.lines[n-1]+"   •   %d di %d"%[n,p.marks.size()-int(p.kind=="carry")])
+	for k in p.get("foes",[]).size():
 		if p.foes[k][0]==n-1:
 			call_up(g,k,p.marks[i])
 	scene.dress(self)
 	g.save.call_deferred()
 
 func in_time() -> bool:
-	return pulse<OPEN
+	return pulse>gap if going() and plan().kind=="fish" else pulse<OPEN
+
+# What is hot goes cold: taken at the first mark, wanted at the others.
+func load_up(g):
+	var p := plan()
+	if burning<0.:
+		burning = 0.
+		Foley.play(g.land,"cloth",-4.)
+		g.say(p.pick)
+		scene.dress(self)
+		return
+	var i := at_hand(g)
+	burning = -1.
+	mark(g,i)
+	if marks==(1<<p.marks.size())-2:
+		onward(g)
+
+# One bell of a tune that has just been heard.
+func ring(g,i: int):
+	var p := plan()
+	chime(g,i)
+	if i!=p.tune[marks]:
+		misses += 1
+		marks = 0
+		pulse = -.8
+		g.say(p.wrong)
+		return
+	marks += 1
+	pulse = -100.
+	if marks==p.tune.size():
+		g.say(p.done)
+		onward(g)
+	else:
+		g.say(p.lines[marks-1]+"   •   %d di %d"%[marks,p.tune.size()])
+
+func chime(g,i: int):
+	var at: Vector2 = plan().marks[i]
+	Foley.play(g.land,"bell",-6.,[.8,1.2,1.7][i%3])
+	g.impact.sparks(g.land,ground(at.x,at.y)+Vector3.UP*1.4,Color("ffe0a8"))
+	scene.swing(i)
 
 # One blow on the anvil. Off the beat the last good one is lost.
 func strike(g):
@@ -437,11 +520,20 @@ func strike(g):
 	if not in_time():
 		marks >>= 1
 		Foley.play(g.land,"cloth",-6.,.7)
-		g.say("Fuori tempo • Aspetta che l’incudine si accenda")
+		if p.kind=="fish":
+			pulse = 0.
+		g.say(p.get("late","Fuori tempo • Aspetta che l’incudine si accenda"))
 		return
 	marks = marks<<1|1
-	pulse = OPEN
-	Foley.play(g.land,"bell",-6.,1.5+.12*g.lands.bits(marks))
+	if p.kind=="fish":
+		pulse = 0.
+		gap = randf_range(1.4,3.6)
+		Foley.play(g.land,"gush",-4.,1.3)
+		if p.has("lines") and g.lands.bits(marks)<p.count:
+			g.say(p.lines[g.lands.bits(marks)-1]+"   •   %d di %d"%[g.lands.bits(marks),p.count])
+	else:
+		pulse = OPEN
+		Foley.play(g.land,"bell",-6.,1.5+.12*g.lands.bits(marks))
 	g.impact.sparks(g.land,ground(p.at.x,p.at.y)+Vector3.UP*1.2,Color("ffb060"))
 	if marks==(1<<p.count)-1:
 		g.say(p.done)
@@ -465,13 +557,12 @@ func call_up(g,k: int,at: Vector2,quiet:=false):
 		return
 	var p: Vector2 = at+spec[2]
 	var spot: Vector3 = land.walkable(ground(p.x,p.y),ground(p.x,p.y))
-	var foe = Foe.new(g.land,key,spec[1],spot,key,Ranks.force(1)*spec[4]*(HARDER if back() else 1.))
+	var foe = Foe.new(g.land,key,spec[1],spot,key,spec[4]*(HARDER if back() else 1.))
 	foe.title = spec[3]
 	if at.y< -4500.:
 		foe.terra = g.deep
 	g.foes[key] = foe
-	Ranks.weigh_in(g,foe,1)
-	g.remaining[key] = foe.vital
+	Ranks.fit(g,foe,"valle")
 	foe.face(g.hero.position,1.)
 	if not quiet:
 		foe.alert = true
@@ -538,11 +629,36 @@ func tick(g,dt: float):
 					call_up(g,k,p.at,true)
 			elif here.distance_to(p.at)>WAKE+14.:
 				clear(g)
-		"three","trail","order":
+		"three","trail","order","sneak":
+			if p.has("lap") and marks and burning>=0.:
+				hurry(g,p,dt)
+			if p.kind=="sneak":
+				lurk(g,p,here,dt)
 			if marks==(1<<p.marks.size())-1 and not standing(g):
 				onward(g)
 		"beat":
 			pulse = fmod(pulse+dt,BEAT)
+		"fish":
+			if here.distance_to(p.at)<p.reach:
+				var was := pulse
+				pulse += dt
+				if was<=gap and pulse>gap:
+					Foley.play(g.land,"cloth",-4.,1.6)
+				if pulse>gap+BITE:
+					pulse = 0.
+					gap = randf_range(1.4,3.6)
+		"carry":
+			if burning>=0.:
+				burning += dt
+				if burning>p.lap:
+					burning = -1.
+					scene.dress(self)
+					Foley.play(g.land,"cloth",-4.,.6)
+					g.say(p.wrong)
+		"tune":
+			play_tune(g,p,here,dt)
+		"march":
+			march(g,p,here,dt)
 		"watch":
 			if burning>=0.:
 				vigil(g,p,here,dt)
@@ -553,6 +669,66 @@ func tick(g,dt: float):
 				else:
 					marks += 1
 					Foley.play(g.land,"cloth",-6.,1.3)
+
+# All of them within the time that begins with the first.
+func hurry(g,p: Dictionary,dt: float):
+	burning += dt
+	if burning>p.lap and marks!=(1<<p.marks.size())-1:
+		burning = -1.
+		marks = 0
+		scene.dress(self)
+		Foley.play(g.land,"bell",-8.,.5)
+		g.say(p.wrong)
+
+# Where a lantern is now: from one end of its round to the other and back.
+func lantern(one: Array) -> Vector2:
+	return one[0].lerp(one[1],.5-.5*cos(pulse*one[2]*PI/maxf(1.,one[0].distance_to(one[1]))))
+
+func lurk(g,p: Dictionary,here: Vector2,dt: float):
+	pulse += dt
+	for one in p.lamps:
+		if here.distance_to(lantern(one))<SEEN:
+			Foley.play(g.land,"bell",-8.,.7)
+			g.hero.position = ground(p.from.x,p.from.y)
+			g.cancel_motion()
+			misses += 1
+			g.say(p.wrong)
+			return
+
+func play_tune(g,p: Dictionary,here: Vector2,dt: float):
+	if here.distance_to(p.marks[0])>22. or marks:
+		note = -1
+		return
+	var was := pulse
+	pulse += dt
+	for i in p.tune.size():
+		if was<1.+i*NOTE and pulse>=1.+i*NOTE:
+			chime(g,p.tune[i])
+	note = int((pulse-1.)/NOTE) if pulse>=1. and pulse<1.+p.tune.size()*NOTE else -1
+	if pulse>1.+p.tune.size()*NOTE+AGAIN:
+		pulse = 0.
+
+# The banner goes on only with somebody beside it and nobody against it.
+func march(g,p: Dictionary,here: Vector2,dt: float):
+	if marks==0:
+		marks = 1
+		walker = p.marks[0]
+	if marks>=p.marks.size():
+		if not standing(g):
+			onward(g)
+		return
+	if standing(g) or here.distance_to(walker)>p.ring:
+		return
+	var goal: Vector2 = p.marks[marks]
+	walker = walker.move_toward(goal,p.pace*dt)
+	if walker.distance_to(goal)<.05:
+		if p.lines[marks-1]:
+			g.say(p.lines[marks-1])
+		for k in p.foes.size():
+			if p.foes[k][0]==marks:
+				call_up(g,k,goal)
+		marks += 1
+		g.save.call_deferred()
 
 func vigil(g,p: Dictionary,here: Vector2,dt: float):
 	# A step too far only stops the time; walking away puts an end to it.
@@ -574,9 +750,9 @@ func vigil(g,p: Dictionary,here: Vector2,dt: float):
 		if key>=FIRST and key<=LAST:
 			g.foes[key].alert = true
 	# Whoever does not dare to come in is not waited for.
-	if burning>=p.lap and not standing(g) or burning>=p.lap+STRAY:
+	if burning>=p.lap and not standing(g) or burning>=p.lap+p.get("stray",STRAY):
 		clear(g)
-		g.say(p.get("kept",T.KEPT[race]))
+		g.say(p.get("kept",T.KEPT.get(race,"")))
 		onward(g)
 
 # Down and back on one's feet where the road began: whoever won goes away.
@@ -605,6 +781,8 @@ func aim(g) -> Vector3:
 		return g.lands.actors[p.who].position
 	if p.kind=="lead":
 		return scene.friend.position
+	if p.kind=="march":
+		return ground(walker.x,walker.y)
 	var best: Vector3 = ground(p.at.x,p.at.y) if p.has("at") else here
 	var least := INF
 	# Who has tried twice is shown the right one.
@@ -626,11 +804,19 @@ func guide(g,q):
 	var to := target(g)
 	if p.kind in COUNTED:
 		title += " • %d/%d"%[g.lands.bits(marks),p.marks.size()]
+		if p.has("lap") and burning>=0.:
+			title += " • %d s"%maxi(0,ceili(p.lap-burning))
+	elif p.kind=="tune":
+		title += " • %d/%d"%[marks,p.tune.size()]
+	elif p.kind=="carry":
+		title += " • %d/%d"%[g.lands.bits(marks),p.marks.size()-1]
+		if burning>=0.:
+			title += " • %d s"%maxi(0,ceili(p.lap-burning))
 	elif p.kind=="watch" and burning>=0.:
 		title += " • %d s"%maxi(0,ceili(p.lap-burning))
 	var Combat = preload("res://combat_guide.gd")
 	var close = Combat.focus(g)
-	if p.kind=="fight" or close and close.alert or p.kind in COUNTED and places().is_empty():
+	if p.kind=="fight" or close and close.alert or p.kind in COUNTED and places().is_empty() or p.kind=="march" and standing(g):
 		return Combat.describe(q,g,title,to,p.get("travel","Difenditi"),p.help)
 	match p.kind:
 		"mira":
@@ -638,14 +824,16 @@ func guide(g,q):
 		"talk":
 			var who: String = g.lands.PEOPLE[p.who]
 			return q.step(g,title,to,2.8,"Raggiungi "+who,"F Parla con "+who,[KEY_E],p.help)
+		"march":
+			return q.step(g,title,to,p.ring*.7,p.travel,p.stay,[],p.help)
 		"lead":
 			return q.step(g,title,to,0.,p.travel,p.travel,[],p.help)
 		"watch":
 			if burning>=0.:
 				return q.step(g,title,ground(p.at.x,p.at.y),p.ring,"Torna nel cerchio • Fuori il tempo si ferma","Resta nel cerchio",[],p.help)
-	if p.kind=="beat":
+	if p.kind in ["beat","fish"]:
 		title += " • %d/%d"%[g.lands.bits(marks),p.count]
-		return q.step(g,title,to,p.reach,p.travel,"F Batti adesso" if in_time() else "Aspetta che si accenda",[KEY_E] if in_time() else [],p.help)
+		return q.step(g,title,to,p.reach,p.travel,p.get("now","F Batti adesso") if in_time() else p.get("wait","Aspetta che si accenda"),[KEY_E] if in_time() else [],p.help)
 	if p.get("echo",false):
 		return q.step(g,title,to,2.8,p.travel,"2 Usa Eco accanto al germoglio",[KEY_K],p.help)
-	return q.step(g,title,to,p.get("reach",2.8),p.travel,"F "+p.verb,[KEY_E],p.help)
+	return q.step(g,title,to,p.get("reach",2.8),p.travel,"F "+(p.give if p.kind=="carry" and burning>=0. else p.verb),[KEY_E],p.help)
