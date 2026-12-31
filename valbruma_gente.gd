@@ -41,6 +41,9 @@ func _init():
 	GUARDS = ["nives","tullio","dina"]
 	FEAR = Text.FEAR
 
+func head(id: String) -> String:
+	return PEOPLE[id][0].to_upper()+"   •   "+PEOPLE[id][1].to_upper()
+
 func joined(a: Vector2,b: Vector2) -> bool:
 	return maxf(absf(a.x),absf(b.x))<60.
 

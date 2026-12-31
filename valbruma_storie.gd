@@ -1,7 +1,9 @@
-extends "res://storie.gd"
+extends "res://contrada_storie.gd"
 
 # The stories of living Valbruma, stage by stage. What every land shares (the
-# save, the guide, the diary, the marks over the heads) is in storie.gd.
+# save, the guide, the diary, the marks over the heads) is in storie.gd. Those
+# of valbruma_altre.gd are data and go on as in the other lands.
+const More = preload("res://valbruma_altre.gd")
 const T = preload("res://valbruma_terra.gd")
 const Scena = preload("res://valbruma_scena.gd")
 const Foe = preload("res://valbruma_foe.gd")
@@ -21,22 +23,31 @@ const STORIES := {
 }
 const GRAVES := [Vector2(-8.6,113.4),Vector2(-44.5,104.5),Vector2(-73,90.2)]
 const GRAVE_NAMES := ["Il mugnaio annegato","La balia sotto la quercia","Il figlio di nessuno"]
-var suspicion := 0.
-var caught := 0.
-var wave := 0.
-var wrong := 0
+var breath := 0.
+var slips := 0
 var lamps := 0
-var wake := 0.
 
 func _init():
-	TALES = STORIES
+	TALES = STORIES.duplicate()
+	TALES.merge(More.TALES)
+	order_ = More.TALES.keys()
+	meet = More.MEET
 	from_key = 10000
 	to_key = 10999
 
 func fresh():
-	suspicion = 0.
+	super()
 	lamps = 0
-	wrong = 0
+	slips = 0
+
+func keys(id: String) -> int:
+	return 700+order_.find(id)*SPAN
+
+func place(p: Vector2) -> Vector3:
+	return viva.scene.at(p)
+
+func flat(p: Vector3) -> Vector2:
+	return Vector2(p.x,p.z)
 
 func middle() -> Vector2:
 	return T.LIME
@@ -52,6 +63,8 @@ func lit(i: int) -> bool:
 
 # spots: [place, word on the button, what it does, bit or -1, reach]
 func plan(g,id: String) -> Dictionary:
+	if id in order_:
+		return super(g,id)
 	var n := at(id)
 	match id:
 		"notte":
@@ -82,8 +95,8 @@ func plan(g,id: String) -> Dictionary:
 					var spots := []
 					for i in 3:
 						if not lamps&(1<<i):
-							spots.append([Scena.stone(i),"Tocca "+["la neve *","il grano §","il disgelo ~"][i],touch.bind(g,i),-1,2.])
-					return {"help":"Tre pietre intorno alla campana: neve, grano, disgelo. «L’anno nasce bianco, si scioglie, e finisce in pane.»"+(" Comincia dalla neve, poi il disgelo." if wrong>1 else ""),"travel":"Torna alle pietre intorno alla campana","spots":spots,"count":"%d/3"%bits(lamps),"goal":T.RUIN,"any":true}
+							spots.append([Scena.stone(i),"Tocca "+["la neve *","il grano §","il disgelo ~"][i],stone.bind(g,i),-1,2.])
+					return {"help":"Tre pietre intorno alla campana: neve, grano, disgelo. «L’anno nasce bianco, si scioglie, e finisce in pane.»"+(" Comincia dalla neve, poi il disgelo." if slips>1 else ""),"travel":"Torna alle pietre intorno alla campana","spots":spots,"count":"%d/3"%bits(lamps),"goal":T.RUIN,"any":true}
 				4: return {"help":"La quarta voce non ha un nome, e nemmeno un corpo: i colpi le passano attraverso. Interrompi il suo canto con 3, o fai esplodere due crepe: allora si può ferire.","travel":"Affronta la Quarta Voce","fight":true,"goal":T.RUIN,"spots":[] if g.foes.has(viva.RITE) else [[T.RUIN+Vector2(0,1.2),"Chiama la voce",call_voice.bind(g),-1,3.6]]}
 				5: return {"help":"La voce è calma. Puoi darle un nome, o lasciarla dormire.","travel":"Avvicinati alla campana","spots":[[T.RUIN+Vector2(0,1.2),"Parla alla voce",choose_voice.bind(g),-1,3.6]]}
 				6: return {"help":"Oria aspetta da settant’anni di sapere com’è finita.","who":"oria"}
@@ -96,7 +109,7 @@ func plan(g,id: String) -> Dictionary:
 		"giuramento":
 			match n:
 				1: return {"help":"Accanto al pozzo c’è una pietra mezza interrata. Le guardie di una volta ci giuravano sopra.","travel":"Raggiungi la pietra accanto al pozzo","spots":[[OATH+Vector2(-.6,1.),"Giura",swear.bind(g),-1,3.]]}
-				2: return {"help":"Hai giurato: chi resta tiene la porta. I predoni arrivano dalla strada delle vigne. Non allontanarti dal passaggio a est.","travel":"Tieni la porta a est del villaggio","fight":true,"goal":GATEWAY,"count":"ondata %d di 2"%maxi(1,marks.get(id,0)),"spots":[] if wave>0. or besieged(g) else [[GATEWAY,"Tieni la porta",hold.bind(g),-1,4.]]}
+				2: return {"help":"Hai giurato: chi resta tiene la porta. I predoni arrivano dalla strada delle vigne. Non allontanarti dal passaggio a est.","travel":"Tieni la porta a est del villaggio","fight":true,"goal":GATEWAY,"count":"ondata %d di 2"%maxi(1,marks.get(id,0)),"spots":[] if breath>0. or besieged(g) else [[GATEWAY,"Tieni la porta",hold.bind(g),-1,4.]]}
 				3: return {"help":"L’ultimo predone ha gettato le armi. Decidi che cosa ne sarà.","travel":"Torna al passaggio a est","spots":[[GATEWAY,"Il prigioniero",prisoner.bind(g),-1,4.5]]}
 				4: return {"help":"Nives deve sapere come è andata.","who":"nives"}
 		"sigillo":
@@ -128,7 +141,7 @@ func summons(g,who: String) -> String:
 	if viva.clock.between(20.5,7.5) and who!="ennio":
 		for id in TALES:
 			if waits(g,id,who):
-				return {"rosalba":"locanda","sabina":"panca","nives":"posto","oria":"tiglio","duilio":"dispensa"}.get(who,"")
+				return {"rosalba":"locanda","sabina":"panca","nives":"posto","oria":"tiglio","duilio":"dispensa"}.get(who,meet.get(who,""))
 	return ""
 
 func speech(g,who: String) -> Dictionary:
@@ -138,6 +151,9 @@ func speech(g,who: String) -> Dictionary:
 	return page_
 
 func offer(g,id: String):
+	if id in order_:
+		super(g,id)
+		return
 	var yes := ["Ci penso io",begin.bind(g,id)]
 	var no := ["Non ora",g.close]
 	var trade: String = g.path.vocation
@@ -161,6 +177,9 @@ func offer(g,id: String):
 			page(g,"SABINA   •   MERCANTE GIROVAGA","Sabina mette una mela sul banco, la fa sparire, la rimette.\n\n«Le guardie mi hanno sequestrato un sigillo. Ceralacca, un’ape sopra. È mio. Più o meno.»\n\n«Sta dietro il posto di guardia, vicino alla fucina. Di notte girano in due, e la sergente dorme con un occhio solo.»\n\n«Non voglio feriti. Voglio che domattina non sappiano nemmeno che ci sei passato.»",[["Consideralo già tuo",begin.bind(g,id)],no])
 
 func answer(g,id: String,who: String):
+	if id in order_:
+		super(g,id,who)
+		return
 	match id:
 		"notte":
 			night_talk(g,who)
@@ -304,11 +323,11 @@ func tag(g,i: int):
 		go(g,"campana",3)
 		g.say("Hai i tre nomi • Torna alla campana e tocca le pietre nell’ordine dell’anno")
 
-func touch(g,i: int):
+func stone(g,i: int):
 	const ORDER := [0,2,1]
 	if ORDER[bits(lamps)]!=i:
 		lamps = 0
-		wrong += 1
+		slips += 1
 		viva.dress(g)
 		g.health = maxi(1,g.health-6)
 		Foley.play(g.land,"echo",-2.,.4)
@@ -413,21 +432,24 @@ func tick(g,dt: float):
 			if not wanted and tracked=="ritorno":
 				tracked = ""
 	if at("giuramento")==2 and marks.get("giuramento",0)>0:
-		if wave>0.:
-			wave -= dt
-			if wave<=0.:
+		if breath>0.:
+			breath -= dt
+			if breath<=0.:
 				raiders(g,1)
 		elif not besieged(g):
 			# Left halfway, or beaten: the gate waits, nothing is lost.
 			marks["giuramento"] = 0
+	if trial:
+		strive(g,dt)
+	press(g,dt)
 	if at("sigillo")==1:
-		sneak(g,dt)
+		prowl(g,dt)
 	else:
 		suspicion = 0.
 
 # How much the guards have noticed. Standing still, the dark, the mist and
 # their backs help; nobody ever fights: whoever is seen is sent away.
-func sneak(g,dt: float):
+func prowl(g,dt: float):
 	caught = maxf(0.,caught-dt)
 	var here := Vector2(g.hero.position.x,g.hero.position.z)
 	var most := 0.
@@ -455,6 +477,7 @@ func sneak(g,dt: float):
 		g.say("«Fermo lì!» Ti riaccompagnano in strada • Multa: %d corone • Puoi riprovare"%fine)
 
 func fell(g,key: int,foe):
+	super(g,key-viva.first,foe)
 	if viva.has("spiriti_legati"):
 		g.health = mini(100,g.health+5)
 	if key==viva.RITE and at("campana")==4:
@@ -466,7 +489,7 @@ func fell(g,key: int,foe):
 	elif key>=viva.RITE+10 and key<viva.RITE+20 and at("giuramento")==2 and not besieged(g):
 		if marks.get("giuramento",0)==1:
 			marks["giuramento"] = 2
-			wave = 5.
+			breath = 5.
 			g.say("La porta tiene • Ne arrivano altri")
 		else:
 			go(g,"giuramento",3)

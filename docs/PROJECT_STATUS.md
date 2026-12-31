@@ -704,3 +704,6 @@ The owner could not stand the bones on the back of the necromancer, and saw no s
 
 ## Gear for the other fifteen classes • 2026-12-29
 Published 8bfcac1 as gh-pages 3c2e47c, Pages run 52466747533, pull request 38, approved by the owner; all release checks passed. All 21 classes now have generated chest, shoulders, bracers, boots and weapon, each shown when something is worn in its place. The pieces were made on the owner's second computer and fitted by `art/forged.py`, one row of `PLAIN` for each class. The site went from 193 to 215 MB (pack for phones 69 to 81, for computers 77 to 87), under the project's own limit of 235. The hats, cloaks and pieces for the back are still the drawn ones. Not tried on a real phone.
+
+## More missions in every zone, 2026-12-31
+62 new handwritten missions open to every class: three in each of 17 lands and in Valbruma, two in Secca, Soprabruma, Bassavolta and Facciavista, which had five already. They are in `<id>_altre.gd`. The first of a land is offered at once, the others after an older story or once the stronghold is free. Reckoned, not played by people: everything done once gives about 89,000 points (82,000 before), and level 40 still comes in the last land. Not yet played by the owner.

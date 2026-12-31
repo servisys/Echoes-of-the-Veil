@@ -53,7 +53,7 @@ func run():
 		# The chief, who has a name, the finds and the first defence.
 		fame += own+3+3+3+1+gains(life.HIDDEN)
 		chunks.append([life.zone,fame*50.,life.ROLL.size(),0,life.id])
-	chunks.append(["valle",60*50.,25,0,"valbruma"])
+	chunks.append(["valle",74*50.,25,0,"valbruma"])
 	var reached := 0
 	for grey in [false,true]:
 		var xp := 0.

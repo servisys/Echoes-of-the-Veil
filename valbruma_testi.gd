@@ -66,6 +66,9 @@ static func line(folk,g,id: String) -> String:
 		world.append("«Stanotte la campana ha suonato quattro colpi. Ho pianto, e non so perché.»")
 	if v.has("dente_rosso"):
 		world.append("«Hai ucciso Dente Rosso. Mio padre diceva che non si poteva.»")
+	for one in preload("res://valbruma_altre.gd").NEWS:
+		if v.holds(one[0]):
+			world.append(one[1])
 	if id not in ["tino","pellegrino","ennio"]:
 		parts.append(world[(n+id.length()*3)%world.size()])
 	return "\n\n".join(parts)

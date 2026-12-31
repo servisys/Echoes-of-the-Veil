@@ -1,6 +1,6 @@
 extends SceneTree
 
-# The three chains and the three class quests of living Valbruma, played from
+# The six chains and the three class quests of living Valbruma, played from
 # the first word to the last through the same button the player has: whoever
 # is near is spoken to, whatever is marked is touched, whoever is to be faced
 # falls. Each run is a new character with a region of its own.
@@ -184,6 +184,60 @@ func bell(named: bool):
 	check(t.at("campana")==t.DONE and v.has("voce_nome")==named,"la terza catena non finisce")
 	g.close()
 
+# The three written as data: every step by what it holds, first or last answer.
+func more(last: bool):
+	var v = g.viva
+	var t = v.tales
+	for id in t.order_:
+		var one: Dictionary = t.TALES[id]
+		var first: int = v.FIRST+t.keys(id)
+		for s in one.steps:
+			for p in s.get("seek",[])+s.get("puzzle",[])+[s.get("stand",[]),[s.get("at",Vector2.INF)]]:
+				if p and p[0]!=Vector2.INF:
+					var a: Vector3 = v.scene.at(p[0])
+					check(a.distance_to(g.land.walkable(a,a))<.12,"%s: %s è dentro qualcosa, meglio %s"%[id,p[0],g.land.walkable(a,a)])
+		v.clock.hour = 10.
+		steps(1.)
+		talk(one.giver,id)
+		answer(0)
+		check(t.at(id)==1,id+" non comincia")
+		for n in one.steps.size():
+			var s: Dictionary = one.steps[n]
+			g.close()
+			check(t.at(id)==n+1,"%s è al passo %d invece che al %d"%[id,t.at(id),n+1])
+			if s.has("seek"):
+				for p in s.seek:
+					touch(p[0],p[1])
+			elif s.has("who"):
+				talk(s.who,id)
+				answer(1 if last and s.has("choices") else 0)
+			elif s.has("puzzle"):
+				touch(s.puzzle[s.order[1]][0],s.puzzle[s.order[1]][1])
+				check(t.done_.get(id,0)==0,id+": l’ordine sbagliato è stato accettato")
+				for i in s.order:
+					touch(s.puzzle[i][0],s.puzzle[i][1])
+			elif s.has("fight"):
+				touch(s.at,s.verb)
+				for w in s.fight:
+					check(v.standing_from(g,t.keys(id),t.keys(id)+16),id+": non arriva nessuno")
+					kill(first,first+15)
+					steps(6.)
+			elif s.has("stand"):
+				touch(s.stand[0],s.stand[1])
+				var came := 0
+				for i in 60:
+					g.health = 100
+					steps(1.)
+					if v.standing_from(g,t.keys(id),t.keys(id)+16):
+						came += 1
+						kill(first,first+15)
+					if t.trial.is_empty():
+						break
+				check(came>=s.waves.size(),"%s: ondate %d"%[id,came])
+		check(t.at(id)==t.DONE,"%s non finisce (%d)"%[id,t.at(id)])
+		check(v.has(one.steps[-1].choices[1 if last else 0].fx.mark[0]),id+": la scelta non resta")
+		g.close()
+
 func run():
 	var only := ""
 	for a in OS.get_cmdline_user_args():
@@ -220,6 +274,7 @@ func necromancer():
 	talk("oria","spiriti")
 	check(t.at("spiriti")==t.DONE and v.has("spiriti_legati"),"la missione del Negromante non finisce")
 	g.close()
+	more(false)
 	# Time passes: they build, then somebody wants it back. Vidone is alive.
 	go(Vector2(0,90))
 	v.since = v.BUILD+1.
@@ -263,6 +318,7 @@ func paladin():
 	talk("nives","giuramento")
 	check(t.at("giuramento")==t.DONE and v.has("predone_graziato"),"la missione del Paladino non finisce")
 	g.close()
+	more(true)
 
 func thief():
 	# A thief in the dark.
@@ -289,7 +345,7 @@ func thief():
 		v.folk.body("tullio").show()
 		v.folk.actors.tullio.position = v.scene.at(t.SEAL+Vector2(0,3.))
 		v.folk.actors.tullio.rotation.y = 0.
-		t.sneak(g,.05)
+		t.prowl(g,.05)
 		most = maxf(most,t.suspicion)
 	check(most>.5 and t.caught>0.,"le guardie non si accorgono di niente (%.2f)"%most)
 	check(t.at("sigillo")==1,"chi viene visto deve poter riprovare")
@@ -312,4 +368,4 @@ func thief():
 		g.path.choose(who)
 		t.stage = {}
 		var mine: Array = t.TALES.keys().filter(func(id): return t.TALES[id].giver and t.offered(g,id,t.TALES[id].giver))
-		check(mine.size()==(4 if who in ["negromante","paladino","ladro"] else 3),"%s ha %s"%[who,mine])
+		check(mine.size()==(5 if who in ["negromante","paladino","ladro"] else 4),"%s ha %s"%[who,mine])

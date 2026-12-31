@@ -16,6 +16,7 @@ const Foley = preload("res://foley.gd")
 const Ranks = preload("res://ranks.gd")
 const VERSION := 1
 const FIRST := 10000
+const first := FIRST
 const LAST := 10999
 # Who holds the custom house.
 enum {HELD,WEAK,FREED,REBUILT,THREATENED}
@@ -68,6 +69,7 @@ const HAPPENS := {
 }
 const TEARS := [Vector2(-66,104),Vector2(-104,104),Vector2(-52,92),Vector2(33,84)]
 const HIDDEN := [["Il tronco cavo",T.HOLLOW],["La botola",T.HATCH],["Il poggio dei nati",T.HILL],["La fossa dietro la dogana",T.DITCH]]
+var hearth := T.LIME
 var clock := Living.new()
 var folk := Folk.new()
 var tales := Tales.new()
@@ -187,6 +189,51 @@ func mark(flag: String):
 
 func praise(n: int):
 	esteem = clampi(esteem+n,-20,100)
+
+# What the stories written as data ask of a land (contrada_storie.gd).
+
+func holds(what: String) -> bool:
+	return Array(what.split(" ",false)).all(one_holds)
+
+func one_holds(w: String) -> bool:
+	if w[0]=="!":
+		return not one_holds(w.substr(1))
+	match w:
+		"calm": return camp not in [HELD,WEAK]
+		"night": return clock.night()>.5
+	if w[0]=="+":
+		return has(w.substr(1))
+	return tales.at(w.get_slice(":",0))>=w.get_slice(":",1).to_int()
+
+func choose(list) -> String:
+	if list is String:
+		return list
+	for one in list:
+		if one is String or holds(one[0]):
+			return one if one is String else one[1]
+	return ""
+
+func apply(g,fx: Dictionary) -> String:
+	for flag in fx.get("mark",[]):
+		mark(flag)
+	praise(fx.get("love",0))
+	g.path.renown += fx.get("fame",0)
+	return "Fama +%d"%fx.fame if fx.has("fame") else ""
+
+func mine(key: int) -> bool:
+	return key>=FIRST and key<=LAST
+
+func standing_from(g,from: int,to: int) -> bool:
+	return g.foes.keys().any(func(k): return k>=FIRST+from and k<FIRST+to)
+
+# Several around a point, as company of contrada.gd.
+func company(g,base: int,list: Array,middle: Vector2,awake:=false,_extra:={}):
+	for i in list.size():
+		var one: Array = list[i]
+		var ground := [middle+one[1],middle-one[1]] if one[0]==Foe.PREY else []
+		var foe = summon(g,FIRST+base+i,one[0],middle+one[1],ground,one[4] if one.size()>4 else 0,one[2],one[3] if one.size()>3 else -1)
+		foe.alert = awake
+		foe.set_meta("raised",true)
 
 func standing() -> String:
 	return "Forestiero" if esteem<10 else ("Conosciuto" if esteem<30 else ("Di casa" if esteem<60 else "Uno di noi"))
@@ -387,12 +434,12 @@ func settle(g):
 			var back: bool = key==10600 and has("vidone_via") and not has("vidone_morto")
 			summon(g,key,Foe.OFFICER if back else one[1],one[2],one[5])
 
-func summon(g,key: int,breed: int,p: Vector2,ground:=[],more:=0,called:=""):
+func summon(g,key: int,breed: int,p: Vector2,ground:=[],more:=0,called:="",shape:=-1):
 	var spot: Vector3 = g.land.walkable(scene.at(p),scene.at(p))
 	var rank: int = mini(g.path.TOP,Ranks.level(g,"valle")+more)
 	if key==RED or key in [RED+1,RED+2]:
 		rank = clampi(g.path.level()+2,5,g.path.TOP)
-	var foe = Foe.new(g.land,key,breed,spot,key,Ranks.force(rank),called if called else TITLES.get(key,""))
+	var foe = Foe.new(g.land,key,breed,spot,key,Ranks.force(rank),called if called else TITLES.get(key,""),shape)
 	foe.ground = ground
 	g.foes[key] = foe
 	Ranks.weigh_in(g,foe,rank)

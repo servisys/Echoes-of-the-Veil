@@ -98,7 +98,8 @@ func middle() -> Vector2:
 
 func step(id: String) -> Dictionary:
 	var n := at(id)
-	return TALES[id].steps[n-1] if n>0 and n<=TALES[id].steps.size() else {}
+	var steps: Array = TALES[id].get("steps",[])
+	return steps[n-1] if n>0 and n<=steps.size() else {}
 
 func go(g,id: String,to: int):
 	wave.erase(id)
@@ -106,10 +107,11 @@ func go(g,id: String,to: int):
 	done_.erase(id)
 	if trial.get("id","")==id:
 		give_up()
-	var steps: Array = TALES[id].steps
+	# Those written by hand (Valbruma) have no steps: they say how far they are.
+	var steps: Array = TALES[id].get("steps",[])
 	while to<=steps.size() and steps[to-1].has("skip") and viva.holds(steps[to-1].skip):
 		to += 1
-	super(g,id,DONE if to>steps.size() else to)
+	super(g,id,DONE if steps and to>steps.size() else to)
 
 func keys(id: String) -> int:
 	var n := order_.find(id)
@@ -503,6 +505,11 @@ func tick(g,dt: float):
 			stage[id] = 1 if wanted else 0
 			if not wanted and tracked==id:
 				tracked = ""
+	if not press(g,dt):
+		suspicion = 0.
+
+# The waves between one breath and the next, and the guards who go round.
+func press(g,dt: float) -> bool:
 	var sneaking := false
 	for id in order_:
 		if not active(id):
@@ -518,8 +525,7 @@ func tick(g,dt: float):
 		if s.has("quiet") and viva.holds(s.get("if","")):
 			sneaking = true
 			sneak(g,dt,s)
-	if not sneaking:
-		suspicion = 0.
+	return sneaking
 
 # How much the guards have noticed. Standing still, the dark, the mist and
 # their backs help; nobody ever fights: whoever is seen is sent away.
