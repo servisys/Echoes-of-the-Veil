@@ -118,8 +118,8 @@ func restart(g,done:=0):
 	for m in d.squad:
 		m.leave()
 	d.squad = []
-	for p in range(done,ROWS.size()):
-		place(g,p)
+	# One at a time: who waits further on would hear the fight and join it.
+	place(g,done)
 
 func place(g,p: int):
 	var spot: Vector3 = ROWS[p][0]
@@ -161,6 +161,7 @@ func fell(g,foe):
 		if f.get_meta("called",false):
 			g.land.road.remove(g,f.key)
 	if p<ROWS.size()-1:
+		place(g,next())
 		g.say("Vittoria • Riprendi fiato, poi avanza")
 		return
 	var time := "%d:%02d"%[int(d.clock)/60,int(d.clock)%60]

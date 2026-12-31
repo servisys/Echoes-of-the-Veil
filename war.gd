@@ -38,6 +38,8 @@ const SHARES := {"auto":.42,"heavy":1.12,"echo":1.45}
 const PRIMED := 1.75
 const INTERRUPT := 12.
 const LOCK := 5.
+const EASY := .7
+const DRY := 2.3
 const EXPOSED := 4.
 const REACH_LOS := 1.
 # Slower weapons strike harder, quicker ones more often: by their figure.
@@ -1073,12 +1075,17 @@ func share(g,foe) -> float:
 	var n := 0
 	if not g.raid.on():
 		n = band().size()
-	return super.share(g,foe)/(1.+.62*n)/HARDY[Rules.tier(g,foe)]
+	return super.share(g,foe)/(1.+.62*n)/(1. if novice(g) or g.raid.on() else HARDY[Rules.tier(g,foe)])
+
+# The chapter where a character wakes has its own pace, waves by the clock
+# and lone heroes with four abilities: there nobody stands longer or calls.
+func novice(g) -> bool:
+	return g.path.level()<=3 and g.onset.on(g) and not g.onset.back()
 
 func soak(g,f,damage: int) -> int:
 	var part: float = f.strain if f.strain>0. else f.force_()*Rules.force(g,f)
 	# What is worn and what one is born with take away at most a third.
-	var whole: float = maxf(damage,Rules.harm(f)*.67)*part*SCALE*role(g).soak*(Kits.TUNE[g.path.vocation][1] if g.craft.active else 1.)*(GENTLE if g.path.level()<=2 and lessons<PACKS.size() else 1.)+crumbs
+	var whole: float = maxf(damage,Rules.harm(f)*.67)*part*SCALE*role(g).soak*(Kits.TUNE[g.path.vocation][1] if g.craft.active else 1.)*(EASY if novice(g) else GENTLE if g.path.level()<=2 and lessons<PACKS.size() else 1.)+crumbs
 	damage = maxi(1,int(whole))
 	crumbs = clampf(whole-damage,-1.,1.)
 	var kind_: String = res(g)[3]
@@ -1279,7 +1286,7 @@ func arm_of(g,foe,usual: float,aim: Vector3) -> float:
 const CALLED := 990000
 
 func can_call(g,_f) -> bool:
-	return range(CALLED,CALLED+6).any(func(k): return not g.foes.has(k))
+	return not novice(g) and range(CALLED,CALLED+6).any(func(k): return not g.foes.has(k))
 
 # One more of them, weaker, out of the shadow.
 func call_in(g,f,kind_:=0,part:=.45,name_:=""):
@@ -1368,7 +1375,8 @@ func breathe(g,dt: float):
 				energy = maxf(0.,energy-dt*2.)
 			return
 		"pool": return
-		"mana": n = n if fighting else 14.
+		# The bottom of the well fills quicker: whoever is dry is slow, not idle.
+		"mana": n = n*(DRY if energy<30. else 1.) if fighting else 14.
 		"energia": n = n*quick(g) if fighting else 26.
 	energy = minf(FULL,energy+dt*n)
 

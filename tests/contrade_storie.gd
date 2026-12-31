@@ -36,6 +36,7 @@ func begin(id: String,trade:="",keep:=""):
 		g.path.choose(trade)
 		g.land.road.rehearse(g,id+"viva")
 	g.duel.welcomed = true
+	g.duel.briefed = true
 	g.refresh()
 	g.close()
 	life = g.vite.called(id)
@@ -45,6 +46,7 @@ func begin(id: String,trade:="",keep:=""):
 func steps(time: float):
 	for i in int(time*20.):
 		g.health = 100
+		g.duel.grown_to = 99
 		g._physics_process(.05)
 
 # The road is walked by somebody else: here only the stories matter.
