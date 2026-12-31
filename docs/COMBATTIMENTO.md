@@ -25,7 +25,7 @@ La causa principale: tutte le 21 classi avevano la stessa barra di energia e la 
 1. **Bersaglio.** Tab e Maiusc+Tab, clic, tocco. Resta scelto finché non cade o non lo cambi tu. In alto: nome, livello, vita, distanza, chi sta guardando, cosa sta lanciando, effetti.
 2. **Arma.** Colpisce da sola a distanza giusta, al ritmo dell'arma: un pugnale è svelto, un martello lento e pesante. Vale meno di metà di un colpo scelto.
 3. **Pausa globale.** 1,5 secondi, condivisa. Difese, provocazioni e finestre d'attacco ne sono fuori. Un tasto premuto poco prima della fine parte appena può, una volta sola.
-4. **Risorse.** Ogni classe ha la sua. Si paga quando l'abilità parte, non quando si comincia a lanciarla.
+4. **Risorse.** Ogni classe ha la sua. Si paga quando l'abilità parte, non quando si comincia a lanciarla. Il Mana sotto 30 torna più in fretta: chi lo finisce rallenta, non resta fermo.
 5. **Lanci.** Quelli lunghi chiedono di stare fermi. Muoversi li annulla senza costo.
 6. **Barre dei nemici.** Gialla: si interrompe. Arancione con bordo rosso: grave, da interrompere o da reggere. Grigia con lucchetto: non si interrompe, serve una difesa.
 7. **Interrompi.** Ricarica 12 secondi. Chi viene interrotto non lancia per 5 secondi e per 4 subisce un quarto in più.
@@ -79,9 +79,14 @@ Le abilità di prima (quelle della classe, della specializzazione, dell'evoluzio
 
 I grandi nemici della storia tengono il loro colpo a terra, una volta su tre. Il resto si legge sulla barra.
 
+## Dove il ritmo cambia
+
+- **Primo capitolo di ogni razza**, fino al livello 3: i nemici non durano di più, non chiamano aiuto e fanno il 30% in meno. Le ondate lì vanno a tempo e l'eroe ha quattro abilità.
+- **Incursione**: vita dei nemici come prima, ha già i suoi compagni.
+
 ## I compagni
 
-Da **Opzioni, Combattimento, Compagni** se ne scelgono fino a due: Oreste (tank), Ilde (healer), Nerio e Ambra (attaccanti). Un healer da solo riceve Oreste quando comincia uno scontro. Ogni compagno allunga la vita dei nemici del 62%.
+Da **Opzioni, Combattimento, Compagni** se ne scelgono fino a due: Oreste (tank), Ilde (healer), Nerio e Ambra (attaccanti). Un healer da solo riceve Oreste quando comincia uno scontro. Ogni compagno allunga la vita dei nemici dell'8%: lo scontro dura circa quanto da soli, ma si rischia molto meno.
 
 | Ordine | Tasto | Effetto |
 |---|---|---|
@@ -110,3 +115,30 @@ Computer: 1 e 2 i colpi di base, 3 Interrompi, Ctrl o 4 Schiva, 5-0 le altre, **
 | `war_yard.gd` | Il campo di prova, `?prova=tattica` |
 
 Per cambiare la pausa globale: `PAUSE` in `war.gd`. Per la durata degli scontri: `HARDY` in `war.gd` (comuni, forti, grandi). Per una classe: `TUNE` in `war_kits.gd`, danni e ferite.
+
+## Misure
+
+Fatte da un giocatore automatico, livello 10, nel campo di prova. "Attento" segue il consiglio, si toglie dalle zone segnate e interrompe. "A caso" preme a turno tutto quello che è pronto. Sono indicazioni: le persone sbagliano in altri modi.
+
+| Scontro | Attento | A caso |
+|---|---|---|
+| Un nemico comune | 21 classi su 21, 17-32 s | |
+| Tre mestieri insieme | 21 su 21, 33-77 s | 4 su 21 |
+| Richiamatore e Guerriero | 21 su 21, 43-85 s | |
+| Custode della Frattura | 21 su 21, circa 170-260 s | |
+
+Gli scontri con due compagni (Oreste e Ilde) durano quanto da soli, con meno vita persa nella maggior parte dei casi.
+
+## Prove
+
+| Prova | Cosa controlla |
+|---|---|
+| `war_core` | Bersaglio, colpo automatico, pausa, lanci, risorse, interruzioni, odio, compagni, Custode |
+| `war_fights` | Le 21 classi contro ogni scontro: `--all --rows=0,2,4,5 --table`, `--style=svelto` per chi preme a caso, `--mates=oreste,ilde` |
+| `war_wild` | Gruppi di nemici nel mondo aperto |
+| `war_saves` | Personaggi creati dal gioco precedente, aperti in questo: `--make`, `--read`, `--check` |
+| `capture_war`, `capture_war_pages` | Immagini |
+
+Salvataggi vecchi: 21 personaggi creati con la versione `4d5785b`, uno per classe, con specializzazione, evoluzione, talenti, ranghi, oggetti indossati e tappe della storia. Ogni voce salvata è stata confrontata, 10.605 in tutto: nessuna differenza.
+
+Non provato: esportazione Web, telefono vero, persone.
