@@ -396,7 +396,11 @@ func counsel(at: Vector2,wide: float):
 	if not d.reason:
 		return
 	var text: String = "%s: %s"%[d.Lore.title(g,d.advised),d.reason] if d.advised else d.reason
-	letters(BOLD,at+Vector2(-130,-14),text,wide+260.,big(21,29),tint_of(d.advised).lightened(.35))
+	var pixels := big(21,29)
+	# A long one gets smaller, it is never cut.
+	while pixels>15 and BOLD.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x>wide+260.:
+		pixels -= 1
+	letters(BOLD,at+Vector2(-130,-14),text,wide+260.,pixels,tint_of(d.advised).lightened(.35))
 
 func tint_of(key: int) -> Color:
 	if key in [KEY_J,KEY_K] and g.path.job>=0:

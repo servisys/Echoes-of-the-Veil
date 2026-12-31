@@ -548,6 +548,15 @@ func run():
 	yard = d.yard
 	seed(5)
 	check(d.tactical,"il combattimento tattico è quello di partenza")
+	# ?prova=tattica opens the yard before the screen is laid out.
+	var early = preload("res://war_bar.gd").new()
+	var laid: int = g.skin.arranged
+	g.skin.arranged = -1
+	early.setup(g)
+	early.arrange()
+	check(early.get_parent()==g.hud,"i sei pulsanti ci sono anche se lo schermo si dispone dopo")
+	g.skin.arranged = laid
+	early.free()
 	for part in [targeting,weapon,pause,casts,resources,interrupts,control,threat,mates,book,woes,boss,saves]:
 		part.call()
 	g.free()

@@ -27,11 +27,13 @@ func phone() -> bool:
 
 var placed := -1
 func arrange():
+	# Also before the screen is laid out, as in ?prova=tattica: outside the tree
+	# nothing would ever call this again.
+	if get_parent()==null:
+		g.hud.add_child(self)
 	if placed==g.skin.arranged:
 		return
 	placed = g.skin.arranged
-	if get_parent()==null:
-		g.hud.add_child(self)
 	if phone():
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
