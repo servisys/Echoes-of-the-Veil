@@ -4,16 +4,23 @@
 # exports, because two exports of Godot never give the same files.
 # usage: build.sh REPOSITORY GAME-COMMIT APPS-COMMIT OUT [prova|produzione]
 #   OUT   a new folder: receives app/, pagina/, the package and SHA256.txt
-# "produzione" has no installers yet: the public apps need a name and keys of
-# their own.
 # VEIL_KEYSTORE and VEIL_KEYSTORE_PASS_FILE sign the Android package; without
 # them only the Windows installers are made, and the page offers only those.
+# "produzione" makes only the Android app, and has keys of its own under other
+# names, so that the two can never be mistaken for one another:
+# VEIL_PUBLIC_KEYSTORE, VEIL_PUBLIC_KEYSTORE_PASS_FILE, VEIL_PUBLIC_UPDATE_KEY.
 set -euo pipefail
 repo="$(cd "${1:?}" && pwd)" game="${2:?}" apps="${3:?}" out="${4:?}"
 env="${5:-prova}"
 case "$env" in
     prova) site=https://echoes-prova.layertre.it files=https://echoes-prova-vps.layertre.it; export VEIL_TRIAL=1 ;;
-    produzione) site=https://echoes.layertre.it files=https://echoes-vps.layertre.it; unset VEIL_TRIAL ;;
+    produzione) site=https://echoes.layertre.it files=https://echoes-vps.layertre.it; unset VEIL_TRIAL
+        for one in KEYSTORE KEYSTORE_PASS_FILE UPDATE_KEY; do
+            public="VEIL_PUBLIC_$one"
+            [ -s "${!public:-}" ] || { echo "$public is missing: the public app needs its own keys" >&2; exit 2; }
+            export "VEIL_$one=${!public}"
+        done
+        export VEIL_PUBLIC=1 ;;
     *) echo 'prova or produzione' >&2; exit 2 ;;
 esac
 [ ! -e "$out" ] || { echo "$out exists already" >&2; exit 2; }
@@ -37,15 +44,13 @@ run() { local log="$out/log/$1.txt"; shift; "$@" >"$log" 2>&1 || { tail -40 "$lo
 git -C "$repo" worktree add -q --detach "$work/game" "$game"
 git -C "$repo" worktree add -q --detach "$work/apps" "$apps"
 
-offer=()
-if [ "$env" = prova ]; then
 say 'Installers'
 kinds=(windows)
-if [ -n "${VEIL_KEYSTORE:-}" ]; then kinds+=(android); else echo 'No key: no Android package'; fi
+if [ "$env" = produzione ]; then kinds=(android)
+elif [ -n "${VEIL_KEYSTORE:-}" ]; then kinds+=(android); else echo 'No key: no Android package'; fi
 (cd "$work/apps"; VEIL_SITE="$site" run apps bash scripts/apps.sh "$out/app" "${kinds[@]}")
 rm -f "$out"/app/*.zip
 offer=(VEIL_APPS="$(native "$out/app")" VEIL_APPS_AT="$files/app")
-fi
 
 cd "$work/game"
 say 'Game'

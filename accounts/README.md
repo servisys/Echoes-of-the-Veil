@@ -135,8 +135,8 @@ Prima, una volta sola:
 
 Poi, a ogni versione:
 
-1. `bash scripts/pc/build.sh … produzione`. Non fa le app: quelle pubbliche vogliono nome e chiavi proprie.
-2. Il pacchetto sul VPS, con `veil pubblica produzione`.
+1. `bash scripts/pc/build.sh … produzione`. Fa anche l'app Android pubblica, con le sue chiavi (`scripts/pc/README.md`); quella per Windows non c'è ancora.
+2. Sul VPS, prima della pagina, l'`.apk` e il suo `.pezzi` con `veil app produzione` e il pacchetto con `veil pubblica produzione`.
 3. `npx wrangler d1 migrations apply echoes-produzione --env produzione --remote`, poi `npx wrangler deploy --env produzione --assets <cartella della pagina>`.
 4. Si prova `https://echoes.layertre.it/api/salute`, un ingresso vero per ogni modo e un personaggio che arriva su un secondo dispositivo.
 

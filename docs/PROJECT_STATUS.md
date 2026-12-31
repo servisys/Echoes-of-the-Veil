@@ -695,3 +695,6 @@ Branch claude/project-thread-xeahoe, not published, meant for the version after 
 
 ## Lands outgrown teach less • 2026-12-31
 Branch claude/project-thread-xeahoe, not published, chosen by the owner on 31 December, for the version after 0.1.364.202. From five levels above a land its quests and finds give fewer points, a tenth at the least; fame stays whole and no character loses a level. The map says the levels of each zone and the diary greys the tasks of easy lands. Reckoned, not played: everything done once, each enemy once, gives about 82,000 points, where level 40 asks 79,285. See ARCHITECTURE.md, levels.
+
+## A public app for Android • 2026-12-31
+The owner asked for it. `VEIL_PUBLIC=1 scripts/apps.sh` and `scripts/pc/build.sh … produzione` make "Echoes of the Veil", `it.layertre.echoes`, with keys of its own; the trial is now called "Echoes (prova)" when it is installed again. The page of the production offers it. Not run on a phone yet: no emulator here. From 2027 Google wants developers of apps outside the store to register name and key; Italy has no date.
