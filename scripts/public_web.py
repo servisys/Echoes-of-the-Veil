@@ -4,6 +4,7 @@ from shutil import copyfile
 import os
 import sys
 from gzip import compress
+from stores import divide
 from hashlib import sha256
 from html import escape
 from base64 import b64encode
@@ -500,6 +501,24 @@ START = '''if (veilLoad.able(GODOT_CONFIG.mainPack.startsWith('veil-phone-'))) (
 	veilLoad.start(sizes['index.wasm']+sizes[pack]);
 	await Promise.all([engine.init(GODOT_CONFIG.executable),engine.preloadFile(pack,pack)]);
 	await veilLoad.begin();
+	// What the game asks for later, see stores.gd: opened here, laid where the
+	// engine finds it, then the game is told.
+	const stores = STORES[pack];
+	window.veilStore = async (name,place,told) => {
+		for (let turn = 1; turn<=4; turn++) {
+			try {
+				const reply = await fetch(`${stores[name]}.pck.0`,{signal:AbortSignal.timeout(90000)});
+				if (!reply.ok) throw new Error(`${name}: ${reply.status}`);
+				const whole = await new Response(reply.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+				engine.copyToFS(place,whole);
+				return told(name,true);
+			} catch (e) {
+				console.warn('veil: store',name,String(e));
+				await new Promise(next => setTimeout(next,2000*turn));
+			}
+		}
+		told(name,false);
+	};
 	await engine.start({args:['--main-pack',pack,...GODOT_CONFIG.args]});
 	veilLoad.running();
 })().catch(veilLoad.fail);
@@ -532,7 +551,16 @@ for song in songs.glob('*.mp3'):
 html = (build/'index.html').read_text()
 assert 'const GODOT_THREADS_ENABLED = false;' in html
 # Keep the stable Pages URL while invalidating cached game data.
-digest = sha256((out/'index.pck').read_bytes()).hexdigest()
+# What the game asks for only when it needs it leaves the packs here.
+def store(name,data):
+    small = compress(data,9,mtime=0)
+    title = f'veil-{name}{sha256(small).hexdigest()[:16]}'
+    (out/f'{title}.pck.0').write_bytes(small)
+    return title
+whole,apart = divide((out/'index.pck').read_bytes())
+(out/'index.pck').write_bytes(whole)
+stores = [{name:store('',data) for name,data in apart.items()}]
+digest = sha256(whole).hexdigest()
 pack = f'veil-{digest[:16]}.pck'
 (out/'index.pck').rename(out/pack)
 # Phones receive the same game with pictures their graphics chip can read
@@ -540,13 +568,15 @@ pack = f'veil-{digest[:16]}.pck'
 phone = build/'phone.pck'
 # The name is that of the bytes that travel: another zlib may press the same
 # pack differently, and what has a name online never changes.
-pressed = compress(phone.read_bytes(),9,mtime=0)
+whole,apart = divide(phone.read_bytes())
+stores.append({name:store('phone-',data) for name,data in apart.items()})
+pressed = compress(whole,9,mtime=0)
 light = f'veil-phone-{sha256(pressed).hexdigest()[:16]}.pck'
 (out/light).write_bytes(pressed)
 files = {name:[(f'{name}.{i}',size) for i,size in enumerate(split(out/name))] for name in (pack,light)}
 files['index.wasm'] = [('index.wasm',(out/'index.wasm').stat().st_size)]
 assert '"index.pck":' in html and '"executable":"index"' in html
-html = html.replace('"index.pck":', f'"{pack}":').replace(
+html = re.sub(r'"index\.pck":\d+',f'"{pack}":{sum(size for _,size in files[pack])}',html).replace(
     '"executable":"index"', f'"executable":"index","mainPack":"{pack}"')
 # Computers only: two costly habits of the engine where Direct3D draws.
 desk = Path(__file__).with_name('desk.js').read_text()
@@ -569,7 +599,7 @@ html = html.replace(start,PROBE.replace('VERSION',digest[:6])+MUSIC+PARTS.replac
 # From here the page of Godot is replaced: its way to start and what it shows.
 first, last = html.index(start)+len(start), html.rindex('</script>')
 assert 'engine.startGame({' in html[first:last]
-html = html[:first]+'\n'+START+html[last:]
+html = html[:first]+'\n'+START.replace('STORES',dumps(dict(zip((pack,light),stores))))+html[last:]
 html, found = re.subn(r'<div id="status">.*?</div>\s*</div>','',html,flags=re.S)
 assert found==1
 html, found = re.subn(r'#status, #status-splash, #status-progress \{.*?(?=</style>)','',html,count=1,flags=re.S)
