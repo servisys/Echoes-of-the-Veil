@@ -104,6 +104,8 @@ func begin(g,data):
 
 func store(data: ConfigFile):
 	super.store(data)
+	# The page of the new fight may still be due: what was learnt before stays.
+	data.set_value("duel","lessons",lessons)
 	data.set_value("duel","compagni",company)
 	data.set_value("duel","guerra",grown_to)
 	data.set_value("duel","fila",slots)

@@ -59,6 +59,8 @@ func fight(id: String,level: int,row: int,style: String,mates:=[]) -> Dictionary
 	var hurt := 0
 	var was: int = g.health
 	var last := 0.
+	var still := 0.
+	var from := Vector3.ZERO
 	while clock<limit and d.falls==0 and row not in d.beaten:
 		if began<0. and clock>12.:
 			print("non comincia: ",g.hero.position," ",g.panel)
@@ -82,6 +84,11 @@ func fight(id: String,level: int,row: int,style: String,mates:=[]) -> Dictionary
 					way = near_[0].at-here
 		elif f and (f.actor.position.distance_to(here)>d.reach(g,f)-.3 or not d.sight(g,here,f.actor.position)):
 			way = f.actor.position-here
+		# Somebody stands in between: round them, as anybody would.
+		still = still+STEP if way.length()>.2 and here.distance_to(from)<.02 else maxf(0.,still-STEP*.5)
+		from = here
+		if still>.5:
+			way = way.rotated(Vector3.UP,1.3)
 		if style=="attento" and d.fighting:
 			choose()
 		g.stick = Vector2(way.x,way.z).normalized().rotated(g.yaw) if way.length()>.2 else Vector2.ZERO

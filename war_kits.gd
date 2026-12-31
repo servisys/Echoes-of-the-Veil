@@ -32,7 +32,7 @@ const OFF := 0.
 # the Champion of the yard untouched. [damage, wounds]
 const TUNE := {
 	"guerriero":[.95,1.9],"barbaro":[.6,1.1],"paladino":[.95,1.9],"monaco":[.8,1.],"ladro":[1.,.95],"ranger":[.76,1.],"branco":[.52,1.3],
-	"burattinaio":[.9,1.2],"mago":[1.2,.72],"stregone":[.68,1.2],"warlock":[1.35,1.],"druido":[1.3,1.1],"bardo":[1.05,1.],"chierico":[1.75,1.],
+	"burattinaio":[.9,1.2],"mago":[1.2,.72],"stregone":[.68,1.2],"warlock":[1.35,1.],"druido":[1.12,1.1],"bardo":[1.05,1.],"chierico":[1.75,1.],
 	"negromante":[.88,1.2],"emomante":[1.05,1.],"tessitore":[1.35,1.],"onironauta":[1.08,1.6],"forgiatore":[.66,1.4],"architetto":[1.5,1.],"cartografo":[1.,1.1]}
 const ALL := {
 "guerriero":{
