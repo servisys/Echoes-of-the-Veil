@@ -95,8 +95,9 @@ func words(parent: Node3D,place: Vector3,text: String,size:=40,tint:="1c120c",tu
 func lantern(p: Vector2,tint:="ffae5e"):
 	var r: Node3D = s.root(p)
 	s.put(r,Vector3(0,1.2,0),Vector3(.12,2.5,.12),"392b30")
-	s.put(r,Vector3(.22,2.35,0),Vector3(.5,.08,.08),"392b30")
-	s.put(r,Vector3(.42,2.08,0),Vector3(.2,.3,.2),"ffcb78")
+	s.put(r,Vector3(.2,2.44,0),Vector3(.56,.07,.07),"392b30")
+	s.put(r,Vector3(.13,2.27,0),Vector3(.05,.4,.05),"392b30","box",Vector3(0,0,-.7))
+	s.burner(r,Vector3(.42,2.02,0),true)
 	s.wall(p,.3)
 	s.seal(r,70.)
 	dusk(r,Vector3(.42,2.,0),1.9,8.,tint)
@@ -108,6 +109,14 @@ func plume(parent: Node3D,place: Vector3,tint: String,size:=1.) -> CPUParticles3
 	q.position = place
 	q.amount = 14
 	q.lifetime = 7.
+	q.preprocess = 7.
+	q.angle_max = 360.
+	# Each puff comes and goes softly.
+	var fade := Gradient.new()
+	fade.set_color(0,Color(1,1,1,0))
+	fade.add_point(.14,Color(1,1,1,.8))
+	fade.set_color(fade.get_point_count()-1,Color(1,1,1,0))
+	q.color_ramp = fade
 	q.direction = Vector3(.2,1,0)
 	q.spread = 9.
 	q.gravity = Vector3(.18,.1,0)
@@ -120,6 +129,7 @@ func plume(parent: Node3D,place: Vector3,tint: String,size:=1.) -> CPUParticles3
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.albedo_color = Color(tint)
+	m.vertex_color_use_as_albedo = true
 	m.albedo_texture = puff()
 	var quad := QuadMesh.new()
 	quad.material = m

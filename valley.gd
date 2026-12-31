@@ -54,6 +54,7 @@ var sightline := preload("res://sightline.gd").new()
 var rng := RandomNumberGenerator.new()
 const MIST := Color("262c3b")
 const FILL := Color("7d92bd")
+const FILL_FORCE := .3
 const HAZE := .026
 # The endings give the valley another air.
 var mist := MIST
@@ -378,7 +379,7 @@ func _ready():
 	atmosphere.background_color = MIST
 	atmosphere.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	atmosphere.ambient_light_color = FILL
-	atmosphere.ambient_light_energy = 0.3
+	atmosphere.ambient_light_energy = FILL_FORCE
 	atmosphere.fog_enabled = true
 	atmosphere.fog_light_color = atmosphere.background_color
 	atmosphere.fog_density = HAZE

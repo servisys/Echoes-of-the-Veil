@@ -730,6 +730,7 @@ func light(g,dt: float):
 		land.moon.light_color = base[0]
 		land.moon.light_energy = base[1]
 		land.atmosphere.ambient_light_color = base[2]
+		land.atmosphere.ambient_light_energy = land.FILL_FORCE
 		if calm(g) and here.z<118.:
 			land.atmosphere.fog_light_color = base[3]
 			land.atmosphere.fog_density = g.land.HAZE
@@ -739,6 +740,8 @@ func light(g,dt: float):
 	land.moon.light_color = base[0].lerp(base[0]*now[0],lent)
 	land.moon.light_energy = base[1]*lerpf(1.,now[1],lent)
 	land.atmosphere.ambient_light_color = base[2].lerp(base[2]*now[2],lent)
+	# By day the whole sky gives light: shadows are shadows, not holes.
+	land.atmosphere.ambient_light_energy = land.FILL_FORCE*(1.+3.6*lent*(1.-clock.night()))
 	var red := smoothstep(22.,9.,Vector2(here.x,here.z).distance_to(T.RED))
 	var veil_: Color = base[3]*now[2]
 	land.atmosphere.fog_light_color = base[3].lerp(veil_,lent).lerp(Color("5a2024"),red*.7).lerp(Color("5f6b80"),fog*.5)

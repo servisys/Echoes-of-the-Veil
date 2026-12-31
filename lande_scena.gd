@@ -88,6 +88,18 @@ func put(node: Node3D,at: Vector3,size: Vector3,tint,kind="box",turn:=Vector3.ZE
 	part.rotation = turn
 	return part
 
+# A lantern of iron and horn. The height of the glass tells its paint that a
+# flame burns inside (leaded_glass.gdshader).
+func burner(node: Node3D,at: Vector3,hung:=false):
+	put(node,at,Vector3(.25,.342,.25),"ffcb78",1)
+	for i in 4:
+		put(node,at+Vector3(.115,0,.115).rotated(Vector3.UP,i*PI*.5),Vector3(.03,.36,.03),"2b2a35")
+	put(node,at-Vector3.UP*.19,Vector3(.31,.05,.31),"3a3230",1)
+	put(node,at+Vector3.UP*.25,Vector3(.40,.18,.40),"2b2a35",0)
+	put(node,at+Vector3.UP*.17,Vector3(.31,.04,.31),"3a3230",1)
+	if hung:
+		put(node,at+Vector3.UP*.37,Vector3(.03,.12,.03),"2b2a35")
+
 # One draw for each shape, wherever it is seen from.
 func seal(node: Node3D,far:=VIEW):
 	land.scenery.settle(node,false)
