@@ -25,9 +25,6 @@ const BALD := 11
 # Hair modelled for one people alone (art/manes.py), what "Della stirpe" is for
 # the peoples of SCULPTED.
 const OWN := 20
-# One for each origin, men and women: two people of the same people must not
-# be taken for each other from behind.
-const OWN_STYLE := [[1,7,1,BALD,BALD,4,BALD,10,7,8,2,3],[7,7,10,7,5,9,8,6,8,7,9,10]]
 const BEARDS := [["Nessuna","Corta","Lunga"],[],["Intrecciata","Corta","Lunga","Nessuna"],[],["Nessuna","Corta","Lunga"],["Nessuna","Corta","Lunga","Intrecciata"],[],[],["Nessuna","Corta","Lunga"],["Nessuna","Corta"],["Nessuna","Corta","Lunga","Intrecciata"],["Nessuna","Lunga"]]
 # Colours, the first is the one of the origin.
 const SKINS := [
@@ -59,11 +56,10 @@ const FLESH := [
 	[Color(1.,1.,1.),Color(.95,.88,.81),Color(.85,.73,.61),Color(.67,.55,.47),Color(.87,.96,1.1)],
 	[Color(1.,1.,1.),Color(.86,.97,1.03),Color(1.11,.92,.94),Color(.74,.65,.67),Color(1.18,1.15,1.3)],
 	[Color(1.,1.,1.),Color(.87,.90,.71),Color(1.24,1.,1.04),Color(1.09,1.,.51),Color(.73,.72,.82)]]
-const FACE := [[0,0,0,1,1],[0,0,0,0,0],[2,2,2,1,2],[0,0,0,0,0],[3,3,3,3,3],[2,2,2,2,2],[3,3,3,3,3],[0,0,0,1,0],[2,2,2,2,2],[0,0,0,1,0],[2,2,2,2,2],[3,3,3,3,3]]
 # Peoples whose head is of the second generation (art/heads.py): a skin painted
 # and engraved for them, a neck, eyeballs behind the lids. The number is that
 # of the picture; the colour of the cheeks in it goes to the body.
-const SCULPTED := {HUMAN:Vector3(.540,.388,.312),ELF:Vector3(.290,.278,.381),DWARF:Vector3(.555,.356,.284),DEAD:Vector3(.285,.342,.349),ORC:Vector3(.216,.226,.145),GOBLIN:Vector3(.288,.280,.148),HILL:Vector3(.575,.385,.306),
+const SCULPTED := {HUMAN:Vector3(.540,.388,.312),ELF:Vector3(.290,.278,.381),DWARF:Vector3(.555,.356,.284),BEAST:Vector3(.440,.265,.140),DEAD:Vector3(.285,.342,.349),ORC:Vector3(.216,.226,.145),GOBLIN:Vector3(.288,.280,.148),HILL:Vector3(.575,.385,.306),
 	IRON:Vector3(.232,.226,.226),HALFELF:Vector3(.545,.412,.345),HALFORC:Vector3(.300,.265,.196),TROLL:Vector3(.185,.248,.276)}
 const IRISES := [
 	["7a5a3a","3f78c0","4f9a4a","8a8f98","b8862a","2c2420"],
@@ -133,17 +129,12 @@ static func any(origin: int) -> Array:
 	return list
 
 # The number of the style really worn, BALD for none.
-static func style(list: Array,origin: int) -> int:
-	return list[HAIR] if list[HAIR]>0 else (OWN if SCULPTED.has(origin) else OWN_STYLE[list[SEX]][origin])
-
-# The style that would be there twice in the list, 0 for none. A sculpted
-# people has hair of its own, that is none of the others.
-static func twin(origin: int,sex: int) -> int:
-	return 0 if SCULPTED.has(origin) else OWN_STYLE[sex][origin]
+static func style(list: Array) -> int:
+	return list[HAIR] if list[HAIR]>0 else OWN
 
 # Whether the colour of the hair is seen anywhere.
 static func dyed(list: Array,origin: int) -> bool:
-	return style(list,origin)!=BALD or list[SEX]==0 and not BEARDS[origin].is_empty() and BEARDS[origin][list[BEARD]]!="Nessuna"
+	return style(list)!=BALD or list[SEX]==0 and not BEARDS[origin].is_empty() and BEARDS[origin][list[BEARD]]!="Nessuna"
 
 # ------------------------------------------------------------------ meshes
 
@@ -177,8 +168,9 @@ static func part(id: String,origin: int,list: Array) -> Mesh:
 			continue
 		moved = true
 		var moves: PackedVector3Array = shape[1]
-		# The slits of the beast would close.
-		var push: float = 1. if origin==BEAST and f[0]=="eyes" else PUSH[f[0]][f[1]]
+		# On a muzzle they were drawn for no nose: the eyes would close, the
+		# leather would hang.
+		var push: float = {"eyes":1.,"nose":.55,"mouth":1.2}[f[0]] if origin==BEAST else PUSH[f[0]][f[1]]
 		var at := 0
 		for i in shape[0]:
 			after[i] += moves[at]*push
@@ -254,7 +246,7 @@ static func hair(number: int,sex: int,origin: int = HUMAN) -> Mesh:
 	var key := "own%d%d"%[origin,sex] if number==OWN else "hair%d%d%d"%[number,sex,origin]
 	if not heads.has(key):
 		var arrays: Array = shelf("styles")[key if number==OWN else "s%d%d"%[number,sex]].arrays.duplicate()
-		if number!=OWN and origin!=BEAST:
+		if number!=OWN:
 			var after: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX].duplicate()
 			var way := swell(origin,sex)
 			for i in after.size():
@@ -377,13 +369,6 @@ static func drawn(chins: Dictionary,way: PackedVector3Array,p: Vector3) -> Vecto
 	var near := clampf(weight/20000.,0.,1.)
 	return led(way,p).lerp(total/maxf(weight,1.),near)
 
-# Fur lies under the hair.
-static func crown(origin: int) -> Transform3D:
-	if origin==BEAST:
-		var middle := Vector3(0.,1.64,-.03)
-		return Transform3D(Basis.from_scale(Vector3(1.09,1.07,1.09)),middle-middle*Vector3(1.09,1.07,1.09))
-	return Transform3D.IDENTITY
-
 # ---------------------------------------------------------------- materials
 
 static func paint(id: String,make: Callable) -> Material:
@@ -396,18 +381,19 @@ static func dye(list: Array,origin: int) -> Color:
 
 # Hair lights up along its locks, see mane.gdshader. Under a hat or a helm
 # only what lies below its edge is drawn.
-static func locks(tint: Color,below:=9.) -> Material:
-	return paint("mane%s%.2f"%[tint.to_html(),below],func():
+static func locks(tint: Color,below:=9.,skin:=Color(.40,.215,.170)) -> Material:
+	return paint("mane%s%.2f%s"%[tint.to_html(),below,skin.to_html()],func():
 		var m := ShaderMaterial.new()
 		m.shader = load("res://mane.gdshader")
 		m.set_shader_parameter("strands",load("res://champion.gd").texture("locks"))
 		m.set_shader_parameter("dye",tint)
+		m.set_shader_parameter("skin",Vector3(skin.r,skin.g,skin.b))
 		m.set_shader_parameter("below",below)
 		return m)
 
 # The colour of the fur over the paleness of the skin in the pictures of the
 # clothes: with it the body matches the head.
-const PELT := Vector3(.50,.34,.21)
+const PELT := Vector3(.53,.335,.19)
 const PALE := 1.32
 
 static func cast(list: Array,origin: int) -> Color:
@@ -415,42 +401,16 @@ static func cast(list: Array,origin: int) -> Color:
 
 static func bareness(list: Array,origin: int) -> Color:
 	var tint := cast(list,origin)
-	if SCULPTED.has(origin):
-		var own: Vector3 = SCULPTED[origin]*1.02
-		return Color(own.x*tint.r,own.y*tint.g,own.z*tint.b)
-	var mean: Vector3 = PELT/PALE
-	return Color(minf(1.,mean.x*tint.r),minf(1.,mean.y*tint.g),minf(1.,mean.z*tint.b))
+	var own: Vector3 = PELT/PALE if origin==BEAST else SCULPTED[origin]*1.02
+	return Color(minf(1.,own.x*tint.r),minf(1.,own.y*tint.g),minf(1.,own.z*tint.b))
 
-static func skin(list: Array,origin: int) -> Material:
-	if SCULPTED.has(origin):
-		return hide(list,origin)
-	return paint("skin%d%d%d"%[origin,list[SEX],list[SKIN]],func():
-		var tint: Color = FLESH[origin][list[SKIN]]
-		var m := StandardMaterial3D.new()
-		m.albedo_texture = load("res://champion.gd").texture("face_%d%d_color"%[FACE[origin][list[SKIN]],list[SEX]])
-		m.albedo_color = tint
-		m.vertex_color_use_as_albedo = true
-		m.normal_enabled = true
-		m.normal_texture = load("res://champion.gd").texture("face_%d%d_normal"%[FACE[origin][list[SKIN]],list[SEX]])
-		m.normal_scale = .5
-		m.roughness = .58
-		m.metallic_specular = .42
-		# Light goes a little way into the ears and the nose.
-		m.backlight_enabled = true
-		m.backlight = Color(.10,.035,.02) if origin in [HUMAN,DWARF,HILL,HALFELF,HALFORC] else Color(.03,.035,.05)
-		m.rim_enabled = true
-		m.rim = .22
-		m.rim_tint = .6
-		# The same faint light of its own as the rest of the figure.
-		m.emission_enabled = true
-		m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
-		m.emission_texture = m.albedo_texture
-		m.emission = Color(.2*minf(1.,tint.r),.21*minf(1.,tint.g),.25*minf(1.,tint.b))
-		return m)
+# What the hair fades into, where it begins.
+static func scalp(list: Array,origin: int) -> Color:
+	return brush(list) if origin==BEAST else bareness(list,origin)
 
-# The skin of a sculpted head: how rough it is stands beside the colour, light
+# The skin of a sculpted head: how rough it is stands with the relief, light
 # goes round the edge of a shadow and reddens it. See visage.gdshader.
-static func hide(list: Array,origin: int) -> Material:
+static func skin(list: Array,origin: int) -> Material:
 	return paint("hide%d%d%d"%[origin,list[SEX],list[SKIN]],func():
 		var m := ShaderMaterial.new()
 		m.shader = load("res://visage.gdshader")
@@ -459,15 +419,33 @@ static func hide(list: Array,origin: int) -> Material:
 		m.set_shader_parameter("relief",Look.texture("face_%d%d_normal"%[origin,list[SEX]]))
 		var tint := cast(list,origin)
 		m.set_shader_parameter("tint",Vector3(tint.r,tint.g,tint.b))
+		if origin==BEAST:
+			m.set_shader_parameter("tint",coat(list)[0])
+			m.set_shader_parameter("fade",coat(list)[1])
 		return m)
+
+# Grey, white and black coats would keep the orange of the first: what the
+# picture of the fur is multiplied by, and how much of its colour it loses.
+static func coat(list: Array) -> Array:
+	var tint: Color = FLESH[BEAST][list[SKIN]]
+	if tint.b<=tint.r:
+		return [Vector3(tint.r,tint.g,tint.b),0.]
+	return [Vector3(1.50,1.36,1.12) if tint.r>1. else Vector3(tint.r,tint.r,tint.r)*1.25+Vector3(0.,0.,.06),.85]
+
+# The same for tail, mane and ears, that are made of locks.
+static func brush(list: Array) -> Color:
+	var how := coat(list)
+	var fur: Vector3 = Vector3(.47,.285,.155).lerp(Vector3(.38,.38,.38),how[1])*how[0]
+	return Color(fur.x,fur.y,fur.z)
 
 # Eyes of a sculpted head: the white, the iris with its own light, the shade
 # the lids throw on the ball, all worked out in eyeball.gdshader.
 static func gaze(list: Array,origin: int,living: bool) -> Material:
 	var hue := Color(IRISES[origin][list[IRIS]])
-	return paint("gaze%s%s"%[living,hue.to_html()],func():
+	return paint("gaze%s%s%s"%[living,origin==BEAST,hue.to_html()],func():
 		var m := ShaderMaterial.new()
 		m.shader = load("res://eyeball.gdshader")
 		m.set_shader_parameter("iris",Vector3(hue.r,hue.g,hue.b))
 		m.set_shader_parameter("glow",0. if living else .75)
+		m.set_shader_parameter("slit",float(origin==BEAST))
 		return m)

@@ -3,6 +3,8 @@ shader_type spatial;
 // the shade of the lids. iris: its colour. glow: how much it shines by itself.
 uniform vec3 iris = vec3(.4,.3,.2);
 uniform float glow = 0.;
+// The pupil of a cat, narrow and tall.
+uniform float slit = 0.;
 
 float grain(float a,float n){ return fract(sin(floor(a*n)*91.7)*4375.5); }
 void fragment(){
@@ -12,7 +14,8 @@ void fragment(){
 	// How far one step on the screen goes, so that edges stay soft from afar.
 	float soft=max(fwidth(r),.012);
 	float ring=smoothstep(.345+soft,.345-soft,r);
-	float hole=smoothstep(.125+soft,.125-soft,r);
+	float wide=length(at*mix(vec2(1.),vec2(3.2,.72),slit))*2.;
+	float hole=smoothstep(.125+soft,.125-soft,wide);
 	float ray=mix(grain(turn,90.),grain(turn+.013,37.),.5);
 	vec3 white=mix(vec3(.80,.77,.72),vec3(.62,.36,.32),smoothstep(.5,1.,r)*.55);
 	vec3 hue=iris*(.55+.75*ray*smoothstep(.12,.36,r))*mix(1.25,.35,smoothstep(.27,.345,r));

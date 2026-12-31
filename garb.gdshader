@@ -10,6 +10,24 @@ uniform sampler2D weave : filter_linear_mipmap,repeat_enable;
 // on the body, or a thread is as thick as a finger and looks like a pixel.
 uniform float threads = 70.;
 
+// Under a cloak what lies on the back of the legs is taken nearer to the middle
+// of the body, for the depth alone: it looks the same, but skirts and tails
+// swung by a step no longer come through the cloak.
+uniform float under = 0.;
+
+void vertex(){
+	vec3 far=VERTEX;
+	if(under>0.){
+		vec3 eye=(inverse(MODELVIEW_MATRIX)*vec4(0.,0.,0.,1.)).xyz;
+		vec3 way=VERTEX-eye;
+		float back=max(0.,-VERTEX.z)*under*smoothstep(1.12,.98,VERTEX.y)*smoothstep(0.,.35,-eye.z/max(length(eye),.001));
+		// Along the line of sight, until it is that much nearer to the front.
+		far+=way*back/max(way.z,.35*length(way));
+	}
+	// To be written in every case: a shader that names it gets no other.
+	POSITION=PROJECTION_MATRIX*MODELVIEW_MATRIX*vec4(far,1.);
+}
+
 // The sides of the picture as they lie on the bent surface. The tangents that
 // come out of the bones in this renderer point the wrong way on part of the
 // triangles, and light then breaks along every seam.
