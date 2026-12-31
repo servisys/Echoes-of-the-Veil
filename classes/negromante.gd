@@ -87,7 +87,7 @@ func wounded(c,k,_n,_tag):
 
 func bite(c,m,_k):
 	if m.id in ["ossa","secondo"]:
-		c.heal(3.)
+		c.heal(3.*c.mercy)
 
 func parted(c,m):
 	if m.look!="bones":

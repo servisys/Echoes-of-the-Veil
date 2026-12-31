@@ -396,6 +396,8 @@ func pay(n: float) -> float:
 
 # In the slow fight of duel.gd blows are few, and each one gathers more.
 var slow := 1.
+# What is left of the small cures that come by themselves, blow after blow.
+var mercy := 1.
 var rate := 1.
 func gain(n: float):
 	pool = clampf(pool+n*(rate*(1.2 if level>=11 else 1.)*(1.+book.share("gain") if book else 1.) if n>0. else 1.),0.,cap)

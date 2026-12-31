@@ -50,6 +50,7 @@ func sync(game):
 		view = Show.new()
 	active = true
 	c.slow = 2. if g.duel.on and not g.duel.tactical else 1.
+	c.mercy = .35 if g.duel.tactical and g.duel.strict(g) else 1.
 	c.deeds = p.deeds
 	c.setup(self,p.vocation,p.spec,Talents.step(p.level()),p.rise,p.learnt(),p.curse)
 	if not book:

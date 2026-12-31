@@ -68,7 +68,7 @@ func restore(data):
 # or ?prova=villaggio, ?prova=corte, ?prova=finale. ?prova=isola
 # waits by the black boat, ?prova=mare under the salt arch, ?prova=secca and ?prova=stiva further into the same chapter, ?prova=fazioni near the first of the three sides. ?prova=lande in the fields east of the road, ?prova=monte at the foot of Monte Corvo, ?prova=cenere among the ash dunes, ?prova=raid is the Foundry with a grown character, ?prova=campioni at level eighteen among the ash dunes, ?prova=sale at the first breach of the Passo del Sale, ?prova=alba by the black boat again, with a second place to sail to, and ?prova=quadrante before the last fight there, ?prova=nevi and ?prova=palude where one leaves for those lands, ?prova=evaristo and ?prova=smemora before their last fights, ?prova=scontro is the slow fight of duel.gd on the grave road, ?prova=classi is the same with a path and an evolution, ?prova=origini is a fresh
 # start, to try the origins before talking to Mira.
-const CHAPTERS := ["marealta","largoalta","albaalta","nevialta","paludealta","morvano","elfo","ferino","umano","nano","orco","goblin","poggiano","ferrigno","mezzelfo","mezzorco","troll","origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","neviviva","paludeviva","albaviva","largoviva","largo","arcipelagoviva","arcipelago","archivio","lande","monte","cenere","campioni","sale","raid","quadrante","alba","nevi","evaristo","palude","smemora","scontro","classi","tattica","valbruma","cenereviva","saleviva","monteviva","isolaviva","mareviva","seccaviva","cieloviva","fondoviva","cittaviva","borgoviva","pinetaviva","campiviva","selvaviva","pianaviva","deltaviva","colliviva"]
+const CHAPTERS := ["marealta","largoalta","albaalta","nevialta","paludealta","morvano","elfo","ferino","umano","nano","orco","goblin","poggiano","ferrigno","mezzelfo","mezzorco","troll","origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","neviviva","paludeviva","albaviva","largoviva","largo","arcipelagoviva","arcipelago","archivio","lande","monte","cenere","campioni","sale","raid","quadrante","alba","nevi","evaristo","palude","smemora","scontro","classi","tattica","banco","valbruma","cenereviva","saleviva","monteviva","isolaviva","mareviva","seccaviva","cieloviva","fondoviva","cittaviva","borgoviva","pinetaviva","campiviva","selvaviva","pianaviva","deltaviva","colliviva"]
 
 static func trial() -> String:
 	return asked(str(JavaScriptBridge.eval("window.location.search",true))) if OS.has_feature("web") else ""
@@ -186,9 +186,10 @@ func stage_of(g,chapter: String):
 		g.path.renown = 38
 		g.hero.position = living.at(living.hearth)
 		return
-	if chapter=="tattica":
+	if chapter in ["tattica","banco"]:
 		names = NEED
 		keeper = true
+		g.duel.bench = chapter=="banco"
 		g.duel.open(g)
 		return
 	if chapter in ["scontro","classi"]:

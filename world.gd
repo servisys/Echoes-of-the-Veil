@@ -220,7 +220,7 @@ func _ready():
 	land.debris.build(self)
 	# A separate save lets the owner try a chapter without finishing the story.
 	var trial: String = land.road.trial()
-	if trial in ["scontro","tattica"]:
+	if trial in ["scontro","tattica","banco"]:
 		# Always from the start, with nothing to save.
 		file = ""
 	elif trial:

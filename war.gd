@@ -24,6 +24,7 @@ const Squad = preload("res://war_mate.gd")
 const WarHud = preload("res://war_hud.gd")
 const Husk = preload("res://husk.gd")
 const Spells = preload("res://spells.gd")
+const Ledger = preload("res://war_ledger.gd")
 # Keys of the six abilities: codes no keyboard sends.
 const BAR := [901,902,903,904,905,906]
 # The pause can be changed here for the whole game. Haste never takes it
@@ -43,6 +44,21 @@ const EASY := .7
 const DRY := 2.3
 const EXPOSED := 4.
 const REACH_LOS := 1.
+# The classes on which the stricter rules are tried (strict): the other
+# eighteen fight as before until the owner has approved these.
+const PILOTS := ["guerriero","mago","negromante"]
+# Their arts that need the feet still, with the seconds they take. The rest of
+# their arts leave on the move.
+const STILL_ARTS := {
+	"mago":{"Fuoco":1.5,"Meteora":1.5,"Cuspide":1.5,"Ripeti":1.5},
+	"negromante":{"Sifone":1.2,"Ossa":1.5,"Schiera":1.5}}
+# How fast an enemy goes after a pilot, from near and from further off: a
+# little more than a hero runs (5.4), so distance is won by slowing or holding
+# it, not by walking in circles.
+const HUNT := 6.4
+const CHASE := 7.4
+# What is worth an interruption when there is only one every twelve seconds.
+const WORTH := ["lancia_o","cura","richiamo","ordine"]
 # Slower weapons strike harder, quicker ones more often: by their figure.
 const PACES := {"Axe":1.1,"Mace":1.12,"Hammer":1.2,"Scimitar":.9,"Astral":1.05,"Thorn":.88,"Spear":1.05,"Dagger":.78}
 const ORDERS := ["attacca","difendi","segui","tieni","concentra"]
@@ -74,7 +90,15 @@ var pulse := 0.
 # What rounding a wound left out, for the next one.
 var crumbs := 0.
 var lent := {}
+# An art that has been cast to its end is leaving now.
+var arting := false
+# The tonic of this fight has been drunk (strict).
+var drunk := false
 var yard
+# The bench of the three pilot classes instead of the yard (war_bench.gd).
+var bench := false
+# What this fight has cost so far, for the bench and the bots.
+var ledger := Ledger.new()
 # What only this class can do (hearts/heart.gd), and whose it is.
 var heart
 var heart_of := ""
@@ -125,6 +149,55 @@ func swap(g,a: int,b: int):
 	if not trial:
 		g.save()
 
+# ------------------------------------------------------- the stricter rules
+
+# Running and pressing everything must not win: what is thrown at an enemy
+# asks to look at it, great spells ask to stand, Interrompi is for the chosen
+# enemy and is spent even on nothing, enemies keep up with who runs.
+func strict(g) -> bool:
+	return tactical and on and not g.party and not g.raid.on() and g.craft.active and g.path.vocation in PILOTS
+
+func moving(g) -> bool:
+	return g.travel().length()>.05
+
+# Walking away from the enemy: nothing can be aimed over the shoulder.
+func turned(g,f) -> bool:
+	if not moving(g):
+		return false
+	var way: Vector3 = g.travel() if g.stick.length()>.05 else Vector3.FORWARD.rotated(Vector3.UP,g.travel_yaw)
+	var to: Vector3 = (f.actor.position-g.hero.position).slide(Vector3.UP)
+	return to.length()>.6 and way.normalized().dot(to.normalized())<-.1
+
+func art_time(g,key: int) -> float:
+	var spec: Array = g.arts.spec(g,key-KEY_5)
+	return STILL_ARTS.get(g.path.vocation,{}).get(spec[0],0.)/quick(g) if spec else 0.
+
+# Why an art of the class or of the origin cannot leave now.
+func art_check(g,key: int) -> String:
+	var spec: Array = g.arts.spec(g,key-KEY_5)
+	if spec and spec[4]>0.:
+		var f = g.battle_bar.current()
+		if not f:
+			f = g.arts.aim(g,spec[4])
+		if not f:
+			return "Scegli un bersaglio"
+		var gap: float = f.actor.position.distance_to(g.hero.position)
+		if gap>spec[4]:
+			return "Troppo lontano • Avvicinati"
+		if gap>4.5 and not sight(g,g.hero.position,f.actor.position):
+			return "Non lo vedi • Qualcosa è in mezzo"
+		if turned(g,f):
+			return "Girati verso il bersaglio"
+	if art_time(g,key)>0. and moving(g):
+		return "Fermati per lanciare "+label(g,key)
+	return ""
+
+func craft(g,key: int,apt: String):
+	super.craft(g,key,apt)
+	if strict(g):
+		# A blow of the class takes the whole pause, like the others.
+		gcd = maxf(0.,PAUSE/quick(g)-art_time(g,key)) if key!=KEY_7 and Lore.art(g,key)[1]!=Lore.HALT else 0.
+
 # --------------------------------------------------------- the class at war
 
 func kit(g) -> Dictionary:
@@ -143,6 +216,8 @@ func brim(g) -> float:
 	return g.craft.c.cap if pooled(g) else FULL
 
 func fill(g,n: float):
+	if n>0. and fighting:
+		ledger.add("spilled",maxf(0.,amount(g)+n-brim(g)))
 	if pooled(g):
 		g.craft.c.pool = clampf(g.craft.c.pool+n,0.,g.craft.c.cap)
 	else:
@@ -324,6 +399,8 @@ func check(g,key: int,soon:=false) -> String:
 			return "Troppo lontano • Avvicinati"
 		if span>4.5 and not sight(g,g.hero.position,f.actor.position):
 			return "Non lo vedi • Qualcosa è in mezzo"
+		if strict(g) and turned(g,f):
+			return "Girati verso il bersaglio"
 		if more.has("fine") and Rules.share(g,f)>more.fine:
 			return "Solo su chi ha meno del %d%% di vita"%roundi(more.fine*100.)
 	if (time>0. or more.has("channel")) and not moving_ok(g,key) and g.travel().length()>.05:
@@ -373,6 +450,8 @@ func sight(g,from: Vector3,to: Vector3) -> bool:
 	return true
 
 func deny(g,why: String):
+	if fighting:
+		ledger.refuse(why)
 	if why=="Non ancora" or refused_==why and refused_wait>0.:
 		return
 	refused_ = why
@@ -430,9 +509,29 @@ func press(g,key: int):
 
 # arts.gd asks before an art of the class or of the origin.
 func barred(g,key: int) -> bool:
+	if arting:
+		return false
 	if later_(g,key):
 		return true
-	return refuse(g,key)
+	if refuse(g,key):
+		return true
+	if not strict(g):
+		return false
+	var why := art_check(g,key)
+	if why:
+		if why.begins_with("Fermati"):
+			early = key
+			patience = .8
+		deny(g,why)
+		return true
+	var time := art_time(g,key)
+	if time<=0.:
+		return false
+	var f = g.battle_bar.current() if g.arts.spec(g,key-KEY_5)[4]>0. else null
+	gcd = maxf(gcd,PAUSE/quick(g))
+	casting = {"key":key,"left":time,"time":time,"apt":"","foe":f.actor.get_instance_id() if f else 0,"at":f.key if f else 0,"art":true}
+	g.hero.look.play("Cast",.06,3.)
+	return true
 
 func refuse(g,key: int) -> bool:
 	if not known(g,key):
@@ -585,6 +684,15 @@ func cast(g,dt: float):
 		return
 	var done := casting
 	casting = {}
+	if done.get("art",false):
+		var why := art_check(g,key)
+		if why:
+			deny(g,why)
+			return
+		arting = true
+		g.arts.use(g,key-KEY_5)
+		arting = false
+		return
 	if f:
 		if f.actor.position.distance_to(g.hero.position)>maxf(reach_of(g,key),reach(g,f))+4.:
 			deny(g,"Troppo lontano")
@@ -603,6 +711,8 @@ func stop(g,why: String):
 	if not casting.get("channel",false):
 		gcd = minf(gcd,.3)
 	casting = {}
+	if fighting:
+		ledger.add("broken")
 	g.hero.look.action = 0.
 	if why:
 		g.say(why)
@@ -898,8 +1008,12 @@ func advise(g) -> Array:
 	var rank := 99
 	var best := 0
 	var why := ""
-	if g.parry_wait<=0. and known(g,KEY_V) and singer(g):
+	if g.parry_wait<=0. and known(g,KEY_V) and singer(g) and (not strict(g) or singer(g).weave in WORTH or crowd(g,20.)<2):
 		return [KEY_V,moment(g,KEY_V)]
+	if strict(g) and g.parry_wait<=0. and known(g,KEY_V):
+		var other = caster(g)
+		if other:
+			return [0,"%s lancia %s: sceglilo e interrompi"%[other.title,other.chant]]
 	if Lore.threat(g,1.) and g.dash<=0. and known(g,KEY_L):
 		return [KEY_L,"via dalla terra che brucia"]
 	if g.health<45 and known(g,KEY_H) and g.satchel.tonics>0 and g.satchel.wait<=0.:
@@ -1053,6 +1167,7 @@ func soak(g,f,damage: int) -> int:
 			casting.left = minf(casting.time,casting.left+.25)
 	var held := mini(damage,int(shell))
 	shell -= held
+	ledger.blow("Colpi leggeri" if f.light else (f.chant if f.chant else f.cue().get_slice(" • ",0)),damage-held)
 	return damage-held
 
 # ----------------------------------------------------------- interruptions
@@ -1061,6 +1176,9 @@ func singer(g):
 	var chosen = g.battle_bar.current()
 	if chosen and chosen.singing() and not chosen.firm and g.near(chosen.actor.position,voice(g)):
 		return chosen
+	if strict(g):
+		# Breaking a spell is a choice: first one looks at who is casting it.
+		return null
 	var best = null
 	var gap := voice(g)
 	for foe in g.foes.values():
@@ -1068,6 +1186,13 @@ func singer(g):
 			best = foe
 			gap = foe.actor.position.distance_to(g.hero.position)
 	return best
+
+# Somebody else who is casting what should not end.
+func caster(g):
+	for foe in g.foes.values():
+		if foe!=g.battle_bar.current() and foe.singing() and not foe.firm and foe.weave in WORTH and engaged(g,foe) and g.near(foe.actor.position,voice(g)):
+			return foe
+	return null
 
 # Whoever breaks it: the spell is lost, the voice too for a while.
 func cut(g,foe) -> bool:
@@ -1089,6 +1214,15 @@ func interrupt(g):
 	if g.parry_wait>0.:
 		return
 	var foe = singer(g)
+	if not foe and strict(g) and g.battle_bar.current() and fighting:
+		# As for every other key, a bad moment has a price.
+		var f = g.battle_bar.current()
+		g.parry_wait = INTERRUPT
+		ledger.refuse("Interrompi a vuoto")
+		judge(g,KEY_V,"")
+		g.hero.brace = .32
+		g.say("Interrompi sprecato • "+("questo colpo non si interrompe" if f.singing() else "il bersaglio non sta lanciando"))
+		return
 	if not foe:
 		var f = g.battle_bar.current()
 		deny(g,"Questo colpo non si interrompe • Usa una difesa" if f and f.singing() and f.firm else "Nessun lancio da interrompere entro %d metri"%int(voice(g)))
@@ -1097,6 +1231,7 @@ func interrupt(g):
 	var name_: String = foe.chant
 	cut(g,foe)
 	broken += 1
+	ledger.add("cuts")
 	g.parry_wait = INTERRUPT
 	g.hero.brace = .32
 	fill(g,15.)
@@ -1185,6 +1320,12 @@ func jab(g,foe,gap: float) -> bool:
 func swinging(g,foe,dt: float) -> bool:
 	var had: float = foe.swing
 	foe.swing = maxf(0.,had-dt)
+	if strict(g) and not old_way(g,foe):
+		# The arm falls while the feet go on: who runs is not left behind.
+		var aim := prey(g,foe)
+		var way: Vector3 = (aim-foe.actor.position).slide(Vector3.UP)
+		if way.length()>1.6:
+			foe.actor.position = g.land.walkable(foe.actor.position,foe.actor.position+way.limit_length(gait(g,foe,HUNT,way.length())*dt))
 	if foe.actor.get("hand")!=null and had==foe.SWING:
 		foe.actor.hand = -foe.actor.hand if foe.actor.hand else 1
 	if foe.actor.get("look"):
@@ -1201,6 +1342,8 @@ func graze_or_mate(g,foe) -> bool:
 
 func landed(g,foe,hit: bool) -> bool:
 	if foe.weave:
+		if not foe.firm:
+			ledger.add("through")
 		return Rules.finish(g,foe)
 	if not on or g.raid.on():
 		return super.landed(g,foe,hit)
@@ -1228,6 +1371,8 @@ func mind(g,foe,dt: float) -> bool:
 	return Rules.possessed(g,foe,dt)
 
 func gait(g,foe,usual: float,gap: float) -> float:
+	if strict(g) and gap>1.6 and not (gap<4. and foe.duty in [Tactics.HEAL,Tactics.CAST,Tactics.CALLER]):
+		usual = maxf(usual,CHASE if gap>5. else HUNT)
 	return Rules.stride(g,foe,usual,gap)
 
 # Whoever strikes from afar comes closer when something is in the way.
@@ -1330,12 +1475,18 @@ func breathe(g,dt: float):
 		# The bottom of the well fills quicker: whoever is dry is slow, not idle.
 		"mana": n = n*(DRY if energy<30. else 1.) if fighting else 14.
 		"energia": n = n*quick(g) if fighting else 26.
-	energy = minf(heart.brim() if heart else FULL,energy+dt*(heart.breath_(n) if heart else n))
+	var gain: float = dt*(heart.breath_(n) if heart else n)
+	var top: float = heart.brim() if heart else FULL
+	if fighting:
+		ledger.add("spilled",maxf(0.,energy+gain-top))
+	energy = minf(top,energy+gain)
 
 func free_hand(g,f) -> bool:
 	if not casting.is_empty() and not moving_ok(g,casting.key):
 		return false
 	if woes.has("stordito_n") or woes.has("paura_n") or Rules.held(f,"trasformato")>0.:
+		return false
+	if strict(g) and (turned(g,f) or far(g) and not armed(g) and moving(g)):
 		return false
 	return g.near(f.actor.position,reach(g,f)) and (armed(g) or sight(g,g.hero.position,f.actor.position))
 
@@ -1358,12 +1509,17 @@ func tick(g,dt: float):
 			if f.get("alert")==false and f.hate:
 				f.hate.clear()
 				f.quarry = -1
+	if yard:
+		yard.tick(g)
 	company_tick(g,dt)
 	super.tick(g,dt)
+	ledger.tick(g,dt)
 	if woes:
 		suffer_woes(g,dt)
 	ahead = true
 	if not fighting:
+		if calm>3.:
+			drunk = false
 		if woes and calm>1.:
 			woes.clear()
 		if calm>8.:
@@ -1476,7 +1632,7 @@ func command(g,id: String):
 # ---------------------------------------------------------------- the trial
 
 func open(g):
-	yard = preload("res://war_yard.gd").new()
+	yard = (load("res://war_bench.gd") if bench else preload("res://war_yard.gd")).new()
 	trial = true
 	start(g)
 	g.path.owned[0] = true

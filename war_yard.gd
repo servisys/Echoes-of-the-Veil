@@ -105,6 +105,7 @@ func restart(g,done:=0):
 	g.arts.blood = 0.
 	g.battle_bar.cooldown = 0.
 	d.rests.clear()
+	d.drunk = false
 	d.shell = 0.
 	d.gcd = 0.
 	d.swing = 0.
@@ -172,6 +173,8 @@ func fell(g,foe):
 	g.get_tree().create_timer(3.).timeout.connect(func():
 		if not g.panel:
 			offer(g,"LA FRATTURA È CHIUSA","Tempo in combattimento %s   •   Cadute %d\n%s\n\nVuoi rifarlo con un’altra classe?"%[time,d.falls,d.report()]))
+
+func tick(_g): pass
 
 func lost(g,by: String):
 	d.falls += 1

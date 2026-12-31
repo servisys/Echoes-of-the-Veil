@@ -367,6 +367,8 @@ func refusal(g) -> String:
 		return "Nessun tonico • Li vende Ada, sulla strada per il ponte"
 	if g.health>=100:
 		return "Vita già al massimo"
+	if g.duel.on and g.duel.tactical and g.duel.drunk:
+		return "Un solo tonico per scontro"
 	if wait>0.:
 		return "Un altro sorso tra %d s"%ceili(wait)
 	return "Prima torna in piedi" if g.jump>0 or g.roll>0 else ""
@@ -383,6 +385,8 @@ func drink(g) -> bool:
 		tonics += 1
 		return false
 	wait = 0. if calm else THIRST
+	if g.duel.on and g.duel.tactical and g.duel.fighting and g.duel.strict(g):
+		g.duel.drunk = true
 	g.view()
 	return true
 
