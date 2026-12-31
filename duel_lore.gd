@@ -214,7 +214,8 @@ static func moment(g,key: int) -> String:
 	var ripe: bool = f.cracks>=3 and rest(g,KEY_K)<1.6 and f.root<=.3
 	match id:
 		"Fermezza":
-			return "regge il colpo che arriva" if loose and sings.bites() and sings.wind<1.4 or threat(g,1.4) else ""
+			# It holds for a little longer than this: raised as soon as it can cover the blow.
+			return "regge il colpo che arriva" if loose and sings.bites() and sings.wind<1.4 or threat(g,1.6) else ""
 		"Carica":
 			if loose:
 				return "spezza il canto"

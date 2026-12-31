@@ -28,11 +28,12 @@ static func exit_vector(game) -> Vector3:
 	var here: Vector3 = game.hero.position
 	var best := INF
 	var exit := Vector3.ZERO
-	# Whoever stands in the way is a wall: better a longer step beside them.
+	# A large enemy in the way is a wall: better a longer step beside them.
+	# Along anyone of common size one slides without losing the moment.
 	var bodies := []
 	for f in game.foes.values():
 		var gap: Vector3 = (f.actor.position-here).slide(Vector3.UP)
-		if gap.length()<9.:
+		if gap.length()<9. and f.actor.scale.x>1.1:
 			bodies.append([gap,clampf(1.38*f.actor.scale.x,1.25,1.8)-.1])
 	for i in 16:
 		var dir := Vector3.FORWARD.rotated(Vector3.UP,i*TAU/16.)
