@@ -512,7 +512,7 @@ func chime(g,i: int):
 	var at: Vector2 = plan().marks[i]
 	Foley.play(g.land,"bell",-6.,[.8,1.2,1.7][i%3])
 	g.impact.sparks(g.land,ground(at.x,at.y)+Vector3.UP*1.4,Color("ffe0a8"))
-	scene.swing(i)
+	scene.swing(at)
 
 # One blow on the anvil. Off the beat the last good one is lost.
 func strike(g):

@@ -5,7 +5,7 @@ extends RefCounted
 # the one who was giving names to the others.
 const Foe = preload("res://branco.gd")
 const ID := 8
-const CHAPTER := {"trial":"ferrigno","title":"L’appello","home":Vector2(263,2),"look":Vector2(262,-6),
+const CHAPTER := {"trial":"ferrigno","title":"L’appello","escort":true,"home":Vector2(263,2),"look":Vector2(262,-6),
 	"road":[Vector2(244,6),Vector2(222,2),Vector2(196,3),Vector2(176,0),Vector2(158,3),Vector2(144.4,8.4),Vector2(122,4),Vector2(98,6),Vector2(84,4),Vector2(62,10),Vector2(30,11.6),Vector2(12,18)],
 	"stuff":[["camp",Vector2(268.6,-1)],["torch",Vector2(257,-9)],["torch",Vector2(267,-9)],["shield",Vector2(271,3)],["shield",Vector2(254.6,1)]],
 	"folk":[["Trentuno",Vector2(258,-5),[0,3,3,0,0,0,0,0,0,0,0],0,Vector2(262,2)],["Trentadue",Vector2(260.6,-6),[1,3,3,1,0,0,0,0,0,0,0],0,Vector2(262,2)],["Trentatré",Vector2(263.2,-6),[0,4,4,0,1,0,1,0,0,0,0],0,Vector2(262,2)]],

@@ -12,7 +12,7 @@ const SHOTS := {
 	"g-parte":[6,10,Vector2(-104,2),Vector2(-100.4,.6),6.,2.,0],"g-esattore":[6,9,Vector2(-131,9),Vector2(-122,8),8.,3.,-2],
 	"p-inizio":[7,1,Vector2(54,85.4),Vector2(59.4,77),7.,2.,0],"p-colazione":[7,4,Vector2(58,81),Vector2(56.4,74),7.,2.,0],"p-storia":[7,8,Vector2(80,106),Vector2(80,98),10.,7.,-1],
 	"p-prefica":[7,10,Vector2(46,100),Vector2(38,99),8.,3.,-2],"p-pagina":[7,2,Vector2(60.4,79),Vector2(62.6,77),6.,1.,0],
-	"i-inizio":[8,1,Vector2(263,2),Vector2(262,-6),7.,2.,0],"i-linea":[8,5,Vector2(262,7),Vector2(262,14),10.,8.,-1],"i-marcia":[8,7,Vector2(258,8),Vector2(252,6),8.,1.5,1],"i-pagina":[8,3,Vector2(261,-3),Vector2(260.6,-6),6.,1.,0],
+	"i-inizio":[8,1,Vector2(263,2),Vector2(262,-6),7.,2.,0],"i-linea":[8,5,Vector2(262,7),Vector2(262,14),10.,8.,-1],"i-marcia":[8,9,Vector2(198,6),Vector2(192,2),8.,2.4,1],"ri-marcia":[8,103,Vector2(207,1),Vector2(214,3),8.,2.4,1],"i-pagina":[8,3,Vector2(261,-3),Vector2(260.6,-6),6.,1.,0],
 	"x-inizio":[9,1,Vector2(-184,-18),Vector2(-182,-24),7.,2.,0],"x-foglie":[9,3,Vector2(-182,-16.6),Vector2(-186,-16),6.,2.,0],"x-orme":[9,10,Vector2(-170,3),Vector2(-165,5),7.,2.,1],"x-lupo":[9,11,Vector2(-131,9),Vector2(-122,8),8.,3.,-2],"x-pagina":[9,2,Vector2(-187,-22),Vector2(-188.4,-24.4),6.,1.,0],
 	"z-inizio":[10,1,Vector2(-277.4,98.4),Vector2(-275,103),7.,2.,0],"z-pesca":[10,3,Vector2(-250.6,98),Vector2(-252,93),7.,2.,0],"z-tronchi":[10,6,Vector2(-218,100),Vector2(-211,104),8.,2.,0],"z-barcaiolo":[10,9,Vector2(-159,95),Vector2(-150,95),8.,3.,-2],"z-borsa":[10,10,Vector2(-128,95),Vector2(-124.2,96),6.,2.,0],
 	"t-inizio":[11,1,Vector2(-139,64),Vector2(-133,59),8.,2.,0],"t-campane":[11,2,Vector2(-134,64),Vector2(-133.6,69.6),8.,2.2,0],"t-nina":[11,5,Vector2(-122,76),Vector2(-120,79),7.,2.,0],"t-sassi":[11,4,Vector2(-128,75),Vector2(-122,71),8.,2.,0],"t-pagina":[11,5,Vector2(-122,76),Vector2(-120,79),6.,1.,0],
@@ -88,6 +88,7 @@ func shoot(id: String,folder: String):
 	o.burning = 0. if spec[6]==-1 else -1.
 	o.pick = 1 if id=="m-inciso" else 0
 	o.scene.falling = 0. if id=="e-inizio" else -1.
+	o.ready_step()
 	o.scene.dress(o)
 	if id=="e-corsa":
 		o.scene.friend.position = g.land.terra.on(-279,8.6)

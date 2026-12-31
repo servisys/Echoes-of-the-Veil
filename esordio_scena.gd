@@ -47,8 +47,8 @@ var folk := []
 var signs := []
 var lanterns := []
 var bells := []
-var banner: Node3D
-var float_: Node3D
+var banners := []
+var floats := []
 var friend: Node3D
 var net: Node3D
 var goal := Vector3.ZERO
@@ -244,12 +244,12 @@ func thing(n: Node3D,what: String,word: String) -> Node3D:
 			put(cup,Vector3(0,-.5*big,0),Vector3(.62,.7,.62)*big,"9a7554",1)
 			put(cup,Vector3(0,-.86*big,0),Vector3(.86,.14,.86)*big,"b08a4a",1)
 			var glow: OmniLight3D = land.open.light(n,Vector3(0,1.5,1.),Color("ffe0a8"),.7,5.)
-			bells.append([cup,glow,0.])
+			bells.append([cup,glow,0.,n])
 		"float":
 			for k in 3:
 				put(n,Vector3(-.8+k*.8,.12,.9),Vector3(.72,.12,2.2),"5a4630")
 			horn(n,Vector3(.5,.4,.9),Vector3(.1,2.2,-.9),.03,"8a7a60")
-			float_ = put(n,Vector3(0,.05,-1.9),Vector3(.22,.3,.22),"c0402a","stone")
+			floats.append([put(n,Vector3(0,.05,-1.9),Vector3(.22,.3,.22),"c0402a","stone"),n])
 			lamp_on(n,Vector3(-.9,.18,1.7))
 		"book":
 			put(n,Vector3(0,.45,0),Vector3(.7,.9,.6),"5a4630")
@@ -391,6 +391,7 @@ func dressed(n: Node3D,visage: Array,job: int,origin: int) -> Node3D:
 	Look.Kin.wear(look,origin,false,0,list)
 	Look.Garb.wear(look,maxi(0,job),origin,list,false)
 	Look.Figure.wear(look,origin,list)
+	n.set_meta("actor",actor)
 	return actor
 
 func patrol() -> Node3D:
@@ -424,19 +425,67 @@ func disc(r: float,tint: Color) -> MeshInstance3D:
 	return ring
 
 func standard(step: int,ring: float):
-	banner = Node3D.new()
+	var banner := Node3D.new()
 	land.add_child(banner)
 	put(banner,Vector3(0,1.7,0),Vector3(.1,3.4,.1),"4a3a28",1)
 	put(banner,Vector3(.5,2.75,0),Vector3(.95,1.2,.05),"8a2a20")
 	put(banner,Vector3(.5,2.75,.04),Vector3(.3,.3,.05),"d8d2c4","box",Vector3(0,0,PI*.25))
 	lamp_on(banner,Vector3(0,3.4,0))
 	banner.add_child(disc(ring,Color(1.,.76,.42,.6)))
-	banner.set_meta("step",step)
+	banners.append([banner,step])
 
 # A bell of the tune has been struck.
-func swing(i: int):
-	if i<bells.size():
-		bells[i][2] = 1.
+func swing(at: Vector2):
+	for b in bells:
+		if beside(b[3],at):
+			b[2] = 1.
+
+func beside(n: Node3D,at: Vector2) -> bool:
+	return Vector2(n.position.x-at.x,n.position.z-at.y).length()<.5
+
+# The company walks behind its banner and waits where the march ended; at home
+# it stands where it always does. On the way back only who was lost walks.
+func escort(o,g,dt: float):
+	var list: Array = o.steps() if o.going() else []
+	var now: int = (o.step-1)%DONE if list else -1
+	var centre = null
+	var ahead := Vector2.RIGHT
+	for i in mini(now+1,list.size()):
+		if list[i].kind=="march":
+			var path: Array = list[i].marks
+			centre = o.walker if i==now else (null if o.back() else path[-1])
+			var next: int = clampi(o.marks,1,path.size()-1) if i==now else path.size()-1
+			ahead = (path[next]-path[next-1]).normalized()
+	var lost := things.filter(func(t): return t[3]=="soul").map(func(t): return t[0])
+	var row := 0
+	for n: Node3D in folk+lost:
+		if not n.has_meta("post"):
+			n.set_meta("post",Vector2(n.position.x,n.position.z))
+		var to: Vector2 = n.get_meta("post")
+		if centre!=null and (n in lost or not o.back()):
+			var side: Vector2 = ahead.orthogonal()
+			to = centre-ahead*(1.7+1.5*(row/2))+side*(1.4 if row%2 else -1.4)
+		elif n in lost and o.back() and now>=0 and list.slice(now).any(func(s): return s.kind=="march"):
+			var start: Vector2 = list.filter(func(s): return s.kind=="march")[0].marks[0]
+			to = start+Vector2(-1.4,-1.2)
+		row += 1
+		var here := Vector2(n.position.x,n.position.z)
+		var gap := here.distance_to(to)
+		if gap>45.:
+			here = to
+			n.position = ground(to.x,to.y)
+		elif gap<.05 and not n.get_meta("walks",false):
+			continue
+		var next := here.move_toward(to,6.*dt)
+		var moved := here.distance_to(next)
+		n.position = ground(next.x,next.y)
+		n.set_meta("walks",moved>.001)
+		if moved>.001:
+			var way := to-here
+			n.rotation.y = lerp_angle(n.rotation.y,atan2(-way.x,-way.y),1.-exp(-dt*7.))
+		if n.position.distance_to(g.hero.position)<60.:
+			var actor = n.get_meta("actor")
+			actor.look.follow(actor,dt,moved,0.,0.,0.,0.)
 
 func label(n: Node3D,word: String) -> Label3D:
 	var one := Label3D.new()
@@ -792,15 +841,19 @@ func tick(o,g,dt: float):
 		b[2] = maxf(0.,b[2]-dt*1.3)
 		b[0].rotation.x = sin(b[2]*16.)*.45*b[2]
 		b[1].light_energy = .7+5.*b[2]
-	if banner:
-		banner.visible = o.step==banner.get_meta("step")
-		if banner.visible:
-			banner.position = ground(o.walker.x,o.walker.y)
-	if float_ and o.going() and o.plan().kind=="fish":
-		float_.position.y = -.28 if o.in_time() else .05+.03*sin(o.pulse*5.)
+	for one in banners:
+		one[0].visible = o.step==one[1]
+		if one[0].visible:
+			one[0].position = ground(o.walker.x,o.walker.y)
+	if o.going() and o.plan().kind=="fish":
+		for one in floats:
+			if beside(one[1],o.plan().at):
+				one[0].position.y = -.28 if o.in_time() else .05+.03*sin(o.pulse*5.)
 	for ember in embers:
 		# The anvil lights up when it wants the blow.
 		ember.scale = Vector3(1.6,.06,.6)*(1. if o.in_time() else .12)
+	if T.RACES[race].get("escort",false):
+		escort(o,g,dt)
 	for n in souls:
 		var gap: Vector3 = g.hero.position-n.position
 		if n.visible and gap.length()<14. and gap.length()>.3:

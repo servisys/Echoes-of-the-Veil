@@ -161,6 +161,15 @@ func play(race: int,vocation: String,pick: int,table: bool,back:=false) -> float
 		else:
 			live()
 			clock += STEP
+			# What the step speaks of is really there.
+			if o.going() and o.told and o.step==last:
+				var here: Dictionary = o.plan()
+				if here.kind=="march" and o.marks and not o.scene.banners.any(func(b): return b[0].visible and b[0].position.distance_to(o.ground(o.walker.x,o.walker.y))<1.):
+					assert(false,"no banner at %d"%o.step)
+				if here.kind=="fish":
+					assert(o.scene.floats.any(func(b): return o.scene.beside(b[1],here.at)) or here.verb=="Gira")
+				if here.kind=="tune":
+					assert(o.scene.bells.filter(func(b): return here.marks.any(func(q): return o.scene.beside(b[3],q))).size()==3)
 		if o.step!=last:
 			if table and last:
 				print("  %d  %.0f s, life %d, at %.0f %.0f"%[last,clock-since,g.health,g.hero.position.x,g.hero.position.z])
