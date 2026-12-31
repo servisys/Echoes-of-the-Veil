@@ -39,6 +39,9 @@ var breed := 0
 var frame := 0
 # The land it belongs to, or null in Valbruma.
 var home = null
+# An officer called by a story brings blows, words and a second half of its
+# own (contrada_storie.gd, "boss"); the others have those of their land.
+var rules = null
 # Under the ground: seconds still to spend there, INF until somebody comes.
 var below := 0.
 var dived := false
@@ -66,6 +69,7 @@ var hush_ := 0.
 var second := false
 var page := 0
 var swinging_hammer := false
+var chained := false
 # Seconds for which something of the Veil has a body.
 var flesh := 0.
 var asked := false
@@ -359,19 +363,23 @@ func paint_blow():
 # walk around, a hammer to leave empty, a ring to enter.
 func weigh(target: Vector3):
 	calling = false
-	page = page%3+1
+	page = page%(blows_().size() if home else 3)+1
 	inner = 0.
 	edge = .3
 	if home:
-		# shape, where, radius, hollow, seconds, whether it stays stuck, word
-		var one: Array = home.BLOWS[page-1]
-		fan = one[0]=="fan"
+		# shape, where, radius, hollow, seconds, whether it stays stuck, word,
+		# whether the next one follows at once. "spear" is a long narrow cut,
+		# "tail" one that falls behind him, "half" takes all that is in front.
+		var one: Array = blows_()[page-1]
+		fan = one[0] in ["fan","spear","tail","half"]
+		edge = {"spear":.95,"half":.05}.get(one[0],.3)
 		center = target if one[1] else actor.position
 		radius = one[2]
 		inner = one[3]
 		duration = one[4]*(.86 if second else 1.)
 		swinging_hammer = one[5]
-		aim_blow(target)
+		chained = one.size()>7 and one[7]
+		aim_blow(target if one[0]!="tail" else actor.position*2.-target)
 		return
 	fan = page==1
 	edge = .3
@@ -390,14 +398,22 @@ func aim_blow(target: Vector3):
 		cut = Vector2.RIGHT
 	paint_blow()
 
+# What this officer knows, now.
+func blows_() -> Array:
+	if rules:
+		return rules.second.blows if second and rules.second.has("blows") else rules.blows
+	return home.BLOWS
+
 func stuck_word() -> String:
+	if rules:
+		return rules.stuck
 	return home.STUCK_WORD if home else "Il maglio è piantato a terra • Vidone è scoperto: colpisci!"
 
 func cue() -> String:
 	match breed:
 		OFFICER:
 			if home:
-				return home.BLOWS[maxi(0,page-1)][6]
+				return blows_()[clampi(page-1,0,blows_().size()-1)][6]
 			return ["","Mannaia • Passa alle spalle","Maglio • Esci: resterà piantato a terra","Giro di catena • Entra accanto a lui"][page]
 		BLADE,HEAD:
 			return "Risposta • Passa alle spalle" if duration<.7 else "Fendente • Passa alle spalle"
@@ -483,6 +499,10 @@ func tick(g,dt: float) -> bool:
 			root = STUCK
 			g.say(stuck_word())
 			g.impact.sparks(g.land,center+Vector3.UP*.3,Color("ffd08a"))
+	if chained and wind<=0. and root<=0.:
+		# Two blows in one breath: the second is already coming.
+		chained = false
+		wait = .12
 	if breed==OFFICER:
 		turnover(g)
 	if breed==ECHO:

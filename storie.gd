@@ -117,6 +117,14 @@ func reward(g,coins: int,fame: int,love: int,find:=false) -> String:
 		out += " • "+g.loot.FINDS[id][0]
 	return out
 
+# What the end of a great story teaches.
+func teach(g,id: String) -> String:
+	if not TALES[id].has("level"):
+		return ""
+	var n: int = g.Ranks.tale(g,TALES[id].level)
+	g.path.feats += n
+	return "Esperienza +%d"%n
+
 func page(g,who: String,text: String,rows: Array):
 	g.land.road.sheet(g,who,text,rows)
 
@@ -210,7 +218,15 @@ func offered(g,id: String,who: String) -> bool:
 	var one: Dictionary = TALES[id]
 	if one.giver!=who or at(id)!=0 or one.get("trade",g.path.vocation)!=g.path.vocation:
 		return false
-	return ready_for(g,id)
+	return ready_for(g,id) and g.path.level()>=one.get("level",1)
+
+# A story one can already hear about, and not yet begin.
+func early(g,id: String,who: String) -> bool:
+	var one: Dictionary = TALES[id]
+	return one.giver==who and at(id)==0 and one.get("trade",g.path.vocation)==g.path.vocation and ready_for(g,id) and g.path.level()<one.get("level",1)
+
+func wait_for(g,id: String):
+	page(g,viva.folk.head(TALES[id].giver),TALES[id].get("soon","«Non ancora. Torna quando avrai visto di peggio.»")+"\n\nQuesta storia comincia al livello %d. Tu sei al %d."%[TALES[id].level,g.path.level()],[["Tornerò",g.close]])
 
 func news(g,who: String) -> String:
 	for id in TALES:
@@ -228,6 +244,8 @@ func speech(g,who: String) -> Dictionary:
 			rows.append([TALES[id].title,answer.bind(g,id,who)])
 		elif offered(g,id,who):
 			rows.append([TALES[id].title,offer.bind(g,id)])
+		elif early(g,id,who):
+			rows.append([TALES[id].title+" • dal livello %d"%TALES[id].level,wait_for.bind(g,id)])
 	return {"rows":rows}
 
 # ------------------------------------------------------- guide and diary

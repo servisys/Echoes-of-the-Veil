@@ -101,6 +101,17 @@ static func lesson(g,f) -> int:
 	var size := full/(110.*force(rank)) if f.rank else full/170.
 	return maxi(1,roundi(LESSON*part*clampf(size,.5,6.)))
 
+# What a great story teaches, told at its end: this part of the way to the next
+# level, for a hero between the level that opens it and SPREAD above. A fixed
+# number would be nothing at thirty-five and too much at five.
+const TALE := .35
+const SPREAD := 6
+
+static func tale(g,from: int) -> int:
+	var T: Array = g.path.THRESHOLDS
+	var lv := clampi(g.path.level(),from,mini(from+SPREAD,T.size()-1))
+	return roundi((T[lv]-T[lv-1])*TALE/10.)*10
+
 # ------------------------------------------------------- what the hero gains
 
 const MASTERY := {"Tank":"Maestria del ruolo • I colpi ti feriscono il 12% in meno","Melee":"Maestria del ruolo • Far scoppiare tre crepe ferisce il 20% in più",

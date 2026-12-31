@@ -12,7 +12,8 @@ extends RefCounted
 # "@id" while that happens, "+word" "-word" for what is remembered,
 # "story:3" from that stage on, "story=3" only then, "story<3" before it.
 # "?class" for who the hero is, "#13" for an errand of the open lands that is
-# closed, "land.word" for what is true in another living land, "!" in front
+# closed, "^30" from that level of the hero on, "land.word" for what is true in
+# another living land, "!" in front
 # for the contrary. Several, parted by spaces, must all be true.
 const Living = preload("res://living.gd")
 const Foe = preload("res://valbruma_foe.gd")
@@ -102,6 +103,9 @@ var land
 var world
 var pools := []
 var rain := 0.
+# Whoever is in the second half of a fight: its key and what it brings.
+var fury := {}
+var furious := 0
 var landing := 1.5
 var last := Vector3.INF
 # What follows from a death, done at the next step: whoever is still being
@@ -136,7 +140,7 @@ func restore(data):
 	var seen = data.get_value(s,"known",false)
 	known = seen is bool and seen
 	var list = data.get_value(s,"flags",[])
-	flags = list.filter(func(f): return f is String).slice(0,80) if list is Array else []
+	flags = list.filter(func(f): return f is String).slice(0,200) if list is Array else []
 	tales.restore(data.get_value(s,"tales",{}))
 	migrate(data.get_value(s,"version",0))
 	landing = 1.5
@@ -183,6 +187,7 @@ func one_holds(w: String) -> bool:
 		"mist": return mist()>.4
 	match w[0]:
 		"?": return world.get_ref().path.vocation==w.substr(1)
+		"^": return world.get_ref().path.level()>=w.substr(1).to_int()
 		"#": return world.get_ref().lands.tasks[w.substr(1).to_int()]==3
 		"@": return event==w.substr(1)
 		"+": return w.substr(1) in flags
@@ -396,6 +401,7 @@ func leave(g):
 	pools.clear()
 	if event:
 		end_event(g,false)
+	tales.give_up()
 	folk.sleep()
 
 func mine(key: int) -> bool:
@@ -509,6 +515,9 @@ func settle(g):
 func summon(g,key: int,breed: int,p: Vector2,more:={}):
 	var spot: Vector3 = g.land.walkable(at(p),at(p))
 	var rank: int = mini(Ranks.RANGES[zone][1]+2,Ranks.level(g,zone)+more.get("more",0))
+	if more.has("rank"):
+		# Of a story for grown heroes: it follows them past the top of the land.
+		rank = more.rank+more.get("more",0)
 	var foe = Foe.new(g.land,key,breed,spot,key,Ranks.force(rank),more.get("name",""),more.get("body",-1))
 	foe.ground = more.get("ground",[]).map(func(q): return q+C)
 	foe.home = self
@@ -522,10 +531,12 @@ func summon(g,key: int,breed: int,p: Vector2,more:={}):
 	return foe
 
 # Several around a point: [habit, away from it, name, body, more levels].
-func company(g,base: int,list: Array,middle: Vector2,awake:=false):
+func company(g,base: int,list: Array,middle: Vector2,awake:=false,extra:={}):
 	for i in list.size():
 		var one: Array = list[i]
-		var foe = summon(g,first+base+i,one[0],middle+one[1],{"name":one[2] if one.size()>2 else "","body":one[3] if one.size()>3 else -1,"more":one[4] if one.size()>4 else 0,"awake":awake,"ground":[middle+one[1],middle-one[1]] if one[0]==Foe.PREY else []})
+		var plan_ := {"name":one[2] if one.size()>2 else "","body":one[3] if one.size()>3 else -1,"more":one[4] if one.size()>4 else 0,"awake":awake,"ground":[middle+one[1],middle-one[1]] if one[0]==Foe.PREY else []}
+		plan_.merge(extra)
+		var foe = summon(g,first+base+i,one[0],middle+one[1],plan_)
 		if base>=STORY:
 			# Called as often as one likes: nothing to gain but the story.
 			foe.set_meta("raised",true)
@@ -534,32 +545,38 @@ func standing_from(g,from: int,to: int) -> bool:
 	return g.foes.keys().any(func(k): return k>=first+from and k<first+to)
 
 func second_half(g,foe):
-	g.say(SECOND.say)
+	fury = foe.rules.second if foe.rules else SECOND
+	furious = foe.key
+	g.say(fury.say)
 	Foley.at(g.land,foe.actor.position,"man_pain",2.,.7)
-	var many: int = SECOND.call.size()-(1 if camp==WEAK else 0)
+	var called: Array = fury.get("call",[])
+	var many: int = called.size()-(1 if camp==WEAK and not foe.rules else 0)
 	for i in many:
 		var key := first+HELPERS+i
 		if not g.foes.has(key):
-			var one: Array = SECOND.call[i]
+			var one: Array = called[i]
 			var here := flat(foe.actor.position)
-			var helper = summon(g,key,one[0],here+one[1],{"name":one[2],"body":one[3] if one.size()>3 else -1,"awake":true})
+			var plan_ := {"name":one[2],"body":one[3] if one.size()>3 else -1,"awake":true}
+			if foe.rules:
+				plan_.rank = foe.rank
+			var helper = summon(g,key,one[0],here+one[1],plan_)
 			helper.vital = int(helper.vital*.6)
 			g.remaining[key] = helper.vital
 			helper.set_meta("raised",true)
-	for i in SECOND.get("pools",0):
+	for i in fury.get("pools",0):
 		spill(g,g.land.walkable(foe.actor.position,foe.actor.position+Vector3(sin(i*2.6+1.),0,cos(i*2.6+1.))*3.6))
-	rain = SECOND.get("rain",0.)
+	rain = fury.get("rain",0.)
 
 func first_half(g):
 	rain = 0.
-	for i in SECOND.call.size():
+	for i in 4:
 		if g.foes.has(first+HELPERS+i):
 			g.land.road.remove(g,first+HELPERS+i)
 
 # Ground that burns, or bites. "after" is how long one has to step off it.
 func spill(g,p: Vector3,after:=0.,life:=9.):
 	var flat: Vector3 = land.terra.on(p.x,p.z)
-	var mark_: MeshInstance3D = Omen.field(g.land,flat+Vector3.UP*.1,2.3,Omen.COLD if SECOND.get("cold",false) else Omen.FIRE)
+	var mark_: MeshInstance3D = Omen.field(g.land,flat+Vector3.UP*.1,2.3,Omen.COLD if fury.get("cold",false) else Omen.FIRE)
 	mark_.show()
 	pools.append([flat,life,mark_,0.,after,after])
 
@@ -568,15 +585,13 @@ func burning(point: Vector3) -> bool:
 
 func burn_ground(g,dt: float):
 	if rain>0.:
-		var boss = g.foes.get(first)
-		if not boss:
-			boss = g.foes.get(first+BACK)
+		var boss = g.foes.get(furious)
 		if not boss or not boss.alert:
 			rain = 0.
 		else:
 			rain -= dt
 			if rain<=0.:
-				rain = SECOND.rain
+				rain = fury.rain
 				spill(g,g.hero.position,1.5,3.5)
 	for one in pools.duplicate():
 		if one[4]>0.:
@@ -597,7 +612,7 @@ func burn_ground(g,dt: float):
 
 func order(g) -> String:
 	if burning(g.hero.position):
-		return SECOND.get("word","Via dal fuoco a terra")
+		return fury.get("word","Via dal fuoco a terra")
 	return ""
 
 func fell(g,key: int,foe) -> bool:
@@ -612,6 +627,18 @@ func fell(g,key: int,foe) -> bool:
 			kind = one[3]
 			named = one.size()>9
 	clock.rest(key,kind)
+	if foe.rules:
+		# Who leads the great stories pays once, however many times they return.
+		rain = 0.
+		var badge := "vinto_%d"%n
+		g.say(foe.name_+" cade")
+		if not has(badge):
+			mark(badge)
+			g.path.renown += 3
+			g.loot.spoils(g,g.loot.CHOSEN,p,40,1.)
+		tales.fell(g,n,foe)
+		g.save.call_deferred()
+		return true
 	var officer: bool = foe.breed==Foe.OFFICER
 	if officer or named or foe.breed==Foe.HEAD:
 		g.path.renown += 3 if officer or named else 1
