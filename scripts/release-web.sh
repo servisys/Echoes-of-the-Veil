@@ -5,6 +5,7 @@ cd "$(git rev-parse --show-toplevel)"
 case "${1:-}" in --check|--publish) ;; *) echo 'Use --check or --publish' >&2; exit 2;; esac
 repo=servisys/Echoes-of-the-Veil
 source_sha=$(git rev-parse HEAD)
+VEIL_VERSION=$(bash scripts/version.sh "$source_sha"); export VEIL_VERSION
 scratch=$(mktemp -d)
 trap 'if [[ -n "${server:-}" ]]; then kill "$server" 2>/dev/null || true; fi; rm -rf -- "$scratch"' EXIT
 git fetch origin gh-pages:refs/remotes/origin/gh-pages

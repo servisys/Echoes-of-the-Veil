@@ -12,6 +12,8 @@ const Mare = preload("res://mare.gd")
 const Reame = preload("res://reame_terra.gd")
 const Guardian = preload("res://guardian.gd")
 const Valley = preload("res://valley.gd")
+const Native = preload("res://native.gd")
+const Ota = preload("res://ota.gd")
 const SEATS := 10
 const KIND := "echoes-of-the-veil"
 const VERSION := 1
@@ -29,6 +31,35 @@ static var current := -1
 static var changed := Callable()
 # Whether the characters have been shown since the game was opened.
 static var greeted := false
+
+# Tests put the version of the game here.
+static var trial := ""
+
+# The version of this game, written in every file. In a browser the page knows it.
+static func version() -> String:
+	if trial:
+		return trial
+	if OS.has_feature("web"):
+		if not page_version:
+			page_version = str(JavaScriptBridge.eval("window.veilVersion||'0'",true))
+		return page_version
+	return Ota.plain(Native.version())
+static var page_version := ""
+
+# Whether a newer game wrote these words. On iPhone and iPad the App Store brings
+# the new versions, when it can: until then the game there is older than the
+# account. It would lose what it does not know, so it only looks. Elsewhere
+# renew.gd and the page already ask for the newest, and a version taken back
+# must still open every character.
+static func newer(text: String) -> bool:
+	if not Native.apple():
+		return false
+	var page = JSON.parse_string(text)
+	var made = page.get("made") if page is Dictionary else null
+	return made is String and made.length()<24 and Ota.numbers(version())<Ota.numbers(made)
+
+static func ahead(where: String) -> bool:
+	return Native.apple() and where.ends_with(".json") and FileAccess.file_exists(where) and newer(FileAccess.get_file_as_string(where))
 
 static func path(seat: int) -> String:
 	return "%s/%d.json"%[folder,seat]
@@ -48,12 +79,12 @@ static func vacant() -> int:
 # Finds the character to open: the one in play, or the last one played.
 static func begin() -> String:
 	adopt()
-	if not exists(current):
+	if not exists(current) or ahead(path(current)):
 		current = -1
 		var latest := -1.
 		for seat in seats():
 			var data := read(path(seat))
-			if data and seen(data)>latest:
+			if data and not ahead(path(seat)) and seen(data)>latest:
 				latest = seen(data)
 				current = seat
 	return path(current) if current>=0 else ""
@@ -165,7 +196,7 @@ static func read(where: String) -> ConfigFile:
 
 static func write(where: String,data: ConfigFile) -> bool:
 	if where.ends_with(".json"):
-		if not put(where,encode(data)):
+		if ahead(where) or not put(where,encode(data)):
 			return false
 		if where.begins_with(folder+"/"):
 			tell()
@@ -190,7 +221,7 @@ static func encode(data: ConfigFile) -> String:
 		pages[section] = {}
 		for key in data.get_section_keys(section):
 			pages[section][key] = JSON.from_native(data.get_value(section,key))
-	return JSON.stringify({"game":KIND,"version":VERSION,"data":pages},"",true,true)
+	return JSON.stringify({"game":KIND,"version":VERSION,"made":version(),"data":pages},"",true,true)
 
 static func decode(text: String) -> ConfigFile:
 	if text.length()>LIMIT:

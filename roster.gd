@@ -306,6 +306,9 @@ static func chosen(g,side: Control,message: String):
 		return
 	var hero := Heroes.portrait(data)
 	var other = Cloud.clash(seat)
+	if Heroes.ahead(Heroes.path(seat)) or other and Heroes.newer(other.data):
+		behind(g,side,data)
+		return
 	if other:
 		versions(g,side,data,hero,other)
 		return
@@ -342,6 +345,27 @@ static func chosen(g,side: Control,message: String):
 	side.add_child(above.duplicate())
 	side.add_child(remove(g,seat))
 
+# A newer game played this one: here it is only shown, see newer() in heroes.gd.
+static func behind(g,side: Control,data: ConfigFile):
+	var above := Control.new()
+	above.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side.add_child(above)
+	for line in [["Behind","Aggiorna il gioco per continuare con questo personaggio",21,"ffdfaa"],
+			["Safe","L’hai giocato con una versione più nuova di questa. Qui resta com’è, e non perde niente.",18,"e9dcc2"],
+			["Spot","%s • %s"%[Heroes.where(data),Heroes.ago(data)],17,"a99c88"]]:
+		var words := Folio.words(line[1],line[2],line[3])
+		words.name = line[0]
+		words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		side.add_child(words)
+	var go: Button = g.button("Apri TestFlight",func(): OS.shell_open("itms-beta://"))
+	go.name = "Renew"
+	go.custom_minimum_size.y = 84
+	go.add_theme_font_size_override("font_size",roundi(22*Emblem.big))
+	go.add_theme_stylebox_override("normal",slab(g,true,"6a2b1a"))
+	side.add_child(go)
+	side.add_child(Folio.words("Se lì non c’è ancora, continua dal browser. Gli altri personaggi si giocano anche qui.",16,"a99c88"))
+	side.add_child(above.duplicate())
+
 static func remove(g,seat: int) -> Button:
 	var b: Button = g.button("Elimina personaggio",farewell.bind(g,seat))
 	b.name = "Erase"
@@ -377,6 +401,9 @@ static func empty(g,side: Control,message: String):
 
 static func play(g,seat: int):
 	if not Heroes.exists(seat):
+		return
+	if Heroes.ahead(Heroes.path(seat)):
+		open(g)
 		return
 	if seat==Heroes.current and g.file==Heroes.path(seat):
 		listing = false

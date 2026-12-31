@@ -5,6 +5,7 @@ extends SceneTree
 const Heroes = preload("res://heroes.gd")
 const Roster = preload("res://roster.gd")
 const Cloud = preload("res://cloud.gd")
+const Native = preload("res://native.gd")
 class Service:
 	var player := OS.get_environment("VEIL_PLAYER")
 	var late := false
@@ -73,6 +74,74 @@ func play(coins: int):
 
 func coins(data: String) -> int:
 	return Heroes.decode(data).get_value("satchel","coins",-1)
+
+func encoded(data: ConfigFile,version: String,coins_: int) -> String:
+	var mine := Heroes.trial
+	Heroes.trial = version
+	data.set_value("satchel","coins",coins_)
+	data.set_value("who","seen",Time.get_unix_time_from_system()+coins_)
+	var text := Heroes.encode(data)
+	Heroes.trial = mine
+	return text
+
+# An iPhone whose game is older than the account: what a newer game wrote is
+# shown and never written, whatever one does. The rest is played as always.
+func left_behind(farther: ConfigFile):
+	Native.trial = "ios"
+	Heroes.trial = "0.1.364.900"
+	var ids := {}
+	for seat in [1,2,3]:
+		ids[seat] = Cloud.ledger().seats[str(seat)]
+	var newest := encoded(farther,"0.1.364.1000",800)
+	assert((await elsewhere({"push":[{"id":ids[1].id,"base":ids[1].base,"data":newest,"note":""},{"id":ids[3].id,"base":ids[3].base,"data":encoded(farther,"0.1.364.900",300),"note":""}]})).kept.size()==2)
+	await exchange()
+	assert(Cloud.text(1)==newest and Heroes.ahead(Heroes.path(1)) and not Heroes.ahead(Heroes.path(3)))
+	Roster.picked = 1
+	Roster.open(current_scene)
+	assert(seen("Behind") and seen("Renew"))
+	for id in ["Play","Rename","Erase"]:
+		assert(not seen(id),id)
+	await inside()
+	Roster.play(current_scene,1)
+	await settle()
+	assert(Heroes.current!=1 and seen("Behind"))
+	assert(not Heroes.write(Heroes.path(1),farther) and not Heroes.rename(1,"Altra"))
+	# The last one played, but the world must not be built from it.
+	Heroes.current = 1
+	assert(Heroes.begin()!=Heroes.path(1))
+	Heroes.current = -1
+	# Played here without a network, and by a newer game elsewhere.
+	assert(Heroes.write(Heroes.path(2),Heroes.decode(encoded(farther,"0.1.364.900",5))))
+	var other := encoded(farther,"0.1.364.1000",900)
+	assert((await elsewhere({"push":[{"id":ids[2].id,"base":ids[2].base,"data":other,"note":""}]})).kept.size()==1)
+	await exchange()
+	Roster.picked = 2
+	Roster.open(current_scene)
+	assert(Cloud.clash(2) and seen("Behind") and not seen("Mine") and not seen("Theirs"))
+	await exchange()
+	var there: Array = (await elsewhere()).fresh.map(func(h): return h.data)
+	assert(newest in there and other in there and coins(Cloud.text(2))==5)
+	Roster.picked = 3
+	Roster.open(current_scene)
+	assert(seen("Play") and not seen("Behind"))
+	# Updated: everything opens again.
+	Heroes.trial = "0.1.364.1000"
+	Roster.picked = 1
+	Roster.open(current_scene)
+	assert(seen("Play"))
+	Roster.picked = 2
+	Roster.open(current_scene)
+	press("Theirs")
+	await Cloud.one.settled
+	await exchange()
+	assert(coins(Cloud.text(2))==900 and Cloud.clash(2)==null)
+	# A page that went back to an older version opens every character.
+	Heroes.trial = "0.1.300.1"
+	for system in ["","windows","android"]:
+		Native.trial = system
+		assert(not Heroes.ahead(Heroes.path(1)))
+	Native.trial = ""
+	Heroes.trial = ""
 
 func run():
 	Heroes.ancient = "user://nobody.cfg"
@@ -227,6 +296,8 @@ func run():
 	Roster.open(current_scene)
 	assert(Heroes.seats().size()==10 and seen("Notice") and "Undici" in seen("Notice").text)
 	assert((await call_(api+"me",OS.get_environment("VEIL_COOKIE_B"),{})).shelf.any(func(s): return s.nome=="Undici"))
+
+	await left_behind(farther)
 
 	# The session ends while one plays: one plays on, nothing goes away.
 	Heroes.erase(5)
