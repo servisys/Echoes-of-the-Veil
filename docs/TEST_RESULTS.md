@@ -189,3 +189,11 @@ Seventeen living regions, 2026-12-30, commit cab6ffd, headless on Linux. All 183
 `contrade_scontro`, wins of 8 and life lost, advice followed against random: Ser Cauto 8, 49 against 2, 121; Prospero 8, 48 against 6, 120; Capitan Domani 8, 28 against 6, 161.
 
 Not run: Web export, any browser, any phone, two clients, the graphics card, `cloud.mjs`, `access`, `vps.sh`.
+
+Great stories, living Secca, diary, 2026-12-31, headless on Linux. The whole list, 204 checks on 72d2644: 203 pass at the first run. `duel_classes` failed: the Bastione won but never raised the shield, because the advice now finds the way out on uneven ground (before, a slope counted as a wall). Corrected in the advice (`duel_lore.gd`: Fermezza from 1.6 seconds before the blow, it was 1.4), the test is untouched; `duel_classes` passes again. Its longer form `--all`, not in the list, gives two paths out of measure among 63, both won: Onironauta of illusions, 54 seconds without its two arts of escape, which it no longer needs (40 before), and Forgiatore artificiere, 24.5 seconds against a least of 25.
+
+New: `approdo` (the arrow round the dunes), `chi_cerca` (who looks for the hero), `prove` (each trial address opens its own trial; `cenereviva`, `saleviva`, `monteviva`, `isolaviva` and `mareviva` used to open the older one of the same name).
+
+`contrade_scontro`, four classes once each, the twelve bosses of the great stories: whoever follows the advice wins 48 of 48, random 22 of 48. Salvo Errore of the Secca, twice each: 8 of 8, random 6 of 8. `contrade_misure` alone on 72d2644: 862 MB, Secca 1.7 ms a step.
+
+Not run: Web export, any browser, any phone, two clients, the graphics card, `cloud.mjs`, `access`, `vps.sh`.
