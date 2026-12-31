@@ -18,6 +18,7 @@ const OTHERS := 3
 # An effect with less than this to go blinks.
 const ENDING := 3.
 const Emblem = preload("res://emblem.gd")
+const Rounds = preload("res://rounds.gd")
 var auras := preload("res://auras.gd").new()
 # Where the effects of the chosen enemy stand: they make room for a chant.
 var ledge := 78.
@@ -82,9 +83,8 @@ func bar(box: Rect2,fill: float,tint: Color):
 	draw_rect(box.grow(2.),IRON,false,1.)
 	var full := box
 	full.size.x *= clampf(fill,0.,1.)
-	var low := tint.darkened(.45)
 	if full.size.x>.5:
-		draw_polygon([full.position,full.position+Vector2(full.size.x,0),full.end,full.position+Vector2(0,full.size.y)],[tint,tint,low,low])
+		Rounds.fall(self,full,tint)
 
 func diamond(at: Vector2,r: float,tint: Color):
 	draw_colored_polygon(PackedVector2Array([at-Vector2(r,0),at-Vector2(0,r),at+Vector2(r,0),at+Vector2(0,r)]),tint)
@@ -182,7 +182,7 @@ func boons():
 			y = notice.position.y+notice.size.y+6.
 		var e: Dictionary = list[i]
 		var shade := Color(.02,.02,.03,.6)
-		draw_polygon([Vector2(x-4,y-3),Vector2(x+250,y-3),Vector2(x+250,y+side+3),Vector2(x-4,y+side+3)],[shade,Color(shade,0.),Color(shade,0.),shade])
+		Rounds.fade(self,Rect2(x-4,y-3,254,side+6),shade)
 		token(Rect2(x,y,side,side),e)
 		var base := y+side*.5+pixels*.34
 		var from := x+side+8.
@@ -245,7 +245,6 @@ func crown(f):
 	var left := (size.x-WIDE)*.5
 	var middle := size.x*.5
 	var shade := Color(.02,.02,.03,.7)
-	var clear := Color(shade,0.)
 	# That it stands still is already said in words, below.
 	var list: Array = auras.on_foe(f,f.wind>0.)
 	var goal := 78.
@@ -259,7 +258,7 @@ func crown(f):
 	if list:
 		tall = maxf(tall,ledge+66.)
 	for side in [-1.,1.]:
-		draw_polygon([Vector2(middle,0),Vector2(middle+side*WIDE*.62,0),Vector2(middle+side*WIDE*.62,tall),Vector2(middle,tall)],[shade,clear,clear,shade])
+		Rounds.fade(self,Rect2(middle-(WIDE*.62 if side<0. else 0.),0,WIDE*.62,tall),shade,side>0.)
 	letters(TITLE,Vector2(left,22),g.encounter.known(g,f),WIDE,big(19,23),Color("e3bd7c"))
 	var life: float = float(g.remaining[f.key])/g.encounter.full(g,f)
 	bar(Rect2(left+20,31,WIDE-40,15),life,Color("d0352c"))

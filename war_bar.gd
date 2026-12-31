@@ -4,6 +4,7 @@ extends Control
 # class in the tactical combat, Maiusc+1 to Maiusc+6. Click, touch, tooltip.
 const BOLD = preload("res://assets/fonts/alegreya-latin-700-normal.woff2")
 const Emblem = preload("res://emblem.gd")
+const Rounds = preload("res://rounds.gd")
 const WIDTH := 64.
 const BOX := Vector2(61,48)
 # On a phone they are six rounds above the others, under the same thumb.
@@ -21,6 +22,11 @@ func setup(game):
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	arrange()
 	mouse_exited.connect(func(): hovered = -1)
+	if phone():
+		# Ready before the first fight, see disc().
+		Rounds.ring_of(0.)
+		for wide in [[ROUND,4.],[ROUND-1.,4.],[ROUND-1.,2.2]]:
+			Rounds.ring_of(Rounds.hollow(wide[0],wide[1]))
 
 func phone() -> bool:
 	return g.skin.arranged==1
@@ -153,15 +159,15 @@ func disc(key: int,where: Vector2):
 	var good: bool = d.check(g,key,true)==""
 	var lit: bool = not shut and (d.free_(g,key) or d.advised==key)
 	var c := Color(r[d.Kits.TINT]) if not shut else Color("5d5650")
-	draw_circle(where+Vector2(0,3),ROUND+2.,Color(0,0,0,.42),true,-1,true)
-	draw_circle(where,ROUND,Color(Color("241f26").lerp(c,.5 if lit else (.26 if good else .12)),.88),true,-1,true)
-	draw_arc(where,ROUND,0,TAU,40,Color("120d0b"),4.,true)
-	draw_arc(where,ROUND-1.,0,TAU,40,Color("ffe39a") if lit else Color("8a6a3f"),4. if d.free_(g,key) and not shut else 2.2,true)
+	Rounds.disc(self,where+Vector2(0,3),ROUND+2.,Color(0,0,0,.42))
+	Rounds.disc(self,where,ROUND,Color(Color("241f26").lerp(c,.5 if lit else (.26 if good else .12)),.88))
+	Rounds.ring(self,where,ROUND,4.,Color("120d0b"))
+	Rounds.ring(self,where,ROUND-1.,4. if d.free_(g,key) and not shut else 2.2,Color("ffe39a") if lit else Color("8a6a3f"))
 	var side := 34.
 	draw_texture_rect_region(Emblem.SHEET,Rect2(where-Vector2(side*.5,side*.5+5.),Vector2.ONE*side),Emblem.piece("lock" if shut else r[d.Kits.ICON]),c if good or shut else c.lerp(Color("6d655c"),.7))
 	var left: float = d.waits(g,key)
 	if not shut and left>.05:
-		draw_circle(where,ROUND-3.,Color("060508b8"),true,-1,true)
+		Rounds.disc(self,where,ROUND-3.,Color("060508b8"))
 		say_(where+Vector2(0,8),"%d"%ceili(left) if left>=3. else "%.1f"%left,24,Color("f3e9d6"))
 	elif not shut and d.gcd>.05 and d.pause_of(g,key)>0.:
 		draw_arc(where,ROUND-5.,-PI*.5,-PI*.5+TAU*clampf(d.gcd/d.PAUSE,0.,1.),30,Color(1,1,1,.6),4.,true)

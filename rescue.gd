@@ -25,7 +25,7 @@ static func keep(g):
 		g.save()
 
 static func state(g) -> Dictionary:
-	return {"step":g.quality.step,"memory":roundi(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)/1048576.)}
+	return {"at":[roundi(g.hero.position.x),roundi(g.hero.position.z)],"fight":g.duel.fighting,"step":g.quality.step,"memory":roundi(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)/1048576.)}
 
 # Whether the page has just opened again after a loss.
 static func back() -> bool:

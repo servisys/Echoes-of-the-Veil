@@ -272,7 +272,14 @@ The option "Luce a raggi" (`pages.gd`) starts the game again with the Forward+ r
 
 A browser can take WebGL away from a page at any time, and the engine cannot get it back: it only shows "WebGL context lost, please reload the page". `LOST` in `scripts/public_web.py` stops that alert, asks the game to save (`rescue.gd`), writes down when it happened and opens the page again, which goes straight to the same character. A second loss within two minutes waits for a touch, so that it cannot go on for ever. For a week after a loss `quality.gd` starts phones at step 2 and goes no higher (`best`), because lighter pictures need less memory. `?diagnosi` shows how many times it happened, after how many minutes, whether the page was hidden, at which step and with how much video memory. `tests/lost.cjs` takes the graphics away on purpose in every release.
 
-On an iPhone 16 Pro Max the game takes about 360 MB of video memory, counted from the calls of the page in Chromium: 160 textures, 145 meshes and 50 for the smoothing of edges. It does not grow by going from zone to zone or by opening menus.
+On an iPhone 16 Pro Max the game takes about 360 MB of video memory, counted from the calls of the page in Chromium: 160 textures, 145 meshes and 50 for the smoothing of edges. It does not grow by opening menus or by fighting.
+
+Measured again on 2026-12-31 (0.1.364.1061), same screen: 405 MB in a fight. It grows by travelling, because each far land is built on arrival and stays: from 260 to 480 MB (on a small screen, where the picture itself takes little) after all twenty-one living lands, then it stops. Two things weigh on the chip besides the total:
+
+- **What is drawn again at every frame.** `draw_circle`, `draw_arc`, `draw_polygon` and `draw_polyline` make new buffers each time they are drawn, `draw_rect`, `draw_texture_rect` and text do not. The tactical fight made 124 buffers and 90 vertex arrays a frame, against 51 and 28 of the fight before it. `rounds.gd` has discs, rings and shaded boxes as pictures: use it for whatever a fight redraws all the time.
+- **The points of the interface.** For a week after a loss the page tells the engine that a phone has at most two points for each point of the page, not three (`LOST`): 326 MB instead of 405.
+
+After a loss the game must not be downloaded again. `PARTS` lays every part that arrives on a shelf of the browser (Cache API, `veil-game`) and looks there first: the usual cache of Safari refuses files above an eighth of its size, which on a phone with little room is less than the 40 MB that the parts had. They have 16 now. The parts of older versions leave before new ones come in; without room or without the shelf the game only downloads. The page says "Apro il gioco già scaricato". `tests/parts.cjs` and `tests/lost.cjs` check it. The readout after a loss also says where it happened, whether in a fight, and in which version.
 
 ## Computers and Direct3D
 
