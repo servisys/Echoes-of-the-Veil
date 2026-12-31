@@ -12,7 +12,8 @@ uniform float threads = 70.;
 
 // Under a cloak what lies on the back of the legs is taken nearer to the middle
 // of the body, for the depth alone: it looks the same, but skirts and tails
-// swung by a step no longer come through the cloak.
+// swung by a step no longer come through the cloak. Not the feet: taken away
+// from who looks down on them, they would go under the ground.
 uniform float under = 0.;
 
 void vertex(){
@@ -20,7 +21,7 @@ void vertex(){
 	if(under>0.){
 		vec3 eye=(inverse(MODELVIEW_MATRIX)*vec4(0.,0.,0.,1.)).xyz;
 		vec3 way=VERTEX-eye;
-		float back=max(0.,-VERTEX.z)*under*smoothstep(1.12,.98,VERTEX.y)*smoothstep(0.,.35,-eye.z/max(length(eye),.001));
+		float back=max(0.,-VERTEX.z)*under*smoothstep(1.12,.98,VERTEX.y)*smoothstep(.12,.5,VERTEX.y)*smoothstep(0.,.35,-eye.z/max(length(eye),.001));
 		// Along the line of sight, until it is that much nearer to the front.
 		far+=way*back/max(way.z,.35*length(way));
 	}

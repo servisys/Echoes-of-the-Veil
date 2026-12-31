@@ -232,6 +232,24 @@ func run():
 		look.trophies = kept
 		look.gear = had.duplicate()
 	look.gear = had
+	# No shin is missing between trousers and boots, whoever finds one of the two.
+	var had_clad: Array = look.clad
+	for people in Garb.RAGS:
+		for job in Garb.SETS.size():
+			for legs in [false,true]:
+				for feet in [false,true]:
+					look.clad = [legs,true,legs,feet,true]
+					look.gear[1] = int(feet)
+					var hem := 9.
+					var brim := -9.
+					for id in Garb.choice(look,job,false,false,people):
+						if id.begins_with("Leg"):
+							hem = minf(hem,Garb.piece(id).get_aabb().position.y)
+						elif id.begins_with("Boot") or id.begins_with("Foot"):
+							brim = maxf(brim,Garb.piece(id).get_aabb().end.y)
+					assert(hem<brim,"%d %d %s %s"%[people,job,legs,feet])
+	look.clad = had_clad
+	look.gear = had.duplicate()
 	# Armour is larger than life, with the same points, and clears the neck.
 	var Bulk = preload("res://bulk.gd")
 	var made: Node3D = load("res://assets/characters/garb.glb").instantiate()

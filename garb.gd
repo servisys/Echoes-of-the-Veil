@@ -57,6 +57,10 @@ const RAGS := {
 	9:{"set":"Halfelf","skin":["Lean","Lean"],"bare":[],"wears":["Top","Low","Wa","Cuff","Leg","Boot"]},
 	10:{"set":"Halforc","skin":["Skin","Lean"],"bare":["Top","Arm"],"wears":["Top","Low","Wa","Cuff","Leg","Boot","Bind"]},
 	11:{"set":"Troll","skin":["Skin","Lean"],"bare":["Top","Arm","Leg","Foot"],"wears":["Top","Low","Wa","Cuff","Wrist","Leg","Bind"]}}
+# Their trousers end inside their own tall boots: over lower ones the shin
+# would be missing.
+const CROPPED := [0,2,5,9,10]
+const LOW_BOOTS := ["BootForged","BootPlate"]
 # What goes under a breastplate found on the road in place of a piece of those.
 const OLDER := {"TopThief":["TopJerkin","WaBelt"],"TopMage":["TopRobe","WaSash"],"TopCleric":["TopMail","WaRope"],"TopWarden":["TopJerkin","WaBelt"],"TopNecro":["TopBone","WaPlain"],"TopWarlock":["TopRobe","NeHigh"],"TopMonk":["TopGi","WaRope"],"TopBard":["TopDoublet","WaBelt"],"TopDruid":["TopFur","WaRope"],"TopHemomancer":["TopCoat","WaVials"],"TopWeaver":["TopGi","WaSash"],"TopPack":["TopFur","WaBelt"],"TopDreamer":["TopVest","WaSash"],"TopPuppeteer":["TopDoublet","NeRuff"],"TopForgeman":["TopStrap","WaPlain"],"TopMapmaker":["TopCoat","WaBelt"],"TopOssuary":["TopBone","WaPlain"],"TopPaladin":["TopPlate","WaPlain"],"TopBarbarian":["TopStrap","WaPlain"],"TopSorcerer":["TopVest","WaSash"]}
 # What of the class one has earned, see champion.gd clad: the places of the body.
@@ -292,6 +296,8 @@ static func choice(look: Node3D,job: int,woman: bool,helm: bool,origin:=0) -> Ar
 			swap.call("Leg","")
 			var steel: bool = "BootPlate" in ids or ids.any(func(id): return id.begins_with("Boot") and forged(id) and id!="BootPoor")
 			swap.call("Boot" if steel else "?","BootTall" if steel else "")
+	if origin in CROPPED and "Leg"+RAGS[origin].set in ids and ids.any(func(id): return id in LOW_BOOTS):
+		swap.call("Leg","LegLinen")
 	if not helm and SETS[job][1] and clad[CHEST]:
 		ids.append(SETS[job][1])
 	return ids
