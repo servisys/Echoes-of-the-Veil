@@ -1,8 +1,7 @@
 extends RefCounted
 
-# What each class carries, whatever it finds on the road: gear on the back, on
-# the head and in the hand, the colour of the cloth and the cut of the cloak.
-# Seen from behind, this is what tells one hero from another. The meshes come
+# What each class carries: gear on the belt, on the head and in the hand, the colour of the cloth and the cut of the cloak.
+# The back is free: only a mantle that was found covers it. The meshes come
 # from art/calling.py.
 enum {WARRIOR,MAGE,THIEF,WARDEN,CLERIC,NECROMANCER}
 # Cloak and what glows. The clothes are in garb.gd.
@@ -17,22 +16,22 @@ const TRIM := ["e0b060","ffd67a","8f6bc4","b9d36a","d8982c","4fd6a0",
 const SIGN := ["sword-cross","wizard-hat","domino-mask","crosshairs","cross-celtic","skull",
 	"axe-battle","shield-sun","sync","flash","eye","leaf","music-note","water","creation","paw","star-crescent","drama-masks","anvil","bone","compass-rose"]
 # How the ranger and the classes after the first six put together their gear: the cut of the
-# cloak, the pieces on the back, on the belt and on the head, and the weapon.
+# cloak, the pieces on the belt and on the head, and the weapon.
 # A name after "+" is one of the finds of the road, one that starts with Wp or
 # Hd is in garb.gd. They all share the same bones.
 const KIT := {
-	0:{"cut":0,"back":["Back0"],"hip":"Hip0","weapon":"WpForged"},
-	1:{"cut":1,"back":["Back1"],"hip":"Hip1","head":"Head1","weapon":"WpMage"},
-	2:{"cut":2,"back":["Back2"],"hip":"Hip2","weapon":"WpThief","pair":true},
+	0:{"cut":0,"hip":"Hip0","weapon":"WpForged"},
+	1:{"cut":1,"hip":"Hip1","head":"Head1","weapon":"WpMage"},
+	2:{"cut":2,"hip":"Hip2","weapon":"WpThief","pair":true},
 	3:{"cut":3,"weapon":"WpHunter"},
-	4:{"cut":4,"back":["Back4"],"hip":"Hip4","weapon":"WpCleric"},
-	5:{"cut":5,"back":["Back5"],"hip":"Hip5","weapon":"WpNecro"},
+	4:{"cut":4,"hip":"Hip4","weapon":"WpCleric"},
+	5:{"cut":5,"hip":"Hip5","weapon":"WpNecro"},
 	6:{"cut":5,"weapon":"WpBarbarian","size":1.16},
-	7:{"cut":4,"back":["Back0"],"weapon":"WpPaladin","size":1.06},
+	7:{"cut":4,"weapon":"WpPaladin","size":1.06},
 	8:{"cut":1,"weapon":"WpMonk"},
 	9:{"cut":2,"weapon":"WpSorcerer"},
-	10:{"cut":5,"back":["Back1"],"weapon":"WpWarlock"},
-	11:{"cut":3,"back":["Back3"],"weapon":"WpDruid","size":1.05},
+	10:{"cut":5,"weapon":"WpWarlock"},
+	11:{"cut":3,"weapon":"WpDruid","size":1.05},
 	12:{"cut":1,"weapon":"WpBard"},
 	13:{"cut":5,"weapon":"WpHemomancer"},
 	14:{"cut":4,"weapon":"WpWeaver"},
@@ -109,7 +108,7 @@ static func cape(mesh: Mesh) -> Mesh:
 # Called whenever the outfit is drawn, so an unchanged one costs a comparison.
 static func wear(look: Node3D,job: int,helm: bool,armed: bool,rough:=false):
 	var clad: Array = look.clad
-	var state := [job,helm,armed,rough,clad.duplicate()]
+	var state := [job,helm,armed,rough,clad.duplicate(),look.hatted]
 	if look.calling==state:
 		return
 	look.calling = state
@@ -119,13 +118,11 @@ static func wear(look: Node3D,job: int,helm: bool,armed: bool,rough:=false):
 	if job<0:
 		return
 	var tint := Color(LIGHT[job])
-	var kit: Dictionary = KIT.get(job,{"back":["Back%d"%job],"hip":"Hip%d"%job,"head":"Head1" if job==MAGE else "","weapon":"Weapon%d"%job,"pair":job==THIEF})
+	var kit: Dictionary = KIT.get(job,{"hip":"Hip%d"%job,"head":"Head1" if job==MAGE else "","weapon":"Weapon%d"%job,"pair":job==THIEF})
 	var pieces := []
-	for id in kit.get("back",[]) if clad[Garb.ARMS] else []:
-		pieces.append([id,"spine_03"])
 	if clad[Garb.CHEST]:
 		pieces.append([kit.get("hip",""),"pelvis"])
-	if not helm and clad[Garb.CHEST]:
+	if not helm and look.hatted:
 		pieces.append([kit.get("head",""),"Head"])
 	for spot in pieces:
 		var id: String = spot[0]

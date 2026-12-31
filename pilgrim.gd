@@ -55,6 +55,7 @@ static func build(land,at: Vector3) -> Node3D:
 	look.cape.material_override.set_shader_parameter("trim",Color("c8b484"))
 	Figure.wear(look,Kin.DEAD,who)
 	# The lantern of the border hangs from the hand, not from the belt.
+	Kin.lantern(look)
 	var lamp: Node3D = look.find_child("Lantern",true,false)
 	lamp.reparent(actor,false)
 	actor.set_meta("lamp",lamp)

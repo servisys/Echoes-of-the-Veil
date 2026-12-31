@@ -41,6 +41,9 @@ var trophies := []
 # feet and weapon. The player earns them by finding things (outfit); everybody
 # else is born dressed.
 var clad := [true,true,true,true,true]
+# The same for the hat and the cloak.
+var hatted := true
+var cloaked := true
 var extras := []
 # Skinned clothes over the body, and one stone for each hand with two rings.
 var garb := []
@@ -382,13 +385,19 @@ static func plated(tint: Color) -> StandardMaterial3D:
 func outfit(g):
 	var bag: Array = g.loot.worn
 	var whole: bool = g.get("whole")==true or g.get("party")!=null
-	clad = [whole or bag[2]>=0,whole or bag[3]>=0,whole or bag[4]>=0,whole or g.satchel.boots,whole or g.satchel.weapon>0 or bag[0]>=0]
+	# Every piece one sees is a thing one wears. Plain gloves bring no bracers, the
+	# blade in use hides the bow, a hat or a cloak has to be found.
+	clad = [whole or bag[2]>=0,whole or bag[3]>=0 and Loot.FINDS[bag[3]][2]>0,whole or bag[4]>=0,whole or g.satchel.boots,whole or g.satchel.weapon==1 and bag[0]<0]
+	var job: int = g.path.attire()
+	hatted = not bare and Garb.hat(job,bag[1])
+	cloaked = false
+	var helm: bool = bare or bag[1]>=0 and not hatted
 	dress([g.satchel.weapon,int(g.satchel.boots),g.satchel.charm,g.path.worn[0],g.path.worn[1],g.path.ring if g.path.ring>=0 else g.path.ring2,g.path.attire()])
 	bear(g.loot.worn)
 	pair(g.path.ring,g.path.ring2)
-	Kin.wear(self,g.path.origin,g.loot.worn[1]>=0,-1 if bare else (Calling.hat(g.path.attire()) if clad[Garb.CHEST] else 0),g.path.visage)
-	Calling.wear(self,g.path.attire(),bare or g.loot.worn[1]>=0,not plain_hand(),gear[0]==0)
-	Garb.wear(self,g.path.attire(),g.path.origin,g.path.visage,bare or g.loot.worn[1]>=0)
+	Kin.wear(self,g.path.origin,bag[1]>=0 and not hatted,-1 if bare else (Calling.hat(job) if hatted else 0),g.path.visage)
+	Calling.wear(self,job,helm,not plain_hand(),gear[0]==0)
+	Garb.wear(self,job,g.path.origin,g.path.visage,helm)
 	Figure.wear(self,g.path.origin,g.path.visage)
 
 # The class puts its own weapon in a hand that holds nothing better.
@@ -511,7 +520,7 @@ func bear(list: Array):
 		pieces.Hero.material_override = surface("hero") if next[2]<0 else plated(Color(PLATE[next[2]][0]))
 		pieces.Skirt.material_override = surface("hero")
 	for slot in 3:
-		if next[slot]<0:
+		if next[slot]<0 or slot==1 and hatted:
 			continue
 		var find: Array = Loot.FINDS[next[slot]]
 		if find[4]=="" or slot==2 and gear[6]>=0 and Garb.suits(gear[6],2,find[4]):

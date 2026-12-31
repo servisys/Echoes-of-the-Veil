@@ -698,3 +698,6 @@ Branch claude/project-thread-xeahoe, not published, chosen by the owner on 31 De
 
 ## A public app for Android • 2026-12-31
 The owner asked for it. `VEIL_PUBLIC=1 scripts/apps.sh` and `scripts/pc/build.sh … produzione` make "Echoes of the Veil", `it.layertre.echoes`, with keys of its own; the trial is now called "Echoes (prova)" when it is installed again. The page of the production offers it. Not run on a phone yet: no emulator here. From 2027 Google wants developers of apps outside the store to register name and key; Italy has no date.
+
+## What one sees is what one wears • 2026-12-31
+The owner could not stand the bones on the back of the necromancer, and saw no sense in things on the back of who has just started: the look depends on what is found. Before, the first good weapon brought a shield, a book, wings of bone or a lute, a chest brought a hat and a cloak, and humans, Poggiani and Morvani started with a bedroll, a pan, a lantern. All of that is gone from the heroes; only the Guide keeps the lantern. The hats of twelve classes and the ornaments of the back have no find of their own yet: new things to find would be needed. Not published here.

@@ -126,14 +126,50 @@ func run():
 		assert("TopHuman" in poor and "LegHuman" in poor and ("BootHuman" in poor or "FootBare" in poor or "FootLean" in poor),str(poor))
 		assert(not poor.any(func(piece): return not piece.ends_with("Human") and piece.substr(0,2) in ["Sh","Hd","Ne","Bk","Lo","Cu"]))
 		assert(look.badges.size()<=2)
+		# A blade brings a blade: nothing hangs on a back, but the bow of the ranger.
+		g.satchel.weapon = 1
+		look.outfit(g)
+		for piece in Garb.choice(look,g.path.attire(),false,false):
+			assert(not piece.begins_with("Bk") or id=="ranger")
+		for badge in look.badges:
+			assert(not badge is BoneAttachment3D or badge.bone_name!="spine_03")
+		g.satchel.weapon = 0
 		g.loot.worn[2] = 10
 		look.outfit(g)
 		assert(look.clad==[true,false,false,false,false])
 		var better: Array = Garb.choice(look,g.path.attire(),false,false)
 		assert(not "TopHuman" in better and "LegHuman" in better)
+		# The chest brings no hat and no cloak, and the plain one no shoulders.
+		assert(not look.cape.visible and not better.any(func(piece): return piece.substr(0,2) in ["Hd","Sh"]))
+		var leather: Mesh = look.pieces.Hero.mesh
+		g.loot.worn[2] = 11
+		look.outfit(g)
+		assert(Garb.choice(look,g.path.attire(),false,false).any(func(piece): return piece.begins_with("Sh")))
+		var iron: Mesh = look.pieces.Hero.mesh
+		g.loot.worn[2] = 36
+		look.outfit(g)
+		assert(look.pieces.Hero.mesh!=iron and iron!=leather)
+		g.path.worn[1] = 2
+		look.outfit(g)
+		assert(look.cape.visible)
+		g.path.worn[1] = -1
 		g.loot.worn[2] = -1
+	# A hat is shown by who found it.
+	g.path.choose("ladro")
+	g.loot.worn[1] = 6
+	look.outfit(g)
+	assert("HdHood" in Garb.choice(look,2,false,false) and look.extras.is_empty())
+	g.loot.worn[1] = 7
+	look.outfit(g)
+	assert(not look.hatted and look.extras.size()==1)
+	g.loot.worn[1] = -1
 	g.path.choose("guerriero")
 	g.path.job = 0
+	# Leather gloves are gloves: the bracers come with better ones.
+	g.loot.worn[3] = 15
+	look.outfit(g)
+	assert(not look.clad[1] and not "ArmForged" in Garb.choice(look,0,false,false))
+	g.loot.worn[3] = -1
 	for step in [["LegForged",4,21],["ArmForged",3,16],["TopForged",2,11]]:
 		assert(not step[0] in Garb.choice(look,0,false,false))
 		g.loot.worn[step[1]] = step[2]

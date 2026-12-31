@@ -44,7 +44,7 @@ static func go(g,step: int):
 
 static func figure(draft: Dictionary) -> Heroes.Portrait:
 	var hero := Heroes.Portrait.new()
-	# The page of the classes shows what each will wear, the others how one starts.
+	# The page of the classes shows what each may find, the others how one starts.
 	hero.whole = draft.get("step",RACE)==CLASS
 	hero.path.origin = draft.origin
 	hero.path.choose(draft.vocation)
@@ -60,6 +60,12 @@ static func stage(g,draft: Dictionary) -> VBoxContainer:
 	body.add_theme_constant_override("separation",18)
 	main.add_child(body)
 	g.CharacterSheet.portrait(figure(draft),body,Vector2(main.custom_minimum_size.x*.33,300),draft.get("step",RACE)==NAME,true)
+	if draft.get("step",RACE)==CLASS:
+		var later := Folio.words("Anteprima: corredo da trovare",17,"e8c06a")
+		later.name = "Later"
+		later.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		body.get_child(0).add_child(later)
+		later.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE,Control.PRESET_MODE_MINSIZE,10)
 	var column := VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_theme_constant_override("separation",12)

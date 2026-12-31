@@ -59,6 +59,27 @@ static func put(seat: Node3D,id: String,look: Material,form: Mesh=null) -> Node3
 	seat.add_child(mesh)
 	return mesh
 
+static func lantern(look: Node3D):
+	var Look = look.get_script()
+	# The keepers of the border carry a light for those who cross it.
+	var hip: Node3D = look.strap("pelvis")
+	look.traits.append(look.extras.pop_back())
+	var lamp := Node3D.new()
+	lamp.name = "Lantern"
+	hip.add_child(lamp)
+	lamp.position = Vector3(.262,.80,.115)
+	lamp.scale = Vector3.ONE*.36
+	for part in ["Lamp","LampGlow"]:
+		var mesh := MeshInstance3D.new()
+		mesh.mesh = Look.prop("name",part)
+		mesh.material_override = Look.surface("name") if part=="Lamp" else paint("wisp",func(): return Look.ember(Color("4dffd0")))
+		lamp.add_child(mesh)
+	# Two cold flames keep them company, above the shoulders.
+	var back: Node3D = look.strap("spine_03")
+	look.traits.append(look.extras.pop_back())
+	for side in [-1,1]:
+		preload("res://passage.gd").light(back,Vector3(side*.31,1.66+.05*side,-.10),Vector2(.17,.30),Color("4dffd0"),false)
+
 # A head of its own shows whenever no helm covers it.
 static func wear(look: Node3D,origin: int,helm: bool,job:=-1,list:=[]):
 	if list.is_empty():
@@ -110,11 +131,6 @@ static func wear(look: Node3D,origin: int,helm: bool,job:=-1,list:=[]):
 	if not woman:
 		bristle(seat,origin,helm,list,dye)
 	match origin:
-		HUMAN:
-			# The road on their back: a bedroll and a flask.
-			var belt: Node3D = look.strap("pelvis")
-			look.traits.append(look.extras.pop_back())
-			Look.Calling.put(belt,"Road",Color.WHITE)
 		ELF:
 			# Under a helm or a hood the ears stand out of it.
 			if helm or job==2:
@@ -144,25 +160,6 @@ static func wear(look: Node3D,origin: int,helm: bool,job:=-1,list:=[]):
 			# Tail and mane take the colours of the coat.
 			put(look.tail,"Tail",brush,Visage.tuft("tail3")).rotation.y = PI
 			put(seat,"Ruff",brush,Visage.tuft("ruff3%d"%int(woman)))
-		DEAD:
-			# The keepers of the border carry a light for those who cross it.
-			var hip: Node3D = look.strap("pelvis")
-			look.traits.append(look.extras.pop_back())
-			var lamp := Node3D.new()
-			lamp.name = "Lantern"
-			hip.add_child(lamp)
-			lamp.position = Vector3(.262,.80,.115)
-			lamp.scale = Vector3.ONE*.36
-			for part in ["Lamp","LampGlow"]:
-				var mesh := MeshInstance3D.new()
-				mesh.mesh = Look.prop("name",part)
-				mesh.material_override = Look.surface("name") if part=="Lamp" else paint("wisp",func(): return Look.ember(Color("4dffd0")))
-				lamp.add_child(mesh)
-			# Two cold flames keep them company, above the shoulders.
-			var back: Node3D = look.strap("spine_03")
-			look.traits.append(look.extras.pop_back())
-			for side in [-1,1]:
-				preload("res://passage.gd").light(back,Vector3(side*.31,1.66+.05*side,-.10),Vector2(.17,.30),Color("4dffd0"),false)
 		ORC:
 			# Tusks part the lips, and come out under the edge of a helm.
 			put(seat,"Fangs",paint("fangs",horn),Visage.part("Fangs",origin,list))
@@ -171,13 +168,6 @@ static func wear(look: Node3D,origin: int,helm: bool,job:=-1,list:=[]):
 			# No helm was ever made for these ears.
 			hang(seat,GOBLIN,helm or job==2,list,1.12)
 			put(seat,"Rings6",paint("ring",metal.bind(Color("d9a04a"))))
-		HILL:
-			# Whoever leaves the hills takes the pan along.
-			var hook: Node3D = look.strap("pelvis")
-			look.traits.append(look.extras.pop_back())
-			var pan := put(hook,"Pan7",paint("pan",metal.bind(Color("4a4440"))))
-			pan.position = Vector3(-.13,.90,-.195)
-			pan.rotation = Vector3(.10,0.,2.75)
 		IRON:
 			# They cap their tusks with the iron they forge.
 			put(seat,"Fangs",paint("fangs",horn),Visage.part("Fangs",origin,list))
