@@ -14,6 +14,7 @@ const GROUPS := {
 	"mare":{"capo":[0],"presidio":[1,2,3],"scafi":[120,121]},
 	"secca":{"capo":[0],"presidio":[1,2,3],"pozze":[120,121]},
 	"fondo":{"capo":[0],"presidio":[1,2,3],"scavati":[120,121]},
+	"citta":{"capo":[0],"presidio":[1,2,3],"cera":[120,121]},
 	"cielo":{"capo":[0],"presidio":[1,2,3],"vuoti":[120,121]},
 	"isola":{"capo":[0],"presidio":[1,2,3],"fondo":[120,121]},
 	"delta":{"capo":[0],"presidio":[1,2,3],"canneto":[100,101]},

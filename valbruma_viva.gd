@@ -745,7 +745,7 @@ func light(g,dt: float):
 	var red := smoothstep(22.,9.,Vector2(here.x,here.z).distance_to(T.RED))
 	var veil_: Color = base[3]*now[2]
 	land.atmosphere.fog_light_color = base[3].lerp(veil_,lent).lerp(Color("5a2024"),red*.7).lerp(Color("5f6b80"),fog*.5)
-	if absf(here.x)<=14.:
+	if absf(here.x)<=14. or here.z< -150.:
 		# Out in the open lande.gd sets the density first, and it is stretched.
 		land.atmosphere.fog_density = g.land.HAZE*lerpf(1.,lerpf(1.,.72,1.-clock.night()),lent)
 	land.atmosphere.fog_density *= 1.+1.5*fog+1.1*red

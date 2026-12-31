@@ -44,6 +44,10 @@ var plates := []
 var letters := []
 var ways := []
 var leaves: Node3D
+# The boards across the way to citta_vita.gd: gone when somebody lives there.
+var fences: Node3D
+# The rocks that stand where people live later.
+var crags := Node3D.new()
 
 func store(data: ConfigFile):
 	for key in ["met","thanked","stones","tasks","bells","read","wares"]:
@@ -446,9 +450,12 @@ func build(land):
 	land.rng.state = seed_before
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1212
+	land.add_child(crags)
+	fences = Node3D.new()
+	land.add_child(fences)
 	for side in [-1,1]:
 		for i in 5:
-			var peak = land.shape(land,Vector3(side*rng.randf_range(27,30),3,-181-i*9.),Vector3(26,rng.randf_range(28,46),22),"303146","stone")
+			var peak = land.shape(crags,Vector3(side*rng.randf_range(27,30),3,-181-i*9.),Vector3(26,rng.randf_range(28,46),22),"303146","stone")
 			peak.rotation.z = side*.14
 			land.peaks.append(peak)
 		for z in [-168.2,-183.4,-192]:
@@ -457,8 +464,8 @@ func build(land):
 		for gap in [-168.3,-179.8]:
 			for i in 8:
 				var x: float = side*(6.9+i*.62)
-				land.shape(land,Vector3(x,.72+.09*sin(i*2.3),gap),Vector3(.42,1.45+.2*sin(i*5.1),.09),"64504a" if i%3 else "493137").rotation.z = .05*sin(i*3.7)
-			land.shape(land,Vector3(side*9.1,.95,gap-.1),Vector3(5.2,.13,.1),"422f30")
+				land.shape(fences if gap> -170. else land,Vector3(x,.72+.09*sin(i*2.3),gap),Vector3(.42,1.45+.2*sin(i*5.1),.09),"64504a" if i%3 else "493137").rotation.z = .05*sin(i*3.7)
+			land.shape(fences if gap> -170. else land,Vector3(side*9.1,.95,gap-.1),Vector3(5.2,.13,.1),"422f30")
 		# Firewood, crates and barrels against the walls.
 		for home in HOMES:
 			if signf(home.x)!=side:

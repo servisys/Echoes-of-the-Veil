@@ -64,6 +64,8 @@ def mainland():
     wob=6*(noise(h,w,120,3)-.5)
     # Wide where the open lands lie, a corridor elsewhere.
     side=np.where((Z>-39)&(Z<115)|(Z>-146)&(Z<-54)|(Z>130)&(Z<186),330.,34.)
+    # On both sides of Senzavolto, where citta_vita.gd is.
+    side=np.where((Z>-246)&(Z<-160),97.,side)
     side=gaussian_filter(side,(5,1))
     rim=smooth(side-4,side+4,np.abs(X)+wob)
     rim=np.maximum(rim,smooth(-252,-262,Z+wob)*1.)

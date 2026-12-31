@@ -205,3 +205,7 @@ Soprabruma and Bassavolta, 2026-12-31, headless on Linux. `tactics` failed on th
 New: `cielo` and `fondo` (what only those two places do), and both in `approdo`, `contrade`, `contrade_storie`, `contrade_scontro`, `contrade_misure`, `prove`. In `fondo`: the door shut before the aviary is free and open after, the walls of before and the ways of after, a save made below that reopens there, the ceiling that hits whoever stands still and never whoever moves.
 
 `contrade_scontro`, four classes twice each, wins of 8 and life lost, advice followed against random. Soprabruma: Ser Cerimonio 8 against 3, guards 8 against 6, emptied ones 8 against 8. Bassavolta: Mastro Ancora 8, 32 against 4, 173; guards 8, 46 against 6, 140; the ones of the vein 8, 14 against 8, 40.
+
+Facciavista and the Guardaroba del Re, 2026-12-31, headless on Linux: `citta` (boards up before the ending and down after, the arrow followed from the square to both quarters, the walls of the court still solid, a save made there that reopens there, statues that hit whoever moves and never whoever stands still), and the place in the general tests. Fights, as above: Madama Gruccia 8, 39 against 4, 158; guards 8, 32 against 6, 152; the wax ones 8, 5 against 8, 44.
+
+`contrade_misure` alone with all the regions built in one journey: 888 MB, from 1.4 to 6.0 ms a step.

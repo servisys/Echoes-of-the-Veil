@@ -79,10 +79,10 @@ const BOARD := [
 # where it lies. Neighbours share their corners. A zone counts as visited
 # once one has really been in it, see visited().
 const ZONES := [
-	["La Cittadella",TERRA,[-70,-278,70,-278,70,-200,-70,-200],"castle","In fondo alla strada del nord"],
-	["Strada delle lapidi",TERRA,[-70,-200,70,-200,70,-148,38,-148,38,-47,-38,-47,-38,-148,-70,-148],"grave-stone","Dall’abbazia alla Cittadella"],
-	["Dune di Cenere",TERRA,[-332,-148,-70,-148,-38,-148,-38,-47,-332,-47],"torch","A ovest della Strada delle lapidi"],
-	["Terre Spaccate",TERRA,[38,-148,70,-148,332,-148,332,-47,38,-47],"star-crescent","A est della Strada delle lapidi"],
+	["La Cittadella",TERRA,[-100,-278,100,-278,100,-200,-100,-200],"castle","In fondo alla strada del nord"],
+	["Strada delle lapidi",TERRA,[-100,-200,100,-200,100,-148,38,-148,38,-47,-38,-47,-38,-148,-100,-148],"grave-stone","Dall’abbazia alla Cittadella"],
+	["Dune di Cenere",TERRA,[-332,-148,-100,-148,-38,-148,-38,-47,-332,-47],"torch","A ovest della Strada delle lapidi"],
+	["Terre Spaccate",TERRA,[38,-148,100,-148,332,-148,332,-47,38,-47],"star-crescent","A est della Strada delle lapidi"],
 	["Valle di Mira",TERRA,[-38,-47,58,-47,58,66,38,66,-38,66],"candelabra","Dove comincia il viaggio"],
 	["Pineta Vecchia",TERRA,[-170,-47,-38,-47,-38,31,-170,31],"forest","A ovest del borgo di Mira"],
 	["Selva Alta",TERRA,[-332,-47,-170,-47,-170,31,-332,31],"paw","Oltre la Pineta Vecchia"],
@@ -130,12 +130,17 @@ const EXTRA := [["Osservatorio di Alise",0,0.,0.,"Valle di Mira"],["Archivio del
 	["Monte Corvo",0,0.,0.,"Sopra la Selva Alta"],
 	["Dune di Cenere",0,0.,0.,"A ovest della Strada delle lapidi"],["Terre Spaccate",0,0.,0.,"A est della Strada delle lapidi"],
 	["Saline di Ponente",0,0.,0.,"A ovest del Passo del Sale"],["Calanchi",0,0.,0.,"A est del Passo del Sale"],
-	["Terre dell’Alba",0,0.,0.,"Oltre il lago"],["Nevi Mute",0,0.,0.,"A nord di Monte Corvo"],["Bassa dei Lumi",0,0.,0.,"Dove il fiume lascia il lago"],["Il Largo",0,0.,0.,"Oltre il mare senza acqua"],["Le Affiorate",0,0.,0.,"A nord del lago"],["Soprabruma",0,0.,0.,"Sopra la torre del re"]]
+	["Terre dell’Alba",0,0.,0.,"Oltre il lago"],["Nevi Mute",0,0.,0.,"A nord di Monte Corvo"],["Bassa dei Lumi",0,0.,0.,"Dove il fiume lascia il lago"],["Il Largo",0,0.,0.,"Oltre il mare senza acqua"],["Le Affiorate",0,0.,0.,"A nord del lago"],["Soprabruma",0,0.,0.,"Sopra la torre del re"],
+	["Guardaroba del Re",0,0.,0.,"A ovest di Senzavolto"],["Facciavista",0,0.,0.,"A est di Senzavolto"]]
 # Name, stretch, point, symbol, colour, what one finds, weight when names collide.
 const PLACES := [
 	["Prima campana",TERRA,Vector3(0,0,-239),"bell","c79a3a","La torre in cima alla Cittadella.",7],
 	["Corte",TERRA,Vector3(0,0,-214),"castle","8d6a5a","Il cortile della Cittadella.",5],
 	["Senzavolto",TERRA,Vector3(0,0,-176),"drama-masks","8a6a9c","Il villaggio che ha perso i volti.",7],
+	["Facciavista",TERRA,Vector3(68,0,-185),"drama-masks","9a7ab0","Le case hanno una faccia, e la gente impara a usare la propria.",7],
+	["Guardaroba del Re",TERRA,Vector3(-72,0,-200.5),"domino-mask","6a5a8a","Le facce che nessuno ha ritirato, appese in ordine.",7],
+	["Teatro delle Facce",TERRA,Vector3(63,0,-236),"star-crescent","a03a40","Beniamino insegna le smorfie, dalle basi.",5],
+	["Vecchia cereria",TERRA,Vector3(-64,0,-238),"candle","c8a860","Dove si faceva la cera per le maschere.",4],
 	["Rigattiere",TERRA,Vector3(-3.6,0,-165.4),"sack","b5803f","Compra e vende tra le case di Senzavolto.",3],
 	["Albero delle campane",TERRA,Vector3(-8.2,0,-97),"tree","5f7a4a","Un albero morto pieno di campane.",4],
 	["Abbazia",TERRA,Vector3(0,0,-35),"church","7a7fa8","La grande campana e la porta dell’Archivio.",7],
@@ -498,6 +503,8 @@ func area_of(g) -> int:
 		return LANDS+13+space-ALBA
 	if space==TERRA and Ridge.upon(at):
 		return RIDGE
+	if space==TERRA and absf(at.x)>15. and at.z< -155.5 and at.z> -256.:
+		return LANDS+EXTRA.size()-5+int(at.x>0.)
 	if space==TERRA and Ground.Cenere.within(at) and absf(at.x)>16.:
 		return LANDS+9+int(at.x>0.)
 	if space==TERRA and Ground.Sale.within(at) and absf(at.x)>16.:
@@ -666,7 +673,7 @@ func restore(g,data: ConfigFile):
 						var column: int = k+(COLUMNS-many)/2
 						seen[i+column/PART*ROWS] |= 1<<column%PART
 		var f = data.get_value("map","found",0)
-		found = f&((1<<(LANDS+EXTRA.size()-5))-1) if f is int and f>=0 else 0
+		found = f&((1<<(LANDS+EXTRA.size()-3))-1) if f is int and f>=0 else 0
 	reveal(spot(g))
 	var far = data.get_value("map","reach",1)
 	reach = clampi(far,0,3) if far is int else 1

@@ -22,6 +22,11 @@ var silenced := false
 var seen := false
 var summoned := 0
 var leaves: Node3D
+# The ground of citta_vita.gd on both sides of Senzavolto, when it is there.
+var wider = null:
+	set(it):
+		wider = it
+		road.town.fences.visible = it==null
 var link: WeakRef
 var road:
 	get:

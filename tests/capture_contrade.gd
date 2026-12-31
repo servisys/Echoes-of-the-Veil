@@ -22,6 +22,10 @@ const SHOTS := {
 		"piazza":[Vector2(-30.,42.),Vector2(-46,34),10.,12.,{}],"notte":[Vector2(-34.,46.),Vector2(-44,30),22.,10.,{}],"locanda":[Vector2(-34.,38.),Vector2(-29,28),10.,7.,{}],"ingresso":[Vector2(-26.,37.4),Vector2(-40,38),10.,8.,{}],
 		"scavo":[Vector2(-42.,-36.),Vector2(-58,-48),9.,11.,{}],"mastro":[Vector2(-44.,-36.),Vector2(-52,-42),14.,8.,{"fight":true}],"giardino":[Vector2(34.,38.),Vector2(54,46),16.,12.,{}],"lago":[Vector2(45.,41.),Vector2(56,47),20.,8.,{}],
 		"vena":[Vector2(44.,-30.),Vector2(48,-46),12.,11.,{}],"domenica":[Vector2(-48.,-38.),Vector2(-57,-48),16.,9.,{"camp":3}]},
+	"citta":{
+		"piazza":[Vector2(60.,14.),Vector2(74,-2),9.,11.,{}],"notte":[Vector2(62.,15.),Vector2(72,-2),22.,10.,{}],"specchi":[Vector2(74.,8.),Vector2(86,14),16.,8.,{}],"passaggio":[Vector2(36.,29.2),Vector2(60,20),10.,9.,{}],
+		"teatro":[Vector2(65.,-30.),Vector2(63,-44),17.,11.,{}],"stampi":[Vector2(83.,-26.),Vector2(86,-38),11.,10.,{}],"guardaroba":[Vector2(-56.,12.),Vector2(-78,-6),17.,11.,{}],"gruccia":[Vector2(-69.,-3.),Vector2(-78,-5),14.,8.,{"fight":true}],
+		"libero":[Vector2(-62.,2.),Vector2(-80,-8),16.,10.,{"camp":3}],"cereria":[Vector2(-64.,-36.),Vector2(-63,-48),21.,9.,{}],"sguardo":[Vector2(66.,-2.),Vector2(56,-4),20.6,9.,{"event":"sguardo"}]},
 	"cielo":{
 		"ponte":[Vector2(14.,.6),Vector2(40,-2),10.,12.,{}],"mattina":[Vector2(36.,4.),Vector2(60,-8),9.,12.,{}],"notte":[Vector2(41.,1.),Vector2(60,-8),22.,10.,{}],"case":[Vector2(48.,4.),Vector2(42,-15),16.,8.,{}],
 		"anticamera":[Vector2(-32.,-6.),Vector2(-60,-10),12.,12.,{}],"ciambellano":[Vector2(-53.,-6.),Vector2(-60,-10),14.,8.,{"fight":true}],"porta":[Vector2(-58.,-8.),Vector2(-73,-10),18.6,9.,{"camp":3}],

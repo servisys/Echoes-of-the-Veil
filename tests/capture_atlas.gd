@@ -42,7 +42,7 @@ func shoot(view: String,out: String):
 	if far:
 		far.prepare()
 	# With the ground that comes up when the story of that place is over.
-	var late = g.vite.called({"isola":"isola","riva":"mare","secca":"secca","cielo":"cielo"}.get(view,"-"))
+	var late = g.vite.called({"isola":"isola","riva":"mare","secca":"secca","cielo":"cielo","terra0":"citta"}.get(view,"-"))
 	if late:
 		late.rehearse(g)
 		g.sea.ending = g.sea.ship.KEEP
@@ -61,6 +61,7 @@ func shoot(view: String,out: String):
 	# The terraces without the clouds: art/atlas.py paints others.
 	land.road.tower.stage.visible = view=="cielo"
 	land.road.tower.closed.visible = false
+	land.road.town.crags.visible = false
 	for part in land.road.tower.stage.get_children():
 		if part is MeshInstance3D:
 			part.visible = false

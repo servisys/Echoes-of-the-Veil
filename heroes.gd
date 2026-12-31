@@ -316,6 +316,8 @@ static func where(data: ConfigFile) -> String:
 		return "Saline di Ponente" if at.x<0. else "Calanchi"
 	if at.z< -900.:
 		return "Archivio delle campane"
+	if preload("res://citta_vita.gd").about(at) and absf(at.x)>14.:
+		return "Facciavista" if at.x>0. else "Guardaroba del Re"
 	for spot in [[-203.,"Corte della Cittadella"],[-155.,"Senzavolto"],[-46.,"Strada delle lapidi"],[-22.,"Abbazia"]]:
 		if at.z<spot[0]:
 			return spot[1]

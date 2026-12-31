@@ -68,7 +68,7 @@ func restore(data):
 # or ?prova=villaggio, ?prova=corte, ?prova=finale. ?prova=isola
 # waits by the black boat, ?prova=mare under the salt arch, ?prova=secca and ?prova=stiva further into the same chapter, ?prova=fazioni near the first of the three sides. ?prova=lande in the fields east of the road, ?prova=monte at the foot of Monte Corvo, ?prova=cenere among the ash dunes, ?prova=raid is the Foundry with a grown character, ?prova=campioni at level eighteen among the ash dunes, ?prova=sale at the first breach of the Passo del Sale, ?prova=alba by the black boat again, with a second place to sail to, and ?prova=quadrante before the last fight there, ?prova=nevi and ?prova=palude where one leaves for those lands, ?prova=evaristo and ?prova=smemora before their last fights, ?prova=scontro is the slow fight of duel.gd on the grave road, ?prova=classi is the same with a path and an evolution, ?prova=origini is a fresh
 # start, to try the origins before talking to Mira.
-const CHAPTERS := ["marealta","largoalta","albaalta","nevialta","paludealta","morvano","elfo","ferino","umano","nano","orco","goblin","poggiano","ferrigno","mezzelfo","mezzorco","troll","origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","neviviva","paludeviva","albaviva","largoviva","largo","arcipelagoviva","arcipelago","archivio","lande","monte","cenere","campioni","sale","raid","quadrante","alba","nevi","evaristo","palude","smemora","scontro","classi","valbruma","cenereviva","saleviva","monteviva","isolaviva","mareviva","seccaviva","cieloviva","fondoviva","borgoviva","pinetaviva","campiviva","selvaviva","pianaviva","deltaviva","colliviva"]
+const CHAPTERS := ["marealta","largoalta","albaalta","nevialta","paludealta","morvano","elfo","ferino","umano","nano","orco","goblin","poggiano","ferrigno","mezzelfo","mezzorco","troll","origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","neviviva","paludeviva","albaviva","largoviva","largo","arcipelagoviva","arcipelago","archivio","lande","monte","cenere","campioni","sale","raid","quadrante","alba","nevi","evaristo","palude","smemora","scontro","classi","valbruma","cenereviva","saleviva","monteviva","isolaviva","mareviva","seccaviva","cieloviva","fondoviva","cittaviva","borgoviva","pinetaviva","campiviva","selvaviva","pianaviva","deltaviva","colliviva"]
 
 static func trial() -> String:
 	return asked(str(JavaScriptBridge.eval("window.location.search",true))) if OS.has_feature("web") else ""
@@ -82,7 +82,7 @@ static func asked(query: String) -> String:
 	return ""
 
 # The least level of whoever starts from a chapter: the one its enemies expect.
-const READY := {"marealta":26,"largoalta":29,"albaalta":32,"nevialta":35,"paludealta":38,"borgoviva":3,"isolaviva":12,"mareviva":19,"seccaviva":19,"cieloviva":15,"fondoviva":14,"pinetaviva":4,"campiviva":5,"selvaviva":7,"pianaviva":9,"deltaviva":10,"colliviva":12,"strada":9,"villaggio":10,"corte":11,"finale":13,"fazioni":10,"isola":9,"archivio":9,"lande":7,"monte":12,"cenere":11,"campioni":18,"sale":14,"scontro":5,"classi":5,"valbruma":9,
+const READY := {"marealta":26,"largoalta":29,"albaalta":32,"nevialta":35,"paludealta":38,"borgoviva":3,"isolaviva":12,"mareviva":19,"seccaviva":19,"cieloviva":15,"cittaviva":15,"fondoviva":14,"pinetaviva":4,"campiviva":5,"selvaviva":7,"pianaviva":9,"deltaviva":10,"colliviva":12,"strada":9,"villaggio":10,"corte":11,"finale":13,"fazioni":10,"isola":9,"archivio":9,"lande":7,"monte":12,"cenere":11,"campioni":18,"sale":14,"scontro":5,"classi":5,"valbruma":9,
 	"mare":15,"secca":17,"stiva":18,"alba":19,"quadrante":23,"nevi":22,"evaristo":26,"neviviva":24,"paludeviva":28,"albaviva":22,"largoviva":21,"largo":20,"arcipelagoviva":14,"arcipelago":13,"palude":25,"smemora":29,"raid":30}
 
 func rehearse(g,chapter:="strada"):
@@ -161,9 +161,9 @@ func stage_of(g,chapter: String):
 		stage_of(g,chapter.trim_suffix("alta")+"viva")
 		g.vite.called(chapter.trim_suffix("alta")).free_camp(g,"prova")
 		return
-	if chapter in ["isolaviva","mareviva","seccaviva","cieloviva","fondoviva"]:
+	if chapter in ["isolaviva","mareviva","seccaviva","cieloviva","fondoviva","cittaviva"]:
 		# On the ground that comes up when the story of that place is over.
-		stage_of(g,{"isolaviva":"lande","cieloviva":"finale","fondoviva":"lande"}.get(chapter,"mare"))
+		stage_of(g,{"isolaviva":"lande","cieloviva":"finale","cittaviva":"finale","fondoviva":"lande"}.get(chapter,"mare"))
 		if not g.duel.on:
 			g.duel.begin(g,null)
 		var after = g.vite.called(chapter.trim_suffix("viva"))
@@ -515,7 +515,7 @@ func build(land):
 		for z in [-50.5,-83,-129,-145]:
 			land.lamp(Vector3(side*3.1,0,z))
 		for i in 15:
-			var peak = land.shape(land,Vector3(side*(rng.randf_range(27,31)+(320. if i<11 else 0.)),3,-52-i*9.),Vector3(26,rng.randf_range(20,44),22),"303146","stone")
+			var peak = land.shape(town.crags if i>10 else land,Vector3(side*(rng.randf_range(27,31)+(320. if i<11 else 0.)),3,-52-i*9.),Vector3(26,rng.randf_range(20,44),22),"303146","stone")
 			peak.rotation.z = side*.14
 			land.peaks.append(peak)
 	stones(land,rng)

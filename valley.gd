@@ -297,6 +297,16 @@ func close_by(p: Vector3) -> Array:
 	return squares.get(Vector2i(floori(p.x/8.),floori(p.z/8.)),[])
 
 func walkable(previous: Vector3, target: Vector3) -> Vector3:
+	var older := by_road(previous,target)
+	# On both sides of Senzavolto, see citta_vita.gd.
+	if target.z> -155.5 or target.z< -256. or absf(target.x)>100. or absf(previous.x)<11. and previous.z< -203.:
+		return older
+	if road.court.wider:
+		return road.court.wider.hold(target,older) if absf(target.x)>7. else older
+	# Reopened out there, a moment before the ground is.
+	return target if road.tower.ending and not road.court.wider and absf(previous.x)>14. and previous.distance_to(target)<3. else older
+
+func by_road(previous: Vector3, target: Vector3) -> Vector3:
 	var vault := preload("res://descent.gd").CENTER
 	if previous.distance_squared_to(vault)<144.:
 		return vault+(target-vault).limit_length(8.)
@@ -438,7 +448,7 @@ func _ready():
 		for j in 17:
 			var tall := rng.randf_range(13,36)
 			for spec in [Vector3(347. if side>0 else -628.,4,j*11-50),Vector3(side*(32+j*(20 if side>0 else 37)),3,-178-3*(j%3))]:
-				var peak := shape(self,spec,Vector3(30,tall*1.25,26),"495867","stone")
+				var peak := shape(road.town.crags if spec.z< -170. and absf(spec.x)<125. else self,spec,Vector3(30,tall*1.25,26),"495867","stone")
 				peak.rotation.z = side*.18
 				peaks.append(peak)
 		for j in 100:
