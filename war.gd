@@ -1030,8 +1030,12 @@ func novice(g) -> bool:
 func soak(g,f,damage: int) -> int:
 	attend(g)
 	var part: float = f.strain if f.strain>0. else f.force_()*Rules.force(g,f)
+	var skin: float = Kits.tune(g,1) if g.craft.active else 1.
+	if g.raid.on() and f==g.raid.boss and f.move and f.move[0]==f.BLOWS.stormo[0]:
+		# The stroke of the bell spares nobody: it is there to be run from.
+		skin = maxf(1.,skin)
 	# What is worn and what one is born with take away at most a third.
-	var whole: float = maxf(damage,Rules.harm(f)*.67)*part*SCALE*role(g).soak*(Kits.tune(g,1) if g.craft.active else 1.)*(EASY if novice(g) else GENTLE if g.path.level()<=2 and lessons<PACKS.size() else 1.)+crumbs
+	var whole: float = maxf(damage,Rules.harm(f)*.67)*part*SCALE*role(g).soak*skin*(EASY if novice(g) else GENTLE if g.path.level()<=2 and lessons<PACKS.size() else 1.)+crumbs
 	damage = maxi(1,int(whole))
 	crumbs = clampf(whole-damage,-1.,1.)
 	var kind_: String = res(g)[3]

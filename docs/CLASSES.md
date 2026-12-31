@@ -54,6 +54,8 @@ Groups do not have any of this yet: `party_craft.gd` has no book, and `dice.gd` 
 
 ## In the slow fight
 
+This section is about the classic fight, still used in groups with other players and by choice. In the tactical fight each class has a mechanic of its own in `hearts/<class>.gd`, on top of `hearts/heart.gd`: read [CLASSI-UNICHE.md](CLASSI-UNICHE.md).
+
 The page of a class has a `duel` part: role, distance, strength, toughness, energy, rhythm of the weapon, and its two main blows with their effects. `duel_lore.gd` reads them. The Druido has `bodies` too: each shape has its own role and blows. An art costs either energy or the resource of the class, never both. Every art has a kind (`KINDS` in `duel_lore.gd`) and a reason of a few words, shown when `advise` of the class says that its moment has come. Tank, melee, ranged, caster and healer are the five roles; the three healers fight beside Oreste.
 
 | Class | Role | Resource | Opens cracks | Bursts them | Paths (seconds against the Giurato) |

@@ -28,9 +28,9 @@ const OFF := 0.
 # common enemy lasts about 25 seconds for everybody and nobody walks through
 # the Champion of the yard untouched. [damage, wounds]
 const TUNE := {
-	"guerriero":[1.12,1.9],"barbaro":[.66,.7],"paladino":[1.3,1.6],"monaco":[1.4,.72],"ladro":[1.55,.57],"ranger":[1.35,.65],"branco":[.52,1.3],
-	"burattinaio":[1.2,.7],"mago":[1.85,.58],"stregone":[.98,.76],"warlock":[1.35,1.],"druido":[1.5,1.5],"bardo":[1.95,1.],"chierico":[2.7,1.],
-	"negromante":[.88,1.2],"emomante":[1.1,.85],"tessitore":[2.4,.85],"onironauta":[1.,1.6],"forgiatore":[.66,.85],"architetto":[1.5,1.],"cartografo":[1.65,1.]}
+	"guerriero":[1.12,1.9],"barbaro":[.66,.7],"paladino":[1.3,1.6],"monaco":[1.4,.72],"ladro":[1.55,.57],"ranger":[1.4,.52],"branco":[.52,1.3],
+	"burattinaio":[1.35,.56],"mago":[2.0,.4],"stregone":[.98,.76],"warlock":[1.35,1.],"druido":[1.5,1.5],"bardo":[1.95,1.],"chierico":[2.7,1.],
+	"negromante":[.88,1.2],"emomante":[1.1,.85],"tessitore":[2.4,.72],"onironauta":[1.,1.6],"forgiatore":[.66,.72],"architetto":[1.5,1.],"cartografo":[1.65,1.]}
 # Who has just begun has two keys out of eight, and some mechanics live on the
 # others: [damage, wounds] at level 1, that fade away by level 7. Measured with
 # "war_fights --all --rows=0 --level=1" (then 2 and 3): about 20 seconds each.

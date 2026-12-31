@@ -32,31 +32,7 @@ La causa principale: tutte le 21 classi avevano la stessa barra di energia e la 
 
 ## Le classi
 
-Il numero è il livello in cui l'abilità arriva. Il "colpo grande" (tasto 2) rende il 75% in più quando la condizione è vera.
-
-| Classe | Risorsa | Il colpo grande rende di più | Colpo di fortuna | Le sei abilità |
-|---|---|---|---|---|
-| Guerriero | Furia | su chi ha l'armatura spaccata | Rappresaglia | Spaccarmatura (2), Provocazione (3), Rappresaglia (4), Muro di ferro (6), Grido di guerra (8), Colpo di grazia (10) |
-| Barbaro | Ira | con 75 Ira o più | Colpo furioso | Lacerare (2), Colpo furioso (4), Pelle dura (6), Urlo del terrore (7), Furia cieca (8), Turbine (10) |
-| Paladino | Fervore e Luce | dentro la terra consacrata | Parola di luce | Terra consacrata (2), Mano del castigo (3), Parola di luce (4), Scudo divino (6), Ira dei giusti (8), Martello dell'ira (10) |
-| Monaco | Energia | dopo tre mosse diverse di fila | Calcio della gru | Punti di pressione (2), Calcio della gru (4), Respiro profondo (6), Spazzata (7), Soffio del drago (8), Tocco della morte (10) |
-| Ladro | Energia e Occasioni | con quattro o cinque Occasioni | Colpo basso | Danza di lame (2), Colpo basso (3), Emorragia (4), Evasione (6), Adrenalina (8), Polvere negli occhi (10) |
-| Ranger | Concentrazione | su chi è avvelenato | Raffica | Morso di serpe (2), Raffica (4), Spina uncinata (5), Disimpegno (6), Tiro rapido (8), Tiro mirato (10) |
-| Signore del branco | Fiato | su chi perde sangue | Assalto del branco | Odore di sangue (2), Assalto del branco (4), Ringhio (5), Pelliccia folta (6), Luna di caccia (8), Alla gola (10) |
-| Burattinaio | Destrezza e fili | con tre fili | Strappo improvviso | Nodo stretto (2), Strappo improvviso (4), Pendolo (5), Al suo posto (6), Prima attrice (8), Sipario (10) |
-| Mago | Mana | con tre o quattro cariche | Dardo rovente | Bruciatura (2), Dardo rovente (4), Richiamo del mana (5), Barriera di gelo (6), Forma d'agnello (7), Potere arcano (8) |
-| Stregone | Mana e Instabilità | con l'Instabilità sopra metà | Riflusso | Carica statica (2), Riflusso (4), Repulsione (5), Pelle di Velo (6), Marea selvaggia (8), Prisma (10) |
-| Warlock | Mana e Debito | con Agonia e Corrosione | Crepuscolo | Agonia (2), Corrosione (4), Crepuscolo (4), Patto di sangue (5), Risucchio (7), Patto oscuro (8) |
-| Druido | Mana e Linfa | su chi porta il Fuoco di luna | Germoglio improvviso | Fuoco di luna (2), Ricrescita (3), Rovi (5), Corteccia (6), Acqua di fonte (7), Respiro della foresta (8) |
-| Bardo | Fiato | mentre suona la Marcia | Ispirazione | Marcia (2), Ispirazione (3), Stonatura (5), Controcanto (6), Nota pura (7), Gran finale (8) |
-| Chierico | Mana | su chi porta il Fuoco sacro | Lampo di grazia | Fuoco sacro (2), Preghiera (3), Parola di scudo (5), Purificazione (6), Ali di grazia (8), Scongiuro (10) |
-| Negromante | Essenza | con Maledizione e Putrefazione | Tocco gelido | Putrefazione (2), Tocco gelido (4), Risucchio di vita (5), Armatura d'ossa (6), Orrore (7), Chiamata dei morti (8) |
-| Emomante | Sangue e vita | con meno di 70 vita | Goccia che trabocca | Marchio cremisi (2), Goccia che trabocca (4), Sorso (5), Coagulo (6), Febbre (8), Pozza viva (10) |
-| Tessitore d'anime | Mana e anime | con tre Lamenti | Voce ritrovata | Filamento (2), Voce ritrovata (4), Consolazione (5), Sudario (6), Bavaglio (7), Raccolto (8) |
-| Onironauta | Mana | con tre o più Torpore | Sogno a occhi aperti | Incubo (2), Sogno a occhi aperti (4), Addormentare (5), Corpo di nebbia (6), Sonno profondo (8), Sogno che torna (10) |
-| Forgiatore | Vigore e Calore | con il Calore sopra metà | Scintilla viva | Marchio rovente (2), Rintocco d'incudine (3), Scintilla viva (4), Incudine (6), Mantice (8), Ultima tempra (10) |
-| Architetto d'ossa | Midollo e Ossa | su chi ha le ossa incrinate | Pezzo di ricambio | Ossa incrinate (2), Pezzo di ricambio (4), Palizzata (5), Gabbia toracica (6), Cantiere (8), Frana d'ossa (10) |
-| Cartografo | Energia dimensionale | con tre coordinate | Scorciatoia | Deriva (2), Scorciatoia (4), Confine (5), Altrove (6), Zenit (8), Pagina strappata (10) |
+Dal 31 dicembre, sera, ogni classe ha una meccanica che nessun'altra possiede. I due tasti principali e le sei abilità sono stati riscritti attorno a quella: la tabella di prima non vale più. Tutto è in [CLASSI-UNICHE.md](CLASSI-UNICHE.md): matrice, specializzazioni, misure, limiti.
 
 Le abilità di prima (quelle della classe, della specializzazione, dell'evoluzione, dell'origine e dei maestri) restano tutte, con i talenti e i ranghi.
 
@@ -107,16 +83,20 @@ Computer: 1 e 2 i colpi di base, 3 Interrompi, Ctrl o 4 Schiva, 5-0 le altre, **
 | File | Contenuto |
 |---|---|
 | `war.gd` | Il motore, sopra `duel.gd`: pausa, risorse, lanci, controlli di validità, consigli |
-| `war_kits.gd` | I dati delle 21 classi e la taratura `TUNE` |
+| `hearts/<classe>.gd` | Una classe: meccanica, testi, tasti, sei abilità, specializzazioni, consigli |
+| `hearts/heart.gd` | Le domande che il motore fa a ogni classe |
+| `war_kits.gd` | La taratura: `TUNE` a livello 10, `YOUNG` ai primi livelli, `FOUNDRY` nell'incursione |
 | `war_rules.gd` | Nemici: odio, lanci, controlli, effetti sull'eroe |
 | `war_boss.gd` | Il Custode della Frattura |
 | `war_mate.gd` | I compagni |
 | `war_hud.gd`, `war_bar.gd`, `war_pages.gd` | Interfaccia, seconda fila, pagine |
 | `war_yard.gd` | Il campo di prova, `?prova=tattica` |
 
-Per cambiare la pausa globale: `PAUSE` in `war.gd`. Per la durata degli scontri: `HARDY` in `war.gd` (comuni, forti, grandi). Per una classe: `TUNE` in `war_kits.gd`, danni e ferite.
+Per cambiare la pausa globale: `PAUSE` in `war.gd`. Per la durata degli scontri: `HARDY` in `war.gd` (comuni, forti, grandi). Per una classe: `TUNE` in `war_kits.gd`, danni e ferite; `YOUNG` per i livelli da 1 a 6; `FOUNDRY` per l'incursione.
 
 ## Misure
+
+Queste sono della versione del pomeriggio, prima delle meccaniche uniche. Quelle nuove sono in [CLASSI-UNICHE.md](CLASSI-UNICHE.md).
 
 Fatte da un giocatore automatico, livello 10, nel campo di prova. "Attento" segue il consiglio, si toglie dalle zone segnate e interrompe. "A caso" preme a turno tutto quello che è pronto. Sono indicazioni: le persone sbagliano in altri modi.
 
@@ -138,6 +118,8 @@ Gli scontri con due compagni (Oreste e Ilde) durano quanto da soli, con meno vit
 |---|---|
 | `war_core` | Bersaglio, colpo automatico, pausa, lanci, risorse, interruzioni, odio, compagni, Custode |
 | `war_fights` | Le 21 classi contro ogni scontro: `--all --rows=0,2,4,5 --table`, `--style=svelto` per chi preme a caso, `--mates=oreste,ilde` |
+| `hearts` | La meccanica di ogni classe, una per una |
+| `identity` | Se le classi si distinguono dai soli numeri, con `scripts/identity.py` |
 | `war_wild` | Gruppi di nemici nel mondo aperto |
 | `war_saves` | Personaggi creati dal gioco precedente, aperti in questo: `--make`, `--read`, `--check` |
 | `capture_war`, `capture_war_pages` | Immagini |

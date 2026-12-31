@@ -10,7 +10,7 @@ const FORMULAS := {
 	"FF":["Fiammata",1.,"ferisce"],"GG":["Morsa",.8,"rallenta"],"AA":["Lampo",.8,"ferisce"],"FG":["Vapore lieve",.8,"indebolisce"],"AF":["Scintille",1.,"ferisce i vicini"],"AG":["Velo di brina",.6,"ti copre"],
 	"FFF":["Globo di fuoco",1.9,"ferisce e brucia"],"GGG":["Tomba di ghiaccio",1.3,"lo blocca"],"AAA":["Raggio arcano",1.4,"ferisce e ridà mana"],
 	"FFG":["Vapore",1.3,"acceca chi è vicino a lui"],"FGG":["Frantumazione",1.5,"fa a pezzi chi è bloccato"],"AFF":["Meteora",1.9,"cade su tutti"],
-	"AGG":["Barriera",.9,"ti protegge"],"AAF":["Catena di fuoco",1.5,"salta su cinque"],"AAG":["Tempo sospeso",1.1,"accelera te"],"AFG":["Prisma",1.7,"lo scopre a tutto"]}
+	"AGG":["Barriera",.9,"ti protegge e ti cura un poco"],"AAF":["Catena di fuoco",1.5,"salta su cinque"],"AAG":["Tempo sospeso",1.1,"accelera te"],"AFG":["Prisma",1.7,"lo scopre a tutto"]}
 const PAGE := {
 	"heart":["Formule","Scrivi fino a tre glifi di Fuoco, Gelo o Arcano, poi lancia: la combinazione decide l’incanto. Dieci formule complete, ognuna per un momento diverso. Una puoi tenerla da parte."],
 	"specs":{"piromante":"Dopo ogni incanto un glifo di Fuoco resta acceso sulla pagina: scrivi prima, ma devi farci i conti.","criomante":"Chi è bloccato resta di ghiaccio più a lungo, e la Frantumazione rimbalza sui vicini: prepara, poi rompi.","arcanista":"La pagina ha quattro glifi. Il quarto non cambia l’incanto: lo rende più forte della metà."},
@@ -136,7 +136,10 @@ func speak(w: String,k: int,part: float):
 			c.later(.9,func():
 				c.fx("column",at,"fuoco",2.2)
 				c.blast(at,4.6,2.1*m,"fuoco",.8))
-		"AGG": c.ward(34.*m,12.)
+		"AGG":
+			# The only thing that gives him back what he has lost.
+			c.ward(38.*m,12.)
+			c.a.mend(0,10.*m)
 		"AAF":
 			var last := at
 			var p := 1.7*m
@@ -178,7 +181,7 @@ func wish(f) -> String:
 	var most := -INF
 	for id in FORMULAS:
 		if id.length()<3 or "A" in id and not a: continue
-		var v: float = {"FFF":3.2,"GGG":2.4 if not ice and Rules.tier(g,f)<Rules.BOSS and not Rules.immune(g,f,"radicato") and Rules.share(g,f)>.2 else 0.,"AAA":2.5+(45.-d.energy)*.05,"FFG":1.5+.7*(many-1),"FGG":5. if ice else 1.4,"AFF":2.+.9*many,"AGG":(80.-g.health)*.07 if c.shield<8. else 0.,"AAF":1.7+1.1*(many-1),"AAG":2.9 if not c.has("haste.sospeso") and Rules.share(g,f)>.4 else 0.,"AFG":3.6 if c.marked(f.key,"esposto")<=0. and Rules.share(g,f)>.3 else 1.6}.get(id,0.)
+		var v: float = {"FFF":3.2,"GGG":2.4 if not ice and Rules.tier(g,f)<Rules.BOSS and not Rules.immune(g,f,"radicato") and Rules.share(g,f)>.2 else 0.,"AAA":2.5+(45.-d.energy)*.05,"FFG":1.5+.7*(many-1),"FGG":5. if ice else 1.4,"AFF":2.+.9*many,"AGG":(88.-g.health)*.1 if c.shield<8. else 0.,"AAF":1.7+1.1*(many-1),"AAG":2.9 if not c.has("haste.sospeso") and Rules.share(g,f)>.4 else 0.,"AFG":3.6 if c.marked(f.key,"esposto")<=0. and Rules.share(g,f)>.3 else 1.6}.get(id,0.)
 		if spec=="criomante" and id.count("G")>1: v += 1.
 		if spec=="arcanista" and "A" in id: v += .7
 		if spec=="piromante" and "F" in id: v += .5
