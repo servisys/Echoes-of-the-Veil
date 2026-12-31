@@ -49,6 +49,7 @@ func run():
 	g.land.road.rehearse(g,"campioni")
 	g.duel.lessons = 4
 	g.duel.welcomed = true
+	g.duel.briefed = true
 	g.path.choose("guerriero")
 	g.refresh()
 	g.close()
@@ -172,6 +173,8 @@ func run():
 		g.remaining[7970] = wax.vital/2+1
 		wax.cracks = 3 if how=="echo" else 0
 		wax.root = 0. if how=="echo" else 2.
+		if how=="echo" and g.duel.tactical:
+			g.duel.lent = {"primed":true,"main":7970}
 		wound(7970,8,how)
 		pass_time(.1)
 		assert(g.foes.size()<=1,how)

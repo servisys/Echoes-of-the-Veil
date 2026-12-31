@@ -98,6 +98,9 @@ func measure():
 	margin = margin.clamp(Vector2.ZERO,Vector2.ONE*120.)
 
 func center(key: int) -> Vector2:
+	if key==KEY_R and g.duel.tactical:
+		# Beside the six rounds of war_bar.gd.
+		return Vector2(size.x-margin.y,size.y)+Vector2(-474,-318)
 	if RING.has(key):
 		return Vector2(size.x-margin.y,size.y)+RING[key][0]
 	if MENU.has(key):
@@ -118,6 +121,8 @@ func area(key: int) -> Rect2:
 func offered(key: int) -> bool:
 	if key==KEY_N:
 		return true
+	if key==KEY_X and g.duel.tactical and g.duel.fighting:
+		return false
 	if not g.buttons[key].visible or g.duel.on and not g.duel.known(g,key):
 		return false
 	var text: String = g.buttons[key].text

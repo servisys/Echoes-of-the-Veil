@@ -73,15 +73,16 @@ var crumbs := 0.
 var lent := {}
 var flow_ := {}
 var yard
-
-func _init():
-	tactical = true
+# Where each ability stands in the second row, by class: the player's order.
+var slots := {}
 
 func screen() -> Hud:
 	return WarHud.new()
 
 func start(g):
 	g_ = g
+	tactical = true
+	g.CharacterSheet.Trade.Talents.war = true
 	super.start(g)
 	narrow = true
 
@@ -92,11 +93,30 @@ func begin(g,data):
 	var had = data.get_value("duel","guerra",0) if data else 0
 	grown_to = clampi(had,0,99) if had is int else 0
 	welcomed = welcomed and grown_to>0
+	var rows = data.get_value("duel","fila",{}) if data else {}
+	slots = {}
+	if rows is Dictionary:
+		for id in rows:
+			if rows[id] is Array and rows[id].size()==6 and range(6).all(func(i): return i in rows[id]):
+				slots[id] = rows[id]
 
 func store(data: ConfigFile):
 	super.store(data)
 	data.set_value("duel","compagni",company)
 	data.set_value("duel","guerra",grown_to)
+	data.set_value("duel","fila",slots)
+
+func slot_key(g,i: int) -> int:
+	return BAR[slots.get(g.path.vocation,range(6))[i]]
+
+func swap(g,a: int,b: int):
+	var row_: Array = slots.get(g.path.vocation,range(6)).duplicate()
+	var kept = row_[a]
+	row_[a] = row_[b]
+	row_[b] = kept
+	slots[g.path.vocation] = row_
+	if not trial:
+		g.save()
 
 # --------------------------------------------------------- the class at war
 
@@ -642,6 +662,9 @@ func hold(g,f,id: String,seconds: float,value:=1.):
 
 # The friend an ability of care goes to: the one chosen, or who is worse off.
 func helped(g) -> int:
+	# The mouse over a companion counts more than the one chosen.
+	if hud.over>=0 and Rules.standing(g,hud.over):
+		return hud.over
 	if friend_>=0 and Rules.standing(g,friend_):
 		return friend_
 	return g.craft.c.weakest(24.)
@@ -948,6 +971,9 @@ func sealing(_f) -> bool:
 	return chain==2
 
 func daze(g,f,seconds: float):
+	if not on:
+		super.daze(g,f,seconds)
+		return
 	hold(g,f,"stordito",minf(seconds,3.))
 
 func crack(g,_f,_count:=1):
@@ -1129,10 +1155,10 @@ func band() -> Array:
 	return g_.raid.mates if g_ and g_.raid.on() else (squad if squad.all(func(m): return m.here) else [])
 
 func prey(g,foe=null) -> Vector3:
-	return g.hero.position if foe==null or g.raid.on() else Rules.spot(g,Rules.quarry(g,foe))
+	return g.hero.position if foe==null or not on or g.raid.on() else Rules.spot(g,Rules.quarry(g,foe))
 
 func guarded(foe=null) -> bool:
-	return foe!=null and g_!=null and not g_.raid.on() and Rules.quarry(g_,foe)>0
+	return on and foe!=null and g_!=null and not g_.raid.on() and Rules.quarry(g_,foe)>0
 
 func enroll(g,foe):
 	Rules.enlist(g,foe)
@@ -1140,7 +1166,7 @@ func enroll(g,foe):
 
 # Those who keep the habits written for them, and only learn to hate.
 func old_way(g,foe) -> bool:
-	return g.raid.on() or foe.get("breed")!=null or foe.get("folk")!=null or foe.get("bird")!=null or foe.get("calling")==true
+	return not on or g.raid.on() or foe.get("breed")!=null or foe.get("folk")!=null or foe.get("bird")!=null or foe.get("calling")==true
 
 func compose(g,foe,at: Vector3):
 	foe.weave = ""
@@ -1209,14 +1235,14 @@ func swinging(g,foe,dt: float) -> bool:
 
 func graze_or_mate(g,foe) -> bool:
 	foe.light = true
-	if g.raid.on():
+	if not on or g.raid.on():
 		return true
 	return Rules.strike(g,foe,Rules.quarry(g,foe),foe.LIGHT)
 
 func landed(g,foe,hit: bool) -> bool:
 	if foe.weave:
 		return Rules.finish(g,foe)
-	if g.raid.on():
+	if not on or g.raid.on():
 		return super.landed(g,foe,hit)
 	var sung: bool = foe.chant!=""
 	var who := Rules.quarry(g,foe)
@@ -1249,7 +1275,8 @@ func arm_of(g,foe,usual: float,aim: Vector3) -> float:
 	var arm: float = Tactics.FAR+1.5 if foe.duty in [Tactics.HEAL,Tactics.CAST,Tactics.CALLER] and not Rules.silent(foe) else usual
 	return arm if arm<4.5 or sight(g,foe.actor.position,aim) else 2.4
 
-const CALLED := 7970
+# Far from the numbers that the lands give to their own.
+const CALLED := 990000
 
 func can_call(g,_f) -> bool:
 	return range(CALLED,CALLED+6).any(func(k): return not g.foes.has(k))

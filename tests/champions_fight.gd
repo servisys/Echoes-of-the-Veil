@@ -123,6 +123,8 @@ func fight(id: String,group: String,level: int) -> Dictionary:
 			press(d.advised)
 		g._physics_process(STEP)
 		clock += STEP
+		if '--trace' in OS.get_cmdline_user_args() and int(clock*30.)%120==0:
+			print('%.0f hp%d adv%d %s sel=%s '%[clock,g.health,d.advised,d.reason,f.title if f else ''],g.foes.values().map(func(x): return [x.title,x.key,g.remaining[x.key],x.vital,snappedf(x.actor.position.distance_to(here),.1),x.alert,x.held.keys(),x.gifts,x.aloft]))
 		if g.panel:
 			g.close()
 		if g.health<had:

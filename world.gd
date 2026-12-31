@@ -1507,7 +1507,7 @@ func _input(event):
 			return
 		if duel.tactical and event.shift_pressed and event.physical_keycode>=KEY_1 and event.physical_keycode<=KEY_6:
 			# The second row. By place on the keyboard: with Maiusc a digit is a sign.
-			action(901+event.physical_keycode-KEY_1)
+			action(duel.slot_key(self,event.physical_keycode-KEY_1))
 			get_viewport().set_input_as_handled()
 			return
 		if duel.tactical and event.alt_pressed and event.physical_keycode>=KEY_1 and event.physical_keycode<=KEY_5:
@@ -1527,6 +1527,9 @@ func _input(event):
 		key_attack = false
 	var finger_mouse: bool = event is InputEventMouse and event.device==InputEvent.DEVICE_ID_EMULATION
 	if event is InputEventMouseButton and not finger_mouse and event.pressed and not panel and not mouse_look:
+		if event.button_index==MOUSE_BUTTON_LEFT and duel.tactical and duel.on and duel.hud.touched(event.position):
+			get_viewport().set_input_as_handled()
+			return
 		# The small map has signs to look closer, and takes the wheel over it.
 		var wheel: int = {MOUSE_BUTTON_WHEEL_UP:-1,MOUSE_BUTTON_WHEEL_DOWN:1}.get(event.button_index,0)
 		if event.button_index==MOUSE_BUTTON_LEFT and compass.press(event.position) or wheel and compass.over(event.position):
@@ -1597,6 +1600,9 @@ func _input(event):
 				action(pressed)
 			return
 		if panel:
+			return
+		if duel.tactical and duel.on and duel.hud.touched(event.position,true):
+			get_viewport().set_input_as_handled()
 			return
 		if compass.press(event.position):
 			get_viewport().set_input_as_handled()

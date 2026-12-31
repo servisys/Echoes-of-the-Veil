@@ -55,7 +55,7 @@ func _process(dt):
 		for i in 4:
 			home.append(g.note.get_offset(i))
 	# Sentences stand over the two bars, clear of the plates of the enemies.
-	var rise: float = -204. if g.skin.arranged==1 else -g.battle_bar.TALL-160.
+	var rise: float = -204. if g.skin.arranged==1 else -g.battle_bar.TALL-(212. if g.duel.tactical else 160.)
 	if g.note.anchor_top!=1. or g.note.offset_top!=rise:
 		var tall: float = g.note.size.y
 		g.note.anchor_top = 1.
@@ -355,7 +355,7 @@ func plate(f):
 	if f.wind>0.:
 		chant(Rect2(at.x-46,at.y+13,92,9),f,false)
 		if f.singing():
-			letters(BOLD,at+Vector2(-90,46),"Interrompi!" if g.parry_wait<=0. else f.verse(),180,big(17,25),GOLD)
+			letters(BOLD,at+Vector2(-90,46),"Interrompi!" if g.parry_wait<=0. and not f.firm else f.verse(),180,big(17,25),GOLD)
 
 func width() -> float:
 	return g.duel.WIDE if g.skin.arranged==1 else g.duel.NARROW

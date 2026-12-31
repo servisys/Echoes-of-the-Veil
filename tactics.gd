@@ -219,7 +219,7 @@ static func worth(foe) -> float:
 	var breed = foe.get("breed")
 	if breed!=null:
 		return 3. if breed==2 else 0.
-	return [0.,4.,3.,1.,1.][foe.duty]+(2. if foe.get("folk")=="prefica" else 0.)
+	return [0.,4.,3.,1.,1.,0.,2.,3.,4.][foe.duty]+(2. if foe.get("folk")=="prefica" else 0.)
 
 # Whom Isola would send away: the most troublesome of those not being struck.
 static func spare(g):

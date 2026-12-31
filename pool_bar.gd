@@ -54,10 +54,18 @@ func _draw():
 	var phone: bool = g.skin.arranged==1
 	var wide: float = g.duel.WIDE if phone else g.duel.NARROW
 	var tall := 13. if phone else 9.
-	var at := Vector2((size.x-wide)*.5-(40. if phone else 0.),size.y-(20. if phone else g.battle_bar.TALL+25.))
+	var at := Vector2((size.x-wide)*.5-(40. if phone else 0.),size.y-(20. if phone else g.battle_bar.TALL+(72. if g.duel.tactical else 25.)))
 	var tint := Color(plan.tint)
 	var pixels := 19 if phone else 15
 	var base := at.y+tall*.5+pixels*.34
+	var word: String = c.status()
+	if c.shield>=1.:
+		word = "Scudo %d"%int(c.shield)+("   " if word else "")+word
+	if g.duel.tactical and g.duel.pooled(g):
+		# The great bar above already shows it: see war_hud.gd.
+		if word:
+			letters(Vector2(at.x,base),word,HORIZONTAL_ALIGNMENT_CENTER,wide,pixels,tint.lightened(.35))
+		return
 	draw_texture_rect_region(Emblem.SHEET,Rect2(at+Vector2(-28,tall*.5-13),Vector2(26,26)),Emblem.piece(plan.icon),tint)
 	if plan.get("pips",false):
 		var n := int(c.cap)
@@ -73,8 +81,5 @@ func _draw():
 		draw_rect(Rect2(at,Vector2(wide,tall)).grow(2.),Color("6e5637"),false,1.)
 		draw_rect(Rect2(at,Vector2(wide*clampf(c.pool/c.cap,0.,1.),tall)),tint.darkened(.12))
 	letters(Vector2(at.x-230.,base),"%s %d"%[plan.name,int(c.pool)],HORIZONTAL_ALIGNMENT_RIGHT,196,pixels,Color("e8dcc4"))
-	var word: String = c.status()
-	if c.shield>=1.:
-		word = "Scudo %d"%int(c.shield)+("   " if word else "")+word
 	if word:
 		letters(Vector2(at.x+wide+10.,base),word,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,tint.lightened(.35))

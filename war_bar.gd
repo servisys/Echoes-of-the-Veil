@@ -4,25 +4,65 @@ extends Control
 # class in the tactical combat, Maiusc+1 to Maiusc+6. Click, touch, tooltip.
 const BOLD = preload("res://assets/fonts/alegreya-latin-700-normal.woff2")
 const Emblem = preload("res://emblem.gd")
-const WIDTH := 48.
-const BOX := Vector2(44,46)
+const WIDTH := 64.
+const BOX := Vector2(61,48)
+# On a phone they are six rounds above the others, under the same thumb.
+const ROUND := 34.
+const FIRST := Vector2(-52,-318)
+const APART := 75.
 var g
 var hovered := -1
 var drawn := []
+var held := -1
 
 func setup(game):
 	g = game
 	name = "WarBar"
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	g.place(self,-WIDTH*3.,-g.battle_bar.TALL-54.,WIDTH*6.,BOX.y,.5,1.)
+	arrange()
 	mouse_exited.connect(func(): hovered = -1)
 
+func phone() -> bool:
+	return g.skin.arranged==1
+
+var placed := -1
+func arrange():
+	if placed==g.skin.arranged:
+		return
+	placed = g.skin.arranged
+	if get_parent()==null:
+		g.hud.add_child(self)
+	if phone():
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	else:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+		offset_left = -WIDTH*3.
+		offset_right = WIDTH*3.
+		offset_top = -g.battle_bar.TALL-56.
+		offset_bottom = offset_top+BOX.y
+
+func center(i: int) -> Vector2:
+	return Vector2(size.x-g.deck.margin.y,size.y)+FIRST-Vector2(APART*i,0)
+
+# The ability under a finger, 0 for none.
+func under(point: Vector2,finger:=false) -> int:
+	if visible and phone():
+		for i in 6:
+			if point.distance_to(center(i))<ROUND+4.:
+				return g.duel.slot_key(g,i)
+	elif visible and finger and get_global_rect().has_point(point):
+		return g.duel.slot_key(g,at(point.x-global_position.x))
+	return 0
+
 func _process(_dt):
-	visible = g.duel.on and g.battle_bar.visible and g.craft.active and not g.forms.beast()
+	arrange()
+	visible = g.duel.on and not g.panel and g.craft.active and not g.forms.beast() and (g.deck.visible and (g.duel.fighting or g.battle_bar.current()!=null and not g.deck.offered(KEY_E)) if phone() else g.battle_bar.visible)
 	if not visible:
 		return
 	var d = g.duel
-	var now := [hovered,g.path.vocation,g.path.level(),d.advised,snappedf(d.gcd,.05)]
+	var now := [hovered,g.path.vocation,g.path.level(),d.advised,held,d.slots.get(g.path.vocation),snappedf(d.gcd,.05)]
 	for key in d.BAR:
 		now.append([d.known(g,key),snappedf(d.waits(g,key),.1),d.free_(g,key),d.check(g,key,true)==""])
 	if now!=drawn:
@@ -35,24 +75,38 @@ func at(x: float) -> int:
 func _gui_input(event):
 	if event is InputEventMouseMotion:
 		hovered = at(event.position.x)
-	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and event.device!=InputEvent.DEVICE_ID_EMULATION:
-		g.action(g.duel.BAR[at(event.position.x)])
+	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.device!=InputEvent.DEVICE_ID_EMULATION:
+		# A click uses it, dragging it onto another changes their places.
+		if event.pressed:
+			held = at(event.position.x)
+		elif held>=0:
+			var there := at(event.position.x)
+			if there==held:
+				g.action(g.duel.slot_key(g,there))
+			elif Rect2(Vector2(0,-20),size+Vector2(0,40)).has_point(event.position):
+				g.duel.swap(g,held,there)
+			held = -1
+		queue_redraw()
 		accept_event()
 
 func _get_tooltip(where: Vector2) -> String:
 	var d = g.duel
-	var key: int = d.BAR[at(where.x)]
+	var key: int = d.slot_key(g,at(where.x))
 	var r: Array = d.row(g,key)
 	if not d.known(g,key):
 		return "%s • La impari al livello %d"%[r[d.Kits.NAME],r[d.Kits.LV]]
-	return "Maiusc+%d • %s%s\n%s\n%s"%[at(where.x)+1,r[d.Kits.NAME],d.hud.price_words(key),r[d.Kits.WHAT],d.words(g,key)[1]]
+	return "Maiusc+%d • %s%s\n%s\n%s\nTrascinala su un’altra per scambiarle"%[at(where.x)+1,r[d.Kits.NAME],d.hud.price_words(key),r[d.Kits.WHAT],d.words(g,key)[1]]
 
 func _draw():
 	if not g.craft.active:
 		return
 	var d = g.duel
+	if phone():
+		for i in 6:
+			disc(d.slot_key(g,i),center(i))
+		return
 	for i in 6:
-		paint(self,d.BAR[i],Rect2(Vector2(i*WIDTH+2.,0),BOX),str(i+1),hovered==i)
+		paint(self,d.slot_key(g,i),Rect2(Vector2(i*WIDTH+2.,-4. if held==i else 0.),BOX),str(i+1),hovered==i)
 
 func paint(on: CanvasItem,key: int,box: Rect2,letter: String,over: bool):
 	var d = g.duel
@@ -67,7 +121,7 @@ func paint(on: CanvasItem,key: int,box: Rect2,letter: String,over: bool):
 	var low := Color("070608").lerp(c,.14 if glow else .04)
 	on.draw_polygon([box.position,box.position+Vector2(box.size.x,0),box.end,box.position+Vector2(0,box.size.y)],[top,top,low,low])
 	var middle := box.position+Vector2(box.size.x*.5,20)
-	var side := 30.
+	var side := 32.
 	on.draw_texture_rect_region(Emblem.SHEET,Rect2(middle-Vector2.ONE*side*.5,Vector2.ONE*side),Emblem.piece("lock" if shut else r[d.Kits.ICON]),ink)
 	var left: float = d.waits(g,key)
 	if not shut and left<=0. and d.gcd>.05 and d.pause_of(g,key)>0.:
@@ -79,8 +133,8 @@ func paint(on: CanvasItem,key: int,box: Rect2,letter: String,over: bool):
 		on.draw_string(BOLD,box.position+Vector2(0,28),"%d"%ceili(left) if left>=3. else "%.1f"%left,HORIZONTAL_ALIGNMENT_CENTER,box.size.x,18)
 	on.draw_rect(box,Color("ffe39a") if glow else (Color("e0b977") if over else Color("5a4730")),false,3. if lit else (2. if glow else 1.))
 	var word: String = r[d.Kits.NAME]
-	var pixels := 11
-	while pixels>7 and BOLD.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x>box.size.x+2.:
+	var pixels := 12
+	while pixels>9 and BOLD.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x>box.size.x+2.:
 		pixels -= 1
 	if BOLD.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x>box.size.x+4.:
 		word = word.get_slice(" ",0)
@@ -88,3 +142,32 @@ func paint(on: CanvasItem,key: int,box: Rect2,letter: String,over: bool):
 	on.draw_string(BOLD,box.position+Vector2(3,11),"M"+letter,HORIZONTAL_ALIGNMENT_LEFT,28,11,Color("fff1cb") if not shut else Color("6f675e"))
 	on.draw_string_outline(BOLD,box.position+Vector2(-2,box.size.y-4),word,HORIZONTAL_ALIGNMENT_CENTER,box.size.x+4,pixels,4,Color(0,0,0,.8))
 	on.draw_string(BOLD,box.position+Vector2(-2,box.size.y-4),word,HORIZONTAL_ALIGNMENT_CENTER,box.size.x+4,pixels,Color("e8dcc4") if not shut else Color("7a7168"))
+
+# One round of the phone: symbol, name, price or pause.
+func disc(key: int,where: Vector2):
+	var d = g.duel
+	var r: Array = d.row(g,key)
+	var shut: bool = not d.known(g,key)
+	var good: bool = d.check(g,key,true)==""
+	var lit: bool = not shut and (d.free_(g,key) or d.advised==key)
+	var c := Color(r[d.Kits.TINT]) if not shut else Color("5d5650")
+	draw_circle(where+Vector2(0,3),ROUND+2.,Color(0,0,0,.42),true,-1,true)
+	draw_circle(where,ROUND,Color(Color("241f26").lerp(c,.5 if lit else (.26 if good else .12)),.88),true,-1,true)
+	draw_arc(where,ROUND,0,TAU,40,Color("120d0b"),4.,true)
+	draw_arc(where,ROUND-1.,0,TAU,40,Color("ffe39a") if lit else Color("8a6a3f"),4. if d.free_(g,key) and not shut else 2.2,true)
+	var side := 34.
+	draw_texture_rect_region(Emblem.SHEET,Rect2(where-Vector2(side*.5,side*.5+5.),Vector2.ONE*side),Emblem.piece("lock" if shut else r[d.Kits.ICON]),c if good or shut else c.lerp(Color("6d655c"),.7))
+	var left: float = d.waits(g,key)
+	if not shut and left>.05:
+		draw_circle(where,ROUND-3.,Color("060508b8"),true,-1,true)
+		say_(where+Vector2(0,8),"%d"%ceili(left) if left>=3. else "%.1f"%left,24,Color("f3e9d6"))
+	elif not shut and d.gcd>.05 and d.pause_of(g,key)>0.:
+		draw_arc(where,ROUND-5.,-PI*.5,-PI*.5+TAU*clampf(d.gcd/d.PAUSE,0.,1.),30,Color(1,1,1,.6),4.,true)
+	var word: String = r[d.Kits.NAME] if not shut else "Liv. %d"%r[d.Kits.LV]
+	if word.length()>11:
+		word = word.get_slice(" ",0)
+	say_(where+Vector2(0,ROUND-3.),word,15 if word.length()<9 else 13,Color("f3e9d6") if not shut else Color("9a9088"))
+
+func say_(where: Vector2,text: String,pixels: int,tint: Color):
+	draw_string_outline(BOLD,where-Vector2(60,0),text,HORIZONTAL_ALIGNMENT_CENTER,120,pixels,6,Color(0,0,0,.85))
+	draw_string(BOLD,where-Vector2(60,0),text,HORIZONTAL_ALIGNMENT_CENTER,120,pixels,tint)

@@ -63,7 +63,7 @@ func live():
 		foe = g.battle_bar.current() if g.battle_bar.current() else foe
 		if Guide.exposed(g,here) and g.foes.values().any(func(x): return x.wind>0. and x.contains(here) and x.wind<x.duration*.72):
 			way = Guide.exit_vector(g)
-		elif foe.actor.position.distance_to(here)>d.reach(g,foe)-.3:
+		elif foe.actor.position.distance_to(here)>d.reach(g,foe)-.3 or d.tactical and not d.sight(g,here,foe.actor.position):
 			way = foe.actor.position-here
 		if d.casting.is_empty() and d.gcd<=0. and d.advised:
 			press(d.advised)

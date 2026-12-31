@@ -76,6 +76,8 @@ func play(careful: bool) -> Array:
 
 func run():
 	seed(11)
+	# The fight of before the tactical one, still there by choice: see war.gd.
+	load("res://duel.gd").style = "classico"
 	g = preload("res://world.tscn").instantiate()
 	g.file = "user://duel-%d.cfg"%Time.get_ticks_usec()
 	root.add_child(g)

@@ -15,7 +15,6 @@ const MANA := 100.
 const PRAYER := [16.,9.]
 const GREAT := [36.,16.]
 var mana := MANA
-var cursed := 0.
 var bite := 0.
 var think := 0.
 var prey = null
@@ -107,6 +106,8 @@ func tick(g,dt: float):
 		body.position = g.craft.stride(g.hero.position,FOLLOW[slot%2].rotated(Vector3.UP,g.hero.rotation.y))
 		body.position.y = ground(g,body.position)
 	var before := body.position
+	if prey and not is_instance_valid(prey.actor):
+		prey = null
 	think -= dt
 	if think<=0.:
 		think = THINK

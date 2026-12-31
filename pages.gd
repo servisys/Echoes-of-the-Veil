@@ -643,6 +643,8 @@ static func options(g,main: Control):
 			g.gauge.turn(not g.gauge.visible)
 			again.call()},
 		{"id":"Company","icon":"account-group","tint":"8a5a9c","title":"Compagnia privata","line":"Gioca con amici che ti hanno mandato un invito.","caption":"Amici","verb":"Entra","act":g.invite_menu,"off":g.descent.level>0,"why":"Prima torna in valle."}]
+	if g.duel.on and not g.party:
+		tools.append({"id":"Fight","icon":"sword-cross","tint":"8e3f2f","title":"Combattimento   •   "+("Tattico" if g.duel.tactical else "Classico"),"line":"Abilità della tua classe, compagni che ti seguono, tipo di combattimento.","caption":"Tattico" if g.duel.tactical else "Classico","verb":"Apri","act":func(): preload("res://war_pages.gd").open(g)})
 	tools.append({"id":"Licence","icon":"script-text","tint":"6a5236","title":"Regole di gioco","line":"Caratteristiche, tiri di dado e Classe Armatura seguono, adattate, le regole aperte della quinta edizione.","more":Dice.LICENCE,"caption":"Regole"})
 	var screen = Folio.Glass.page()
 	if screen and screen.can():

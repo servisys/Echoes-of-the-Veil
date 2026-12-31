@@ -139,7 +139,8 @@ func place(g,p: int):
 		if foe.duty==Tactics.BRUTE:
 			Tactics.bear(foe)
 			foe.plate_.hide()
-		foe.title = plan[3] if plan[3] else Tactics.DUTY[plan[1]][0]
+		if plan[3]:
+			foe.title = plan[3]
 		enter(g,foe,p,1.)
 
 func enter(g,foe,p: int,_part: float):

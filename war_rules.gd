@@ -105,6 +105,9 @@ const HOLDS := {
 	"difeso":["Protetto","shield-sun","ffe08a",""]}
 
 static func tier(g,f) -> int:
+	if f.key in [-5,-16,-51,-52]:
+		# The first guardians of the valley and of the crypt can be held, a little.
+		return STRONG
 	if f.get("boss")==true or f.key<g.land.road.FIRST or f.get("folk") in ["giurato","ferrante"]:
 		return BOSS
 	if f is Husk and f.kind in [Husk.HERALD,Husk.KING,Husk.VOICE,Husk.OTHER,Husk.HELM,Husk.TWIN,Husk.BOATSWAIN,Husk.MASTER] or f.get("breed")==4 and g.encounter.full(g,f)>1200:

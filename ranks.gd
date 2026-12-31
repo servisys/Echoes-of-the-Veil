@@ -152,7 +152,7 @@ static func easy(g,zone: String) -> String:
 
 # ------------------------------------------------------- what the hero gains
 
-const MASTERY := {"Tank":"Maestria del ruolo • I colpi ti feriscono il 12% in meno","Melee":"Maestria del ruolo • Far scoppiare tre crepe ferisce il 20% in più",
+const MASTERY := {"Tank":"Maestria del ruolo • I colpi ti feriscono il 12% in meno","Melee":"Maestria del ruolo • Un colpo grande riuscito in pieno ferisce il 20% in più",
 	"Ranged":"Maestria del ruolo • Da oltre 7 metri ferisci il 10% in più","Caster":"Maestria del ruolo • Chi è fermo subisce il 15% in più","Healer":"Maestria del ruolo • Le tue cure rendono il 20% in più"}
 
 static func veteran(level_: int) -> float:
@@ -193,7 +193,7 @@ static func take(g,damage: float,f=null) -> float:
 # ------------------------------------------------------------- the champions
 
 enum {ARMOUR,FURY,BLOOD,SHIELDED,CALLER}
-const GIFTS := [["Corazza","aeb8c8","Tre crepe, o un nemico fermo, aprono la corazza"],["Furia","ff5a34","Sotto metà vita diventa più veloce"],["Sangue","e0304a","Se il suo colpo pesante ti prende, si cura"],
+const GIFTS := [["Corazza","aeb8c8","Il segno della tua classe, o un nemico fermo, apre la corazza"],["Furia","ff5a34","Sotto metà vita diventa più veloce"],["Sangue","e0304a","Se il suo colpo pesante ti prende, si cura"],
 	["Scorta","f0c860","Finché un compagno gli sta vicino subisce molto meno"],["Richiamo","9d7bff","A metà vita chiama due dei suoi"]]
 const BARE := 9.
 const ESCORT := 14.

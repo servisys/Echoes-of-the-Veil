@@ -7,13 +7,14 @@ extends "res://duel_hud.gd"
 # of the class.
 const GREY := Color("a9a4a0")
 const CELL := 48.
-const ROW := 52.
+const ROW := 60.
 # Orders, with their symbol.
 const ORDERS := [["attacca","sword-cross"],["difendi","shield"],["segui","run-fast"],["tieni","lock"],["concentra","crosshairs"]]
 var strip := Rect2()
 var frames := []
 var orders := []
-var hovered := -1
+# The companion under the mouse, -1 for none.
+var over := -1
 var second
 
 func setup(game):
@@ -147,9 +148,13 @@ func party_frames():
 	d.below = at.y+side+big(30,36)
 
 # A finger or the mouse on a companion or on an order.
-func touched(point: Vector2) -> bool:
-	if not visible:
+func touched(point: Vector2,finger:=false) -> bool:
+	if not visible or g.panel:
 		return false
+	var key: int = second.under(point,finger)
+	if key:
+		g.action(key)
+		return true
 	for o in orders:
 		if o[0].grow(3.).has_point(point):
 			g.duel.command(g,o[1])
@@ -166,6 +171,12 @@ func _draw():
 	g.duel.below = 0.
 	super._draw()
 	party_frames()
+	over = -1
+	if g.skin.arranged==0:
+		var mouse := get_global_mouse_position()
+		for f in frames:
+			if f[0].has_point(mouse):
+				over = f[1]
 
 func own():
 	var d = g.duel
@@ -236,3 +247,14 @@ func price_words(key: int) -> String:
 func price_line(key: int) -> String:
 	g.duel.price(g)
 	return price_words(key)
+
+func paint_medal(medal: Control,key: int):
+	if not g.duel.BAR.has(key):
+		super.paint_medal(medal,key)
+		return
+	var deck = g.deck
+	var before: CanvasItem = deck.on
+	deck.on = medal
+	deck.round_plate(Vector2(52,52),46.,tint_of(key),.35,false)
+	medal.draw_texture_rect_region(Emblem.SHEET,Rect2(Vector2(26,24),Vector2(52,52)),Emblem.piece(g.duel.row(g,key)[g.duel.Kits.ICON]),tint_of(key).lightened(.12))
+	deck.on = before
