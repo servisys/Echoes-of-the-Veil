@@ -540,7 +540,7 @@ func tick(g,dt: float) -> bool:
 	var arm: float = g.duel.Tactics.arm(self,REACH[kind] if kind!=SHADE or shade!=1 else 8.)
 	if g.duel.tactical:
 		arm = g.duel.arm_of(g,self,arm,aim)
-	var stray := leash if leash else (LEASH if kind<HERALD else COURT)
+	var stray := (leash if leash else (LEASH if kind<HERALD else COURT))*(2.2 if pressed>0. else 1.)
 	if not alert:
 		alert = gap<notice*g.land.sides.veil()*g.ride.hush() and actor.position.distance_to(post)<stray
 	elif actor.position.distance_to(post)>stray or gap>maxf(NOTICE*2.,stray-6.) and kind!=SOLDIER:

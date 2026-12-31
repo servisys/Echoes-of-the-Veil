@@ -105,7 +105,7 @@ func fight(id: String,level: int,row: int,style: String,mates:=[]) -> Dictionary
 		was = g.health
 		low = mini(low,g.health)
 		if flag("trace") and int(clock*30)%30==0 and f and is_instance_valid(f.actor):
-			print("%3.0f hp%3d %s%3.0f c%s gcd%.1f %s adv[%s: %s] foe%3d%% %s w%.1f q%d gap%.1f %s woes%s procs%s m%s"%[clock,g.health,d.res(g)[0].left(3),d.amount(g),snappedf(g.craft.c.pool,.1),d.gcd,d.casting.get("key",""),d.label(g,d.advised) if d.advised else "-",d.reason,100*d.Rules.share(g,f),f.chant if f.wind>0. else "",f.wind,d.Rules.quarry(g,f),f.actor.position.distance_to(here),f.held.keys(),d.woes.keys(),d.procs.keys(),d.squad.map(func(m): return int(m.life))])
+			print("%3.0f hp%3d %s%3.0f c%s gcd%.1f %s adv[%s: %s] foe%3d%% %s w%.1f q%d gap%.1f %s woes%s procs%s m%s %s"%[clock,g.health,d.res(g)[0].left(3),d.amount(g),snappedf(g.craft.c.pool,.1),d.gcd,d.casting.get("key",""),d.label(g,d.advised) if d.advised else "-",d.reason,100*d.Rules.share(g,f),f.chant if f.wind>0. else "",f.wind,d.Rules.quarry(g,f),f.actor.position.distance_to(here),f.held.keys(),d.woes.keys(),d.procs.keys(),d.squad.map(func(m): return int(m.life)),"|".join(g.foes.values().filter(func(o): return d.engaged(g,o)).map(func(o): return "%s%s %d"%[o.title.left(9),o.get("phase"),100*d.Rules.share(g,o)]))])
 	g.stick = Vector2.ZERO
 	return {"won":row in d.beaten,"time":clock-maxf(0.,began),"left":g.health,"low":low,"hurt":hurt,"used":used,"tonics":3-g.satchel.tonics,"cut":d.broken}
 

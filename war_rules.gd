@@ -172,6 +172,7 @@ static func settle(g,f):
 static func age(g,f,dt: float):
 	f.fixed_left = maxf(0.,f.fixed_left-dt)
 	f.hoarse = maxf(0.,f.hoarse-dt)
+	f.pressed = maxf(0.,f.pressed-dt)
 	for id in f.held.keys():
 		f.held[id][0] -= dt
 		if f.held[id][0]<=0.:

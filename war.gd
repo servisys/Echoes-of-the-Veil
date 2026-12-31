@@ -68,6 +68,8 @@ var slowed := 0
 var refused_ := ""
 var refused_wait := 0.
 var pulse := 0.
+# What rounding a wound left out, for the next one.
+var crumbs := 0.
 var lent := {}
 var flow_ := {}
 var yard
@@ -798,6 +800,9 @@ func art_moment(g,key: int,f) -> String:
 		return ""
 	var sort := ""
 	var why := ""
+	if key==KEY_5 and g.craft.active and g.craft.c.trade.page.has("bodies"):
+		# To change body is a choice, not a blow.
+		return "cambia corpo" if g.craft.c.advise()==g.craft.PLACE[0] else ""
 	if Lore.own(g,key):
 		var p: Dictionary = g.craft.page(key-KEY_5)
 		sort = Lore.kind(p)[0]
@@ -950,6 +955,7 @@ func crack(g,_f,_count:=1):
 		fill(g,6.)
 
 func struck(g,f,how: String,damage: int) -> int:
+	f.pressed = 8.
 	wake(g,f)
 	if how!="auto" and Rules.held(f,"trasformato")>0.:
 		Rules.loosen(f,"trasformato")
@@ -985,7 +991,7 @@ func struck(g,f,how: String,damage: int) -> int:
 			luck(g,"bestia")
 	f.cracks = 3 if marked(g,f) else 0
 	f.fading = 2.
-	return maxi(1,int(Rules.suffer(g,f,float(damage),how)))
+	return maxi(1,int(Rules.suffer(g,f,damage*(Kits.TUNE[g.path.vocation][0] if g.craft.active and crediting==0 else 1.),how)))
 
 # What the first blow leaves by its own nature.
 func near_blow(g,f):
@@ -1045,7 +1051,10 @@ func share(g,foe) -> float:
 
 func soak(g,f,damage: int) -> int:
 	var part: float = f.strain if f.strain>0. else f.force_()*Rules.force(g,f)
-	damage = maxi(1,int(damage*part*SCALE*role(g).soak*(GENTLE if g.path.level()<=2 and lessons<PACKS.size() else 1.)))
+	# What is worn and what one is born with take away at most a third.
+	var whole: float = maxf(damage,Rules.harm(f)*.67)*part*SCALE*role(g).soak*(Kits.TUNE[g.path.vocation][1] if g.craft.active else 1.)*(GENTLE if g.path.level()<=2 and lessons<PACKS.size() else 1.)+crumbs
+	damage = maxi(1,int(whole))
+	crumbs = clampf(whole-damage,-1.,1.)
 	var kind_: String = res(g)[3]
 	if kind_=="furia":
 		fill(g,3.+damage*.7)
@@ -1257,6 +1266,8 @@ func call_in(g,f,kind_:=0,part:=.45,name_:=""):
 		foe.vital = maxi(20,int(g.encounter.full(g,f)*part/maxf(1.,share(g,f)/share_of(g,foe))))
 		foe.harm = maxi(5,int(Rules.harm(f)*.7))
 		foe.rank = f.rank
+		# It follows the fight of who called it, wherever that goes.
+		foe.leash = maxf(30.,f.get("leash") if f.get("leash") else 0.)
 		if name_:
 			foe.title = name_
 		g.foes[key] = foe

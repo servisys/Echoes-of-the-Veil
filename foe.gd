@@ -68,6 +68,8 @@ var rests := {}
 var weave := ""
 var plan_ := []
 var firm := false
+# Seconds since it was last hurt: until then it does not give up so soon.
+var pressed := 0.
 var on := 0
 var strain := 0.
 # Nothing but an interruption breaks what a great one is preparing.

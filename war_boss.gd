@@ -22,7 +22,7 @@ var fury := 0.
 func _init(land,id: int,place: Vector3):
 	super(land,id,HERALD,place,3)
 	title = "Custode della Frattura"
-	vital = 3300
+	vital = 6200
 	harm = 15
 	enlisted = true
 	actor.scale *= 1.12
