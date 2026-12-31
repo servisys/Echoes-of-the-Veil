@@ -23,7 +23,7 @@ const MINUTE = 60e3, DAY = 86400e3
 const TRIP = 30 * MINUTE, PROOF = 10 * MINUTE
 // How long an app waits for its person, and how often it asks, in seconds.
 const ASK = 10 * MINUTE, EVERY = 5
-const APPS = ['windows', 'android']
+const APPS = ['windows', 'android', 'ios']
 const BODY = 3 << 20, SAVE = 200000
 
 const WORDS = {

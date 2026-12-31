@@ -96,7 +96,7 @@ func run():
 	# From the sources, and in an app without an address, there is no account.
 	Account.site = site
 	assert(not Account.on())
-	Native.trial = "android"
+	Native.trial = OS.get_environment("VEIL_APP") if OS.has_environment("VEIL_APP") else "android"
 	assert(Account.on())
 	Account.site = ""
 	assert(not Account.on())
@@ -139,7 +139,7 @@ func run():
 	await poll()
 	assert(seen("Code") and Account.one.kept.secret==secret)
 	await network(true)
-	assert((await browser("/auth/app/look",{"code":word})).app=="android")
+	assert((await browser("/auth/app/look",{"code":word})).app==Native.trial)
 	await browser("/auth/app/allow",{"code":word})
 	await poll()
 	await at_ease()

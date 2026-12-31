@@ -142,7 +142,7 @@ func enter():
 		return
 	said = ""
 	var secret := base64url(Crypto.new().generate_random_bytes(32))
-	var reply := await post("/auth/app/ask",{"app":"android" if Native.phone() else "windows","key":base64url(secret.sha256_buffer())},"")
+	var reply := await post("/auth/app/ask",{"app":"ios" if Native.apple() else "android" if Native.phone() else "windows","key":base64url(secret.sha256_buffer())},"")
 	if reply.code!=200:
 		door(trouble(reply))
 		return

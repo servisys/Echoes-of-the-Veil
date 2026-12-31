@@ -28,7 +28,9 @@ static func ask() -> PackedFloat64Array:
 		if answer.size()==4 and answer[3]>0.:
 			return answer
 	if Native.phone():
-		return measure(DisplayServer.window_get_size(),DisplayServer.get_display_safe_area(),DisplayServer.screen_get_dpi())
+		# Apple says how many points make one of its own, the same a page reads.
+		var dpi := roundi(DisplayServer.screen_get_scale()*160.) if OS.has_feature("ios") else DisplayServer.screen_get_dpi()
+		return measure(DisplayServer.window_get_size(),DisplayServer.get_display_safe_area(),dpi)
 	return PackedFloat64Array([0.,0.,0.,0.])
 
 # The installed game on a phone: the same numbers from the points of the glass,

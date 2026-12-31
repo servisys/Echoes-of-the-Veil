@@ -177,7 +177,7 @@ static func ways_out(g) -> VBoxContainer:
 		line.add_child(plain(g,"Heroes","Torna ai personaggi",leave.bind(g)))
 		if Cloud.one:
 			line.add_child(plain(g,"SignOut","Rientra nell’account" if Cloud.one.state=="out" else "Esci dall’account",sign_out.bind(g)))
-	if g.Native.on():
+	if g.Native.on() and not g.Native.apple():
 		var out := plain(g,"Leave","Chiudi il gioco",g.Native.leave.bind(g))
 		out.tooltip_text = "Versione "+g.Native.version()
 		line.add_child(out)
@@ -337,7 +337,8 @@ static func chosen(g,side: Control,message: String):
 				g.who = Heroes.tidy(value)
 			open(g)),"Nome"))
 	tools.add_child(seal("Look","human-male","7a4a5c",56*Emblem.big,"Cambia aspetto",reshape.bind(g,seat),"Aspetto"))
-	tools.add_child(seal("Export","undo-variant","3f74a4",56*Emblem.big,"Salva una copia da portare altrove",export.bind(g,seat),"Esporta"))
+	if moves(g):
+		tools.add_child(seal("Export","undo-variant","3f74a4",56*Emblem.big,"Salva una copia da portare altrove",export.bind(g,seat),"Esporta"))
 	side.add_child(above.duplicate())
 	side.add_child(remove(g,seat))
 
@@ -360,6 +361,10 @@ static func empty(g,side: Control,message: String):
 	fresh.add_theme_font_size_override("font_size",roundi(20*Emblem.big))
 	fresh.add_theme_stylebox_override("normal",slab(g,true,"6a2b1a"))
 	side.add_child(fresh)
+	var below := space.duplicate()
+	if not moves(g):
+		side.add_child(below)
+		return
 	var from: Button = g.button("Importa da un file",import.bind(g))
 	from.name = "Import"
 	from.custom_minimum_size.y = 66
@@ -368,7 +373,6 @@ static func empty(g,side: Control,message: String):
 	var hint := Folio.words("Un file esportato da un altro dispositivo diventa un nuovo personaggio. Quelli che hai già restano come sono.",16,"a99c88")
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	side.add_child(hint)
-	var below := space.duplicate()
 	side.add_child(below)
 
 static func play(g,seat: int):
@@ -435,7 +439,7 @@ static func farewell(g,seat: int):
 		side.add_child(Folio.words("Salvataggio illeggibile",30,"ff9f7c"))
 	body.add_child(side)
 	side.add_child(Folio.words("Sparisce per sempre%s, con il livello, gli oggetti e la storia. Non si può annullare."%(" da qui e dal tuo account" if Cloud.one else " da questo dispositivo"),20,"ffb98a"))
-	if data:
+	if data and moves(g):
 		side.add_child(Folio.words("Se un giorno potresti rivolerlo, annulla e usa prima Esporta.",17))
 	var ends := HBoxContainer.new()
 	ends.add_theme_constant_override("separation",14)
@@ -464,6 +468,11 @@ static func erase(g,seat: int):
 	open(g,"%s è stato eliminato."%("Il personaggio "+Heroes.called(data) if data else "Il file"))
 
 # -------------------------------------------------------- other devices
+
+# The engine has no window for files on iPhone and iPad (4.7.2): there the
+# characters travel with the account.
+static func moves(g) -> bool:
+	return not g.Native.apple()
 
 static func export(g,seat: int):
 	var data := Heroes.read(Heroes.path(seat))

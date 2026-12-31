@@ -297,6 +297,14 @@ The account is one setting, `config/account_site`: empty, as in the sources, the
 
 Every start asks for the newest version, and an older one does not go on. `public_web.py` writes `versione.json` beside the page: a mark of the page itself, and for each app the words signed by the build. It goes out with the page, so after the files it names. In the page a script at the top (`FRESH`) compares the mark, takes the new page past the cache of the browser and starts again, once for each version. Without a network, or without an answer, one plays. Nobody is interrupted while playing: they meet it at the list of the characters. An older version online never replaces a newer one.
 
+### iPhone and iPad
+`scripts/ios.sh` exports the Xcode project from a commit, on Linux too; `ios-mac.sh`, copied inside it, compiles, signs and sends it from a Mac. The settings of iOS are written on the disposable copy by `ios-project.py` and not in `project.godot` or `export_presets.cfg`: a change there costs every Windows and Android player a full download. The trial is `it.layertre.echoes.prova`, the public game `it.layertre.echoes`; Apple never lets an identifier change after the first upload.
+
+- **No updates in pieces.** Rule 2.5.2 of the App Store forbids code that is downloaded and changes what an app does, so the first scene is `world.tscn` and `renew.gd` does nothing there: TestFlight and the App Store bring new versions. `ota.gd` calls every phone "android": it must never run on iOS.
+- `Native.apple()` is iPhone or iPad. No button closes the app, as Apple asks, and Esporta and Importa are not shown because the engine (4.7.2) has no window for files there.
+- The service must know the app `ios` (`APPS` in `service.mjs`) before the first game goes out.
+- For the App Store, not for testers of the team, two things are missing: the entrance in a window of the system (ASWebAuthenticationSession) instead of Safari, which Apple has refused to others, and a direct way to delete the account (5.1.1 v).
+
 ### Updates in pieces
 An installed game takes only the files that changed. `boot.tscn` is its first scene (`run/main_scene.windows`, `.android`): it asks for the version for at most four seconds, brings what is missing and opens `world.tscn`, so nobody closes or installs anything. `ota.gd` does the work. Each build leaves a `.pezzi` file beside the installer (`scripts/pieces.py`): all the files of the game one after the other, their list with SHA-256, and the signed words. The game compares the list with what it has, asks the server for those stretches (Range, three lines, resumed after a break) and makes one pack in `user://aggiornamento`, which holds everything that differs from the installer. The engine lays it over the installed files at every start, before any of the game is read. The installed files are never touched. Any version updates to any other, and the files that an earlier pack already holds are not taken again.
 

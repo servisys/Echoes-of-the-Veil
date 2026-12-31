@@ -1,14 +1,14 @@
 extends Node
 
 # What the page does around the game in a browser (scripts/public_web.py), for
-# the installed game on Windows and Android: the notice about age, the whole
+# the installed game on Windows, Android, iPhone and iPad: the notice about age, the whole
 # screen, the Back button and the way out. Nothing here runs in a browser or
 # from the sources.
 const TITLE = preload("res://assets/fonts/cinzel-latin-700-normal.woff2")
 const TEXT = preload("res://assets/fonts/alegreya-latin-700-normal.woff2")
 const FILE := "user://schermo.cfg"
 const ADULT := "user://adulto.cfg"
-# Tests put "windows" or "android" here.
+# Tests put "windows", "android" or "ios" here.
 static var trial := ""
 static var screen: Screen
 var g
@@ -17,7 +17,12 @@ static func on() -> bool:
 	return trial!="" or (OS.has_feature("template") and not OS.has_feature("web") and DisplayServer.get_name()!="headless")
 
 static func phone() -> bool:
-	return trial=="android" or (trial=="" and on() and OS.has_feature("mobile"))
+	return trial in ["android","ios"] or (trial=="" and on() and OS.has_feature("mobile"))
+
+# iPhone and iPad. Apple wants no button that closes an app, and brings the new
+# versions itself.
+static func apple() -> bool:
+	return trial=="ios" or (trial=="" and on() and OS.has_feature("ios"))
 
 static func desk() -> bool:
 	return on() and not phone()
@@ -167,6 +172,9 @@ func gate():
 		b.custom_minimum_size = Vector2(300,76)
 		b.add_theme_font_size_override("font_size",24)
 		row.add_child(b)
+	if apple():
+		# One leaves with the gesture of the system; the notice stays until then.
+		row.get_node("No").hide()
 
 func grown(layer: Node):
 	var data := ConfigFile.new()

@@ -549,13 +549,13 @@ test('an app does nothing but play: no page speaks as an app, no app as the page
 })
 
 test('the session of an app renews, is closed alone from the page, and falls with the account', async () => {
-	const { env, clock, enter, post, count } = await open(), one = installed(env), two = installed(env, 'android'), three = installed(env)
+	const { env, clock, enter, post, count } = await open(), one = installed(env), two = installed(env, 'android'), three = installed(env, 'ios')
 	await enter('google')
 	for (const app of [one, two, three]) { await post('auth/app/allow', { code: (await app.ask()).code }); clock.now += 1000 }
 	// As if they had entered before one alone could play.
 	await base.q`UPDATE sessioni SET gioca = 1`
 	const { apps } = await post('me')
-	assert.deepEqual(apps.map(a => a.app), ['windows', 'android', 'windows'])
+	assert.deepEqual(apps.map(a => a.app), ['ios', 'android', 'windows'])
 	assert.ok(!one.key.startsWith(apps[0].id) && one.key.startsWith(apps[2].id))
 	assert.equal((await post('api/app/close', { id: apps[2].id })).status, 200)
 	assert.equal((await one.ready()).status, 401)

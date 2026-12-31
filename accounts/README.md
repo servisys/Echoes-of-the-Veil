@@ -16,7 +16,7 @@ Un Worker di Cloudflare con un database D1, allo stesso indirizzo della pagina.
 
 L'app non incontra mai Entra e non ha cookie: la fa entrare la persona, dalla pagina dell'account. È lo schema dei dispositivi di RFC 8628.
 
-1. L'app genera un segreto, 32 byte casuali in base64url (43 caratteri), e manda `POST /auth/app/ask` con `{"app": "windows" | "android", "key": <SHA-256 del segreto, in base64url senza =>}`. Riceve `code`, `page`, `seconds` (600) ed `every` (5).
+1. L'app genera un segreto, 32 byte casuali in base64url (43 caratteri), e manda `POST /auth/app/ask` con `{"app": "windows" | "android" | "ios", "key": <SHA-256 del segreto, in base64url senza =>}`. Riceve `code`, `page`, `seconds` (600) ed `every` (5).
 2. Mostra il codice come `BCDF-GHJK` e apre `page` nel browser del sistema.
 3. La persona entra come sempre, confronta il codice e conferma. La pagina non conferma mai da sola. Il codice arriva nell'indirizzo e la pagina lo toglie subito; se il collegamento non si apre, si scrive a mano da COLLEGA UN'APP, nella pagina dell'account.
 4. L'app chiede `POST /auth/app/ready` ogni `every` secondi: `{"result": "wait"}`, poi `{"result": "in", "player": …, "email": …}`. Un 401 dice che il codice è scaduto o rifiutato: si ricomincia con un segreto nuovo.

@@ -41,7 +41,9 @@ var seen := 0
 var begun := 0
 
 static func begin(world):
-	if not world.Account.on():
+	# On iPhone and iPad TestFlight or the App Store bring the new versions, and
+	# the words for Android must not be read there.
+	if not world.Account.on() or Native.apple():
 		return
 	if not one:
 		one = new()

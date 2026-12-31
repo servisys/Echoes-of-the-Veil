@@ -104,7 +104,7 @@
 		scrollTo(0,0);
 	}
 	const play = () => location.assign(GAME);
-	const SYSTEMS = {windows:'Windows',android:'Android'};
+	const SYSTEMS = {windows:'Windows',android:'Android',ios:'iPhone e iPad'};
 	const day = ms => new Date(+ms).toLocaleDateString('it-IT',{day:'numeric',month:'long'});
 	const way = name => name ? (WAYS.find(([like]) => like.test(name))||[0,name])[1] : 'Codice via email';
 

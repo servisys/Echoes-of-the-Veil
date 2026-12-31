@@ -65,6 +65,27 @@ func run():
 	n.back()
 	assert(not g.choosing and not g.panel)
 	g.free()
+	# iPhone and iPad: no button closes the app, no file window, no installer.
+	Native.trial = "ios"
+	assert(Native.phone() and Native.apple() and not Native.desk())
+	g = await world(file)
+	g.CharacterSheet.open(g,7)
+	assert(g.panel.find_child("WaysOut",true,false) and not g.panel.find_child("Leave",true,false))
+	Roster.open(g)
+	await process_frame
+	Roster.select(g,0)
+	await process_frame
+	assert(g.panel.find_child("Look",true,false) and not g.panel.find_child("Export",true,false))
+	Roster.select(g,1)
+	await process_frame
+	assert(g.panel.find_child("Create",true,false) and not g.panel.find_child("Import",true,false))
+	var old: String = g.Account.site
+	g.Account.site = "https://echoes.example"
+	assert(g.Account.on())
+	g.Renew.begin(g)
+	assert(g.Renew.one==null)
+	g.Account.site = old
+	g.free()
 	# Windows: the whole screen can be left and is remembered.
 	var held := FileAccess.get_file_as_string(Native.FILE) if FileAccess.file_exists(Native.FILE) else ""
 	DirAccess.remove_absolute(Native.FILE)
