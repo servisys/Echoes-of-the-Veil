@@ -209,17 +209,22 @@ void main(){
 	}
 	imageStore(to,at,vec4(all_>0.?sum/all_:here.rgb,here.a));
 }"
+# The light is added to every sample of the picture, before its edges are
+# smoothed: laid on the smoothed picture it would leave each blade of grass
+# with a stair of pixels.
+const COVER := "#version 460
+void main(){gl_Position=vec4(vec2(gl_VertexIndex==1?3.:-1.,gl_VertexIndex==2?3.:-1.),0.,1.);}"
 const LAY := "
-layout(local_size_x=8,local_size_y=8) in;
+layout(location=0) out vec4 light_;
 layout(set=0,binding=6) uniform sampler2D light;
 layout(set=0,binding=7) uniform sampler2D paint;
 layout(set=0,binding=8) uniform sampler2D glint;
-layout(rgba16f,set=0,binding=9) restrict uniform image2D picture;
+layout(set=0,binding=9) uniform sampler2D picture;
 layout(set=0,binding=10) uniform sampler2D gone;
 layout(push_constant) uniform Push{int show;int a;int b;int c;};
 void main(){
-	ivec2 at=ivec2(gl_GlobalInvocationID.xy);ivec2 size=imageSize(picture);
-	if(at.x>=size.x||at.y>=size.y) return;
+	light_=vec4(0.);
+	ivec2 at=ivec2(gl_FragCoord.xy);ivec2 size=textureSize(picture,0);
 	vec2 uv=(vec2(at)+.5)/vec2(size);
 	float d=textureLod(depth,uv,0.).r;
 	if(d<=0.) return;
@@ -237,7 +242,7 @@ void main(){
 	sum/=all_;bright/=all_;away/=all_;
 	// Mist lies over this light as over the rest.
 	float mist=exp(-fog.a*far);
-	vec4 was=imageLoad(picture,at);
+	vec4 was=texelFetch(picture,at,0);
 	vec3 base=textureLod(paint,uv,0.).rgb;
 	// The even light that stood for the bounces gives way to the true one.
 	vec3 add=(base*max(max(sum*1.7,fog_low.rgb*.3)-fog_low.rgb,-was.rgb/max(base*mist,vec3(.0001)))+bright)*mist;
@@ -245,11 +250,11 @@ void main(){
 	// the foot of a lamp would be left green.
 	vec3 less_=max(vec3(0.),-away*base*mist);vec3 room=max(vec3(0.),was.rgb+add)/max(less_,vec3(1e-6));
 	add-=less_*min(1.,.94*min(room.r,min(room.g,room.b)));
-	if(show==1) {was.rgb=vec3(0.);add=sum;}
-	if(show==2) {was.rgb=vec3(0.);add=base;}
-	if(show==3) {was.rgb=vec3(0.);add=n*.5+.5;}
-	if(show==4) {was.rgb=vec3(0.);add=fract(p);}
-	imageStore(picture,at,vec4(was.rgb+add,was.a));
+	if(show==1) add=sum-was.rgb;
+	if(show==2) add=base-was.rgb;
+	if(show==3) add=n*.5+.5-was.rgb;
+	if(show==4) add=fract(p)-was.rgb;
+	light_=vec4(add,0.);
 }"
 const SCOPE := &"rays"
 const LAMPS := 24
@@ -283,6 +288,7 @@ var frame := 0
 var past := Projection()
 var past_eye := Vector3.ZERO
 var said := ""
+var lay_kind := -1
 
 static func able() -> bool:
 	var card := RenderingServer.get_rendering_device()
@@ -300,11 +306,15 @@ func _init():
 	state.mag_filter = RenderingDevice.SAMPLER_FILTER_LINEAR
 	smooth_ = rd.sampler_create(state)
 	view = rd.uniform_buffer_create(16*(4*3+1+3+2+1+2+LAMPS*2))
-	for one in [["join",JOIN],["ease",EASE],["lay",LAY]]:
+	for one in [["join",JOIN],["ease",EASE]]:
 		var source := RDShaderSource.new()
 		source.source_compute = HEAD+one[1]
 		shaders[one[0]] = made(source,one[0])
 		pipes[one[0]] = rd.compute_pipeline_create(shaders[one[0]])
+	var over := RDShaderSource.new()
+	over.source_vertex = COVER
+	over.source_fragment = HEAD+LAY
+	shaders.lay = made(over,"lay")
 	var source := RDShaderSource.new()
 	source.source_raygen = HEAD.replace("#version 460","#version 460\n#extension GL_EXT_ray_tracing : require")+THINGS+RAYS
 	source.source_closest_hit = HEAD.replace("#version 460","#version 460\n#extension GL_EXT_ray_tracing : require")+THINGS+MEET
@@ -321,7 +331,7 @@ func _init():
 
 func made(source: RDShaderSource,name: String) -> RID:
 	var code := rd.shader_compile_spirv_from_source(source)
-	for wrong in [code.compile_error_compute,code.compile_error_raygen,code.compile_error_closest_hit,code.compile_error_miss]:
+	for wrong in [code.compile_error_compute,code.compile_error_vertex,code.compile_error_fragment,code.compile_error_raygen,code.compile_error_closest_hit,code.compile_error_miss]:
 		if wrong:
 			said = name+": "+wrong
 			push_error(said)
@@ -417,11 +427,39 @@ func _render_callback(_kind,data: RenderData):
 		var to: String = ["a","b"][i%2]
 		work("ease",base.slice(2)+[seen(6,pic.call(from)),written(7,pic.call(to))],small,[1,2,4,8][i])
 		from = to
-	work("lay",base.slice(2)+[seen(6,pic.call(from)),seen(7,paint,true),seen(8,pic.call("shine%d"%now)),written(9,buffers.get_color_texture()),seen(10,pic.call("c"))],wide,show)
+	# With no samples there is nothing to lay it on: rays.gd asks for them.
+	if buffers.get_msaa_3d()!=RenderingServer.VIEWPORT_MSAA_DISABLED:
+		lay(buffers.get_color_texture(true),base.slice(2)+[seen(6,pic.call(from)),seen(7,paint,true),seen(8,pic.call("shine%d"%now)),seen(9,buffers.get_color_texture()),seen(10,pic.call("c"))])
 	rd.draw_command_end_label()
 	past = ahead
 	past_eye = at.origin
 	frame += 1
+
+func lay(on: RID,given: Array):
+	var frame_ := FramebufferCacheRD.get_cache_multipass([on],[],1)
+	var kind := rd.framebuffer_get_format(frame_)
+	if lay_kind!=kind:
+		lay_kind = kind
+		if pipes.has("lay"):
+			rd.free_rid(pipes.lay)
+		var many := RDPipelineMultisampleState.new()
+		many.sample_count = rd.framebuffer_format_get_texture_samples(kind)
+		var plus := RDPipelineColorBlendStateAttachment.new()
+		plus.enable_blend = true
+		plus.src_color_blend_factor = RenderingDevice.BLEND_FACTOR_ONE
+		plus.dst_color_blend_factor = RenderingDevice.BLEND_FACTOR_ONE
+		plus.src_alpha_blend_factor = RenderingDevice.BLEND_FACTOR_ZERO
+		plus.dst_alpha_blend_factor = RenderingDevice.BLEND_FACTOR_ONE
+		var mix := RDPipelineColorBlendState.new()
+		mix.attachments = [plus]
+		pipes.lay = rd.render_pipeline_create(shaders.lay,kind,-1,RenderingDevice.RENDER_PRIMITIVE_TRIANGLES,RDPipelineRasterizationState.new(),many,RDPipelineDepthStencilState.new(),mix)
+	var set_ := UniformSetCacheRD.get_cache(shaders.lay,0,given)
+	var list := rd.draw_list_begin(frame_)
+	rd.draw_list_bind_render_pipeline(list,pipes.lay)
+	rd.draw_list_bind_uniform_set(list,set_,0)
+	rd.draw_list_set_push_constant(list,PackedInt32Array([show,0,0,0]).to_byte_array(),16)
+	rd.draw_list_draw(list,false,1,3)
+	rd.draw_list_end()
 
 func work(name: String,given: Array,size: Vector2i,push:=-1):
 	var set_ := UniformSetCacheRD.get_cache(shaders[name],0,given)

@@ -24,9 +24,9 @@ N0=len(Y['p'])-240
 THROATS=np.load(os.path.join(HERE,'throats.npz'));JOINTS_=[str(j) for j in THROATS['joints']]
 import re
 # The colour of the body, see SCULPTED in visage.gd.
-FLESH_=dict(zip((0,1,2,4,5,6,7,8,9,10,11),[np.array([float(x) for x in m.split(',')]) for m in re.findall(r'Vector3\(([^)]*)\)',open(os.path.join(HERE,'..','visage.gd')).read().split('const SCULPTED')[1].split('}')[0])]))
+FLESH_=dict(zip((0,1,2,3,4,5,6,7,8,9,10,11),[np.array([float(x) for x in m.split(',')]) for m in re.findall(r'Vector3\(([^)]*)\)',open(os.path.join(HERE,'..','visage.gd')).read().split('const SCULPTED')[1].split('}')[0])]))
 # Whose neck is slender, man and woman, as RAGS in garb.gd.
-LEAN_={0:(1,1),1:(1,1),2:(0,1),4:(1,1),5:(0,1),6:(1,1),7:(1,1),8:(0,0),9:(1,1),10:(0,1),11:(0,1)}
+LEAN_={0:(1,1),1:(1,1),2:(0,1),3:(0,1),4:(1,1),5:(0,1),6:(1,1),7:(1,1),8:(0,0),9:(1,1),10:(0,1),11:(0,1)}
 FIT=[fit(s) for s in(0,1)];IDS=head(FIT[0][0])[1];assert len(IDS)==N0
 def smooth(a,b,x):x=np.clip((x-a)/(b-a),0,1);return x*x*(3-2*x)
 unit=lambda v:v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-12)
@@ -41,7 +41,7 @@ class Clay:
     def push(s,m,d):s.p+=np.c_[s.s*d[0]*m,d[1]*m,d[2]*m]
     def bump(s,c,r,d,one=0):s.push(s.at(c,r,one),d)
     def wide(s,m,k):s.p[:,0]+=s.p[:,0]*(k-1)*m
-exec(open(os.path.join(HERE,'peoples.py')).read())
+for f_ in('peoples.py','feline.py'):exec(open(os.path.join(HERE,f_)).read())
 # ------------------------------------------------------------------- noise
 RNG=np.random.default_rng(5);PERM=RNG.permutation(4096);GRAD=unit(RNG.normal(size=(4096,3)))
 def noise3(p,scale):
@@ -106,10 +106,11 @@ def spread(uv,tri,values,side):
         if not m.any():continue
         v=l0[m][:,None]*values[t[0]]+l1[m][:,None]*values[t[1]]+l2[m][:,None]*values[t[2]];out[gy[m],gx[m]]=v;hit[gy[m],gx[m]]=True
     near=distance_transform_edt(~hit,return_distances=False,return_indices=True);return out[near[0],near[1]],hit
-def engrave(h,P,name,strength):
-    """Relief in metres on the surface becomes a picture of slopes."""
+def engrave(h,P,name,strength,rough):
+    """Relief in metres on the surface becomes a picture of slopes in red and
+    green. Blue, that follows from them, holds how rough the skin is."""
     du=np.linalg.norm(np.gradient(P,axis=1),axis=2);dv=np.linalg.norm(np.gradient(P,axis=0),axis=2);du=gaussian_filter(du,2)+1e-6;dv=gaussian_filter(dv,2)+1e-6
-    x=np.gradient(h,axis=1)/du*strength;y=np.gradient(h,axis=0)/dv*strength;n=np.dstack([-x,y,np.ones_like(h)]);n/=np.linalg.norm(n,axis=2,keepdims=True)
+    x=np.gradient(h,axis=1)/du*strength;y=np.gradient(h,axis=0)/dv*strength;n=np.dstack([-x,y,np.ones_like(h)]);n/=np.linalg.norm(n,axis=2,keepdims=True);n[...,2]=gaussian_filter(np.clip(rough,0,1),1.6)*2-1
     Image.fromarray(((n*.5+.5)*255).clip(0,255).astype('u1')).save(IMAGES+name+'.webp',quality=80,method=6)
 heads={};SHAPES=[];PLAIN={}
 def eyeballs(base,sex,i):
@@ -129,6 +130,12 @@ def eyeballs(base,sex,i):
                     if np.linalg.norm(n)<1e-12:continue
                     tri.append(t if n@nor[t[2]]<0 else (t[0],t[2],t[1]))
     return np.array(pts),np.array(nor),np.array(uv),np.array(tri),out
+def widen(P,r,moved,wide,slant):
+    """Larger eyes, higher outside: the lids turn and grow round the ball."""
+    if wide==1 and not slant:return P
+    for s,d in zip((1,-1),moved):
+        e=np.array([s*.0325,-.135,1.6245]);c=e+d;w=np.exp(-(((r-e)/[.0200,.045,.0165])**2).sum(1)**1.5)[:,None];v=P-c;a=-s*slant;t=np.c_[v[:,0]*math.cos(a)+v[:,2]*math.sin(a),v[:,1],-v[:,0]*math.sin(a)+v[:,2]*math.cos(a)];P=P*(1-w)+(c+t*[wide,1.,wide])*w
+    return P
 for i in WHO:
     people=PEOPLES[i]
     for sex in [int(c) for c in os.environ.get('SEXES','01')]:
@@ -144,6 +151,7 @@ for i in WHO:
         # Lids and balls move together: whatever pushes the middle of the eye pushes the ball.
         near=[np.exp(-((r-[s*.0325,-.135,1.6245])**2).sum(1)/.010**2) for s in(1,-1)];moved_=[((P-body_)*m[:,None]).sum(0)/m.sum() for m in near];soft_=P-body_
         for m,d in zip(near,moved_):w=np.clip(m*1.6,0,1)[:,None];P=P*(1-w)+(body_+d)*w
+        wide_,slant_=people.get('eye',lambda s:(1.,0.))(sex);P=widen(P,r,moved_,wide_,slant_)
         # The neck is one with the head: from the edge of the jaw it follows the
         # body (throats.npz) and goes in under the shoulders. Its bones pass from
         # those of the head to those of the body, so that it bends.
@@ -171,7 +179,7 @@ for i in WHO:
                 if turn__%2:P[ring]=.7*P[ring]+.15*(P[RINGS[k-1]]+P[RINGS[k+1]])
         ball=full.copy()
         for s,d in zip((1,-1),moved_):
-            idx=np.arange(14598,14742);idx=idx[ball[idx,0]*s>0];ball[idx]+=d
+            idx=np.arange(14598,14742);idx=idx[ball[idx,0]*s>0];ball[idx]+=d;mid_=(ball[idx].min(0)+ball[idx].max(0))/2;ball[idx]=mid_+(ball[idx]-mid_)*(1+(wide_-1)*.45)+[0,(wide_-1)*.008,0]
         n=normals(P,Q);middle=np.array([0,-.04,1.63]);n*=np.sign(np.median(((P-middle)*n)[:N0].sum(1)))
         ep,en,euv,etri,balls=eyeballs(ball,sex,i)
         # No lid goes into the ball.
@@ -186,8 +194,8 @@ for i in WHO:
         CU=gaussian_filter(CU,2.5);AO=gaussian_filter(AO,1.5)
         h,col,rough=people['skin'](RR,PP,NN,AO,CU,sex)
         face=np.exp(-((RR-[0,-.15,1.60])**2).sum(-1)/.05**2);tone_=FLESH_[i]*1.06;g_=smooth(.15,.95,DOWN)[...,None]*.85;col=col*(1-g_)+tone_*1.02*(.55+.45*np.clip(AO,0,1))[...,None]*(1+.10*noise3(PP,120.)+.05*noise3(PP+3,260.))[...,None]*g_
-        engrave(h,PP,'face_%d%d_normal'%(i,sex),people.get('depth',1.))
-        rgba=np.dstack([np.clip(col,0,1)*255,np.clip(rough,0,1)*255]).astype('u1');Image.fromarray(rgba).save(IMAGES+'face_%d%d_color.webp'%(i,sex),quality=88,method=6,exact=True,alpha_quality=70)
+        engrave(h,PP,'face_%d%d_normal'%(i,sex),people.get('depth',1.),rough)
+        Image.fromarray((np.clip(col,0,1)*255).astype('u1')).save(IMAGES+'face_%d%d_color.webp'%(i,sex),quality=88,method=6)
         face=np.exp(-((RR-[0,-.15,1.60])**2).sum(-1)/.05**2);print('INFO:x mean',i,sex,(np.dstack([col*face[...,None]]).reshape(-1,3).sum(0)/face.sum()).round(3))
         shapes={}
         for kind,rows in KINDS:

@@ -208,7 +208,7 @@ func north():
 		s.put(r,Vector3(0,2.55,0),Vector3(1.9,.24,.3),"4a3830")
 		s.put(r,Vector3(0,1.2,0),Vector3(1.3,2.3,.12),"6a8a7a")
 		s.put(r,Vector3(.45,1.2,.1),Vector3(.1,.1,.1),"d7ac62")
-		s.put(r,Vector3(1.2,1.9,.1),Vector3(.24,.34,.24),"ffcb78")
+		s.burner(r,Vector3(1.2,1.9,.1),true)
 		s.light(r,Vector3(1.2,1.9,.5),Color("ffb060"),1.8,8.)
 		s.seal(r,130.))
 	# A washing line that holds only the wind.

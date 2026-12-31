@@ -81,7 +81,7 @@ func floor_boards():
 		for i in 80:
 			var x := -25.+i*.633
 			var half := sqrt(maxf(1.,25.4*25.4-x*x))
-			j.box("wood" if (i*7)%5 else "dark",Vector3(x,-.05,.4*sin(i*3.)),Vector3(.59,.09,half*2.))
+			j.box("wood" if (i*7)%5 else "dark",Vector3(x,-.05,.4*sin(i*3.)),Vector3(.622,.09,half*2.))
 		for i in 26:
 			var a := i*TAU/26.
 			j.bar("dark",Vector3(sin(a)*24.6,-3.,cos(a)*24.6),Vector3(sin(a)*24.6,.95+.2*sin(i*3.),cos(a)*24.6),.13)

@@ -31,7 +31,9 @@ void fragment(){
 	float open=smoothstep(13.,16.,abs(p.x));
 	float height=texture(chart,(vec2(p.x+614.,p.y+162.)/2.+.5)/vec2(475.,181.)).r;
 	shore=mix(shore,smoothstep(-1.15,-.72,height+.22*(current-.5)+.16*(chop-.5)),open);
-	color=mix(color,vec3(.34,.43,.4),shore*smoothstep(.33,.74,foam+.19*chop));
+	// In the open lands the edge is wet mud and a thin line of foam, no pale lace.
+	vec3 rim=mix(vec3(.34,.43,.4),mix(vec3(.085,.09,.08),vec3(.22,.27,.26),smoothstep(.62,.8,foam)),open);
+	color=mix(color,rim,shore*smoothstep(mix(.33,.1,open),mix(.74,.55,open),foam+.19*chop));
 	// White water where the fall of the mountain comes down, monte_scena.gd.
 	float under=length((p-vec2(-369.8,22.7))*vec2(1.,.72));
 	if(under<11.){

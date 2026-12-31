@@ -44,6 +44,17 @@ static func plain() -> StandardMaterial3D:
 		paints["pale"] = m
 	return paints["pale"]
 
+# Wood of floors, hulls and stalls: art/boards.py, laid along each board.
+static func timber() -> StandardMaterial3D:
+	if not paints.has("wood"):
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = load("res://assets/materials/boards.webp")
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		m.roughness = .85
+		paints["wood"] = m
+	return paints["wood"]
+
 # Pieces of one material become one mesh, so the whole cart costs a few draws.
 class Joiner:
 	var sets := {}
@@ -54,7 +65,32 @@ class Joiner:
 			var tool := SurfaceTool.new()
 			tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 			sets[tint] = tool
-		sets[tint].append_from(mesh,0,at)
+		sets[tint].append_from(board(tint,mesh,at.origin) if soft and tint in ["wood","dark"] else mesh,0,at)
+	# A piece of wood with the grain along its length. No two boards of a floor
+	# or a hull are of the same age, nor cut from the same place.
+	func board(tint: String,mesh: Mesh,o: Vector3) -> ArrayMesh:
+		var pieces: Array = mesh.surface_get_arrays(0)
+		var points: PackedVector3Array = pieces[Mesh.ARRAY_VERTEX]
+		var ways: PackedVector3Array = pieces[Mesh.ARRAY_NORMAL]
+		var by_chance := fposmod(sin(o.x*12.99+o.y*7.23+o.z*4.14)*437.5,1.)
+		var size := mesh.get_aabb().size
+		var l := size.max_axis_index()
+		var a := (l+1)%3
+		var b := (l+2)%3
+		var places := PackedVector2Array()
+		places.resize(points.size())
+		for i in points.size():
+			var p := points[i]
+			places[i] = Vector2((p[b] if absf(ways[i][a])>absf(ways[i][b]) else p[a])*.8+by_chance*7.3,p[l]*.32+by_chance*3.1)
+		var colours := PackedColorArray()
+		colours.resize(points.size())
+		colours.fill(Color(TINTS[tint])*(.8+.2*by_chance))
+		pieces[Mesh.ARRAY_TEX_UV] = places
+		pieces[Mesh.ARRAY_COLOR] = colours
+		pieces[Mesh.ARRAY_TANGENT] = null
+		var whole := ArrayMesh.new()
+		whole.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,pieces)
+		return whole
 	func box(tint: String,at: Vector3,size: Vector3,turn:=Vector3.ZERO):
 		var mesh := BoxMesh.new()
 		mesh.size = size
@@ -80,12 +116,15 @@ class Joiner:
 			var colours := PackedColorArray()
 			colours.resize(pieces[Mesh.ARRAY_VERTEX].size())
 			colours.fill(Color(TINTS[tint]))
-			pieces[Mesh.ARRAY_COLOR] = colours
+			if not soft or not tint in ["wood","dark"]:
+				pieces[Mesh.ARRAY_COLOR] = colours
 			var part := ArrayMesh.new()
 			part.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,pieces)
 			var iron = tint=="iron"
 			if soft and tint in ["straw","sack","bone","coral"]:
 				iron = "pale"
+			elif soft and not iron:
+				iron = "wood"
 			if not whole.has(iron):
 				whole[iron] = SurfaceTool.new()
 				whole[iron].begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -93,7 +132,7 @@ class Joiner:
 		for iron in whole:
 			var node := MeshInstance3D.new()
 			node.mesh = whole[iron].commit()
-			node.material_override = load("res://cart.gd").plain() if iron is String else load("res://cart.gd").paint(iron)
+			node.material_override = load("res://cart.gd").plain() if str(iron)=="pale" else load("res://cart.gd").timber() if str(iron)=="wood" else load("res://cart.gd").paint(iron)
 			node.visibility_range_end = 70.
 			if iron is bool and iron:
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

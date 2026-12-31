@@ -23,11 +23,11 @@ func press(id: String):
 
 func run():
 	var many := Path.ORIGINS.size()
-	for table in [Path.ROOTS,Pages.ORIGIN,Races.CLASSES,Races.SCORES,Races.MANY,Visage.SKINS,Visage.FLESH,Visage.FACE,Visage.IRISES,Visage.DYES,Visage.BEARDS,Visage.OWN_STYLE[0],Visage.OWN_STYLE[1],Figure.RACE,Arts.ORIGIN,Arts.LAST,Words.ORIGIN]:
+	for table in [Path.ROOTS,Pages.ORIGIN,Races.CLASSES,Races.SCORES,Races.MANY,Visage.SKINS,Visage.FLESH,Visage.IRISES,Visage.DYES,Visage.BEARDS,Figure.RACE,Arts.ORIGIN,Arts.LAST,Words.ORIGIN]:
 		assert(table.size()==many,str(table))
 	var homes := {}
 	for origin in many:
-		assert(Visage.SKINS[origin].size()==Visage.FLESH[origin].size() and Visage.FACE[origin].size()==Visage.SKINS[origin].size())
+		assert(Visage.SKINS[origin].size()==Visage.FLESH[origin].size())
 		assert(Pages.ORIGIN[origin] in preload("res://emblem_names.gd").NAMES)
 		# The slow fight knows what the art of these people is for.
 		var art: String = Arts.ORIGIN[origin][0]

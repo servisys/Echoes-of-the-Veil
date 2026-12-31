@@ -1,16 +1,19 @@
 shader_type spatial;
-// Skin of the sculpted heads, see hide() in visage.gd. The picture holds the
-// colour and, in place of the alpha, how rough the skin is.
+// Skin of the sculpted heads, see skin() in visage.gd. Blue of the relief,
+// that follows from red and green, holds how rough the skin is: beside the
+// colour, as an alpha, it took twice the memory.
 uniform sampler2D colour : source_color,filter_linear_mipmap;
-uniform sampler2D relief : hint_normal,filter_linear_mipmap;
+uniform sampler2D relief : filter_linear_mipmap;
 uniform vec3 tint = vec3(1.);
+uniform float fade = 0.;
 
 void fragment(){
-	vec4 skin=texture(colour,UV);
-	ALBEDO=skin.rgb*tint;
-	ROUGHNESS=skin.a;
+	vec3 skin=texture(colour,UV).rgb;
+	vec3 bent=texture(relief,UV).rgb;
+	ALBEDO=mix(skin,vec3(dot(skin,vec3(.45,.45,.10))),fade)*tint;
+	ROUGHNESS=bent.b;
 	SPECULAR=.45;
-	NORMAL_MAP=texture(relief,UV).rgb;
+	NORMAL_MAP=vec3(bent.xy,1.);
 	// The faint light of its own that the whole figure has.
 	EMISSION=ALBEDO*vec3(.17,.18,.215);
 }

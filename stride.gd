@@ -232,6 +232,10 @@ func acrobatic_pose(jump: float,roll: float):
 
 func _ready():
 	set_process(false)
+	# A figure copied from another brings its patch along: with two of them the
+	# people stood on a black hole.
+	if has_node("Contact"):
+		return
 	var patch := MeshInstance3D.new()
 	patch.name = "Contact"
 	var plane := PlaneMesh.new()

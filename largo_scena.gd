@@ -92,7 +92,7 @@ func hull(j,long: float,wide: float,tall: float,over: bool,holes:=0):
 				var y := up.normalized()
 				var mesh := BoxMesh.new()
 				mesh.size = Vector3(long_*1.04,up.length()*1.05,.09)
-				j.add("wood" if (i+q*2)%3 else "dark",mesh,Transform3D(Basis(x,y,x.cross(y)).orthonormalized(),(a+b)*.5))
+				j.add("wood" if (q*2)%5 else "dark",mesh,Transform3D(Basis(x,y,x.cross(y)).orthonormalized(),(a+b)*.5))
 	for i in ribs if over else 0:
 		j.bar("dark",place.call(0.,float(i)/ribs,1),place.call(0.,float(i+1)/ribs,1),.16)
 	if not over:

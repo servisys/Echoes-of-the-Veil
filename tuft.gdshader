@@ -43,7 +43,11 @@ void vertex(){
 	COLOR.rgb=mix(COLOR.rgb,vec3(dot(COLOR.rgb,vec3(.3,.6,.1)))*vec3(1.12,1.,.9),smoothstep(-44.,-52.,home.y)*.85*(1.-dawn));
 }
 void fragment(){
+	// The engine turns the normal of a face seen from behind: half the blades
+	// looked at the ground and stayed black. All of them look up, like the soil.
+	if(!FRONT_FACING) NORMAL=-NORMAL;
 	float luma=dot(COLOR.rgb,vec3(.26,.65,.09));
-	ALBEDO=mix(COLOR.rgb,luma*vec3(.83,.755,.54),.62)*.78;
+	// Darker at the foot, paler at the tip than the soil: a blade stands out.
+	ALBEDO=mix(COLOR.rgb,luma*vec3(.83,.755,.54),.62)*mix(.62,1.12,smoothstep(.12,.45,luma))*mix(1.,.62,smoothstep(.45,.8,luma));
 	ROUGHNESS=1.;
 }

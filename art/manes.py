@@ -28,16 +28,21 @@ class Skull:
         d=unit(np.array(way,float));h=(s.tree if ears else s.bare).ray_cast(V(s.mid+d*.30),V(-d));o=np.array(h[0]);return o+d*gap,d
 class Hair:
     def __init__(s,seed=1):s.p=[];s.n=[];s.uv=[];s.c=[];s.t=[];s.rng=np.random.default_rng(seed)
-    def lock(s,P,N,w,thick,shade=1.,prof=None,across=5,tip=.10):
-        """P the line, N where its back looks, w how wide, thick how high the back is."""
+    def lock(s,P,N,w,thick,shade=1.,prof=None,across=5,tip=.10,bare=0.):
+        """P the line, N where its back looks, w how wide, thick how high the back is,
+        bare how much of it lies on the skin and grows thin there."""
         P=np.array(P,float);N=np.array(N,float);m=len(P);D=unit(np.gradient(P,axis=0));S=unit(np.cross(D,N));U=unit(np.cross(S,D));U*=np.sign((U*N).sum(1,keepdims=True)+1e-9);b=len(s.p);col=s.rng.integers(4);t=np.linspace(0,1,m)
-        k=(prof(t) if prof else (.72+.28*sm(0,.25,t))*(1-(1-tip)*sm(.45,1.,t)**1.3))
+        soft=s.near(P[0]);k=(prof(t) if prof else (.72+.28*sm(0,.25,t))*(1-(1-tip)*sm(.45,1.,t)**1.3))*(.50+.50*sm(0,.30,t) if soft else 1.)
         for i in range(m):
             for e in np.linspace(-1,1,across):
-                h=(1-abs(e)**2.2)-.35*abs(e)**3;s.p.append(P[i]+S[i]*e*w*k[i]*.5+U[i]*thick*k[i]**.7*h);s.n.append(unit(U[i]+S[i]*e*.95));s.uv.append(((col+.5+e*.48)/4,t[i]*.95));s.c.append((shade,1.))
+                h=(1-abs(e)**2.2)-.35*abs(e)**3;s.p.append(P[i]+S[i]*e*w*k[i]*.5+U[i]*thick*k[i]**.7*h);s.n.append(unit(U[i]+S[i]*e*.95));s.uv.append(((col+.5+e*.48)/4,t[i]*.95));s.c.append((shade*(float(.74+.26*sm(0,.3,t[i])) if soft else 1.),1.,float(sm(-.35*bare,bare,t[i])) if bare else 1.))
         for i in range(m-1):
             for j in range(across-1):
                 q=b+i*across+j;s.t+=[(q,q+1,q+across),(q+1,q+across+1,q+across)]
+    def near(s,p):
+        """Whether a lock is born where the hair begins: there it is thin and dark."""
+        if not getattr(s,'edge',None):return False
+        d=unit(p-s.mid);return math.asin(np.clip(d[2],-1,1))-s.edge(math.atan2(d[0],-d[1]))<.13
     def ring(s,c,axis,r,h,n=14,squash=1.,face=None):
         """A band of iron round a tail or a braid."""
         z=unit(np.array(axis,float));x=unit(np.cross(z,face if face is not None else [0,1,.1]));y=np.cross(z,x);b=len(s.p)
@@ -68,9 +73,9 @@ class Hair:
             for r in w:
                 h=tree.ray_cast(o,V(r),far)[3];k+=1. if h is None else (h/far)**.6
             sky[i]=k/rays
-        c=np.array(s.c);s.sky=sky;shade=c[:,0]*(.30+.75*sky**1.1)
+        c=np.array([(*q,1.)[:3] for q in s.c]);s.sky=sky;shade=c[:,0]*(.30+.75*sky**1.1)
         up=lambda a:np.c_[a[:,0],a[:,2],-a[:,1]];pk=lambda x,y:base64.b64encode(np.ascontiguousarray(x,dtype=y).tobytes()).decode();st=lambda x,b:np.round(x*2**b)/2**b
-        return dict(v=pk(st(up(p),16),'<f4'),n=pk(st(up(n),8),'<f4'),uv=pk(st(np.array(s.uv),12),'<f4'),i=pk(t,'<i4'),c=pk(np.clip(np.c_[shade,c[:,1],shade,np.ones(len(p))],0,2)*127,'u1'),shapes={})
+        return dict(v=pk(st(up(p),16),'<f4'),n=pk(st(up(n),8),'<f4'),uv=pk(st(np.array(s.uv),12),'<f4'),i=pk(t,'<i4'),c=pk(np.clip(np.c_[shade,c[:,1],shade,c[:,2]],0,2)*127,'u1'),shapes={})
 def line(pts,m):
     """A smooth line through a few places."""
     pts=np.array(pts,float);n=len(pts);q=np.vstack([2*pts[0]-pts[1],pts,2*pts[-1]-pts[-2]]);out=[]
@@ -102,7 +107,7 @@ def iron(sk):
                     j=r.normal(size=3);a=a+.05*j[1];go=END-a;pts=[]
                     for u in(0.,.18,.42,.70,.90):
                         x=x0*(.34 if layer==0 else .25)*(1-u**1.6*.86)+.012*j[0]*(1-u);pts.append(sk.on(lean(x,a+go*u),.0008+(.0050+.0085*layer)*math.sin(min(1.,u*1.5+.08)*math.pi/2)*(1-.35*x0*x0))[0])
-                    pts.append(T+np.array([x0*.007,-.002,.002*layer]));L=line(pts,10);N=unit(L-sk.mid+np.array([x0*.03,0,0]));h.lock(L,N,.0185+.0035*r.random(),.0046+.0016*r.random(),.80+.12*layer+.10*r.random(),prof=lambda t:(.62+.55*np.sin(np.pi*np.clip(t*.9+.05,0,1)))*(1-.45*t**3),across=4)
+                    pts.append(T+np.array([x0*.007,-.002,.002*layer]));L=line(pts,10);N=unit(L-sk.mid+np.array([x0*.03,0,0]));h.lock(L,N,.0185+.0035*r.random(),.0046+.0016*r.random(),.80+.12*layer+.10*r.random(),bare=.13*(a<-.7),prof=lambda t:(.62+.55*np.sin(np.pi*np.clip(t*.9+.05,0,1)))*(1-.45*t**3),across=4)
         ax=np.array([0,.75,.55]);h.ring(T+unit(ax)*.010,ax,.0165,.0085,face=[1,0,0])
         c=T+unit(ax)*.016
         for k in range(34):
@@ -143,11 +148,13 @@ def slerp(a,b,u):
     w=math.acos(max(-1,min(1,float(a@b))));return a if w<1e-4 else (a*math.sin((1-u)*w)+b*math.sin(u*w))/math.sin(w)
 def cap(h,sk,edge,shade=.62,n=44,m=10,gap=.0022,top=1.5707,full=0.):
     """Short hair on the skull itself, so that no skin shows between the locks."""
-    b=len(h.p)
-    for j in range(m):
+    # The first two rows lie on the skin and hold single hairs, fewer and fewer
+    # (the third number of the colour, see mane.gdshader).
+    b=len(h.p);h.edge=edge;h.mid=sk.mid;rows=[(-.150,.0007,0.),(-.055,.0011,.50)]+[(0. if j==0 else .045+(top-.045)*((j-1)/(m-2)),gap,1.) for j in range(m)]
+    for j,(o,g,there) in enumerate(rows):
         for i in range(n+1):
-            az=-math.pi+2*math.pi*i/n;e=edge(az)+.03*math.sin(i*2.7)*(j==0);el=e+(0 if j==0 else .045+(top-e-.045)*((j-1)/(m-2)));d=way(az,el);P,_=sk.on(d,-.0016 if j==0 else gap+full*sm(.7,1.45,el),False);h.p.append(P);h.n.append(d);h.uv.append((i/n*4%1. if False else abs((i/n*6)%2-1),.70*(1-j/(m-1))+.02));h.c.append((shade*(.75 if j==0 else 1.),1.))
-    for j in range(m-1):
+            az=-math.pi+2*math.pi*i/n;e=edge(az)+(.022*math.sin(i*2.7)+.014*math.sin(i*1.3+1))*(j<3);el=e+o if j<3 else e+o*(top-e)/top;d=way(az,el);P,_=sk.on(d,g+(full*sm(.7,1.45,el) if j>1 else 0.),False);h.p.append(P);h.n.append(d);h.uv.append((abs((i/n*6)%2-1),.70*(1-max(0,j-2)/(m-1))+.02));h.c.append((shade*(.85 if j<3 else 1.),1.,there))
+    for j in range(len(rows)-1):
         for i in range(n):q=b+j*(n+1)+i;h.t+=[(q,q+1,q+n+1),(q+1,q+n+2,q+n+1)]
 def flow(h,sk,edge,rows,around,end,fall,vol=.010,w=.020,thick=.0045,steps=10,shade=.85,wild=.0,tip=.12,part=0.,back_=True,only=None,lift=.0,curl=0.,start=0.):
     """Locks rooted over the whole head. end(az,j): the place on the head they
@@ -396,7 +403,7 @@ def quiff(sk):
             x=((i+.5*(row%2)+.7*r.random())/12-.5)*.112;a=-.90+row*.21+.10*r.normal();d=unit(np.array([x/.1,math.sin(a),math.cos(a)]));P=sk.on(d,-.002,False)[0];l=(.062-.004*row)*(.62+.62*r.random());s_=.35+.25*r.normal();G=unit(np.array([x*5+s_,.62+.12*row+.2*r.normal(),.62]));L=line([P,P+d*l*.42+G*l*.12,P+d*l*.55+G*l*.62,P+d*l*.30+G*l*1.25],7);h.lock(L,np.tile(unit(d+np.array([0,-.4,.3])),(7,1)),.0185*(.8+.4*r.random()),.0058,.74+.30*r.random(),tip=.04,across=4)
     return h
 def shaved(sk):
-    h=Hair(231+sk.sex);low=Line(.62,.68,.44,.06,-.40);cap(h,sk,low,.40,gap=.0009);e=Line(.62,.78,.92,.88,.60);flow(h,sk,e,5,34,lambda a,f:(math.pi-.35*(a<2.9),.18),lambda a,f:.030,vol=.013,w=.0205,thick=.0055,steps=10,lift=.004,wild=.001);return h
+    h=Hair(231+sk.sex);low=Line(.62,.68,.44,.06,-.40);cap(h,sk,low,.40,gap=.0019);e=Line(.62,.78,.92,.88,.60);flow(h,sk,e,5,34,lambda a,f:(math.pi-.35*(a<2.9),.18),lambda a,f:.030,vol=.013,w=.0205,thick=.0055,steps=10,lift=.004,wild=.001);return h
 def bob(sk,fringe=False):
     h=Hair(241+sk.sex+fringe*4);e=Line(.55,.52,.30,-.02,-.48,over=1);cap(h,sk,e,.55,full=.013);drop(h,sk,e,lambda a,f:.040+.004*math.cos(a),6,34,part=.16 if not fringe else 0.,vol=.013,low=-.30,back_az=.25,front=-.010,steps=10,tip=.35,w=.0225)
     if fringe:
@@ -424,9 +431,53 @@ def beast_tail(sk):
                 kk=min(59,k+int(t*l/.012));P.append(C[kk]+(o)*(R*(.72 if j else .4)+.013*t**.8+.004*r.random()*t)+(D[59]*max(0,(k+t*l/.012-59)*.012)))
             h.lock(P,np.tile(o,(5,1)),.026,.0060,dark*(.80+.30*r.random()),tip=.05,across=3)
     return h
+def beast_ears(sk):
+    """Cups of skin with fur on their back, long hairs inside and a dark tuft
+    at the tip. Half of green says bare skin."""
+    h=Hair(321+sk.sex);r=h.rng;tall,wide=(.080,.0300) if sk.sex==0 else (.086,.0270)
+    for s in(1,-1):
+        B=sk.on([s*.050,.012,.052],-.010)[0];F=unit(np.array([s*.42,-.90,.05]));U=unit(np.array([s*.30,.10,.95]));U=unit(U-F*(U@F));S=np.cross(U,F)*-1;S*=np.sign(S[0]*s);w=lambda t:wide*max(0.,1-max(0.,t)**1.9)**.72+.0012
+        at=lambda a,t,o=0.:B+U*(tall*t*(1-.10*a*a*(1-t)))+S*(w(t)*a+.004*t)-F*((.024*(1-a*a)+.002)*max(0.,1-t)**.6+o)
+        for o,bare in((0.,0.),(.0030,1.)):
+            b=len(h.p)
+            for i in range(9):
+                for j in range(9):
+                    a=j/4-1;t=i/8;q=at(a,t,o);n=unit(F*(1 if not bare else -1)+S*(-a if not bare else a)*.6);h.p.append(q);h.n.append(n);h.uv.append((.05+.15*abs(a),.1+.6*t));h.c.append(((.55+.45*abs(a)) if not bare else .8,1. if bare else .5,1.))
+            for i in range(8):
+                for j in range(8):q=b+i*9+j;h.t+=[(q,q+1,q+9),(q+1,q+10,q+9)]
+        for k,t0 in enumerate((-.08,.08,.24,.40,.55,.70)):
+            for a in np.linspace(-1.02,1.02,(10,10,9,8,7,5)[k]):
+                a+=.10*r.normal();g=t0+.05*r.normal();o=.26+.24*r.random();L=[at(a*(1-.10*u),min(1.04,g+o*u),.0034+.0045*math.sin(min(1,u*1.3)*math.pi*.5)) for u in np.linspace(0,1,5)];h.lock(L,np.tile(unit(-F+S*a*.8),(5,1)),.0098*(.8+.5*r.random()),.0024,(1.05-.80*sm(.45,.72,t0))*(.80+.3*r.random()),tip=.06,across=3)
+        for side in(-1,1):
+            for t0 in np.linspace(.02,.66,7):
+                q=at(side*.98,t0);e=at(side*(.20+.2*r.random()),t0+.26+.06*r.random(),-.006);L=line([q,(q+e)/2+F*.006,e],5);h.lock(L,np.tile(F,(5,1)),.0095,.0022,1.55*(.8+.3*r.random()),tip=.04,across=3)
+        for k in range(5):
+            q=at(0,.95);e=U*(.020+.010*r.random())+S*.006*r.normal()+F*.004*r.normal();h.lock([q,q+e*.5,q+e],np.tile(unit(F+S*(k-2)*.5),(3,1)),.0070,.0016,.22,tip=.03,across=3)
+    return h
+def feline(sk):
+    """Him: a crest from the brow to the shoulders, laid back between the ears.
+    Her: the same hair longer, two plaits with rings before the ears."""
+    h=Hair(331+sk.sex);r=h.rng;girl=sk.sex==1;lean=lambda x,a:np.array([x,math.sin(a),math.cos(a)]);rows=15
+    for j in range(rows):
+        a0=-.86+2.75*j/rows;n=9 if j%2 else 8;half=(.20+.16*sm(-.9,.2,a0)-.06*sm(1.2,1.9,a0))*(1. if not girl else 1.12)
+        for x in np.linspace(-1,1,n):
+            x+=.10*r.normal();b0=a0+.10*r.normal();go=(.52+.34*r.random())*(1.15 if girl else 1.);lift=(.007+.013*sm(-.75,.25,a0)+.007*r.random())*(1-.45*x*x)*(1. if not girl else .75);P=[]
+            for u in(0.,.25,.55,.8,1.):P.append(sk.on(lean(x*half*(1+.35*u)+.03*math.sin(3*u+j),b0+go*u),-.002+lift*math.sin(min(1.,u*1.25+.03)*math.pi/2),False)[0])
+            if a0>.95:
+                l=(.09 if not girl else .15)*(.8+.4*r.random())*sm(.85,1.4,a0);q=P[-1];P+=[back(q+np.array([x*.010,.012,-l*.5])),back(q+np.array([x*.014,.014,-l]))]
+            L=line(P,9);N=unit(L-sk.mid);h.lock(L,N,.0160*(.75+.6*r.random()),.0042,(.70+.40*r.random())*(.90+.12*j/rows),tip=.04,across=3)
+    if girl:
+        for s in(1,-1):
+            a=sk.on(way(s*.62,.80),.002,False)[0];b=sk.on(way(s*.98,.52),.007,False)[0];c=sk.on(way(s*1.22,.12),.010,False)[0];plait(h,sk,[a,b,c,c+np.array([s*.006,-.004,-.055]),c+np.array([s*.004,-.012,-.120])],.0088,8,28,(.52,.88))
+    return h
 def beast_ruff(sk):
     """The mane round the neck: longer behind and on the chest."""
     h=Hair(311+sk.sex);r=h.rng
+    # it begins on the cheeks, behind the jaw, and hides where the face ends
+    for j,az in enumerate((1.22,1.42,1.66,1.95)):
+        for el in np.linspace(.02 if j<2 else .12,-.78,7 if j<2 else 8):
+            for s in(1,-1):
+                e=el+.05*r.normal();p=sk.on(way(s*az,e),-.0015,False)[0];o=unit(np.array([s*.62,.62,-.55-.35*(-el)]));l=(.046+.012*j)*(.8+.4*r.random())*(1. if sk.sex==0 else .82);d=way(s*az,e);L=line([p,p+o*l*.4+d*.006,p+o*l*.8+d*.008+[0,0,-.004],p+o*l+d*.004+[0,0,-.014]],6);h.lock(L,np.tile(unit(d+[0,0,.25]),(6,1)),.0190,.0050,(.62 if r.random()<.2 else 1.)*(.80+.3*r.random()),tip=.04,across=3)
     for j in range(6):
         n=26-j
         for i in range(n):
@@ -434,12 +485,13 @@ def beast_ruff(sk):
     return h
 COMMON=(cut_short,thick_cut,quiff,shaved,bob,fringed,loose,tailed,plaited,curly)
 BEARDS={0:('short','long'),2:('plait','short','long'),4:('short','long'),5:('short','long','plait'),8:('short','long'),9:('short',),10:('short','long','plait'),11:('long',)}
-STYLES={0:human,1:elf,2:dwarf,4:dead,5:orc,6:goblin,7:hill,8:iron,9:halfelf,10:halforc,11:troll}
+STYLES={0:human,1:elf,2:dwarf,3:feline,4:dead,5:orc,6:goblin,7:hill,8:iron,9:halfelf,10:halforc,11:troll}
 if __name__=='__main__':
     styles={}
     for i in [i for i in WHO if i<0]:
         styles['tail3']=beast_tail(None).close(None)
-        for sex in(0,1):styles['ruff3%d'%sex]=beast_ruff(Skull(FOLDER+'/h0%d.json.npz'%sex,-1,sex)).close(None)
+        for sex in(0,1):
+            cat=Skull(FOLDER+'/h3%d.json.npz'%sex,3,sex);styles['ruff3%d'%sex]=beast_ruff(cat).close(None);styles['ears3%d'%sex]=beast_ears(cat).close(None)
         for k,make in enumerate(COMMON):
             for sex in(0,1):h=make(Skull(FOLDER+'/h0%d.json.npz'%sex,-1,sex));styles['s%d%d'%(k+1,sex)]=h.close(None);print('INFO:x style',k+1,sex,len(h.p),len(h.t))
     for i in [i for i in WHO if i>=0]:

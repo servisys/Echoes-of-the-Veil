@@ -100,7 +100,7 @@ func lectern(p: Vector2,whole: bool) -> Node3D:
 				s.put(r,Vector3(q*.3,1.4-i*.04,-.2+i*.12),Vector3(.4,.012,.02),"6a5a50","box",Vector3(.3,0,-q*.08))
 		for q in [-1,1]:
 			s.put(r,Vector3(q*.75,.9,0),Vector3(.08,1.8,.08),"392b30")
-			s.put(r,Vector3(q*.75,1.9,0),Vector3(.12,.24,.12),"ffcb78")
+			s.burner(r,Vector3(q*.75,2.,0))
 		s.light(r,Vector3(0,1.9,.4),Color("ffd08a"),1.3,6.)
 	else:
 		for i in 9:
