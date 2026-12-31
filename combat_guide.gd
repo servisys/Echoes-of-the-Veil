@@ -14,11 +14,28 @@ static func focus(game):
 	return chosen
 
 static func exposed(game,point: Vector3):
-	if not game.party and (game.raid.burning(point) or game.viva.burning(point) or game.vite.burning(point)):
-		return true
-	for id in game.foes:
-		var f = game.foes[id]
-		if f.wind>0 and f.contains(point):
+	return struck(threats(game),point)
+
+# What may hurt now: blows on their way and places that burn. Looked for once,
+# since the way out asks about hundreds of points.
+static func threats(game) -> Array:
+	var blows := []
+	for f in game.foes.values():
+		if f.wind>0:
+			blows.append(f)
+	var fires := [] if game.party else [game.raid,game.viva].filter(func(place): return not place.pools.is_empty())
+	if not game.party:
+		for land in game.vite.lands:
+			if land.pools:
+				fires.append(land)
+	return [blows,fires]
+
+static func struck(all: Array,point: Vector3) -> bool:
+	for place in all[1]:
+		if place.burning(point):
+			return true
+	for f in all[0]:
+		if f.contains(point):
 			return true
 	return false
 
@@ -28,6 +45,7 @@ static func exit_vector(game) -> Vector3:
 	var here: Vector3 = game.hero.position
 	var best := INF
 	var exit := Vector3.ZERO
+	var all := threats(game)
 	# A large enemy in the way is a wall: better a longer step beside them.
 	# Along anyone of common size one slides without losing the moment.
 	var bodies := []
@@ -47,7 +65,7 @@ static func exit_vector(game) -> Vector3:
 			if distance>best:
 				break
 			var point := here+dir*distance
-			if exposed(game,point) or exposed(game,point-dir*.23):
+			if struck(all,point) or struck(all,point-dir*.23):
 				continue
 			var cost: float = distance+.12*(1.-dir.dot(game.facing))+(6. if distance>shut else 0.)
 			if cost<best and clear_path(game,here,dir,j):

@@ -208,4 +208,6 @@ New: `cielo` and `fondo` (what only those two places do), and both in `approdo`,
 
 Facciavista and the Guardaroba del Re, 2026-12-31, headless on Linux: `citta` (boards up before the ending and down after, the arrow followed from the square to both quarters, the walls of the court still solid, a save made there that reopens there, statues that hit whoever moves and never whoever stands still), and the place in the general tests. Fights, as above: Madama Gruccia 8, 39 against 4, 158; guards 8, 32 against 6, 152; the wax ones 8, 5 against 8, 44.
 
-`contrade_misure` alone with all the regions built in one journey: 888 MB, from 1.4 to 6.0 ms a step.
+`contrade_misure` alone with all the regions built in one journey: 891 MB, up to 4.7 ms a step. Before, the crowded Salotto dei Lutti took 6.4, over the limit of 6: the arrow that says where to escape asked every living region about every point. It now looks once for what may hurt (`threats` in `combat_guide.gd`); 298 of 298 answers are the same as before.
+
+Full suite on d130f7e, 229 checks: 228 pass, the other was that measure. After the change `contrade_misure` passes alone, and the 13 tests that use the way out pass again. In Chromium, drawing done by the processor, `cieloviva`, `fondoviva` and `cittaviva` open without an error.
