@@ -1,0 +1,67 @@
+extends RefCounted
+
+# More stories for the plain of the reapers (how one is written: contrada_storie.gd).
+const Foe = preload("res://valbruma_foe.gd")
+const Beast = preload("res://branco.gd")
+const NEWS := [
+	["+sonno_reso","«Tullia dorme dieci notti su dieci. L’ultima russa. Dice che non è il suo modo di russare, ma le piace.»"],
+	["+sonno_diviso","«La decima notte Tullia sta sveglia apposta. Dice che c’è un bambino, da qualche parte, che finalmente riposa.»"],
+	["+spavento_sposo","«Due spaventapasseri si tengono per mano, in fondo al campo. I corvi girano al largo. Per discrezione.»"],
+	["+spavento_scapolo","«Lo spaventapasseri col vestito buono non si è sposato. Però adesso i corvi gli portano notizie.»"],
+	["+uovo_nato","«Aurelia ha tredici uova. Una cammina.»"],
+	["+uovo_libero","«Hai visto quell’uccello che nessuno conosce? Passa ogni dieci giorni e lascia una piuma ad Aurelia. Una.»"],
+]
+const TALES := {
+	"sonno":{"title":"Il sonno di qualcun altro","icon":"star-crescent","tint":"8a90c8","giver":"tullia",
+		"offer":"Tullia ha le occhiaie di uno che ha dormito benissimo per nove notti e malissimo per una.\n\n«La decima notte il mio sonno se lo prendono loro. Va bene, è la legge. Ma ieri mi sono appisolata lo stesso. E il sogno non era mio.»\n\nParla piano.\n\n«C’era una stanza col soffitto basso. Qualcuno contava le pecore, e le pecore avevano paura. Io non ho mai avuto un soffitto basso.» Si strofina le braccia. «Mi hanno dato indietro il sonno sbagliato. Chi ha il mio?»",
+		"yes":"Lo cerco","steps":[
+			{"help":"I sonni riscossi passano sulla strada in sacchi di tela scura. Qualcuno ne ha perso un pezzo fra il paese e i campi a ponente.","travel":"Cerca il sonno caduto dal carro",
+				"seek":[[Vector2(206.,-6.),"Osserva","Un cane, un gatto e un gallo addormentati in fila • In mezzo, una macchia di buio morbido"],[Vector2(188.,2.),"Raccogli","Un cartellino: «Sonno di bambino, 1 notte. Difettoso: ha gli incubi» • È stato barattato con uno di prima qualità"],[Vector2(176.,-2.),"Osserva","Orme piccole, a piedi scalzi • Vanno dritte, poi girano in tondo. È qualcuno che cammina dormendo"]],
+				"won":"Un bambino dorme col sonno di Tullia, e il suo se lo tiene lei"},
+			{"help":"Il sonnambulo cammina fra il grano con un lumino in mano. Non svegliarlo: stagli accanto e lascia che ti porti dove abita. C’è chi vende quello che gli esce dagli occhi.","travel":"Raggiungi il lumino a ponente",
+				"follow":[Vector2(170.,-4.),"Cammina piano con lui"],"path":[Vector2(170.,-12.),Vector2(176.,-20.),Vector2(184.,-26.),Vector2(194.,-28.)],
+				"ambush":{1:[[Foe.BLADE,Vector2(-2.,0),"Gabelliere del sonno",Beast.TOLL],[Foe.SINGER,Vector2(2.,0),"Chi canta la ninnananna",Beast.WEEPER]]},
+				"words":{0:"«Una pecora» mormora il bambino. «Due. Quella piange»",2:"Il bambino alza la mano per bussare a una porta che non c’è • Poi trova quella giusta"},
+				"tint":"b8c0ff","call":"Un lumino cammina da solo, all’altezza di un metro","run":"Cammina accanto al bambino","lost":"Si è girato su sé stesso ed è tornato indietro • Mai svegliare chi cammina","won":"Un capanno col soffitto basso • Il bambino si infila sotto le coperte e sospira. Ha il sospiro di Tullia"},
+			{"help":"Tullia ti aspetta alla porta di levante. Fuori è giorno, e lei sbadiglia per due.","who":"tullia",
+				"say":"«Un bambino» dice Tullia. «Con il soffitto basso.»\n\nLe spieghi che col sonno di lei non ha più incubi. Che ha dormito, forse per la prima volta, tutta la notte.\n\nTullia si gratta la testa sotto l’elmo.\n\n«Il mio è bello, sì. È pesante. Me l’ha insegnato mio padre: si comincia dai piedi.»",
+				"choices":[{"row":"«Insegnaglielo, e riprenditi il tuo»","fx":{"mark":["sonno_reso"],"love":8},"end":[35,4,2,false],"then":"La sera Tullia va al capanno, si siede per terra vicino al letto e si toglie l’elmo.\n\n«Si comincia dai piedi» spiega. «Gli dici: buonanotte, piedi. E loro, che sono scemi, ci credono.»\n\nIl bambino ride. Alle ginocchia sbadiglia. Alle spalle non c’è più.\n\nTullia si addormenta lì, seduta. Il suo sonno la trova subito: non era andato lontano."},
+					{"row":"«Lasciaglielo, una notte su dieci»","fx":{"mark":["sonno_diviso"],"love":6,"fame":1},"end":[35,3,2,true],"then":"Tullia fa il conto sulle dita. Nove a me, una a lui.\n\n«È la decima» dice. «La stessa che si prendevano loro.» Ci pensa. «Però stavolta la do io.»\n\nSi raddrizza l’elmo. Ha ancora le occhiaie, ma le porta in un altro modo."}]},
+		]},
+	"spavento":{"title":"Vestito da sposo","icon":"human-male","tint":"d0a870","giver":"tecla","if":"compleanno:100",
+		"offer":"Tecla tiene in mano un cappello di paglia e gli toglie i fili uno a uno.\n\n«Stamattina uno spaventapasseri era davanti alla mia porta. Io non ce l’avevo messo. Aveva un biglietto infilato nella manica.»\n\nTe lo dà. C’è un disegno: due croci di legno, vicine. Sotto, un cuore, o una patata.\n\n«Si vuole sposare. Con quella del campo di là. È dieci anni che si guardano, a braccia aperte, e nessuno dei due può fare un passo.» Ti ficca in mano il cappello. «Mi mancano i pezzi del vestito buono. Era di mio marito, l’hanno sparso i corvi.»",
+		"yes":"Vada per il vestito","steps":[
+			{"help":"I corvi hanno sparso il vestito buono sui campi a levante della torre. Servono la giacca, il fiore e una scarpa.","travel":"Cerca i pezzi del vestito",
+				"seek":[[Vector2(282.,-18.),"Raccogli","La giacca, appesa a un cardo • In tasca, due biglietti per un ballo di trent’anni fa"],[Vector2(298.,-6.),"Raccogli","Il fiore di stoffa, in un nido • Al suo posto lasci un bottone: il corvo valuta, accetta"],[Vector2(312.,-2.),"Raccogli","Una scarpa sola • Agli spaventapasseri basta"]],
+				"won":"C’è tutto • Lo sposo aspetta a braccia aperte, come sempre"},
+			{"help":"Uno sposo si veste con ordine: prima la giacca, che dà coraggio, poi la scarpa, per ultimo il fiore. Il fiore si mette quando non si può più tornare indietro.","hint":"Giacca, scarpa, fiore.","travel":"Vesti lo spaventapasseri",
+				"puzzle":[[Vector2(300.,4.),"Metti il fiore","Il fiore trema, o trema lui"],[Vector2(296.,0.),"Metti la giacca","Gli va larga di spalle • Raddrizza le spalle"],[Vector2(302.,-1.),"Metti la scarpa","Sinistra • Va bene così"]],
+				"order":[1,2,0],"sound":"cloth","lost":"Lo sposo scuote la testa di stoppa • Non ci si sposa scalzi, né in maniche di camicia","won":"È bellissimo • Ha una faccia di sacco e non sai come faccia, ma ride"},
+			{"help":"I corvi e le strigi non approvano: uno spaventapasseri felice non spaventa nessuno, e loro perderebbero il posto. Tieni libera la strada.","travel":"Accompagna lo sposo",
+				"at":Vector2(304.,8.),"from":Vector2(310.,4.),"verb":"Fischia la marcia","call":"Un’ombra di ali sul campo • «Cra» dice qualcuno, e non è un augurio","sound":"howl","pitch":1.4,
+				"fight":[[[Foe.PREY,Vector2(-2.,0),"Strige dei campi",Beast.STRIGE],[Foe.PREY,Vector2(2.,0),"Strige dei campi",Beast.STRIGE]],[[Foe.BURIED,Vector2(-2.,0),"Il testimone contrario"],[Foe.HEAD,Vector2(2.,0),"Il suocero di paglia",Beast.FALLEN]]],"again":"«Se qualcuno ha qualcosa da dire…» • Qualcuno ce l’ha","won":"Silenzio. Un campo intero trattiene il fiato"},
+			{"help":"Tecla è venuta fin sulla porta, con il velo buono in mano.","who":"tecla",
+				"say":"«E lei?» chiede Tecla. «La sposa, che ha detto?»\n\nQuella del campo di là è voltata dall’altra parte. Il palo è girato così da sempre: tu te ne sei accorto solo da vicino. In dieci anni non l’ha mai visto. Guardava il tramonto.\n\nTecla capisce dalla tua faccia. Piega il velo in quattro.\n\n«Lui non lo sa» dice.",
+				"choices":[{"row":"Gira il palo di lei, e lasciali parlare","fx":{"mark":["spavento_sposo"],"love":7},"end":[40,4,2,false],"then":"Il palo cigola. Lei si volta.\n\nLui è lì, con la giacca larga, una scarpa sola e un fiore di stoffa. A braccia aperte.\n\nNon succede niente per un tempo lunghissimo. Poi un soffio di vento, uno solo, e la manica di lei va su e giù. Ciao.\n\n«Oh» fa Tecla. E lancia il riso, che era poi grano."},
+					{"row":"Voltalo verso il tramonto, accanto a lei","fx":{"mark":["spavento_scapolo"],"love":6,"fame":1},"end":[40,4,2,true],"then":"Lo pianti accanto a lei, girato dalla stessa parte.\n\nAdesso guardano tutti e due il tramonto. Lui, dopo un po’, non sembra più nemmeno agitato.\n\n«Non è un matrimonio» dice Tecla.\n\n«No.»\n\n«È quello che viene dopo trent’anni.» Si soffia il naso nel velo buono. «Hanno saltato la parte faticosa.»"}]},
+		]},
+	"uovo":{"title":"La tredicesima di dodici","icon":"star-crescent","tint":"e8d8b0","giver":"aurelia","if":"calm",
+		"offer":"Aurelia ha contato le uova quattro volte e le guarda come si guarda un parente arrivato senza avvisare.\n\n«Dodici. Le conto da vent’anni, sono dodici. Da quando la torre non riscuote più, stamattina: tredici.»\n\nL’ultima è grigia, grossa, tiepida. Ogni tanto si sposta da sola di un dito.\n\n«Una su dieci per vent’anni se la sono portata via. Settecento e rotte. E adesso me ne ridanno UNA.» Ci appoggia l’orecchio. «Bussa. Io alle uova che bussano non vendo.»",
+		"yes":"Vediamo chi è","steps":[
+			{"help":"L’uovo viene dalla torre. Alfio contava le decime: forse si ricorda di quello che non finiva nei sacchi.","who":"alfio",
+				"say":"Alfio conta fino a nove e poi si ferma, per abitudine.\n\n«L’uovo grigio. Sì. Lo prendemmo il primo anno. Doveva andare al re, ma il re non c’era più, e allora stava lì, sulla bilancia del niente. Ogni giorno pesava un po’ di più.»\n\nSi morde il labbro.\n\n«Io lo tenevo al caldo. Di nascosto. Mi mettevo il cappello sopra. Fulgenzio diceva che era un debito mai riscosso. A me sembrava uno che aspettava.» Indica verso levante. «Vuole un nido. Un nido alto e di grano. È nato di lì.»",
+				"yes":"Un nido di grano"},
+			{"help":"Fagli un nido nel grano, a levante del paese, e scaldalo finché non si decide. Resta nel cerchio: l’hanno sentito bussare anche altri.","travel":"Prepara il nido nel grano",
+				"stand":[Vector2(246.,-30.),"Posa l’uovo nel nido"],"radius":5.,"time":36.,"every":12.,"from":Vector2(252.,-34.),
+				"waves":[[[Foe.PREY,Vector2(-2.,0),"Lupo del grano",Beast.WOLF],[Foe.PREY,Vector2(2.,0),"Lupo del grano",Beast.WOLF]],[[Foe.BLADE,Vector2(-2.,0),"Gabelliere ostinato",Beast.TOLL],[Foe.HEAD,Vector2(2.,0),"Chi riscuote ancora",Beast.CHIEF]]],
+				"call":"Toc • L’uovo si accomoda","run":"Resta accanto al nido","lost":"L’uovo si è raffreddato, e tiene il broncio • Riprova","won":"Crac • Una crepa, poi un becco, poi un occhio che ti guarda come se fossi in ritardo"},
+			{"help":"È nato. Non sai che cosa sia. Lui invece sembra saperlo benissimo.","travel":"Guarda nel nido",
+				"read":[Vector2(247.,-28.),"Guarda nel nido"],"reach":4.,"head":"Il decimo uccello",
+				"say":"È grigio, spettinato, e ha dieci piume in tutto. Le conta: ne becca una alla volta e ti guarda a ogni numero.\n\nNel guscio, dalla parte di dentro, c’è una scritta piccolissima, come se chi stava lì avesse avuto molto tempo:\n\n«Uno su dieci non è di chi lo prende. È di chi passa.»\n\nL’uccello apre le ali. Sono grandi il doppio di lui. Non le sa ancora usare, ma ci pensa.",
+				"choices":[{"row":"Portalo ad Aurelia, nel cappello","fx":{"mark":["uovo_nato"],"love":7},"then":"Entra nel cappello come se ci fosse già stato. Alfio aveva ragione: aspettava."},
+					{"row":"Apri le mani, e aspetta","fx":{"mark":["uovo_libero"],"love":5,"fame":1},"then":"Ti sale sul dito, pesa pochissimo, e per un momento pesa tantissimo.\n\nPoi c’è solo il dito."}]},
+			{"help":"Aurelia ha fatto posto sul banco.","who":"aurelia",
+				"say":[["+uovo_nato","Aurelia guarda nel cappello. Dal cappello qualcuno guarda Aurelia.\n\n«È brutto» dice lei, piano, come si dice una cosa meravigliosa.\n\nL’uccello scende sul banco, passa in rassegna le dodici uova, ne raddrizza una storta e si mette in fondo alla fila.\n\n«Tredici» conta Aurelia. «Vediamo chi ha il coraggio di prendermelo.»"],"«Volato via» ripete Aurelia. Pulisce il banco dove c’era l’uovo. Lo pulisce molto.\n\n«Vent’anni che me ne portano via uno su dieci. Questo se n’è andato da solo.» Si ferma. «È diverso, sai? Non mi manca niente.»\n\nSul banco, dove prima non c’era, c’è una piuma grigia."],
+				"yes":"Buoni affari, Aurelia","end":[45,4,4,true]},
+		]},
+}

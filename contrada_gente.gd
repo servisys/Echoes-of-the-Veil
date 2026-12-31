@@ -19,8 +19,11 @@ func read(from,id: String):
 	GUARDS = from.GUARDS
 	own = from.get_script_constant_map()
 	FEAR = own.get("FEAR",FEAR)
-	var more = preload("res://contrada_storie.gd").great(id)
-	news_ = from.NEWS+more.NEWS if more else from.NEWS
+	news_ = from.NEWS
+	var stories = preload("res://contrada_storie.gd")
+	for more in [stories.great(id),stories.others(id)]:
+		if more:
+			news_ = news_+more.NEWS
 
 func at(p: Vector2) -> Vector3:
 	return viva.at(p)

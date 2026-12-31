@@ -129,7 +129,7 @@ func run():
 				say("%s: chiamati in un posto che non esiste, %s"%[life.id,one[2]])
 		for one in t.BARKS:
 			life.holds(one[1])
-		for one in t.NEWS:
+		for one in life.folk.news_:
 			life.holds(one[0])
 		for id in t.MEET:
 			if t.SPOTS[t.MEET[id]][2]:
@@ -157,13 +157,21 @@ func run():
 					var b: Dictionary = life.folk.state[other]
 					if id<other and a.on and b.on and not a.in and not b.in and a.at.distance_to(b.at)<1.:
 						say("%s: %s e %s uno dentro l’altro alle %d"%[life.id,id,other,hour])
-		for id in t.STORIES:
-			var tale: Dictionary = t.STORIES[id]
+		var tales: Dictionary = life.tales.TALES
+		for id in tales:
+			var tale: Dictionary = tales[id]
+			if tale.icon not in preload("res://emblem_names.gd").NAMES:
+				say("%s: %s ha un simbolo che non c’è, %s"%[life.id,id,tale.icon])
 			if tale.giver and not t.FOLK.has(tale.giver):
 				say("%s: %s la dà nessuno"%[life.id,id])
 			for s in tale.steps:
 				for one in s.get("seek",[])+s.get("puzzle",[]):
 					spot(life,one[0],"missione "+id,.9)
+				for kind in ["race","stand","follow"]:
+					if s.has(kind):
+						spot(life,s[kind][0],"missione "+id,.9)
+				for p in s.get("gates",[])+s.get("path",[]):
+					spot(life,p,"missione %s, strada"%id,.9)
 				for one in s.get("ways",[]):
 					spot(life,one[0],"missione "+id,.9)
 					life.holds(one[2])
@@ -175,7 +183,7 @@ func run():
 						spot(life,s[word],"missione %s, %s"%[id,word],.6)
 				if s.get("seek",[1,2,3]).size()!=3:
 					say(life.id+": "+id+" vuole tre cose da guardare")
-		conditions(life,t.STORIES,"testi")
+		conditions(life,tales,"testi")
 	g.free()
 	for i in 3:
 		await process_frame

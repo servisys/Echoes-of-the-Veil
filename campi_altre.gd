@@ -1,0 +1,68 @@
+extends RefCounted
+
+# More stories for the fields of Mira (how one is written: contrada_storie.gd).
+const Foe = preload("res://valbruma_foe.gd")
+const Beast = preload("res://branco.gd")
+const NEWS := [
+	["+mezzogiorno_puntuale","«Il mezzogiorno è tornato a mezzogiorno. Pasquale si commuove tutti i giorni, alle dodici e un minuto.»"],
+	["+mezzogiorno_lungo","«Da noi il mezzogiorno dura fino alle tre. Pasquale ha detto che dopo tutta quella fatica se lo merita.»"],
+	["+forcone_storto","«Il forcone di Ettore adesso ha una macchia. Lui ha provato a non guardarla. La guarda.»"],
+	["+forcone_pulito","«Ettore ha ricominciato a usare il forcone per il fieno. Dice che era nato per quello, tutti e due.»"],
+	["+fine_campo","«Tilde ha trovato la fine del campo. Ci ha messo un cartello: FINE. Dietro, per sicurezza: INIZIO.»"],
+	["+fine_mai","«Tilde dice che il campo non finisce, e che lo ha controllato. Adesso comincia col cielo.»"],
+]
+const TALES := {
+	"mezzogiorno":{"title":"Il mezzogiorno smarrito","icon":"bell","tint":"e0c060","giver":"pasquale",
+		"offer":"Pasquale guarda il sole, guarda la campana, allarga le braccia.\n\n«Oggi il mezzogiorno è arrivato alle dieci e un quarto. Ieri alle quattro. Norma ha buttato la pasta tre volte.»\n\nSi siede sullo scalino.\n\n«Senza qualcuno che lo chiama, quello va in giro. Io l’ho visto, sai? Passa fra il grano, una specie di luce ferma, bianca. Dove passa le ombre spariscono e la gente si addormenta in piedi. Una volta lo suonavo e lui veniva, docile. Adesso è diventato selvatico.»",
+		"yes":"Te lo riporto","steps":[
+			{"help":"Dove passa il mezzogiorno resta un segno. Cercalo nei campi intorno a Tavolalunga.","travel":"Cerca dove è passato il mezzogiorno",
+				"seek":[[Vector2(122.,6.),"Osserva","Un cerchio di spighe senza ombra • Ci metti la mano sotto: niente, nemmeno la tua"],[Vector2(104.,-6.),"Osserva","Una lepre che dorme in piedi, a metà di un salto • Russa"],[Vector2(98.,-18.),"Osserva","Un orologio da tasca fermo sulle dodici, e caldo • Qualcuno l’ha lasciato per non litigarci"]],
+				"won":"Va verso ponente, girando in tondo • Come un cane che cerca dove sdraiarsi"},
+			{"help":"Il mezzogiorno è un animale di luce: se gli cammini accanto senza fretta ti segue. Accompagnalo a casa. Attirerà chi lavorava a quell’ora e non ha mai smesso.","travel":"Avvicinati al mezzogiorno",
+				"follow":[Vector2(100.,-20.),"Fischia piano"],"path":[Vector2(108.,-18.),Vector2(116.,-16.),Vector2(124.,-18.),Vector2(130.,-20.)],
+				"ambush":{1:[[Foe.BURIED,Vector2(-2.,0),"Chi mieteva a mezzogiorno"],[Foe.BURIED,Vector2(2.,0),"Chi mieteva a mezzogiorno"]]},
+				"words":{0:"La luce ti annusa la mano • È calda come una pietra",2:"Il mezzogiorno si ferma a guardare i mietitori • «Ancora un solco» dicevano. Lui aspettava"},
+				"tint":"fff4c0","call":"Una luce bianca alza la testa","run":"Resta accanto al mezzogiorno","lost":"Si è annoiato ed è scappato nel grano • Di nuovo mezzogiorno, di là","won":"Il mezzogiorno vede la campana e accelera • Pasquale si è tolto il cappello"},
+			{"help":"Pasquale ha la corda in mano. Bisogna decidere come trattarlo, adesso che è tornato.","who":"pasquale",
+				"say":"La luce si è accucciata sotto la campana. Nessuno a Tavolalunga ha più l’ombra, e nessuno ha il coraggio di dirlo.\n\n«Mi è mancato» dice Pasquale. «Lo sgridavo sempre perché era in anticipo.»\n\nTi porge la corda.\n\n«Quando suonavo io, durava un colpo solo. Tanto bastava. Però ho sempre avuto il dubbio che lui ci restasse male.»",
+				"choices":[{"row":"Un colpo solo, preciso","fx":{"mark":["mezzogiorno_puntuale"],"love":7,"sound":"bell"},"end":[30,4,2,false],"then":"Tiri. Un colpo.\n\nLe ombre tornano tutte insieme, corte, sotto i piedi di ognuno. Norma grida: «A TAVOLA!» e per la prima volta da mesi la pasta è cotta giusta.\n\nLa luce fa un giro intorno a Pasquale, gli si struscia alle caviglie, e se ne va contenta. A domani."},
+					{"row":"Lascialo dormire lì un po’","fx":{"mark":["mezzogiorno_lungo"],"love":6,"heal":60},"end":[30,3,2,true],"then":"Posi la corda. Pasquale si siede. Poi si siedono tutti, dove capita.\n\nNessuno fa niente. Dura tantissimo. A un certo punto Primo appoggia la testa sulla spalla di Secondo e nessuno dei due se ne accorge.\n\nQuando le ombre tornano sono già lunghe. «Che ore sono?» chiede qualcuno. «Mezzogiorno» dice Pasquale."}]},
+		]},
+	"forcone":{"title":"Il forcone pulito","icon":"shield","tint":"b0a890","giver":"iride","if":"nascondino:100",
+		"offer":"Iride smette di masticare. Vuol dire che è serio.\n\n«Ettore lucida il forcone tutte le sere. Un’ora. Lo guarda contro il lume e ricomincia. Gli ho detto: non l’hai mai usato, che cosa pulisci?»\n\nRiprende a masticare, ma piano.\n\n«Stanotte l’ho seguito. È andato fino alla strada, da solo. C’era qualcuno che lo aspettava. Gli ha detto: “Allora, ti decidi?” Ettore è tornato bianco come una tovaglia. A me racconta che ha visto un gatto.»",
+		"yes":"Ci parlo io, col gatto","steps":[
+			{"help":"Qualcuno aspetta Ettore di notte sulla strada a ponente. Guarda che cosa ha lasciato.","travel":"Cerca il posto dell’incontro",
+				"read":[Vector2(112.,2.),"Osserva"],"head":"Un cerchio di paglia calpestata",
+				"say":"Due sedili fatti di covoni, uno di fronte all’altro. Su uno la paglia è ancora calda.\n\nC’è un foglio infilzato in terra con un rebbio arrugginito:\n\n«Caro Ettore, eravamo in tre al fosso, quella notte. Loro sono scesi. Tu sei rimasto su con il forcone in mano, e il forcone era pulito. Sono passati undici anni. Vieni a finire il turno. Portane pure un altro, se hai paura.»\n\nNon c’è firma. C’è un’impronta bagnata.",
+				"yes":"Vado io, al suo posto"},
+			{"help":"Al fosso, a mezzogiorno della strada, aspettano che qualcuno finisca il turno di Ettore. Finiscilo: resta nel cerchio finché dura la guardia.","travel":"Raggiungi il fosso",
+				"stand":[Vector2(110.,34.),"Monta di guardia"],"radius":5.5,"time":34.,"every":12.,"from":Vector2(118.,38.),
+				"waves":[[[Foe.BURIED,Vector2(-2.,0),"Affamato"],[Foe.BLADE,Vector2(2.,0),"Bandito del fosso",Beast.FALLEN]],[[Foe.BLADE,Vector2(-2.,0),"Bandito del fosso",Beast.FALLEN],[Foe.HEAD,Vector2(1.6,1.),"Chi scavalcò per primo",Beast.CHIEF]]],
+				"call":"«Chi va là?» chiede il buio • Stavolta c’è qualcuno a rispondere","run":"Resta di guardia nel cerchio","lost":"Il posto è rimasto vuoto • Il fosso sospira. Riprova","won":"Dal fosso salgono due con la giubba vecchia • «Cambio della guardia» dicono. E si siedono, finalmente"},
+			{"help":"Ettore è alla porta di ponente. Sta lucidando.","who":"ettore",
+				"say":"Glielo racconti. Ettore non alza la testa, ma lo straccio si ferma.\n\n«Avevo diciannove anni. Loro sono scesi nel fosso e io ho sentito le voci. Ho pensato: conto fino a tre e vado. Ho contato fino a tre. Tante volte.»\n\nIl forcone brilla. Ci si potrebbe specchiare. È quello che fa.\n\n«La mattina dopo era pulito. È rimasto pulito da allora. Capisci perché non riesco a smettere?»",
+				"choices":[{"row":"Sporcagli il forcone di terra del fosso","fx":{"mark":["forcone_storto"],"love":7},"end":[40,4,2,true],"then":"Prendi la terra che hai sugli stivali e gliela passi sui rebbi.\n\nEttore guarda la macchia. Muove lo straccio. Non la tocca.\n\n«È loro?» chiede.\n\n«Dicono che il turno è finito. E che hai i piedi freddi, di metterti le calze.»\n\nEttore ride e gli esce male, come una porta che non si apriva da undici anni."},
+					{"row":"«È un forcone. Usalo per il fieno»","fx":{"mark":["forcone_pulito"],"love":7,"fame":1},"end":[40,4,2,false],"then":"Ettore ti guarda come se avessi detto una parola straniera.\n\nPoi va al fienile. Iride smette di mangiare per vedere. Lui infilza una balla, la alza, la butta di là. Un’altra. Un’altra. Paglia dappertutto.\n\n«Funziona!» grida, sudato, con un filo d’erba in bocca. «Iride! Serve a QUESTO!»"}]},
+		]},
+	"fine":{"title":"La fine del campo","icon":"compass-rose","tint":"9ac070","giver":"tilde","if":"calm",
+		"offer":"Tilde ha uno zaino, un cucchiaio e un’aria da spedizione.\n\n«Vado alla fine del campo. Ci sono andata già tre volte. Ma a merenda bisogna tornare, e allora non si arriva mai.»\n\nTi mostra una mappa. C’è disegnato un quadrato. Dentro il quadrato c’è scritto: CAMPO. Fuori non c’è scritto niente.\n\n«Il nonno diceva che là in fondo c’è una cosa sola, ma bella. Poi è andato a vederla e ha detto che tornava.» Conta sulle dita. «Tu hai le gambe lunghe. Vacci tu, e poi mi dici.»",
+		"yes":"Vado fino in fondo","steps":[
+			{"help":"Il nonno di Tilde è partito verso mezzogiorno, e lasciava un segno a ogni sosta. Tre soste.","travel":"Segui i segni del nonno",
+				"seek":[[Vector2(134.,10.),"Osserva","Un nocciolo di pesca e una tacca su un palo • «Prima sosta: le ginocchia»"],[Vector2(128.,20.),"Osserva","Due noccioli, due tacche • «Seconda sosta: il panorama. Uguale a prima»"],[Vector2(120.,38.),"Osserva","Tre noccioli messi a sorriso • «Terza sosta: mi manca già la bambina. Ancora un pezzetto»"]],
+				"won":"Da qui il grano si fa alto • Si sente correre qualcuno, davanti"},
+			{"help":"Qui il campo scappa: più ti avvicini alla fine, più lui si allunga. Bisogna correre più di lui, da un ciuffo all’altro. A piedi.","travel":"Raggiungi il punto dove il campo si allunga",
+				"race":[Vector2(118.,40.),"Corri più del campo"],"gates":[Vector2(112.,44.),Vector2(104.,47.),Vector2(96.,49.),Vector2(88.,50.)],"time":16.,"tint":"c8f090",
+				"call":"I solchi si srotolano davanti a te • Corri!","run":"Corri più in fretta del campo","lost":"Il campo si è allungato di altri dieci passi, e ride • Riprova","won":"Il campo si ferma, col fiatone • Nessuno l’aveva mai preso"},
+			{"help":"Alla fine del campo c’è qualcuno seduto, con le spalle al grano. Qualcun altro non vuole che si alzi.","travel":"Avvicinati alla fine del campo",
+				"at":Vector2(86.,49.),"from":Vector2(80.,48.),"verb":"«Nonno?»","call":"Dal grano escono quelli che non hanno trovato la fine • «Se ci arriva lui, che cosa abbiamo camminato a fare?»","pitch":.6,
+				"fight":[[[Foe.BLADE,Vector2(-2.,0),"Chi si è perso a metà",Beast.FALLEN],[Foe.BLADE,Vector2(2.,0),"Chi si è perso a metà",Beast.FALLEN]],[[Foe.SINGER,Vector2(-2.,0),"Voce a stomaco vuoto",Beast.WEEPER],[Foe.HEAD,Vector2(2.,0),"Chi torna sempre indietro",Beast.CHIEF]]],"again":"«Merenda!» grida qualcuno, da lontanissimo","won":"Si siedono tutti dove sono, stanchi • Anche loro, in fondo, erano arrivati"},
+			{"help":"C’è una giacca appoggiata a un sasso, e davanti la fine del campo. Guarda che cosa c’è.","travel":"Guarda oltre",
+				"read":[Vector2(85.,51.),"Guarda oltre"],"reach":4.,"head":"La fine del campo",
+				"say":"La giacca è vuota, piegata bene. Nella tasca un nocciolo di pesca, l’ultimo, e un biglietto a matita.\n\n«Tilde. Ci sono arrivato. Le gambe hanno detto che per loro andava bene così. Avevo ragione io: c’è una cosa sola, ma bella.»\n\nAlzi gli occhi. Davanti c’è un prato, un pezzo di cielo, e dietro, piccola piccola, Tavolalunga con la luce accesa in cucina.\n\nDalla fine del campo si vede casa.",
+				"yes":"Torno a dirglielo"},
+			{"help":"Tilde ha già rimesso il cucchiaio nello zaino. Aspetta te, seduta sulla madia.","who":"tilde",
+				"say":"«L’hai trovata? C’è la cosa? È bella?»\n\nLe dai il nocciolo. Lo riconosce subito: lo annusa, lo guarda, lo stringe.\n\n«Lui è rimasto lì?» chiede.\n\nNorma, in cucina, ha smesso di muovere le pentole.",
+				"choices":[{"row":"«Sì. Dalla fine si vede casa tua»","fx":{"mark":["fine_campo"],"love":8},"end":[45,5,2,true],"then":"Tilde ci pensa. Poi prende la mappa e, fuori dal quadrato, dove non c’era scritto niente, disegna un omino seduto. E una finestra gialla.\n\n«Allora ci guarda mentre mangiamo» dice. Va a tavola, si siede dalla parte della finestra, e tiene la schiena dritta."},
+					{"row":"«È andato ancora più in là»","fx":{"mark":["fine_mai"],"love":6},"end":[45,4,2,true],"then":"«Più in là della FINE?» Tilde spalanca gli occhi. «Allora non era la fine!»\n\nPianta il nocciolo dietro la madia, col cucchiaio. Un buco perfetto, da esperta.\n\n«Così quando torna sa dov’è casa» spiega. «E se ci mette tanto, trova anche le pesche.»"}]},
+		]},
+}

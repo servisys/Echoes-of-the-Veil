@@ -1,0 +1,67 @@
+extends RefCounted
+
+# More stories for the Selva Alta (how one is written: contrada_storie.gd).
+const Foe = preload("res://valbruma_foe.gd")
+const Beast = preload("res://branco.gd")
+const NEWS := [
+	["+gara_vinta","«Rina ha battuto il suo albero. Lui l’ha presa bene: quest’anno fa le foglie rosse in anticipo.»"],
+	["+gara_pari","«Rina e il suo albero hanno pareggiato. Adesso si allenano insieme. Lei corre, lui fa il vento.»"],
+	["+mano_giardiniera","«Al filare, la notte, qualcuno scava le buche per gli alberi nuovi. Precise. Una mano sola, dice Olga. Proprio una.»"],
+	["+mano_resa","«Sesto dorme con la manica appuntata e un guanto accanto. Il guanto, ogni tanto, tamburella.»"],
+	["+legno_culla","«Fulvia ha finito la culla. Quell’altra cosa non l’ha fatta. Corrado dice che non aveva poi così fretta.»"],
+	["+legno_panca","«Dal legno di Fulvia è venuta una panca. Ci si siede chi aspetta un figlio e chi ha perso qualcuno. Si fanno compagnia.»"],
+]
+const TALES := {
+	"gara":{"title":"La corsa di Rina","icon":"leaf","tint":"8ac070","giver":"rina",
+		"offer":"Rina si sta allacciando le scarpe con doppio nodo, triplo nodo, e un nodo di riserva.\n\n«Il mio albero dice che è più bravo di me perché è più alto. Io ho detto che corro. Lui ha detto: anch’io.»\n\nGuardi l’albero. L’albero sta fermo, con l’aria di chi fa finta.\n\n«Non coi rami. Con le radici. Corrono sotto. Ieri mi ha battuta fino alla strada, e quando sono arrivata c’era già una fogliolina.» Tira su col naso. «Ha barato. Secondo me lo aiuta qualcuno.»",
+		"yes":"Corro io, stavolta","steps":[
+			{"help":"Prima di gareggiare, guarda dove passano le radici dell’albero di Rina: dal filare alla strada, e poi verso ponente.","travel":"Studia il percorso delle radici",
+				"seek":[[Vector2(-206.,-10.),"Osserva","La terra è gonfia come una vena • Qui sotto è passato qualcuno di fretta"],[Vector2(-214.,-2.),"Osserva","Una fogliolina verde in mezzo alla strada, sola • Il traguardo di ieri"],[Vector2(-232.,1.),"Osserva","La radice continua ben oltre il traguardo • Non correva contro Rina. Scappava da qualcosa"]],
+				"won":"L’albero non barava: aveva paura • E continua a correre per non dirlo a lei"},
+			{"help":"L’albero è pronto. Quando la prima foglia trema, corri a ponente lungo la strada e tieni il passo delle radici. A piedi, o non vale.","travel":"Raggiungi la partenza",
+				"race":[Vector2(-206.,-2.),"Al via!"],"gates":[Vector2(-214.,0.),Vector2(-223.,2.),Vector2(-232.,3.),Vector2(-241.,5.)],"time":15.,"tint":"b0f090",
+				"call":"La terra parte prima di te • Corri!","run":"Tieni il passo delle radici","lost":"Una fogliolina, più avanti, ti aspetta con compassione • Riprova","won":"Arrivate insieme • Le radici si fermano di colpo, e tremano"},
+			{"help":"Ecco da che cosa scappava: c’è chi segue le radici degli alberi con un nome, e le rosicchia da sotto.","travel":"Difendi le radici",
+				"at":Vector2(-241.,8.),"from":Vector2(-247.,10.),"verb":"Batti il piede tre volte","call":"La terra si apre • Non sono alberi: sono la loro fame","pitch":.5,
+				"fight":[[[Foe.BURIED,Vector2(-2.,0),"Radice affamata"],[Foe.BURIED,Vector2(2.,0),"Radice affamata"]],[[Foe.HEAD,Vector2.ZERO,"Chi pota da sotto",Beast.FALLEN]]],"again":"Sotto, qualcosa di grosso cambia direzione","won":"La terra si sgonfia piano • Una fogliolina ti spunta accanto allo stivale, poi un’altra. È un grazie"},
+			{"help":"Rina è sull’altalena e vuole sapere il risultato.","who":"rina",
+				"say":"«Chi ha vinto?»\n\nDietro di lei l’albero tiene fermi tutti i rami, anche quelli che il vento vorrebbe muovere. Ha paura che tu dica una cosa.\n\nRina ti fissa. Ha sette anni e non le si può raccontare qualsiasi storia. Solo quelle buone.",
+				"choices":[{"row":"«Tu. Lui aveva il fiatone»","fx":{"mark":["gara_vinta"],"love":7},"end":[30,4,2,false],"then":"«LO SAPEVO!»\n\nRina fa tre giri intorno al tronco, poi si ferma e gli batte una mano sulla corteccia, da campionessa.\n\n«Però sei stato bravo» gli concede. «Sei tanto bravo a stare fermo. Io non ci riesco mai.»\n\nL’albero lascia andare tutto il vento in una volta."},
+					{"row":"«Pari. E lui scappava da un mostro»","fx":{"mark":["gara_pari"],"love":6,"fame":1},"end":[30,3,2,true],"then":"Rina diventa seria. Va dall’albero e gli abbraccia il tronco fin dove arriva.\n\n«Perché non me l’hai detto?» gli chiede. Ascolta. «Ah. Perché sei più grande.»\n\nScuote la testa, come sua madre.\n\n«Dice che i grandi non lo dicono. Che sciocchezza. Io te lo dico sempre.»"}]},
+		]},
+	"mano":{"title":"Il colpo prima di darlo","icon":"axe","tint":"a08060","giver":"sesto","if":"freddo:100",
+		"offer":"Sesto ti mostra la manica vuota, appuntata con uno spillo.\n\n«Una trave. Ho perso la mano e ho smesso di tagliare. Un affare, tutto sommato.» Abbassa la voce. «Però lei non ha smesso.»\n\nIn fondo al bosco, lontano: toc. Toc.\n\n«Tutte le notti. Io so sempre dove batterà, un momento prima. Me lo sento qui.» Si tocca il polso che non c’è. «Conosco quel ritmo. È il mio. Sta tagliando qualcuno.»",
+		"yes":"La trovo io","steps":[
+			{"help":"La mano di Sesto lavora di notte e lascia tacche dappertutto. Guarda tre tronchi, a mezzogiorno della strada.","travel":"Cerca i colpi della mano",
+				"seek":[[Vector2(-196.,12.),"Osserva","Una tacca perfetta, a filo di vena • E accanto, col dito, un segno: «scusa»"],[Vector2(-218.,10.),"Osserva","Tre alberi segnati e nessuno abbattuto • Comincia, poi ci ripensa"],[Vector2(-228.,14.),"Raccogli","Un guanto sinistro, consumato sul palmo • La mano di Sesto era la destra: qualcuno le ha dato compagnia"]],
+				"won":"Non decide lei dove colpire • Qualcuno le tiene il polso"},
+			{"help":"I taglialegna di frodo si sono presi l’aiutante migliore del mondo: non mangia, non parla, non chiede paga. Fagliela lasciare.","travel":"Raggiungi i tagliatori di frodo",
+				"at":Vector2(-233.,12.),"from":Vector2(-240.,14.),"verb":"«Quella mano ha un padrone»","call":"«Era lì per terra! Chi trova, tiene!»","pitch":.7,
+				"fight":[[[Foe.BLADE,Vector2(-2.,0),"Tagliatore di frodo",Beast.TOLL],[Foe.BLADE,Vector2(2.,0),"Tagliatore di frodo",Beast.TOLL]],[[Foe.HEAD,Vector2(-1.6,0),"Chi sceglie gli alberi",Beast.CHIEF],[Foe.BLADE,Vector2(2.,0),"Tagliatore di frodo",Beast.TOLL]]],"again":"«Mano! Dagli uno schiaffo!» • La mano non si muove","won":"L’accetta cade • La mano resta aperta, col palmo in su, come chi non sa più che cosa fare"},
+			{"help":"La mano non si fida più di nessuno. Metti il guanto per terra e vai piano verso Ceppovivo: forse ti segue.","travel":"Offri il guanto alla mano",
+				"follow":[Vector2(-231.,10.),"Posa il guanto"],"path":[Vector2(-222.,6.),Vector2(-212.,1.),Vector2(-202.,-6.),Vector2(-194.,-12.)],
+				"ambush":{1:[[Foe.PREY,Vector2(-2.,0),"Lupo della selva",Beast.WOLF],[Foe.PREY,Vector2(2.,0),"Lupo della selva",Beast.WOLF]]},
+				"words":{0:"Cammina sulle dita, come un granchio timido",2:"Passa accanto a un frassino segnato e gli fa una carezza • Si vergogna"},
+				"tint":"ffd8a8","call":"La mano annusa il guanto. Coi polpastrelli","run":"Resta accanto alla mano","lost":"La mano è tornata indietro, a nascondersi nel guanto • Riprova, con calma","won":"Alla catasta la mano si ferma • Ha visto la manica vuota"},
+			{"help":"Sesto è alla catasta. Non ha ancora guardato in basso.","who":"sesto",
+				"say":"«Non dirmelo» fa Sesto. «È qui. Mi prude il polso.»\n\nSi guardano, se così si può dire. Lui si inginocchia. Lei tamburella due volte per terra, il segnale che si davano prima di alzare un tronco.\n\n«Quarant’anni insieme» dice Sesto. «E io non le ho nemmeno chiesto se le piaceva, tagliare.»",
+				"choices":[{"row":"«Chiediglielo adesso»","fx":{"mark":["mano_giardiniera"],"love":8},"end":[40,4,2,true],"then":"Sesto chiede.\n\nLa mano ci pensa. Poi si infila nella terra fino al polso, scava, e quando esce ha un buco perfetto dietro di sé. Ci posa dentro una ghianda. Batte la terra col palmo, tre colpetti.\n\n«Ah» dice Sesto. E poi, dopo un bel po’: «Ma pensa. Anche a me.»"},
+					{"row":"«Portala a casa, è stanca»","fx":{"mark":["mano_resa"],"love":6,"coins":15},"end":[40,3,2,false],"then":"Sesto apre la giacca e lei ci si infila dentro, dalla parte del petto.\n\nLui resta immobile, come quando ti si addormenta addosso un gatto.\n\n«Ha freddo» dice. Le mette sopra l’altra. È la prima volta da anni che ha le mani giunte."}]},
+		]},
+	"legno":{"title":"Una tavola sola","icon":"axe","tint":"c09060","giver":"fulvia","if":"calm",
+		"offer":"Fulvia ha una tavola di frassino sul cavalletto e due fogli di misure inchiodati al muro.\n\n«Questa l’ho salvata dalla Carbonaia. È l’ultima buona fino a primavera.» Batte il primo foglio. «Una culla. Nasce tra poco.» Batte il secondo. «E una cassa. Corrado l’ha ordinata per sé. Dice che è solo per portarsi avanti.»\n\nPassa il pollice sul legno.\n\n«Mia madre diceva: la tavola lo sa. Basta portarla dove è nata e chiederglielo. Io però non posso lasciare la bottega. E poi ho paura che risponda.»",
+		"yes":"Glielo chiedo io","steps":[
+			{"help":"Il frassino di quella tavola cresceva a levante di Ceppovivo. Trova il suo ceppo e leggi gli anelli.","travel":"Cerca il ceppo a levante",
+				"read":[Vector2(-162.,-8.),"Leggi gli anelli"],"head":"Un ceppo di frassino",
+				"say":"Settantadue anelli. Accanto a certi, qualcuno ha inciso una riga piccola.\n\nAl ventesimo: «Fatta la culla di Fulvia, col ramo basso.»\nAl quarantesimo: «Fatta la cassa della nonna, col ramo grosso. Era contenta della vista.»\nAl settantunesimo: «Se mi tagliano, non sprecatemi per la paura di qualcuno.»\n\nLa scrittura è della madre di Fulvia. Le tavole sanno le cose, ma qualcuno gliele deve suggerire.",
+				"yes":"Capisco"},
+			{"help":"La tavola è appoggiata al ceppo e il bosco ha sentito l’odore del legno tagliato. Resta nel cerchio finché le radici non la riconoscono.","travel":"Posa la tavola sul ceppo",
+				"stand":[Vector2(-161.,-5.),"Posa la tavola"],"radius":5.5,"time":34.,"every":12.,"from":Vector2(-154.,-8.),
+				"waves":[[[Foe.BURIED,Vector2(-2.,0),"Radice che cammina"],[Foe.BURIED,Vector2(2.,0),"Radice che cammina"]],[[Foe.HEAD,Vector2.ZERO,"Boscaiolo mai tornato",Beast.FALLEN],[Foe.SINGER,Vector2(2.6,0),"Chi lo aspettava",Beast.WEEPER]]],
+				"call":"Le radici vengono a vedere di chi è figlia","run":"Resta vicino alla tavola","lost":"La tavola è scivolata nell’erba • Rimettila sul ceppo","won":"Una gemma spunta dal legno segato • Verde. Una tavola non dovrebbe poterlo fare"},
+			{"help":"Fulvia ha già la pialla in mano. Aspetta la risposta.","who":"fulvia",
+				"say":"Fulvia guarda la gemma, le righe che hai ricopiato, e si siede sulla segatura.\n\n«La paura di qualcuno» rilegge. «Corrado ha quarant’anni. Sta benissimo. Ha solo paura di restare senza posto.»\n\nSi rialza.\n\n«Allora la tavola ha risposto a metà. L’altra metà la vuole da te. Che faccio?»",
+				"choices":[{"row":"Una culla. Corrado aspetterà","fx":{"mark":["legno_culla"],"love":8},"end":[45,4,2,true],"then":"Fulvia lavora tutta la notte. La gemma la lascia dov’è, sul bordo, all’altezza degli occhi di chi dorme.\n\nLa mattina arriva Corrado a chiedere della sua. Lei gli mette in mano la carta vetrata.\n\n«Leviga» dice. «Così pensi ad altro.» E lui leviga, e a un certo punto si mette a fischiare."},
+					{"row":"Una panca. Per tutti e due","fx":{"mark":["legno_panca"],"love":6,"fame":1},"end":[45,4,2,false],"then":"«Una panca» ripete Fulvia. Gira il foglio della culla, gira quello della cassa. Le misure, sommate e divise, fanno una panca.\n\nCi si siedono per prove la madre che aspetta, e Corrado, che aspetta anche lui, ma peggio.\n\nDopo un po’ lei gli prende la mano e se la mette sulla pancia. «Senti?» Corrado sente un calcio. Non ordina più niente."}]},
+		]},
+}

@@ -1,0 +1,68 @@
+extends RefCounted
+
+# More stories for the old pinewood (how one is written: contrada_storie.gd).
+const Foe = preload("res://valbruma_foe.gd")
+const Beast = preload("res://branco.gd")
+const NEWS := [
+	["+gufo_amico","«Delfina ha un gufo sulla spalla. Trema tutta, ma non lo manda via. Trema anche lui.»"],
+	["+gufo_lontano","«Il gufo adesso sta sul pino più lontano, di spalle. Delfina dice che è la persona più educata che conosce.»"],
+	["+ricetta_vecchia","«La zuppa di Zita sa di qualcosa. Non sappiamo cosa. Ne abbiamo mangiate tre porzioni per capirlo.»"],
+	["+ricetta_nuova","«Zita ha cambiato la zuppa. Dopo trent’anni! Ilario si è dovuto sedere.»"],
+	["+berto_nove","«Berto si è tagliato la barba e ha rotto un vetro con la palla. Tosca lo ha sgridato piangendo dalla gioia.»"],
+	["+berto_barba","«Berto la barba se la tiene. Dice che d’inverno a scuola è l’unico col collo caldo.»"],
+]
+const TALES := {
+	"gufo":{"title":"Quello che si gira senza girarsi","icon":"star-crescent","tint":"c8a86a","giver":"delfina",
+		"offer":"Delfina tiene la lancia puntata contro un ramo vuoto.\n\n«C’era. Adesso non c’è. Ma c’era.» Non abbassa la lancia. «Da una settimana tutte le notti viene lì e mi guarda. Lupi, sì. Briganti, sì. Ieri ne ho presi due. Ma quello mi guarda e poi si gira. Tutta la testa. Senza girarsi!»\n\nInghiotte.\n\n«Orso dice che è solo un gufo. Orso però non gli ha mai visto in faccia l’espressione. Vuole dirmi qualcosa. E io non voglio saperlo.»",
+		"yes":"Glielo chiedo io","steps":[
+			{"help":"Il gufo caccia nel bosco a nord della strada. Cerca le sue penne e quello che lascia sotto i rami.","travel":"Cerca le tracce del gufo",
+				"seek":[[Vector2(-98.,-4.),"Raccogli","Una penna grigia, spezzata • Non è caduta: è stata strappata"],[Vector2(-104.,-14.),"Osserva","Un nido vuoto, e sotto, il segno di una corda • Qualcuno è salito a prendere le uova"],[Vector2(-88.,-18.),"Osserva","Una riga di sassi, piccoli, puntata verso ponente • I gufi non fanno le frecce. Questo sì"]],
+				"won":"Gli hanno portato via i piccoli • Ogni notte va dall’unica guardia che lo guarda"},
+			{"help":"Chi svuota i nidi è accampato a ponente. Va’ a farti dare quello che ha nel sacco.","travel":"Raggiungi i ladri di nidi",
+				"at":Vector2(-118.,-15.),"from":Vector2(-124.,-14.),"verb":"Apri il sacco","call":"«Mettilo giù! Un gufo da salotto vale più di te!»","pitch":.8,
+				"fight":[[[Foe.BLADE,Vector2(-2.,0),"Ladro di nidi",Beast.TOLL],[Foe.BLADE,Vector2(2.,0),"Ladro di nidi",Beast.TOLL]],[[Foe.HEAD,Vector2.ZERO,"Chi li vende impagliati",Beast.CHIEF]]],"again":"«Capo! Uno che parla coi gufi!»","won":"Nel sacco ci sono due palle di piume • Ti guardano. Girano la testa. Tutta"},
+			{"help":"I piccoli non sanno ancora volare e hanno freddo. Portali al nido di corsa, prima che si raffreddino. A piedi, tenendoli contro il petto.","travel":"Prendi il sacco con i piccoli",
+				"race":[Vector2(-117.,-13.),"Prendi i piccoli"],"gates":[Vector2(-113.,-9.),Vector2(-107.,-9.),Vector2(-103.,-14.)],"time":13.,"tint":"ffe0a0",
+				"call":"Due cuori piccolissimi, velocissimi • Corri!","run":"Corri verso il nido","lost":"Si sono raffreddati: li rimetti al caldo nel sacco • Riprova","won":"Un’ombra grande si posa sul ramo, senza un rumore • Guarda te, poi guarda il nido, poi chiude gli occhi. Uno alla volta"},
+			{"help":"Delfina è alla porta di ponente. Sul ramo c’è qualcuno. Lei non si muove.","who":"delfina",
+				"say":"«È lì» sibila Delfina. «È lì ed è PIÙ VICINO.»\n\nLe racconti del sacco. Lei ascolta senza staccare gli occhi dal ramo.\n\n«Quindi chiedeva aiuto. A me.» La punta della lancia scende di un palmo. «Tutte le notti. E io tutte le notti gli tiravo un sasso.»\n\nIl gufo aspetta. Sa aspettare benissimo.",
+				"choices":[{"row":"«Offrigli la spalla»","fx":{"mark":["gufo_amico"],"love":8},"end":[30,4,2,false],"then":"Delfina chiude gli occhi, stringe i denti e porge la spalla come si porge un braccio al dottore.\n\nUn soffio. Un peso piccolo, con le unghie.\n\n«È sopra?» chiede, senza aprire gli occhi.\n\n«È sopra.»\n\n«Mi guarda?»\n\nIl gufo ha chiuso i suoi. «No» dici. «Dorme.»"},
+					{"row":"«Chiedigli scusa, da lontano»","fx":{"mark":["gufo_lontano"],"love":5,"fame":1},"end":[30,3,2,true],"then":"Delfina posa la lancia, si schiarisce la voce, e parla al ramo come a un superiore.\n\n«Mi dispiace per i sassi. Non eri tu. È che mia nonna aveva la tua stessa faccia, ed era cattiva.»\n\nIl gufo ci pensa. Poi, con grande delicatezza, si gira dall’altra parte. Tutto intero, stavolta. Anche i piedi."}]},
+		]},
+	"zuppa":{"title":"Il pinolo segreto","icon":"mortar-pestle","tint":"d0a060","giver":"zita","if":"goccia:100",
+		"offer":"Zita assaggia la zuppa, fa una faccia, l’assaggia di nuovo.\n\n«Manca una cosa. Manca da trent’anni. La faceva mia madre e ci si leccava il piatto. Io uso le stesse pentole, lo stesso fuoco, gli stessi pinoli. E viene una zuppa di pinoli.»\n\nSbatte il mestolo.\n\n«Mi ha detto: il segreto te lo lascio nel bosco, che in casa lo perdi. Poi è morta, brava. Trent’anni che la gente mangia e mi dice: buona, Zita. Buona! Lo dicono con la bocca così.»",
+		"yes":"Cerco il segreto","steps":[
+			{"help":"La madre di Zita andava per pinoli sempre negli stessi posti, a mezzogiorno della strada. Guarda se ha lasciato un appunto.","travel":"Cerca gli appunti nel bosco",
+				"seek":[[Vector2(-62.,16.),"Leggi","Inciso su un sasso: «Primo: non avere fretta» • Accanto, il segno di un sedere, consumato"],[Vector2(-90.,18.),"Leggi","Su una corteccia: «Secondo: si raccoglie in due» • Le tacche per arrampicarsi sono di due misure"],[Vector2(-112.,8.),"Leggi","Sotto un pino storto: «Terzo: bruciane sempre uno, e ridici sopra» • C’è una nocciola di carbone, conservata in una scatolina"]],
+				"won":"Non è una ricetta • È una mattina"},
+			{"help":"La madre tostava i pinoli su tre pietre calde, dietro il pino storto. Prima la tiepida, per svegliarli; poi la calda; per ultima quella che scotta, e un attimo solo.","hint":"Tiepida, calda, scotta.","travel":"Tosta i pinoli come faceva lei",
+				"puzzle":[[Vector2(-109.,4.6),"Posa sulla pietra che scotta","Uno si brucia • Bisogna riderci sopra: ridi"],[Vector2(-106.,8.),"Posa sulla pietra tiepida","I pinoli si stiracchiano"],[Vector2(-104.,4.4),"Posa sulla pietra calda","Un odore di domenica"]],
+				"order":[1,2,0],"sound":"cloth","lost":"Fumo nero • I pinoli sono diventati ghiaia. Da capo, senza fretta","won":"L’odore entra nel bosco e il bosco si ferma ad annusare • Anche qualcun altro"},
+			{"help":"L’odore ha chiamato mezzo bosco. Tieni il paiolo finché i pinoli non si raffreddano.","travel":"Difendi i pinoli",
+				"at":Vector2(-106.,5.4),"from":Vector2(-114.,6.),"verb":"Copri i pinoli","call":"Occhi fra i tronchi • Hanno fame, e hanno buon gusto","sound":"howl",
+				"fight":[[[Foe.PREY,Vector2(-2.,0),"Lupo magro",Beast.WOLF],[Foe.PREY,Vector2(2.,0),"Lupo magro",Beast.WOLF]],[[Foe.BLADE,Vector2(-2.,0),"Taglialegna a cottimo",Beast.TOLL],[Foe.HEAD,Vector2(1.6,0),"Chi non pranza mai",Beast.CHIEF]]],"again":"«Che cos’è questo profumino?»","won":"Hai salvato i pinoli • Quasi tutti. Uno l’hai assaggiato, ed era giusto"},
+			{"help":"Zita ha la pentola sul fuoco e il coperchio in mano.","who":"zita",
+				"say":"Le dici del sasso, delle tacche, di quello bruciato.\n\n«In due» ripete Zita. «Si raccoglie in due. Quella ero io.» Si siede sul ceppo. «Avevo sei anni. Bruciavo sempre l’ultimo e lei rideva, e io credevo di sbagliare.»\n\nGuarda la pentola.\n\n«Dopo ci sono andata sempre da sola, per fare prima.»",
+				"choices":[{"row":"«Rifalla uguale a lei. Con Nella»","fx":{"mark":["ricetta_vecchia"],"love":7},"end":[35,4,2,false],"then":"«Nella!» grida Zita. «Lascia stare le gocce, vieni a bruciare un pinolo!»\n\nNella arriva di corsa, lo brucia benissimo, e tutte e due ridono finché la zuppa non sa di qualcosa.\n\nTe ne riempie una scodella. Non chiede se è buona. Guarda la tua bocca, e poi si volta in fretta, a pulire una cosa già pulita."},
+					{"row":"«Metteci qualcosa di tuo»","fx":{"mark":["ricetta_nuova"],"love":6,"tonics":1},"end":[35,3,2,true],"then":"«Di mio?» Zita apre la dispensa come se fosse la prima volta. Tira giù un barattolo dal fondo.\n\n«Ho una cipolla» dice. La guarda da tutte le parti. «Trent’anni di pinoli, e avevo una cipolla.»\n\nLa taglia. Le vengono le lacrime. «È la cipolla» dice, e per una volta è quasi vero."}]},
+		]},
+	"barba":{"title":"Otto anni di troppo","icon":"timer-sand","tint":"b08a5a","giver":"berto","if":"calm",
+		"offer":"Berto si gratta la barba. Gli arriva al petto, e gli prude.\n\n«Quando avevano la Segheria mi hanno venduto una fionda. Di pino vecchio, bellissima. Ci ho tirato una mattina e la sera mi facevano male le ginocchia.»\n\nTira su i calzoni da uomo.\n\n«Adesso gli anni tornano a tutti. I miei di troppo invece no. Non li vuole nessuno.» Ti guarda con gli occhi di nove anni. «Ho provato a lasciarli nel bosco. Mi hanno seguito a casa.»",
+		"yes":"Troviamo di chi sono","steps":[
+			{"help":"Gli anni entrati nella barba di Berto erano di qualcuno. Nel vivaio, dove c’era la Segheria, Duilio ha tenuto da parte i ceppi senza padrone.","who":"duilio",
+				"say":"Duilio conosce ogni ceppo per nome.\n\n«La fionda di Berto veniva da un pino giovane, sulla strada di ponente. Cinquantuno anelli, larghi, contenti. E poi otto stretti stretti.» Li mostra con due dita. «Otto inverni brutti. Gli anni amari non li respirava, Anselmo: li lasciava nel legno.»\n\nAbbassa gli occhi.\n\n«Quel bambino ha addosso gli otto anni in cui il pino ha aspettato qualcuno. Ci avevano appoggiato una lanterna. Poi non è più tornato nessuno.»",
+				"yes":"Vado al ceppo"},
+			{"help":"Il ceppo del pino è a ponente, vicino alla strada. Accendi la vecchia lanterna e accompagnala: dovrebbe ricordarsi dove abitava.","travel":"Raggiungi il ceppo con la lanterna",
+				"follow":[Vector2(-110.,16.),"Accendi la lanterna"],"path":[Vector2(-118.,14.),Vector2(-126.,12.),Vector2(-134.,9.),Vector2(-140.,4.)],
+				"ambush":{1:[[Foe.BURIED,Vector2(-2.,0),"Ceppo che cammina"],[Foe.BURIED,Vector2(2.,0),"Ceppo che cammina"]]},
+				"words":{0:"La lanterna oscilla, come in mano a uno che fischietta",2:"Qui la lanterna si ferma, poi riparte più piano • Qui è cominciato l’inverno"},
+				"tint":"ffcf8a","call":"Lo stoppino è secco da otto anni • Prende subito","run":"Accompagna la lanterna","lost":"La lanterna si spegne e torna sul ceppo • È abituata","won":"Una baracca crollata. Dentro, un letto, e sul letto otto coperte • Chi abitava qui non si era dimenticato del pino: non si era più alzato"},
+			{"help":"Qualcosa sta fra le assi della baracca, e non ha mai chiuso quegli otto inverni. I colpi gli passano attraverso: interrompilo con 3, o spezzalo con due crepe.","travel":"Chiama chi è rimasto nella baracca",
+				"at":Vector2(-139.,2.),"from":Vector2(-142.,0.),"verb":"«La lanterna è qui»","call":"Gli Otto Inverni • «Chiudete la porta… chiudete…»","pitch":.4,
+				"fight":[[[Foe.ECHO,Vector2.ZERO,"Gli Otto Inverni",-1,1]]],"won":"Il freddo esce dalla baracca, si guarda intorno, e si accorge che è primavera"},
+			{"help":"Berto ti aspetta vicino alla legna. Ha preso le forbici di Tosca.","who":"berto",
+				"say":"«Allora erano di uno che stava male» dice Berto. Ci pensa come pensano i bambini, tutto intero.\n\n«Io però in questi mesi ho imparato delle cose. So perché Orso parla piano. So quando Zita dice “non è niente” e invece è qualcosa.» Si guarda le mani grandi. «Se li ridò, me lo dimentico?»\n\nNon lo sai. Glielo dici.",
+				"choices":[{"row":"«Taglia. Le reimparerai, a turno»","fx":{"mark":["berto_nove"],"love":8},"end":[45,4,2,false],"then":"Zac.\n\nLa barba cade tutta insieme, e quando tocca terra è già aghi di pino.\n\nBerto si tocca il mento. Poi vede la palla, e corre. A metà strada si volta e guarda Orso, un momento, come se avesse una parola sulla punta della lingua.\n\n«Ciao, Orso!» grida. E Orso, forte: «Ciao!»"},
+					{"row":"«Tieni quello che hai capito»","fx":{"mark":["berto_barba"],"love":6,"fame":1},"end":[45,4,2,true],"then":"Berto posa le forbici.\n\n«Allora faccio così» dice. «Gioco fino a merenda, e dopo merenda sono grande.»\n\nLa sera porta una coperta al ceppo di ponente, la nona. La rimbocca bene, dalla parte del vento."}]},
+		]},
+}

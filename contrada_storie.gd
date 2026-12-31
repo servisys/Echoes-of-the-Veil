@@ -58,10 +58,11 @@ var sign_: Node3D
 func read(words,id: String,first: int):
 	TALES = words.STORIES
 	# The great stories of a land for grown heroes stay in a file of their own.
-	var more = great(id)
-	if more:
-		TALES = TALES.duplicate()
-		TALES.merge(more.TALES)
+	# Those added later come after them, so that no older one changes its keys.
+	TALES = TALES.duplicate()
+	for more in [great(id),others(id)]:
+		if more:
+			TALES.merge(more.TALES)
 	meet = words.MEET
 	order_ = TALES.keys()
 	prefix = "Vita"+id.capitalize()
@@ -69,7 +70,13 @@ func read(words,id: String,first: int):
 	to_key = first+999
 
 static func great(id: String):
-	var file := "res://%s_grandi.gd"%id
+	return beside(id,"grandi")
+
+static func others(id: String):
+	return beside(id,"altre")
+
+static func beside(id: String,what: String):
+	var file := "res://%s_%s.gd"%[id,what]
 	return load(file) if ResourceLoader.exists(file) else null
 
 func fresh():

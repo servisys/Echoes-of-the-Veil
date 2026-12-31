@@ -126,7 +126,7 @@ const BARKS := [
 ]
 
 const STORIES := {
-	"guardaroba":{"title":"Senza contromarca","icon":"robe","tint":"6a5a8a","giver":"ilda",
+	"guardaroba":{"title":"Senza contromarca","icon":"domino-mask","tint":"6a5a8a","giver":"ilda",
 		"offer":[["held","Ilda mette in tavola due bicchieri, poi un terzo davanti a una sedia vuota.\n\n«Mio fratello» spiega. «È lì. Credo. Non si è ancora ritirato.»\n\nTi racconta. Il re toglieva le facce, ma non le buttava: era una persona ordinata. Le faceva appendere al Guardaroba, dall’altra parte di Senzavolto, ognuna col suo cappotto. A tenere il banco c’è Madama Gruccia. Prende, piega, appende, dà una contromarca.\n\n«Il re non c’è più. Il banco è ancora aperto.» Beve lei il terzo bicchiere. «Siamo andati in venti a riprenderci la roba. Ha chiesto la contromarca. Noi l’avevamo in tasca, e le tasche sono nei cappotti, e i cappotti ce li ha lei. Poi ha detto che anche quelle che avevamo addosso, a guardar bene, erano sue.»"],"«L’hanno chiuso» dice Ilda, e continua ad asciugare lo stesso bicchiere. «Il Guardaroba. Tu c’eri. Raccontami, ma piano, che stasera mio fratello viene a cena. Col naso e tutto. E io non so che faccia fare.»"],
 		"yes":"Vado a ritirare tutto","steps":[
 			{"help":"Il Guardaroba è a ponente: attraversa la piazza di Senzavolto e prendi il passaggio dall’altra parte.","travel":"Osserva il Guardaroba da lontano","skip":"calm",
@@ -159,7 +159,7 @@ const STORIES := {
 				"say":[["+visino","«Undici lentiggini!» Beniamino prende nota. «E il sorriso con la finestra. Lo sai che non si insegna? Io ci provo da una settimana, davanti allo specchio.»\n\nTe lo mostra. È spaventoso.\n\n«Appunto» sospira."],"«Volpe sopra, bambina sotto» scrive Beniamino. «È un’espressione doppia. Avanzatissima. Gli adulti ci mettono anni, e la fanno peggio.»\n\nChiude il registro.\n\n«Io, per dire, sto sorridendo da stamattina» confida. «Ma sotto, un po’ mi facevano male i piedi.»"],
 				"yes":"Buona lezione, maestro","end":[75,6,9,true]},
 		]},
-	"ritratto":{"title":"Era alto","icon":"scroll-unfurled","tint":"8a6aa0","giver":"amalia",
+	"ritratto":{"title":"Era alto","icon":"script-text","tint":"8a6aa0","giver":"amalia",
 		"offer":"Sul cavalletto di Amalia c’è un uomo di spalle. Bella schiena, bel cappotto. È il quarto tentativo.\n\n«È il marito di Sofronia» dice sottovoce. Sulla panchina, a pochi passi, la vecchia signora sorride a uno sconosciuto. «Si chiamava Ludovico. È morto prima che finisse tutto questo: la sua faccia è tornata a casa, e non c’era nessuno a metterla. Lei non se la ricorda. Io non l’ho mai visto. E mi ha chiesto il ritratto.»\n\nPulisce il pennello su una manica che ormai è un arcobaleno.\n\n«Però tre persone gli hanno voluto bene, e hanno lasciato in giro qualcosa di lui. Se me le trovi, forse lo giro.»",
 		"yes":"Ti trovo Ludovico","steps":[
 			{"help":"Tre ricordi di Ludovico: uno al teatro, dove cantava male; uno sulla via degli stampi, dove si nascondeva a fumare; uno a Facciavista, dietro il fuoco, dove si sedeva.","travel":"Cerca i ricordi di Ludovico",
@@ -220,6 +220,6 @@ const STORIES := {
 				"say":[["+stampi_teatro","«Fila C, posto sette» dice Clotilde. «Il teatro gli ha riservato una sedia. A vita. Lui ha chiesto se poteva stare in piedi, e gli hanno detto di no.»\n\nTi fa vedere uno specchio piccolo, incorniciato di legno levigatissimo. «Me l’ha portato lui, per pagarne uno. Non si guardava da diciott’anni. Gli ho dato quello gentile.» Ci ripensa. «No. Gli ho dato l’altro. Gli ho detto che era quello gentile.»"],"«È venuto a comprare uno specchio» dice Clotilde. «Diciott’anni che non si guardava. Gli ho chiesto: vero o gentile? Ha detto: vero.»\n\nSpolvera la cornice con due dita.\n\n«È rimasto lì un quarto d’ora. Poi ha detto: è solo un vecchio. Io gli ho detto: eh. E lui ha riso.»\n\nTi guarda da sopra lo specchio. «Gli ho fatto lo sconto.»"],
 				"yes":"Arrivederci, Clotilde","end":[80,6,10,true]},
 		]},
-	"ritorno_citta":{"title":"Ripassi domani","icon":"robe","tint":"6a5a8a","giver":"","forced":true,
+	"ritorno_citta":{"title":"Ripassi domani","icon":"domino-mask","tint":"6a5a8a","giver":"","forced":true,
 		"steps":[{"help":"Ser Appendino ha riaperto il Guardaroba, e a Facciavista qualcuno si è svegliato senza un sopracciglio. Chiudi il banco prima di sera.","travel":"Riprendi il Guardaroba","ways":[],"won":""}]},
 }

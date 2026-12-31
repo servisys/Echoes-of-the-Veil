@@ -1,0 +1,67 @@
+extends RefCounted
+
+# More stories for the Nevi Mute (how one is written: contrada_storie.gd).
+const Foe = preload("res://valbruma_foe.gd")
+const Beast = preload("res://branco.gd")
+const NEWS := [
+	["+risata_libera","«Hai sentito? Rideva qualcuno, sul lago. Da solo. E la neve è rimasta su. Non si è mossa nemmeno un po’.»"],
+	["+risata_scatola","«Leandro ha una scatola che ride. La apre quando uno compra i tappi. Poi glieli ricompra.»"],
+	["+scarpe_passi","«Baldo si è fatto risuolare le scarpe. Con i chiodi. Si sente arrivare da un’ora prima, ed è felicissimo.»"],
+	["+scarpe_feltro","«Baldo gira ancora col feltro. Però alla porta di ponente ha messo due paia di stivali vuoti, in caso tornassero scalzi.»"],
+	["+lettera_letta","«Norma ha letto ad alta voce la lettera di sua nonna. TUTTA. Fino al lago. Non è caduto niente: la montagna ascoltava.»"],
+	["+lettera_mani","«Norma insegna a parlare con le mani. Cecco ha già imparato le parolacce.»"],
+]
+const TALES := {
+	"risata":{"title":"Una risata sotto il ghiaccio","icon":"music-note","tint":"b0d8f0","giver":"leandro",
+		"offer":"Leandro si toglie un tappo, si guarda intorno e se lo rimette a metà.\n\n«Io vendo silenzio. Tappi, feltro, cuscini. Vanno benissimo.» Abbassa la voce ancora di più, e qui non è facile. «Ieri ero al lago a tagliare ghiaccio per il banco. E ho sentito ridere.»\n\nSi tocca il petto.\n\n«Dal ghiaccio. Una risata intera, grassa, di quelle con le lacrime. Chiusa lì da cinquant’anni. Mi è venuto da ridere anche a me. Ho dovuto mordermi la sciarpa.» Te la mostra: c’è il segno dei denti. «Se si scioglie in primavera, ride. E se ride, viene giù tutto.»",
+		"yes":"La trovo prima io","steps":[
+			{"help":"La risata è nel ghiaccio della sponda, a levante del paese. Appoggia l’orecchio in tre punti: più ti avvicini, più è difficile restare seri.","travel":"Ascolta il ghiaccio del lago",
+				"seek":[[Vector2(-46.,62.),"Ascolta","…ih • Hai le labbra che tirano. Resisti"],[Vector2(-36.,74.),"Ascolta","Ah, ah • Ti lacrimano gli occhi e gelano. Pensa a cose tristi"],[Vector2(-22.,62.),"Ascolta","AH AH AH • Ti morsichi il guanto. È qui"]],
+				"won":"Eccola, grande come un cocomero, dentro il ghiaccio azzurro • Non è cattiva. È contenta"},
+			{"help":"Quelli della cava pagano bene una risata intera. Ne hanno mandati apposta.","travel":"Difendi la risata",
+				"at":Vector2(-20.,59.),"from":Vector2(-13.,58.),"verb":"Appoggia la mano sul ghiaccio","call":"«Quella vale due muli! Fermo con le mani!»","pitch":.7,
+				"fight":[[[Foe.BLADE,Vector2(-2.,0),"Tagliaparole",Beast.TOLL],[Foe.BLADE,Vector2(2.,0),"Tagliaparole",Beast.TOLL]],[[Foe.HEAD,Vector2(-1.8,0),"Chi prova la merce",Beast.CHIEF],[Foe.SINGER,Vector2(2.2,0),"Corista disperso",Beast.WEEPER]]],"again":"«Ma che avete da ridere?» • «Io? Niente. È LEI.»","won":"Se ne vanno piegati in due • Uno ride ancora, in fondo alla riva, e non sa perché"},
+			{"help":"Il blocco si sta crepando dal ridere. Portalo lontano dalla neve che pende, di corsa, verso il lago aperto. A piedi, e pensa a cose tristi.","travel":"Stacca il blocco",
+				"race":[Vector2(-22.,58.),"Stacca il blocco"],"gates":[Vector2(-12.,60.),Vector2(-2.,62.),Vector2(8.,62.),Vector2(18.,64.)],"time":17.,"tint":"c8f0ff",
+				"call":"Ih, ih • Corri!","run":"Corri verso levante, senza ridere","lost":"Ti è scappato da ridere • La montagna ha fatto «mh?». Riprova, serio","won":"Qui sopra non c’è neve, soltanto cielo • Il blocco fa cric"},
+			{"help":"Leandro ti ha aspettato con quattro sciarpe sulla bocca.","who":"leandro",
+				"say":"«Mmmf?» chiede Leandro. Abbassa le sciarpe. «Di chi era?»\n\nLe risate non hanno il nome sopra. Ma quella, a un certo punto, prende fiato e dice: «Leandro, sei un disastro.» E riparte.\n\nLeandro non si muove.\n\n«Mio padre» dice. «Ero caduto nel pozzo. Avevo quattro anni, sono uscito con un secchio in testa.» Gli tremano le guance. «Io mi ricordavo che mi aveva sgridato.»",
+				"choices":[{"row":"«Lasciala andare, là dove non pende niente»","fx":{"mark":["risata_libera"],"love":8},"end":[90,5,2,false],"then":"Sul lago Leandro alza il blocco sopra la testa e lo lascia cadere.\n\nLa risata esce tutta insieme, rotola sul ghiaccio, va a sbattere sull’altra riva, torna. Leandro resiste tre secondi. Poi ride anche lui, piegato, con le mani sulle ginocchia, e le due risate sono uguali.\n\nLassù la neve ascolta. Non cade. Sembra che si sieda più comoda."},
+					{"row":"«Tienila in bottega, al freddo»","fx":{"mark":["risata_scatola"],"love":6,"fame":1},"end":[90,4,2,true],"then":"La mette in una scatola foderata di feltro, quella dei tappi migliori.\n\nLa sera solleva il coperchio di un dito. «…sei un disastro» dice la scatola.\n\n«Lo so, papà» dice Leandro. E lo richiude, piano, perché duri."}]},
+		]},
+	"orme":{"title":"Passi che nessuno sente","icon":"paw","tint":"a8b8c8","giver":"baldo","if":"vagito:100",
+		"offer":"Baldo cammina intorno a te. Non fa nessun rumore. Quando si ferma, ti accorgi che era dietro.\n\n«Feltro, tre dita» dice, mostrando la suola. «L’ho inventato io, dopo quella notte. Così nessuno ti sente.»\n\nGuarda la neve dietro di sé. Ci sono le sue orme. E accanto, a un passo, altre orme. Scalze.\n\n«Da un mese. Mi seguono. Se mi volto non c’è nessuno. Se cammino, camminano.» Si schiarisce la gola, piano. «Io ho paura di una cosa sola: che mi stiano chiamando, e che con queste scarpe io non li senta.»",
+		"yes":"Le seguo all’indietro","steps":[
+			{"help":"Le orme scalze cominciano fuori dalla porta di ponente. Risali fin dove nascono.","travel":"Segui le orme scalze",
+				"seek":[[Vector2(-122.,78.),"Osserva","Orme di piedi nudi, piccoli e grandi • Undici paia. Camminano in fila, educatamente"],[Vector2(-134.,82.),"Osserva","Qui si sono fermate tutte e undici • Aspettavano che Baldo finisse di allacciarsi le scarpe"],[Vector2(-150.,82.),"Osserva","Nascono da un mucchio di neve • Dalla neve spunta un manico di campanello"]],
+				"won":"La notte della valanga undici persone uscirono in fretta, senza scarpe • Seguivano il passo della guardia"},
+			{"help":"Suona il campanello, e guida gli undici fino alla porta: hanno bisogno di qualcuno che faccia rumore coi piedi. Il ghiaccio non vuole lasciarli andare.","travel":"Prendi il campanello dalla neve",
+				"follow":[Vector2(-148.,80.),"Suona il campanello"],"path":[Vector2(-140.,84.),Vector2(-132.,84.),Vector2(-124.,80.),Vector2(-117.,76.)],
+				"ambush":{0:[[Foe.BURIED,Vector2(-2.,0),"Dormiente inquieto"],[Foe.BURIED,Vector2(2.,0),"Dormiente inquieto"]],2:[[Foe.HEAD,Vector2.ZERO,"Il Freddo che Conta",Beast.FERRYMAN],[Foe.BLADE,Vector2(2.4,0),"Boscaiolo di ghiaccio",Beast.FALLEN]]},
+				"words":{1:"Dietro di te undici paia di piedi, sulla neve • Uno, piccolo, corre per stare al passo",3:"La porta • Si fermano tutti sulla soglia, a pulirsi i piedi"},
+				"tint":"d0e0ff","call":"Din • Undici respiri dietro di te","run":"Cammina col campanello, senza lasciarli indietro","lost":"Hai camminato troppo piano, e non ti hanno sentito • Riprova. Pesta forte","won":"Le orme arrivano alla porta e finiscono • La neve, davanti, è calpestata come dopo una festa"},
+			{"help":"Baldo è alla porta di ponente. Ha gli scarponi vecchi in mano, quelli con i chiodi.","who":"baldo",
+				"say":"«Io camminavo davanti» dice Baldo. «Avevo questi. Facevano un rumore d’inferno. Dicevo: venite dietro, seguite i passi. E loro venivano. Poi ho avuto paura che il rumore… Mi sono tolto le scarpe. Mi sono messo a camminare piano.»\n\nGuarda la soglia, tutta calpestata.\n\n«E dietro di me, a poco a poco, non c’era più nessuno. Non mi sentivano.» Una scheggia di ghiaccio gli cade sul guanto. «Cinquant’anni che invento scarpe più silenziose.»",
+				"choices":[{"row":"«Rimettiti quelli coi chiodi»","fx":{"mark":["scarpe_passi"],"love":9},"end":[90,5,2,true],"then":"Baldo se li allaccia. Fa un passo.\n\nCROCK.\n\nTutto il paese si affaccia. Lui guarda in su, la neve. Non si muove niente.\n\nCROCK, CROCK, fino al pozzo e ritorno. Alla terza volta batte i tacchi apposta. Cecco, dietro, lo segue ridendo, senza neanche accorgersi che lo sta seguendo."},
+					{"row":"«Adesso sono arrivati. Puoi andare piano»","fx":{"mark":["scarpe_feltro"],"love":7,"fame":1},"end":[90,4,2,false],"then":"Baldo posa gli scarponi accanto alla porta, uno vicino all’altro, con la punta verso dentro.\n\n«Se ne arriva un altro» dice.\n\nPoi riprende il giro. Non fa rumore. Ma adesso, ogni dieci passi, fischia una nota. Una sola, bassa. Così lo sanno."}]},
+		]},
+	"nonna":{"title":"La lettera che Norma non può sentire","icon":"script-text","tint":"d8c8f0","giver":"norma","if":"calm",
+		"offer":"«DALLA CAVA HANNO RIPORTATO LE CASSE» dice Norma. Ti cade una scheggia sullo stivale. «OGNUNO SI È RIPRESO LE SUE PAROLE. PER ME C’ERA QUESTO.»\n\nTi mette in mano un blocchetto di ghiaccio. Dentro c’è qualcosa di piccolo, chiaro.\n\n«È DI MIA NONNA. C’È IL MIO NOME, SULLA CASSA. TUTTI LO APPOGGIANO ALL’ORECCHIO E POI MI GUARDANO IN UN MODO.»\n\nPer una volta abbassa la voce. Non se ne accorge.\n\n«Sono sorda dalla nascita. Lei lo sapeva. Perché mi ha lasciato una cosa da sentire?»",
+		"yes":"Scopriamolo","steps":[
+			{"help":"La nonna di Norma non era distratta. Se ha lasciato una voce a una sorda, avrà lasciato anche il modo di riceverla. Le casse della cava avevano un registro.","travel":"Cerca il registro delle casse",
+				"read":[Vector2(98.,66.),"Leggi il registro"],"head":"Registro della cava",
+				"say":"«Lotto 11. Voce di donna anziana. Destinataria: Norma, nipote.» Poi la mano di chi tagliava, incerta:\n\n«Non è una voce normale. È bassissima. Non si sente con le orecchie, fa tremare il tavolo. Il capo dice che è difettosa.»\n\nSotto, un disegno: tre lastre di ghiaccio in riva al lago, a mezzogiorno. Ci si sale sopra con i piedi.",
+				"yes":"Non si sente. Si tocca"},
+			{"help":"Le tre lastre tremano ognuna a modo suo. Norma dice che le vibrazioni si imparano dai piedi in su: prima la più larga, poi la media, per ultima la sottile.","hint":"Larga, media, sottile.","travel":"Raggiungi le lastre sul lago",
+				"puzzle":[[Vector2(28.,70.),"Batti sulla lastra sottile","Ti arriva fino ai denti"],[Vector2(34.,75.),"Batti sulla lastra larga","Ti arriva alle caviglie, come un gatto"],[Vector2(38.,69.),"Batti sulla lastra media","Ti arriva allo stomaco, come una buona notizia"]],
+				"order":[1,2,0],"sound":"echo","lost":"Le lastre si zittiscono tutte • I piedi ti formicolano, offesi","won":"Le tre lastre tremano insieme • È una frase. La senti nelle ginocchia"},
+			{"help":"Una vibrazione così sveglia chi dorme sotto. Tieni il posto finché la frase non è finita tutta.","travel":"Resta sulla lastra larga",
+				"stand":[Vector2(33.,73.),"Resta in ascolto"],"radius":5.5,"time":36.,"every":12.,"from":Vector2(42.,78.),
+				"waves":[[[Foe.BLADE,Vector2(-2.,0),"Portatore di blocchi",Beast.TOLL],[Foe.HEAD,Vector2(2.,0),"Chi conta le sillabe",Beast.CHIEF]],[[Foe.PREY,Vector2(-2.,0),"Lupo senza voce",Beast.WOLF],[Foe.PREY,Vector2(2.,0),"Lupo senza voce",Beast.WOLF],[Foe.BURIED,Vector2(0,2.),"Dormiente inquieto"]]],
+				"call":"La frase ricomincia, dai piedi","run":"Resta sulla lastra","lost":"Ti sei perso il verbo • Riprova dall’inizio","won":"È finita • Ti accorgi che stai piangendo, e non hai sentito una parola"},
+			{"help":"Norma ti aspetta alla porta est. Le hai portato la lastra piccola.","who":"norma",
+				"say":"Norma si toglie gli stivali, poi le calze. Sale sulla lastra a piedi nudi, nella neve.\n\nBatti.\n\nPrima ride, perché fa il solletico. Poi smette. Le si aprono le mani, da sole.\n\n«Dice…» comincia, piano, pianissimo. «Dice: Norma, so che gli altri ti parlano forte. Io ti parlo profondo.»\n\nResta lì finché ha i piedi blu.",
+				"choices":[{"row":"«Dillo a tutti. A modo tuo»","fx":{"mark":["lettera_letta"],"love":9},"end":[100,5,2,true],"then":"Norma esce in mezzo alla piazza, scalza, e lo dice. A modo suo.\n\n«NORMA, SO CHE GLI ALTRI TI PARLANO FORTE…»\n\nCade una scheggia. Poi un’altra. Poi più niente. La gente tiene le mani sulle orecchie e nessuno se ne va.\n\nIn alto la neve vibra appena, dai piedi in su, come chi annuisce."},
+					{"row":"«Insegna agli altri a parlare così»","fx":{"mark":["lettera_mani"],"love":8,"fame":1},"end":[100,5,2,false],"then":"Norma prende la mano di Cecco e se la mette sulla gola. Poi dice il suo nome.\n\nCecco spalanca gli occhi. Prende la mano di lei, se la mette sulla pancia, dove tiene la voce grandissima, e fa: «Mmmmmm.»\n\nNon cade niente. Non fa rumore. Norma lo sente benissimo."}]},
+		]},
+}

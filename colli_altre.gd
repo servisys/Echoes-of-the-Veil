@@ -1,0 +1,67 @@
+extends RefCounted
+
+# More stories for the hills of the cypresses (how one is written: contrada_storie.gd).
+const Foe = preload("res://valbruma_foe.gd")
+const Beast = preload("res://branco.gd")
+const NEWS := [
+	["+fiore_vivi","«Iride vende un fiore nuovo. Si regala senza motivo. La gente lo compra e poi resta lì, non sa a chi darlo.»"],
+	["+fiore_morti","«Sulla tomba senza nome c’è un fiore fresco tutti i giorni. Nessuno lo porta. Ormai ce lo aspettiamo.»"],
+	["+vera_buca","«Vera e Orlando si passano il cambio di persona, adesso. Un minuto. Si danno anche la mano. Fredda, dice Vera. Però stringe.»"],
+	["+vera_elmo","«Orlando di notte porta l’elmo di Vera. Gli sta piccolo. Non è più caduto.»"],
+	["+singhiozzo_tornato","«A Fiore è tornato il singhiozzo! Tutta la notte: ic, ic. Il paese intero sveglio, e nessuno che si lamenti.»"],
+	["+singhiozzo_donato","«Fiore il singhiozzo l’ha regalato alla sorellina. Dice che così sa sempre dov’è.»"],
+]
+const TALES := {
+	"senzamotivo":{"title":"Un fiore senza occasione","icon":"leaf","tint":"e09ac0","giver":"iride",
+		"offer":"Iride ha un secchio per ogni occasione: nascite, nozze, funerali, scuse. L’ultimo è vuoto.\n\n«Stanotte è passato qualcuno e ha lasciato i soldi giusti. E un biglietto: “Un fiore, per favore. Senza occasione.”»\n\nTi guarda offesa.\n\n«Trent’anni di mestiere! Non esiste un fiore senza occasione. Se glielo dai, l’occasione è quella!» Rigira le monete. «Però ha pagato. E io le cose pagate le consegno. Il guaio è che non so che fiore è, e non so chi è.»",
+		"yes":"Cerco tutti e due","steps":[
+			{"help":"Un fiore che non serve a niente cresce dove nessuno l’ha piantato. Cercalo lungo la strada di ponente, tra il camposanto e le vigne.","travel":"Cerca un fiore senza occasione",
+				"seek":[[Vector2(250.,92.),"Annusa","Una rosa, bellissima • Troppo bella: vuole che glielo si dica"],[Vector2(238.,82.),"Annusa","Un crisantemo che ha sbagliato mese • È venuto per un funerale. Aspetta"],[Vector2(224.,74.),"Raccogli","Un fiorellino giallo in mezzo al sentiero, pestato e rialzato • Non sa di niente. Ti viene da sorridere"]],
+				"won":"È lui • Accanto, delle orme si fermano davanti a ogni tomba, e poi davanti a nessuna"},
+			{"help":"Le orme finiscono fra i filari, dove qualcuno in guanti neri raccoglie i fiori degli altri per rivenderli al Salotto.","travel":"Raggiungi i ladri di fiori",
+				"at":Vector2(232.,58.),"from":Vector2(238.,54.),"verb":"«Quelli erano di qualcuno»","call":"«Un funerale senza fiori rende la metà! Levati!»","pitch":.7,
+				"fight":[[[Foe.BLADE,Vector2(-2.,0),"Portatore di corone",Beast.TOLL],[Foe.SINGER,Vector2(2.,0),"Prefica dei filari",Beast.WEEPER]],[[Foe.HEAD,Vector2.ZERO,"Chi prende le misure",Beast.CHIEF],[Foe.BURIED,Vector2(2.6,0),"Vignaiolo caduto"]]],"again":"«Mastro! C’è uno col fiore giallo!»","won":"Una bracciata di fiori per terra • In fondo al filare qualcuno ti guarda, e non osa avvicinarsi"},
+			{"help":"Una tomba senza nome, tenuta pulita. Davanti c’è un ragazzo trasparente col cappello in mano.","travel":"Avvicinati alla tomba senza nome",
+				"read":[Vector2(222.,62.),"Avvicinati"],"reach":4.,"head":"Il cliente",
+				"say":"«Ho pagato il giusto?» chiede subito. «Non sapevo quanto si dà.»\n\nÈ morto senza che nessuno sapesse come si chiamava. Passa la notte a guardare gli altri ricevere fiori: compleanni, anniversari, il giorno dei morti.\n\n«Per me non c’è mai un’occasione» dice. «Allora ho pensato: magari ne vendono anche senza.»",
+				"choices":[{"row":"Dagli il fiore. Così, senza motivo","fx":{"mark":["fiore_morti"],"love":8},"then":"Lo prende con tutte e due le mani.\n\n«Perché?» chiede.\n\n«Niente. Passavo.»\n\nRide. È una risata un po’ arrugginita, da ragazzo. «Passavi» ripete, e se la mette via, quella parola, come una cosa preziosa."},
+					{"row":"Chiedigli di regalarlo lui a qualcuno","fx":{"mark":["fiore_vivi"],"love":6,"fame":1},"then":"Ci pensa tutta la notte, dirà poi Piera.\n\nLa mattina il fiore giallo è sul davanzale di Eleuterio, che non riceve fiori da quando ha smesso di chiederli.\n\nEleuterio lo guarda, guarda la strada, arrossisce. Il ragazzo, dietro il cipresso, è contento come un vivo."}]},
+			{"help":"Iride vuole sapere com’è andata la consegna.","who":"iride",
+				"say":"«Giallo?» dice Iride. «Quello è un’erbaccia. Cresce dappertutto. Non costa niente.»\n\nPrende il secchio vuoto, quello delle scuse. Gratta via l’etichetta con l’unghia. Lo riempie d’acqua e lo mette davanti a tutti gli altri.\n\n«Senza occasione» dice, provando la frase. «Suona bene.» Poi ti infila qualcosa nel cappello, in fretta. «No, zitto. Niente. Così.»",
+				"yes":"Così","end":[35,4,3,true]},
+		]},
+	"cambio":{"title":"Il cambio della guardia","icon":"shield","tint":"90a0c0","giver":"vera","if":"farina:100",
+		"offer":"Vera ti indica una buca in mezzo alla strada, davanti alla porta.\n\n«Orlando. La notte cade dal carro. È morto così, la seconda volta, e ogni notte ci ricasca. Alle quattro in punto: carro, buca, patapum. Io la mattina riempio la buca, e la mattina dopo è lì.»\n\nIncrocia le braccia.\n\n«Facciamo la stessa guardia da sei anni e non ci siamo mai visti. Mi lascia dei biglietti: “Tutto tranquillo.” Con la scrittura di uno che si è appena fatto male.»",
+		"yes":"Vediamo questa buca","steps":[
+			{"help":"Il carro che riportava Orlando veniva da ponente. Ripercorri la strada e guarda che cosa è successo prima della buca.","travel":"Ripercorri la strada del carro",
+				"seek":[[Vector2(206.,62.),"Osserva","Uno scudo spaccato in due, con sopra il segno della porta di Buonriposo • Qui è caduto la prima volta. Bene, da soldato"],[Vector2(228.,58.),"Osserva","Solchi di ruote, larghi, di corsa • Chi guidava scappava da qualcosa"],[Vector2(248.,64.),"Osserva","Una seconda serie di impronte, dietro il carro • Lo inseguivano. Lo inseguono ancora"]],
+				"won":"Non è caduto per una buca • Si è buttato giù per fermarli"},
+			{"help":"Prendi la lanterna del carro e portala fino alla porta, piano, come avrebbe dovuto andare quella notte. Loro verranno: stavolta non c’è soltanto Orlando.","travel":"Prendi la lanterna del carro",
+				"follow":[Vector2(250.,62.),"Prendi la lanterna"],"path":[Vector2(258.,66.),Vector2(268.,72.),Vector2(276.,78.),Vector2(284.,82.)],
+				"ambush":{0:[[Foe.BLADE,Vector2(-2.,0),"Inseguitore",Beast.FALLEN],[Foe.BLADE,Vector2(2.,0),"Inseguitore",Beast.FALLEN]],2:[[Foe.HEAD,Vector2.ZERO,"Chi li mandava",Beast.CHIEF],[Foe.BLADE,Vector2(2.6,0),"Inseguitore",Beast.FALLEN]]},
+				"words":{1:"La lanterna trema • Qualcuno, che non vedi, la tiene insieme a te",3:"Si vedono le case • Non c’è nessuna buca"},
+				"tint":"b8d0ff","call":"La lanterna si accende azzurra","run":"Accompagna la lanterna alla porta","lost":"Patapum • Da capo","won":"La lanterna passa la porta. Dritta • Dietro di te qualcuno tira il fiato, dopo sei anni"},
+			{"help":"Vera ha aspettato in piedi alla porta. Dovrebbe essere a dormire.","who":"vera",
+				"say":"«“Tutto tranquillo”» legge Vera, sull’ultimo biglietto. «Sei anni che me lo scrive. E tutte le notti li fermava.»\n\nSi toglie l’elmo e lo guarda.\n\n«Di giorno mi annoio, sai? Non passa mai nessuno. Mi lamentavo pure.» Sta zitta un momento. «Adesso so perché non passa mai nessuno.»",
+				"choices":[{"row":"«Domani resta fino al tramonto»","fx":{"mark":["vera_buca"],"love":8},"end":[40,4,2,false],"then":"Vera resta. Il sole tocca i cipressi, e accanto a lei c’è un uomo azzurro che si spolvera i gomiti.\n\nSi guardano. Tutti e due sull’attenti, tutti e due troppo a lungo.\n\n«Tutto tranquillo» dice Orlando.\n\n«Lo so» dice Vera. E gli porge la mano."},
+					{"row":"«Lasciagli qualcosa di tuo, per la notte»","fx":{"mark":["vera_elmo"],"love":6,"fame":1},"end":[40,4,2,true],"then":"Vera appende l’elmo allo stipite, con dentro un biglietto. Ci mette molto a scriverlo. È corto.\n\nLa mattina dopo l’elmo è lucidato. Il biglietto non c’è più. Al suo posto ce n’è un altro, con una scrittura ferma, da uno che per una volta non si è fatto male:\n\n«Grazie. Buona giornata.»"}]},
+		]},
+	"singhiozzo":{"title":"Il singhiozzo di Fiore","icon":"star-crescent","tint":"b0c8f0","giver":"piera","if":"calm",
+		"offer":"Piera ha una riga del registro che non sa chiudere.\n\n«Fiore. Turno di notte, da poco. Dodici anni. Tutto in regola.» Batte la penna. «Però ieri mi ha chiesto una cosa. Mi ha detto: Piera, dove finiscono le cose piccole? Non il cuore, il respiro, quelle grosse. Le piccole. A me veniva sempre il singhiozzo.»\n\nSi toglie gli occhiali.\n\n«Dice che lo sente, da qualche parte, che la chiama. Un singhiozzo. Io non ho una colonna per questo.»",
+		"yes":"Cerco un singhiozzo","steps":[
+			{"help":"Ic. Si sente appena, a ponente del paese, vicino al camposanto. Le cose piccole restano dove sono state fatte ridere.","travel":"Ascolta dove sale il singhiozzo",
+				"seek":[[Vector2(252.,104.),"Ascolta","Ic • Un’altalena si muove di un dito. Poi si ferma, vergognosa"],[Vector2(240.,98.),"Ascolta","Ic • Un sasso piatto, da rimbalzello. Tiepido"],[Vector2(230.,92.),"Ascolta","Ic. Ic • Scappa saltando tra le tombe: ogni salto, un singhiozzo"]],
+				"won":"È spaventato • Da solo un singhiozzo non sa che cosa fare"},
+			{"help":"Per prendere un singhiozzo bisogna corrergli dietro senza smettere. Oppure fargli paura, ma è già spaventato abbastanza. A piedi.","travel":"Raggiungi il singhiozzo",
+				"race":[Vector2(228.,90.),"Ic!"],"gates":[Vector2(222.,86.),Vector2(214.,82.),Vector2(206.,80.),Vector2(202.,86.),Vector2(208.,94.)],"time":17.,"tint":"d8e8ff",
+				"call":"Ic! • Salta via","run":"Rincorri il singhiozzo","lost":"Ic… ic… • Si è nascosto dove l’avevi trovato","won":"Ti salta in mano, stremato • Fa ic, piccolissimo, e ci si addormenta"},
+			{"help":"Al camposanto c’è una voce che prende le cose piccole dei morti giovani, perché nessuno le reclama. Non ha corpo: interrompila con 3, o spezzala con due crepe.","travel":"Affronta chi raccoglie le cose piccole",
+				"at":Vector2(212.,98.),"from":Vector2(208.,102.),"verb":"«Questo è di Fiore»","call":"La Raccoglitrice • «Tanto non se ne accorge nessuno. Gli sbadigli, i solletichi. Li tengo io…»","pitch":.6,
+				"fight":[[[Foe.ECHO,Vector2.ZERO,"La Raccoglitrice",-1,1]]],"won":"Starnuti, sbadigli, risatine • Volano via in tutte le direzioni, ognuno verso casa sua"},
+			{"help":"Dopo il tramonto Fiore va sempre all’altalena, a ponente del paese. Non la usa: la guarda.","travel":"Raggiungi Fiore all’altalena",
+				"read":[Vector2(252.,104.),"Parla con Fiore"],"head":"Fiore","if":"night","wait":"Aspetta la notte: Fiore è del secondo turno",
+				"say":"Apri la mano.\n\n«Ic» fa la mano.\n\nFiore si mette tutte e due le sue sulla bocca. Non è paura.\n\n«È LUI.» Lo guarda. È una cosa da niente, un saltino d’aria. «Mi veniva quando ridevo troppo. La mamma mi faceva bere a testa in giù. La mia sorellina rideva così tanto che poi veniva anche a lei.»\n\nLo sfiora. Ic.\n\n«Se lo tengo, sta qui con me per sempre?» chiede. «O è una cosa da vivi?»",
+				"choices":[{"row":"«È tuo. Tienilo»","fx":{"mark":["singhiozzo_tornato"],"love":8},"end":[50,5,2,false],"then":"Fiore se lo appoggia al petto.\n\nPassa un secondo.\n\n«Ic!»\n\nSi guarda intorno, trionfante. Dietro la lapide storta qualcuno, che sta lì da duecento anni, si mette a ridere.\n\n«Ic! Oddio. Ic! Piera! PIERA! Scrivilo!»"},
+					{"row":"«Potresti mandarlo a tua sorella»","fx":{"mark":["singhiozzo_donato"],"love":7,"fame":1},"end":[50,4,2,true],"then":"Fiore ci pensa a lungo, con la serietà dei dodici anni.\n\nPoi lo soffia via dal palmo, piano, dalla parte delle case.\n\nPassa un minuto. Da una finestra accesa, all’improvviso: «Ic!» E una bambina che ride, ride, non riesce più a fermarsi.\n\n«Sente?» dice Fiore. «Ride come me.»"}]},
+		]},
+}

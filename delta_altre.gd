@@ -1,0 +1,67 @@
+extends RefCounted
+
+# More stories for the Delta (how one is written: contrada_storie.gd).
+const Foe = preload("res://valbruma_foe.gd")
+const Beast = preload("res://branco.gd")
+const NEWS := [
+	["+anello_portato","«L’anello non torna più. Oddo ha chiuso il registro alla pagina 3 e si è preso un pomeriggio. Il primo.»"],
+	["+anello_nuotato","«L’anello di Oddo lo porta il fiume, adesso. Se guardi l’acqua a mezzogiorno, ogni tanto brilla.»"],
+	["+zattera_porte","«La barca di Nico bussa prima di attraccare. Molto educata.»"],
+	["+zattera_ponte","«C’è un ponticello di porte, a ponente. Per attraversarlo ne apri sette. Se hai fretta, è terribile.»"],
+	["+maestro_riva","«Al pontile insegna a nuotare uno coi capelli di alga. I bambini dicono che trattiene il fiato benissimo.»"],
+	["+maestro_mare","«Morena la domenica nuota fino alla foce e torna. Dice che accompagna uno per un pezzo.»"],
+]
+const TALES := {
+	"anello":{"title":"Perso per rabbia","icon":"ring","tint":"e0c070","giver":"oddo",
+		"offer":"Oddo apre il registro alla pagina 3, che è consumata come un gradino.\n\n«Anello d’oro, uno. Perso per rabbia. Arrivato a marzo. Nessuno lo reclama, lo rimetto in acqua, come da regola. Il giorno dopo torna. Lo rimetto. Torna.»\n\nTi mostra la colonna: «torna, torna, torna», per quattro pagine.\n\n«Le cose perse per rabbia arrivano prima, lo so. Ma questo ha FRETTA. Stanotte bussava sul vetro.» Chiude il registro. «Qualcuno l’ha tirato via con tutta la forza. E se n’è pentito prima ancora che toccasse l’acqua.»",
+		"yes":"Trovo chi l’ha tirato","steps":[
+			{"help":"L’anello risale sempre dallo stesso punto della corrente. Guarda a monte, lungo la strada di levante, dove uno potrebbe essersi fermato a litigare.","travel":"Cerca il posto del litigio",
+				"seek":[[Vector2(-246.,76.),"Osserva","Due piatti rotti, uguali, uno per parte • Hanno litigato da pari a pari"],[Vector2(-232.,64.),"Osserva","Orme che si allontanano. Dieci passi, poi tornano, poi si allontanano • Chi se n’è andato ha cambiato idea due volte"],[Vector2(-214.,64.),"Leggi","Inciso su una barca rovesciata: «Emma, scusa. Non l’ho tirato a te. L’ho tirato e basta»"]],
+				"won":"Emma. E un uomo che è entrato in acqua a cercarlo"},
+			{"help":"Lui cerca ancora, da quella sera, e non cerca da solo. L’acqua gli ha dato compagnia, e la compagnia non vuole che smetta.","travel":"Raggiungi chi cerca nell’acqua bassa",
+				"at":Vector2(-204.4,62.),"from":Vector2(-200.,64.),"verb":"Alza l’anello","call":"Teste scure escono dall’acqua • «È nostro. Se lo trova, smette di cercare»","pitch":.5,
+				"fight":[[[Foe.BLADE,Vector2(-2.,0),"Annegato di canna",Beast.DROWNED],[Foe.BLADE,Vector2(2.,0),"Annegato di canna",Beast.DROWNED]],[[Foe.HEAD,Vector2(-1.6,0),"Chi rimescola il fondo",Beast.FERRYMAN],[Foe.SINGER,Vector2(2.4,0),"Prefica dei canali",Beast.WEEPER]]],"again":"L’anello scotta • Vuole andare da qualcuno","won":"Resta un uomo solo, con l’acqua alle ginocchia, che fruga il fango con le dita • Non ti ha ancora visto"},
+			{"help":"L’uomo si chiama Corso. Non sa quanto tempo è passato.","travel":"Parla a chi cerca",
+				"read":[Vector2(-207.,60.),"«È questo?»"],"reach":4.5,"head":"Un uomo nell’acqua bassa",
+				"say":"«Un momento» dice, senza alzarsi. «È qui, l’ho sentito cadere. Lei è appena uscita. Se lo trovo prima che arrivi alla strada…»\n\nPoi vede l’anello nella tua mano. Poi vede la sua, di mano, e che ci si vede attraverso.\n\n«Ah» dice. «Allora è un po’ che cerco.»\n\nEmma ha aspettato sulla strada, quella sera. Poi è andata a vivere a Tornacqua, a due passi dal registro. È morta vecchia. Sulla lapide ha voluto scritto: «Coniugata». Nessuno aveva capito perché.",
+				"choices":[{"row":"«Vai a riportarglielo tu»","fx":{"mark":["anello_portato"],"love":7},"then":"Si pulisce le mani sui pantaloni, tutte e due, bene, come prima di entrare in chiesa. Prende l’anello.\n\n«Dieci passi avanti e dieci indietro» dice. «Stavolta tutti avanti.»\n\nEsce dall’acqua. Asciutto."},
+					{"row":"«Lascialo al fiume. Vi troverà lui»","fx":{"mark":["anello_nuotato"],"love":5,"fame":1},"then":"Corso guarda l’acqua, per la prima volta senza cercarci niente.\n\nPosa l’anello sulla corrente. Non affonda. Fa un giro intorno a lui, come a dire andiamo, e i due se ne vanno insieme, senza fretta, verso il paese e poi oltre."}]},
+			{"help":"Oddo ha la penna alzata sopra la pagina 3.","who":"oddo",
+				"say":"«Di che umore era, quando gliel’hai reso?» chiede Oddo. È la domanda del registro. Ma gli trema un po’ la voce.\n\nGlielo dici.\n\nOddo cancella «perso per rabbia». Ci pensa a lungo, poi scrive: «Perso per amore, a voce alta».\n\nVolta pagina. Era tanto che non lo faceva. La carta nuova fa un rumore bellissimo.",
+				"yes":"Alla pagina quattro","end":[40,4,3,true]},
+		]},
+	"porte":{"title":"Una barca fatta di porte","icon":"waves","tint":"90b0a0","giver":"nico","if":"scarpa:100",
+		"offer":"Nico ha messo insieme sette porte, con le cerniere e tutto.\n\n«Le ha portate il fiume in una settimana. Tutte chiuse a chiave. Ho pensato: legno buono, ci faccio una barca.» Ne tocca una col piede. «Ieri l’ho messa in acqua. Galleggia. Solo che, appena mi allontano da riva, qualcuno bussa. Da sotto.»\n\nSi gratta il mento.\n\n«Io ho aperto. È educazione. E sai che c’era, sotto? Una cucina. Con la luce accesa.»",
+		"yes":"Fammi vedere queste porte","steps":[
+			{"help":"Le porte vengono da case che la piena ha svuotato. A ponente del paese ce ne sono ancora gli stipiti: guardali.","travel":"Cerca gli stipiti a ponente",
+				"seek":[[Vector2(-298.,84.),"Osserva","Uno stipite in piedi nel canneto, con le tacche di quattro bambini"],[Vector2(-310.,86.),"Osserva","Una soglia di pietra, consumata in mezzo • Chi ci abitava usciva poco e tornava sempre"],[Vector2(-316.,96.),"Osserva","Un mazzo di sette chiavi appeso a un chiodo, all’asciutto • Con un cartellino: «Torniamo subito»"]],
+				"won":"Le chiavi ci sono. Mancavano le porte"},
+			{"help":"Le porte si aprono come ci si alza la mattina: prima la camera, poi la cucina, per ultima quella di strada.","hint":"Camera, cucina, strada.","travel":"Apri le porte sulla riva",
+				"puzzle":[[Vector2(-300.,90.),"Apri la porta di strada","Aria fresca, e il rumore di un paese che non c’è più"],[Vector2(-304.,93.),"Apri la porta della camera","Una sveglia di latta suona, sott’acqua"],[Vector2(-307.,88.),"Apri la porta della cucina","Odore di caffè • Qualcuno dice «chiudi, che entra freddo»"]],
+				"order":[1,2,0],"sound":"open","lost":"Le porte si chiudono tutte insieme, offese","won":"Si aprono anche le altre quattro • Da sotto non bussa più nessuno. Adesso si sentono salire"},
+			{"help":"Da quelle porte esce chi ci abitava, contento. Ma nella corrente ce n’è anche altri, che una casa non l’hanno mai avuta e ne vorrebbero una qualsiasi.","travel":"Tieni libere le porte",
+				"stand":[Vector2(-303.,90.),"Tieni aperto"],"radius":5.5,"time":34.,"every":12.,"from":Vector2(-310.,80.),
+				"waves":[[[Foe.BURIED,Vector2(-2.,0),"Legno alla deriva"],[Foe.BURIED,Vector2(2.,0),"Legno alla deriva"]],[[Foe.BLADE,Vector2(-2.,0),"Annegato senza casa",Beast.DROWNED],[Foe.HEAD,Vector2(2.,0),"Chi prova tutte le maniglie",Beast.FERRYMAN]]],
+				"call":"«Permesso» dice una voce, e un’altra, e un’altra","run":"Tieni aperte le porte","lost":"Una porta ha sbattuto, e si sono spaventati tutti • Riprova","won":"L’ultima a uscire è una vecchia col grembiule • Guarda il tempo, dice «mah», e lascia accostato"},
+			{"help":"Nico è alla barca, con la pialla in mano e la faccia di chi non sa se è ancora sua.","who":"nico",
+				"say":"«Quindi non erano legno» dice Nico. «Cioè, erano legno. Ma con dentro.»\n\nPassa la mano su una maniglia di ottone.\n\n«Loro sono andati?»\n\n«Hanno lasciato accostato.»\n\n«Allora vuol dire che tornano.» Ci pensa come pensa lui, guardando i pezzi. «E dove le metto, io, sette porte aperte?»",
+				"choices":[{"row":"«Finisci la barca. Così vanno dove vogliono»","fx":{"mark":["zattera_porte"],"love":7},"end":[40,4,2,false],"then":"Nico monta le porte per il lungo, con le maniglie verso l’alto.\n\nQuando la vara la barca fa toc toc sull’acqua, e aspetta.\n\n«Avanti» dice Nico. E la barca va."},
+					{"row":"«Fanne un ponte. Chi passa saluta»","fx":{"mark":["zattera_ponte"],"love":7,"tonics":1},"end":[40,4,2,true],"then":"Sette porte in fila, da una riva all’altra.\n\nIl primo ad attraversarlo è Teo. Ne apre una, dice «permesso», la richiude. Ne apre un’altra. Alla quarta qualcuno, da dentro, gli dà un biscotto.\n\nTeo torna indietro e ricomincia."}]},
+		]},
+	"maestro":{"title":"Chi mi ha insegnato a nuotare","icon":"waves","tint":"6a9ab0","giver":"morena","if":"calm",
+		"offer":"Morena si strizza la treccia. È sempre bagnata, la treccia.\n\n«Da quando il fiume è aperto lo sento di nuovo. La notte. Qualcuno nuota sotto riva: due bracciate, respiro, due bracciate. È il mio modo. Me l’ha insegnato uno solo.»\n\nGuarda l’acqua come si guarda una lettera chiusa.\n\n«Si chiamava Bruno. Insegnava a tutti, qui. Poi una notte di piena è andato a prendere una bambina che si era fatta portare via. La bambina l’ha buttata sul pontile.» Si ferma. «Ero pesante, per sei anni.»",
+		"yes":"Vado a cercarlo","steps":[
+			{"help":"Chi nuota lascia acqua sulla riva. Bruno si ferma sempre dove si fermava con gli allievi: tre punti, dal paese verso ponente.","travel":"Cerca dove si ferma Bruno",
+				"seek":[[Vector2(-300.,80.),"Osserva","Impronte bagnate, grandi, e accanto un cerchio nella sabbia • «Prima si respira», c’è scritto dentro"],[Vector2(-306.,70.),"Osserva","Un galleggiante di sughero, legato con un nodo da bambini"],[Vector2(-296.,56.),"Osserva","Una fila di sassi in acqua, a distanza di bracciata corta • Li ha rimessi a posto stanotte"]],
+				"won":"Bruno fa lezione ancora • Agli allievi che trova"},
+			{"help":"Una luce d’acqua si muove lungo la riva: due bracciate, respiro. Seguila da terra e non perderla. Gli allievi di Bruno, adesso, sono annegati, e non tutti amano gli ospiti.","travel":"Segui chi nuota sotto riva",
+				"follow":[Vector2(-292.,58.),"Cammina con lui"],"path":[Vector2(-300.,64.),Vector2(-308.,72.),Vector2(-312.,82.),Vector2(-308.,92.),Vector2(-298.,97.)],
+				"ambush":{1:[[Foe.BLADE,Vector2(2.,0),"Allievo annegato",Beast.DROWNED],[Foe.BLADE,Vector2(-2.,0),"Allievo annegato",Beast.DROWNED]],3:[[Foe.HEAD,Vector2.ZERO,"L’allievo che non ascoltava",Beast.FERRYMAN]]},
+				"words":{0:"Due bracciate, respiro • «Le gambe» dice l’acqua. «Quelle gambe»",2:"La luce si ferma accanto a un sasso • Aspetta qualcuno più lento"},
+				"tint":"a0e0ff","call":"La superficie si illumina, a forma d’uomo","run":"Cammina accanto alla luce","lost":"Bruno torna indietro, all’inizio della vasca • «Da capo» dice l’acqua","won":"La luce tocca il pontile con la mano, come si fa alla fine • Poi guarda su"},
+			{"help":"Morena è scesa alla porta di ponente. Ha i piedi nell’acqua, lei che dice sempre di non mettercisi mai fermi.","who":"morena",
+				"say":"«È lì» dice Morena. Non è una domanda.\n\nLa luce sta sotto il pelo dell’acqua. Aspetta.\n\n«Gli ho detto grazie duemila volte. Sott’acqua, che non mi sentisse nessuno.» Si toglie gli stivali. «Non gli ho mai fatto vedere come nuoto.»",
+				"choices":[{"row":"«Allora faglielo vedere. E poi si va al mare»","fx":{"mark":["maestro_mare"],"love":8},"end":[45,5,2,true],"then":"Morena entra senza uno schizzo. Due bracciate, respiro.\n\nLa luce le si mette accanto. Per un po’ corregge: il gomito, la testa. Poi smette di correggere.\n\nNuotano fino dove il fiume si allarga. Lei torna indietro da sola, molto dopo, e non ha la faccia di chi ha perso qualcuno.\n\n«Ha detto: brava» racconta. «Ha detto: adesso posso andare a farmi una nuotata anch’io.»"},
+					{"row":"«Chiedigli di restare. C’è Teo che impara»","fx":{"mark":["maestro_riva"],"love":7,"fame":1},"end":[45,4,2,false],"then":"Morena si china sull’acqua e parla fitto.\n\nLa luce fa un giro. Un altro. Poi, dal pontile, esce una mano fatta di fiume, con un sughero legato a un nodo da bambini.\n\n«TEO!» grida Morena. «Vieni qui! Prima si respira!»"}]},
+		]},
+}

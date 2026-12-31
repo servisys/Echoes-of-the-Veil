@@ -1,0 +1,65 @@
+extends RefCounted
+
+# More stories for Monte Corvo (how one is written: contrada_storie.gd).
+const Foe = preload("res://valbruma_foe.gd")
+const Beast = preload("res://branco.gd")
+const NEWS := [
+	["+corda_ponte","«Casto ha venduto una corda intera. Intera! È uscito sulla neve a dirlo a tutti.»"],
+	["+corda_nodo","«Sopra il banco di Casto c’è un nodo appeso. Chi sale lo tocca. Chi scende lo tocca due volte.»"],
+	["+giu_guardato","«Tullio ha guardato giù. Ha detto: “Ah. È bello.” Poi si è seduto, ma con dignità.»"],
+	["+giu_benda","«Tullio fa la guardia guardando in su. Ha avvistato tre valanghe e una stella nuova.»"],
+	["+sasso_cima","«Lassù c’è un mucchio di sassi più alto di un uomo. Bruna dice che ormai tiene fermo il monte.»"],
+	["+sasso_casa","«Con i sassi di quella donna hanno rifatto il muretto del rifugio. Adesso ci si appoggiano tutti.»"],
+]
+const TALES := {
+	"corda":{"title":"La corda che ne ha tenuti tre","icon":"link-variant","tint":"b09070","giver":"casto",
+		"offer":"Casto srotola una corda sul banco. È consumata in tre punti precisi.\n\n«Questa ha tenuto tre uomini. Lo dico sempre. La gente ride, io dico: il terzo pesava troppo, e la gente ride di più.»\n\nNon ride.\n\n«Il terzo l’ho lasciato andare io. La corda teneva. Erano le mani.» Passa il dito sul terzo punto. «Dodici inverni. Ieri uno mi ha riportato il capo opposto. L’ha trovato lungo il sentiero, a ponente. E c’era fatto un nodo, nuovo. Capisci? Dall’altra parte qualcuno sta ancora facendo nodi.»",
+		"yes":"Seguo i nodi","steps":[
+			{"help":"Qualcuno lascia nodi lungo il primo tratto del sentiero. Cercali, salendo verso ponente.","travel":"Cerca i nodi sul sentiero",
+				"seek":[[Vector2(-368.,-16.),"Osserva","Un nodo da principiante, a un ramo • Sotto, un biglietto: «Sto meglio»"],[Vector2(-392.,-26.),"Osserva","Un nodo da carico, su un chiodo • «Pesavo troppo. Avevo lo zaino pieno di sassi di mia moglie, non te l’ho detto»"],[Vector2(-412.,-27.),"Osserva","Un nodo perfetto, da maestro • «Dodici anni di pratica. Vieni a vedere, Casto»"]],
+				"won":"Dino, si chiamava il terzo • Lassù ha imparato il mestiere di Casto"},
+			{"help":"L’ultimo nodo tiene un ponte di corda che nessuno vede. Chi è caduto senza che nessuno lo tenesse lo vuole tagliare. Tieni il capo finché non è finito.","travel":"Prendi il capo della corda",
+				"stand":[Vector2(-424.,-26.),"Tieni il capo"],"radius":5.,"time":34.,"every":12.,"from":Vector2(-432.,-27.),
+				"waves":[[[Foe.BLADE,Vector2(-2.,0),"Chi cadde",Beast.FALLEN],[Foe.BLADE,Vector2(2.,0),"Chi cadde",Beast.FALLEN]],[[Foe.HEAD,Vector2.ZERO,"La guida di nessuno",Beast.CHIEF],[Foe.SINGER,Vector2(2.4,0),"Chi piange in salita",Beast.WEEPER]]],
+				"call":"La corda si tende • Dall’altra parte qualcuno tira, con garbo","run":"Tieni il capo della corda","lost":"Ti scappa di mano • «Capita» dice una voce, senza rancore. Riprova","won":"Un ultimo nodo, e la corda si ferma • Dall’altra parte uno sta battendo le mani dentro i guanti"},
+			{"help":"Casto è al banco. Si guarda le mani.","who":"casto",
+				"say":"«Aveva i sassi nello zaino» ripete Casto. «Della moglie.»\n\nChiude le dita, le apre.\n\n«Dodici anni che peso tutti a occhio prima di vendere una corda. Dico: tu no, tu mangia meno. E lui aveva i SASSI.» Gli scappa una risata che si rompe subito. «Che faccio, con questa? È la migliore che ho. Non sono mai riuscito a venderla.»",
+				"choices":[{"row":"«Stendila lassù. Per chi passa»","fx":{"mark":["corda_ponte"],"love":8},"end":[60,5,2,false],"then":"La stendete insieme, lungo il tratto brutto, all’altezza della mano.\n\nCasto fa il primo nodo. Poi si ferma, perché il secondo c’è già.\n\n«È fatto meglio del mio» dice. Lo tira. Tiene. «Accidenti. È fatto molto meglio del mio.»"},
+					{"row":"«Tieni il suo nodo. E perdonati le mani»","fx":{"mark":["corda_nodo"],"love":7,"fame":1},"end":[60,4,2,true],"then":"Casto taglia solo quel pezzo, l’ultimo nodo, e lo appende sopra il banco.\n\nPoi guarda il cliente che aspetta, un ragazzo magro con lo zaino enorme.\n\n«Che ci hai lì dentro?» gli chiede.\n\n«Un regalo» dice il ragazzo.\n\n«Allora te ne do due, di corde» dice Casto."}]},
+		]},
+	"vertigine":{"title":"Undici anni senza guardare giù","icon":"eye","tint":"90b0c8","giver":"tullio","if":"luce:100",
+		"offer":"Tullio ti parla fissandoti il mento.\n\n«Devo chiederti un favore da vigliacco. Undici anni fa, su alla cengia, mi è caduta una cosa. Io non ho guardato. Ho sentito il rumore. Non era un rumore da cosa.»\n\nDeglutisce.\n\n«Eravamo in due. Io ho detto: tieni gli occhi su, Marco, che va bene. E andava bene. Poi non andava più. Da allora non guardo giù perché, finché non guardo, magari è solo lo zaino.» Stringe la lancia. «Puoi guardare tu? E poi non dirmelo subito.»",
+		"yes":"Guardo io","steps":[
+			{"help":"La cengia è sul primo giro del sentiero, a ponente. Sporgiti, e guarda giù al posto di Tullio.","travel":"Raggiungi la cengia",
+				"read":[Vector2(-506.,-24.),"Guarda giù"],"reach":4.,"head":"Giù",
+				"say":"Ti sporgi.\n\nÈ alto. È molto alto. Ti serve un momento.\n\nIn fondo, su un terrazzo di neve, c’è uno zaino. Aperto. Accanto, un cerchio di sassi annerito, di quelli che si fanno per il fuoco. E dal cerchio, una fila di impronte vecchissime, gelate, che se ne va. Una zoppica.\n\nUno che cade e basta non accende il fuoco.",
+				"yes":"Marco si è rialzato"},
+			{"help":"Le orme girano intorno al monte. Un lumino da tasca, incastrato nella roccia, si accende da solo quando lo prendi: conosce la strada.","travel":"Prendi il lumino",
+				"follow":[Vector2(-514.,-26.),"Prendi il lumino"],"path":[Vector2(-524.,-22.),Vector2(-534.,-16.),Vector2(-544.,-8.),Vector2(-551.,2.)],
+				"ambush":{1:[[Foe.PREY,Vector2(-2.,0),"Lupo delle nevi",Beast.WOLF],[Foe.PREY,Vector2(2.,0),"Lupo delle nevi",Beast.WOLF]],2:[[Foe.HEAD,Vector2.ZERO,"L’alpinista che non si fermò",Beast.FALLEN]]},
+				"words":{0:"Il lumino zoppica un po’ anche lui",2:"Un segno sulla roccia: «Tullio, sono di là. Non ti sporgere che poi ti gira la testa»"},
+				"tint":"ffe0a8","call":"Il lumino si accende • È stato in tasca undici anni e si vede","run":"Resta accanto al lumino","lost":"Il lumino torna nella sua fessura • Riprova, un passo alla volta","won":"Un bivacco murato bene, con la porta. Dentro, un registro • L’ultima firma è di tre inverni fa, e dice: «Sceso dall’altra parte. Mi sposo»"},
+			{"help":"Tullio è alla guardia bassa. Ha capito che sei tornato dai passi. Ti guarda il mento.","who":"tullio",
+				"say":"«Non dirmelo» dice. Poi: «Dimmelo.» Poi: «No, aspetta.»\n\nGli dici del fuoco. Delle orme. Del registro.\n\n«Si sposa» ripete Tullio.\n\nLo ripete quattro volte, ogni volta un po’ più forte. Alla quarta è arrabbiatissimo. «UNDICI ANNI! E quello si SPOSA!» E poi si copre la faccia con le mani, e le spalle gli vanno su e giù.",
+				"choices":[{"row":"«Vieni al bordo. Guardiamo in due»","fx":{"mark":["giu_guardato"],"love":9},"end":[70,5,2,true],"then":"Ci vogliono venti passi e mezz’ora.\n\nAlla fine Tullio è lì, con la tua mano stretta così forte che non la senti più. Apre un occhio. Poi l’altro.\n\nGiù c’è la valle. Tutta. Il lago, i fumi, un pezzo di mondo largo così.\n\n«È sempre stato qui?» chiede."},
+					{"row":"«Allora guarda su. È pieno di roba»","fx":{"mark":["giu_benda"],"love":7,"fame":1},"end":[70,4,2,false],"then":"«Su» dice Tullio, come se nessuno glielo avesse mai proposto.\n\nAlza la testa. Undici anni che guardava dritto, alla stessa altezza, come i cavalli.\n\n«Ehi» dice, dopo un po’. «Ildegarda ha ragione. Ne mancano undici.» Ci pensa. «Una per anno, si vede.»"}]},
+		]},
+	"sassi":{"title":"Un sasso all’anno","icon":"grave-stone","tint":"a8a8b0","giver":"bruna","if":"calm",
+		"offer":"Bruna mette sul fuoco la zuppa per chi scende, quella gratis.\n\n«C’è una donna che ogni anno sale con un sasso. L’hai incrociata? Porta un sasso in cima, lo posa, torna, beve e non dice niente. Ventun anni.»\n\nAbbassa il coperchio.\n\n«Quest’anno è passata da un pezzo e non è scesa. E la gente che scende mi racconta che, al santuario, di notte qualcosa sposta i sassi. Li tira giù uno a uno.» Ti riempie una scodella. «Io non lascio la pentola. Ma la sua porzione è lì, e si fredda.»",
+		"yes":"Vado a cercarla","steps":[
+			{"help":"La donna del sasso si ferma sempre negli stessi punti. Seguila lungo la salita, dopo il Belvedere.","travel":"Cerca la donna del sasso",
+				"seek":[[Vector2(-388.,30.),"Osserva","Un posto spazzato dalla neve, grande come una persona seduta • Accanto, il segno tondo di un sasso"],[Vector2(-396.,56.),"Osserva","Un fazzoletto annodato a un cespuglio • Dentro, due confetti di ventun anni fa"],[Vector2(-470.,88.),"Osserva","Il sasso • Da solo, in mezzo al sentiero. C’è inciso: «Ventuno». Lei non l’avrebbe mai lasciato"]],
+				"won":"Il sasso è suo, e lei non c’è • Più in su si sente rotolare qualcosa"},
+			{"help":"Al santuario qualcuno disfa il mucchio di sassi. Non vuole che i vivi portino pesi ai morti: dice che poi restano. Affrontalo.","travel":"Raggiungi il mucchio di sassi",
+				"at":Vector2(-502.,88.),"from":Vector2(-508.,86.),"verb":"Rimetti un sasso","call":"Rotolano giù • «PESANO. NON CAPITE CHE PESANO?»","pitch":.4,
+				"fight":[[[Foe.BURIED,Vector2(-2.,0),"Anima sotto i sassi"],[Foe.BURIED,Vector2(2.,0),"Anima sotto i sassi"]],[[Foe.ECHO,Vector2.ZERO,"Il Peso",-1,1]]],"again":"Un sasso si alza da solo • Non ha corpo: interrompilo con 3, o spezzalo con due crepe","won":"I sassi restano per aria un momento, leggeri come pane • Poi si posano, piano, in cerchio"},
+			{"help":"La donna è seduta dietro il mucchio. Sta bene. È solo molto stanca.","travel":"Siediti accanto a lei",
+				"read":[Vector2(-499.,86.),"Siediti accanto a lei"],"reach":4.5,"head":"La donna del sasso",
+				"say":"«Quest’anno pesava troppo» dice. «L’ho lasciato giù. Ho pensato: ecco, adesso l’ho dimenticato davvero.»\n\nLe porgi il sasso con scritto «Ventuno».\n\n«Avrebbe ventun anni» dice. «È nato d’inverno, è stato con noi una settimana. Ogni anno porto quanto peserebbe.» Prova a sorridere. «L’anno prossimo non ce la faccio. È diventato grande.»\n\nIl vento, lassù, è quasi tiepido.",
+				"choices":[{"row":"Posalo sul mucchio. L’ultimo","fx":{"mark":["sasso_cima"],"love":8},"then":"Lo posate insieme, in cima a tutti.\n\n«A ventun anni uno va per la sua strada» dice la donna.\n\nQualcosa rotola giù dal mucchio, un sassolino, e le si ferma contro lo stivale. Come una pacca. Come uno che dice: vai, mamma, che ho da fare."},
+					{"row":"«Riportiamolo giù. Pesa meno in due»","fx":{"mark":["sasso_casa"],"love":8},"then":"Lo portate metà per uno, senza parlare.\n\nA metà strada lei comincia a raccontare. Come rideva. Aveva riso una volta sola, e forse era aria.\n\nQuando arrivate al rifugio il sasso non lo sta portando nessuno dei due da un pezzo: ce l’hai sotto il braccio tu, e non te n’eri accorto."}]},
+			{"help":"Bruna ha due scodelle calde sul bordo del fuoco.","who":"bruna",
+				"say":"La donna beve la zuppa di chi scende. Poi, per la prima volta in ventun anni, parla.\n\n«È buona» dice.\n\nBruna si volta verso la pentola e ci resta un bel po’. Quando si gira ha la faccia rossa. Il fuoco, si capisce.\n\n«Lo so che è buona» dice. «Un’altra?»",
+				"yes":"Un’altra, sì","end":[75,5,3,true]},
+		]},
+}

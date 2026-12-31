@@ -115,6 +115,8 @@ func play(id: String,choice: int,way:=0) -> int:
 		was = tales.at(id)
 		if s.get("if",""):
 			for h in [22.,12.]:
+				# The hours belong to the world, the land only reads them.
+				g.viva.clock.hour = h
 				life.clock.hour = h
 				if life.holds(s["if"]):
 					break
@@ -168,6 +170,8 @@ func play(id: String,choice: int,way:=0) -> int:
 					g.close()
 				check(life.camp==life.FREED,"la terza strada non libera")
 		g.close()
+		if s.get("if",""):
+			g.viva.clock.hour = 12.
 		steps(.3)
 		if tales.at(id)==was:
 			check(false,"«%s» si ferma al passo %d"%[one.title,was])

@@ -170,7 +170,7 @@ const STORIES := {
 				"say":[["+fratello_salvo","«Dorme in casa mia. Russa. L’avevo dimenticato.»\n\nTi dà lo scudo con le tacche. Ne ha aggiunta una, storta. «Quarantuno. Questa è tua.»"],"«Hai fatto quello che non sapevo fare io. Non so se ringraziarti.»\n\nTi dà lo scudo con le tacche. «Quaranta. L’altra lasciamola dov’è.»"],
 				"yes":"Al prossimo incontro","end":[60,5,8,true]},
 		]},
-	"colata":{"title":"L’ultima colata","icon":"fire","tint":"c08030","giver":"amos","trade":"forgiatore",
+	"colata":{"title":"L’ultima colata","icon":"flare","tint":"c08030","giver":"amos","trade":"forgiatore",
 		"offer":"Amos ti prende una mano e la gira, come si guarda una forma prima di versare.\n\n«Forgiatore. Allora capisci. Quando ho lasciato la fonderia ho rubato la ricetta: rame, stagno, e una cosa che non si scrive. Con quella una campana parla. Senza, fa solo rumore.»\n\n«Ho ancora un crogiolo, dietro il forno. Mi manca il bronzo buono, e mi manca qualcuno che non tremi.»",
 		"yes":"Coliamo","steps":[
 			{"help":"Serve bronzo che abbia già suonato. Tre pezzi: ai carri bruciati, al forte caduto, sull’orlo della trincea.","travel":"Raccogli bronzo di campana",
