@@ -179,6 +179,8 @@ func refresh():
 		notice = "+%d PE"%(xp-last_xp)
 		if g.path.level()>g.Path.THRESHOLDS.bsearch(last_xp,false):
 			notice += "   •   Livello %d"%g.path.level()+("   •   Nuovi talenti!" if g.path.available()>0 else "")
+			if g.vite.calls(g).any(func(c): return c[0].tales.TALES[c[1]].level==g.path.level()):
+				notice += "   •   Qualcuno ti cerca: vedi il Diario"
 		notice_time = 3.
 	last_xp = xp
 	var open: bool = (not g.party or g.duel.on and g.path.job>=0) and not g.spirit and not g.archive.inside(g) and not g.panel

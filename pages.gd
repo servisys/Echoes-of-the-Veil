@@ -188,9 +188,10 @@ static func journal(g,main: Control):
 			g.view())
 		top.add_child(orient)
 	var hand := Quests.list(g) if not g.descent.level else []
+	var calls := Quests.calls(g) if not g.descent.level and not g.spirit else []
 	# The story alone is already written above.
-	if hand.size()>1 or hand.size()==1 and not hand[0].followed:
-		Folio.heading(main,"MISSIONI IN CORSO   •   %d"%hand.size()).name = "InHand"
+	if calls or hand.size()>1 or hand.size()==1 and not hand[0].followed:
+		Folio.heading(main,"MISSIONI IN CORSO   •   %d"%hand.size()+("   •   CHI TI CERCA   •   %d"%calls.size() if calls else "")).name = "InHand"
 		var rows := GridContainer.new()
 		rows.name = "Quests"
 		rows.columns = 1 if phone else 2
@@ -206,7 +207,7 @@ static func journal(g,main: Control):
 			scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 			main.add_child(scroll)
 			scroll.add_child(rows)
-		for entry in hand:
+		for entry in hand+calls:
 			Folio.line(g,6,rows,entry)
 	Folio.footer(g,6,main,"Quest")
 

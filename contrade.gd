@@ -126,6 +126,20 @@ func refuge(g,usual: Vector3) -> Vector3:
 func journals(g) -> Array:
 	return lands.filter(func(land): return land.known).map(func(land): return land.journal(g))
 
+# The great stories that wait for a hero of this level, the latest first: who
+# has walked far would not know that somebody in an old village has grown a
+# need for them. [land, story]
+func calls(g) -> Array:
+	var out := []
+	for land in lands:
+		if not land.open(g):
+			continue
+		for id in land.tales.TALES:
+			if land.tales.TALES[id].has("level") and land.tales.offered(g,id,land.tales.TALES[id].giver):
+				out.append([land,id])
+	out.sort_custom(func(a,b): return a[0].tales.TALES[a[1]].level>b[0].tales.TALES[b[1]].level)
+	return out
+
 func errands(g) -> Array:
 	var out := []
 	for land in lands:

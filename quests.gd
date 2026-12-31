@@ -177,3 +177,17 @@ static func list(g) -> Array:
 			entry.erase("quit")
 	# What leads on the screen comes first, the rest keeps its order.
 	return out.filter(func(e): return e.followed)+out.filter(func(e): return not e.followed)
+
+# Who is looking for the hero, now that they have grown. Nothing is begun: the
+# touch puts the place on the map.
+const CALLS := 4
+static func calls(g) -> Array:
+	return g.vite.calls(g).slice(0,CALLS).map(func(c):
+		var one: Dictionary = c[0].tales.TALES[c[1]]
+		var who: String = c[0].folk.words.FOLK[one.giver][0]
+		return {"id":"Call"+c[1],"icon":one.icon,"tint":one.tint,"title":who+" ti cerca","line":"%s • «%s», dal livello %d."%[c[0].title,one.title,one.level],"badge":"!","followed":false,"verb":"Segna sulla mappa","act":pin.bind(g,c[0],one.giver)})
+
+static func pin(g,land,who: String):
+	g.atlas.pin(land.at(land.folk.words.SPOTS[land.folk.words.MEET[who]][0]))
+	settle(g)
+	g.say("Segnato sulla mappa • "+land.title)

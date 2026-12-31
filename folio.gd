@@ -237,7 +237,7 @@ static func line(g,page: int,parent: Control,entry: Dictionary):
 		here.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row_.add_child(here)
 	elif entry.has("act"):
-		var go = g.button("Segui",entry.act)
+		var go = g.button("Sulla mappa" if String(entry.id).begins_with("Call") else "Segui",entry.act)
 		go.name = "Follow"
 		go.disabled = entry.get("off",false)
 		go.mouse_filter = Control.MOUSE_FILTER_PASS
