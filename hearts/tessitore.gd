@@ -142,8 +142,8 @@ func weave(k: int):
 	var at: Vector3 = c.a.at(k)
 	if spec=="echi":
 		for s in souls:
-			var plan := {"look":"spirit","left":10.,"hp":30.*s.n,"tag":"anima","tint":SOULS[s.k][2],"soul":s.k,"n_":s.n,"power":.4*s.n}
-			plan.merge({"ira":{"power":.62*s.n,"every":1.},"quiete":{"guard":.3,"hp":60.*s.n},"fame":{"reach":8.,"every":1.3}}[s.k],true)
+			var plan := {"look":"spirit","left":10.,"hp":30.*s.n,"tag":"anima","tint":SOULS[s.k][2],"soul":s.k,"n_":s.n,"power":.22*s.n}
+			plan.merge({"ira":{"power":.34*s.n,"every":1.},"quiete":{"guard":.3,"hp":60.*s.n},"fame":{"reach":8.,"every":1.3}}[s.k],true)
 			c.summon("eco_h",plan)
 		m *= .35
 	match first:

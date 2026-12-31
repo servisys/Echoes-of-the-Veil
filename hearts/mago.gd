@@ -84,6 +84,8 @@ func does(id,k):
 				say("Tieni: "+FORMULAS[formula(kept)][0],"ffd8a0")
 
 func speak(w: String,k: int,part: float):
+	# The page may have been put aside while the spell was on its way.
+	if not w: return
 	if not c.alive(k) and not formula(w) in ["AG","AGG","AAG"]: return
 	var id := formula(w)
 	cast_[id] = cast_.get(id,0)+1

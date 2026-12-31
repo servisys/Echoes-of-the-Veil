@@ -28,9 +28,24 @@ const OFF := 0.
 # common enemy lasts about 25 seconds for everybody and nobody walks through
 # the Champion of the yard untouched. [damage, wounds]
 const TUNE := {
-	"guerriero":[.95,1.9],"barbaro":[.66,.7],"paladino":[1.3,1.6],"monaco":[1.4,.72],"ladro":[1.55,.57],"ranger":[1.35,.65],"branco":[.52,1.3],
-	"burattinaio":[1.2,.75],"mago":[1.85,.58],"stregone":[.98,.76],"warlock":[1.35,1.],"druido":[1.5,1.5],"bardo":[2.1,1.],"chierico":[2.7,1.],
-	"negromante":[.88,1.2],"emomante":[1.1,.85],"tessitore":[2.4,.85],"onironauta":[1.,1.6],"forgiatore":[.74,.85],"architetto":[1.5,1.],"cartografo":[1.65,1.]}
+	"guerriero":[1.12,1.9],"barbaro":[.66,.7],"paladino":[1.3,1.6],"monaco":[1.4,.72],"ladro":[1.55,.57],"ranger":[1.35,.65],"branco":[.52,1.3],
+	"burattinaio":[1.2,.7],"mago":[1.85,.58],"stregone":[.98,.76],"warlock":[1.35,1.],"druido":[1.5,1.5],"bardo":[1.95,1.],"chierico":[2.7,1.],
+	"negromante":[.88,1.2],"emomante":[1.1,.85],"tessitore":[2.4,.85],"onironauta":[1.,1.6],"forgiatore":[.66,.85],"architetto":[1.5,1.],"cartografo":[1.65,1.]}
+# Who has just begun has two keys out of eight, and some mechanics live on the
+# others: [damage, wounds] at level 1, that fade away by level 7. Measured with
+# "war_fights --all --rows=0 --level=1" (then 2 and 3): about 20 seconds each.
+const YOUNG := {
+	"guerriero":[1.6,1.],"mago":[1.85,.8],"ladro":[1.85,1.],"ranger":[1.9,.8],"negromante":[1.15,.9],"stregone":[1.3,.9],"warlock":[1.5,.8],
+	"druido":[1.7,1.],"monaco":[1.35,1.],"emomante":[1.25,.75],"branco":[1.95,1.],"onironauta":[1.2,1.],"burattinaio":[1.8,1.],
+	"architetto":[1.3,.9],"paladino":[1.05,.9],"forgiatore":[1.1,1.],"chierico":[1.1,1.],"cartografo":[1.1,1.],"bardo":[1.05,1.],"barbaro":[1.05,1.]}
+
+static func tune(g,i: int) -> float:
+	var id: String = g.path.vocation
+	return TUNE[id][i]*lerpf(1.,YOUNG.get(id,[1.,1.])[i],clampf((7.-g.path.level())/6.,0.,1.))
+
+# In the Foundry somebody else draws the blows, or heals: who lives on being
+# struck deals less there, who heals has hands free. Measured with tests/raid.gd.
+const FOUNDRY := {"guerriero":1.65,"paladino":1.3,"monaco":1.12,"mago":1.12,"stregone":1.12,"negromante":1.12,"cartografo":1.15,"onironauta":2.1,"bardo":.8,"chierico":.85}
 static var faces := {}
 static var pages := {}
 

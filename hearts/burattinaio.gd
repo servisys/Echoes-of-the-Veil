@@ -6,7 +6,7 @@ extends "res://hearts/heart.gd"
 const FAR := 11.
 const PAGE := {
 	"heart":["Fili e tensione","I fili uniscono la marionetta ai nemici. Mandala lontano: più il filo è lungo, più è teso. Tiralo per trascinarli, recidilo per ferirli. Oltre 11 metri si spezza da solo."],
-	"specs":{"marionettista":"Le marionette sono due e colpiscono forte: ogni filo si tende dalla più lontana. Mandale ai lati opposti del nemico.","ragnatela":"I fili restano a terra dove li tendi: chi li attraversa si impiglia. Disegna la tela prima che arrivino.","regista":"Il primo legato è il Protagonista: ogni ferita agli altri la sente anche lui per metà. Scegli bene il primo filo."},
+	"specs":{"marionettista":"Le marionette sono due e colpiscono forte: ogni filo si tende dalla più lontana. Mandale ai lati opposti del nemico.","ragnatela":"I fili restano a terra dove li tendi: chi li attraversa si impiglia. Disegna la tela prima che arrivino.","regista":"Il primo legato è il Protagonista: ogni ferita agli altri la sente anche lui per un terzo. Scegli bene il primo filo."},
 	"world":"Mandi avanti la marionetta: chi è vicino guarda lei per 5 secondi.",
 	"res":["Attenzione","gesture-tap","f0c8a0","energia",8.],
 	"J":["filo_j","Lega","link-variant","f0c8a0",1,"colpo",9.,0.,0.,1.5,16.,{"moving":true},[],"Un filo fra la marionetta e il nemico. Se c’è già, lo pizzichi: ferisce secondo la tensione.","legalo alla marionetta",[]],
@@ -156,7 +156,7 @@ func tick(_c,dt):
 
 func wounded(_c,k,n,tag):
 	# The first one tied is the leading man: he feels what the others feel.
-	if spec=="regista" and ties.size()>1 and k in ties.slice(1): c.a.wound(ties[0],n*.5,tag)
+	if spec=="regista" and ties.size()>1 and k in ties.slice(1): c.a.wound(ties[0],n*.38,tag)
 
 func fooled(f,hurt_) -> bool:
 	if shield_<=0. or dolls().is_empty(): return false

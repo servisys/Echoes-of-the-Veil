@@ -78,7 +78,7 @@ func close(good: bool):
 		match id:
 			"punire":
 				chain += 1
-				hit(whom,.9*(1.+.3*mini(5,chain) if spec=="vendicatore" else 1.),"luce")
+				hit(whom,.9*(1.+.18*mini(5,chain) if spec=="vendicatore" else 1.),"luce")
 			"proteggere": c.ward_all(15.,8.,10.)
 			"pieta": c.heal(14.,"luce")
 	else:

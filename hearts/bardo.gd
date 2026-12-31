@@ -7,7 +7,7 @@ const NOTES := {"A":["Acuta","feather","ff9ac8"],"B":["Grave","bell","9ab8ff"],"
 const VERSES := {"A":["Assalto","sword","ff9ac8"],"B":["Guardia","shield","9ab8ff"],"M":["Conforto","heart-plus","ffe08a"]}
 const PAGE := {
 	"heart":["Battito e armonia","Suona sul battito: quattro note a tempo diventano una Strofa che continua a suonare da sola. Tre Strofe insieme fanno un’Armonia. Fuori tempo, la battuta si perde."],
-	"specs":{"guerra":"L’Assalto passa alle armi: ogni Strofa d’Assalto rafforza te e i compagni invece di colpire da sola.","ninnananna":"Ogni Strofa di Conforto è una ninna nanna: i nemici agiscono più piano, e con tre si addormentano.","virtuoso":"Suoni in controtempo, fra un battito e l’altro. La battuta è di tre note e le Strofe durano meno: non smetti mai."},
+	"specs":{"guerra":"L’Assalto passa alle armi: ogni Strofa d’Assalto rafforza te e i compagni invece di colpire da sola.","ninnananna":"Ogni Strofa di Conforto è una ninna nanna: logora il nemico, tutti agiscono più piano, e con tre si addormentano.","virtuoso":"Suoni in controtempo, fra un battito e l’altro. La battuta è di tre note e le Strofe durano meno: non smetti mai."},
 	"world":"Suoni una marcia: per 30 secondi cammini più in fretta.",
 	"res":["Respiro","music-note","ff9ac8","energia",9.],
 	"J":["acuta","Nota acuta","feather","ff9ac8",1,"colpo",7.,0.,0.,.95,14.,{"moving":true},[],"Ferisce un poco. A tempo conta per una Strofa d’Assalto, che colpisce a ogni battito.","sul battito: Assalto",[]],
@@ -147,7 +147,7 @@ func pulse_():
 	var k: int = c.a.chosen()
 	if count("A")>0.:
 		if spec=="guerra":
-			c.rally("might.strofa",1.6,.12*count("A")*more,12.)
+			c.rally("might.strofa",1.6,.075*count("A")*more,12.)
 		elif k:
 			c.fx("bolt",g.hero.position+Vector3.UP,"anima",.35,c.a.at(k))
 			hit(k,.27*count("A")*more,"anima")
@@ -155,6 +155,8 @@ func pulse_():
 	if count("M")>0.:
 		c.aid(c.weakest(14.),1.5*count("M")*more)
 		if spec=="ninnananna":
+			# A lullaby wears out whoever hears it.
+			if k: hit(k,.2*count("M")*more,"anima")
 			for f in fighters(14.):
 				f.wait += .12*count("M")*more
 				f.beat += .12*count("M")*more

@@ -185,6 +185,9 @@ func tick(_c,dt):
 		if not g.foes.has(k): tones.erase(k)
 	c.trade.steps = []
 
+# Whoever carries his wounds in a basin strikes heavier.
+func dealt(_f,n,_how) -> int: return int(n*1.3) if spec=="acqua" else n
+
 func ripe(_f) -> bool: return discipline>=4
 
 func think(f) -> Array:

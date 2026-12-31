@@ -143,6 +143,9 @@ func tick(_c,dt):
 				var f = g.battle_bar.current()
 				if f and chance(m.id,f): assault(m,f.key,true)
 
+# His beasts stand in front of him: what they give in safety they lose in time.
+func dealt(_f,n,_how) -> int: return int(n*1.45) if spec=="custode" else n
+
 func ripe(f) -> bool: return pack().any(func(m): return ready_(m.id,f))
 
 func think(f) -> Array:

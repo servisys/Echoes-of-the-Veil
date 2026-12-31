@@ -104,7 +104,7 @@ func tick(_c,dt):
 		before_ = last_
 		last_ = shape()
 	for i in 3:
-		if i==shape() and d.fighting: vigour[i] = maxf(0.,vigour[i]-(2.2*dt if wheel<=0. else 0.))
+		if i==shape() and d.fighting: vigour[i] = maxf(0.,vigour[i]-(2.2*dt if wheel<=0. else 0.)) if knows("f_corvo") else 100.
 		else: vigour[i] = minf(100.,vigour[i]+(7. if d.fighting else 25.)*dt)
 	if spec=="orso" and shape()==1:
 		if vigour[1]<=1. and not locked_:
@@ -132,6 +132,8 @@ func pulse(_c,z,keys):
 		hit(keys[0],.42,"fulmine")
 
 func dealt(_f,n,_how) -> int:
+	# With one skin only, before level 2, it must be enough to fight.
+	if not knows("f_orso"): return int(n*2.3)
 	if locked_: return int(n*1.5)
 	return int(n*(.55 if worn() else (1.15 if shape()==2 else (.9 if shape()==1 else .85))))
 

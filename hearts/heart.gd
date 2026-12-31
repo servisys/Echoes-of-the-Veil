@@ -104,7 +104,8 @@ func fighters(r:=16.) -> Array:
 func gap(f) -> float: return f.actor.position.distance_to(g.hero.position)
 
 func say(text: String,tint:=GOLD): d.hud.float_text(g.hero,text,Color(tint))
-func pop(f,text: String,tint:=GOLD): d.hud.float_text(f.actor,text,Color(tint))
+func pop(f,text: String,tint:=GOLD):
+	if f: d.hud.float_text(f.actor,text,Color(tint))
 
 # The enemy whose prepared blow falls on the hero within so many seconds.
 func coming(within: float):

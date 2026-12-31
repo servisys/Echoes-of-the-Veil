@@ -983,6 +983,7 @@ func crack(g,_f,_count:=1):
 
 func struck(g,f,how: String,damage: int) -> int:
 	f.pressed = 8.
+	attend(g)
 	wake(g,f)
 	if how!="auto" and Rules.held(f,"trasformato")>0.:
 		Rules.loosen(f,"trasformato")
@@ -1005,7 +1006,7 @@ func struck(g,f,how: String,damage: int) -> int:
 					hold(g,f,"stordito",fx.hold)
 	f.cracks = 3 if marked(g,f) else 0
 	f.fading = 2.
-	return maxi(1,int(Rules.suffer(g,f,damage*(Kits.TUNE[g.path.vocation][0] if g.craft.active and crediting==0 else 1.),how)))
+	return maxi(1,int(Rules.suffer(g,f,damage*(Kits.tune(g,0)*(Kits.FOUNDRY.get(g.path.vocation,1.) if g.raid.on() else 1.) if g.craft.active and crediting==0 else 1.),how)))
 
 func marked(g,f) -> bool:
 	return heart.ripe(f) if heart else chain>=2
@@ -1027,9 +1028,10 @@ func novice(g) -> bool:
 	return g.path.level()<=3 and g.onset.on(g) and not g.onset.back()
 
 func soak(g,f,damage: int) -> int:
+	attend(g)
 	var part: float = f.strain if f.strain>0. else f.force_()*Rules.force(g,f)
 	# What is worn and what one is born with take away at most a third.
-	var whole: float = maxf(damage,Rules.harm(f)*.67)*part*SCALE*role(g).soak*(Kits.TUNE[g.path.vocation][1] if g.craft.active else 1.)*(EASY if novice(g) else GENTLE if g.path.level()<=2 and lessons<PACKS.size() else 1.)+crumbs
+	var whole: float = maxf(damage,Rules.harm(f)*.67)*part*SCALE*role(g).soak*(Kits.tune(g,1) if g.craft.active else 1.)*(EASY if novice(g) else GENTLE if g.path.level()<=2 and lessons<PACKS.size() else 1.)+crumbs
 	damage = maxi(1,int(whole))
 	crumbs = clampf(whole-damage,-1.,1.)
 	var kind_: String = res(g)[3]

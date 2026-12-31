@@ -70,7 +70,7 @@ func does(id,k):
 	match id:
 		"freccia":
 			var near_: float = gap(f)
-			var m := .8 if right(f) else (.35 if near_<5. else .6)
+			var m := .8 if right(f) else ((.35 if knows("disimpegno") else .5) if near_<5. else .6)
 			learn(f,9. if right(f) else 2.)
 			hit(k,m,"natura")
 		"tagliola": lay(g.hero.position)
