@@ -46,6 +46,7 @@ func press(key: int):
 
 # One moment of somebody who does what the screen asks.
 var side := 0.
+var hand := -1.
 var from := Vector3.ZERO
 var beat := 0.
 func live():
@@ -96,10 +97,12 @@ func live():
 		# A trunk may stand between, also on the way to an enemy.
 		if way and from.distance_to(here)<.7 and (not foe or foe.actor.position.distance_to(here)>d.reach(g,foe)+1.):
 			side = .8
+			# Now on one hand, now on the other: a bank may close the first.
+			hand = -hand
 		from = here
 	if side>0.:
 		side -= STEP
-		way = way.rotated(Vector3.UP,1.2)
+		way = way.rotated(Vector3.UP,1.2*hand)
 	g.stick = Vector2(way.x,way.z).normalized().rotated(g.yaw) if way else Vector2.ZERO
 	g._physics_process(STEP)
 
