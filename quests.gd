@@ -148,7 +148,10 @@ static func list(g) -> Array:
 		out.append({"id":"Rite","icon":"paw" if wolf else "bat","tint":"8a2c30","title":g.bane.TITLES[g.bane.want],"line":["Trova il Vecchio Morso, a est del sentiero.","Segui le tracce di sangue.","Il lupo è a terra: decidi tu come finisce."][2 if g.bane.step==6 else int(g.bane.step in [2,4])] if wolf else ("Porta il calice all’altare a est, lontano dalle lanterne." if g.bane.step==2 else "Apri il sepolcro di Ysolde, a ovest dell’abbazia."),"more":"Il rito resta dov’era finché non lo riprendi.","tally":"" if wolf else "%d/3"%g.bane.chalice,"quit":give_up.bind(g,true)})
 	if g.rise.want and g.rise.open(g):
 		out.append({"id":"Voice","icon":"star-crescent","tint":"6a5a9c","title":g.rise.spot()[1],"line":"Un luogo che hai scelto nella pagina Velo.","quit":give_up.bind(g,false)})
-	out += g.viva.tales.errands(g)+g.vite.errands(g)
+	for entry in g.viva.tales.errands(g):
+		entry.line += g.Ranks.easy(g,"valle")
+		out.append(entry)
+	out += g.vite.errands(g)
 	if g.lands.scene:
 		out += g.lands.errands(g)
 	for far in g.land.realms:

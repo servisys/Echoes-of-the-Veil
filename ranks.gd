@@ -112,6 +112,44 @@ static func tale(g,from: int) -> int:
 	var lv := clampi(g.path.level(),from,mini(from+SPREAD,T.size()-1))
 	return roundi((T[lv]-T[lv-1])*TALE/10.)*10
 
+# The band of each stretch of the map (atlas.gd, ZONES), and of the road of the
+# story, which has no enemies of its own in RANGES.
+const ROADSIDE := [9,14]
+const BANDS := {"La Cittadella":"strada","Strada delle lapidi":"strada","Dune di Cenere":"cenere","Terre Spaccate":"cenere",
+	"Valle di Mira":"valle","Pineta Vecchia":"valle","Campi di Mira":"valle","Acquitrini":"valle","Vigne di Valbruma":"valle","Valbruma":"valle","Passo del Sale":"valle",
+	"Selva Alta":"alta","Piana dei Mietitori":"alta","Delta":"alta","Colli dei Cipressi":"alta","Saline di Ponente":"sale","Calanchi":"sale","Monte Corvo":"monte",
+	"Isola dei Sei":"isola","Mare senza acqua":"mare","Secca":"mare","Nave di Saverna":"mare","Terre dell’Alba":"lago","Nevi Mute":"nevi","Bassa dei Lumi":"palude",
+	"Il Largo":"largo","Le Affiorate":"arcipelago","Soprabruma":"cielo"}
+# A quest in a land outgrown by GREY levels still leaves this part of its points.
+const LEFT := .1
+# Up to here above the last level of the land a quest is still worth all.
+const EASE := 4
+
+static func band(zone: String) -> Array:
+	return ROADSIDE if zone=="strada" else RANGES.get(zone,[1,40])
+
+# The band of the ground underfoot, [1,40] where the land does not count.
+static func around(g) -> Array:
+	if g.party or g.descent.level or g.spirit or g.archive.inside(g):
+		return [1,40]
+	if g.raid.on():
+		return RANGES.raid
+	var life = g.vite.here(g)
+	return band(life.zone if life else BANDS.get(g.atlas.ZONES[g.atlas.zone_of(g.hero.position)][0],""))
+
+# Which part of its points a quest gives to a hero of that level: whole up to
+# a little above the land, then less and less.
+static func part(lv: int,of: Array) -> float:
+	return clampf(1.-float(lv-of[1]-EASE)/GREY,LEFT,1.)
+
+static func share(g) -> float:
+	return part(g.path.level(),around(g))
+
+# What the diary adds to a task in a land that has become easy.
+static func easy(g,zone: String) -> String:
+	var p := part(g.path.level(),band(zone))
+	return "" if p>=1. or g.party else " Terra facile per te: qui impari %s."%("poco" if p>.5 else "pochissimo")
+
 # ------------------------------------------------------- what the hero gains
 
 const MASTERY := {"Tank":"Maestria del ruolo • I colpi ti feriscono il 12% in meno","Melee":"Maestria del ruolo • Far scoppiare tre crepe ferisce il 20% in più",

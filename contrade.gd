@@ -143,7 +143,12 @@ func calls(g) -> Array:
 func errands(g) -> Array:
 	var out := []
 	for land in lands:
-		out += land.tales.errands(g)
+		for entry in land.tales.errands(g):
+			var easy: String = g.Ranks.easy(g,land.zone)
+			if easy:
+				entry.line += easy
+				entry.tint = "8a857c"
+			out.append(entry)
 	return out
 
 # The land whose story leads on the screen.

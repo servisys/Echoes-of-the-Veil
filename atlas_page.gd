@@ -547,7 +547,7 @@ func name_zones():
 					if y-size_.y*.5>from.y-9. and y+size_.y*.5<from.y+room.y+9.:
 						at.y = y
 						break
-		labels.append({"box":Rect2(at-size_*.5,size_),"parts":parts,"pixels":pixels,"dim":not been[i]})
+		labels.append({"box":Rect2(at-size_*.5,size_),"parts":parts,"pixels":pixels,"dim":not been[i],"zone":i,"floor":from.y+room.y})
 
 func draw_art():
 	if around:
@@ -593,6 +593,12 @@ func draw_pins():
 	for l in labels:
 		for i in l.parts.size():
 			letters(over,BOLD,Vector2(l.box.get_center().x,l.box.position.y+(i+.8)*l.pixels*.98),l.parts[i],l.pixels,Color("a59dab") if l.dim else Color("ffeecb"))
+		# Under the name, where it fits, the levels: red too hard, grey too easy.
+		var small := int(l.pixels*.82)
+		if whole and l.box.end.y+small<l.floor:
+			var of: Array = g.Ranks.band(g.Ranks.BANDS[atlas.ZONES[l.zone][0]])
+			var lv: int = g.path.level()
+			letters(over,BOLD,Vector2(l.box.get_center().x,l.box.end.y+small*.86),"%d-%d"%of,small,Color("e07a62") if lv<of[0] else (Color("8f8a86") if g.Ranks.part(lv,of)<1. else Color("e8c266")))
 	for i in range(pins.size()-1,-1,-1):
 		var pin: Dictionary = pins[i]
 		if not pin.shown:
@@ -619,9 +625,14 @@ func draw_pins():
 	if tasks:
 		note += "   •   Missioni: %d"%tasks.size()
 	if not whole:
-		note = "Luoghi trovati: %d di %d"%[count[now].x,count[now].y] if been[now] else "Mai visitata"
+		note = ("Luoghi trovati: %d di %d"%[count[now].x,count[now].y] if been[now] else "Mai visitata")+"   •   "+levels(now)
 	letters(over,TITLE,Vector2(desk.size.x*.5,46.),head,34,Color("f3dcae"))
 	letters(over,BOLD,Vector2(desk.size.x*.5,74.),"Sei qui: "+atlas.title(atlas.area_of(g))[0]+"   •   "+note,19,Color("cdbf9f"))
+
+# For whom a zone is: the levels of who lives there.
+func levels(zone: int) -> String:
+	var of: Array = g.Ranks.band(g.Ranks.BANDS[atlas.ZONES[zone][0]])
+	return "Livelli %d-%d"%of+(", facile per te" if g.Ranks.part(g.path.level(),of)<1. else (", dura per te" if g.path.level()<of[0] else ""))
 
 # The zone in the middle of the page.
 func current() -> int:
@@ -788,7 +799,7 @@ func paper(flag_: Dictionary) -> Dictionary:
 # A zone where nobody has been says only how wide it is and where it lies.
 func stranger(zone: int) -> Dictionary:
 	var box: Rect2 = atlas.frame(zone)
-	return {"icon":"lock","tint":"4d4038","title":atlas.ZONES[zone][0],"zone":zone,"line":"Mai visitata, circa %d × %d metri. %s."%[roundi(box.size.x/10.)*10,roundi(box.size.y/10.)*10,atlas.ZONES[zone][4]]+errands_of(zone)}
+	return {"icon":"lock","tint":"4d4038","title":atlas.ZONES[zone][0],"zone":zone,"line":"Mai visitata, circa %d × %d metri. %s. %s."%[roundi(box.size.x/10.)*10,roundi(box.size.y/10.)*10,atlas.ZONES[zone][4],levels(zone)]+errands_of(zone)}
 
 func touch(at: Vector2):
 	if whole:

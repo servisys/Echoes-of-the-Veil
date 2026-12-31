@@ -315,6 +315,8 @@ func fell(g,key: int,at: Vector3) -> bool:
 		trial = ""
 		sweep.call_deferred(g)
 		g.path.earn(e)
+		# Learnt from who one is, not from the place.
+		g.path.faded -= roundi(3*g.path.FAME_WORTH*(1.-g.Ranks.share(g)))
 		g.path.renown += 3
 		g.impact.sigils.burst(g.land,at,g.path.job,Color(Evolutions.page(e).tint),1.6,true)
 		g.save()

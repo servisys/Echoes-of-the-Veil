@@ -40,7 +40,11 @@ var ring2 := -1
 var curse := 0
 # Curses whose rite has been completed.
 var known := [true,false,false]
-var renown := 0
+var renown := 0:
+	set(value):
+		if value>renown and teach.is_valid():
+			faded += roundi((value-renown)*FAME_WORTH*(1.-teach.call()))
+		renown = value
 var hybrid := false
 # The master on the island has passed the trade on.
 var taught := false
@@ -152,6 +156,11 @@ const FAME_WORTH := 50
 const LEARNT_BEFORE := .4
 const BEFORE := [0,100,250,500,850,1300,1900,2700,3600,4700,6000,7500]
 var feats := 0
+# Points that fame was not worth, because it came from a land too easy for the
+# hero (ranks.gd, share). The fame itself is always whole: doors and people
+# look at it. Without `teach`, as in the trials, every point counts.
+var faded := 0
+var teach := Callable()
 # What the character has made of the class: points in its three trees (the key
 # is "tree.place"), the six abilities as chosen when it was created and the
 # points of growth put on them, and the rank of each blow and art as taught by
@@ -195,14 +204,14 @@ func raise(i: int) -> bool:
 	return true
 
 func xp() -> int:
-	return mini(renown*FAME_WORTH+feats,THRESHOLDS[-1])
+	return clampi(renown*FAME_WORTH+feats-faded,0,THRESHOLDS[-1])
 
 func level() -> int:
 	return THRESHOLDS.bsearch(xp(),false)
 
 # For the trial chapters and the checks: at least this level.
 func grow_to(lv: int):
-	feats = maxi(feats,THRESHOLDS[clampi(lv,1,TOP)-1]-renown*FAME_WORTH)
+	feats = maxi(feats,THRESHOLDS[clampi(lv,1,TOP)-1]-renown*FAME_WORTH+faded)
 
 func available() -> int:
 	return level()-1-spent()
@@ -273,7 +282,7 @@ func wear(item: int):
 		worn[slot] = -1 if worn[slot]==item else item
 
 func store(data: ConfigFile):
-	for key in ["origin","job","curse","renown","feats","hybrid","taught","verses","secret"]:
+	for key in ["origin","job","curse","renown","feats","faded","hybrid","taught","verses","secret"]:
 		data.set_value("path",key,get(key))
 	data.set_value("path","known",known)
 	data.set_value("path","visage",visage.duplicate())
@@ -371,6 +380,8 @@ func restore(data: ConfigFile,stage: int):
 			known[i] = rites[i]==true
 	known[curse] = true
 	renown = maxi(0,data.get_value("path","renown",0))
+	var lost = data.get_value("path","faded",0)
+	faded = clampi(lost,0,renown*FAME_WORTH) if lost is int else 0
 	var lessons = data.get_value("path","feats",-1)
 	if lessons is int and lessons>=0:
 		feats = clampi(lessons,0,THRESHOLDS[-1])

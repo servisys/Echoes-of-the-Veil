@@ -86,8 +86,12 @@ const READY := {"marealta":26,"largoalta":29,"albaalta":32,"nevialta":35,"palude
 	"mare":15,"secca":17,"stiva":18,"alba":19,"quadrante":23,"nevi":22,"evaristo":26,"neviviva":24,"paludeviva":28,"albaviva":22,"largoviva":21,"largo":20,"arcipelagoviva":14,"arcipelago":13,"palude":25,"smemora":29,"raid":30}
 
 func rehearse(g,chapter:="strada"):
+	# What the story would have given on the way is given here, whole.
+	var teach: Callable = g.path.teach
+	g.path.teach = Callable()
 	g.path.grow_to(READY.get(chapter,1))
 	stage_of(g,chapter)
+	g.path.teach = teach
 
 func stage_of(g,chapter: String):
 	if chapter in ["secca","stiva"]:
