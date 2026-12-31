@@ -7,6 +7,7 @@ const SPOTS := {
 	"borgo":[["rivastorta",Vector2(32,14)],["banco",Vector2(-26,47)]],
 	"mare":[["paese",Vector2(-46,5)],["cantiere",Vector2(47,-12)]],
 	"secca":[["paese",Vector2(48,14)],["mutua",Vector2(-48,14)]],
+	"cielo":[["paese",Vector2(48,4)],["anticamera",Vector2(-48,-2)]],
 	"isola":[["paese",Vector2(-50,-1)],["scuola",Vector2(46,-2)]],
 	"delta":[["tornacqua",Vector2(-277,92)],["reti",Vector2(-228,104)]],
 	"colli":[["buonriposo",Vector2(270,95)],["salotto",Vector2(304,70)]],

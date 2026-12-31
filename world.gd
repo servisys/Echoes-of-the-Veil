@@ -2095,7 +2095,7 @@ func next_point() -> Vector3:
 		return archive.target()
 	if deep.within(hero.position):
 		return deep.way(hero.position,waypoint())
-	if isle.within(hero.position) or sea.within(hero.position):
+	if isle.within(hero.position) or sea.within(hero.position) or land.road.tower.within(hero.position):
 		var life = vite.here(self)
 		return life.lead(self,waypoint()) if life else waypoint()
 	if land.abroad(hero.position):

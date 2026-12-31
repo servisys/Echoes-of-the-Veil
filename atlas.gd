@@ -31,9 +31,11 @@ const NEVI := 7
 const PALUDE := 8
 const LARGO := 9
 const ARCIPELAGO := 10
+# Round the tower of the king, above the clouds: small, like the island.
+const CIELO := 11
 # Each stretch of the world: its pictures from north to south, the northern
 # edge, and how many rows of ten metres it takes.
-const SPACES := [[["terra0","terra1","terra2","terra3"],-285.,48],[["isola"],-1309.375,12],[["riva"],-1759.375,12],[["secca"],-2059.375,12],[["stiva"],-2359.375,12],[["monte"],-48.,17],[["alba"],-2880.,36],[["nevi"],-3480.,36],[["palude"],-4080.,36],[["largo"],-5880.,36],[["arcipelago"],-6480.,36]]
+const SPACES := [[["terra0","terra1","terra2","terra3"],-285.,48],[["isola"],-1309.375,12],[["riva"],-1759.375,12],[["secca"],-2059.375,12],[["stiva"],-2359.375,12],[["monte"],-48.,17],[["alba"],-2880.,36],[["nevi"],-3480.,36],[["palude"],-4080.,36],[["largo"],-5880.,36],[["arcipelago"],-6480.,36],[["cielo"],-559.375,12]]
 const STRIP := 118.75
 # Metres each side of the road, for the mainland and for the other lands.
 const HALF := 340.
@@ -47,7 +49,7 @@ const COLUMNS := 68
 const PART := 34
 # The columns that the smaller lands use begin here.
 const ASIDE := 25
-const ROWS := 293
+const ROWS := 305
 # So many there were before the mountain.
 const FORMER := 96
 # And before the eastern shore.
@@ -58,6 +60,8 @@ const SINCE := 149
 const PRIOR := 221
 # And before the islands north of the lake.
 const THEN := 257
+# And before the terraces above the clouds.
+const LATELY := 293
 # The far lands: western edge, northern edge from the middle, breadth, length.
 const DAWN := Vector3(-220,440,360)
 const SIGHT := 26.
@@ -69,7 +73,7 @@ const BOARD := [
 	[Vector2(1290,656.25),Vector2(0,0),1.25],[Vector2(1890,600),Vector2(0,-1250),1.25],[Vector2(1130,1036),Vector2(0,-1700),1.25],
 	[Vector2(740,1010),Vector2(0,-2000),1.25],[Vector2(390,900),Vector2(0,-2300),1.25],[Vector2(1290,656.25),Vector2(0,0),1.25],
 	[Vector2(2270,560),Vector2(0,-2700),1.],[Vector2(640,370),Vector2(0,-3300),1.],[Vector2(1960,975),Vector2(0,-3900),1.],
-	[Vector2(232,640),Vector2(0,-5700),1.],[Vector2(1960,196),Vector2(0,-6300),1.],
+	[Vector2(232,640),Vector2(0,-5700),1.],[Vector2(1960,196),Vector2(0,-6300),1.],[Vector2(1290,172),Vector2(0,-500),1.25],
 ]
 # The zones the world is divided in: name, stretch, corners on the ground, symbol,
 # where it lies. Neighbours share their corners. A zone counts as visited
@@ -102,6 +106,7 @@ const ZONES := [
 	["Bassa dei Lumi",PALUDE,[-180,-4068,200,-4068,212,-3900,200,-3732,-180,-3732,-190,-3900],"mushroom","Dove il fiume lascia il lago"],
 	["Il Largo",LARGO,[-200,-5868,200,-5868,212,-5700,200,-5532,-200,-5532,-212,-5700],"compass-rose","Oltre il mare senza acqua"],
 	["Le Affiorate",ARCIPELAGO,[-200,-6468,200,-6468,212,-6300,200,-6132,-200,-6132,-212,-6300],"waves","A nord del lago"],
+	["Soprabruma",CIELO,[-70,-556,68,-556,84,-500,64,-444,-60,-444,-84,-500],"bell","Sopra la torre del re"],
 ]
 # So many cells of ten metres one has to have seen of a zone: more than
 # those that a look over its border gives.
@@ -125,7 +130,7 @@ const EXTRA := [["Osservatorio di Alise",0,0.,0.,"Valle di Mira"],["Archivio del
 	["Monte Corvo",0,0.,0.,"Sopra la Selva Alta"],
 	["Dune di Cenere",0,0.,0.,"A ovest della Strada delle lapidi"],["Terre Spaccate",0,0.,0.,"A est della Strada delle lapidi"],
 	["Saline di Ponente",0,0.,0.,"A ovest del Passo del Sale"],["Calanchi",0,0.,0.,"A est del Passo del Sale"],
-	["Terre dell’Alba",0,0.,0.,"Oltre il lago"],["Nevi Mute",0,0.,0.,"A nord di Monte Corvo"],["Bassa dei Lumi",0,0.,0.,"Dove il fiume lascia il lago"],["Il Largo",0,0.,0.,"Oltre il mare senza acqua"],["Le Affiorate",0,0.,0.,"A nord del lago"]]
+	["Terre dell’Alba",0,0.,0.,"Oltre il lago"],["Nevi Mute",0,0.,0.,"A nord di Monte Corvo"],["Bassa dei Lumi",0,0.,0.,"Dove il fiume lascia il lago"],["Il Largo",0,0.,0.,"Oltre il mare senza acqua"],["Le Affiorate",0,0.,0.,"A nord del lago"],["Soprabruma",0,0.,0.,"Sopra la torre del re"]]
 # Name, stretch, point, symbol, colour, what one finds, weight when names collide.
 const PLACES := [
 	["Prima campana",TERRA,Vector3(0,0,-239),"bell","c79a3a","La torre in cima alla Cittadella.",7],
@@ -258,6 +263,11 @@ const PLACES := [
 	["Mutua del Naufragio",SECCA,Secca.C+Vector3(-49,0,11),"script-text","8a3a34","Tiene in cassaforte quello che assicura.",6],
 	["La gabbiera",SECCA,Secca.C+Vector3(51,0,-31),"timer-sand","9ac8c8","Sotto la nave di Saverna qualcuno conta.",5],
 	["La pompa",SECCA,Secca.C+Vector3(-5,0,49),"water-well","c0a060","Il punto più basso di tutto il porto.",5],
+	["Soprabruma",CIELO,Vector3(48,0,-502),"bell","9aa8c8","La coda di una fila, diventata paese.",8],
+	["Anticamera",CIELO,Vector3(-54,0,-510),"script-text","a03a4a","Chiamano ancora i numeri per un’udienza che non ci sarà.",7],
+	["Terrazza del re",CIELO,Vector3(0,0,-500),"crown","c79a3a","La prima campana, e le scale per tornare giù.",6],
+	["Belvedere delle stelle",CIELO,Vector3(52,0,-544),"star-crescent","8a9ae0","Da qui Serafina le accende, una alla volta.",5],
+	["Terrazza degli aquiloni",CIELO,Vector3(14,0,-454),"script-text","d07a4a","La posta per la valle parte da qui.",5],
 	["Timone",STIVA,Stiva.C+Stiva.HEART,"compass-rose","4fa090","Il cuore della nave.",7],
 	["Boccaporto",STIVA,Stiva.C+Stiva.ENTRY,"door-open","9a8a78","La via per tornare a Secca.",5],
 	["Molo dell’Alba",ALBA,Vector3(-186,0,-2686),"waves","3f7f8a","La barca nera aspetta qui.",6],
@@ -375,6 +385,8 @@ func _init():
 # ------------------------------------------------------------------ where
 
 static func space_at(at: Vector3) -> int:
+	if Torre.within(at):
+		return CIELO
 	if Ground.Monte.within(at):
 		return MONTE
 	if at.z< -2500.:
@@ -400,13 +412,18 @@ static func surface(g,at: Vector3) -> Vector3:
 		return Valley.ABBEY
 	if g.deep.within(at):
 		return g.land.terra.on(g.deep.DOOR.x,g.deep.DOOR.y)
-	if Torre.within(at):
+	if Torre.within(at) and not g.vite.called("cielo").open(g):
 		return Vector3(0,0,-239)
 	if space_at(at)==TERRA and at.z<-285.:
 		return Valley.ABBEY
 	return at
 
+static func broad(space: int) -> bool:
+	return space>=ALBA and space<CIELO
+
 static func base(space: int) -> int:
+	if space==CIELO:
+		return LATELY
 	return 0 if space==TERRA else 48+12*(space-1) if space<MONTE else (FORMER if space==MONTE else BEFORE+36*(space-ALBA))
 
 # Where the first column begins.
@@ -414,7 +431,7 @@ static func west(space: int) -> float:
 	return PEAK.x if space==MONTE else -HALF
 
 static func bounds(space: int) -> Rect2:
-	if space>=ALBA:
+	if broad(space):
 		return Rect2(DAWN.x,SPACES[space][1],DAWN.y,DAWN.z)
 	if space==MONTE:
 		return Rect2(PEAK.x,SPACES[space][1],PEAK.y,PEAK.z)
@@ -629,7 +646,7 @@ func store(data: ConfigFile):
 func restore(g,data: ConfigFile):
 	recall(g)
 	var rows = data.get_value("map","seen",[])
-	if rows is Array and rows.size() in [FORMER,FORMER*2,BEFORE*2,SINCE*2,PRIOR*2,THEN*2,ROWS*2] and rows.all(func(n): return n is int and n>=0 and n<1<<36):
+	if rows is Array and rows.size() in [FORMER,FORMER*2,BEFORE*2,SINCE*2,PRIOR*2,THEN*2,LATELY*2,ROWS*2] and rows.all(func(n): return n is int and n>=0 and n<1<<36):
 		if rows.size()==ROWS*2:
 			for i in rows.size():
 				seen[i] = rows[i]&((1<<PART)-1)

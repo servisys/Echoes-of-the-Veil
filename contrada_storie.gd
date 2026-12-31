@@ -19,7 +19,8 @@ extends "res://storie.gd"
 # race     [place, button], then "gates" to reach in their order, on foot,
 #          before "time" is over. "lost" when it is, and one starts again.
 # stand    [place, button]: stay within "radius" for "time" seconds while the
-#          "waves" come, one every "every" seconds. Outside it goes back.
+#          "waves" come, one every "every" seconds. Outside it goes back,
+#          and past "far" metres (45) it is lost.
 # follow   [place, button]: a light walks along "path" while one is near.
 #          "ambush": {point of the path: who waits there}.
 # quiet    [place, button] to reach unseen while the guards go round
@@ -419,12 +420,12 @@ func strive(g,dt: float):
 			trial.sum = clampf(trial.sum+(dt if gap<s.radius else -dt*.5),0.,s.time)
 			if trial.sum>=s.time:
 				arrive(g,s)
-			elif gap>45.:
+			elif gap>s.get("far",45.):
 				fail(g,s)
 		"follow":
 			if viva.standing_from(g,keys(id),keys(id)+SPAN):
 				return
-			if gap>45.:
+			if gap>s.get("far",45.):
 				fail(g,s)
 			elif gap<8.:
 				trial.at = trial.at.move_toward(s.path[trial.leg],dt*s.get("speed",3.6))

@@ -9,7 +9,7 @@ extends SceneTree
 # --resolution 2200x1800 and the names alba nevi palude largo arcipelago.
 const VIEWS := {
 	"terra0":Vector3(0,0,-225.625),"terra1":Vector3(0,0,-106.875),"terra2":Vector3(0,0,11.875),"terra3":Vector3(0,0,130.625),
-	"isola":Vector3(0,0,-1250),"riva":Vector3(0,0,-1700),"secca":Vector3(0,0,-2000),"stiva":Vector3(0,0,-2300),"monte":Vector3(-470,0,37),"alba":Vector3(0,0,-2700),"nevi":Vector3(0,0,-3300),"palude":Vector3(0,0,-3900),"largo":Vector3(0,0,-5700),"arcipelago":Vector3(0,0,-6300),
+	"isola":Vector3(0,0,-1250),"riva":Vector3(0,0,-1700),"secca":Vector3(0,0,-2000),"stiva":Vector3(0,0,-2300),"monte":Vector3(-470,0,37),"alba":Vector3(0,0,-2700),"nevi":Vector3(0,0,-3300),"palude":Vector3(0,0,-3900),"largo":Vector3(0,0,-5700),"arcipelago":Vector3(0,0,-6300),"cielo":Vector3(0,0,-500),
 }
 var g
 
@@ -42,7 +42,7 @@ func shoot(view: String,out: String):
 	if far:
 		far.prepare()
 	# With the ground that comes up when the story of that place is over.
-	var late = g.vite.called({"isola":"isola","riva":"mare","secca":"secca"}.get(view,"-"))
+	var late = g.vite.called({"isola":"isola","riva":"mare","secca":"secca","cielo":"cielo"}.get(view,"-"))
 	if late:
 		late.rehearse(g)
 		g.sea.ending = g.sea.ship.KEEP
@@ -58,6 +58,12 @@ func shoot(view: String,out: String):
 		stand[0].stage.visible = stand[1]==view
 	if late:
 		late.tools.stage.show()
+	# The terraces without the clouds: art/atlas.py paints others.
+	land.road.tower.stage.visible = view=="cielo"
+	land.road.tower.closed.visible = false
+	for part in land.road.tower.stage.get_children():
+		if part is MeshInstance3D:
+			part.visible = false
 	# The whole region at once: every sector loaded, nothing hidden by distance.
 	for index in land.scenery.groups:
 		if absf((index+.5)*16.-middle.z)<wide and not land.scenery.active.has(index):

@@ -6,7 +6,7 @@ extends RefCounted
 # Lowest and highest level of the enemies of each land. In between they keep
 # the level of the hero, so a land can be too hard, right, and then easy.
 # The road of the story climbs with them: 9 to 14 on the grave road.
-const RANGES := {"valle":[1,10],"alta":[5,14],"isola":[1,20],"cenere":[9,18],"arcipelago":[10,22],"monte":[11,21],"sale":[13,24],"mare":[15,27],"largo":[17,29],"lago":[18,31],"nevi":[21,36],"palude":[24,40],"raid":[20,40]}
+const RANGES := {"valle":[1,10],"alta":[5,14],"isola":[1,20],"cenere":[9,18],"arcipelago":[10,22],"monte":[11,21],"cielo":[13,25],"sale":[13,24],"mare":[15,27],"largo":[17,29],"lago":[18,31],"nevi":[21,36],"palude":[24,40],"raid":[20,40]}
 # Enemies with a life of their own, written by hand: only the number is shown.
 const GUARDS := {-5:2,-16:3,-30:5,90:6,-23:6}
 const BELOW := {-5:7,-16:7,-30:9,-51:11,-52:11,-40:13}

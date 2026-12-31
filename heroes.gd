@@ -309,7 +309,7 @@ static func where(data: ConfigFile) -> String:
 	if Mare.within(at):
 		return ["Mare senza acqua","Secca","Nave di Saverna"][maxi(0,Mare.place(at))]
 	if Torre.within(at):
-		return "Prima campana"
+		return "Prima campana" if at.distance_to(Torre.CENTER)<14. else "Soprabruma"
 	if Valley.Terra.Cenere.within(at):
 		return "Dune di Cenere" if at.x<0. else "Terre Spaccate"
 	if Valley.Terra.Sale.within(at) and absf(at.x)>Valley.Terra.Sale.CLIFF:

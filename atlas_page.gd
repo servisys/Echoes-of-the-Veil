@@ -187,7 +187,7 @@ func dress():
 	move(Vector2.ZERO)
 
 func usual(of: int) -> float:
-	return clampf(4. if of>=atlas.ALBA else [8.,11.,11.,11.,11.,6.][of],lowest(of),NEAREST)
+	return clampf(4. if atlas.broad(of) else 11. if of==atlas.CIELO else [8.,11.,11.,11.,11.,6.][of],lowest(of),NEAREST)
 
 func cover() -> float:
 	return maxf(.05,maxf(desk.size.x/atlas.WORLD.x,desk.size.y/atlas.WORLD.y))
@@ -383,7 +383,7 @@ func veil():
 						img.set_pixel(x,y,Color(1,0,0) if been[i] else Color(0,1,0))
 	else:
 		var rows: int = atlas.SPACES[space][2]
-		var from: int = 0 if space in [0,atlas.MONTE] else (int((atlas.DAWN.x+atlas.HALF)/atlas.CELL) if space>=atlas.ALBA else atlas.ASIDE)
+		var from: int = 0 if space in [0,atlas.MONTE] else (int((atlas.DAWN.x+atlas.HALF)/atlas.CELL) if atlas.broad(space) else atlas.ASIDE)
 		var many: int = int(atlas.PEAK.y/atlas.CELL) if space==atlas.MONTE else atlas.COLUMNS-2*from
 		img = Image.create_empty(many,rows,false,Image.FORMAT_RG8)
 		img.fill(Color(0,.6,0))
@@ -821,8 +821,8 @@ func touch(at: Vector2):
 		elif not chosen:
 			var p := to_map(at)
 			var spot := Vector3(p.x,0,p.y)
-			if atlas.known(spot) and (absf(p.x)<14. or space>=atlas.ALBA and absf(p.x)<206. and absf(p.y-atlas.Reame.MIDDLES[space-atlas.ALBA].z)<166. or space==atlas.MONTE and p.x>-600. and p.y>-36. and p.y<112. and not g.land.terra.sheer(p.x,p.y) or space==0 and (atlas.Ridge.upon(spot) and p.x<55. or atlas.Lande.outside(spot) and absf(p.x)<326. and (p.y>-38. and p.y<114. or p.y>-147. and p.y< -54. or p.y>129. and p.y<187.))):
-				best = {"icon":"map-marker-path","tint":"2f8f86","title":"Un punto del monte" if space==atlas.MONTE else "Un punto lontano" if space>=atlas.ALBA else "Un punto della strada" if absf(p.x)<14. else "Un punto delle terre aperte","line":"Lascia un segno per ritrovarlo.","spot":spot,"free":true}
+			if atlas.known(spot) and (absf(p.x)<14. or space==atlas.CIELO and g.land.walkable(spot,spot).distance_to(spot)<.3 or atlas.broad(space) and absf(p.x)<206. and absf(p.y-atlas.Reame.MIDDLES[space-atlas.ALBA].z)<166. or space==atlas.MONTE and p.x>-600. and p.y>-36. and p.y<112. and not g.land.terra.sheer(p.x,p.y) or space==0 and (atlas.Ridge.upon(spot) and p.x<55. or atlas.Lande.outside(spot) and absf(p.x)<326. and (p.y>-38. and p.y<114. or p.y>-147. and p.y< -54. or p.y>129. and p.y<187.))):
+				best = {"icon":"map-marker-path","tint":"2f8f86","title":"Un punto del monte" if space==atlas.MONTE else "Un punto fra le nuvole" if space==atlas.CIELO else "Un punto lontano" if space>=atlas.ALBA else "Un punto della strada" if absf(p.x)<14. else "Un punto delle terre aperte","line":"Lascia un segno per ritrovarlo.","spot":spot,"free":true}
 			elif not been[atlas.zone_at(space,p)]:
 				best = stranger(atlas.zone_at(space,p))
 	choose(best)

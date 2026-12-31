@@ -160,15 +160,23 @@ def alone(name,ground,dark,fade,warm=.42):
     out=mix(base,img,np.minimum(alpha,1-smooth(*fade,r)))
     save(name,painted(out,.8,warm,dark))
 
+def clouds():
+    # The terraces round the tower of the king, over a floor of clouds.
+    img,alpha=load('cielo');h,w=alpha.shape
+    puff=noise(h,w,150,5);s=shade(gaussian_filter(puff,3)*150,1.1)
+    base=mix(np.ones((h,w,3),np.float32)*rgb('6f7f96'),np.broadcast_to(rgb('dfe0e2'),(h,w,3)),smooth(.38,.66,puff))*(.55+.5*s)[...,None]
+    base=base*(1-.45*gaussian_filter(np.roll(alpha,(14,10),(0,1)),9))[...,None]
+    save('cielo',painted(mix(base,np.clip(img*1.05,0,1),alpha),.8,.3,.86))
+
 # ---------------------------------------------------------------- the world
 
 W,H=2560,1180
 # Where each land lies: the point of the picture that is the middle of the land,
 # that middle in metres, dots a metre. BOARD in atlas.gd holds the same.
 BOARD={'terra':((1290,656.25),(0,0),1.25),'monte':((1290,656.25),(0,0),1.25),'nevi':((640,370),(0,-3300),1.),'alba':((2270,560),(0,-2700),1.),'palude':((1960,975),(0,-3900),1.),'largo':((232,640),(0,-5700),1.),'arcipelago':((1960,196),(0,-6300),1.),
-    'isola':((1890,600),(0,-1250),1.25),'riva':((1130,1036),(0,-1700),1.25),'secca':((740,1010),(0,-2000),1.25),'stiva':((390,900),(0,-2300),1.25)}
+    'isola':((1890,600),(0,-1250),1.25),'riva':((1130,1036),(0,-1700),1.25),'secca':((740,1010),(0,-2000),1.25),'stiva':((390,900),(0,-2300),1.25),'cielo':((1290,172),(0,-500),1.25)}
 GROUND={'terra':(-340,-285,680,475),'monte':(-610,-48,280,170),'nevi':(-220,-3480,440,360),'alba':(-220,-2880,440,360),'palude':(-220,-4080,440,360),'largo':(-220,-5880,440,360),'arcipelago':(-220,-6480,440,360),
-    'isola':(-90,-1309.375,180,118.75),'riva':(-90,-1759.375,180,118.75),'secca':(-90,-2059.375,180,118.75),'stiva':(-90,-2359.375,180,118.75)}
+    'isola':(-90,-1309.375,180,118.75),'riva':(-90,-1759.375,180,118.75),'secca':(-90,-2059.375,180,118.75),'stiva':(-90,-2359.375,180,118.75),'cielo':(-90,-559.375,180,118.75)}
 LAKE=(1905,610)
 
 def spline(points,n=1600):
@@ -194,7 +202,7 @@ def world():
     # How far a point lies from the lands one can walk: there the hills rise.
     walk=np.ones((H,W),bool)
     for n,(at,mid,k) in BOARD.items():
-        if n in('isola','riva','secca','stiva'):continue
+        if n in('isola','riva','secca','stiva','cielo'):continue
         x,z,w,h=GROUND[n];x0=int(at[0]+(x-mid[0])*k);y0=int(at[1]+(z-mid[1])*k);walk[y0:y0+int(h*k),x0:x0+int(w*k)]=False
     far=distance_transform_edt(walk).astype(np.float32)
     lift=(.35+.65*smooth(0,130,far))*(1-sea)*smooth(1.0,1.45,lake)
@@ -246,6 +254,7 @@ def world():
             # The island fills its picture: only its own shape counts.
             t=smooth(0,4,np.minimum(np.minimum(xx,w-1-xx),np.minimum(yy,h-1-yy))) if n=='isola' else t*smooth(1.05,.95,r)
             t=t*smooth(.25,.6,gaussian_filter(keep.astype(np.float32),2. if n=='isola' else 1.))
+        if n=='cielo':t=smooth(1.12,.72,np.hypot((xx-w/2)/(w/2),(yy-h/2)/(h/2))+.35*(noise(h,w,40,4)-.5))*smooth(0,14,np.minimum(np.minimum(xx,w-1-xx),np.minimum(yy,h-1-yy)))
         if n in('riva','secca'):t=t*smooth(1.,.55,np.hypot((xx-w/2)/(w/2),(yy-h/2)/(h/2)))
         P=col[y0:y0+h,x0:x0+w]
         shadow=gaussian_filter(t,5);P*=(1-.35*shadow*(1-t))[...,None]
@@ -263,7 +272,7 @@ def world():
 
 if __name__=='__main__':
     import os;os.makedirs(OUT,exist_ok=True)
-    which=sys.argv[2:] or ['mondo','terra','isola','riva','secca','stiva','monte','alba','nevi','palude','largo','arcipelago']
+    which=sys.argv[2:] or ['mondo','terra','isola','riva','secca','stiva','monte','alba','nevi','palude','largo','arcipelago','cielo']
     if 'terra' in which:mainland()
     if 'monte' in which:peak()
     if 'alba' in which:dawn()
@@ -274,6 +283,7 @@ if __name__=='__main__':
     if 'isola' in which:alone('isola','173b44',1.15,(1.1,1.5))
     if 'riva' in which:alone('riva','8d867b',.8,(.62,.95))
     if 'secca' in which:alone('secca','8d867b',.8,(.62,.95))
+    if 'cielo' in which:clouds()
     if 'stiva' in which:alone('stiva','0b2a2a',.95,(2,3))
     # Last, since it is put together from the others.
     if 'mondo' in which:world()

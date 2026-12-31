@@ -31,7 +31,7 @@ func run():
 	g.set_physics_process(false)
 	await process_frame
 	var bad := 0
-	for id in ["isola","mare","secca"]:
+	for id in ["isola","mare","secca","cielo"]:
 		g.land.road.rehearse(g,id+"viva")
 		var life = g.vite.called(id)
 		var was := Time.get_ticks_usec()
@@ -39,7 +39,7 @@ func run():
 		print("%s: la carta si fa in %d ms"%[id,(Time.get_ticks_usec()-was)/1000])
 		var ends := [life.at(life.hearth),life.at(life.FORT.at)]
 		for from in ends:
-			var goals := [["fortezza",life.at(life.FORT.at)],["paese",life.at(life.hearth)],["centro",life.at(Vector2(0,20))]]
+			var goals := [["fortezza",life.at(life.FORT.at)],["paese",life.at(life.hearth)],["centro",life.at(Vector2(0,8) if id=="cielo" else Vector2(0,20))]]
 			for one in life.HIDDEN:
 				goals.append([one[0],life.at(one[1])])
 			for one in goals:

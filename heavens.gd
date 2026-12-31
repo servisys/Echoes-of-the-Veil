@@ -32,6 +32,10 @@ const BEYOND := {"low":Vector3(.07,.11,.21),"mid":Vector3(.03,.055,.145),"top":V
 const VEILED := {"low":Vector3(.30,.40,.42),"mid":Vector3(.17,.26,.31),"top":Vector3(.07,.12,.19),"blaze":Vector3(.55,.80,.80),"wool":Vector3(.13,.19,.22)}
 const SALTY := {"low":Vector3(.66,.56,.47),"mid":Vector3(.40,.40,.42),"top":Vector3(.17,.22,.30),"blaze":Vector3(1.30,1.0,.72),"wool":Vector3(.27,.26,.29),"disc":.6}
 const STARRY := {"low":Vector3(.10,.11,.17),"mid":Vector3(.045,.055,.11),"top":Vector3(.012,.018,.05),"blaze":Vector3(.34,.38,.58),"wool":Vector3(.04,.045,.08),"stars":.9,"much":.7}
+# Above the clouds, once somebody lives there: a high clean day, a night nearer
+# to the stars than any other.
+const LOFTY := {"low":Vector3(.74,.62,.52),"mid":Vector3(.36,.47,.62),"top":Vector3(.09,.20,.42),"blaze":Vector3(1.55,1.18,.82),"wool":Vector3(.34,.36,.42),"disc":.9,"much":.55}
+const NEARER := {"low":Vector3(.085,.105,.185),"mid":Vector3(.035,.050,.120),"top":Vector3(.010,.016,.055),"blaze":Vector3(.32,.40,.66),"wool":Vector3(.035,.042,.080),"stars":1.,"silk":.35,"silk_hue":Vector3(.20,.40,.62),"much":.35}
 var sky: ShaderMaterial
 var waters := []
 var row := {}
@@ -83,9 +87,9 @@ static func read(now: Array) -> Dictionary:
 	if open.x:
 		# x: which place, y: how much day there is.
 		var night := PLAIN.duplicate()
-		night.merge(BEYOND if open.x==1. else STARRY,true)
+		night.merge([BEYOND,STARRY,NEARER][int(open.x)-1],true)
 		var day_ := PLAIN.duplicate()
-		day_.merge(VEILED if open.x==1. else SALTY,true)
+		day_.merge([VEILED,SALTY,LOFTY][int(open.x)-1],true)
 		out.merge(blend(night,day_,open.y),true)
 	elif now[4]:
 		out.merge(BEYOND,true)

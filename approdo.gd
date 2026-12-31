@@ -183,10 +183,11 @@ func shade(a: Environment,shore: ShaderMaterial):
 		open_up(land,Vector2.ZERO,shore)
 
 # Air near the ground, air above, share of air over the stone: as the story
-# has it, by night, by day. First the island, then the sea.
+# has it, by night, by day. First the island, then the sea, then the tower.
 const AIRS := [
 	[[Vector3(.055,.078,.098),Vector3(.062,.052,.072),.18],[Vector3(.055,.078,.098),Vector3(.030,.045,.075),.18],[Vector3(.24,.32,.35),Vector3(.15,.23,.28),.62]],
-	[[Vector3(.30,.26,.24),Vector3(.062,.052,.072),.72],[Vector3(.060,.068,.110),Vector3(.022,.028,.060),.72],[Vector3(.48,.44,.41),Vector3(.33,.32,.33),.62]]]
+	[[Vector3(.30,.26,.24),Vector3(.062,.052,.072),.72],[Vector3(.060,.068,.110),Vector3(.022,.028,.060),.72],[Vector3(.48,.44,.41),Vector3(.33,.32,.33),.62]],
+	[[Vector3(.105,.050,.055),Vector3(.062,.052,.072),.18],[Vector3(.060,.075,.130),Vector3(.030,.040,.085),.30],[Vector3(.50,.50,.54),Vector3(.30,.38,.50),.55]]]
 
 # Which sky of its own (heavens.gd) and how much day; nothing: that of the
 # story again. Told only when it changes, or the sky would be drawn at every frame.
@@ -198,6 +199,7 @@ static func open_up(valley,now: Vector2,shore: ShaderMaterial):
 	sky.set_shader_parameter("open_sky",now)
 	valley.road.tower.shine(valley.moon,1.-now.y if now.x else 0.)
 	# What stands far away takes the air of the hour.
-	var rows: Array = AIRS[1 if shore.get_shader_parameter("foot").x>10. else 0]
+	var foot: Vector2 = shore.get_shader_parameter("foot")
+	var rows: Array = AIRS[2 if foot.y<-10. else (1 if foot.x>10. else 0)]
 	for i in 3:
 		shore.set_shader_parameter(["breath","loft","thick"][i],lerp(rows[1][i],rows[2][i],now.y) if now.x else rows[0][i])
