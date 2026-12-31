@@ -164,6 +164,9 @@ static func race(g,draft: Dictionary):
 	gift.name = "GiftOrigin"
 	words.add_child(gift)
 	ends(g,column,["Import","Importa",desk().import.bind(g)] if first else ["Back","Indietro",desk().open.bind(g)],["Next","Avanti",go.bind(g,CLASS)])
+	# No window for files there, see moves().
+	if first and not desk().moves(g):
+		column.find_child("Import",true,false).hide()
 
 static func calling(g,draft: Dictionary):
 	var column := stage(g,draft)

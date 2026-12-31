@@ -79,6 +79,9 @@ func run():
 	Roster.select(g,1)
 	await process_frame
 	assert(g.panel.find_child("Create",true,false) and not g.panel.find_child("Import",true,false))
+	Roster.create(g)
+	await process_frame
+	assert(g.panel.find_child("Next",true,false) and not g.panel.find_child("Import",true,false).visible)
 	var old: String = g.Account.site
 	g.Account.site = "https://echoes.example"
 	assert(g.Account.on())
