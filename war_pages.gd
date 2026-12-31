@@ -6,14 +6,34 @@ const Duel = preload("res://duel.gd")
 
 static func open(g):
 	var d = g.duel
+	if d.trial and d.bench:
+		d.yard.pause(g)
+		return
 	var rows := []
 	if d.tactical and g.craft.active:
 		rows.append(["%s\nCosa sa fare solo la tua classe"%d.kit(g).heart[0],heart.bind(g)])
 		rows.append(["Le tue abilità\nCosa fanno e quando usarle",abilities.bind(g)])
 		rows.append(["Compagni\n"+(" e ".join(d.company.map(func(id): return d.Squad.CAST[id][0])) if d.company else "Nessuno"),mates.bind(g)])
 	rows.append(["Combattimento %s\n%s"%["classico" if d.tactical else "tattico","Torna alle tre crepe e allo scoppio" if d.tactical else "Bersaglio, risorse di classe, lanci e compagni"],change.bind(g)])
+	if not d.trial and not g.party and not g.raid.on():
+		rows.append(["Banco di prova\nTre nemici e il riepilogo",bench.bind(g)])
 	rows.append(["Chiudi",g.close])
 	g.land.road.sheet(g,"COMBATTIMENTO",("Ora: tattico. Scegli un nemico, l’arma colpisce da sola, tu decidi le abilità." if d.tactical else "Ora: classico. Apri tre crepe e falle scoppiare."),rows)
+
+# The bench opens as another world, with nothing to save: the character in
+# play is saved first and is found again where it was.
+static func bench(g):
+	if g.file and not g.save():
+		g.say("Non riesco a salvare: il banco di prova resta chiuso")
+		return
+	g.land.road.get_script().chosen = "banco"
+	g.file = ""
+	g.get_tree().reload_current_scene()
+
+static func leave(g):
+	g.land.road.get_script().chosen = ""
+	g.file = ""
+	g.get_tree().reload_current_scene()
 
 # What only this class can do, and how each way of living changes it.
 static func heart(g):

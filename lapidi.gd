@@ -70,7 +70,16 @@ func restore(data):
 # start, to try the origins before talking to Mira.
 const CHAPTERS := ["marealta","largoalta","albaalta","nevialta","paludealta","morvano","elfo","ferino","umano","nano","orco","goblin","poggiano","ferrigno","mezzelfo","mezzorco","troll","origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","neviviva","paludeviva","albaviva","largoviva","largo","arcipelagoviva","arcipelago","archivio","lande","monte","cenere","campioni","sale","raid","quadrante","alba","nevi","evaristo","palude","smemora","scontro","classi","tattica","banco","valbruma","cenereviva","saleviva","monteviva","isolaviva","mareviva","seccaviva","cieloviva","fondoviva","cittaviva","borgoviva","pinetaviva","campiviva","selvaviva","pianaviva","deltaviva","colliviva"]
 
+# A chapter opened from the menus of the game (war_pages.gd), on any device:
+# it lasts until one goes back, and saves nothing.
+static var chosen := ""
+
 static func trial() -> String:
+	if chosen:
+		return chosen
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--prova="):
+			return asked("?prova="+arg.trim_prefix("--prova="))
 	return asked(str(JavaScriptBridge.eval("window.location.search",true))) if OS.has_feature("web") else ""
 
 # The whole word counts: "mareviva" also begins with the name of an older trial.

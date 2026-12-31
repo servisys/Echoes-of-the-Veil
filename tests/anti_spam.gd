@@ -285,7 +285,9 @@ func fight(id: String,level: int,how: String,seed_: int) -> Dictionary:
 		g._physics_process(STEP)
 	d.falls = 0
 	d.beaten = []
-	if d.yard: d.yard.beaten = d.beaten
+	if d.yard:
+		d.yard.beaten = d.beaten
+		d.yard.quiet = true
 	d.lessons = 4
 	d.ledger.clear()
 	g.satchel.tonics = 3
@@ -349,7 +351,7 @@ func run():
 	var all := []
 	var table := {}
 	for id in option("only","guerriero,mago,negromante").split(","):
-		for how in option("how","corre,ruota,pensa").split(","):
+		for how in option("how","corre,vaga,fermo,ruota,pensa").split(","):
 			var rows := []
 			for i in int(option("seeds","4")):
 				rows.append(fight(id,int(option("level","10")),how,i+1+int(option("from","0"))))
@@ -360,7 +362,7 @@ func run():
 				var sum := {}
 				for r in rows:
 					for k in r.by: sum[k] = roundi(sum.get(k,0)+r.by[k]/rows.size())
-				print("        ferite: ",sum)
+				print("        ferite: ",sum,"  rifiuti: ",rows[0].why)
 	if option("json"):
 		var out := FileAccess.open(option("json"),FileAccess.WRITE)
 		out.store_string(JSON.stringify(all))
@@ -371,5 +373,14 @@ func run():
 	if bad.is_empty(): print("PASS anti_spam")
 	quit()
 
-func verdict(_table: Dictionary) -> Array:
-	return []
+# Who presses at random does not win, neither running nor standing; who only
+# repeats a rotation wins at most now and then; who thinks nearly always.
+func verdict(table: Dictionary) -> Array:
+	var bad := []
+	for id in table:
+		var rows: Array = table[id]
+		var part: float = rows.filter(func(r): return r.won).size()/float(maxi(1,rows.size()))
+		if id.ends_with("pensa"):
+			if part<.8: bad.append("%s wins only %d%%"%[id,roundi(part*100)])
+		elif part>(.34 if id.ends_with("ruota") else .1): bad.append("%s wins %d%%"%[id,roundi(part*100)])
+	return bad

@@ -28,7 +28,7 @@ func act(c,slot,k) -> bool:
 	match slot:
 		0:
 			c.hit(k,.6,"morte")
-			c.heal(20.)
+			c.heal(20.*maxf(c.mercy,.6))
 		1: bone(c)
 		2:
 			match c.spec:
@@ -52,7 +52,7 @@ func act(c,slot,k) -> bool:
 					for f in keys:
 						var doomed: bool = c.a.share(f)<.25 and not c.a.boss(f)
 						if c.hit(f,20. if doomed else 1.2+.28*n,"morte") and c.level>=5:
-							c.heal(10.)
+							c.heal(10.*maxf(c.mercy,.6))
 							c.gain(1.)
 	return true
 
@@ -66,7 +66,7 @@ func used(c,slot,_k):
 	if slot==0:
 		if c.pool>=3.:
 			c.gain(-1.)
-			c.heal(18.)
+			c.heal(18.*maxf(c.mercy,.6))
 		elif c.level>=2:
 			c.gain(1.)
 	elif slot==1 and c.level>=4:

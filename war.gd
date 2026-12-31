@@ -52,6 +52,9 @@ const PILOTS := ["guerriero","mago","negromante"]
 const STILL_ARTS := {
 	"mago":{"Fuoco":1.5,"Meteora":1.5,"Cuspide":1.5,"Ripeti":1.5},
 	"negromante":{"Sifone":1.2,"Ossa":1.5,"Schiera":1.5}}
+# What an art of the class asks of mana and essence: they used to be free, and
+# a resource always full is not a limit.
+const ART_PRICE := {"mago":18.,"negromante":15.}
 # How fast an enemy goes after a pilot, from near and from further off: a
 # little more than a hero runs (5.4), so distance is won by slowing or holding
 # it, not by walking in circles.
@@ -191,6 +194,8 @@ func art_check(g,key: int) -> String:
 			return "Non lo vedi • Qualcosa è in mezzo"
 		if turned(g,f):
 			return "Girati verso il bersaglio"
+	if energy<ART_PRICE.get(g.path.vocation,0.):
+		return "%s insufficiente • Ne serve %d"%[res(g)[0],ART_PRICE[g.path.vocation]]
 	if art_time(g,key)>0. and moving(g):
 		return "Fermati per lanciare "+label(g,key)
 	return ""
@@ -198,6 +203,7 @@ func art_check(g,key: int) -> String:
 func craft(g,key: int,apt: String):
 	super.craft(g,key,apt)
 	if strict(g):
+		energy -= ART_PRICE.get(g.path.vocation,0.)
 		# A blow of the class takes the whole pause, like the others.
 		gcd = maxf(0.,PAUSE/quick(g)-art_time(g,key)) if key!=KEY_7 and Lore.art(g,key)[1]!=Lore.HALT else 0.
 
@@ -554,7 +560,7 @@ func ready(g,key: int) -> bool:
 		KEY_L: return g.dash<=0. and not woes.has("stordito_n")
 		KEY_V: return g.parry_wait<=0. and singer(g)!=null
 	if key in Lore.CRAFTS:
-		return known(g,key) and afford(key)
+		return known(g,key) and afford(key) and not (strict(g) and energy<ART_PRICE.get(g.path.vocation,0.))
 	return check(g,key,true)==""
 
 func answer(_g) -> String:
@@ -1030,7 +1036,7 @@ func advise(g) -> Array:
 		return [art_key(thought[0],g) if thought[0] else 0,thought[1]]
 	if not heart or heart.leans():
 		for key in Lore.CRAFTS:
-			if heart and heart.shy(key) or Lore.art(g,key).is_empty() or not known(g,key) or Lore.rest(g,key)>0. or not afford(key):
+			if heart and heart.shy(key) or Lore.art(g,key).is_empty() or not known(g,key) or Lore.rest(g,key)>0. or not ready(g,key):
 				continue
 			var reason := art_moment(g,key,f)
 			if reason:

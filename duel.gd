@@ -66,10 +66,13 @@ static var style := ""
 const CHOICE := "user://combattimento.cfg"
 
 static func classic() -> bool:
+	var chapter: String = preload("res://lapidi.gd").trial()
+	if chapter in ["tattica","banco"]:
+		return false
 	if not style:
 		var data := ConfigFile.new()
 		style = "classico" if data.load(CHOICE)==OK and data.get_value("combattimento","stile","")=="classico" else "tattico"
-	return style=="classico" or preload("res://lapidi.gd").trial() in ["scontro","classi"]
+	return style=="classico" or chapter in ["scontro","classi"]
 
 # From the next opening of the world.
 static func prefer(id: String):
