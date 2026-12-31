@@ -44,6 +44,7 @@ run() { local log="$out/log/$1.txt"; shift; "$@" >"$log" 2>&1 || { tail -40 "$lo
 git -C "$repo" worktree add -q --detach "$work/game" "$game"
 git -C "$repo" worktree add -q --detach "$work/apps" "$apps"
 
+VEIL_VERSION=$(cd "$work/game"; bash scripts/version.sh); export VEIL_VERSION
 say 'Installers'
 kinds=(windows)
 if [ "$env" = produzione ]; then kinds=(android)

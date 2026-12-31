@@ -18,6 +18,10 @@ from pieces import words
 #   required  without an account one sees only the entrance
 # See accounts/README.md.
 ACCOUNT = os.environ.get('VEIL_ACCOUNT','off')
+# The version of the game, the same number as its apps: every character saved
+# says it, see newer() in heroes.gd.
+VERSION = os.environ.get('VEIL_VERSION','')
+assert re.fullmatch(r'\d+(\.\d+){1,3}',VERSION) or ACCOUNT=='off' and not VERSION, 'VEIL_VERSION: the version of the game, see scripts/version.sh'
 # The one that vouches for the players: only the host, nothing secret.
 ENTRA = os.environ.get('VEIL_ENTRA','https://layer3giochi.ciamlogin.com')
 # Who answers for the data of the players, as the privacy notice names them, and
@@ -582,7 +586,7 @@ html = re.sub(r'"index\.pck":\d+',f'"{pack}":{sum(size for _,size in files[pack]
 desk = Path(__file__).with_name('desk.js').read_text()
 start = 'const engine = new Engine(GODOT_CONFIG);'
 assert start in html
-html = html.replace(start,PROBE.replace('VERSION',digest[:6])+MUSIC+PARTS.replace('FILES',dumps(files))+f'''(() => {{
+html = html.replace(start,f'window.veilVersion={dumps(VERSION)};\n'+PROBE.replace('VERSION',digest[:6])+MUSIC+PARTS.replace('FILES',dumps(files))+f'''(() => {{
 	const gl = document.createElement('canvas').getContext('webgl2');
 	const etc = gl && gl.getExtension('WEBGL_compressed_texture_etc');
 	const pocket = /iPhone|iPad|Android/.test(navigator.userAgent) || (gl && !gl.getExtension('WEBGL_compressed_texture_s3tc'));
