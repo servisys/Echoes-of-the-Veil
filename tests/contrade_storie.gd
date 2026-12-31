@@ -342,7 +342,10 @@ func chances():
 						# Among islands one goes home where the arrow says, not across the sea.
 						var home: Vector3 = life.at(e.home)
 						way = life.flat(life.realm(g).terra.way(g.hero.position,home))-life.flat(g.hero.position)
-					g.hero.position = life.at(life.flat(g.hero.position)+way.normalized()*1.5)
+					if life.has_method("lead"):
+						# Nor through the dunes, where new ground lies round the old.
+						way = life.flat(life.lead(g,life.at(e.home)))-life.flat(g.hero.position)
+					g.hero.position = life.at(life.flat(g.hero.position)+way.limit_length(1.5))
 					steps(.4)
 				check(life.event=="" and life.holds("+"+e.good.mark[0]),"chi si è perso non torna a casa")
 			"air":

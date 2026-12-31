@@ -57,6 +57,7 @@ func prepare(g):
 	folk.build(g,self)
 	ready = true
 	change_place(g)
+	chart()
 	dress(g)
 
 # What the older place looks like from now on.
@@ -74,6 +75,80 @@ func daylight(_p: Vector3) -> float:
 
 func calm(g) -> bool:
 	return ready and open(g) and not g.spirit and within(g.hero.position) and not g.ride.passive() and not g.descent.level and not g.raid.on() and not g.duel.trial
+
+# ------------------------------------------------- the way for the arrow
+
+# The new ground lies round the old one like rooms round a corridor: straight
+# towards a place there may be only dunes. Squares of two metres, made once.
+const CELL := 2.
+var grid: AStarGrid2D
+var from_ := Vector3.INF
+var to_ := Vector3.INF
+var next_ := Vector3.ZERO
+
+func fits(p: Vector3) -> bool:
+	var q: Vector3 = land.walkable(p,p)
+	return Vector2(p.x-q.x,p.z-q.z).length()<.15
+
+func clear(a: Vector3,b: Vector3) -> bool:
+	var n := ceili(a.distance_to(b)/.8)
+	for i in range(1,n):
+		if not fits(a.lerp(b,float(i)/n)):
+			return false
+	return true
+
+func chart():
+	grid = AStarGrid2D.new()
+	grid.region = Rect2i(-47,-36,95,73)
+	grid.cell_size = Vector2(CELL,CELL)
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	grid.update()
+	for j in range(-36,37):
+		for i in range(-47,48):
+			if not fits(at(Vector2(i,j)*CELL)):
+				grid.set_point_solid(Vector2i(i,j))
+
+func cell(p: Vector3) -> Vector2i:
+	var here := Vector2i((flat(p)/CELL).round())
+	var best := here
+	var least := INF
+	for j in range(-3,4):
+		for i in range(-3,4):
+			var one := here+Vector2i(i,j)
+			var gap := flat(p).distance_to(Vector2(one)*CELL)
+			if gap<least and grid.is_in_boundsv(one) and not grid.is_point_solid(one):
+				least = gap
+				best = one
+	return best
+
+# Where to go now to reach a place of this land.
+func lead(g,goal: Vector3) -> Vector3:
+	var here: Vector3 = g.hero.position
+	if not ready or not open(g) or not within(goal) or not within(here):
+		return goal
+	if from_.distance_to(here)<.8 and to_.distance_to(goal)<.8:
+		return next_
+	from_ = here
+	to_ = goal
+	next_ = goal
+	if here.distance_to(goal)<3. or clear(here,goal):
+		return goal
+	if not grid:
+		chart()
+	var a := cell(here)
+	var b := cell(goal)
+	if not grid.is_in_boundsv(a) or not grid.is_in_boundsv(b):
+		return goal
+	var path := grid.get_id_path(a,b)
+	if path.size()<2:
+		return goal
+	next_ = at(Vector2(path[1])*CELL)
+	for i in range(mini(16,path.size()-1),1,-2):
+		var far := at(Vector2(path[i])*CELL)
+		if clear(here,far):
+			next_ = far
+			break
+	return next_
 
 func clears(_g,_c: int) -> bool:
 	return false

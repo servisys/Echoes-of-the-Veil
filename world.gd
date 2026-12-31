@@ -2096,7 +2096,8 @@ func next_point() -> Vector3:
 	if deep.within(hero.position):
 		return deep.way(hero.position,waypoint())
 	if isle.within(hero.position) or sea.within(hero.position):
-		return waypoint()
+		var life = vite.here(self)
+		return life.lead(self,waypoint()) if life else waypoint()
 	if land.abroad(hero.position):
 		return land.abroad(hero.position).next(self,waypoint())
 	if seeking and Relics.available(self,seeking):

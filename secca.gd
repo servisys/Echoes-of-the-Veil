@@ -29,6 +29,8 @@ var pages := 0
 var berto := 0
 # The fight at the well and the one beside Berto are under way.
 var fight := -1
+# The ground outside the two hulls, see secca_vita.gd.
+var wider = null
 var scene := Scene.new()
 var actors := []
 var husband: Node3D
@@ -61,6 +63,10 @@ func finish(g,job: int,fame:=2,coins:=25):
 	g.refresh()
 	g.save()
 	g.view()
+
+func hold(v: Vector3) -> Vector3:
+	var street: Vector3 = C+scene.hold(v-C)
+	return wider.hold(v,street) if wider else street
 
 # ---------------------------------------------------------------- fighting
 

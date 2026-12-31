@@ -107,7 +107,7 @@ func count() -> int:
 func hold(target: Vector3) -> Vector3:
 	match place(target):
 		TOWNSHIP:
-			return town.C+town.scene.hold(target-town.C)
+			return town.hold(target)
 		ABOARD:
 			return ship.C+ship.scene.hold(target-ship.C,ship.glass)
 	var v := target-C
@@ -792,8 +792,10 @@ func air(g):
 	a.fog_density = [.014,.012,.022][stay]
 	a.fog_light_color = Color("2a7480") if g.spirit else Color(["5d6468","50525a","12322f"][stay])
 	a.ambient_light_color = Color(["a9b6c2","b9b2ac","7fb0a6"][stay])
-	if wider and not g.spirit:
+	if stay==SHORE and wider and not g.spirit:
 		g.vite.called("mare").shade(a,scene.shore_paint)
+	elif stay==TOWNSHIP and town.wider and not g.spirit:
+		g.vite.called("secca").shade(a,scene.shore_paint)
 	else:
 		preload("res://approdo.gd").open_up(g.land,Vector2.ZERO,scene.shore_paint)
 

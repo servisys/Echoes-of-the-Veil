@@ -42,7 +42,7 @@ func shoot(view: String,out: String):
 	if far:
 		far.prepare()
 	# With the ground that comes up when the story of that place is over.
-	var late = g.vite.called({"isola":"isola","riva":"mare"}.get(view,"-"))
+	var late = g.vite.called({"isola":"isola","riva":"mare","secca":"secca"}.get(view,"-"))
 	if late:
 		late.rehearse(g)
 		g.sea.ending = g.sea.ship.KEEP
