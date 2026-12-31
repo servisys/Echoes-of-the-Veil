@@ -79,6 +79,7 @@ func run():
 	Roster.select(g,1)
 	await process_frame
 	assert(g.panel.find_child("Create",true,false) and not g.panel.find_child("Import",true,false))
+	Heroes.erase(0)
 	Roster.create(g)
 	await process_frame
 	assert(g.panel.find_child("Next",true,false) and not g.panel.find_child("Import",true,false).visible)
@@ -88,6 +89,7 @@ func run():
 	g.Renew.begin(g)
 	assert(g.Renew.one==null)
 	g.Account.site = old
+	assert(Heroes.write(Heroes.path(0),data))
 	g.free()
 	# Windows: the whole screen can be left and is remembered.
 	var held := FileAccess.get_file_as_string(Native.FILE) if FileAccess.file_exists(Native.FILE) else ""
