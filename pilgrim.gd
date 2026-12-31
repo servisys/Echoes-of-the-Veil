@@ -43,7 +43,7 @@ static func build(land,at: Vector3) -> Node3D:
 		dyes.append(Color(pow(dye.r,Garb.DEEP),pow(dye.g,Garb.DEEP),pow(dye.b,Garb.DEEP)))
 	dyes[Garb.SKIN] = Visage.bareness(who,Kin.DEAD)
 	dyes[Garb.GLOW].a = 0.
-	body.mesh = Garb.sew(PIECES,dyes)
+	body.mesh = Garb.sew(PIECES,dyes,true)
 	body.skin = look.bound("garb",Garb.skin_)
 	body.material_override = null
 	for id in ["Skirt","Shoes","Boots"]:

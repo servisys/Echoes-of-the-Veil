@@ -161,7 +161,7 @@ func weir():
 			for z in [-1.9,0.,1.9]:
 				s.put(r,Vector3(q*1.25,.65,z),Vector3(.1,.6,.1),"5a4438")
 		s.put(r,Vector3(0,2.,-1.9),Vector3(.1,3.2,.1),"5a4438")
-		s.put(r,Vector3(.35,2.9,-1.9),Vector3(.26,.36,.26),"ffcb78")
+		s.burner(r,Vector3(.35,2.9,-1.9),true)
 		dusk(r,Vector3(.35,2.8,-1.9),2.,9.)
 		s.seal(r,120.)
 		var w: Node3D = s.root(Vector2(-223.6,100.6),-1.)

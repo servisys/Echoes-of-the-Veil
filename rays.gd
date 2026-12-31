@@ -147,9 +147,9 @@ func _process(dt: float):
 	var from := get_viewport().get_camera_3d()
 	if not from or not light:
 		return
-	# The light is laid on a picture of single points: edges are smoothed after.
+	# Blades of grass are thinner than a pixel: four samples, then the smoothing.
 	var view := get_viewport()
-	view.msaa_3d = Viewport.MSAA_DISABLED
+	view.msaa_3d = maxi(view.msaa_3d,Viewport.MSAA_4X)
 	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
 	eye.global_transform = from.global_transform
 	eye.fov = from.fov

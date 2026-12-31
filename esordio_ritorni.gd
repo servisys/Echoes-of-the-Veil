@@ -71,17 +71,37 @@ const RACES := {
 		{"kind":"touch","at":Vector2(0,-4738),"verb":"Rispondi","reach":3.4,"page":"dwarf_name","wrong":"Lui saggia il nome come si saggia un metallo • «Non suona.»","travel":"Torna alla grande incudine","help":"Borla te lo ha detto: suo padre era rame, sua madre stagno. Di due cose tenere ne era venuta una che suona."},
 		{"kind":"touch","at":Vector2(-6,-4705),"verb":"Decidi","reach":2.8,"prop":"soul","show":"soul","since":4,"spot":Vector2(2.4,-4739.6),"page":"dwarf_end","travel":"Raggiungi la rastrelliera dei martelli","help":"Il settimo manico è ancora bianco. Puoi dirgli il suo nome, oppure tenerlo tu."},
 	]},
+	5:T.Orco.BACK,
+	6:T.Goblin.BACK,
+	7:T.Poggiano.BACK,
+	8:T.Ferrigno.BACK,
+	9:T.Mezzelfo.BACK,
+	10:T.Mezzorco.BACK,
+	11:T.Troll.BACK,
 }
 # Who came back: body, dye and hair of champion.gd.
 const SOULS := {T.DEAD:["ferry",Color(.9,.9,1.),"b8b4ac"],T.ELF:["ferry",Color(.6,1.15,.8),"e8e4d0"],T.MAN:["smith",Color(1.1,1.,.85),"8a5a34"],T.DWARF:["smith",Color(.95,.85,.7),"6a3a20"]}
 
+# The same for the later peoples: a face (visage.gd; empty, that of the hero),
+# clothes, and the people if it is another.
+static func spirit(race: int) -> Array:
+	return {5:T.Orco.SOUL,6:T.Goblin.SOUL,7:T.Poggiano.SOUL,8:T.Ferrigno.SOUL,9:T.Mezzelfo.SOUL,10:T.Mezzorco.SOUL,11:T.Troll.SOUL}[race]
+
 # Mira, when the ford is safe again.
+const WALK := "\n\n«Da quando hai messo mano a quella campana, chi era stato chiamato ha ricominciato a camminare. Tornano verso casa. Solo che non sanno più quale sia.»"
 const CALL := {
 	T.DEAD:"Mira ti porge una lettera. La carta è ruvida, la calligrafia è quella di Teodora.\n\n«Torna. Non bussa più da sotto. Bussa da fuori.»\n\nMira la rilegge con te, due volte.\n\n«Da quando hai messo mano a quella campana, chi era stato chiamato ha ricominciato a camminare. Tornano verso casa. Solo che non sanno più quale sia.»",
 	T.ELF:"Mira indica la soglia. Il cervo bianco è lì, di giorno, e non ha niente tra le corna.\n\n«È arrivato mentre eri al guado. Non ha voluto l’acqua. Guarda a ovest, e poi guarda me, come se fossi io a non capire.»\n\nIl cervo si volta e se ne va, al passo.\n\n«Da quando hai messo mano a quella campana, chi era stato chiamato ha ricominciato a camminare. Tornano verso casa. Solo che non sanno più quale sia.»",
 	T.FERAL:"Lo senti prima di Mira. Sei voci, lontane, a est. Poi una pausa.\n\nPoi una settima, bassissima, che non è sicura di essere invitata.\n\n«Che cosa dicono?» chiede Mira.\n\nNon dicono niente. Contano.\n\n«Da quando hai messo mano a quella campana, chi era stato chiamato ha ricominciato a camminare. Tornano verso casa. Solo che non sanno più quale sia.»",
 	T.MAN:"Sul tavolo di Mira c’è un sacco di farina, legato con cura. Il nodo è fatto al contrario.\n\n«L’ho trovato stamattina davanti alla porta. Berta dice di non averlo mandato.» Mira ci appoggia la mano. «Il nodo lo riconosco. Le mie noci sono sparite di nuovo.»\n\nNon ride, ma quasi.\n\n«Da quando hai messo mano a quella campana, chi era stato chiamato ha ricominciato a camminare. Tornano verso casa. Solo che non sanno più quale sia.»",
 	T.DWARF:"Mira ti prende la mano e la appoggia allo stipite della porta. Dentro il legno, i chiodi vibrano.\n\nSei colpi. Poi niente. Poi altri sei.\n\n«Da ieri notte. Viene dal monte. È come se qualcuno provasse a dire una cosa e si fermasse sempre alla stessa parola.»\n\nTiene la mano lì ancora un poco.\n\n«Da quando hai messo mano a quella campana, chi era stato chiamato ha ricominciato a camminare. Tornano verso casa. Solo che non sanno più quale sia.»",
+	5:T.Orco.CALL+WALK,
+	6:T.Goblin.CALL+WALK,
+	7:T.Poggiano.CALL+WALK,
+	8:T.Ferrigno.CALL+WALK,
+	9:T.Mezzelfo.CALL+WALK,
+	10:T.Mezzorco.CALL+WALK,
+	11:T.Troll.CALL+WALK,
 }
 # By the choice of the first chapter; the first for whoever skipped it.
 const RECALL := {
@@ -90,6 +110,13 @@ const RECALL := {
 	T.FERAL:["Il branco è seduto in cerchio e ti guarda.","Il corno è tra i giacigli, lucido. Lo hanno suonato ogni alba, a turno.","Il corno, alla tua cintura, sa ancora di lei."],
 	T.MAN:["Il terzo piatto è pulito.","Il terzo piatto è dove lo avevi raddrizzato. Dentro c’è una crosta di pane.","Hai ancora il suo cucchiaio. Lo appoggi a sinistra del piatto."],
 	T.DWARF:["Il settimo martello è al suo posto.","Il settimo martello è al suo posto. «Il Battitore», dice il manico, con la tua calligrafia.","Hai ancora il settimo martello alla cintura. Lo riappendi, e il ferro smette di tremare."],
+	5:T.Orco.RECALL,
+	6:T.Goblin.RECALL,
+	7:T.Poggiano.RECALL,
+	8:T.Ferrigno.RECALL,
+	9:T.Mezzelfo.RECALL,
+	10:T.Mezzorco.RECALL,
+	11:T.Troll.RECALL,
 }
 const PAGES := {
 	"dead_teodora":["TEODORA   •   CUSTODE","«È arrivato all’alba. Sta davanti al cancello e bussa sul ferro, piano. Gli ho aperto. Non entra.»\n\nTeodora ha il registro sotto il braccio, aperto alla riga vuota.\n\n«Dice che non vuole disturbare, se non è casa sua. Gli ho detto che lo è. Mi ha chiesto: di chi?»\n\n«Io non glielo so dire. Ma quei tre fuori dal muro ti hanno preso in simpatia. Richiedi a loro. Un pezzo per ciascuno, magari, lo hanno tenuto.»",[["«Che non se ne vada.»","gift"]]],
@@ -116,6 +143,13 @@ const CHOSEN := {
 	T.FERAL:["","«Neve» • Si alza, scrolla via il freddo e corre. Per un momento nevica","Sospira nel sonno • Sette giacigli, sette fianchi che respirano"],
 	T.MAN:["","«Tonio» • Resta zitto a lungo. Poi mangia tutto il pane, e chiede scusa a Berta","Tonio, senza saperlo, ti ruba una noce • Berta fa finta di niente"],
 	T.DWARF:["","«Bronzo» • Il settimo colpo fa tremare il monte. Poi il martello è di nuovo solo un martello","Sette colpi, e una pausa, e sette colpi • Fondocorvo riprende a respirare"],
+	5:T.Orco.BACK_CHOSEN,
+	6:T.Goblin.BACK_CHOSEN,
+	7:T.Poggiano.BACK_CHOSEN,
+	8:T.Ferrigno.BACK_CHOSEN,
+	9:T.Mezzelfo.BACK_CHOSEN,
+	10:T.Mezzorco.BACK_CHOSEN,
+	11:T.Troll.BACK_CHOSEN,
 }
 const TITLES := ["VALBRUMA","IL POZZO DEI NOMI","IL PASSO DEL SALE","L’ARCHIVIO DELLE CAMPANE"]
 # Four moments of the story that everybody shares, in the words of each people.
@@ -131,5 +165,19 @@ const MOMENTS := {
 		["Tra le ricevute dell’archivio ce n’è una con la spiga: «Dodici sacchi e una corda. Consegna di Tonio.» La firma pende a sinistra.\n\nSul retro ha scritto: «Paga troppo. Non mi piace.» Aveva capito anche lui, solo un po’ tardi.","Tra le ricevute dell’archivio ce n’è una con la spiga: «Dodici sacchi e una corda.» Dove c’era la firma, la carta è bianca.\n\nLa pieghi in quattro e la metti in tasca. A casa c’è chi mangia pane senza pensieri, e ci è voluto tanto."]],
 	T.DWARF:["Il lavoro è buono. Muri dritti, chiavi di volta tagliate bene, neanche una crepa. Eppure Valbruma sta crollando da dentro.\n\nBatti sei colpi con le nocche su uno stipite. Aspetti il settimo. Nessuno risponde.","I nomi salgono dal pozzo, e tu cerchi con gli occhi una parete abbastanza grande.\n\nNella Sala dei Nomi c’è ancora posto. Lo dirai a Tufo: una pietra per ciascuno, e niente lapidi bianche.","Nera ed Elio battono lo stesso tempo, adesso. Lo senti nelle suole.\n\nIl sale, sotto l’arco, ha smesso di scricchiolare. Il monte approva.",
 		["In fondo all’archivio c’è un batacchio, appoggiato su un panno. Sul ferro qualcuno ha inciso: «Riportato da Bronzo. Che gli dèi lo perdonino.»\n\nSotto, con un chiodo, aggiungi sei tacche. E poi la settima.","In fondo all’archivio c’è un batacchio, appoggiato su un panno. L’iscrizione è bianca a metà: «Riportato da…»\n\nSotto, con un chiodo, incidi sette tacche. Lui capirebbe. È giusto che non debba."]],
+	5:T.Orco.MOMENTS,
+	6:T.Goblin.MOMENTS,
+	7:T.Poggiano.MOMENTS,
+	8:T.Ferrigno.MOMENTS,
+	9:T.Mezzelfo.MOMENTS,
+	10:T.Mezzorco.MOMENTS,
+	11:T.Troll.MOMENTS,
 }
 const NEXT := ["Prosegui","Prosegui","Prosegui","Chiudi il libro"]
+
+# A page of a way back home, wherever it is written.
+static func page(id: String) -> Array:
+	for one in T.NEW:
+		if one.BACK_PAGES.has(id):
+			return one.BACK_PAGES[id]
+	return PAGES[id]

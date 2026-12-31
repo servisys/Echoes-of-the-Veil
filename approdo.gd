@@ -175,9 +175,11 @@ func shade(a: Environment,shore: ShaderMaterial):
 		a.ambient_light_color = a.ambient_light_color.lerp(Color("4a5a80"),.62*dark)
 		a.fog_light_color = a.fog_light_color.lerp(Color("141b2a"),.7*dark)
 		a.fog_density += .02*mist()
+		a.ambient_light_energy = land.FILL_FORCE*(1.+1.3*(1.-dark))
 		# In steps, so that the sky is not drawn again at every moment.
 		open_up(land,Vector2(kind_of_sky,snappedf(1.-dark,.02)),shore)
 	else:
+		a.ambient_light_energy = land.FILL_FORCE
 		open_up(land,Vector2.ZERO,shore)
 
 # Air near the ground, air above, share of air over the stone: as the story

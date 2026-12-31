@@ -16,6 +16,18 @@ extends RefCounted
 #        lead   follow the stag from point to point
 #        mira   the end: the village where all the roads meet
 #        beat   strike "count" times while the anvil glows
+#        beat   and "fish": wait for the bite, which comes when it likes
+#        tune   three bells play a tune ("tune": which, in order), then one
+#               plays it back; after two mistakes the screen shows the way
+#        carry  take at the first of "marks", hand over at each of the others,
+#               one at a time and within "lap" seconds
+#        sneak  take what is at "marks" without entering the light of the
+#               "lamps" (from, to, speed); who is seen starts again at "from"
+#        march  walk beside the banner from mark to mark, inside "ring"
+# lap    in a "three": all of them within so many seconds from the first
+# hits   blows wanted by each place of a "three", "crack" what is said until then
+# folk   people of the chapter: name, place, look, class of the clothes (-1 the
+#        first ones), what they look at, people if another one
 # to     where the hero stands once the step is done: the other side of a door
 # prop   what stands at the places of the step (esordio_scena.gd "thing"), and
 #        "show" when: todo, done, both, from (this step on) or always
@@ -36,7 +48,24 @@ const CORRADO := 4
 const BERTA := 1
 const LIVIA := 5
 
+const Orco = preload("res://esordio_orco.gd")
+const Goblin = preload("res://esordio_goblin.gd")
+const Poggiano = preload("res://esordio_poggiano.gd")
+const Ferrigno = preload("res://esordio_ferrigno.gd")
+const Mezzelfo = preload("res://esordio_mezzelfo.gd")
+const Mezzorco = preload("res://esordio_mezzorco.gd")
+const Troll = preload("res://esordio_troll.gd")
+# Peoples whose chapter has a file of its own.
+const NEW := [Orco,Goblin,Poggiano,Ferrigno,Mezzelfo,Mezzorco,Troll]
+
 const RACES := {
+	5:Orco.CHAPTER,
+	6:Goblin.CHAPTER,
+	7:Poggiano.CHAPTER,
+	8:Ferrigno.CHAPTER,
+	9:Mezzelfo.CHAPTER,
+	10:Mezzorco.CHAPTER,
+	11:Troll.CHAPTER,
 	DEAD:{"trial":"morvano","title":"La lapide bianca","home":Vector2(236,79),"look":Vector2(236,93),"stone":Vector2(236,93),
 		"road":[Vector2(206,72),Vector2(176,72),Vector2(148,74),Vector2(124,58),Vector2(100,64),Vector2(74,83),Vector2(40,81),Vector2(0,82),Vector2(0,48)],
 		"steps":[
@@ -169,6 +198,13 @@ const RACES := {
 }
 
 const OPENING := {
+	5:Orco.OPENING,
+	6:Goblin.OPENING,
+	7:Poggiano.OPENING,
+	8:Ferrigno.OPENING,
+	9:Mezzelfo.OPENING,
+	10:Mezzorco.OPENING,
+	11:Troll.OPENING,
 	DWARF:["FONDOCORVO","I Nani di Fondocorvo lavorano a tempo. Uno batte, gli altri seguono: il martello, il mantice, il passo sulle scale, perfino il sonno.\n\nPoco prima dell’alba è suonata una campana. Un colpo solo, lontano, dalla parte dell’abbazia. Lassù nessuno la suona da anni.\n\nPoi, per la prima volta in trecento anni, la montagna ha taciuto. Nessuno batteva il tempo. E la grande fornace si è spenta."],
 	FERAL:["L’OVILE DI LIVIA","I Ferini non si chiamano per nome. All’alba uno ulula, gli altri rispondono, e così ognuno sa chi c’è.\n\nPoco prima dell’alba è suonata una campana. Un colpo solo, lontano, verso l’abbazia. Lassù nessuno la suona da anni.\n\nPoi il sole è sorto, e nessuno ha ululato. Il branco aspettava. Tu aspettavi. Nessuno ricordava chi doveva cominciare."],
 	MAN:["IL MULINO DI BERTA","Gli Umani ricordano con le mani: il pane si fa così, la porta si chiude così, a tavola ci si siede in quest’ordine.\n\nPoco prima dell’alba è suonata una campana. Un colpo solo, lontano, verso l’abbazia. Lassù nessuno la suona da anni.\n\nBerta ha apparecchiato come ogni mattina. Poi si è fermata, con un piatto in mano, a contare le sedie."],
@@ -176,6 +212,13 @@ const OPENING := {
 	ELF:["LA VECCHIA QUERCIA","Gli Elfi del crepuscolo contano gli anni con le foglie di una quercia sola. Stanotte la veglia toccava a te.\n\nPoco prima dell’alba è suonata una campana. Un colpo solo, lontano, verso l’abbazia. Lassù nessuno la suona da anni.\n\nLa quercia ha avuto un brivido. Poi ha cominciato a perdere le foglie. Tutte."],
 }
 const WELCOME := {
+	5:Orco.WELCOME,
+	6:Goblin.WELCOME,
+	7:Poggiano.WELCOME,
+	8:Ferrigno.WELCOME,
+	9:Mezzelfo.WELCOME,
+	10:Mezzorco.WELCOME,
+	11:Troll.WELCOME,
 	DWARF:"Mira guarda i chiodi della porta, poi guarda te.\n\n«Li ha messi uno dei vostri. Batteva sei colpi per ogni chiodo, sempre sei. Mi addormentavo contandoli.»\n\nLe racconti della nicchia vuota e del batacchio. Lei tocca un chiodo con il pollice.\n\n«L’ho visto salire all’abbazia l’altra sera. Aveva una cassa sulle spalle. Gli ho detto buonanotte, e il suo nome.» Aspetta. «Il nome non mi viene.»",
 	FERAL:"Mira non arretra. Quasi tutti lo fanno, almeno di mezzo passo.\n\nAnnusi l’aria sulla soglia. Lei se ne accorge e sorride a metà.\n\n«Stamattina i cani del borgo si sono messi tutti rivolti a est, e hanno aspettato. Ho aspettato anch’io. Non so che cosa.»\n\nLe racconti dell’alba senza voce. Lei chiude la finestra, piano.\n\n«Allora non manca soltanto qui.»",
 	MAN:"Mira ha già in mano le monete per la farina. Poi vede che non hai sacchi, e le mette giù una alla volta.\n\n«Di solito non vieni tu.» Si ferma. «Di solito viene… aspetta. Entrava senza bussare. Mi rubava le noci.»\n\nLe racconti del terzo piatto. Lei guarda la sua tavola, apparecchiata per due.\n\n«Qui non abita nessun altro» dice. Non sembra convinta.",
@@ -184,6 +227,13 @@ const WELCOME := {
 }
 const TOLL := "\n\n«Quella campana porta via i nomi. Tre custodi la tengono sveglia, a nord, sulla strada dell’abbazia. Finché vegliano, suonerà ancora.»"
 const EARLY := {
+	5:Orco.EARLY,
+	6:Goblin.EARLY,
+	7:Poggiano.EARLY,
+	8:Ferrigno.EARLY,
+	9:Mezzelfo.EARLY,
+	10:Mezzorco.EARLY,
+	11:Troll.EARLY,
 	DWARF:"«Hai ancora la fuliggine sulle mani» dice Mira. «Da voi si dice che un lavoro a metà pesa il doppio. Se vuoi finire, io resto qui. Se vuoi restare, il lavoro non manca.»",
 	FERAL:"«Hai ancora l’odore di una pista addosso» dice Mira. «Lo sento perfino io. Se vuoi seguirla fino in fondo, io resto qui. Se vuoi restare, il lavoro non manca.»",
 	MAN:"«Berta sa che sei qui?» chiede Mira. «Hai la faccia di chi si è alzato a metà di un pasto. Se vuoi tornare a finire, io resto qui. Se vuoi restare, il lavoro non manca.»",
@@ -239,12 +289,26 @@ Le monete sono in un sacchetto. Hanno il bordo consumato e nessuna faccia sopra.
 const WRONG := "La voce ci pensa • «No. Me lo ricorderei dalle mani.»"
 const KEPT := {DWARF:"La fornace ha preso il suo passo • Le braci tornano al loro posto",FERAL:"Il corno tace • Dal sentiero risponde un respiro pesante",MAN:"Il mulino rallenta • Sull’erba è comparsa una riga bianca",DEAD:"La candela è finita • Qualcuno la guarda, dal buio",ELF:"Hai resistito • Il bosco torna a respirare"}
 const CHOSEN := {
+	5:Orco.CHOSEN,
+	6:Goblin.CHOSEN,
+	7:Poggiano.CHOSEN,
+	8:Ferrigno.CHOSEN,
+	9:Mezzelfo.CHOSEN,
+	10:Mezzorco.CHOSEN,
+	11:Troll.CHOSEN,
 	DWARF:["","Hai inciso «Il Battitore» • Il manico, adesso, sembra meno freddo","Hai il settimo martello alla cintura • Batte contro il fianco, ogni sei passi"],
 	FERAL:["","Il corno resta al branco • La prima nota è storta. La seconda no","Ululi • Sei voci rispondono, e tutte lasciano una pausa per la settima"],
 	MAN:["","Il terzo piatto resta dov’è • Berta ci mette sopra una fetta di pane","Hai preso il cucchiaio • È più leggero dalla parte sinistra"],
 	DEAD:["","Hai inciso «Il campanaro» • La voce, piano: «Fa già meno freddo.»","La pietra resta bianca • «Allora ti aspetto. Non ho impegni.»"],
 	ELF:["","Hai l’ultima foglia della quercia • È tiepida, come una mano","Il cervo tiene la foglia • Fa tre passi, e si volta a vedere se lo segui"],
 }
+
+# A page of a first chapter, wherever it is written.
+static func page(id: String) -> Array:
+	for one in NEW:
+		if one.PAGES.has(id):
+			return one.PAGES[id]
+	return PAGES[id]
 
 static func by_trial(id: String) -> int:
 	for race in RACES:

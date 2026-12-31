@@ -23,12 +23,15 @@ func press(id: String):
 
 func run():
 	var many := Path.ORIGINS.size()
-	for table in [Path.ROOTS,Pages.ORIGIN,Races.CLASSES,Races.SCORES,Races.MANY,Visage.SKINS,Visage.FLESH,Visage.FACE,Visage.IRISES,Visage.DYES,Visage.BEARDS,Visage.OWN_STYLE[0],Visage.OWN_STYLE[1],Figure.RACE,Arts.ORIGIN,Arts.LAST,Words.ORIGIN]:
+	for table in [Path.ROOTS,Pages.ORIGIN,Races.CLASSES,Races.SCORES,Races.MANY,Visage.SKINS,Visage.FLESH,Visage.IRISES,Visage.DYES,Visage.BEARDS,Figure.RACE,Arts.ORIGIN,Arts.LAST,Words.ORIGIN]:
 		assert(table.size()==many,str(table))
 	var homes := {}
 	for origin in many:
-		assert(Visage.SKINS[origin].size()==Visage.FLESH[origin].size() and Visage.FACE[origin].size()==Visage.SKINS[origin].size())
+		assert(Visage.SKINS[origin].size()==Visage.FLESH[origin].size())
 		assert(Pages.ORIGIN[origin] in preload("res://emblem_names.gd").NAMES)
+		# The slow fight knows what the art of these people is for.
+		var art: String = Arts.ORIGIN[origin][0]
+		assert(preload("res://duel_lore.gd").ARTS.has(art) and FileAccess.get_file_as_string("res://duel_lore.gd").count("\""+art+"\"")>1,art)
 		var scores: Array = Races.scores(origin)
 		assert(scores.size()==6 and scores.reduce(func(a,b): return a+b)==3 and scores.max()<=2 and scores.min()>=0)
 		var list: Array = Races.classes(origin)

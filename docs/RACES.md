@@ -18,3 +18,5 @@
 A save holds the number, so a new people always goes last.
 
 `races.gd` says which classes a people may be born to. The rule lives in the creation only: characters that exist keep their class, and a group (`party_calling.gd`) still chooses freely.
+
+Every people has a first chapter of its own, that begins somewhere else and ends in front of Mira (see "First chapters" in ARCHITECTURE.md): 5 Cascina bruciata, 6 Bivacco dei Gabellieri, 7 Cantina di Ottavia, 8 Torre del dazio, 9 Ceppovivo, 10 Tornacqua, 11 Campanile sommerso. After the ford each is called back home, where somebody has returned without a name.

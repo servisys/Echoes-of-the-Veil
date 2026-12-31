@@ -85,7 +85,7 @@ static func piece(id: String) -> Mesh:
 		scene.free()
 	return pieces.get(id)
 
-static func cloth(set_: String) -> ShaderMaterial:
+static func cloth(set_: String,cloaked:=false) -> ShaderMaterial:
 	if not cloths.has(set_):
 		var m := ShaderMaterial.new()
 		m.shader = load("res://garb.gdshader")
@@ -94,7 +94,10 @@ static func cloth(set_: String) -> ShaderMaterial:
 		m.set_shader_parameter("weave",load("res://assets/materials/weave.webp"))
 		m.set_shader_parameter("threads",{"garb":240.,"gear":150.}.get(set_,70.))
 		cloths[set_] = m
-	return cloths[set_]
+	if cloaked and not cloths.has(set_+"/"):
+		cloths[set_+"/"] = cloths[set_].duplicate()
+		cloths[set_+"/"].set_shader_parameter("under",.62)
+	return cloths[set_+"/" if cloaked else set_]
 
 # Clothes and things that are carried are painted on two pictures, the first
 # gear of a class on one of its own.
@@ -105,7 +108,7 @@ static func painted(id: String) -> String:
 	return "gear" if id.substr(0,2) in ["Sh","Wa","Ne","Hd","Bk","Wp"] else "garb"
 
 # Sews the pieces together and dyes them.
-static func sew(ids: Array,dyes: Array) -> ArrayMesh:
+static func sew(ids: Array,dyes: Array,cloaked:=false) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	for set_ in ["garb","gear"]+FORGES.values():
 		var points := PackedVector3Array()
@@ -153,7 +156,7 @@ static func sew(ids: Array,dyes: Array) -> ArrayMesh:
 			arrays[Mesh.ARRAY_WEIGHTS] = weights
 		arrays[Mesh.ARRAY_INDEX] = index
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
-		mesh.surface_set_material(mesh.get_surface_count()-1,cloth(set_))
+		mesh.surface_set_material(mesh.get_surface_count()-1,cloth(set_,cloaked and set_!="gear"))
 	return mesh
 
 const DEEP := 1.65
@@ -322,6 +325,9 @@ static func wear(look: Node3D,job: int,origin: int,list: Array,helm: bool):
 	look.pieces.Skirt.visible = false
 	look.pieces.Shoes.visible = false
 	look.cape.visible = not job in OPEN and look.clad[CHEST] or look.gear[4]>=0
+	var cloaked: bool = look.cape.visible
+	if cloaked:
+		key += "/cloak"
 	# A wide skirt pushes the cloak away from the legs.
 	var wide := robed(ids) or "LowTail" in ids
 	# Found greaves reach the hips and would come through a robe.
@@ -343,7 +349,7 @@ static func wear(look: Node3D,job: int,origin: int,list: Array,helm: bool):
 			# Trying many looks must not fill the memory of a phone.
 			if sewn.size()>24:
 				sewn.clear()
-			sewn[key] = sew(ids,dyes_of(job,Visage.bareness(list,origin),plate))
+			sewn[key] = sew(ids,dyes_of(job,Visage.bareness(list,origin),plate),cloaked)
 		body.mesh = sewn[key]
 		body.skin = look.bound("garb",skin_)
 		for mark in ["pattern","flat","cut"]:

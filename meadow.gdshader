@@ -98,7 +98,7 @@ void fragment(){
 	float pale=smoothstep(.40,.62,moss*.6+patch*.4);
 	vec3 soot=mix(vec3(.030,.026,.026),vec3(.17,.155,.15),pale)*(.6+.8*grit);
 	// Out there the tracks are the pale part: feet and wind keep them clean.
-	vec3 beaten=mix(ALBEDO*vec3(.62,.58,.60),vec3(.235,.205,.185)*(.62+.5*moss+.3*grit),wild);
+	vec3 beaten=mix(ALBEDO*vec3(.62,.58,.60),vec3(.32,.272,.232)*(.62+.5*moss+.3*grit),wild);
 	ALBEDO=mix(ALBEDO,mix(soot*(1.+.35*wild),beaten,paved),burnt);
 	float vein=smoothstep(.035,.0,abs(speck-.5))*smoothstep(.56,.68,texture(grain,uv*.071+vec2(.2,.7)).r)*(1.-pale)*(1.-trail)*smoothstep(-172.,-154.,p.z);
 	// Away from the road the fire lives only here and there, and on level ground.

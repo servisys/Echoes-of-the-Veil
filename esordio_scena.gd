@@ -38,6 +38,17 @@ var phase := 0.
 var embers := []
 # Who came back, person or wolf: they turn to whoever comes near.
 var souls := []
+# The face of the hero: a twin has the same.
+var mine := []
+# People of a chapter, lanterns of who keeps watch, bells of a tune, the banner
+# of a march and what floats while one fishes.
+var folk := []
+# Words over things, read only while their step lasts.
+var signs := []
+var lanterns := []
+var bells := []
+var banners := []
+var floats := []
 var friend: Node3D
 var net: Node3D
 var goal := Vector3.ZERO
@@ -60,27 +71,45 @@ func put(node: Node3D,at: Vector3,size: Vector3,tint: String,kind="box",turn:=Ve
 	return part
 
 func plan(id: String) -> Dictionary:
-	return (T.RACES[race].steps+R.RACES[race].steps).filter(func(s): return s.get("id","")==id)[0]
+	return (T.RACES[race].steps+returns()).filter(func(s): return s.get("id","")==id)[0]
+
+func returns() -> Array:
+	return R.RACES[race].steps if R.RACES.has(race) else []
 
 func build(g,who: int):
 	land = g.land
 	race = who
+	mine = g.path.visage.duplicate()
+	if mine:
+		mine[0] = 0
 	if race==T.DEAD:
 		graveyard()
 	elif race==T.ELF:
 		wood()
 	else:
-		hoop(plan("watch"))
+		for one in T.RACES[race].steps:
+			if one.kind=="watch":
+				hoop(one)
 		if race==T.FERAL:
 			grey()
-	for one in R.RACES[race].steps:
+	for one in T.RACES[race].get("folk",[]):
+		person(one)
+	for one in T.RACES[race].get("stuff",[]):
+		var n := root(one[1],one[1].x)
+		thing(n,one[0],"").show()
+	for one in returns():
 		if one.get("id","")=="vigil":
 			hoop(one)
 	setting(T.RACES[race].steps,0)
-	setting(R.RACES[race].steps,DONE)
+	setting(returns(),DONE)
 
 func setting(all: Array,first: int):
 	for i in all.size():
+		if all[i].kind=="sneak":
+			for one in all[i].lamps:
+				lanterns.append([patrol(),first+i+1,one])
+		elif all[i].kind=="march":
+			standard(first+i+1,all[i].ring)
 		if all[i].has("prop"):
 			var spots: Array = all[i].get("marks",[all[i].get("spot",all[i].get("at"))])
 			for k in spots.size():
@@ -104,6 +133,14 @@ func grey():
 
 # One thing of a step. Gives back what is seen only once it is done.
 func thing(n: Node3D,what: String,word: String) -> Node3D:
+	if word and what in ["chest","shield","book"]:
+		var words := label(n,word)
+		words.font_size = 34
+		words.outline_size = 9
+		words.pixel_size = .0009
+		words.fixed_size = true
+		words.position.y = 2.5
+		signs.append(words)
 	var done := Node3D.new()
 	n.add_child(done)
 	match what:
@@ -145,6 +182,112 @@ func thing(n: Node3D,what: String,word: String) -> Node3D:
 			put(n,Vector3(0,1.25,.22),Vector3(.09,.95,.09),"8a7a60","box",Vector3(.7,0,0))
 			lamp_on(done,Vector3(0,1.12,-.05))
 			label(n,word)
+		"camp":
+			for k in 7:
+				put(n,Vector3(sin(k*TAU/7.)*.62,.1,cos(k*TAU/7.)*.62),Vector3(.32,.26,.3),"57525c","stone",Vector3(k,k,0))
+			for k in 3:
+				put(n,Vector3(0,.16,0),Vector3(.14,.9,.14),"3a2a1e",1,Vector3(PI*.5,k*TAU/3.,0))
+			Hearth.flame(n,Vector3(0,.12,0),Vector2(1.2,1.5),"warm")
+			land.open.light(n,Vector3(0,1.5,0),Color("ff9a50"),2.6,13.)
+		"torch":
+			put(n,Vector3(0,1.05,0),Vector3(.1,2.1,.1),"3a2a1e",1)
+			Hearth.flame(n,Vector3(0,2.05,0),Vector2(.4,.7),"warm")
+			land.open.light(n,Vector3(0,2.3,0),Color("ffb060"),1.8,9.)
+		"pot":
+			for k in 5:
+				put(n,Vector3(sin(k*TAU/5.)*.55,.08,cos(k*TAU/5.)*.55),Vector3(.18,.16,.8),"2a2220",1,Vector3(PI*.5,k*TAU/5.,0))
+			for k in 3:
+				horn(n,Vector3(sin(k*TAU/3.)*.95,0,cos(k*TAU/3.)*.95),Vector3(0,2.1,0),.05,"4a3a28")
+			put(n,Vector3(0,.85,0),Vector3(1.1,.8,1.1),"2c2826","stone")
+			put(n,Vector3(0,1.2,0),Vector3(.9,.06,.9),"6a4c30",1)
+			Hearth.flame(done,Vector3(0,.1,0),Vector2(.9,.8),"warm")
+			land.open.light(done,Vector3(0,1.2,.9),Color("ff9a50"),1.8,8.)
+		"heap":
+			for k in 9:
+				put(n,Vector3(sin(k*2.4)*.09*k,.1+.09*(9-k)*.5,cos(k*2.4)*.09*k),Vector3(.34,.24,.3),["c79a3a","8a6a3a","b8bcc4"][k%3],"stone",Vector3(k,k*1.7,0))
+			land.open.light(n,Vector3(0,1.1,0),Color("ffd890"),1.1,4.)
+		"chest":
+			put(n,Vector3(0,.34,0),Vector3(1.2,.62,.75),"5a4028")
+			put(n,Vector3(0,.72,0),Vector3(1.24,.2,.8),"6a4c30")
+			for x in [-.42,.42]:
+				put(n,Vector3(x,.45,0),Vector3(.09,.86,.84),"8a7a60")
+			lamp_on(n,Vector3(.95,0,.2))
+		"sapling":
+			horn(n,Vector3.ZERO,Vector3(.05,1.5,.02),.06,"d8d2c4" if word else "4a3a2c")
+			for k in 7:
+				var a := k*TAU/7.
+				put(n,Vector3(sin(a)*.34,1.3+.09*(k%4),cos(a)*.34),Vector3(.3,.05,.44),"e8e4d8" if word else "7fbf5a","stone",Vector3(-.4,a,0))
+			land.open.light(n,Vector3(0,1.7,0),Color("e8f0ff") if word else Color("b8f0a0"),1.2,5.)
+		"bucket":
+			put(n,Vector3(0,.3,0),Vector3(.55,.6,.55),"5a4630",1)
+			put(n,Vector3(0,.56,0),Vector3(.46,.05,.46),"5f8fb0",1)
+			lamp_on(n,Vector3(.5,0,.3))
+		"barrier":
+			n.rotation.y = 0.
+			for k in 4:
+				put(n,Vector3(-.75+k*.5,.7,0),Vector3(.2,1.5+.2*(k%2),.2),"4a3a28",1,Vector3(.1*(k%3)-.1,0,.12*(k%2)))
+			for y in [.5,1.05]:
+				put(n,Vector3(0,y,.12),Vector3(2.2,.22,.12),"5a4630","box",Vector3(0,0,.06))
+			land.open.light(n,Vector3(0,1.4,1.),Color("ffe0a8"),1.1,5.)
+		"rubble":
+			for k in 7:
+				put(n,Vector3(sin(k*2.1)*.75,.3+.12*(k%3),cos(k*2.1)*.6),Vector3(.9,.75,.8),["74707e","6b6878","8a8073"][k%3],"stone",Vector3(k,k*2.,0))
+			land.open.light(n,Vector3(0,1.5,.6),Color("cfe0ff"),1.2,5.)
+		"gong":
+			for x in [-.7,.7]:
+				put(n,Vector3(x,1.1,0),Vector3(.14,2.2,.14),"4a3a28",1)
+			put(n,Vector3(0,2.2,0),Vector3(1.8,.16,.18),"5a4630")
+			var cup := Node3D.new()
+			n.add_child(cup)
+			cup.position.y = 2.1
+			var big: float = [1.25,.95,.7][bells.size()%3]
+			put(cup,Vector3(0,-.5*big,0),Vector3(.62,.7,.62)*big,"9a7554",1)
+			put(cup,Vector3(0,-.86*big,0),Vector3(.86,.14,.86)*big,"b08a4a",1)
+			var glow: OmniLight3D = land.open.light(n,Vector3(0,1.5,1.),Color("ffe0a8"),.7,5.)
+			bells.append([cup,glow,0.,n])
+		"float":
+			for k in 3:
+				put(n,Vector3(-.8+k*.8,.12,.9),Vector3(.72,.12,2.2),"5a4630")
+			horn(n,Vector3(.5,.4,.9),Vector3(.1,2.2,-.9),.03,"8a7a60")
+			floats.append([put(n,Vector3(0,.05,-1.9),Vector3(.22,.3,.22),"c0402a","stone"),n])
+			lamp_on(n,Vector3(-.9,.18,1.7))
+		"book":
+			put(n,Vector3(0,.45,0),Vector3(.7,.9,.6),"5a4630")
+			put(n,Vector3(-.17,.95,0),Vector3(.34,.07,.48),"e8e0c8","box",Vector3(0,0,.12))
+			put(n,Vector3(.17,.95,0),Vector3(.34,.07,.48),"e8e0c8","box",Vector3(0,0,-.12))
+			lamp_on(n,Vector3(.5,0,.4))
+		"basket":
+			put(n,Vector3(0,.22,0),Vector3(.8,.42,.6),"8a6a3a",1)
+			for k in 4:
+				put(n,Vector3(-.22+.15*k,.48,.06-.12*(k%2)),Vector3(.26,.2,.24),"b08048","stone")
+			lamp_on(n,Vector3(.7,0,.2))
+		"stool":
+			put(n,Vector3(0,.4,0),Vector3(.6,.1,.6),"6a4c30",1)
+			for k in 3:
+				horn(n,Vector3(sin(k*TAU/3.)*.26,0,cos(k*TAU/3.)*.26),Vector3(sin(k*TAU/3.)*.2,.4,cos(k*TAU/3.)*.2),.05,"4a3422")
+			land.open.light(n,Vector3(0,1.2,0),Color("ffe0a8"),1.1,4.)
+		"shield":
+			n.rotation.y = .3
+			put(n,Vector3(0,1.05,0),Vector3(1.6,2.1,.16),"5f6068","box",Vector3(-.25,0,0))
+			for z in [-.1,.1]:
+				put(n,Vector3(0,1.15,z),Vector3(.55,.55,.16),"8a2a20","box",Vector3(-.25,0,PI*.25))
+			land.open.light(n,Vector3(0,1.3,.9),Color("ffd0a0"),1.1,5.)
+		"slab":
+			n.rotation.y = .3
+			put(n,Vector3(0,1.,0),Vector3(2.4,2.1,.4),"77747e","box",Vector3(-.08,0,.04))
+			put(n,Vector3(-.8,1.7,.24),Vector3(.44,.05,.44),"e8d8a0",1,Vector3(PI*.5,0,0))
+			put(n,Vector3(-.25,1.78,.24),Vector3(.24,.05,.24),"cfd8e0",1,Vector3(PI*.5,0,0))
+			for k in 6:
+				put(n,Vector3(-.85+k*.34,.42+.05*(k%2),.26),Vector3(.36,.06,.05),"9fc0d8","box",Vector3(0,0,.4-.8*(k%2)))
+			# Somebody big and somebody small, side by side.
+			for one in [[.35,1.],[.85,.5]]:
+				put(n,Vector3(one[0],.68+.36*one[1],.26),Vector3(.3*one[1],.62*one[1],.05),"e8e4d8")
+				put(n,Vector3(one[0],.7+.86*one[1],.26),Vector3(.26,.26,.05)*one[1],"e8e4d8","box",Vector3(0,0,PI*.25))
+			land.open.light(n,Vector3(0,1.5,1.2),Color("ffe0a8"),1.3,6.)
+		"tent":
+			for k in 2:
+				put(n,Vector3(-.75+1.5*k,1.,0),Vector3(.1,2.5,3.2),"6a4a3a","box",Vector3(0,0,.62-1.24*k))
+			lamp_on(n,Vector3(1.9,0,1.9))
 		"sign":
 			label(n,word)
 		"soul":
@@ -211,7 +354,140 @@ func thing(n: Node3D,what: String,word: String) -> Node3D:
 			lamp_on(n,Vector3(.2,.83,0))
 	return done
 
-func label(n: Node3D,word: String):
+# Somebody of the same people: the body of a hero with a face of its own.
+# name, place, look (visage.gd), class of the clothes or -1 for the first ones,
+# and what they look at.
+func person(one: Array):
+	var n := root(one[1])
+	var actor: Node3D = dressed(n,one[2],one[3],one[5] if one.size()>5 else race)
+	var way: Vector2 = one[4]-one[1]
+	n.rotation.y = atan2(-way.x,-way.y)
+	if one.size()>6:
+		actor.scale *= one[6]
+	var plate := Label3D.new()
+	n.add_child(plate)
+	plate.text = one[0]
+	plate.position.y = 2.6
+	plate.font_size = 34
+	plate.outline_size = 9
+	plate.pixel_size = .0009
+	plate.fixed_size = true
+	plate.modulate = Color("ffe2a8")
+	plate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	plate.visibility_range_end = 18.
+	folk.append(n)
+	souls.append(n)
+
+func dressed(n: Node3D,visage: Array,job: int,origin: int) -> Node3D:
+	var actor: Node3D = land.body(n.position)
+	actor.reparent(n)
+	actor.position = Vector3.ZERO
+	var look = Look.attach(actor,"hero")
+	actor.look = look
+	var list: Array = preload("res://visage.gd").tidy(visage,origin)
+	var clothed := job>=0
+	look.clad = [clothed,clothed,clothed,clothed,false]
+	look.dress([0,int(clothed),0,-1,-1,-1,maxi(0,job)])
+	Look.Kin.wear(look,origin,false,0,list)
+	Look.Garb.wear(look,maxi(0,job),origin,list,false)
+	Look.Figure.wear(look,origin,list)
+	n.set_meta("actor",actor)
+	return actor
+
+func patrol() -> Node3D:
+	var n := Node3D.new()
+	land.add_child(n)
+	put(n,Vector3(.5,1.3,0),Vector3(.09,2.6,.09),"3a3230",1)
+	Hearth.flame(n,Vector3(.5,2.5,0),Vector2(.4,.6),"warm",true)
+	land.open.light(n,Vector3(.5,2.6,0),Color("ffb060"),3.2,11.)
+	var actor: Node3D = land.figure(n.position,"3a3430","c06a3a")
+	actor.reparent(n)
+	actor.position = Vector3.ZERO
+	var ring := disc(preload("res://esordio.gd").SEEN,Color(1.,.55,.3,.75))
+	n.add_child(ring)
+	return n
+
+func disc(r: float,tint: Color) -> MeshInstance3D:
+	var ring := MeshInstance3D.new()
+	var shape_ := TorusMesh.new()
+	shape_.inner_radius = r-.07
+	shape_.outer_radius = r+.07
+	shape_.rings = 64
+	shape_.ring_segments = 4
+	ring.mesh = shape_
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow.albedo_color = tint
+	ring.material_override = glow
+	ring.position.y = .12
+	ring.scale.y = .4
+	return ring
+
+func standard(step: int,ring: float):
+	var banner := Node3D.new()
+	land.add_child(banner)
+	put(banner,Vector3(0,1.7,0),Vector3(.1,3.4,.1),"4a3a28",1)
+	put(banner,Vector3(.5,2.75,0),Vector3(.95,1.2,.05),"8a2a20")
+	put(banner,Vector3(.5,2.75,.04),Vector3(.3,.3,.05),"d8d2c4","box",Vector3(0,0,PI*.25))
+	lamp_on(banner,Vector3(0,3.4,0))
+	banner.add_child(disc(ring,Color(1.,.76,.42,.6)))
+	banners.append([banner,step])
+
+# A bell of the tune has been struck.
+func swing(at: Vector2):
+	for b in bells:
+		if beside(b[3],at):
+			b[2] = 1.
+
+func beside(n: Node3D,at: Vector2) -> bool:
+	return Vector2(n.position.x-at.x,n.position.z-at.y).length()<.5
+
+# The company walks behind its banner and waits where the march ended; at home
+# it stands where it always does. On the way back only who was lost walks.
+func escort(o,g,dt: float):
+	var list: Array = o.steps() if o.going() else []
+	var now: int = (o.step-1)%DONE if list else -1
+	var centre = null
+	var ahead := Vector2.RIGHT
+	for i in mini(now+1,list.size()):
+		if list[i].kind=="march":
+			var path: Array = list[i].marks
+			centre = o.walker if i==now else (null if o.back() else path[-1])
+			var next: int = clampi(o.marks,1,path.size()-1) if i==now else path.size()-1
+			ahead = (path[next]-path[next-1]).normalized()
+	var lost := things.filter(func(t): return t[3]=="soul").map(func(t): return t[0])
+	var row := 0
+	for n: Node3D in folk+lost:
+		if not n.has_meta("post"):
+			n.set_meta("post",Vector2(n.position.x,n.position.z))
+		var to: Vector2 = n.get_meta("post")
+		if centre!=null and (n in lost or not o.back()):
+			var side: Vector2 = ahead.orthogonal()
+			to = centre-ahead*(1.7+1.5*(row/2))+side*(1.4 if row%2 else -1.4)
+		elif n in lost and o.back() and now>=0 and list.slice(now).any(func(s): return s.kind=="march"):
+			var start: Vector2 = list.filter(func(s): return s.kind=="march")[0].marks[0]
+			to = start+Vector2(-1.4,-1.2)
+		row += 1
+		var here := Vector2(n.position.x,n.position.z)
+		var gap := here.distance_to(to)
+		if gap>45.:
+			here = to
+			n.position = ground(to.x,to.y)
+		elif gap<.05 and not n.get_meta("walks",false):
+			continue
+		var next := here.move_toward(to,6.*dt)
+		var moved := here.distance_to(next)
+		n.position = ground(next.x,next.y)
+		n.set_meta("walks",moved>.001)
+		if moved>.001:
+			var way := to-here
+			n.rotation.y = lerp_angle(n.rotation.y,atan2(-way.x,-way.y),1.-exp(-dt*7.))
+		if n.position.distance_to(g.hero.position)<60.:
+			var actor = n.get_meta("actor")
+			actor.look.follow(actor,dt,moved,0.,0.,0.,0.)
+
+func label(n: Node3D,word: String) -> Label3D:
 	var one := Label3D.new()
 	one.text = word
 	one.font = preload("res://assets/fonts/alegreya-latin-700-normal.woff2")
@@ -222,19 +498,29 @@ func label(n: Node3D,word: String):
 	one.visibility_range_end = 26.
 	n.add_child(one)
 	one.position.y = 2.2
+	return one
 
 # Who came back from the abbey: a person, seen through a veil of light.
 func soul(n: Node3D):
-	var kind: Array = R.SOULS[race]
 	souls.append(n)
+	if not R.SOULS.has(race):
+		var who: Array = R.spirit(race)
+		var twin: Node3D = dressed(n,who[0] if who[0] else mine,who[1],who[2] if who.size()>2 else race)
+		veil(twin)
+		land.open.light(n,Vector3(0,1.8,.8),Color("b8e4ff"),1.6,6.)
+		return
+	var kind: Array = R.SOULS[race]
 	var actor: Node3D = land.figure(n.position,"3a3430","9fe0ff")
 	actor.reparent(n)
 	actor.look = Look.attach(actor,kind[0],kind[1],"",Color(kind[2]))
 	if race==T.DWARF:
 		actor.scale = Vector3(.98,.76,.98)
+	veil(actor)
+	land.open.light(n,Vector3(0,1.8,.8),Color("b8e4ff"),1.6,6.)
+
+func veil(actor: Node3D):
 	for part in actor.look.find_children("*","MeshInstance3D",true,false):
 		part.material_overlay = Arts.ghostly(Color("9fd8ff"))
-	land.open.light(n,Vector3(0,1.8,.8),Color("b8e4ff"),1.6,6.)
 
 func lamp_on(n: Node3D,at: Vector3):
 	Hearth.flame(n,at,Vector2(.2,.34),"warm",true)
@@ -477,6 +763,9 @@ func dress(o):
 			"meet": one[0].visible = o.step in [one[1]-1,one[1]]
 			"soul": one[0].visible = o.step>=one[1]-one[5] and o.step<=one[1] or o.step==o.HOMED and o.home_==2
 		one[4].visible = past
+		for words in signs:
+			if one[0].is_ancestor_of(words):
+				words.visible = doing
 	if race==T.FERAL and leading(o):
 		var next: Vector2 = o.plan().marks[o.marks]
 		goal = ground(next.x,next.y)
@@ -540,9 +829,31 @@ func scatter(t: float):
 		leaves.multimesh.set_instance_transform(i,Transform3D(tilt,at))
 
 func tick(o,g,dt: float):
+	for one in lanterns:
+		one[0].visible = o.step==one[1]
+		if one[0].visible:
+			var p: Vector2 = o.lantern(one[2])
+			var gone := Vector2(p.x-one[0].position.x,p.y-one[0].position.z)
+			if gone.length()>.01:
+				one[0].rotation.y = lerp_angle(one[0].rotation.y,atan2(-gone.x,-gone.y),minf(1.,dt*6.))
+			one[0].position = ground(p.x,p.y)
+	for b in bells:
+		b[2] = maxf(0.,b[2]-dt*1.3)
+		b[0].rotation.x = sin(b[2]*16.)*.45*b[2]
+		b[1].light_energy = .7+5.*b[2]
+	for one in banners:
+		one[0].visible = o.step==one[1]
+		if one[0].visible:
+			one[0].position = ground(o.walker.x,o.walker.y)
+	if o.going() and o.plan().kind=="fish":
+		for one in floats:
+			if beside(one[1],o.plan().at):
+				one[0].position.y = -.28 if o.in_time() else .05+.03*sin(o.pulse*5.)
 	for ember in embers:
 		# The anvil lights up when it wants the blow.
 		ember.scale = Vector3(1.6,.06,.6)*(1. if o.in_time() else .12)
+	if T.RACES[race].get("escort",false):
+		escort(o,g,dt)
 	for n in souls:
 		var gap: Vector3 = g.hero.position-n.position
 		if n.visible and gap.length()<14. and gap.length()>.3:

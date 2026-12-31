@@ -53,15 +53,15 @@ func run():
 			people = a.get_slice("=",1)
 	Heroes.folder = "user://ritorno-%d"%Time.get_ticks_usec()
 	var R = Onset.new().R
-	for race in T.RACES:
+	for race in Onset.R.RACES:
 		# Every page, call and choice is there.
 		for step in R.RACES[race].steps:
-			assert(not step.has("page") or R.PAGES.has(step.page))
+			assert(not step.has("page") or R.page(step.page))
 		assert(R.CALL.has(race) and R.RECALL[race].size()==3 and R.CHOSEN[race].size()==3 and R.MOMENTS[race].size()==4)
 	var seat := 0
-	for plan in [[T.DEAD,"negromante",0],[T.ELF,"ranger",1],[T.FERAL,"ladro",0],[T.MAN,"guerriero",1],[T.DWARF,"chierico",1]]:
+	for plan in [[T.DEAD,"negromante",0],[T.ELF,"ranger",1],[T.FERAL,"ladro",0],[T.MAN,"guerriero",1],[T.DWARF,"chierico",1]]+LATER:
 		var race: int = plan[0]
-		if people and people!=T.RACES[race].trial:
+		if not T.RACES[race].trial in people.split(",") if people else race>4:
 			continue
 		assert(Heroes.create(seat,"Prova",race,0,plan[1]))
 		var data: ConfigFile = Heroes.read(Heroes.path(seat))
@@ -88,7 +88,7 @@ func run():
 		seat += 1
 	if not people:
 		halfway()
-	print("PASS ritorno")
+	print("PASS "+("ritorno" if label=="esordio" else label))
 	quit()
 
 # The city can be entered again, and left.
@@ -108,7 +108,7 @@ func door():
 
 # Saved on the way home and opened again; and who goes straight on.
 func halfway():
-	for race in T.RACES:
+	for race in Onset.R.RACES:
 		var data := ConfigFile.new()
 		for one in [["race",race],["step",Onset.DONE+2],["told",true],["pick",1]]:
 			data.set_value("esordio",one[0],one[1])

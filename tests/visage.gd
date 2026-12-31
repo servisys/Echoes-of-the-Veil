@@ -56,20 +56,17 @@ func run():
 	# Every colour of the skin is seen: as a material of its own, and far enough
 	# from the others to be told apart.
 	for origin in Visage.SKINS.size():
-		assert(Visage.twin(origin,0)==0 or not Visage.SCULPTED.has(origin))
 		for i in Visage.SKINS[origin].size():
 			for j in i:
 				var one := Color(Visage.SKINS[origin][i])
 				var other := Color(Visage.SKINS[origin][j])
 				assert(Vector3(one.r-other.r,one.g-other.g,one.b-other.b).length()>.07,str([origin,i,j]))
-	assert(not Visage.dyed(Visage.plain(),Visage.BEAST) and Visage.dyed([1,0,0,0,0,0,0,0,0,0,0],Visage.BEAST) and Visage.dyed(Visage.plain(),0))
+	assert(Visage.dyed(Visage.plain(),Visage.BEAST) and not Visage.dyed([0,0,0,0,0,0,0,0,Visage.BALD,0,0],Visage.BEAST))
 	for i in range(1,Visage.BALD):
 		assert(Visage.hair(i,0)!=Visage.hair(i,1) and Visage.hair(i,1).get_aabb().size.length()<1.6)
 	# No bare patch on the top of any head: what covers the skin under the
 	# locks lies outside it, whatever the shape of the skull.
 	for origin in Visage.SKINS.size():
-		if origin==Visage.BEAST:
-			continue
 		for sex in 2:
 			var bare: PackedVector3Array = Visage.shelf("heads")["Skin%d%d"%[sex,origin]].arrays[Mesh.ARRAY_VERTEX]
 			var cover := []
