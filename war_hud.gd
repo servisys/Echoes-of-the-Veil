@@ -235,7 +235,7 @@ func soul(at: Vector2,wide: float) -> float:
 				for z in w.zones:
 					# From where to where, and in which colour.
 					draw_rect(Rect2(box.position+Vector2(wide*z[0],0),Vector2(wide*(z[1]-z[0]),box.size.y)),Color(Color(z[2]),.45))
-				draw_line(box.position+Vector2(wide*clampf(w.part,0.,1.),-2),box.position+Vector2(wide*clampf(w.part,0.,1.),box.size.y+2.),Color.WHITE,2.)
+				draw_rect(Rect2(box.position+Vector2(wide*clampf(w.part,0.,1.)-1.,-2),Vector2(2,box.size.y+4.)),Color.WHITE)
 				letters(BOLD,Vector2(at.x+6,box.end.y-1.),w.name,wide-12.,big(12,16),Color(1,1,1,.9),HORIZONTAL_ALIGNMENT_LEFT)
 				letters(BOLD,Vector2(at.x+6,box.end.y-1.),w.words,wide-12.,big(12,16),Color("fff6df"),HORIZONTAL_ALIGNMENT_RIGHT)
 				y -= box.size.y+8.
@@ -263,7 +263,7 @@ func soul(at: Vector2,wide: float) -> float:
 						draw_texture_rect_region(Emblem.SHEET,box.grow(-3.),Emblem.piece(s[0]),tint.lightened(.25) if s[4] else tint.darkened(.35))
 					if s[3]<1.:
 						draw_rect(Rect2(box.position,Vector2(side,side*(1.-clampf(s[3],0.,1.)))),Color(0,0,0,.55))
-					draw_rect(box,Color("ffe39a") if s[4] else Color(tint,.7),false,2.5 if s[4] else 1.2)
+					Rounds.frame(self,box,Color("ffe39a") if s[4] else Color(tint,.7),2.5 if s[4] else 1.2)
 					if s[2]:
 						letters(BOLD,Vector2(box.position.x-14,box.end.y+big(10,13)),s[2],side+28.,big(12,16),Color("fff0d0"))
 				if w.name:

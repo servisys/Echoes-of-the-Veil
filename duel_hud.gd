@@ -87,7 +87,7 @@ func bar(box: Rect2,fill: float,tint: Color):
 		Rounds.fall(self,full,tint)
 
 func diamond(at: Vector2,r: float,tint: Color):
-	draw_colored_polygon(PackedVector2Array([at-Vector2(r,0),at-Vector2(0,r),at+Vector2(r,0),at+Vector2(0,r)]),tint)
+	Rounds.diamond(self,at,r,tint)
 
 # What is being prepared, in the colour of its answer.
 func chant(box: Rect2,f,wide: bool):
