@@ -57,6 +57,27 @@ const WIDE := 270.
 const NARROW := 224.
 const HOME := Vector3(0,0,-52)
 var on := false
+# The tactical combat of war.gd, which stands on this one.
+var tactical := false
+# The second blow reaches the chosen enemy only.
+var narrow := false
+# "classico" keeps the fight of this file in the whole solo game.
+static var style := ""
+const CHOICE := "user://combattimento.cfg"
+
+static func classic() -> bool:
+	if not style:
+		var data := ConfigFile.new()
+		style = "classico" if data.load(CHOICE)==OK and data.get_value("combattimento","stile","")=="classico" else "tattico"
+	return style=="classico" or preload("res://lapidi.gd").trial() in ["scontro","classi"]
+
+# From the next opening of the world.
+static func prefer(id: String):
+	style = id
+	var data := ConfigFile.new()
+	data.set_value("combattimento","stile",id)
+	data.save(CHOICE)
+
 # The trial of ?prova=scontro, with its own road and nothing to save.
 var trial := false
 # ?prova=classi: the same road with a grown character, its path and, if one
@@ -137,8 +158,11 @@ func open(g):
 func start(g):
 	on = true
 	g.encounter.modulate.a = 0.
-	hud = Hud.new()
+	hud = screen()
 	hud.setup(g)
+
+func screen() -> Hud:
+	return Hud.new()
 
 # A character out of the roster, or one of the chapters on trial.
 func begin(g,data):
@@ -1070,10 +1094,10 @@ func mended(foe,amount: int):
 		hud.float_text(foe.actor,"+%d"%amount,Color("8dffb0"))
 
 # Whom an enemy goes for.
-func prey(g) -> Vector3:
+func prey(g,_foe=null) -> Vector3:
 	return mate.body.position if guarded() else g.hero.position
 
-func guarded() -> bool:
+func guarded(_foe=null) -> bool:
 	return mate!=null and mate.up() and not ahead
 
 
@@ -1126,7 +1150,7 @@ func tick(g,dt: float):
 	silence += dt
 	for foe in g.foes.values():
 		if not foe.enlisted:
-			Tactics.enlist(foe)
+			enroll(g,foe)
 		Tactics.age(foe,dt)
 		if foe.singing():
 			silence = 0.
@@ -1145,7 +1169,7 @@ func tick(g,dt: float):
 			if mending>=1.:
 				g.health = mini(100,g.health+int(mending))
 				mending = fmod(mending,1.)
-	energy = minf(FULL,energy+dt*(role(g).ease if fighting else EASE))
+	breathe(g,dt)
 	if early and patience>0. and gcd<=0. and g.strike<=0. and g.roll<=0.:
 		press(g,early)
 	elif patience<=0.:
@@ -1168,13 +1192,45 @@ func tick(g,dt: float):
 		follow(g,f,dt)
 	if wanted>0. and not armed(g):
 		wanted = 0.
-	if (engaged(g,f) or g.battle_bar.auto) and not hushed(g) and swing<=0. and g.strike<=0. and g.roll<=0. and g.arts.leap<=0. and gcd<PACE-.55 and casting.is_empty() and g.near(f.actor.position,reach(g,f)):
+	if (engaged(g,f) or g.battle_bar.auto) and not hushed(g) and swing<=0. and g.strike<=0. and g.roll<=0. and g.arts.leap<=0. and free_hand(g,f):
 		swing = rhythm(g)
 		# From near the staff strikes like any weapon.
 		if far(g) and not armed(g):
 			shoot(g,f,"auto")
 		else:
 			launch(g,"auto",false)
+
+# What the feet of the hero are worth now.
+func tread() -> float:
+	return 1.
+
+func enroll(_g,foe):
+	Tactics.enlist(foe)
+
+# What time gives back.
+func breathe(g,dt: float):
+	energy = minf(FULL,energy+dt*(role(g).ease if fighting else EASE))
+
+# Whether the weapon may strike by itself at this moment.
+func free_hand(g,f) -> bool:
+	return gcd<PACE-.55 and casting.is_empty() and g.near(f.actor.position,reach(g,f))
+
+# An art that cannot leave now: arts.gd asks before anything else.
+func barred(g,key: int) -> bool:
+	return gcd>0. or refuse(g,key)
+
+# A main blow has landed: the class hears of it.
+func tell_class(g,key: int,payload: Dictionary,special: bool):
+	g.craft.landed(key,payload.finisher,special)
+
+# The third crack loads the bronze seal of the story.
+func sealing(f) -> bool:
+	return f.cracks==2
+
+# A blow of an art that also stuns.
+func daze(_g,f,seconds: float):
+	f.stagger()
+	f.root = maxf(f.root,seconds)
 
 # What the trial does with its packs, in the open game.
 func story(g):

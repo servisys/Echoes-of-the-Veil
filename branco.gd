@@ -298,7 +298,7 @@ func soar(g,dt: float) -> bool:
 	if alert and turn and root<=0. and wind<=0.:
 		face(g.hero.position,dt)
 		if actor.position.distance_to(g.hero.position)<11.5 and g.duel.turn(g,self):
-			g.duel.compose(g,self,g.duel.prey(g))
+			g.duel.compose(g,self,g.duel.prey(g,self))
 			if chant=="":
 				Foley.at(g.land,actor.position,"echo",-9.,2.1)
 	var had := wind

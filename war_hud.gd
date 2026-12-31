@@ -1,0 +1,261 @@
+extends "res://duel_hud.gd"
+
+# What is seen of the tactical combat. The bars, the lists of effects and the
+# pages are those of duel_hud.gd; here the target says whether what it is
+# casting can be broken, how far it is and whom it looks at, the companions
+# stand at the left with their life, and a second row holds the six abilities
+# of the class.
+const GREY := Color("a9a4a0")
+const CELL := 48.
+const ROW := 60.
+# Orders, with their symbol.
+const ORDERS := [["attacca","sword-cross"],["difendi","shield"],["segui","run-fast"],["tieni","lock"],["concentra","crosshairs"]]
+var strip := Rect2()
+var frames := []
+var orders := []
+# The companion under the mouse, -1 for none.
+var over := -1
+var second
+
+func setup(game):
+	super.setup(game)
+	second = preload("res://war_bar.gd").new()
+	second.setup(g)
+
+func chant(box: Rect2,f,wide: bool):
+	if not f.weave and not f.singing():
+		super.chant(box,f,wide)
+		return
+	var grave: bool = f.weave and f.plan_[g.duel.Rules.GRAVE]==1
+	var tint := GREY if f.firm else (Color("ff8a2c") if grave else GOLD)
+	bar(box,1.-f.wind/f.duration,tint)
+	if f.firm:
+		draw_texture_rect_region(Emblem.SHEET,Rect2(box.position+Vector2(-box.size.y-4.,-2),Vector2.ONE*(box.size.y+4.)),Emblem.piece("lock"),Color("e8dcc4"))
+	if grave:
+		draw_rect(box.grow(3.),Color(RED,.55+.45*sin(clock*9.)),false,2.)
+	if not wide:
+		return
+	letters(BOLD,Vector2(box.position.x+10,box.end.y-6),f.verse(),box.size.x-20.,big(18,23),Color("fff3d8"),HORIZONTAL_ALIGNMENT_LEFT)
+	letters(BOLD,Vector2(box.position.x+10,box.end.y-6),"%.1f"%f.wind,box.size.x-20.,big(18,23),Color("fff3d8"),HORIZONTAL_ALIGNMENT_RIGHT)
+	var advice: String = f.plan_[g.duel.Rules.CURE] if f.weave else "Interrompi"
+	if f.weave and f.on>0 and f.on<=g.duel.band().size():
+		advice = "Verso "+g.duel.band()[f.on-1].name_
+	elif not f.firm and g.parry_wait>0.:
+		advice = "Interrompi torna fra %d s"%ceili(g.parry_wait)
+	letters(BOLD,Vector2(box.position.x,box.end.y+big(23,29)),advice,box.size.x,big(20,27),tint.lightened(.3))
+
+func crown(f):
+	var d = g.duel
+	var left := (size.x-WIDE)*.5
+	var middle := size.x*.5
+	var shade := Color(.02,.02,.03,.7)
+	var clear := Color(shade,0.)
+	var list: Array = auras.on_foe(f,true)
+	var goal := float(big(130,138)) if f.wind>0. else 76.
+	ledge = goal if list.is_empty() or goal>ledge else move_toward(ledge,goal,get_process_delta_time()*420.)
+	var tall := 132. if f.wind>0. else 74.
+	if list:
+		tall = maxf(tall,ledge+66.)
+	for side in [-1.,1.]:
+		draw_polygon([Vector2(middle,0),Vector2(middle+side*WIDE*.62,0),Vector2(middle+side*WIDE*.62,tall),Vector2(middle,tall)],[shade,clear,clear,shade])
+	letters(TITLE,Vector2(left,22),g.encounter.known(g,f),WIDE,big(19,23),Color("e3bd7c"))
+	var life: float = float(g.remaining[f.key])/g.encounter.full(g,f)
+	var bossy: bool = d.Rules.tier(g,f)==d.Rules.BOSS
+	bar(Rect2(left+20,31,WIDE-40,17),life,Color("d0352c") if not bossy else Color("b0283c"))
+	letters(BOLD,Vector2(left,47),"%d%%"%ceili(life*100.),WIDE,big(15,19),Color("ffeede"))
+	var rank: int = g.Ranks.shown(g,f)
+	if rank:
+		letters(BOLD,Vector2(left+26,47),"Liv. %d"%rank,WIDE-52,big(15,19),g.Ranks.tint(g,rank),HORIZONTAL_ALIGNMENT_RIGHT)
+	var gap: float = maxf(0.,f.actor.position.distance_to(g.hero.position)-.6)
+	var here: bool = gap<=d.reach(g,f)+.2
+	var hid: bool = not d.sight(g,g.hero.position,f.actor.position)
+	letters(BOLD,Vector2(left+26,47),"nascosto" if hid else "%d m"%roundi(gap),WIDE-52,big(15,19),Color("ffeede") if here and not hid else Color("ff8a70"),HORIZONTAL_ALIGNMENT_LEFT)
+	# Whom it looks at, and how close the hero is to being the one.
+	var word := ""
+	var tint := Color("c8bba4")
+	if d.engaged(g,f):
+		var who: int = d.Rules.quarry(g,f)
+		var worry: int = d.Rules.worry(g,f)
+		word = "Guarda te" if who==0 else "Guarda "+d.band()[who-1].name_
+		tint = Color("ff8a70") if who==0 and d.band() and d.role(g).role!="Tank" else (Color("ffd070") if worry==1 else Color("a8e0a0"))
+		if worry==1:
+			word += " • sta per notarti"
+	if f.gifts:
+		word = g.Ranks.names(f)+(" • " if word else "")+word
+	if word:
+		letters(BOLD,Vector2(left,66),word,WIDE,big(14,18),tint)
+	if list:
+		ailments(list,middle)
+	if f.wind>0.:
+		chant(Rect2(left+40,74,WIDE-80,26),f,true)
+
+func plate(f):
+	super.plate(f)
+	if f.wind>0. or not g.duel.band() or not f.actor.visible:
+		return
+
+# The companions, with the orders under them.
+func company():
+	pass
+
+func squire(_mate):
+	pass
+
+func party_frames():
+	frames.clear()
+	orders.clear()
+	var d = g.duel
+	if g.raid.on():
+		super.company()
+		return
+	if d.squad.is_empty():
+		return
+	var phone: bool = g.skin.arranged==1
+	var at := Vector2(18.+(g.deck.margin.x if phone else 0.),150. if phone else 150.)
+	var wide := 200. if phone else 180.
+	var step := 50. if phone else 44.
+	for i in range(0,d.squad.size()+1):
+		var m = null if i==0 else d.squad[i-1]
+		var box := Rect2(at,Vector2(wide,step-6.))
+		frames.append([box,i])
+		draw_rect(box,Color(.03,.03,.04,.62))
+		if d.friend_==i:
+			draw_rect(box,GOLD,false,2.)
+		var tint: Color = Color("ffe0a0") if i==0 else Color(m.TINTS[m.role])
+		draw_rect(Rect2(at,Vector2(4,box.size.y)),tint)
+		var life: float = g.health/100. if i==0 else m.life/m.FULL
+		var name_: String = "Tu" if i==0 else m.name_+(" • a terra" if m.down() else "")
+		letters(BOLD,at+Vector2(10,big(15,19)),name_,wide-14.,big(15,19),tint.lightened(.35) if life>0. else RED,HORIZONTAL_ALIGNMENT_LEFT)
+		var line := Rect2(at+Vector2(10,big(20,25)),Vector2(wide-18.,10))
+		bar(line,life,Color("5fcf7a") if life>.4 else Color("ffb13c").lerp(RED,.5+.5*sin(clock*7.)))
+		if i and m.role==m.HEALER:
+			draw_rect(Rect2(line.position+Vector2(0,12),Vector2(line.size.x*m.mana/m.MANA,3)),Color("4a90ff"))
+		if i and m.cursed>0.:
+			draw_texture_rect_region(Emblem.SHEET,Rect2(at+Vector2(wide-26,2),Vector2(20,20)),Emblem.piece("eye"),Color("b07aff"))
+		# Who is being looked at by somebody has a red edge.
+		if g.foes.values().any(func(f): return d.engaged(g,f) and d.Rules.quarry(g,f)==i):
+			draw_rect(Rect2(at+Vector2(wide-3.,0),Vector2(3,box.size.y)),RED)
+		at.y += step
+	var side := 40. if phone else 32.
+	for i in ORDERS.size():
+		var box := Rect2(at+Vector2(i*(side+4.),2.),Vector2(side,side))
+		orders.append([box,ORDERS[i][0]])
+		var on_: bool = d.order_==ORDERS[i][0]
+		draw_rect(box,Color("2a2018e0") if not on_ else Color("6b4a22f0"))
+		draw_rect(box,GOLD if on_ else IRON,false,1.5)
+		draw_texture_rect_region(Emblem.SHEET,box.grow(-5.),Emblem.piece(ORDERS[i][1]),Color("ffe6b4") if on_ else Color("b8a888"))
+	letters(BOLD,at+Vector2(0,side+big(18,22)),d.ORDER_NAMES[d.order_],wide,big(14,18),Color("d8c8a4"),HORIZONTAL_ALIGNMENT_LEFT)
+	d.below = at.y+side+big(30,36)
+
+# A finger or the mouse on a companion or on an order.
+func touched(point: Vector2,finger:=false) -> bool:
+	if not visible or g.panel:
+		return false
+	var key: int = second.under(point,finger)
+	if key:
+		g.action(key)
+		return true
+	for o in orders:
+		if o[0].grow(3.).has_point(point):
+			g.duel.command(g,o[1])
+			return true
+	for f in frames:
+		if f[0].has_point(point):
+			g.duel.friend_ = -1 if g.duel.friend_==f[1] else f[1]
+			return true
+	return false
+
+func _draw():
+	if not g:
+		return
+	g.duel.below = 0.
+	# First, so that what stands on the hero finds its place below them.
+	party_frames()
+	super._draw()
+	over = -1
+	if g.skin.arranged==0:
+		var mouse := get_global_mouse_position()
+		for f in frames:
+			if f[0].has_point(mouse):
+				over = f[1]
+
+func own():
+	var d = g.duel
+	var phone: bool = g.skin.arranged==1
+	var wide := width()
+	var tall := 16. if phone else 13.
+	var thin := 14. if phone else 11.
+	var up: float = 66. if phone else g.battle_bar.TALL+70.+(ROW if second.visible else 0.)
+	var at := Vector2((size.x-wide)*.5-(40. if phone else 0.),size.y-up)
+	counsel(at,wide)
+	bar(Rect2(at,Vector2(wide,tall)),g.skin.shown_life,Color("d0352c"))
+	if d.shell>=1.:
+		draw_rect(Rect2(at,Vector2(wide*minf(1.,d.shell/100.),tall)),Color(.85,.93,1.,.6))
+	letters(BOLD,at+Vector2(0,tall-2.),"%d"%g.health+("  +%d"%int(d.shell) if d.shell>=1. else ""),wide,big(14,19),Color("ffeede"))
+	at.y += tall+(6. if phone else 5.)
+	var plan: Array = d.res(g)
+	var tint := Color(plan[2])
+	bar(Rect2(at,Vector2(wide,thin)),d.amount(g)/d.brim(g),tint)
+	# Where the great blow becomes possible.
+	var need: float = d.cost(KEY_K)
+	if need>0.:
+		var x: float = wide*need/d.brim(g)
+		draw_line(at+Vector2(x,0),at+Vector2(x,thin),Color(1,1,1,.75),2.)
+	letters(BOLD,at+Vector2(6,thin-1.),plan[0],wide-12.,big(12,16),Color(1,1,1,.85),HORIZONTAL_ALIGNMENT_LEFT)
+	letters(BOLD,at+Vector2(6,thin-1.),"%d"%int(d.amount(g)),wide-12.,big(13,18),Color("fff6df"),HORIZONTAL_ALIGNMENT_RIGHT)
+	if d.fighting:
+		var part: float = 1.-d.swing/d.rhythm(g)
+		draw_rect(Rect2(at+Vector2(0,thin+4.),Vector2(wide*clampf(part,0.,1.),3)),Color("e9dcc0"))
+
+func counsel(at: Vector2,wide: float):
+	var d = g.duel
+	if not d.casting.is_empty():
+		var part: float = d.casting.left/d.casting.time
+		if not d.casting.get("channel",false):
+			part = 1.-part
+		var tint := tint_of(d.casting.key)
+		var box := Rect2(at+Vector2(0,-36),Vector2(wide,24))
+		bar(box,part,tint)
+		letters(BOLD,at+Vector2(10,-17),d.Lore.title(g,d.casting.key),wide-20.,big(17,21),Color("fff3d8"),HORIZONTAL_ALIGNMENT_LEFT)
+		letters(BOLD,at+Vector2(10,-17),"%.1f"%maxf(0.,d.casting.left),wide-20.,big(17,21),Color("fff3d8"),HORIZONTAL_ALIGNMENT_RIGHT)
+		return
+	if d.gcd>.05:
+		draw_rect(Rect2(at+Vector2(0,-6),Vector2(wide*d.gcd/d.PAUSE,3)),Color(1,1,1,.55))
+	super.counsel(at,wide)
+
+func tint_of(key: int) -> Color:
+	if g.duel.BAR.has(key):
+		return Color(g.duel.row(g,key)[g.duel.Kits.TINT]) if g.craft.active else Color("cbbfa8")
+	return super.tint_of(key)
+
+func price_words(key: int) -> String:
+	var d = g.duel
+	var parts := []
+	if d.cost(key)>0.:
+		parts.append("%d %s"%[ceili(d.cost(key)),d.res(g)[0]])
+	if d.pips(g,key)>0.:
+		parts.append("%d %s"%[int(d.pips(g,key)),g.craft.c.trade.data().pool.name])
+	if key in d.BAR:
+		var r: Array = d.row(g,key)
+		if r[d.Kits.CAST]>0.:
+			parts.append("%.1f s di lancio"%r[d.Kits.CAST])
+		if r[d.Kits.MORE].has("channel"):
+			parts.append("%d s da mantenere"%int(r[d.Kits.MORE].channel))
+		if r[d.Kits.REST]>0.:
+			parts.append("ricarica %d s"%int(r[d.Kits.REST]))
+	return "   •   "+", ".join(parts) if parts else ""
+
+func price_line(key: int) -> String:
+	g.duel.price(g)
+	return price_words(key)
+
+func paint_medal(medal: Control,key: int):
+	if not g.duel.BAR.has(key):
+		super.paint_medal(medal,key)
+		return
+	var deck = g.deck
+	var before: CanvasItem = deck.on
+	deck.on = medal
+	deck.round_plate(Vector2(52,52),46.,tint_of(key),.35,false)
+	medal.draw_texture_rect_region(Emblem.SHEET,Rect2(Vector2(26,24),Vector2(52,52)),Emblem.piece(g.duel.row(g,key)[g.duel.Kits.ICON]),tint_of(key).lightened(.12))
+	deck.on = before

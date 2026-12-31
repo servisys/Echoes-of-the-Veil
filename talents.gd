@@ -353,9 +353,11 @@ func pulse(c,z,keys):
 # --------------------------------------------------- the words of an effect
 
 const SCHOOLS := {"ferro":"da arma","fuoco":"di fuoco","gelo":"di gelo","fulmine":"di fulmine","arcano":"arcani","luce":"sacri","natura":"di natura","ombra":"d’ombra","sangue":"di sangue","morte":"di morte","sogno":"di sogno","vuoto":"del vuoto","anima":"dell’anima"}
-const STATES := {"fermo":"chi è fermo","ferito":"chi è sotto un terzo di vita","intatto":"chi è quasi illeso","crepe":"chi ha due crepe o più","lontano":"chi è oltre 7 metri","vicino":"chi ti è addosso","solo":"un nemico isolato","gruppo":"tre o più nemici raccolti","capo":"i nemici più forti","prepara":"chi sta preparando un colpo","dietro":"chi non ti guarda","piaga":"chi ha una ferita aperta"}
+# Whether the tactical fight is the one in use: a few words change with it.
+static var war := false
+const STATES := {"fermo":"chi è fermo","ferito":"chi è sotto un terzo di vita","intatto":"chi è quasi illeso","crepe":"chi ha due crepe, o il segno della tua classe","lontano":"chi è oltre 7 metri","vicino":"chi ti è addosso","solo":"un nemico isolato","gruppo":"tre o più nemici raccolti","capo":"i nemici più forti","prepara":"chi sta preparando un colpo","dietro":"chi non ti guarda","piaga":"chi ha una ferita aperta"}
 const MOODS := {"ferito":"sotto metà vita","sano":"sopra tre quarti di vita","immobile":"stando fermo","compagnia":"con un alleato accanto","scudo":"mentre uno scudo ti copre","zona":"dentro un tuo cerchio","folla":"con due o più nemici vicini","orso":"da Orso","corvo":"da Corvo"}
-const TIMES := {"uccidi":"Abbattere un nemico","schiva":"Schivare","ferito":"Subire un colpo","perdi":"Perdere un alleato evocato","morde":"Un colpo dei tuoi alleati","cura":"Curare","inizio":"L’inizio di uno scontro","sfinito":"Scendere sotto il 40% di vita","spezza":"Interrompere un canto","critico":"Un colpo critico","scoppio":"Far scoppiare tre crepe","mancato":"Un colpo nemico che non ti trova","resisti":"Superare un tiro salvezza","arts":"Usare un’abilità di classe"}
+const TIMES := {"uccidi":"Abbattere un nemico","schiva":"Schivare","ferito":"Subire un colpo","perdi":"Perdere un alleato evocato","morde":"Un colpo dei tuoi alleati","cura":"Curare","inizio":"L’inizio di uno scontro","sfinito":"Scendere sotto il 40% di vita","spezza":"Interrompere un canto","critico":"Un colpo critico","scoppio":"Un colpo grande riuscito in pieno","mancato":"Un colpo nemico che non ti trova","resisti":"Superare un tiro salvezza","arts":"Usare un’abilità di classe"}
 const ABILITIES := ["Forza","Destrezza","Costituzione","Intelligenza","Saggezza","Carisma"]
 
 static func called(id: String,what: String,tree:=0) -> String:
@@ -451,7 +453,7 @@ static func gift_words(id: String,tree: int,e: Array,r: int) -> String:
 		"piaga": return "%s%% danni %s, tre volte in pochi secondi"%[v,SCHOOLS[e[5]]]
 		"esponi": return "il nemico subisce il %s%% in più per %s s"%[v,num(e[5])]
 		"ferma": return "il nemico resta fermo %s s"%v
-		"crepa": return "apre una crepa in più"
+		"crepa": return "ridà 6 della tua risorsa" if war else "apre una crepa in più"
 		"schivata": return "Schiva torna %s s prima"%v
 	return ""
 

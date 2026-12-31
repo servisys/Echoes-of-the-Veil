@@ -49,7 +49,7 @@ func sync(game):
 		c = Craft.new()
 		view = Show.new()
 	active = true
-	c.slow = 2. if g.duel.on else 1.
+	c.slow = 2. if g.duel.on and not g.duel.tactical else 1.
 	c.deeds = p.deeds
 	c.setup(self,p.vocation,p.spec,Talents.step(p.level()),p.rise,p.learnt(),p.curse)
 	if not book:
@@ -320,10 +320,17 @@ func wound(k: int,n: float,tag: String) -> bool:
 	return not g.foes.has(k)
 
 func halt(k: int,s: float):
+	if g.duel.tactical:
+		g.duel.daze(g,g.foes[k],s)
+		return
 	g.foes[k].stagger()
 	g.foes[k].root = maxf(g.foes[k].root,s)
 
-func interrupt(k: int): g.foes[k].stagger()
+func interrupt(k: int):
+	if g.duel.tactical:
+		g.duel.cut(g,g.foes[k])
+	else:
+		g.foes[k].stagger()
 
 func shove(k: int,way: Vector3) -> float:
 	var f = g.foes[k]
@@ -405,8 +412,10 @@ func self_id() -> int: return 0
 func mates() -> Array:
 	if g.raid.on():
 		return [0]+range(1,g.raid.mates.size()+1).filter(func(who): return mate(who).up())
+	if g.duel.tactical:
+		return [0]+range(1,g.duel.band().size()+1).filter(func(who): return mate(who).up())
 	return [0,1] if g.duel.on and g.duel.mate and g.duel.mate.up() else [0]
-func mate(who: int): return g.raid.mates[who-1] if g.raid.on() else g.duel.mate
+func mate(who: int): return g.raid.mates[who-1] if g.raid.on() else (g.duel.band()[who-1] if g.duel.tactical else g.duel.mate)
 func mate_at(who: int) -> Vector3: return mate(who).body.position if who else me()
 func mate_life(who: int) -> float: return mate(who).life if who else life()
 
@@ -417,7 +426,7 @@ func bless(who: int,id: String,seconds: float,value: float):
 func shelter(who: int,n: float,seconds: float):
 	if who==0:
 		c.ward(n,seconds)
-	elif g.raid.on():
+	elif g.raid.on() or g.duel.tactical:
 		mate(who).shell = maxf(mate(who).shell,n)
 
 func target(reach_: float) -> int:

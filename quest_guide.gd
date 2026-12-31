@@ -140,7 +140,7 @@ func tale(g):
 	if g.foes.has(g.Vesper.KEY) or g.stage==1:
 		var target = g.waypoint()
 		var boss: bool = g.foes.has(g.Vesper.KEY)
-		return Combat.describe(self,g,"Serafide del Vespro" if boss else "Custodi • %d rimasti"%g.wardens(),target,"Raggiungi la Serafide" if boss else "Raggiungi il custode • %d rimasti"%g.wardens(),"L’arma colpisce da sola. Apri le crepe con la prima abilità, falle esplodere con la seconda. Esci dal terreno che si spacca." if g.duel.on else "Tieni premuto Colpo da vicino. Eco colpisce anche a distanza. Esci dal terreno che si spacca. Per l’anello, raggiungi il centro vuoto o esci dal bordo.")
+		return Combat.describe(self,g,"Serafide del Vespro" if boss else "Custodi • %d rimasti"%g.wardens(),target,"Raggiungi la Serafide" if boss else "Raggiungi il custode • %d rimasti"%g.wardens(),("L’arma colpisce da sola, tu scegli le abilità. Le barre gialle si interrompono, per quelle grigie serve una difesa. Esci dal terreno che si spacca." if g.duel.tactical else "L’arma colpisce da sola. Apri le crepe con la prima abilità, falle esplodere con la seconda. Esci dal terreno che si spacca.") if g.duel.on else "Tieni premuto Colpo da vicino. Eco colpisce anche a distanza. Esci dal terreno che si spacca. Per l’anello, raggiungi il centro vuoto o esci dal bordo.")
 	if g.stage==0:
 		return step(g,"Il risveglio",v.MIRA,4,"Vai da Mira al borgo","F Parla a Mira • Fino ad allora puoi cambiare classe in Patto",[KEY_E],"Apri Patto per scegliere origine, classe e maledizione prima di parlare con Mira. Poi premi Parla per iniziare.")
 	if g.stage==2:

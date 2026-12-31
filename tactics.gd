@@ -7,13 +7,18 @@ extends RefCounted
 # than chants to stop: that is the choice. duel.gd and husk.gd ask here;
 # living Valbruma has habits of its own (valbruma_foe.gd) and only shares
 # "Isola". Groups with other players do not come here.
-enum {NONE,HEAL,CAST,SHIELD,HOWL}
+enum {NONE,HEAL,CAST,SHIELD,HOWL,BRUTE,LEAD,KNIFE,CALLER}
 # name over the head, symbol, colour, what to do about it
 const DUTY := [["","","",""],
 	["Guaritore","heart-plus","8dffb0","Cura i compagni: battilo per primo, o interrompi il suo canto."],
 	["Evocatore","creation","c08aff","Colpisce da lontano col canto: interrompilo, o isolalo."],
 	["Scudiero","shield","f0c860","Lo scudo ferma i colpi: fai esplodere almeno due crepe, fermalo, o colpisci mentre prepara il suo colpo."],
-	["Ululante","bell-ring","ff8a5a","Il suo ululato rende feroce il branco: interrompilo."]]
+	["Ululante","bell-ring","ff8a5a","Il suo ululato rende feroce il branco: interrompilo."],
+	# The tactical combat (war_rules.gd) has four more.
+	["Guerriero","sword","f0c860","Alza lo scudo e prepara colpi pesanti che non si interrompono: tieni pronta una difesa."],
+	["Comandante","bell-ring","ff7a4a","I suoi ordini scatenano gli altri: interrompili."],
+	["Assassino","knife","ff5a8a","Salta alle spalle del più debole e lo fa sanguinare: abbattilo in fretta."],
+	["Richiamatore","account-group","9d7bff","Chiama altri nemici: interrompilo, o battilo per primo."]]
 # Whoever fights from behind keeps this far.
 const FAR := 7.5
 const NEAR_ := 4.
@@ -214,11 +219,11 @@ static func worth(foe) -> float:
 	var breed = foe.get("breed")
 	if breed!=null:
 		return 3. if breed==2 else 0.
-	return [0.,4.,3.,1.,1.][foe.duty]+(2. if foe.get("folk")=="prefica" else 0.)
+	return [0.,4.,3.,1.,1.,0.,2.,3.,4.][foe.duty]+(2. if foe.get("folk")=="prefica" else 0.)
 
 # Whom Isola would send away: the most troublesome of those not being struck.
 static func spare(g):
-	if g.party or g.duel.apart_wait>0.:
+	if g.duel.tactical or g.party or g.duel.apart_wait>0.:
 		return null
 	var chosen_ = g.battle_bar.current()
 	var best = null

@@ -6,6 +6,8 @@ extends "res://duel_mate.gd"
 # later than a good player would, so they do get hurt.
 const Kin = preload("res://kin.gd")
 const Visage = preload("res://visage.gd")
+# Seconds a curse still lasts, see war.gd.
+var cursed := 0.
 enum {TANK,HEALER,STRIKER}
 const ROLES := ["Tank","Healer","Attaccante"]
 const TINTS := ["7fb0ff","8dffb0","ffb45e"]

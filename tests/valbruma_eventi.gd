@@ -39,6 +39,7 @@ func run():
 	g.path.choose("guerriero")
 	g.land.road.rehearse(g,"valbruma")
 	g.duel.welcomed = true
+	g.duel.briefed = true
 	g.close()
 	var v = g.viva
 	v.next_event = 9999.
@@ -120,8 +121,10 @@ func run():
 	v.folk.brew(g)
 	check(v.herbs==0 and g.satchel.tonics==1,"tre erbe non fanno un tonico")
 	# The red glade: above the hero, once for ever.
+	g.duel.grown_to = 99
 	for key in [10200,10201,10202]:
 		v.clock.rests.erase(key)
+	g.close()
 	at(T.RED+Vector2(17,0))
 	steps(2.)
 	check(g.foes.has(10200) and g.foes[10200].rank>g.path.level() if "rank" in g.foes.get(10200,{}) else g.foes.has(10200),"Dente Rosso non c’è")

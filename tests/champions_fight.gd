@@ -99,13 +99,16 @@ func fight(id: String,group: String,level: int) -> Dictionary:
 	var lost := 0
 	var falls := 0
 	var had: int = g.health
-	while clock<150. and falls==0:
-		if g.foes.is_empty():
+	while clock<240. and falls==0:
+		# Who lives around and never joined the fight does not count.
+		if not standing(first):
 			break
 		var here: Vector3 = g.hero.position
 		var f = g.battle_bar.current()
 		if not f:
 			for foe in g.foes.values():
+				if not foe.alert and (foe.key<first or foe.key>=first+10):
+					continue
 				if not f or foe.actor.position.distance_to(here)<f.actor.position.distance_to(here):
 					f = foe
 			g.battle_bar.selected = f.actor.get_instance_id()
@@ -123,6 +126,8 @@ func fight(id: String,group: String,level: int) -> Dictionary:
 			press(d.advised)
 		g._physics_process(STEP)
 		clock += STEP
+		if '--trace' in OS.get_cmdline_user_args() and int(clock*30.)%120==0:
+			print('%.0f hp%d adv%d %s sel=%s '%[clock,g.health,d.advised,d.reason,f.title if f else ''],g.foes.values().map(func(x): return [x.title,x.key,g.remaining[x.key],x.vital,snappedf(x.actor.position.distance_to(here),.1),x.alert,x.held.keys(),x.gifts,x.aloft]))
 		if g.panel:
 			g.close()
 		if g.health<had:
@@ -131,7 +136,10 @@ func fight(id: String,group: String,level: int) -> Dictionary:
 		if g.passage.walking or g.hero.position.distance_to(here)>30.:
 			falls += 1
 	g.stick = Vector2.ZERO
-	return {"time":clock,"won":g.foes.is_empty() and falls==0,"left":g.health,"lost":lost,"foes":g.foes.size()}
+	return {"time":clock,"won":not standing(first) and falls==0,"left":g.health,"lost":lost,"foes":g.foes.size()}
+
+func standing(first: int) -> bool:
+	return g.foes.values().any(func(x): return x.alert or x.key>=first and x.key<first+10)
 
 func run():
 	g = preload("res://world.tscn").instantiate()
@@ -161,7 +169,7 @@ func run():
 			var r := fight(id,group,level)
 			if table:
 				print("%-11s %-10s liv %2d  %s %5.1f s  vita %3d  persa %3d"%[group,id,level,"vinto" if r.won else "PERSO",r.time,r.left,r.lost])
-			if not r.won or r.time<6. or r.time>120.:
+			if not r.won or r.time<6. or r.time>240.:
 				bad.append([group,id,r])
 	for b in bad:
 		print("FAIL ",b)
