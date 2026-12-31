@@ -153,7 +153,7 @@ func rested_amount(g) -> float:
 
 func row(g,key: int) -> Array:
 	var r: Array = kit(g).J if key==KEY_J else (kit(g).K if key==KEY_K else kit(g).arts[BAR.find(key)])
-	return heart.turn(r) if heart and heart_of==g.path.vocation else r
+	return heart.guise(r) if heart and heart_of==g.path.vocation else r
 
 # A key whose ability is written in the page of the class.
 func rowed(g,key: int) -> bool:

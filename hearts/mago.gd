@@ -158,6 +158,10 @@ func hurt(_f,n) -> int:
 		return maxi(1,int(n*.45))
 	return n
 
+# Frost and Fire of the class are written on the page as well.
+func used(_c,slot,_k):
+	if slot<2 and page_.length()<top(): write("G" if slot==0 else "F")
+
 func tick(_c,dt): mirror = maxf(0.,mirror-dt)
 func ripe(f) -> bool: return c.marked(f.key,"gelato")>0.
 

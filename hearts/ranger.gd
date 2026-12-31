@@ -150,14 +150,14 @@ func think(f) -> Array:
 	if can("pioggia") and traps.filter(func(z): return c.near(z.pos,3.5).size()>0).size()>=mini(2,traps.size()) and near_<9.: return ["pioggia","sono sulle trappole"]
 	if can("uncino") and near_>5. and near_<13. and not still and d.holds(g,f,"di_corsa"): return ["uncino","rallentala prima che arrivi"]
 	if can("esca") and near_<6. and not boss(f): return ["esca","attirala sulla trappola"]
-	if can("freccia") and (near_>5. or not Tactics.afar(f)): return ["freccia","sei alla distanza giusta" if right(f) else "allontanati: troppo vicino"]
+	if can("freccia"): return ["freccia","sei alla distanza giusta" if right(f) else "allontanati: troppo vicino"]
 	return []
 
 # Away from who comes, over the traps already laid.
 func stand(f) -> Vector3:
 	var near_: float = gap(f)
 	var still: bool = Rules.held(f,"radicato")>0. or f.root>0. or Rules.held(f,"rallentato")>0.
-	if near_<FROM and (still or near_<3.5 or Rules.quarry(g,f)!=0):
+	if near_<FROM and (still or Rules.quarry(g,f)!=0):
 		var out := flat(g.hero.position-f.actor.position).normalized()
 		for turn in [0.,.6,-.6,1.2,-1.2,1.8,-1.8]:
 			var p: Vector3 = g.hero.position+out.rotated(Vector3.UP,turn)*2.5

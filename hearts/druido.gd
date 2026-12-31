@@ -40,7 +40,7 @@ func start(_c):
 	locked_ = false
 
 func shape() -> int: return c.trade.shape
-func turn(r) -> Array: return HANDS[shape()][0] if r[0]=="mano_1" else (HANDS[shape()][1] if r[0]=="mano_2" else r)
+func guise(r) -> Array: return HANDS[shape()][0] if r[0]=="mano_1" else (HANDS[shape()][1] if r[0]=="mano_2" else r)
 func weapon() -> float: return [.4,1.,.6][shape()]
 func known_blows() -> bool: return false
 func rest(id,n) -> float: return .3 if wheel>0. and id.begins_with("f_") else n

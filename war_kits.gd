@@ -31,9 +31,9 @@ const OFF := 0.
 # common enemy lasts about 25 seconds for everybody and nobody walks through
 # the Champion of the yard untouched. [damage, wounds]
 const TUNE := {
-	"guerriero":[.95,1.9],"barbaro":[.6,1.1],"paladino":[.95,1.9],"monaco":[.8,1.],"ladro":[1.,.95],"ranger":[.76,1.],"branco":[.52,1.3],
-	"burattinaio":[.9,1.2],"mago":[1.2,.72],"stregone":[.68,1.2],"warlock":[1.35,1.],"druido":[1.12,1.1],"bardo":[1.05,1.],"chierico":[1.75,1.],
-	"negromante":[.88,1.2],"emomante":[1.05,1.],"tessitore":[1.35,1.],"onironauta":[1.08,1.6],"forgiatore":[.66,1.4],"architetto":[1.5,1.],"cartografo":[1.,1.1]}
+	"guerriero":[.95,1.9],"barbaro":[.66,.7],"paladino":[1.3,1.6],"monaco":[1.4,.72],"ladro":[1.5,.65],"ranger":[1.35,.65],"branco":[.52,1.3],
+	"burattinaio":[1.2,.75],"mago":[1.85,.62],"stregone":[.95,.85],"warlock":[1.35,1.],"druido":[1.5,1.5],"bardo":[2.1,1.],"chierico":[2.7,1.],
+	"negromante":[.88,1.2],"emomante":[1.1,.85],"tessitore":[2.4,.85],"onironauta":[1.,1.6],"forgiatore":[.74,.85],"architetto":[1.5,1.],"cartografo":[1.65,1.]}
 const ALL := {
 "guerriero":{
 	"res":["Furia","flare","e8503a","furia",0.],

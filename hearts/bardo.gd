@@ -119,6 +119,9 @@ func does(id,k):
 			if count("M")>0.: c.aid_all(8.*count("M")*m,12.)
 			verses.pop_front()
 
+func used(_c,slot,_k):
+	if slot<2: note("B" if slot==0 else "A")
+
 var phase_ := 0.
 func tick(_c,dt):
 	stop_ = maxf(0.,stop_-dt)

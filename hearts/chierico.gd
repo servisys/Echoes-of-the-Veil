@@ -126,6 +126,9 @@ func think(f) -> Array:
 	if can("s_vita") and worst<92. and worst>30.: return ["s_vita","tra poco sarà ferito",true]
 	return ["raggio","non c’è niente da prevenire"] if can("raggio") else []
 
+# Healing afterwards is for when the seals were not enough.
+func shy(key) -> bool: return key==KEY_5 and c.a.mate_life(c.weakest(14.))>48.
+
 func moment(id,f) -> String:
 	var t: Array = think(f) if f else []
 	return t[1] if t and t[0]==id else ""

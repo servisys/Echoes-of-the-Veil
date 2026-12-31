@@ -27,7 +27,7 @@ var spec: String:
 # ------------------------------------------------- what war.gd asks a heart
 
 # The row of an ability as it is now: another body has other hands.
-func turn(r: Array) -> Array: return r
+func guise(r: Array) -> Array: return r
 # Price, rest, seconds of casting, shared pause and reach of an ability now.
 func price(_id: String,n: float) -> float: return n
 func rest(_id: String,n: float) -> float: return n
