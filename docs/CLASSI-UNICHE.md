@@ -1,6 +1,6 @@
 # Ventuno classi, ventuno modi di giocare
 
-Stato al 31 dicembre 2026. Lavoro locale: niente è stato pubblicato, unito o inviato.
+Stato al 31 dicembre 2026. Matteo ha chiesto di metterle in produzione con la versione successiva alla 0.1.364.1230.
 
 Ogni classe ha una meccanica che nessun'altra possiede e che si usa di continuo, non ogni due minuti. Le tre specializzazioni cambiano il modo di usarla. Tutte e 21 sono **giocabili** nel combattimento tattico, da soli.
 
@@ -389,10 +389,10 @@ Dopo questa tabella il Bardo è stato rallentato (ora 35, 48, 53 e 191 secondi).
 - **Capitoli iniziali più lunghi.** Per alcune classi durano di più, per esempio il Guerriero umano circa 300 secondi contro 174.
 - **Mago nel mondo aperto.** Seguire i consigli gli conviene poco contro i gruppi di livello 5.
 - **Gruppi con altri giocatori.** Portare lì le meccaniche nuove è un lavoro a parte.
-- **Disegno sullo schermo.** Lo strumento della classe disegna cerchi e archi a ogni fotogramma. Un altro lavoro in corso li sostituisce con immagini pronte, più leggere per il telefono: vanno uniti i due.
+- **Disegno sullo schermo.** Lo strumento della classe usa le immagini pronte di `rounds.gd`, più leggere per il telefono. Il guadagno non è stato misurato su un telefono vero.
 
 ## Dove si trova
 
 Una classe è un solo file: `hearts/<classe>.gd`, con testi, tasti, regole, specializzazioni, consigli e strumento sullo schermo. `hearts/heart.gd` è la base comune. La taratura sta in `war_kits.gd`: `TUNE` a livello 10, `YOUNG` ai primi livelli, `FOUNDRY` nell'incursione.
 
-Ramo locale `claude/project-thread-3yuqy3`, sopra `4e36813d54`. Account, Cloudflare, VPS, aggiornamenti automatici e pubblicazione non sono stati toccati.
+Ramo `claude/project-thread-3yuqy3`, sopra `542838bf69` (0.1.364.1230). Account, Cloudflare, VPS, aggiornamenti automatici e pubblicazione non sono stati toccati.
