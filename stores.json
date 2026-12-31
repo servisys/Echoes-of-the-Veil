@@ -1,0 +1,12 @@
+{
+	"ram":["assets/characters/ram.glb","assets/materials/mounts/ram.webp","assets/materials/mounts/ram_n.webp"],
+	"cat":["assets/characters/cat.glb","assets/materials/mounts/cat.webp"],
+	"bones":["assets/characters/bones.glb"],
+	"boar":["assets/characters/boar.glb","assets/materials/mounts/boar.webp","assets/materials/mounts/boar_n.webp"],
+	"wolf":["assets/characters/wolf.glb","assets/materials/mounts/wolf.webp","assets/materials/mounts/wolf_n.webp"],
+	"pony":["assets/characters/pony.glb","assets/materials/mounts/pony.webp","assets/materials/mounts/pony_n.webp"],
+	"bear":["assets/characters/bear.glb","assets/materials/mounts/bear.webp","assets/materials/mounts/bear_n.webp"],
+	"moose":["assets/characters/moose.glb","assets/materials/mounts/moose.webp","assets/materials/mounts/moose_n.webp"],
+	"bison":["assets/characters/bison.glb","assets/materials/mounts/bison.webp","assets/materials/mounts/bison_n.webp"],
+	"rhino":["assets/characters/rhino.glb","assets/materials/mounts/rhino.webp","assets/materials/mounts/rhino_n.webp"]
+}

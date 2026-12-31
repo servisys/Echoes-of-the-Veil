@@ -5,6 +5,7 @@ extends RefCounted
 # really crosses the land, so everything along the way is seen.
 const Steed = preload("res://steed.gd")
 const Mounts = preload("res://mounts.gd")
+const Stores = preload("res://stores.gd")
 const Cart = preload("res://cart.gd")
 const Foley = preload("res://foley.gd")
 const Shore = preload("res://isola.gd")
@@ -219,6 +220,10 @@ func whistle(g):
 
 func fetch(g):
 	var id := maxi(0,choice(g))
+	# On the page an animal may still be on its way: the horse stands in for it.
+	if not Stores.ready(Steed.KINDS[id/4].file):
+		Stores.want(Steed.KINDS[id/4].file)
+		id = 0
 	if steed and steed.get_meta("id")!=id:
 		steed.queue_free()
 		steed = null
@@ -567,6 +572,9 @@ func carry(g,dt: float,dir: Vector3):
 
 func tick(g,dt: float):
 	clock += dt
+	if mine>=0:
+		# Long before it is called.
+		Stores.want(Steed.KINDS[mine/4].file)
 	rise = move_toward(rise,1. if mode==HORSE else (.75 if mode==CART else (.1 if mode==BOAT else 0.)),dt*2.4)
 	if active() and not passive() and not able(g):
 		leave(g)
