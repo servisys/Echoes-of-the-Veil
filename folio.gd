@@ -5,7 +5,7 @@ extends RefCounted
 const Emblem = preload("res://emblem.gd")
 const Glass = preload("res://glass.gd")
 # Pages that stand in two columns on a phone: medallions and their card.
-const PAIRED := [0,3,6,10,11]
+const PAIRED := [0,3,6,10,11,12]
 const TABS := [[0,"treasure-chest","Equipaggiamento e zaino","SheetTab0"],[3,"star-four-points","Talenti","Talents"],[10,"map-marker-path","Classe","SheetTab10"],[11,"ghost","Velo","SheetTab11"],[5,"human-male","Patto","SheetTab5"],[6,"book-open-variant","Diario","SheetTab6"],[9,"compass-rose","Mappa","SheetTab9"],[2,"sack","Mercanti","SheetTab2"],[7,"cog","Opzioni","SheetTab7"]]
 # Last medallion touched on each page.
 static var picked := {}
@@ -75,7 +75,7 @@ static func shell(g,tab: int) -> VBoxContainer:
 			b.badge = "!"
 		b.pressed.connect(func(): g.CharacterSheet.open(g,page[0]))
 		nav.add_child(b)
-	var heading := words({0:"Zaino" if paired else "Equipaggiamento",3:"Talenti",5:"Patto",6:"Diario",2:"Mercanti",7:"Opzioni",8:"Legami",10:"Classe",11:"Velo"}[tab],27,"f0d6a0")
+	var heading := words({0:"Zaino" if paired else "Equipaggiamento",3:"Talenti",5:"Patto",6:"Diario",2:"Mercanti",7:"Opzioni",8:"Legami",10:"Classe",11:"Velo",12:"Maestro"}[tab],27,"f0d6a0")
 	heading.add_theme_font_override("font",g.skin.TITLE)
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -131,6 +131,7 @@ static func medal(g,page: int,entry: Dictionary,side:=78.) -> Emblem:
 	b.name = entry.id
 	b.symbol = entry.get("icon","star")
 	b.item = entry.get("item",-1)
+	b.mount = entry.get("mount",-1)
 	b.tint = Color(entry.get("tint","7a5a34"))
 	b.side = side
 	b.on = entry.get("on",false)
@@ -236,7 +237,7 @@ static func line(g,page: int,parent: Control,entry: Dictionary):
 		here.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row_.add_child(here)
 	elif entry.has("act"):
-		var go = g.button("Segui",entry.act)
+		var go = g.button("Sulla mappa" if String(entry.id).begins_with("Call") else "Segui",entry.act)
 		go.name = "Follow"
 		go.disabled = entry.get("off",false)
 		go.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -317,6 +318,7 @@ static func show(g,page: int,b: Emblem):
 	var picture := Emblem.new()
 	picture.symbol = b.symbol
 	picture.item = b.item
+	picture.mount = b.mount
 	picture.tint = b.tint
 	picture.on = false
 	picture.locked = b.locked
@@ -373,7 +375,7 @@ static func show(g,page: int,b: Emblem):
 		line.add_child(quit)
 
 # Where a waystone leads: a row of places, one touch goes there.
-# Rows: [name, symbol, tint, call, here].
+# Rows: [name, symbol, tint, call, here, portrait of a mount].
 static func crossroads(g,title: String,rows: Array):
 	g.close()
 	g.reset_touch()
@@ -403,6 +405,7 @@ static func crossroads(g,title: String,rows: Array):
 		b.caption = row[0]
 		b.tooltip_text = row[0]
 		b.side = 128.
+		b.mount = row[5] if row.size()>5 else -1
 		b.lit = row[4]
 		b.on = row[4]
 		b.pressed.connect(g.close if row[4] else row[3])

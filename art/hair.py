@@ -74,7 +74,7 @@ def grow(sex,k,u,seed,steps,long,comb,stiff,fall,layer,w,wave=0.,curl=0.,rise=.3
     """Locks of one style. long, layer: per lock. comb: the way the hair is led at a place."""
     m=[];P0,N0=place(sex,k,u);rng=np.random.default_rng(seed);bvh=SK[sex][2]
     for i in range(len(k)):
-        r=rng.random(6);L=long(P0[i])*(.82+.36*r[0]);gap=.0025+layer*r[1];p=P0[i]+N0[i]*.001;d=unit(N0[i]*rise+comb(p,r));P=[p];N=[N0[i]];ph=r[2]*6.28
+        r=rng.random(6);L=long(P0[i])*(.82+.36*r[0]);gap=.0045+layer*r[1];p=P0[i]+N0[i]*.001;d=unit(N0[i]*rise+comb(p,r));P=[p];N=[N0[i]];ph=r[2]*6.28
         for j in range(1,steps):
             f=comb(p,r);d=unit(d*stiff+f*(1-stiff)+np.array([0,0,-fall*(j/steps)]));q=p+d*L/(steps-1)
             if wave:s_=unit(np.cross(d,N[-1]));q=q+s_*wave*math.sin(ph+j*1.5)*L/steps
@@ -84,7 +84,19 @@ def grow(sex,k,u,seed,steps,long,comb,stiff,fall,layer,w,wave=0.,curl=0.,rise=.3
             q,n=lift(bvh,q,gap*min(1,j/2));q=body(q)
             if q[2]<1.53:n=unit(np.array([q[0],(q[1]+.02),.0]))
             p=q;P.append(p);N.append(n)
-        P=np.array(P)
+        P=np.array(P);short=False
+        if face:
+            # A lock that would cross the face ends at the brow.
+            bad=np.flatnonzero((P[:,2]<face-.004)&(np.abs(P[:,0])<.046)&(P[:,1]<-.070))
+            if face<1.69 and not len(bad):bad=np.flatnonzero((P[:,0]*P0[i][0]<0)&(P[:,2]<1.74)&(P[:,1]<-.040))
+            if len(bad):
+                t=np.linspace(0,max(1,bad[0]),steps);P=np.stack([np.interp(t,np.arange(steps),P[:,q]) for q in range(3)],1);N=list(unit(np.stack([np.interp(t,np.arange(steps),np.array(N)[:,q]) for q in range(3)],1)))
+                # A stump is worse than nothing: it stays under the skin.
+                if bad[0]<steps*.4:P=P[:1]-np.array(N[:1])*.012+(P-P[:1])*.02;short=True
+        for _ in range(0 if short else 3):
+            # No corners: hair bends, it does not fold.
+            P[1:-1]=.25*P[:-2]+.5*P[1:-1]+.25*P[2:]
+            for j in range(1,steps):P[j]=body(lift(bvh,P[j],gap*min(1,j/2))[0])
         if curl:
             D=unit(np.gradient(P,axis=0));A=np.array(N);S=unit(np.cross(D,A));t=np.arange(steps)[:,None];a=ph+t*1.75;g=curl*np.minimum(1,t/2.);P=P+S*np.cos(a)*g+A*(np.sin(a)*.8+.6)*g
         m.append((P,np.array(N),w*(.75+.5*r[3]),int(r[4]*3),.72+.5*r[5]))
@@ -93,7 +105,7 @@ crownp=np.array([.012,.022,1.79])
 def down(p,back_=0.,out_=0.):
     n=unit(p-MID);d=np.array([0,back_,-1.])+np.array([n[0],n[1],0])*out_;return unit(d-n*(d@n)*.8)
 def whorl(p,front=.6):
-    d=p-crownp;d=np.array([d[0],d[1],-.01]);n=unit(p-MID);g=unit(d+np.array([0,-front*.05,0]));g=g+np.array([0,0,-1.])*sm(1.77,1.66,p[2]);return unit(g-n*(g@n)*.9)
+    d=p-crownp;d=d+np.array([0,.014,0])*(np.hypot(d[0],d[1])<.012);d=np.array([d[0],d[1],-.01]);n=unit(p-MID);g=unit(d+np.array([0,-front*.05,0]));g=g+np.array([0,0,-1.])*sm(1.77,1.66,p[2]);return unit(g-n*(g@n)*.9)
 def swept(p,side=.0,up_=0.):
     n=unit(p-MID);g=np.array([side+n[0]*.25,1.,up_]);g=g+np.array([0,0,-.9])*sm(1.75,1.62,p[2]);return unit(g-n*(g@n)*.9)
 def to(p,q,out_=.0):
@@ -154,7 +166,7 @@ def styled(sex):
     k=R(520,8);make(8,grow(sex,*k,8,9,lambda p:np.linalg.norm(TIE-p)*1.02,lambda p,r:to(p,TIE,.02),.30,0.,.010,.0165,rise=.15)+band(TIE+np.array([0,.004,0]),.017,.0045)+tail_(TIE,np.array([.012,.150,1.395]),60,8,.0175,.022,.050))
     k=R(520,9);make(9,grow(sex,*k,9,10,lambda p:np.linalg.norm(NAPE-p)*1.06,lambda p,r:to(p,NAPE,.02),.32,0.,.010,.0165,rise=.15)+braid(NAPE+np.array([0,.004,.012]),np.array([.0,.140,1.270]),.0125)+band(np.array([0,.142,1.290]),.013,.004)+tail_(np.array([0,.141,1.285]),np.array([.004,.146,1.235]),14,9,.012,.008,.0,5))
     # 10 curls
-    k=R(560,10);make(10,grow(sex,*k,10,10,lambda p:.070+.026*topz(p),lambda p,r:unit(unit(p-MID)*.45+np.array([0,.10,-.75]))+jig(r,.5),.55,.22,.024,.0165,curl=.0070,rise=.95))
+    k=R(820,10);make(10,grow(sex,*k,10,12,lambda p:.070+.026*topz(p),lambda p,r:unit(unit(p-MID)*.45+np.array([0,.10,-.75]))+jig(r,.5),.55,.22,.024,.0105,curl=.0070,rise=.95))
     # beards, short and long
     k=R(330,21,jaw);make('beard1',grow(sex,*k,21,5,lambda p:.022+.010*sm(-.10,-.14,p[1]),lambda p,r:unit(np.array([unit(p-MID)[0]*.25,-.30,-1.]))+jig(r,.45),.45,.10,.007,.0095,rise=.55),soft=.006,rule=jaw)
     def chin(p,r):return unit(np.array([-p[0]*4.5,-.30 if p[2]>1.50 else -.05,-1.]))+jig(r,.32)

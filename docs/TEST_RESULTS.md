@@ -163,3 +163,53 @@ The official committed release gate repeated all 32 checks and both touch tests 
 Physical mobile testing, iOS compilation, Android package refresh and real-device profiling were not performed for this Web revision. Characters and buildings remain procedural stylized assets. Source and deployment details are recorded in PROJECT_STATUS.md.
 
 Twenty-one classes, 2026-12-25, branch at f7b83d0. `release-web.sh --check`: all 70 tests PASS, Web export and drawing in Chromium passed, rc 0. `tests/party.sh` PASS for both clients (battle, classes, sigils, restart), `tests/private.sh` and `tests/access.sh` PASS; run them one at a time, they share a port and a loaded machine makes them time out. `tests/duel_classes.gd -- --all` 63 of 63 paths win, `-- --rise` 30 of 30 fights with evolutions. The site as a phone sees it (950×368, Android) opened the new creation, chose a class by touch, went to the whole screen at the first touch and did not go back in after leaving it; no console errors. The single file opened `?prova=classi` from disk. Not tried: a real Pixel or iPhone, balance by a person.
+
+Living Valbruma, 2026-12-29, local branch from 0046ba7, headless on Linux. The 82 tests of the release list pass, as they did before the work. New: `valbruma_viva` (clock, waits, saves, old journeys, people), `valbruma_storie` (three chains and three class stories to the end, as three characters), `valbruma_eventi` (events both ways, hidden places), `valbruma_misure` and `valbruma_scontro`, all PASS. After that run only the choice of the next event was corrected (`living.gd` `fresh`), and `valbruma_viva` and `valbruma_eventi` were run again.
+
+`valbruma_scontro`, four classes twice each at level 5, whoever follows the advice against whoever presses at random: wolves 8 and 8 wins of 8, life lost 0 against 20; custom house 8 and 5, 49 against 129; Vidone 8 and 3, 49 against 159; Fourth Voice 8 and 8, 6 against 41. Following the advice, each of the 21 classes beat the custom house and Vidone once at level 5; warrior and mage also at levels 1, 3, 8 and 12.
+
+Not run: Web export, any browser, any phone, two clients.
+
+Living regions, 2026-12-30, branch claude/project-thread-xeahoe, headless on Linux. The 124 checks of the list pass on d41e221 (six lands, dwarf city merged): 123 at the first run, `nevi` when run again alone, since its longest step of the crossing was 172 ms with others running and 93 ms alone (limit 150). After that Selva Alta and the plain of the reapers were added and 30 checks of what they touch were run: all PASS. The whole list was not run again.
+
+`contrade_scontro`, four classes twice each, whoever follows the advice against whoever presses at random, wins of 8 and life lost: Elvio (level 7) 8, 34 against 2, 139; Fulgenzio (level 9) 8, 36 against 7, 130; scarecrows 8, 28 against 8, 116.
+
+`contrade_misure`: step 2.1 to 4.8 ms, 95 of 100 within 6.5 ms, 689 MB, opening 4.9 s.
+
+Not run: Web export, any browser, any phone, two clients.
+
+Fourteen living regions, 2026-12-30, commit 9846b0c, headless on Linux. All 168 checks of the list pass at the first run (158 of 158 on cfec78c, with twelve regions). `contrade_misure`, alone: mean step 2.0 to 5.7 ms, 95 of 100 within 8.2 ms at worst, 752 MB, opening 5.2 s; with eight regions it was 2.1 to 4.8 ms and 689 MB.
+
+`contrade_scontro`, four classes twice each, advice followed against random, wins of 8 and life lost: Anselmo 8, 55 against 4, 113; Crispino 8, 40 against 4, 127.
+
+Not run: Web export, any browser, any phone, two clients, the graphics card, `cloud.mjs`, `access`, `vps.sh`.
+
+Seventeen living regions, 2026-12-30, commit cab6ffd, headless on Linux. All 183 checks of the list pass. The first round, on 8da0096, gave 178: enemies of the new borgo joined the duels of the road (`bane`, `factions`, `slow`) and the wider island reached the crypt of the pacts (`sigils`, `party_guide`); both corrected in the game, the tests are untouched. `contrade_misure`, alone: mean step 1.4 to 5.6 ms, 95 of 100 within 7.6 ms at worst, 772 MB, opening 5.2 s. Obstacles of the valley are now looked up by squares (`close_by` in `valley.gd`): 60,000 random points give the same answer as before.
+
+`contrade_scontro`, wins of 8 and life lost, advice followed against random: Ser Cauto 8, 49 against 2, 121; Prospero 8, 48 against 6, 120; Capitan Domani 8, 28 against 6, 161.
+
+Not run: Web export, any browser, any phone, two clients, the graphics card, `cloud.mjs`, `access`, `vps.sh`.
+
+Great stories, living Secca, diary, 2026-12-31, headless on Linux. The whole list, 204 checks on 72d2644: 203 pass at the first run. `duel_classes` failed: the Bastione won but never raised the shield, because the advice now finds the way out on uneven ground (before, a slope counted as a wall). Corrected in the advice (`duel_lore.gd`: Fermezza from 1.6 seconds before the blow, it was 1.4), the test is untouched; `duel_classes` passes again. Its longer form `--all`, not in the list, gives two paths out of measure among 63, both won: Onironauta of illusions, 54 seconds without its two arts of escape, which it no longer needs (40 before), and Forgiatore artificiere, 24.5 seconds against a least of 25.
+
+New: `approdo` (the arrow round the dunes), `chi_cerca` (who looks for the hero), `prove` (each trial address opens its own trial; `cenereviva`, `saleviva`, `monteviva`, `isolaviva` and `mareviva` used to open the older one of the same name).
+
+`contrade_scontro`, four classes once each, the twelve bosses of the great stories: whoever follows the advice wins 48 of 48, random 22 of 48. Salvo Errore of the Secca, twice each: 8 of 8, random 6 of 8. `contrade_misure` alone on 72d2644: 862 MB, Secca 1.7 ms a step.
+
+Not run: Web export, any browser, any phone, two clients, the graphics card, `cloud.mjs`, `access`, `vps.sh`.
+
+Browser, 2026-12-31, Web export of 84dd20a in Chromium with drawing done by the processor: 25 of 25 trial addresses open without an error, pictures looked at. Not a phone, not Safari, not a graphics card.
+
+Soprabruma and Bassavolta, 2026-12-31, headless on Linux. `tactics` failed on the tree joined with the infrastructure branch: people of the living Terre di Cenere walked into its fight. No defect of the game; the test already left out the older camps and now leaves out the living ones too, and passes (719 against 118).
+
+New: `cielo` and `fondo` (what only those two places do), and both in `approdo`, `contrade`, `contrade_storie`, `contrade_scontro`, `contrade_misure`, `prove`. In `fondo`: the door shut before the aviary is free and open after, the walls of before and the ways of after, a save made below that reopens there, the ceiling that hits whoever stands still and never whoever moves.
+
+`contrade_scontro`, four classes twice each, wins of 8 and life lost, advice followed against random. Soprabruma: Ser Cerimonio 8 against 3, guards 8 against 6, emptied ones 8 against 8. Bassavolta: Mastro Ancora 8, 32 against 4, 173; guards 8, 46 against 6, 140; the ones of the vein 8, 14 against 8, 40.
+
+Facciavista and the Guardaroba del Re, 2026-12-31, headless on Linux: `citta` (boards up before the ending and down after, the arrow followed from the square to both quarters, the walls of the court still solid, a save made there that reopens there, statues that hit whoever moves and never whoever stands still), and the place in the general tests. Fights, as above: Madama Gruccia 8, 39 against 4, 158; guards 8, 32 against 6, 152; the wax ones 8, 5 against 8, 44.
+
+`contrade_misure` alone with all the regions built in one journey: 891 MB, up to 4.7 ms a step. Before, the crowded Salotto dei Lutti took 6.4, over the limit of 6: the arrow that says where to escape asked every living region about every point. It now looks once for what may hurt (`threats` in `combat_guide.gd`); 298 of 298 answers are the same as before.
+
+Full suite on d130f7e, 229 checks: 228 pass, the other was that measure. After the change `contrade_misure` passes alone, and the 13 tests that use the way out pass again. In Chromium, drawing done by the processor, `cieloviva`, `fondoviva` and `cittaviva` open without an error.
+
+Lands outgrown, 2026-12-31, commit 16265d8, headless on Linux. Full suite, 231 checks: 230 pass. `raid` failed once, the cleric lost; the same test had passed an hour before on the same code. That fight does not repeat itself exactly even with the same seed: run again ten times it is won ten times, and ten of ten on 80c91ca, before this change. New: `outgrown` (points whole near the land and fewer far above, fame whole, saves of before, trials, map, diary) and `reckon` (everything done once still reaches level forty). This round also covers the change of the night to the way out of danger. Not run: browser, phones, two clients.

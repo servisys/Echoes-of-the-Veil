@@ -14,8 +14,13 @@ HERE=os.path.dirname(os.path.abspath(__file__));sys.argv=sys.argv[:1]
 code=open(os.path.join(HERE,'kin.py')).read().split('OUT=[]')[0]
 exec(compile(code,os.path.join(HERE,'kin.py'),'exec'),globals())
 # These ears are seen beside the hair, so they are longer than under a helm.
-def eared(c):return elf(c,1.35)
-RACE=(human,eared,dwarf,beast,dead);PAINT=(p_human,p_elf,p_dwarf,p_beast,p_dead);
+RACE=(human,eared,dwarf,beast,dead,orc,goblin,hill,iron,halfelf,halforc,troll);PAINT=(p_human,p_elf,p_dwarf,p_beast,p_dead,p_orc,p_goblin,p_hill,p_iron,p_human,p_halforc,p_troll)
+# ONLY=8,9 makes the heads of those origins alone; visage_pack.gd adds them to
+# the others, which stay as they are to the last byte.
+ONLY=[int(i) for i in os.environ.get('ONLY','').split(',') if i]
+# HAIR=1 grows the hair alone, after a change to hair.py.
+HAIR=bool(os.environ.get('HAIR'))
+
 B=json.load(open(PACK+'/public/data/models/human_full_size.json'));BASE=np.array(B['vertices']).reshape(-1,3)
 Z=np.load(TARGETS)
 def target(*names):
@@ -103,7 +108,14 @@ CROP=(.625,.14,.999,.86)
 OWN=[],[('head/head-scale-vert-incr',.35),('cheek/l-cheek-bones-incr',.8),('cheek/r-cheek-bones-incr',.8),('chin/chin-width-decr',.5),('head/head-triangular',.5),('eyes/eye-corner2-up',.5)],\
  [('head/head-square',.7),('chin/chin-width-incr',.7),('chin/chin-prominent-incr',.5),('nose/nose-volume-incr',.7),('forehead/forehead-nubian-decr',.0),('head/head-fat-incr',.5)],\
  [('head/head-diamond',.3)],\
- [('cheek/l-cheek-volume-decr',1.),('cheek/r-cheek-volume-decr',1.),('cheek/l-cheek-bones-incr',.8),('cheek/r-cheek-bones-incr',.8),('head/head-fat-decr',.8),('eyes/eye-push1-in',.4),('eyes/eye-bag-in',.6)]
+ [('cheek/l-cheek-volume-decr',1.),('cheek/r-cheek-volume-decr',1.),('cheek/l-cheek-bones-incr',.8),('cheek/r-cheek-bones-incr',.8),('head/head-fat-decr',.8),('eyes/eye-push1-in',.4),('eyes/eye-bag-in',.6)],\
+ [('head/head-square',.8),('chin/chin-width-incr',.9),('chin/chin-prognathism-incr',.9),('chin/chin-prominent-incr',.4),('forehead/forehead-trans-backward',.6),('eyebrows/eyebrows-trans-forward',.8),('eyebrows/eyebrows-angle-down',.6),('nose/nose-width2-incr',.6),('nose/nose-width3-incr',.9),('nose/nose-flaring-incr',.7),('nose/nose-compression-compress',.6),('mouth/mouth-scale-horiz-incr',.7),('mouth/mouth-lowerlip-volume-incr',.5),('eyes/eye-push1-in',.4),('neck/neck-scale-horiz-incr',.6)],\
+ [('head/head-triangular',.6),('chin/chin-triangle',.6),('chin/chin-prominent-incr',.8),('cheek/l-cheek-bones-incr',.9),('cheek/r-cheek-bones-incr',.9),('cheek/l-cheek-volume-decr',.7),('cheek/r-cheek-volume-decr',.7),('nose/nose-hump-incr',1.),('nose/nose-scale-depth-incr',1.),('nose/nose-point-down',1.),('nose/nose-scale-vert-incr',.4),('mouth/mouth-scale-horiz-incr',1.),('mouth/mouth-angles-up',.6),('eyes/eye-scale-incr',.9),('eyes/eye-corner2-up',.8),('neck/neck-scale-horiz-decr',.4)],\
+ [('head/head-round',.8),('head/head-fat-incr',.35),('cheek/l-cheek-volume-incr',.7),('cheek/r-cheek-volume-incr',.7),('chin/chin-height-decr',.4),('nose/nose-point-up',.5),('nose/nose-volume-incr',.3),('eyes/eye-scale-incr',.35),('mouth/mouth-angles-up',.4)],\
+ [('head/head-rectangular',.7),('head/head-scale-vert-incr',.25),('chin/chin-width-incr',.8),('chin/chin-prognathism-incr',1.),('chin/chin-jaw-drop-incr',.4),('forehead/forehead-trans-backward',.9),('eyebrows/eyebrows-trans-forward',1.),('eyebrows/eyebrows-angle-down',1.),('nose/nose-width2-incr',.7),('nose/nose-width3-incr',.7),('nose/nose-hump-incr',.6),('nose/nose-flaring-incr',.8),('mouth/mouth-scale-horiz-incr',.8),('mouth/mouth-angles-down',.8),('cheek/l-cheek-bones-incr',.9),('cheek/r-cheek-bones-incr',.9),('cheek/l-cheek-volume-decr',.6),('cheek/r-cheek-volume-decr',.6),('eyes/eye-push1-in',.6)],\
+ [('head/head-scale-vert-incr',.15),('cheek/l-cheek-bones-incr',.5),('cheek/r-cheek-bones-incr',.5),('chin/chin-width-decr',.25),('head/head-oval',.4),('eyes/eye-corner2-up',.3)],\
+ [('head/head-square',.6),('chin/chin-width-incr',.6),('chin/chin-prognathism-incr',.45),('eyebrows/eyebrows-trans-forward',.5),('nose/nose-width3-incr',.5),('nose/nose-flaring-incr',.4),('mouth/mouth-scale-horiz-incr',.4),('mouth/mouth-lowerlip-volume-incr',.4),('neck/neck-scale-horiz-incr',.4)],\
+ [('head/head-rectangular',.6),('head/head-scale-vert-incr',.5),('chin/chin-prominent-incr',.8),('chin/chin-height-incr',.7),('chin/chin-width-incr',.4),('forehead/forehead-trans-backward',1.),('forehead/forehead-scale-vert-decr',.5),('eyebrows/eyebrows-trans-forward',.9),('nose/nose-scale-vert-incr',1.),('nose/nose-scale-depth-incr',1.),('nose/nose-volume-incr',1.),('nose/nose-point-down',.8),('nose/nose-width2-incr',.6),('mouth/mouth-scale-horiz-incr',1.),('eyes/eye-scale-decr',.5),('eyes/eye-push1-in',.7),('cheek/l-cheek-volume-decr',.7),('cheek/r-cheek-volume-decr',.7)]
 def head(base):
     use=FACES[(base[FACES[:,1:5]][:,:,2].min(1)>1.478)&(UV[FACES[:,6:]][:,:,0].min(1)>CROP[0])&(UV[FACES[:,6:]][:,:,1].min(1)>CROP[1])&(UV[FACES[:,6:]][:,:,1].max(1)<CROP[3])]
     ids=np.unique(use[:,1:5]);at={q:i for i,q in enumerate(ids)};bm=bmesh.new();vs=[bm.verts.new(base[q]) for q in ids];L=bm.loops.layers.uv.new()
@@ -124,7 +136,7 @@ def clear(c,sex,gap=.004):
     return out
 for sex in(0,1):
     base,L=fit(sex);FITS.append((base,L));tree=cKDTree(base[:13380]);bare,ids=head(base);SKULLS.append((np.array([v.co for v in bare.verts]),np.array([[v.index for v in f.verts] for f in bare.faces])));SKULL.append(BVHTree.FromBMesh(bare))
-    for i in range(5):
+    for i in [] if HAIR else ONLY or range(len(RACE)):
         f=RACE[i];own=turn(target(*OWN[i]))*K@L
         for part,bm0 in zip(('Skin','Eyes','Brows'),(bare,HEAD[sex][1],HEAD[sex][2])):
             bm=bm0.copy();bm.verts.index_update();raw=np.array([v.co for v in bm.verts])
@@ -149,6 +161,11 @@ for sex in(0,1):
             if g['col'] is not None:e['c']=pack(np.clip(g['col'],0,2)*127,'u1')
             heads['%s%d%d'%(part,sex,i)]=e
             print('INFO:x',part,sex,i,len(g['raw']),len(g['tri'])//3)
+if HAIR:
+    exec(open(os.path.join(HERE,'hair.py')).read())
+    json.dump(dict(heads={},styles=styles),open(OUTPUT,'w'));sys.exit()
+if ONLY:
+    json.dump(dict(heads=heads,styles={}),open(OUTPUT,'w'));sys.exit()
 def relief(h,name,strength,fine,size=512):
     # Light and shade of a picture read as height, so that a lamp finds it.
     from PIL import Image,ImageFilter

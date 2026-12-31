@@ -71,9 +71,10 @@ func steps(where,wilds_,grain_: Texture2D) -> Array:
 	var list := [func(): terra.trace()]
 	for j in range(0,Ground.ROWS,16):
 		list.append(terra.rise.bind(j,j+16))
+	for j in range(0,Ground.ROWS,46):
+		list.append(func(): terra.survey(sward_of,j,j+46))
 	list.append(func():
 		land.add_child(stage)
-		terra.survey(sward_of)
 		land.scenery.dress(soil)
 		soil.set_shader_parameter("grain",grain)
 		soil.set_shader_parameter("seat",Vector2(C.x,C.z))
@@ -111,8 +112,7 @@ func post_light(p: Vector2,tint:="ffb468"):
 	var r := root(p)
 	put(r,Vector3(0,1.5,0),Vector3(.13,3.,.13),"392b30",1)
 	put(r,Vector3(0,3.02,0),Vector3(.5,.08,.5),"392b30")
-	put(r,Vector3(0,3.3,0),Vector3(.26,.42,.26),"ffcb78")
-	put(r,Vector3(0,3.62,0),Vector3(.56,.26,.56),"393748",0)
+	burner(r,Vector3(0,3.28,0))
 	light(r,Vector3(0,3.2,0),Color(tint),1.5,8.)
 	wall(p,.3)
 	seal(r,110.)

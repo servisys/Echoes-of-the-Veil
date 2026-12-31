@@ -315,6 +315,8 @@ func fell(g,key: int,at: Vector3) -> bool:
 		trial = ""
 		sweep.call_deferred(g)
 		g.path.earn(e)
+		# Learnt from who one is, not from the place.
+		g.path.faded -= roundi(3*g.path.FAME_WORTH*(1.-g.Ranks.share(g)))
 		g.path.renown += 3
 		g.impact.sigils.burst(g.land,at,g.path.job,Color(Evolutions.page(e).tint),1.6,true)
 		g.save()
@@ -485,9 +487,9 @@ func guide(g,q):
 		match trial:
 			"trace": return q.step(g,name,target(g),1.,"Segno %d/%d • %d s"%[count+1,l.trail.size(),maxi(0,ceili(l.time-clock))],"",[],"Corri da un segno all’altro prima che svaniscano."+stop)
 			"vigil": return q.step(g,name,l.at,TOUCH,"Torna nel cerchio","Resta fermo • %d s"%maxi(0,ceili(l.time-clock)),[],"Non muoverti finché la veglia non è finita."+stop)
-			"beat": return q.step(g,name,l.at,TOUCH+1.,"Torna alla pietra","T Batti quando il cerchio si chiude • %d/%d"%[count,l.hits],[KEY_E],"Un cerchio si stringe sull’oggetto: premi quando lo tocca."+stop)
-		return q.step(g,name,l.at,TOUCH,"Raggiungi "+l.where,"T Ascolta "+l.who,[KEY_E],l.rumor+stop)
-	return q.step(g,Evolutions.page(id()).name,spot()[0],TOUCH,"Raggiungi "+spot()[1],"T Comincia il rito",[KEY_E],Evolutions.page(id()).whisper+stop)
+			"beat": return q.step(g,name,l.at,TOUCH+1.,"Torna alla pietra","F Batti quando il cerchio si chiude • %d/%d"%[count,l.hits],[KEY_E],"Un cerchio si stringe sull’oggetto: premi quando lo tocca."+stop)
+		return q.step(g,name,l.at,TOUCH,"Raggiungi "+l.where,"F Ascolta "+l.who,[KEY_E],l.rumor+stop)
+	return q.step(g,Evolutions.page(id()).name,spot()[0],TOUCH,"Raggiungi "+spot()[1],"F Comincia il rito",[KEY_E],Evolutions.page(id()).whisper+stop)
 
 # --------------------------------------------------------------- the places
 

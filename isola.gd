@@ -47,6 +47,8 @@ var spawned := 0
 var previous := Vector2.ZERO
 var respite := 0.
 var inside := false
+# The ground that came up when the story was over, see isola_vita.gd.
+var wider = null
 var solid := []
 var scene := Scene.new()
 var nives: Node3D
@@ -73,12 +75,18 @@ func restore(data):
 	tracked = data.get_value("isola","tracked",false)==true and step<DONE
 
 static func within(at: Vector3) -> bool:
-	return absf(at.z-C.z)<45. and absf(at.x)<45.
+	# The crypt of the pacts lies 50 m south of here.
+	return at.z-C.z>-52. and at.z-C.z<42. and absf(at.x)<84.
 
 func open(g) -> bool:
 	return g.stage>=3 and not g.party and (step>CALL or g.path.renown>=FAME)
 
 func hold(target: Vector3) -> Vector3:
+	var older := bounds(target)
+	return stay_out(wider.hold(target,older) if wider else older)
+
+# The shore of the first island.
+func bounds(target: Vector3) -> Vector3:
 	var v := target-C
 	v.y = 0.
 	var pier: bool = absf(v.x)<1.6 and v.z>22.
@@ -87,6 +95,11 @@ func hold(target: Vector3) -> Vector3:
 		v.z = minf(v.z,32.2)
 	else:
 		v = v.limit_length(Scene.shore(atan2(v.x,v.z))-.7)
+	return C+v
+
+# Out of stones, trunks and the open grave.
+func stay_out(target: Vector3) -> Vector3:
+	var v := target-C
 	if solid.is_empty():
 		for block in scene.stage.get_parent().blockers:
 			if within(Vector3(block.x,0,block.z)):
@@ -162,6 +175,9 @@ func foe(g,key: int,kind: int,at: Vector3,title: String,vital: int):
 func drowned(g,key: int,at: Vector3,awake:=false):
 	var weeper: bool = key%4==3
 	var f = foe(g,key,Husk.MOURNER if weeper else Husk.HUSK,at,"Annegata" if weeper else "Annegato",80 if weeper else 105)
+	if key>=PUPIL and key<MASTER:
+		# They come for as long as the lesson lasts.
+		f.set_meta("raised",true)
 	f.alert = awake
 	f.wait = .6+.35*(key%3)
 	return f
@@ -497,11 +513,15 @@ func settle(g,choice: int):
 # ---------------------------------------------------------------- guidance
 
 func guiding(g) -> bool:
-	return not g.spirit and open(g) and (within(g.hero.position) or tracked)
+	return not g.spirit and open(g) and (within(g.hero.position) and not (step==DONE and g.vite.leading(g)) or tracked)
 
 func target(g) -> Vector3:
 	if not within(g.hero.position):
 		return BOAT
+	return aim(g)
+
+# The same from anywhere: the map asks as well.
+func aim(g) -> Vector3:
 	var best := INF
 	var spot := Vector3.ZERO
 	for key in g.foes:
@@ -531,28 +551,28 @@ func guide(g,q):
 	var chapter := "L’isola dei Sei"
 	var goal := target(g)
 	if not within(g.hero.position):
-		return q.step(g,chapter,BOAT,2.4,"Raggiungi la barca nera sulla riva, a est del ponte","T Salpa verso l’isola",[KEY_E],"Un’isola è riemersa dal lago. Sei maestri vi sono sepolti, e uno di loro faceva il tuo mestiere.")
+		return q.step(g,chapter,BOAT,2.4,"Raggiungi la barca nera sulla riva, a est del ponte","F Salpa verso l’isola",[KEY_E],"Un’isola è riemersa dal lago. Sei maestri vi sono sepolti, e uno di loro faceva il tuo mestiere.")
 	var combat = preload("res://combat_guide.gd")
 	var job: int = g.path.job
 	match step:
 		BELLS:
 			var i := bell_near(g)
 			if i>=0 and not guarded(g,i):
-				return q.step(g,"Le campane del lago",goal,2.6,"","T Suona la campana",[KEY_E],"Suona le tre campane per svegliare i maestri.")
+				return q.step(g,"Le campane del lago",goal,2.6,"","F Suona la campana",[KEY_E],"Suona le tre campane per svegliare i maestri.")
 			return combat.describe(q,g,"Le campane del lago • %d/3"%((rung&1)+((rung>>1)&1)+((rung>>2)&1)),goal,"Libera una campana e suonala","Tre campane dondolano da sole sull’isola. Gli Annegati le tengono ferme. Abbattili e poi suona. Nives, vicino al molo, sa perché.")
 		STONE,CHOICE:
-			return q.step(g,"Il cerchio dei Sei",goal,3.,"Raggiungi la pietra accesa","T Ascolta "+NAMES[job],[KEY_E],"Nel cerchio di pietre si è accesa quella del tuo mestiere.")
+			return q.step(g,"Il cerchio dei Sei",goal,3.,"Raggiungi la pietra accesa","F Ascolta "+NAMES[job],[KEY_E],"Nel cerchio di pietre si è accesa quella del tuo mestiere.")
 		LESSON:
 			return combat.describe(q,g,"%s • %d/%d"%[NAMES[job],tally,NEED[job]],goal,RULES[job],RULES[job]+".")
 		DUEL:
 			return combat.describe(q,g,NAMES[job],goal,"Torna nel cerchio e affronta "+NAMES[job],"Il maestro combatte come te, ma meglio. Guarda la terra che si spacca: ventaglio, cerchio e anello arrivano sempre nello stesso ordine.")
 		GRAVE:
-			return q.step(g,"La settima tomba",goal,3.4,"Segui il sentiero oltre il cerchio","T Leggi la lapide",[KEY_E],"Sei rintocchi e un silenzio. In fondo all’isola c’è una settima tomba.")
+			return q.step(g,"La settima tomba",goal,3.4,"Segui il sentiero oltre il cerchio","F Leggi la lapide",[KEY_E],"Sei rintocchi e un silenzio. In fondo all’isola c’è una settima tomba.")
 		SEVENTH:
 			return combat.describe(q,g,"Il Settimo",goal,"Affronta il Settimo","Cambia mestiere a ogni serie di colpi, come se fossero sei. A metà vita diventa più veloce.")
 		MERCY:
-			return q.step(g,"Il Settimo",goal,3.4,"Avvicinati al Settimo","T Decidi",[KEY_E],"Tiene i ricordi che ti mancano. Accoglierli dona un ultimo respiro. Lasciarlo dormire rende più leggero il ritorno dalla morte.")
-	return q.step(g,chapter,LAND,2.2,"Il molo riporta a valle","T Torna a valle",[KEY_E],"I sei maestri riposano. Puoi tornare sull’isola quando vuoi.")
+			return q.step(g,"Il Settimo",goal,3.4,"Avvicinati al Settimo","F Decidi",[KEY_E],"Tiene i ricordi che ti mancano. Accoglierli dona un ultimo respiro. Lasciarlo dormire rende più leggero il ritorno dalla morte.")
+	return q.step(g,chapter,LAND,2.2,"Il molo riporta a valle","F Torna a valle",[KEY_E],"I sei maestri riposano. Puoi tornare sull’isola quando vuoi.")
 
 func journal(g) -> String:
 	if step==CALL:
@@ -622,7 +642,9 @@ func show(g):
 		air(g)
 	else:
 		clear(g)
+		preload("res://approdo.gd").open_up(g.land,Vector2.ZERO,scene.shore_paint)
 		g.land.atmosphere.fog_density = g.land.HAZE
+		g.land.atmosphere.ambient_light_energy = g.land.FILL_FORCE
 		if not g.spirit:
 			g.land.road.tower.air(g)
 
@@ -630,7 +652,12 @@ func air(g):
 	var a: Environment = g.land.atmosphere
 	a.fog_density = .022
 	a.fog_light_color = Color("2a7480") if g.spirit else Color("39434f")
+	a.ambient_light_energy = g.land.FILL_FORCE
 	a.ambient_light_color = Color("7f95ab")
+	if wider and not g.spirit:
+		g.vite.called("isola").shade(a,scene.shore_paint)
+	else:
+		preload("res://approdo.gd").open_up(g.land,Vector2.ZERO,scene.shore_paint)
 
 func refresh(g):
 	if skiff:

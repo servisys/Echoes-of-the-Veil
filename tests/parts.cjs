@@ -4,6 +4,8 @@
 // and one touch goes on; a part that no longer exists opens the page again.
 // usage: node tests/parts.cjs http://127.0.0.1:PORT/
 const { chromium } = require('playwright')
+const { createHash } = require('node:crypto')
+const { gunzipSync } = require('node:zlib')
 ;(async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium', args: ['--enable-unsafe-swiftshader'] })
   try {
@@ -35,7 +37,11 @@ const { chromium } = require('playwright')
     const down = { status: 503, body: '' }
     for (const name of packs) {
       const whole = await read(name), url = `${name}.1`
-      if (!whole.startsWith(name.match(/[0-9a-f]{16}/)[0])) throw Error(`${name} came back different: ${whole}`)
+      // The name is that of the bytes that travel; the game gets them opened.
+      const sent = Buffer.concat(await Promise.all([...new Set((await page.content()).match(RegExp(`${name}\\.\\d+`, 'g')))].sort().map(async part => (await page.request.get(new URL(part, process.argv[2]).href)).body())))
+      const sum = data => createHash('sha256').update(data).digest('hex')
+      if (!sum(sent).startsWith(name.match(/[0-9a-f]{16}/)[0])) throw Error(`${name} has the name of another content`)
+      if (whole !== sum(name.startsWith('veil-phone-') ? gunzipSync(sent) : sent)) throw Error(`${name} came back different: ${whole}`)
       const bytes = await (await page.request.get(new URL(url, process.argv[2]).href)).body()
       const short = { status: 200, body: bytes.subarray(0, 5000) }
       const rest = { status: 206, headers: { 'Content-Range': `bytes 5000-${bytes.length - 1}/${bytes.length}` }, body: bytes.subarray(5000) }

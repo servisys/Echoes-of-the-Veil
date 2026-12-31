@@ -30,6 +30,8 @@ var tracked := true
 var greeted := false
 var clock := 0.
 var inside := false
+# The ground beyond the wrecks, see mare_vita.gd.
+var wider = null
 var rests := {}
 var warned := 0.
 var scene := Scene.new()
@@ -83,7 +85,7 @@ func restore(data):
 
 # The shore, the town or the ship; -1 anywhere else.
 static func place(at: Vector3) -> int:
-	if absf(at.x)<60.:
+	if absf(at.x)<84.:
 		for i in 3:
 			if absf(at.z-[-1700.,-2000.,-2300.][i])<80.:
 				return i
@@ -105,12 +107,16 @@ func count() -> int:
 func hold(target: Vector3) -> Vector3:
 	match place(target):
 		TOWNSHIP:
-			return town.C+town.scene.hold(target-town.C)
+			return town.hold(target)
 		ABOARD:
 			return ship.C+ship.scene.hold(target-ship.C,ship.glass)
 	var v := target-C
 	v.y = 0.
 	v.z = clampf(v.z,Scene.GATE.z+.6,Scene.ARCH.z+.4)
+	if wider:
+		# Along the pan or out on the new ground, then around what is solid.
+		var pan := C+Vector3(clampf(v.x,-Scene.shore(v.z),Scene.shore(v.z)),0,v.z)
+		v = wider.hold(target,pan)-C
 	for i in scene.solid.size():
 		var block: Vector3 = scene.solid[i]
 		if ending==ship.RETURN and scene.standing.has(i):
@@ -118,8 +124,9 @@ func hold(target: Vector3) -> Vector3:
 		var away := Vector3(v.x-block.x,0,v.z-block.z)
 		if away.length()<block.y:
 			v = Vector3(block.x,0,block.z)+(away.normalized() if away.length()>.001 else Vector3.BACK)*block.y
-	var edge := Scene.shore(v.z)
-	v.x = clampf(v.x,-edge,edge)
+	if not wider:
+		var edge := Scene.shore(v.z)
+		v.x = clampf(v.x,-edge,edge)
 	return C+v
 
 # ------------------------------------------------------------- the passage
@@ -622,7 +629,7 @@ func talk(g):
 # ---------------------------------------------------------------- guidance
 
 func guiding(g) -> bool:
-	return not g.spirit and open(g) and (within(g.hero.position) or tracked and step<DONE)
+	return not g.spirit and open(g) and (within(g.hero.position) and not (step==DONE and g.vite.leading(g)) or tracked and step<DONE)
 
 func target(g) -> Vector3:
 	if not within(g.hero.position):
@@ -641,11 +648,18 @@ func target(g) -> Vector3:
 			spot = g.foes[key].actor.position
 	if spot!=Vector3.ZERO:
 		return spot
+	if step==TOWN:
+		return town.target(g)
+	return C+Scene.GATE if step in [HOLD,HELM,CHOICE] else aim(g)
+
+# Where the chapter takes place, wherever the hero is: the map asks as well.
+func aim(g) -> Vector3:
 	match step:
 		LAMPS:
 			if not greeted:
 				return C+Scene.TULLIO
-			best = INF
+			var best := INF
+			var spot := Vector3.ZERO
 			for i in 3:
 				var gap: float = g.hero.position.distance_to(C+Scene.LAMPS[i])
 				if not lit&(1<<i) and gap<best:
@@ -657,45 +671,46 @@ func target(g) -> Vector3:
 		WAKE:
 			return C+Scene.FOOT
 		TOWN:
-			return town.target(g)
+			var goal: Vector3 = town.target(g,true)
+			return town.target(g,false) if goal==town.C+town.Scene.ENTRY else goal
 		HOLD,HELM,CHOICE:
-			return C+Scene.GATE
+			return ship.target(g) if place(g.hero.position)==ABOARD else ship.C+ship.Scene.HEART
 	return LAND
 
 func guide(g,q):
 	var chapter := "Il mare senza acqua"
 	var goal := target(g)
 	if not within(g.hero.position):
-		return q.step(g,chapter,PASS,3.,"Raggiungi l’arco in fondo al Passo del Sale","T Oltrepassa l’arco",[KEY_E],"Sotto l’arco del Sale adesso passa il vento. Dall’altra parte c’è il mare che gli abitanti di Valbruma cercavano di raggiungere.")
+		return q.step(g,chapter,PASS,3.,"Raggiungi l’arco in fondo al Passo del Sale","F Oltrepassa l’arco",[KEY_E],"Sotto l’arco del Sale adesso passa il vento. Dall’altra parte c’è il mare che gli abitanti di Valbruma cercavano di raggiungere.")
 	var combat = preload("res://combat_guide.gd")
 	match place(g.hero.position):
 		TOWNSHIP:
 			if step==TOWN:
 				return town.guide(g,q)
 			if step==DONE:
-				return q.step(g,chapter,goal,2.2,"La porta di Secca dà sulla riva","T Esci",[KEY_E],ship.ENDINGS[ending]+".")
-			return q.step(g,"La nave di Saverna",goal,2.5,"Raggiungi la scala in fondo alla strada","T Sali sulla nave",[KEY_E],"Orsola ti lascia passare. In cima, la luce verde.")
+				return q.step(g,chapter,goal,2.2,"La porta di Secca dà sulla riva","F Esci",[KEY_E],ship.ENDINGS[ending]+".")
+			return q.step(g,"La nave di Saverna",goal,2.5,"Raggiungi la scala in fondo alla strada","F Sali sulla nave",[KEY_E],"Orsola ti lascia passare. In cima, la luce verde.")
 		ABOARD:
 			return ship.guide(g,q)
 	var i := lamp_near(g)
 	if i>=0 and not guarded(g,i):
-		return q.step(g,"Lanterne di via • %d/3"%count(),C+Scene.LAMPS[i],2.8,"","T Accendi la lanterna",[KEY_E],"Tre lanterne segnavano la rotta per il faro.")
+		return q.step(g,"Lanterne di via • %d/3"%count(),C+Scene.LAMPS[i],2.8,"","F Accendi la lanterna",[KEY_E],"Tre lanterne segnavano la rotta per il faro.")
 	match step:
 		LAMPS:
 			if not greeted and goal==C+Scene.TULLIO:
-				return q.step(g,chapter,goal,2.8,"Raggiungi l’uomo accanto al fuoco","T Parla",[KEY_E],"Qualcuno vive sotto una barca rovesciata, vicino all’arco.")
+				return q.step(g,chapter,goal,2.8,"Raggiungi l’uomo accanto al fuoco","F Parla",[KEY_E],"Qualcuno vive sotto una barca rovesciata, vicino all’arco.")
 			return combat.describe(q,g,"Lanterne di via • %d/3"%count(),goal,"Libera una lanterna e accendila","Le statue camminano quando dai loro le spalle: tienile davanti a te. Le tue due abilità principali spezzano la crosta. L’arpione arriva dritto: un passo di lato.")
 		DUEL:
 			return combat.describe(q,g,"Il Nostromo",goal,"Segui il rumore dell’ancora, vicino al faro","Ancora intorno a sé, arpione, onda ad anello, colpo a terra: sempre in quest’ordine. A metà vita sveglia le statue. Non dare loro le spalle.")
 		WAKE:
-			return q.step(g,"Il faro",goal,2.8,"Raggiungi la porta del faro","T Accendi il faro",[KEY_E],"Le tre lanterne bruciano e il Nostromo è caduto. Manca solo la luce grande.")
+			return q.step(g,"Il faro",goal,2.8,"Raggiungi la porta del faro","F Accendi il faro",[KEY_E],"Le tre lanterne bruciano e il Nostromo è caduto. Manca solo la luce grande.")
 		TOWN:
 			return town.guide(g,q)
 	if combat.focus(g):
 		return combat.describe(q,g,chapter,goal,"","")
 	if step<DONE:
-		return q.step(g,chapter,goal,3.2,"Torna alla porta di Secca","T Entra",[KEY_E],"La nave di Saverna è in fondo alla strada di Secca.")
-	return q.step(g,chapter,LAND,2.4,"L’arco riporta al Passo del Sale","T Torna al Passo",[KEY_E],ship.ENDINGS[ending]+". Il tuo dono: "+ship.GIFT_TEXT[ending]+".")
+		return q.step(g,chapter,goal,3.2,"Torna alla porta di Secca","F Entra",[KEY_E],"La nave di Saverna è in fondo alla strada di Secca.")
+	return q.step(g,chapter,LAND,2.4,"L’arco riporta al Passo del Sale","F Torna al Passo",[KEY_E],ship.ENDINGS[ending]+". Il tuo dono: "+ship.GIFT_TEXT[ending]+".")
 
 func journal(_g) -> String:
 	return ["Sotto l’arco del Sale adesso passa il vento.","Tre lanterne di via da riaccendere • %d/3"%count(),"Il Nostromo aspetta vicino al faro.","Il faro si può accendere.","Secca ha aperto la porta • Incarichi %d/3"%town.bits(town.done),"La stiva di Saverna • Specchi %d/3"%town.bits(ship.glass),"Saverna aspetta in fondo alla nave.","Saverna è in ginocchio. Il mare aspetta la tua scelta.",ship.ENDINGS[ending]+" • Dono: "+ship.GIFT_TEXT[ending]][step]
@@ -767,7 +782,9 @@ func show(g):
 		air(g)
 	else:
 		clear(g)
+		preload("res://approdo.gd").open_up(g.land,Vector2.ZERO,scene.shore_paint)
 		g.land.atmosphere.fog_density = g.land.HAZE
+		g.land.atmosphere.ambient_light_energy = g.land.FILL_FORCE
 		if not g.spirit:
 			g.land.road.tower.air(g)
 
@@ -775,7 +792,14 @@ func air(g):
 	var a: Environment = g.land.atmosphere
 	a.fog_density = [.014,.012,.022][stay]
 	a.fog_light_color = Color("2a7480") if g.spirit else Color(["5d6468","50525a","12322f"][stay])
+	a.ambient_light_energy = g.land.FILL_FORCE
 	a.ambient_light_color = Color(["a9b6c2","b9b2ac","7fb0a6"][stay])
+	if stay==SHORE and wider and not g.spirit:
+		g.vite.called("mare").shade(a,scene.shore_paint)
+	elif stay==TOWNSHIP and town.wider and not g.spirit:
+		g.vite.called("secca").shade(a,scene.shore_paint)
+	else:
+		preload("res://approdo.gd").open_up(g.land,Vector2.ZERO,scene.shore_paint)
 
 func refresh(g):
 	for i in 3:

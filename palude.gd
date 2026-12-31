@@ -100,14 +100,14 @@ func fell_common(g,key: int,foe,at: Vector3) -> bool:
 		for s in sunk.duplicate():
 			if s[0]==foe.mate:
 				sunk.erase(s)
-				rests[s[0]] = REST
+				rests[s[0]] = RESTS[1]
 	return false
 
 func haul(g,dt: float):
 	for s in sunk.duplicate():
 		if not g.foes.has(s[3]):
 			sunk.erase(s)
-			rests[s[0]] = REST
+			rests[s[0]] = RESTS[1]
 			continue
 		s[2] -= dt
 		if s[2]>0.:
@@ -351,7 +351,7 @@ func trial_target(g,goal: Vector3) -> Vector3:
 
 func trial(g,q,goal: Vector3) -> String:
 	if torch>0.:
-		return q.step(g,"Via dei bracieri • %d s"%ceili(torch),goal,2.9,"Porta la fiamma al braciere dopo","T Accendi",[KEY_E],"La fiamma vive quindici secondi e un colpo la spegne. Schiva, non combattere.")
+		return q.step(g,"Via dei bracieri • %d s"%ceili(torch),goal,2.9,"Porta la fiamma al braciere dopo","F Accendi",[KEY_E],"La fiamma vive quindici secondi e un colpo la spegne. Schiva, non combattere.")
 	if stretch and not nails&(1<<WISP) and not Combat.focus(g):
 		return trial_guide(g,q,WISP,goal)
 	if burning and not nails&(1<<FLAME) and not Combat.focus(g):
@@ -361,10 +361,10 @@ func trial(g,q,goal: Vector3) -> String:
 func trial_guide(g,q,which: int,goal: Vector3) -> String:
 	match which:
 		WISP:
-			return q.step(g,"Fuochi fatui • %d/%d"%[stretch,Land.WISPS.size()],goal,8.5,"Raggiungi le tre luci","T Segui la luce" if wisp(g)>=0 else "Avvicinati a quella che batte regolare",[KEY_E] if wisp(g)>=0 else [],"Tre luci: una sola è vera. Quella vera pulsa sempre uguale, come un cuore. Le altre tremano a caso.")
+			return q.step(g,"Fuochi fatui • %d/%d"%[stretch,Land.WISPS.size()],goal,8.5,"Raggiungi le tre luci","F Segui la luce" if wisp(g)>=0 else "Avvicinati a quella che batte regolare",[KEY_E] if wisp(g)>=0 else [],"Tre luci: una sola è vera. Quella vera pulsa sempre uguale, come un cuore. Le altre tremano a caso.")
 		FLAME:
-			return q.step(g,"Via dei bracieri • %d/%d"%[burning,Land.FLAMES.size()-1],goal,2.9,"Raggiungi il braciere acceso","T Prendi la fiamma",[KEY_E],"Porta la fiamma da un braciere all’altro. Se ti colpiscono si spegne, ma i bracieri accesi restano accesi.")
-	return q.step(g,"Cerchio dei funghi • %d/5"%bits(alight),goal,9.,"Raggiungi il cerchio","T Tocca il fungo" if cap(g)>=0 else "Accendi tutti e cinque i funghi",[KEY_E] if cap(g)>=0 else [],"Ogni fungo che tocchi cambia anche i suoi due vicini. Falli brillare tutti insieme.")
+			return q.step(g,"Via dei bracieri • %d/%d"%[burning,Land.FLAMES.size()-1],goal,2.9,"Raggiungi il braciere acceso","F Prendi la fiamma",[KEY_E],"Porta la fiamma da un braciere all’altro. Se ti colpiscono si spegne, ma i bracieri accesi restano accesi.")
+	return q.step(g,"Cerchio dei funghi • %d/5"%bits(alight),goal,9.,"Raggiungi il cerchio","F Tocca il fungo" if cap(g)>=0 else "Accendi tutti e cinque i funghi",[KEY_E] if cap(g)>=0 else [],"Ogni fungo che tocchi cambia anche i suoi due vicini. Falli brillare tutti insieme.")
 
 # --------------------------------------------------------- the last fight
 

@@ -17,6 +17,12 @@ const REACH := 16.
 const SIZE := .5
 
 static func build(land,at: Vector3) -> Node3D:
+	# The machine of a group has no shapes to sew: reading them stops it.
+	if OS.has_feature("dedicated_server"):
+		var place := Node3D.new()
+		land.add_child(place)
+		place.position = at
+		return place
 	var actor := preload("res://stride.gd").new()
 	land.add_child(actor)
 	actor.position = at
@@ -37,7 +43,7 @@ static func build(land,at: Vector3) -> Node3D:
 		dyes.append(Color(pow(dye.r,Garb.DEEP),pow(dye.g,Garb.DEEP),pow(dye.b,Garb.DEEP)))
 	dyes[Garb.SKIN] = Visage.bareness(who,Kin.DEAD)
 	dyes[Garb.GLOW].a = 0.
-	body.mesh = Garb.sew(PIECES,dyes)
+	body.mesh = Garb.sew(PIECES,dyes,true)
 	body.skin = look.bound("garb",Garb.skin_)
 	body.material_override = null
 	for id in ["Skirt","Shoes","Boots"]:
@@ -66,6 +72,8 @@ static func build(land,at: Vector3) -> Node3D:
 
 # Turns to whoever comes near and speaks. Called every frame.
 static func attend(actor: Node3D,hero: Vector3,dt: float):
+	if not actor.has_meta("lamp"):
+		return
 	var way := hero-actor.position
 	var gap := Vector2(way.x,way.z).length()
 	if not actor.visible or gap>REACH:

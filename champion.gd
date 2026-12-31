@@ -618,7 +618,7 @@ static func worn_steel() -> StandardMaterial3D:
 
 # Grip, point and travel of the blade, in the world.
 func edge() -> Array:
-	var hand := skeleton.global_transform*skeleton.get_bone_global_pose(skeleton.find_bone("hand_r"))*Transform3D(Basis(Vector3.RIGHT,PI/2.),Vector3(-.03,.085,0.))
+	var hand := skeleton.global_transform*Figure.Posture.place(skeleton,skeleton.find_bone("hand_r"))*Transform3D(Basis(Vector3.RIGHT,PI/2.),Vector3(-.03,.085,0.))
 	return [hand.origin,hand*Vector3(0,1.,0),stroke]
 
 # A push on the trunk, in world space.
@@ -680,6 +680,7 @@ func strike_rate(elapsed: float) -> float:
 	return 7.5/FPS/CONTACT if elapsed<CONTACT else 8.5/FPS/(STRIKE-CONTACT)
 
 func follow(actor,dt: float,travel: float,strike: float,jump: float,roll: float,pace: float):
+	Figure.Posture.seat(self,false)
 	visible = actor.get_node("Leg1").visible
 	if not visible:
 		return
@@ -819,8 +820,6 @@ func follow(actor,dt: float,travel: float,strike: float,jump: float,roll: float,
 # Limbs of whoever sits, for the left side: bone, next bone and where it
 # points. The figure looks toward -z and its left is -x.
 const SEATED := {
-	"horse":[["thigh","calf",Vector3(-.56,-.52,-.62)],["calf","foot",Vector3(.1,-1.,.26)],["foot","ball",Vector3(-.16,-.12,-1.)],
-		["upperarm","lowerarm",Vector3(-.3,-1.,-.12)],["lowerarm","hand",Vector3(.34,-.22,-1.)]],
 	"drive":[["thigh","calf",Vector3(-.24,-.1,-1.)],["calf","foot",Vector3(0.,-1.,-.32)],["foot","ball",Vector3(-.12,-.3,-1.)],
 		["upperarm","lowerarm",Vector3(-.24,-1.,-.42)],["lowerarm","hand",Vector3(.3,-.08,-1.)]],
 	"bench":[["thigh","calf",Vector3(-.2,-.06,-1.)],["calf","foot",Vector3(0.,-1.,-.12)],["foot","ball",Vector3(-.12,-.2,-1.)],
@@ -829,17 +828,16 @@ const SEATED := {
 # Seated on a horse, a cart or a boat: the idle clip breathes underneath and
 # the limbs are laid over it. "lift" is the height of the hips.
 func sit(dt: float,how: Dictionary):
+	if how.has("steed"):
+		straddle(dt,how)
+		return
 	play("Wait" if kind in FOLK else "Idle",.2)
 	player.advance(dt)
 	if grip:
 		grip.visible = false
-	rotation.y = 0.
+	rotation = Vector3.ZERO
 	lean = 0.
-	var inner := Transform3D.IDENTITY
-	var node: Node = skeleton
-	while node!=self:
-		inner = node.transform*inner
-		node = node.get_parent()
+	var inner := within()
 	var hips := inner*skeleton.get_bone_global_pose(skeleton.find_bone("pelvis")).origin
 	position = Vector3(-hips.x*scale.x,how.lift-hips.y*scale.y,how.get("back",0.)-hips.z*scale.z)
 	var axes := inner.basis.orthonormalized().inverse()
@@ -855,6 +853,101 @@ func sit(dt: float,how: Dictionary):
 			var way: Vector3 = limb[2]*(Vector3.ONE if side=="_l" else Vector3(-1.,1.,1.))
 			aim(skeleton.find_bone(limb[0]+side),skeleton.find_bone(limb[1]+side),(axes*way).normalized())
 
+# The skeleton as this figure sees it, without its own size and place.
+func within() -> Transform3D:
+	var inner := Transform3D.IDENTITY
+	var node: Node = skeleton
+	while node!=self:
+		inner = node.transform*inner
+		node = node.get_parent()
+	return inner
+
+# In the saddle. The animal says where one sits, where the feet rest and where
+# the reins are; hips, legs and arms are solved from there, so that every body
+# fits every animal, on a slope as well. The trunk stays more upright than
+# the back of the animal.
+func straddle(dt: float,how: Dictionary):
+	Figure.Posture.seat(self,true)
+	play("Idle",.2)
+	player.advance(dt)
+	if grip:
+		grip.visible = false
+	lean = 0.
+	var steed: Node3D = how.steed
+	var slope := Basis(Vector3.RIGHT,steed.rotation.x)
+	rotation = Vector3(steed.rotation.x*.55,0,0)
+	var inner := within()
+	var axes := inner.basis.orthonormalized().inverse()
+	var hips := inner*skeleton.get_bone_global_pose(skeleton.find_bone("pelvis")).origin
+	var seat: Vector3 = slope*steed.place()
+	position = seat*how.get("rise",1.)-basis*hips
+	var bow: float = how.get("bow",.04)
+	tilt("spine_01",axes,bow*.5)
+	tilt("spine_02",axes,bow*.5)
+	tilt("neck_01",axes,-bow*.75)
+	var here := transform.affine_inverse()
+	var measure := scale.x
+	for side in ["_l","_r"]:
+		var hand := -1. if side=="_l" else 1.
+		var out := Vector3(hand,1.,1.)
+		var hip := transform*(inner*skeleton.get_bone_global_pose(skeleton.find_bone("thigh"+side)).origin)
+		var long := (span("thigh"+side,"calf"+side)+span("calf"+side,"foot"+side))*measure
+		var ankle: Vector3 = slope*steed.foothold(hand,slope.inverse()*hip,long)
+		reach("thigh"+side,"calf"+side,"foot"+side,inner,here*ankle,Vector3(.75,.5,-1.)*out)
+		var ball := skeleton.find_bone("ball"+side)
+		aim(skeleton.find_bone("foot"+side),ball,(axes*Vector3(.2*hand,-.16,-1.)).normalized())
+		# The iron hangs under the ball of the foot.
+		steed.hang(hand,slope.inverse()*(transform*(inner*skeleton.get_bone_global_pose(ball).origin)))
+		var rein: Vector3 = slope*steed.rein(hand)
+		reach("upperarm"+side,"lowerarm"+side,"hand"+side,inner,here*rein,Vector3(.55,-1.,.5)*out)
+		hold_rein(side,hand,axes)
+		steed.take(hand,slope.inverse()*(transform*(inner*skeleton.get_bone_global_pose(skeleton.find_bone("middle_01"+side)).origin)))
+
+func tilt(id: String,axes: Basis,angle: float):
+	var bone := skeleton.find_bone(id)
+	var pose := skeleton.get_bone_global_pose(bone).basis.orthonormalized()
+	set_turn(bone,Basis((axes*Vector3.LEFT).normalized(),angle)*pose)
+
+func span(id: String,next: String) -> float:
+	return skeleton.get_bone_global_pose(skeleton.find_bone(id)).origin.distance_to(skeleton.get_bone_global_pose(skeleton.find_bone(next)).origin)*within().basis.get_scale().x
+
+# Two bones and the joint between them: the end goes to "goal" and the joint
+# bends toward "pole", both as the figure sees them.
+func reach(first: String,second: String,last: String,inner: Transform3D,goal: Vector3,pole: Vector3):
+	var a := skeleton.find_bone(first)
+	var b := skeleton.find_bone(second)
+	var c := skeleton.find_bone(last)
+	var from := skeleton.get_bone_global_pose(a).origin
+	var one := from.distance_to(skeleton.get_bone_global_pose(b).origin)
+	var two := skeleton.get_bone_global_pose(b).origin.distance_to(skeleton.get_bone_global_pose(c).origin)
+	var line := inner.affine_inverse()*goal-from
+	var far := clampf(line.length(),absf(one-two)+.01,(one+two)*.995)
+	var way := line.normalized()
+	var side := (inner.basis.inverse()*pole).slide(way).normalized()
+	var angle := acos(clampf((one*one+far*far-two*two)/(2.*one*far),-1.,1.))
+	aim(a,b,way*cos(angle)+side*sin(angle))
+	aim(b,c,(from+way*far-skeleton.get_bone_global_pose(b).origin).normalized())
+
+# A closed fist, thumb on top, that lets the rein through.
+func hold_rein(side: String,hand: float,axes: Basis):
+	var bone := skeleton.find_bone("hand"+side)
+	var rest := skeleton.get_bone_global_rest(bone).basis.orthonormalized()
+	var palm := rest.inverse()*Vector3.DOWN
+	var way := (axes*Vector3(-.35*hand,-.12,-1.)).normalized()
+	var face := (axes*Vector3(-hand,-.45,0.)).slide(way).normalized()
+	var mine := Basis(palm.cross(Vector3.UP),palm,Vector3.UP)
+	set_turn(bone,Basis(face.cross(way),face,way)*mine.inverse())
+	for finger in ["index","middle","ring","pinky"]:
+		for i in 3:
+			curl("%s_0%d%s"%[finger,i+1,side],[1.05,1.45,.8][i])
+	curl("thumb_02"+side,.35)
+	curl("thumb_03"+side,.5)
+
+func curl(id: String,angle: float):
+	var bone := skeleton.find_bone(id)
+	if bone>=0:
+		skeleton.set_bone_pose_rotation(bone,skeleton.get_bone_rest(bone).basis.get_rotation_quaternion()*Quaternion(Vector3.RIGHT,angle))
+
 func aim(bone: int,next: int,way: Vector3):
 	var here := skeleton.get_bone_global_pose(bone)
 	var now := (skeleton.get_bone_global_pose(next).origin-here.origin).normalized()
@@ -867,6 +960,7 @@ func set_turn(bone: int,wanted: Basis):
 func rise():
 	saddle = {}
 	position = Vector3.ZERO
+	rotation = Vector3.ZERO
 	if grip:
 		grip.visible = true
 

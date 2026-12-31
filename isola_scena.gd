@@ -17,6 +17,8 @@ const SIGNS := ["skull","fencing","knife","tree","cross-celtic","water"]
 const TINTS := ["8f7bff","6fc8ff","b06bff","8fe06a","ffd98a","ff4a5e"]
 # A weapon of each master, planted by the stone.
 const ARMS := ["Axe","Scimitar","Thorn","Astral","Mace","Hammer"]
+# The paint of the far shore, see open_up in approdo.gd.
+var shore_paint := ShaderMaterial.new()
 var stage: Node3D
 var stones := []
 var marks := []
@@ -24,6 +26,11 @@ var rays := []
 var bells := []
 var ferry: Node3D
 var flames := []
+# Boulders where new ground comes up later (isola_vita.gd), and what it
+# borrows from here.
+var rim: Node3D
+var rocks := []
+var lent := {}
 
 static func shore(a: float) -> float:
 	var s := Vector2(sin(a)/21.5,cos(a)/27.5)
@@ -77,7 +84,12 @@ func build(land):
 			continue
 		var r := shore(a)+rng.randf_range(.1,1.8)
 		var size := rng.randf_range(.5,1.9)
-		land.shape(land,C+Vector3(sin(a)*r,-.25,cos(a)*r),Vector3(size*1.3,size*.9,size),"50525b","stone").rotation.y = rng.randf()*TAU
+		var at := Vector3(sin(a)*r,-.25,cos(a)*r)
+		var turn := rng.randf()*TAU
+		if absf(at.x)>12. and absf(at.z+4.)<10. or absf(at.x)<8. and at.z<0.:
+			rocks.append([at,Vector3(size*1.3,size*.9,size),turn])
+		else:
+			land.shape(land,C+at,Vector3(size*1.3,size*.9,size),"50525b","stone").rotation.y = turn
 
 func hut(land,at: Vector3):
 	land.blockers.append(Vector3(at.x,2.5,at.z))
@@ -258,6 +270,13 @@ func plant(land,wilds,grain: Texture2D,road):
 	lake.position.y = -.3
 	lake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage.add_child(lake)
+	land.mirror.add(lake,water,func(x,z): return Vector2((x-C.x)*1.28,z-C.z).length()>30.)
+	rim = Node3D.new()
+	stage.add_child(rim)
+	for one in rocks:
+		land.shape(rim,one[0],one[1],"50525b","stone").rotation.y = one[2]
+	land.scenery.settle(rim,false)
+	lent.soil = soil
 	circle(land,grain)
 	gongs()
 	ferry = boat(stage,Vector3(2.35,-.42,30.6),Vector3(0,.12,.03))
@@ -349,6 +368,8 @@ func thicket(land,wilds,road):
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 66
 	var kinds := [road.snag(wilds,1),road.snag(wilds,2)]
+	lent.snags = kinds
+	lent.ash = road.ash
 	var lots := [[],[]]
 	for i in 90:
 		var a := rng.randf()*TAU
@@ -370,6 +391,7 @@ func thicket(land,wilds,road):
 	# Reeds stand in the shallows, thin grass on the moss.
 	var straw: ShaderMaterial = land.wind.duplicate()
 	straw.set_shader_parameter("ash",1.)
+	lent.straw = straw
 	var tufts := []
 	for i in 620:
 		var a := rng.randf()*TAU
@@ -404,7 +426,7 @@ func ridge(grain):
 		st.append_from(stone,0,Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled_local(Vector3(58,high,40)),Vector3(sin(a)*far,high*.3-4.,cos(a)*far)))
 	var far_shore := MeshInstance3D.new()
 	far_shore.mesh = st.commit()
-	var veil := ShaderMaterial.new()
+	var veil := shore_paint
 	veil.shader = preload("res://keep.gdshader")
 	veil.set_shader_parameter("grain",grain)
 	veil.set_shader_parameter("foot",Vector2(9.,-1.))

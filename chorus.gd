@@ -99,4 +99,4 @@ func display(land,enabled: bool):
 			ring.rotation.y = remaining*.5
 
 func caption():
-	return "Coro   •   %d/3   •   %d s   •   K   Eco presso %s"%[step,ceili(remaining),Village.NAMES[ORDER[step]]]
+	return "Coro   •   %d/3   •   %d s   •   2   Eco presso %s"%[step,ceili(remaining),Village.NAMES[ORDER[step]]]

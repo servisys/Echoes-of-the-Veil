@@ -29,6 +29,8 @@ var pages := 0
 var berto := 0
 # The fight at the well and the one beside Berto are under way.
 var fight := -1
+# The ground outside the two hulls, see secca_vita.gd.
+var wider = null
 var scene := Scene.new()
 var actors := []
 var husband: Node3D
@@ -61,6 +63,10 @@ func finish(g,job: int,fame:=2,coins:=25):
 	g.refresh()
 	g.save()
 	g.view()
+
+func hold(v: Vector3) -> Vector3:
+	var street: Vector3 = C+scene.hold(v-C)
+	return wider.hold(v,street) if wider else street
 
 # ---------------------------------------------------------------- fighting
 
@@ -294,8 +300,9 @@ func read(g,i: int):
 # ---------------------------------------------------------------- guidance
 
 # Where the story points while the errands are open.
-func target(g) -> Vector3:
-	var home: bool = g.sea.place(g.hero.position)==g.sea.TOWNSHIP
+# From inside the town, or as if one were there.
+func target(g,inside=null) -> Vector3:
+	var home: bool = inside if inside!=null else g.sea.place(g.hero.position)==g.sea.TOWNSHIP
 	var gate: Vector3 = Shore.C+Shore.GATE
 	var out: Vector3 = C+Scene.ENTRY
 	if not met:
@@ -339,21 +346,21 @@ func guide(g,q):
 	var home: bool = g.sea.place(g.hero.position)==g.sea.TOWNSHIP
 	var title := "Secca • Incarichi %d/3"%bits(done)
 	if goal==Shore.C+Shore.GATE:
-		return q.step(g,title,goal,3.2,"Torna alla porta di Secca","T Entra",[KEY_E],"Secca è il paese fra le due navi, oltre il faro.")
+		return q.step(g,title,goal,3.2,"Torna alla porta di Secca","F Entra",[KEY_E],"Secca è il paese fra le due navi, oltre il faro.")
 	if goal==C+Scene.ENTRY:
-		return q.step(g,title,goal,2.2,"Esci sulla riva","T Esci",[KEY_E],"Quello che manca è fuori, sulla riva.")
+		return q.step(g,title,goal,2.2,"Esci sulla riva","F Esci",[KEY_E],"Quello che manca è fuori, sulla riva.")
 	if not home:
 		if goal==Shore.C+BERTO:
-			return q.step(g,"L’uomo di sale",goal,2.6,"Cerca Berto oltre la nave sventrata","T "+("Decidi" if calm&2 else "Tocca la statua"),[KEY_E],"Berto si è voltato per controllare la porta di casa. Agata aspetta di sapere.")
-		return q.step(g,"Il ruolo d’equipaggio • %d/3"%bits(pages),goal,2.4,"Cerca il foglio vicino alla nave","T Leggi",[KEY_E],"Tre fogli con i nomi dell’equipaggio di Saverna.")
+			return q.step(g,"L’uomo di sale",goal,2.6,"Cerca Berto oltre la nave sventrata","F "+("Decidi" if calm&2 else "Tocca la statua"),[KEY_E],"Berto si è voltato per controllare la porta di casa. Agata aspetta di sapere.")
+		return q.step(g,"Il ruolo d’equipaggio • %d/3"%bits(pages),goal,2.4,"Cerca il foglio vicino alla nave","F Leggi",[KEY_E],"Tre fogli con i nomi dell’equipaggio di Saverna.")
 	if goal==C+Scene.WELL:
-		return q.step(g,"Il pozzo",goal,3.,"Vai al pozzo di Secca","T Affacciati",[KEY_E],"Qualcosa esce dai riflessi. Colpiscilo mentre è fuori dall’acqua.")
+		return q.step(g,"Il pozzo",goal,3.,"Vai al pozzo di Secca","F Affacciati",[KEY_E],"Qualcosa esce dai riflessi. Colpiscilo mentre è fuori dall’acqua.")
 	if goal==C+Scene.ROLL:
-		return q.step(g,"Il ruolo d’equipaggio • %d/3"%bits(pages),goal,2.3,"Un foglio è inchiodato in fondo alla strada","T Leggi",[KEY_E],"Tre fogli con i nomi dell’equipaggio di Saverna.")
+		return q.step(g,"Il ruolo d’equipaggio • %d/3"%bits(pages),goal,2.3,"Un foglio è inchiodato in fondo alla strada","F Leggi",[KEY_E],"Tre fogli con i nomi dell’equipaggio di Saverna.")
 	for person in 4:
 		if goal==C+FOLK[person][4]:
-			return q.step(g,title,goal,2.4,"Parla con "+FOLK[person][0],"T Parla con "+FOLK[person][0],[KEY_E],"Aiuta Agata, Nilde e Fosco. Poi Orsola ti lascerà salire sulla nave di Saverna.")
-	return q.step(g,title,goal,2.4,"Segui il rombo","T Parla",[KEY_E],"")
+			return q.step(g,title,goal,2.4,"Parla con "+FOLK[person][0],"F Parla con "+FOLK[person][0],[KEY_E],"Aiuta Agata, Nilde e Fosco. Poi Orsola ti lascerà salire sulla nave di Saverna.")
+	return q.step(g,title,goal,2.4,"Segui il rombo","F Parla",[KEY_E],"")
 
 # ---------------------------------------------------------------- the place
 

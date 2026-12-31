@@ -30,8 +30,10 @@ var raid := preload("res://raid.gd").new()
 var alba := preload("res://alba.gd").new()
 var nevi := preload("res://nevi.gd").new()
 var palude := preload("res://palude.gd").new()
+var largo := preload("res://largo.gd").new()
 # The lands far from the road, in the order of reame_terra.gd.
-var realms := [alba,nevi,palude]
+var arcipelago := preload("res://arcipelago.gd").new()
+var realms := [alba,nevi,palude,largo,arcipelago]
 var sides := preload("res://fazioni.gd").new()
 var pines := []
 var peaks: Array[MeshInstance3D] = []
@@ -43,6 +45,8 @@ var materials := {}
 var primitives := {}
 var scenery := preload("res://scenery.gd").new()
 var blockers: Array[Vector3] = []
+var squares := {}
+var counted := -1
 # Solo only: things that fall apart, see breakage.gd.
 var debris
 var buildings: Array[AABB] = []
@@ -50,6 +54,7 @@ var sightline := preload("res://sightline.gd").new()
 var rng := RandomNumberGenerator.new()
 const MIST := Color("262c3b")
 const FILL := Color("7d92bd")
+const FILL_FORCE := .3
 const HAZE := .026
 # The endings give the valley another air.
 var mist := MIST
@@ -70,6 +75,9 @@ var lights := Node3D.new()
 # Colours of the picture and what hangs in the air. Made in _ready, because a
 # server keeps a valley that never enters the scene.
 var mood
+var heavens
+# The waters that repeat what stands around them.
+var mirror
 var air
 
 func shape(parent, pos, size, tint, kind = "box") -> MeshInstance3D:
@@ -261,7 +269,8 @@ func abroad(at: Vector3):
 func guide_of(g):
 	var here = abroad(g.hero.position)
 	if here:
-		return here if here.guiding(g) else null
+		# A story of its people, once chosen, leads there too.
+		return here if here.guiding(g) and (here.tracked>=0 or not g.vite.leading(g)) else null
 	for realm in realms:
 		if realm.guiding(g):
 			return realm
@@ -274,10 +283,35 @@ func realm_of(id: String):
 			return realm
 	return null
 
+# The blockers around a point, in their order. Every enemy asks at every step,
+# so they are kept by squares of 8 m, each with what lies up to 4 m beyond it.
+func close_by(p: Vector3) -> Array:
+	if counted!=blockers.size():
+		counted = blockers.size()
+		squares.clear()
+		for one in blockers:
+			var reach := one.y+4.
+			for i in range(floori((one.x-reach)/8.),floori((one.x+reach)/8.)+1):
+				for j in range(floori((one.z-reach)/8.),floori((one.z+reach)/8.)+1):
+					squares.get_or_add(Vector2i(i,j),[]).append(one)
+	return squares.get(Vector2i(floori(p.x/8.),floori(p.z/8.)),[])
+
 func walkable(previous: Vector3, target: Vector3) -> Vector3:
+	var older := by_road(previous,target)
+	# On both sides of Senzavolto, see citta_vita.gd.
+	if target.z> -155.5 or target.z< -256. or absf(target.x)>100. or absf(previous.x)<11. and previous.z< -203.:
+		return older
+	if road.court.wider:
+		return road.court.wider.hold(target,older) if absf(target.x)>7. else older
+	# Reopened out there, a moment before the ground is.
+	return target if road.tower.ending and not road.court.wider and absf(previous.x)>14. and previous.distance_to(target)<3. else older
+
+func by_road(previous: Vector3, target: Vector3) -> Vector3:
 	var vault := preload("res://descent.gd").CENTER
 	if previous.distance_squared_to(vault)<144.:
 		return vault+(target-vault).limit_length(8.)
+	if preload("res://fondocorvo.gd").within(previous):
+		return preload("res://fondocorvo.gd").hold(previous,target)
 	if road.tower.within(previous):
 		return road.tower.hold(target)
 	if isle.within(previous):
@@ -330,7 +364,7 @@ func walkable(previous: Vector3, target: Vector3) -> Vector3:
 			target.z = 38
 		else:
 			target.x = clampf(target.x,-2,2)
-	for obstacle in blockers:
+	for obstacle in close_by(target):
 		var center := Vector3(obstacle.x,0,obstacle.z)
 		if target.distance_to(center)<obstacle.y:
 			target = center+center.direction_to(target)*obstacle.y
@@ -339,7 +373,13 @@ func walkable(previous: Vector3, target: Vector3) -> Vector3:
 	target.y = (Ridge.elevation(target.x) if high else terra.at(target.x,target.z))+Court.rise(target.z)
 	return target
 
+# The channel under the bridge, and the river of the open lands.
+func river_open(x: float,z: float) -> bool:
+	return absf(z-31.5)<5.6 if absf(x)<14. else terra.at(x,z)<-.75
+
 func _ready():
+	mirror = preload("res://mirror.gd").new()
+	preload("res://full.gd").fit()
 	mood = preload("res://mood.gd").new()
 	air = preload("res://air.gd").new()
 	rng.seed = 378
@@ -349,7 +389,7 @@ func _ready():
 	atmosphere.background_color = MIST
 	atmosphere.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	atmosphere.ambient_light_color = FILL
-	atmosphere.ambient_light_energy = 0.3
+	atmosphere.ambient_light_energy = FILL_FORCE
 	atmosphere.fog_enabled = true
 	atmosphere.fog_light_color = atmosphere.background_color
 	atmosphere.fog_density = HAZE
@@ -408,7 +448,7 @@ func _ready():
 		for j in 17:
 			var tall := rng.randf_range(13,36)
 			for spec in [Vector3(347. if side>0 else -628.,4,j*11-50),Vector3(side*(32+j*(20 if side>0 else 37)),3,-178-3*(j%3))]:
-				var peak := shape(self,spec,Vector3(30,tall*1.25,26),"495867","stone")
+				var peak := shape(road.town.crags if spec.z< -170. and absf(spec.x)<125. else self,spec,Vector3(30,tall*1.25,26),"495867","stone")
 				peak.rotation.z = side*.18
 				peaks.append(peak)
 		for j in 100:
@@ -449,6 +489,12 @@ func _ready():
 	water.set_shader_parameter("grain",scenery.lit.get_shader_parameter("grain"))
 	preload("res://pools.gd").new().build(self)
 	air.setup(self)
+	heavens = preload("res://heavens.gd").new()
+	heavens.setup(self)
+	mirror.add(river,water,river_open)
+	mirror.setup(self)
+	for one in [north,south]+beyond:
+		one.layers = mirror.UNSEEN
 	mira = resident(MIRA,0)
 	road.town.settle(self)
 	mira.rotation.y = PI
@@ -510,7 +556,7 @@ func hamlet():
 			peaks.append(shape(self,at,Vector3(18 if z>=122 else 27,tall,18 if z>=122 else 24),"303146","stone"))
 		for i in 44:
 			var pos := Vector3(side*rng.randf_range(14.5,20),0,rng.randf_range(62,122))
-			if terra.track(pos.x,pos.z)>0. or pos.z>114.:
+			if terra.track(pos.x,pos.z)>0. or pos.z>114. or Terra.Viva.clear(Vector2(pos.x,pos.z)):
 				continue
 			pos.y = terra.at(pos.x,pos.z)
 			terra.block(pos,.6)

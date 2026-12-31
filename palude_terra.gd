@@ -8,6 +8,8 @@ const WISPS := [Vector2(-112,-26),Vector2(-132,-56),Vector2(-108,-84),Vector2(-1
 const FLAMES := [Vector2(14,-62),Vector2(38,-78),Vector2(60,-98),Vector2(86,-108),Vector2(110,-96)]
 const RING := Vector2(98,78)
 const STAGE := Vector2(160,-18)
+# The still-house, see palude_vita.gd.
+const STILL := Vector2(64,-26)
 const PLANKS := .75
 
 func _init():
@@ -26,6 +28,7 @@ func _init():
 		[Vector2(-16,92),Vector2(34,118),Vector2(64,142)],
 		[Vector2(-104,8),Vector2(-150,14),Vector2(-148,-34)],
 		[FLAMES[0],Vector2(-20,-96),Vector2(-34,-142)],
+		[Vector2(84,26),Vector2(74,0),STILL,Vector2(38,-40),Vector2(4,-26)],
 	]
 	level = [Vector3(TOWN.x,TOWN.y,24),Vector3(RING.x,RING.y,13),Vector3(STAGE.x,STAGE.y,20)]
 	level.append(Vector3(FLAMES[0].x,FLAMES[0].y,6))
@@ -33,6 +36,7 @@ func _init():
 		level.append(Vector3(p.x,p.y,10))
 	for p in FLAMES.slice(1)+[Vector2(150,-122),Vector2(160,132),Vector2(-34,132),Vector2(64,142),Vector2(-148,-34),Vector2(-34,-142),Vector2(-48,-20),Vector2(18,10),Vector2(118,-50),Vector2(180,56),Vector2(-60,-128),Vector2(176,-150),Vector2(-150,14)]:
 		level.append(Vector3(p.x,p.y,7))
+	level.append(Vector3(STILL.x,STILL.y,15))
 	for i in range(4,level.size()):
 		fixed[i] = .4
 

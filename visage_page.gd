@@ -112,6 +112,9 @@ static func show(g,view: Dictionary):
 	gap.custom_minimum_size.y = 2
 	choices.add_child(gap)
 	for field in SHELVES[view.shelf][1]:
+		# Colours nobody would see are not offered.
+		if field==Visage.DYE and not Visage.dyed(view.list,origin):
+			continue
 		shelf(g,choices,view,field,origin,big)
 
 static func dress(g,b: Button,lit: bool):
@@ -141,9 +144,6 @@ static func shelf(g,parent: Control,view: Dictionary,field: int,origin: int,big:
 	var order := range(Visage.count(field,origin,view.list[Visage.SEX]))
 	if field in [Visage.HEIGHT,Visage.BUILD]:
 		order = STEPS.duplicate()
-	if field==Visage.HAIR:
-		# What the origin already wears is not offered twice.
-		order.erase(Visage.OWN_STYLE[view.list[Visage.SEX]][origin])
 	if tones or order.size()<6:
 		row = HBoxContainer.new()
 		row.add_theme_constant_override("separation",14 if tones else 8)
@@ -155,7 +155,7 @@ static func shelf(g,parent: Control,view: Dictionary,field: int,origin: int,big:
 	parent.add_child(row)
 	var names := words(field,origin)
 	for i in order:
-		var lit: bool = view.list[field]==i or (field==Visage.HAIR and i==0 and not view.list[field] in order)
+		var lit: bool = view.list[field]==i
 		var choose := func():
 			view.list[field] = i
 			show(g,view)

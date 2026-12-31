@@ -39,7 +39,7 @@ func run():
 		var list := Visage.any(origin)
 		assert(Visage.tidy(list,origin)==list and Heroes.finite(list))
 	# Each feature moves some of the face, never far, and leaves the first mesh alone.
-	for origin in 5:
+	for origin in Visage.SKINS.size():
 		for sex in 2:
 			var plain := Visage.plain()
 			plain[Visage.SEX] = sex
@@ -52,9 +52,40 @@ func run():
 					var far := 0.
 					for v in own.size():
 						far = maxf(far,own[v].distance_to(next[v]))
-					assert(far>.0008 and far<.03,"%d %d %d %d: %f"%[origin,sex,field,i,far])
+					assert(far>.0008 and far<.036,"%d %d %d %d: %f"%[origin,sex,field,i,far])
+	# Every colour of the skin is seen: as a material of its own, and far enough
+	# from the others to be told apart.
+	for origin in Visage.SKINS.size():
+		for i in Visage.SKINS[origin].size():
+			for j in i:
+				var one := Color(Visage.SKINS[origin][i])
+				var other := Color(Visage.SKINS[origin][j])
+				assert(Vector3(one.r-other.r,one.g-other.g,one.b-other.b).length()>.07,str([origin,i,j]))
+	assert(Visage.dyed(Visage.plain(),Visage.BEAST) and not Visage.dyed([0,0,0,0,0,0,0,0,Visage.BALD,0,0],Visage.BEAST))
 	for i in range(1,Visage.BALD):
 		assert(Visage.hair(i,0)!=Visage.hair(i,1) and Visage.hair(i,1).get_aabb().size.length()<1.6)
+	# No bare patch on the top of any head: what covers the skin under the
+	# locks lies outside it, whatever the shape of the skull.
+	for origin in Visage.SKINS.size():
+		for sex in 2:
+			var bare: PackedVector3Array = Visage.shelf("heads")["Skin%d%d"%[sex,origin]].arrays[Mesh.ARRAY_VERTEX]
+			var cover := []
+			for v in Visage.hair(7,sex,origin).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+				if v.y>1.67:
+					cover.append(v-Visage.MIDDLE)
+			var out := 0
+			var all := 0
+			for p in bare:
+				if p.y<1.705 or absf(p.x)>.055 or p.z<-.05 or p.z>.07:
+					continue
+				var way: Vector3 = p-Visage.MIDDLE
+				var above := 0.
+				for lock in cover:
+					if lock.angle_to(way)<.20:
+						above = maxf(above,lock.length())
+				all += 1
+				out += int(above<way.length()-.0005)
+			assert(all>20 and out<=all/20,str([origin,sex,out,all]))
 
 	# A woman in the same clothes has a waist: the outline itself changes.
 	assert(Figure.cut(Vector3(.16,1.07,0.)).x<.16*.9 and Figure.cut(Vector3(.3,1.7,0.))==Vector3(.3,1.7,0.))
@@ -76,12 +107,12 @@ func run():
 		g.path.visage = Visage.plain()
 		look.outfit(g)
 		var first := sole(look)
-		for origin in 5:
+		for origin in Visage.SKINS.size():
 			for list in [[0,0,0],[1,0,0],[0,1,1],[1,4,4]]:
 				g.path.origin = origin
 				g.path.visage = Visage.tidy(list,origin)
 				look.outfit(g)
-				assert(absf(sole(look)-first)<.045,"%s %d %s: %f"%[clip,origin,list,sole(look)-first])
+				assert(absf(sole(look)-Figure.tread(look.skeleton,Figure.plan(origin,g.path.visage))-first)<.045,"%s %d %s: %f"%[clip,origin,list,sole(look)-first])
 				for mesh in look.skeleton.get_children():
 					if mesh is MeshInstance3D and mesh.skin:
 						assert(mesh.has_meta("cut"))
@@ -102,9 +133,10 @@ func run():
 	data.erase_section_key("path","visage")
 	assert(Heroes.write(Heroes.path(0),data) and Heroes.portrait(Heroes.read(Heroes.path(0))).path.visage==Visage.plain())
 	Roster.picked = 1
-	Roster.draft = {"name":"Vesna","origin":2,"vocation":"ladro","step":1}
+	Roster.draft = {"name":"Vesna","origin":2,"vocation":"ranger","step":1}
 	Roster.forge(g)
-	g.panel.find_child("Next",true,false).pressed.emit()
+	for i in 2:
+		g.panel.find_child("Next",true,false).pressed.emit()
 	var figure := actor()
 	pick(Visage.SEX,1)
 	pick(Visage.HEIGHT,4)
@@ -118,7 +150,7 @@ func run():
 	shelf(5)
 	pick(Visage.HAIR,8)
 	pick(Visage.DYE,3)
-	assert(figure.look.find_child("Hair",true,false).mesh==Visage.hair(8,0))
+	assert(figure.look.find_child("Hair",true,false).mesh==Visage.hair(8,0,2))
 	# The picture has the lines of the screen, not those of the interface.
 	var frame: Control = g.panel.find_child("Portrait",true,false)
 	var lines: int = figure.get_viewport().size.y

@@ -25,9 +25,26 @@ func _ready():
 			g.quality.steps = g.quality.STEPS
 			g.quality.begin()
 			args.remove_at(1)
+		else:
+			# As on a good computer.
+			g.quality.choice = 1
+			g.quality.desk()
+			g.quality.begin()
+		if OS.has_environment("LOOK_RAYS"):
+			var rays = preload("res://rays.gd").begin(g)
+			if rays:
+				rays.light.show = int(OS.get_environment("LOOK_RAYS"))-1
+			else:
+				print("no rays on this card")
 		for one in (args.slice(1) if args.size()>1 else SHOTS):
+			# Nothing is drawn while the place is prepared. The waits count frames:
+			# run with --fixed-fps 60.
+			RenderingServer.render_loop_enabled = false
 			await arrange(one)
-			for i in 8:
+			for i in 20:
+				await get_tree().process_frame
+			RenderingServer.render_loop_enabled = true
+			for i in int(OS.get_environment("LOOK_FRAMES")) if OS.has_environment("LOOK_FRAMES") else 8:
 				await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("%s/%s.png"%[args[0],one])
 			print(one," ",tally())
@@ -56,13 +73,23 @@ func arrange(shot: String):
 	g.hud.visible = shot in ["scontro","eco","colpo"]
 	g.zoom = 7.4
 	match shot:
-		"strada","corte","finale","isola","mare","secca","stiva","lande","monte","cenere","sale","alba","quadrante","raid":
+		"strada","corte","finale","isola","mare","secca","stiva","lande","monte","cenere","sale","alba","quadrante","raid","largo":
 			g.land.road.rehearse(g,shot)
 			g.close()
 			g.refresh()
 			for i in 30:
 				g._physics_process(1./30.)
 			g.close()
+		"ponte","fiume":
+			g.hero.position = Vector3(-1.5,0,41.5) if shot=="ponte" else g.land.terra.on(-34.,42.)
+			g.yaw = .35 if shot=="ponte" else -.5
+			g.hero.rotation.y = g.yaw
+			rest(40)
+		"cascata":
+			g.hero.position = g.land.terra.on(-355.,29.)
+			g.yaw = 1.45
+			g.hero.rotation.y = g.yaw
+			rest(40)
 		"borgo":
 			g.hero.position = Vector3(.4,0,13)
 			g.yaw = 0.

@@ -37,7 +37,14 @@ const ARTS := {
 	"Luna":[0.,HALT,"Per 3 secondi nessun colpo ti tocca.","Un colpo pesante sta per arrivare e non hai altro."],
 	"Pietra":[0.,HALT,"Per 7 secondi subisci meno della metà.","Un colpo pesante sta per arrivare e non hai altro."],
 	"Ululato":[0.,HALT,"Spezza i canti e ferma tutti i nemici vicini.","Canta e Interrompi non è pronto, o i nemici sono due."],
-	"Soglia":[0.,SAVE,"Bruci chi è vicino, e un colpo mortale ti lascia in piedi.","La tua vita è sotto un terzo."]
+	"Soglia":[0.,SAVE,"Bruci chi è vicino, e un colpo mortale ti lascia in piedi.","La tua vita è sotto un terzo."],
+	"Schianto":[0.,HALT,"Ferisce, respinge e stordisce chi è entro 4 metri. Spezza i canti.","Canta e Interrompi non è pronto, o i nemici vicini sono due."],
+	"Pece":[0.,FEED,"Esplode, stordisce per un attimo e continua a bruciare.","Non sta già bruciando, o i nemici sono vicini tra loro."],
+	"Merenda":[0.,SAVE,"In 8 secondi recuperi 50 vita.","La tua vita è scesa sotto i due terzi."],
+	"Marcia":[0.,HALT,"Per 8 secondi corri più veloce e subisci un terzo in meno.","Un colpo pesante sta per arrivare e non hai altro."],
+	"Due vite":[0.,SAVE,"Recuperi 20 vita e per 4 secondi corri più veloce.","Sei a metà vita."],
+	"Rabbia":[0.,PREPARE,"Per 8 secondi colpisci più forte, e tanto più quanto più sei ferito.","Sei ferito e lo scontro è ancora lungo."],
+	"Macigno":[0.,HALT,"Un masso ferisce e stordisce per 2 secondi, fino a 14 metri. Spezza i canti.","Canta e Interrompi non è pronto, o ha tre crepe."]
 }
 # How each kind of art of a class (classes/base.gd) counts in the slow fight.
 # "apre" opens a crack and is good while there is room for one; "colpo" opens
@@ -52,9 +59,13 @@ const QUICK := 10.
 # group the class plays them, and here is what kind of answer they are.
 const ELDER := {"Fermezza":["regge",""],"Carica":["ferma","travolgila"],"Gelo":["ferma","fermala"],"Fuoco":["apre","dalle fuoco"],"Agguato":["muove","prendila alle spalle"],"Lame":["apre","falla sanguinare"],
 	"Radici":["ferma","fermala"],"Lupo":["nutre","chiama il lupo"],"Grazia":["salva",""],"Giudizio":["ferma","giudicala"],"Sifone":["salva",""],"Ossa":["nutre","chiama un compagno"]}
-const CRAFTS := [KEY_5,KEY_6,KEY_7,KEY_8,KEY_9]
+# The two spells of the masters: the next codes after KEY_9, keys 0 and ' on
+# the keyboard (world.gd).
+const NEW0 := KEY_5+5
+const NEW1 := KEY_5+6
+const CRAFTS := [KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,NEW0,NEW1]
 const KEYS := {
-	KEY_V:["Interrompi","Spezza un canto e lascia il nemico fermo: ogni colpo gli fa metà danno in più.","La sua barra diventa d’oro."],
+	KEY_V:["Interrompi","Spezza un canto e lascia il nemico fermo. Se nessuno canta diventa Isola: toglie dallo scontro per 10 secondi uno di quelli che non stai colpendo. Se lo ferisci, torna.","Una barra diventa d’oro, oppure i nemici sono più di uno."],
 	KEY_L:["Schiva","Ti porta fuori in un attimo.","La terra brucia sotto di te e a piedi non fai in tempo."],
 	KEY_H:["Tonico","Ti restituisce vita. Ne hai tre.","La tua vita è scesa sotto metà."]
 }
@@ -135,11 +146,17 @@ static func when(g,key: int) -> String:
 
 static func price(g,key: int) -> float:
 	if key in [KEY_J,KEY_K]:
-		return main_(g,key)[3]
+		return eased(g,main_(g,key)[3],"open" if key==KEY_J else "burst")
 	if not key in CRAFTS:
 		return 0.
 	var row := art(g,key)
-	return row[0] if row else 0.
+	if not row:
+		return 0.
+	return row[0] if key==KEY_7 else eased(g,row[0],g.craft.Talents.SLOTS[g.craft.PLACE[key-KEY_5]])
+
+# A price after what the talents take off it: never under half.
+static func eased(g,full: float,slot: String) -> float:
+	return maxf(full*.5,full-g.craft.book.cheaper(slot)) if g.craft.active and g.craft.get("book") and full>0. else full
 
 static func urgency(g,key: int) -> int:
 	match key:
@@ -154,7 +171,7 @@ static func urgency(g,key: int) -> int:
 static func rest(g,key: int) -> float:
 	match key:
 		KEY_K: return g.echo if g.echo>0. or g.echo_available() else 99.
-		KEY_V: return g.parry_wait
+		KEY_V: return g.parry_wait if g.duel.singer(g) else (0. if g.duel.Tactics.spare(g) else g.parry_wait)
 		KEY_L: return g.dash
 		KEY_H: return g.satchel.wait if g.satchel.tonics>0 else 99.
 		KEY_J: return 0.
@@ -171,7 +188,10 @@ static func moment(g,key: int) -> String:
 	var share: float = float(g.remaining[f.key])/g.encounter.full(g,f)
 	match key:
 		KEY_V:
-			return "sta cantando" if d.singer(g) else ""
+			if d.singer(g):
+				return "sta cantando" if g.parry_wait<=0. else ""
+			var other = d.Tactics.spare(g)
+			return "isola "+other.title if other and d.silence>=d.Tactics.LATE else ""
 		KEY_L:
 			return "via dalla terra che brucia" if threat(g,1.) else ""
 		KEY_H:
@@ -201,7 +221,8 @@ static func moment(g,key: int) -> String:
 	var ripe: bool = f.cracks>=3 and rest(g,KEY_K)<1.6 and f.root<=.3
 	match id:
 		"Fermezza":
-			return "regge il colpo che arriva" if loose and sings.bites() and sings.wind<1.4 or threat(g,1.4) else ""
+			# It holds for a little longer than this: raised as soon as it can cover the blow.
+			return "regge il colpo che arriva" if loose and sings.bites() and sings.wind<1.4 or threat(g,1.6) else ""
 		"Carica":
 			if loose:
 				return "spezza il canto"
@@ -214,6 +235,20 @@ static func moment(g,key: int) -> String:
 			return "fermalo, poi "+title(g,KEY_K) if ripe else ""
 		"Ululato":
 			return "spezza il canto" if loose else ("fermali tutti" if crowd(g,8.)>1 else "")
+		"Schianto":
+			return ("spezza il canto" if loose and gap<=4. else ("stordiscili tutti" if crowd(g,4.)>1 else ""))
+		"Macigno":
+			if gap>14.:
+				return ""
+			return "spezza il canto" if loose else ("fermalo, poi "+title(g,KEY_K) if ripe else "")
+		"Pece":
+			return "dagli fuoco" if not bleeding(g,f) and gap<=14. and share>.3 else ""
+		"Merenda":
+			return "sei ferito" if g.health<=66 else ""
+		"Due vite":
+			return "sei a metà vita" if g.health<=50 else ""
+		"Rabbia":
+			return "la rabbia ti rende più forte" if g.health<=75 and share>.4 and close else ""
 		"Fuoco":
 			return "dagli fuoco" if f.cracks<3 and not bleeding(g,f) and gap<=18. else ""
 		"Lame":
@@ -237,7 +272,7 @@ static func moment(g,key: int) -> String:
 			return "sei a metà vita" if g.health<=50 else ""
 		"Soglia":
 			return "sei in pericolo" if g.health<=33 else ""
-		"Luna","Pietra":
+		"Luna","Pietra","Marcia":
 			return "regge il colpo che arriva" if loose and sings.bites() and sings.wind<1.4 or threat(g,1.2) and g.dash>0. else ""
 	return ""
 
@@ -274,6 +309,9 @@ static func craft_moment(g,key: int,f,gap: float) -> String:
 		"muove":
 			if p.reach>0. and gap>5. and gap<=p.reach:
 				return "raggiungilo"
+	if slot>=c.NEW0:
+		# Learnt from a master: the class does not count on it.
+		return why if here and (kind(p)[0]!="colpo" or f.cracks<3) and g.duel.energy>=45. else ""
 	return why if c.advise()==slot and (p.reach<=0. or gap<=p.reach) else ""
 
 # A blow about to fall where the hero stands.
@@ -302,6 +340,10 @@ static func advise(g) -> Array:
 	if d.hushed(g):
 		return [0,"Non rispondere: resta fermo finché chiama"]
 	var order: String = g.raid.order(g)
+	if not order:
+		order = g.viva.order(g)
+	if not order:
+		order = g.vite.order(g)
 	if order:
 		return [0,order]
 	var best := 0

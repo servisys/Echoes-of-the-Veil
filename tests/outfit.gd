@@ -91,7 +91,7 @@ func run():
 	g.close()
 	g.land.road.rehearse(g,"origini")
 	var builds := []
-	for origin in 5:
+	for origin in g.path.ORIGINS.size():
 		g.path.origin = origin
 		for helm in [-1,6]:
 			g.loot.worn[1] = helm
@@ -123,14 +123,14 @@ func run():
 		look.outfit(g)
 		var poor: Array = Garb.choice(look,g.path.attire(),false,false)
 		assert(look.clad==[false,false,false,false,false] and not look.cape.visible)
-		assert("TopLinen" in poor and "ArmLinen" in poor and "LegLinen" in poor and ("BootPoor" in poor or "FootBare" in poor))
-		assert(not poor.any(func(piece): return piece.substr(0,2) in ["Sh","Hd","Ne","Bk","Lo","Cu"]))
+		assert("TopHuman" in poor and "LegHuman" in poor and ("BootHuman" in poor or "FootBare" in poor or "FootLean" in poor),str(poor))
+		assert(not poor.any(func(piece): return not piece.ends_with("Human") and piece.substr(0,2) in ["Sh","Hd","Ne","Bk","Lo","Cu"]))
 		assert(look.badges.size()<=2)
 		g.loot.worn[2] = 10
 		look.outfit(g)
 		assert(look.clad==[true,false,false,false,false])
 		var better: Array = Garb.choice(look,g.path.attire(),false,false)
-		assert(not "TopLinen" in better and "LegLinen" in better)
+		assert(not "TopHuman" in better and "LegHuman" in better)
 		g.loot.worn[2] = -1
 	g.path.choose("guerriero")
 	g.path.job = 0
@@ -210,7 +210,7 @@ func run():
 		if row[1]==3:
 			# The bow comes with the weapon, whatever covers the chest.
 			look.clad = [false,true,true,true,true]
-			assert("BkWarden" in Garb.choice(look,3,false,false) and "TopLinen" in Garb.choice(look,3,false,false))
+			assert("BkWarden" in Garb.choice(look,3,false,false) and "TopHuman" in Garb.choice(look,3,false,false))
 			look.clad = [true,true,true,true,false]
 			assert(not "BkWarden" in Garb.choice(look,3,false,false) and not "BkQuiver" in Garb.choice(look,3,false,false))
 			look.clad.fill(true)
@@ -232,6 +232,24 @@ func run():
 		look.trophies = kept
 		look.gear = had.duplicate()
 	look.gear = had
+	# No shin is missing between trousers and boots, whoever finds one of the two.
+	var had_clad: Array = look.clad
+	for people in Garb.RAGS:
+		for job in Garb.SETS.size():
+			for legs in [false,true]:
+				for feet in [false,true]:
+					look.clad = [legs,true,legs,feet,true]
+					look.gear[1] = int(feet)
+					var hem := 9.
+					var brim := -9.
+					for id in Garb.choice(look,job,false,false,people):
+						if id.begins_with("Leg"):
+							hem = minf(hem,Garb.piece(id).get_aabb().position.y)
+						elif id.begins_with("Boot") or id.begins_with("Foot"):
+							brim = maxf(brim,Garb.piece(id).get_aabb().end.y)
+					assert(hem<brim,"%d %d %s %s"%[people,job,legs,feet])
+	look.clad = had_clad
+	look.gear = had.duplicate()
 	# Armour is larger than life, with the same points, and clears the neck.
 	var Bulk = preload("res://bulk.gd")
 	var made: Node3D = load("res://assets/characters/garb.glb").instantiate()

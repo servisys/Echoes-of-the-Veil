@@ -27,7 +27,7 @@ func option(name: String,usual:="") -> String:
 func press(key: int):
 	if key in [KEY_5,KEY_6,KEY_7]:
 		g.battle_bar.activate(4+key-KEY_5)
-	elif key in [KEY_8,KEY_9]:
+	elif key in [KEY_8,KEY_9,KEY_5+5,KEY_5+6]:
 		g.battle_bar.activate(key)
 	elif key:
 		g.action(key)
@@ -35,21 +35,34 @@ func press(key: int):
 func fight(id: String,group: String,level: int) -> Dictionary:
 	var d = g.duel
 	var l = g.lands
-	seed(hash(id+group))
+	seed(hash(id+group+option("seed")))
 	g.close()
 	g.cancel_motion()
 	for key in g.foes.keys():
 		g.land.road.remove(g,key)
 	g.battle_bar.clear()
-	g.path.renown = [0,2,5,10,17,26,38,54,72,94,120,150][level-1]
+	# Nobody else comes: the road forgets its pauses after a defeat.
+	for c in g.land.road.CAMPS.size():
+		for i in 10:
+			g.land.road.rests[1000+c*10+i] = 9999.
+	g.path.renown = 0
+	g.path.feats = 0
+	g.path.grow_to(level)
 	g.path.choose(id)
 	g.path.spec = Vocations.page(id).specs.keys()[0] if level>2 else ""
-	g.path.branches = [0,0,0]
-	var tier := 0
-	while g.path.available()>0:
-		var i: int = [0,0,0,2,0,2,0,2,2,2,1][tier]
-		g.path.learn(i,g.path.branches[i])
-		tier += 1
+	# As a character of that level is: talents, growth and the ranks a master sells.
+	var Talents = g.CharacterSheet.Trade.Talents
+	g.path.forget()
+	g.path.skills = {}
+	# "--without=talents,ranks,scores" leaves something out, to see what it is worth.
+	var without := option("without").split(",")
+	if not "talents" in without:
+		Talents.plant(g.path)
+	for slot in Talents.SKILLS:
+		if Talents.highest(slot,level) and not "ranks" in without:
+			g.path.skills[slot] = Talents.highest(slot,level)
+	while not "scores" in without and (g.path.raise(Talents.trade(id).KEY) or g.path.raise(2)):
+		pass
 	g.refresh()
 	g.craft.c.clear(true)
 	g.craft.c.rng.seed = 7
@@ -57,7 +70,6 @@ func fight(id: String,group: String,level: int) -> Dictionary:
 	g.health = 100
 	g.echo = 0.
 	g.parry_wait = 0.
-	g.breath_wait = 0.
 	d.energy = d.FULL
 	d.gcd = 0.
 	d.shell = 0.
@@ -72,6 +84,12 @@ func fight(id: String,group: String,level: int) -> Dictionary:
 		list = l.LAIRS[list][1]
 	for i in list.size():
 		var foe = l.add(g,first+i,list[i],g.hero.position+Vector3(i*2.4-2.4,0,-9))
+		if foe.rank<level:
+			# Past the levels of this land: the same enemy in a harder one.
+			foe.vital = int(foe.vital*Ranks.force(level)/Ranks.force(foe.rank))
+			foe.harm = Foe.WOUND[list[i]]
+			Ranks.weigh_in(g,foe,level)
+			g.remaining[first+i] = foe.vital
 		if i==0 and first!=7990:
 			l.anoint(g,first/10-782+l.PLAIN,foe)
 		elif i==0 and group=="campione":
@@ -133,7 +151,13 @@ func run():
 	var who := option("only","guerriero,mago,ranger,chierico").split(",")
 	for group in option("group","strigi,cera,calco,civetta").split(","):
 		for id in who:
-			var level := int(option("level","12"))
+			# Those with a name are met at the lowest level of their land.
+			var lair = GROUPS[group]
+			var low := 12
+			if lair is int:
+				var at: Vector2 = g.lands.LAIRS[lair][0]
+				low = Ranks.RANGES[g.lands.zone(Vector3(at.x,0,at.y))][0]
+			var level := int(option("level",str(low)))
 			var r := fight(id,group,level)
 			if table:
 				print("%-11s %-10s liv %2d  %s %5.1f s  vita %3d  persa %3d"%[group,id,level,"vinto" if r.won else "PERSO",r.time,r.left,r.lost])
@@ -141,7 +165,10 @@ func run():
 				bad.append([group,id,r])
 	for b in bad:
 		print("FAIL ",b)
-	assert(bad.is_empty())
+	# Not an assert: it would leave the game open.
+	if bad:
+		push_error("%d fights out of measure"%bad.size())
 	g.free()
-	print("PASS champions_fight")
+	if not bad:
+		print("PASS champions_fight")
 	quit()

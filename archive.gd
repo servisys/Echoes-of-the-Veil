@@ -18,6 +18,7 @@ const LAMPS := [[Vector3(0,6.4,-7.6),"ffaa66",6.4,21.],[Vector3(0,6.4,7.6),"ffaa
 var notes := 0
 var choice := 0
 var clock := 0.
+var traced := false
 
 func inside(game) -> bool:
 	return absf(game.hero.position.z-CENTER.z)<60.
@@ -111,11 +112,30 @@ func build(land):
 	for s in [-1,1]:
 		land.air.blade(room,Vector3(s*2.6,7.6,-19.4),Vector3(s*3.4,.1,-7.5),1.7,Color("2c8f98"),.42)
 	land.air.blade(room,Vector3(0,10.6,-19.2),Vector3(0,.1,-4.5),2.2,Color("4aa0ac"),.30)
+	if not traced:
+		bounce(land)
 	glow = OmniLight3D.new()
 	room.add_child(glow)
 	glow.light_color = Color("ffb45e")
 	glow.light_energy = 2.6
 	glow.omni_range = 7.
+
+# The light that bounces from floor to shelves, followed once by art/bounce.py.
+# With the light of the rays, see rays.gd, it is followed at every moment.
+func bounce(land,share:=2.5):
+	var sheet: Image = preload("res://assets/materials/bounce.webp").get_image()
+	if sheet.is_compressed():
+		sheet.decompress()
+	sheet.clear_mipmaps()
+	sheet.convert(Image.FORMAT_RGB8)
+	var slices: Array[Image] = []
+	for side in 6:
+		for z in 42:
+			slices.append(sheet.get_region(Rect2i(z*44,side*17,44,17)))
+	var grid := ImageTexture3D.new()
+	grid.create(Image.FORMAT_RGB8,44,17,252,false,slices)
+	land.scenery.lit.set_shader_parameter("bounce",grid)
+	land.scenery.lit.set_shader_parameter("bounced",share)
 
 # Long walls: shelves between the pillars, lancets above them.
 func walls(land,side: int):
@@ -352,14 +372,14 @@ func moon(game):
 
 func caption(game):
 	if notes==3:
-		return "Altare   •   T   Custodia (−3 danni subiti)   •   F   Canto (+8 Eco)"
+		return "Altare   •   F   Custodia (−3 danni subiti)   •   G   Canto (+8 Eco)"
 	var clue: String = ["giorno","stelle","alba" if game.village.choice==1 else "notte"][notes]
-	return "%s canta di %s   •   T   Sole   •   F   Luna   •   %d/3"%[NAMES[notes],clue,notes]
+	return "%s canta di %s   •   F   Sole   •   G   Luna   •   %d/3"%[NAMES[notes],clue,notes]
 
 func journal():
 	if choice:
 		return "ARCHIVIO   •   "+("Custodia, −3 danni subiti" if choice==1 else "Canto, +8 potenza Eco")
-	return "ARCHIVIO   •   T alla campana dell’abbazia. Voci accordate %d/3"%notes
+	return "ARCHIVIO   •   F alla campana dell’abbazia. Voci accordate %d/3"%notes
 
 func leave(game):
 	game.hero.position = game.land.ABBEY

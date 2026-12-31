@@ -6,10 +6,10 @@ extends SceneTree
 # wider, it is taken apart, six dots a metre: --resolution 4128x713 and the
 # names terra0 terra1 terra2 terra3 after the folder. The mountain, six dots a
 # metre too: --resolution 1680x1020 and the name monte. The eastern shore, five dots a metre:
-# --resolution 2200x1800 and the names alba nevi palude.
+# --resolution 2200x1800 and the names alba nevi palude largo arcipelago.
 const VIEWS := {
 	"terra0":Vector3(0,0,-225.625),"terra1":Vector3(0,0,-106.875),"terra2":Vector3(0,0,11.875),"terra3":Vector3(0,0,130.625),
-	"isola":Vector3(0,0,-1250),"riva":Vector3(0,0,-1700),"secca":Vector3(0,0,-2000),"stiva":Vector3(0,0,-2300),"monte":Vector3(-470,0,37),"alba":Vector3(0,0,-2700),"nevi":Vector3(0,0,-3300),"palude":Vector3(0,0,-3900),
+	"isola":Vector3(0,0,-1250),"riva":Vector3(0,0,-1700),"secca":Vector3(0,0,-2000),"stiva":Vector3(0,0,-2300),"monte":Vector3(-470,0,37),"alba":Vector3(0,0,-2700),"nevi":Vector3(0,0,-3300),"palude":Vector3(0,0,-3900),"largo":Vector3(0,0,-5700),"arcipelago":Vector3(0,0,-6300),"cielo":Vector3(0,0,-500),
 }
 var g
 
@@ -37,10 +37,17 @@ func run():
 func shoot(view: String,out: String):
 	var land = g.land
 	var middle: Vector3 = VIEWS[view]
-	var far = {"alba":land.alba,"nevi":land.nevi,"palude":land.palude}.get(view)
+	var far = {"alba":land.alba,"nevi":land.nevi,"palude":land.palude,"largo":land.largo,"arcipelago":land.arcipelago}.get(view)
 	var wide := 688. if view.begins_with("terra") else (280. if view=="monte" else (440. if far else 230.))
 	if far:
 		far.prepare()
+	# With the ground that comes up when the story of that place is over.
+	var late = g.vite.called({"isola":"isola","riva":"mare","secca":"secca","cielo":"cielo","terra0":"citta"}.get(view,"-"))
+	if late:
+		late.rehearse(g)
+		g.sea.ending = g.sea.ship.KEEP
+		g.sea.refresh(g)
+		late.prepare(g)
 	g.hero.position = middle
 	g.refresh()
 	# What lies far away is asleep until the hero is there.
@@ -49,6 +56,15 @@ func shoot(view: String,out: String):
 		owner_.show(g)
 	for stand in [[land.isle.scene,"isola"],[land.sea.scene,"riva"],[land.sea.town.scene,"secca"],[land.sea.ship.scene,"stiva"]]:
 		stand[0].stage.visible = stand[1]==view
+	if late:
+		late.tools.stage.show()
+	# The terraces without the clouds: art/atlas.py paints others.
+	land.road.tower.stage.visible = view=="cielo"
+	land.road.tower.closed.visible = false
+	land.road.town.crags.visible = false
+	for part in land.road.tower.stage.get_children():
+		if part is MeshInstance3D:
+			part.visible = false
 	# The whole region at once: every sector loaded, nothing hidden by distance.
 	for index in land.scenery.groups:
 		if absf((index+.5)*16.-middle.z)<wide and not land.scenery.active.has(index):
@@ -90,6 +106,9 @@ func shoot(view: String,out: String):
 	land.moon.light_color = Color("fff0dc")
 	land.atmosphere.fog_enabled = false
 	land.atmosphere.ambient_light_energy = .5 if view in ["riva","secca","nevi"] else (3. if view=="isola" else 1.2)
+	if view=="arcipelago":
+		# From so high the haze would cover the water.
+		far.scene.water.set_shader_parameter("low",Color("2c6a70"))
 	var pale := view in ["riva","secca","nevi"]
 	land.moon.light_energy = .55 if pale else 1.7
 	land.moon.rotation_degrees = Vector3(-24 if view=="nevi" else -42,142,0)

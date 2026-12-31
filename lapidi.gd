@@ -3,6 +3,7 @@ extends RefCounted
 # The grave road, north of the abbey. First part of "Il Re Senza Nome".
 # Scenery is laid out once; enemies exist only near the player.
 const Husk = preload("res://husk.gd")
+const Open = preload("res://aperto.gd")
 const GATE := Vector3(0,0,-47)
 const WALLS := Vector3(0,0,-150)
 const DOOR := Vector3(0,0,-148.6)
@@ -65,28 +66,57 @@ func restore(data):
 
 # The public page starts a chapter when its address ends with ?prova=strada
 # or ?prova=villaggio, ?prova=corte, ?prova=finale. ?prova=isola
-# waits by the black boat, ?prova=mare under the salt arch, ?prova=secca and ?prova=stiva further into the same chapter, ?prova=fazioni near the first of the three sides. ?prova=lande in the fields east of the road, ?prova=monte at the foot of Monte Corvo, ?prova=cenere among the ash dunes, ?prova=raid is the Foundry with a grown character, ?prova=campioni at level twelve among the ash dunes, ?prova=sale at the first breach of the Passo del Sale, ?prova=alba by the black boat again, with a second place to sail to, and ?prova=quadrante before the last fight there, ?prova=nevi and ?prova=palude where one leaves for those lands, ?prova=evaristo and ?prova=smemora before their last fights, ?prova=scontro is the slow fight of duel.gd on the grave road, ?prova=classi is the same with a path and an evolution, ?prova=origini is a fresh
+# waits by the black boat, ?prova=mare under the salt arch, ?prova=secca and ?prova=stiva further into the same chapter, ?prova=fazioni near the first of the three sides. ?prova=lande in the fields east of the road, ?prova=monte at the foot of Monte Corvo, ?prova=cenere among the ash dunes, ?prova=raid is the Foundry with a grown character, ?prova=campioni at level eighteen among the ash dunes, ?prova=sale at the first breach of the Passo del Sale, ?prova=alba by the black boat again, with a second place to sail to, and ?prova=quadrante before the last fight there, ?prova=nevi and ?prova=palude where one leaves for those lands, ?prova=evaristo and ?prova=smemora before their last fights, ?prova=scontro is the slow fight of duel.gd on the grave road, ?prova=classi is the same with a path and an evolution, ?prova=origini is a fresh
 # start, to try the origins before talking to Mira.
+const CHAPTERS := ["marealta","largoalta","albaalta","nevialta","paludealta","morvano","elfo","ferino","umano","nano","orco","goblin","poggiano","ferrigno","mezzelfo","mezzorco","troll","origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","neviviva","paludeviva","albaviva","largoviva","largo","arcipelagoviva","arcipelago","archivio","lande","monte","cenere","campioni","sale","raid","quadrante","alba","nevi","evaristo","palude","smemora","scontro","classi","valbruma","cenereviva","saleviva","monteviva","isolaviva","mareviva","seccaviva","cieloviva","fondoviva","cittaviva","borgoviva","pinetaviva","campiviva","selvaviva","pianaviva","deltaviva","colliviva"]
+
 static func trial() -> String:
-	if OS.has_feature("web"):
-		var query := str(JavaScriptBridge.eval("window.location.search",true))
-		for chapter in ["origini","strada","villaggio","corte","finale","isola","fazioni","mare","secca","stiva","archivio","lande","monte","cenere","campioni","sale","raid","quadrante","alba","nevi","evaristo","palude","smemora","scontro","classi"]:
-			if query.contains("prova="+chapter):
-				return chapter
+	return asked(str(JavaScriptBridge.eval("window.location.search",true))) if OS.has_feature("web") else ""
+
+# The whole word counts: "mareviva" also begins with the name of an older trial.
+static func asked(query: String) -> String:
+	for part in query.trim_prefix("?").split("&"):
+		if part.begins_with("prova="):
+			var name := part.trim_prefix("prova=").strip_edges().trim_suffix("/").to_lower()
+			return name if name in CHAPTERS else ""
 	return ""
 
+# The least level of whoever starts from a chapter: the one its enemies expect.
+const READY := {"marealta":26,"largoalta":29,"albaalta":32,"nevialta":35,"paludealta":38,"borgoviva":3,"isolaviva":12,"mareviva":19,"seccaviva":19,"cieloviva":15,"cittaviva":15,"fondoviva":14,"pinetaviva":4,"campiviva":5,"selvaviva":7,"pianaviva":9,"deltaviva":10,"colliviva":12,"strada":9,"villaggio":10,"corte":11,"finale":13,"fazioni":10,"isola":9,"archivio":9,"lande":7,"monte":12,"cenere":11,"campioni":18,"sale":14,"scontro":5,"classi":5,"valbruma":9,
+	"mare":15,"secca":17,"stiva":18,"alba":19,"quadrante":23,"nevi":22,"evaristo":26,"neviviva":24,"paludeviva":28,"albaviva":22,"largoviva":21,"largo":20,"arcipelagoviva":14,"arcipelago":13,"palude":25,"smemora":29,"raid":30}
+
 func rehearse(g,chapter:="strada"):
+	# What the story would have given on the way is given here, whole.
+	var teach: Callable = g.path.teach
+	g.path.teach = Callable()
+	g.path.grow_to(READY.get(chapter,1))
+	stage_of(g,chapter)
+	g.path.teach = teach
+
+func stage_of(g,chapter: String):
 	if chapter in ["secca","stiva"]:
-		rehearse(g,"mare")
+		stage_of(g,"mare")
 		g.sea.rehearse(g,chapter)
 		return
 	if chapter in ["alba","quadrante"]:
-		rehearse(g,"mare")
+		stage_of(g,"mare")
 		g.alba.rehearse(g,chapter)
 		return
+	if chapter=="arcipelago":
+		stage_of(g,"mare")
+		g.land.arcipelago.rehearse(g)
+		return
+	if chapter=="largo":
+		stage_of(g,"mare")
+		g.sea.step = g.sea.LAMPS
+		g.land.largo.rehearse(g)
+		return
 	if chapter in ["nevi","evaristo","palude","smemora"]:
-		rehearse(g,"mare")
+		stage_of(g,"mare")
 		(g.land.nevi if chapter in ["nevi","evaristo"] else g.land.palude).rehearse(g,chapter in ["evaristo","smemora"])
+		return
+	if g.onset.T.by_trial(chapter)>=0:
+		g.onset.rehearse(g,g.onset.T.by_trial(chapter))
 		return
 	if chapter=="origini":
 		g.say("Scegli l’origine nel Patto • Il tuo salvataggio non cambia")
@@ -110,6 +140,52 @@ func rehearse(g,chapter:="strada"):
 		g.loot.owned[id] = 1
 		g.loot.worn[g.loot.FINDS[id][1]] = id
 	g.hero.position = Vector3(0,0,-31)
+	if chapter=="valbruma":
+		names = NEED
+		keeper = true
+		if not g.duel.on:
+			g.duel.begin(g,null)
+		g.hero.position = g.viva.scene.at(Vector2(14,98))
+		return
+	if chapter in ["neviviva","paludeviva","albaviva","largoviva","arcipelagoviva"]:
+		# Already there, before the first word of the story of that land.
+		stage_of(g,"mare")
+		if not g.duel.on:
+			g.duel.begin(g,null)
+		var life = g.vite.called(chapter.trim_suffix("viva"))
+		life.realm(g).step = life.realm(g).DONE if life.realm(g) is Open else life.realm(g).MEET
+		life.realm(g).prepare()
+		g.path.renown += 12
+		g.hero.position = life.at(life.hearth)
+		life.tick(g,.05)
+		return
+	if chapter.ends_with("alta"):
+		# ?prova=nevialta: grown up, the stronghold already free, in front of
+		# those who give the great stories.
+		stage_of(g,chapter.trim_suffix("alta")+"viva")
+		g.vite.called(chapter.trim_suffix("alta")).free_camp(g,"prova")
+		return
+	if chapter in ["isolaviva","mareviva","seccaviva","cieloviva","fondoviva","cittaviva"]:
+		# On the ground that comes up when the story of that place is over.
+		stage_of(g,{"isolaviva":"lande","cieloviva":"finale","cittaviva":"finale","fondoviva":"lande"}.get(chapter,"mare"))
+		if not g.duel.on:
+			g.duel.begin(g,null)
+		var after = g.vite.called(chapter.trim_suffix("viva"))
+		after.rehearse(g)
+		after.prepare(g)
+		g.path.renown = maxi(g.path.renown,38)
+		g.hero.position = after.at(after.hearth)
+		return
+	if chapter.ends_with("viva"):
+		# ?prova=cenereviva: in the village of that living land.
+		names = NEED
+		keeper = true
+		if not g.duel.on:
+			g.duel.begin(g,null)
+		var living = g.vite.called(chapter.trim_suffix("viva"))
+		g.path.renown = 38
+		g.hero.position = living.at(living.hearth)
+		return
 	if chapter in ["scontro","classi"]:
 		names = NEED
 		keeper = true
@@ -239,6 +315,8 @@ func remove(g,key: int):
 
 func add(g,key: int,kind: int,place: Vector3):
 	var foe := Husk.new(g.land,key,kind,place,key%100+int(-place.z))
+	if key<g.isle.FIRST:
+		foe.vital = int(foe.vital*g.Ranks.hand(g.Ranks.ROAD.get(kind,10)))
 	g.foes[key] = foe
 	g.remaining[key] = foe.vital
 	return foe
@@ -311,7 +389,7 @@ func fell(g,key: int,foe):
 		return
 	var at: Vector3 = foe.actor.position
 	fallen = foe.kind
-	if g.land.realms.any(func(r): return r.fell(g,key,foe)) or g.rise.fell(g,key,at) or g.lands.fell(g,key,foe) or g.sea.fell(g,key,at) or g.sides.fell(g,key,at) or g.isle.fell(g,key,at) or g.bane.fell(g,key,at):
+	if g.onset.fell(g,key,foe) or g.viva.fell(g,key,foe) or g.vite.fell(g,key,foe) or g.land.realms.any(func(r): return r.fell(g,key,foe)) or g.rise.fell(g,key,at) or g.lands.fell(g,key,foe) or g.sea.fell(g,key,at) or g.sides.fell(g,key,at) or g.isle.fell(g,key,at) or g.bane.fell(g,key,at):
 		return
 	if tower.fell(g,key,at):
 		return
@@ -403,7 +481,7 @@ func describe(g,q):
 		return combat.describe(q,g,"%s • %d/%d"%[chapter,names,NEED],target(g),"Cerca gli Svuotati tra le lapidi","Gli Svuotati hanno perso il proprio nome. Abbattili per liberarne nove. Esci dal ventaglio di crepe o passa alle loro spalle. Allontanandoti tornano alla loro tomba e guariscono.")
 	if not keeper:
 		return combat.describe(q,g,chapter,target(g),"Raggiungi il Becchino davanti alle mura","Il Becchino colpisce a ventaglio, poi in cerchio, poi ad anello. Per l’anello entra al centro o salta. A metà vita chiama due Svuotati.")
-	return q.step(g,"Le mura di Senzavolto",DOOR,3.2,"Raggiungi la porta in fondo alla strada","T Bussa alla porta",[KEY_E],"Il Becchino è caduto e la strada è libera. Qualcuno ascolta dietro la porta.")
+	return q.step(g,"Le mura di Senzavolto",DOOR,3.2,"Raggiungi la porta in fondo alla strada","F Bussa alla porta",[KEY_E],"Il Becchino è caduto e la strada è libera. Qualcuno ascolta dietro la porta.")
 
 func interact(g,alt: bool) -> bool:
 	if town.interact(g,alt):
@@ -441,7 +519,7 @@ func build(land):
 		for z in [-50.5,-83,-129,-145]:
 			land.lamp(Vector3(side*3.1,0,z))
 		for i in 15:
-			var peak = land.shape(land,Vector3(side*(rng.randf_range(27,31)+(320. if i<11 else 0.)),3,-52-i*9.),Vector3(26,rng.randf_range(20,44),22),"303146","stone")
+			var peak = land.shape(town.crags if i>10 else land,Vector3(side*(rng.randf_range(27,31)+(320. if i<11 else 0.)),3,-52-i*9.),Vector3(26,rng.randf_range(20,44),22),"303146","stone")
 			peak.rotation.z = side*.14
 			land.peaks.append(peak)
 	stones(land,rng)

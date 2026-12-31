@@ -44,6 +44,10 @@ var plates := []
 var letters := []
 var ways := []
 var leaves: Node3D
+# The boards across the way to citta_vita.gd: gone when somebody lives there.
+var fences: Node3D
+# The rocks that stand where people live later.
+var crags := Node3D.new()
 
 func store(data: ConfigFile):
 	for key in ["met","thanked","stones","tasks","bells","read","wares"]:
@@ -205,23 +209,23 @@ func describe(g,q):
 	if thanked:
 		return road.court.describe(g,q)
 	if not met:
-		return q.step(g,"Senzavolto",ODA,2.6,"Cerca Oda accanto alla colonna","T Parla con Oda",[KEY_E],"La porta è aperta. Oda ti aspetta in piazza. Vicino all’ingresso ferma il carro di Ivo, accanto alla pietra dei passi.")
+		return q.step(g,"Senzavolto",ODA,2.6,"Cerca Oda accanto alla colonna","F Parla con Oda",[KEY_E],"La porta è aperta. Oda ti aspetta in piazza. Vicino all’ingresso ferma il carro di Ivo, accanto alla pietra dei passi.")
 	if given()==3:
-		return q.step(g,"I nomi di Senzavolto",ODA,2.6,"Torna da Oda accanto alla colonna","T Parla con Oda",[KEY_E],"Marta, Corrado e Vieri hanno riavuto il loro nome. Oda ha qualcosa da dirti.")
+		return q.step(g,"I nomi di Senzavolto",ODA,2.6,"Torna da Oda accanto alla colonna","F Parla con Oda",[KEY_E],"Marta, Corrado e Vieri hanno riavuto il loro nome. Oda ha qualcosa da dirti.")
 	var i := next_task(g)
 	var goal := place(g,i)
 	var chapter := "%s • Nomi restituiti %d/3"%[TITLES[i],given()]
 	match tasks[i]:
 		UNKNOWN:
-			return q.step(g,chapter,goal,2.3,"Parla con "+BLANK[i].to_lower(),"T Parla",[KEY_E],"Tre abitanti ricordano ancora qualcosa di sé. Parla con ognuno e riporta il suo nome.")
+			return q.step(g,chapter,goal,2.3,"Parla con "+BLANK[i].to_lower(),"F Parla",[KEY_E],"Tre abitanti ricordano ancora qualcosa di sé. Parla con ognuno e riporta il suo nome.")
 		FOUND:
-			return q.step(g,chapter,goal,2.3,"Riporta il nome a Senzavolto","T Restituisci il nome",[KEY_E],"Hai trovato il nome di %s. Torna in piazza e pronuncialo."%NAMES[i])
+			return q.step(g,chapter,goal,2.3,"Riporta il nome a Senzavolto","F Restituisci il nome",[KEY_E],"Hai trovato il nome di %s. Torna in piazza e pronuncialo."%NAMES[i])
 	if i==0:
 		if ambushed(g):
 			return preload("res://combat_guide.gd").describe(q,g,chapter,goal,"Abbatti chi ha sentito le campanelle","Le campanelle attirano gli Svuotati. Abbattili, poi usa di nuovo Eco sotto l’albero.")
-		return q.step(g,chapter,goal,5.4,"Raggiungi l’albero delle campanelle sulla strada","K Usa Eco sotto l’albero • %d/3"%bells,[KEY_K],"Usa Eco tre volte sotto l’albero. Ogni nota attira dei nemici: abbattili prima di suonare la successiva.")
+		return q.step(g,chapter,goal,5.4,"Raggiungi l’albero delle campanelle sulla strada","2 Usa Eco sotto l’albero • %d/3"%bells,[KEY_K],"Usa Eco tre volte sotto l’albero. Ogni nota attira dei nemici: abbattili prima di suonare la successiva.")
 	if i==1:
-		return q.step(g,chapter,goal,2.2,"Leggi le lapidi con la candela • %d/3"%count(read) if read!=7 else "Scegli la lapide giusta","T Leggi la lapide",[KEY_E],"«Tenevo uno scalpello. Qualcuno contava i miei colpi, e il conto era sempre dispari.» Leggi le tre lapidi con la candela e incidi il nome su quella giusta.")
+		return q.step(g,chapter,goal,2.2,"Leggi le lapidi con la candela • %d/3"%count(read) if read!=7 else "Scegli la lapide giusta","F Leggi la lapide",[KEY_E],"«Tenevo uno scalpello. Qualcuno contava i miei colpi, e il conto era sempre dispari.» Leggi le tre lapidi con la candela e incidi il nome su quella giusta.")
 	return preload("res://combat_guide.gd").describe(q,g,chapter,goal,"Cerca il ladro di volti vicino alla fossa del Becchino","Il ladro colpisce tre volte di fila: ventaglio, cerchio, anello. Resta mobile e contrattacca dopo l’anello.")
 
 static func count(bits: int) -> int:
@@ -396,7 +400,7 @@ func shop(g):
 	for slot in 3:
 		var id: int = wares[slot]
 		var find: Array = g.loot.FINDS[id]
-		var facts: Dictionary = g.loot.amounts(id)
+		var facts: Dictionary = g.loot.promise(g,id)
 		var line := "   ".join(facts.keys().map(func(k): return "%s +%d"%[g.CharacterSheet.Wardrobe.NAMES[k],facts[k]]))
 		goods.append([find[0]+"   •   "+g.loot.GRADES[find[2]],100+id,line,price(id),purchase.bind(g,slot),"+1" if g.loot.owned[id] else "",g.CharacterSheet.QUALITY_COLOR[find[2]]])
 	goods.append(["Tonico di achillea",11,"Ridà 35 vita, anche in battaglia",TONIC,purchase.bind(g,3),"×%d"%g.satchel.tonics,"6f7a68"])
@@ -446,9 +450,12 @@ func build(land):
 	land.rng.state = seed_before
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1212
+	land.add_child(crags)
+	fences = Node3D.new()
+	land.add_child(fences)
 	for side in [-1,1]:
 		for i in 5:
-			var peak = land.shape(land,Vector3(side*rng.randf_range(27,30),3,-181-i*9.),Vector3(26,rng.randf_range(28,46),22),"303146","stone")
+			var peak = land.shape(crags,Vector3(side*rng.randf_range(27,30),3,-181-i*9.),Vector3(26,rng.randf_range(28,46),22),"303146","stone")
 			peak.rotation.z = side*.14
 			land.peaks.append(peak)
 		for z in [-168.2,-183.4,-192]:
@@ -457,8 +464,8 @@ func build(land):
 		for gap in [-168.3,-179.8]:
 			for i in 8:
 				var x: float = side*(6.9+i*.62)
-				land.shape(land,Vector3(x,.72+.09*sin(i*2.3),gap),Vector3(.42,1.45+.2*sin(i*5.1),.09),"64504a" if i%3 else "493137").rotation.z = .05*sin(i*3.7)
-			land.shape(land,Vector3(side*9.1,.95,gap-.1),Vector3(5.2,.13,.1),"422f30")
+				land.shape(fences if gap> -170. else land,Vector3(x,.72+.09*sin(i*2.3),gap),Vector3(.42,1.45+.2*sin(i*5.1),.09),"64504a" if i%3 else "493137").rotation.z = .05*sin(i*3.7)
+			land.shape(fences if gap> -170. else land,Vector3(side*9.1,.95,gap-.1),Vector3(5.2,.13,.1),"422f30")
 		# Firewood, crates and barrels against the walls.
 		for home in HOMES:
 			if signf(home.x)!=side:

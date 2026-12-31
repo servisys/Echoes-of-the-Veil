@@ -9,6 +9,9 @@ const COLORS := ["eb984b","50d2ef","efc45c","85aeff","","","","f47c6d"]
 # TALL is what the bar takes from the bottom of the screen: whatever lies over
 # it (hud_skin.gd, pool_bar.gd, duel_hud.gd) is measured from there.
 const WIDTH := 48
+# The spells of the masters: see duel_lore.gd.
+const NEW0 := KEY_5+5
+const NEW1 := KEY_5+6
 const BOX := Vector2(44,46)
 const STRIP := 50
 const TALL := 72
@@ -29,7 +32,7 @@ var loot_button: Button
 
 # The key that opens the bag, where there is a keyboard.
 func key() -> String:
-	return "" if g.skin.arranged==1 else "   •   O"
+	return "" if g.skin.arranged==1 else "   •   B"
 
 func loot(title: String,count: int,quality: int):
 	loot_button.text = title+key()+"\n"+("+%d argento"%count if count else "Argento al limite")
@@ -124,7 +127,8 @@ func activate(i: int):
 		return
 	if g.panel or g.spirit or g.archive.inside(g):
 		return
-	if locked(i):
+	# With nobody to strike the second key is the Echo of the story, learnt or not.
+	if locked(i) and not (i==1 and g.duel.worldly(g,KEY_K)):
 		g.say(promise(i))
 		return
 	match i:
@@ -143,7 +147,7 @@ func activate(i: int):
 		3: g.action(KEY_L)
 		4,5,6: g.arts.use(g,i-4)
 		7: cycle()
-		KEY_8,KEY_9: g.arts.use(g,i-KEY_5)
+		KEY_8,KEY_9,NEW0,NEW1: g.arts.use(g,i-KEY_5)
 
 func key_of(i: int) -> int:
 	return i if i>7 else [KEY_J,KEY_K,KEY_V,KEY_L,KEY_5,KEY_6,KEY_7,0][i]
@@ -174,7 +178,9 @@ func refresh():
 	if last_xp>=0 and xp>last_xp and not g.party:
 		notice = "+%d PE"%(xp-last_xp)
 		if g.path.level()>g.Path.THRESHOLDS.bsearch(last_xp,false):
-			notice += "   •   Livello %d   •   Nuovi talenti!"%g.path.level()
+			notice += "   •   Livello %d"%g.path.level()+("   •   Nuovi talenti!" if g.path.available()>0 else "")
+			if g.vite.calls(g).any(func(c): return c[0].tales.TALES[c[1]].level==g.path.level()):
+				notice += "   •   Qualcuno ti cerca: vedi il Diario"
 		notice_time = 3.
 	last_xp = xp
 	var open: bool = (not g.party or g.duel.on and g.path.job>=0) and not g.spirit and not g.archive.inside(g) and not g.panel
@@ -199,6 +205,7 @@ func sight() -> Array:
 	var now := [wide,last_xp,g.path.level(),g.path.available(),g.path.progress(),g.path.job,notice if notice_time>0 else "",hovered,auto,g.encounter.can_parry,g.arts.power>=0,g.pool.hint,g.duel.on]
 	if g.duel.on:
 		now.append(g.duel.advised)
+		now.append(g.duel.answer(g))
 		for key in [KEY_J,KEY_K]:
 			now.append([g.duel.label(g,key),g.duel.hud.tint_of(key),g.duel.worldly(g,key)] if g.path.job>=0 else null)
 	for i in cells:
@@ -211,6 +218,8 @@ func sight() -> Array:
 	return now
 
 func waiting(i: int,slot: int) -> float:
+	if i==2 and g.duel.on and g.duel.answer(g)=="Isola":
+		return 0.
 	return g.arts.wait(g,slot) if slot>=0 else [g.strike,g.echo,g.parry_wait,g.dash,0.,0.,0.,0.][i]
 
 func press(at: Vector2):
@@ -232,7 +241,7 @@ func cell(x: float) -> int:
 
 func measure():
 	var now := [0,1,2,3,4,5,6]
-	for key in [KEY_8,KEY_9]:
+	for key in [KEY_8,KEY_9,NEW0,NEW1]:
 		if g.craft.offers(key-KEY_5):
 			now.append(key)
 	now.append(7)
@@ -243,7 +252,11 @@ func measure():
 
 func about(key: int) -> String:
 	var plan: Array = g.arts.spec(g,key-5)
-	return "%d • %s  %s"%[key,plan[1],plan[6]]
+	return "%s • %s  %s"%[digit(key),plan[1],plan[6]]
+
+# After 9 come 0 and the key on its right.
+static func digit(n: int) -> String:
+	return str(n) if n<10 else ("0" if n==10 else "'")
 
 # The symbol of an art, from the sheet of the menus.
 func rune(slot: int,c: Color,on: CanvasItem=self):
@@ -260,7 +273,7 @@ func _get_tooltip(at: Vector2) -> String:
 		return promise(i)
 	if i>7:
 		return about(i-KEY_5+5)
-	return ["1 o clic destro • Attacco automatico sul bersaglio","2 • Seconda abilità della classe. Senza nemici, Eco" if g.duel.on else "2 • Eco ad area","3 • Interrompe il canto del nemico" if g.duel.on else "3 • Para al lampo dorato","4 • Schiva nella direzione di marcia",about(5),about(6),about(7),"Tab • Cambia bersaglio. Esc lo rimuove."][i]
+	return ["1 o clic destro • Attacco automatico sul bersaglio","2 • Seconda abilità della classe. Senza nemici, Eco" if g.duel.on else "2 • Eco ad area","3 • Interrompe il canto del nemico. Se nessuno canta, isola uno di quelli che non stai colpendo" if g.duel.on else "3 • Para al lampo dorato","Ctrl o 4 • Schiva nella direzione di marcia",about(5),about(6),about(7),"Tab • Cambia bersaglio. Esc lo rimuove."][i]
 
 # Also drawn by the touch controls, on their own canvas.
 # In the slow fight the first two symbols belong to the class.
@@ -286,7 +299,7 @@ func icon(i: int,c: Color,on: CanvasItem=self):
 			for x in [-10,1]:
 				on.draw_polyline(PackedVector2Array([Vector2(x,-11),Vector2(x+10,0),Vector2(x,11)]),c,4,true)
 		4,5,6: rune(i-4,c,on)
-		KEY_8,KEY_9: rune(i-KEY_5,c,on)
+		KEY_8,KEY_9,NEW0,NEW1: rune(i-KEY_5,c,on)
 		7:
 			on.draw_arc(Vector2.ZERO,11,0,TAU,32,c,2,true)
 			for j in 4:
@@ -332,7 +345,7 @@ func _draw():
 			c = g.duel.hud.tint_of([KEY_J,KEY_K][i])
 			word = g.duel.label(g,[KEY_J,KEY_K][i])
 		elif g.duel.on and i==2:
-			word = "Interrompi"
+			word = g.duel.answer(g)
 		var shut := locked(i)
 		if shut:
 			c = Color("5d5650")
@@ -360,7 +373,7 @@ func _draw():
 			draw_rect(box.grow(-1.),Color("060508c4"))
 			draw_string(font,Vector2(x,28),"%.1f"%left,HORIZONTAL_ALIGNMENT_CENTER,WIDTH,18)
 		draw_rect(box,Color("ffe39a") if glow else (Color("e0b977") if hovered==i and not shut else Color("2f2820" if shut else "5a4730")),false,2. if glow else 1.)
-		var key := str(i+1) if i<7 else ("Tab" if i==7 else str(i-KEY_0))
+		var key := ("Ctrl" if i==3 else str(i+1)) if i<7 else ("Tab" if i==7 else digit(i-KEY_0))
 		var pixels := 11
 		while pixels>8 and font.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x>BOX.x-1.:
 			pixels -= 1

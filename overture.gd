@@ -19,7 +19,7 @@ var lamps := []
 var page: JavaScriptObject
 
 static func wanted() -> bool:
-	return OS.has_feature("web")
+	return OS.has_feature("web") or (preload("res://native.gd").on() and DisplayServer.get_name()!="headless")
 
 func setup(game):
 	g = game

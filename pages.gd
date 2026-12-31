@@ -8,15 +8,13 @@ const Emblem = preload("res://emblem.gd")
 const Bag = preload("res://satchel.gd")
 const Gear = preload("res://relics.gd")
 const Vocations = preload("res://vocations.gd")
-const ORIGIN := ["human-male","leaf","pickaxe","cat","eye"]
+const Dice = preload("res://dice.gd")
+const ORIGIN := ["human-male","leaf","pickaxe","cat","eye","axe-battle","hand-coin","flower","anvil","feather","hammer","bone"]
 const JOB := ["sword-cross","wizard-hat","domino-mask","tree","cross-celtic","skull"]
 const JOB_TINT := ["b5532f","3f74c4","6f4a9c","4d8a3c","c79a3a","4f9a86"]
 const CURSE := ["heart","bat","paw"]
 const SECRET := ["shield","flare","waves","star-crescent","music-note","skull-crossbones"]
 const HYBRID := ["coffin","fencing","knife","mushroom","ghost","water"]
-const BRANCH := [["sword","axe-battle","fencing","skull","flare"],["circle-double","waves","timer-sand","sync","creation"],["heart-pulse","shield","flash","shield-sun","candle"]]
-const BRANCH_TINT := ["b5532f","2f8fa8","4d8f55"]
-const TRAIN := ["hammer","creation","heart-plus"]
 
 # ------------------------------------------------------------------ pact
 
@@ -129,103 +127,6 @@ static func rite(g,entry: Dictionary,i: int):
 	entry.badge = "!" if tracked else ""
 	entry.why = "Il rito si apre dopo la scelta alla campana dell’abbazia." if g.stage<3 else "Prima sconfiggi o lascia i nemici."
 
-# --------------------------------------------------------------- talents
-
-static func talents(g,main: Control):
-	var p = g.path
-	var safe: bool = not g.descent.level and g.satchel.safe(g)
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation",14)
-	main.add_child(top)
-	var lv: int = p.level()
-	top.add_child(Folio.amount("crown",str(lv),"ffcf70",24))
-	var bar := ProgressBar.new()
-	bar.show_percentage = false
-	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bar.custom_minimum_size.y = 14
-	var top_level: bool = lv==p.THRESHOLDS.size()
-	bar.value = 100. if top_level else 100.*(p.xp()-p.THRESHOLDS[lv-1])/(p.THRESHOLDS[lv]-p.THRESHOLDS[lv-1])
-	var groove = g.style("08070a")
-	groove.border_color = Color("6a5030")
-	groove.set_content_margin_all(0)
-	bar.add_theme_stylebox_override("background",groove)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color("b98a35")
-	fill.set_corner_radius_all(4)
-	bar.add_theme_stylebox_override("fill",fill)
-	top.add_child(bar)
-	top.add_child(Folio.amount("star-four-points",str(p.available()),"ffe9a8" if p.available() else "7d766d",24))
-	top.add_child(Folio.medal(g,3,{"id":"Refund","icon":"undo-variant","title":"Riassegna","line":"Restituisce tutti i punti, gratis.","verb":"Riassegna",
-		"act":g.CharacterSheet.invest.bind(g,-1,0),"off":not safe or (p.available()==lv-1 and p.ranks==[0,0,0]),"why":"" if safe else "Torna in valle e allontanati dai nemici."},46.))
-	var at: int = g.CharacterSheet.Calls.leaves(g,main,3,["Talenti","Allenamento"])
-	var side := 92.
-	if at>=0:
-		# Three rows with their names fit between the tabs and the edge.
-		side = clampf((Folio.Glass.room(g).size.y-215.)/3.-30.*Emblem.big,64.,110.)
-		main.add_theme_constant_override("separation",10)
-	var tree := HBoxContainer.new()
-	tree.alignment = BoxContainer.ALIGNMENT_CENTER
-	tree.add_theme_constant_override("separation",64 if at<0 else 40)
-	main.add_child(tree)
-	# Each branch is a row, read from left to right.
-	var rows := GridContainer.new()
-	rows.columns = p.NODES[0].size()*2-1
-	rows.add_theme_constant_override("h_separation",4)
-	rows.add_theme_constant_override("v_separation",18 if at<0 else 6)
-	rows.visible = at<1
-	tree.add_child(rows)
-	for i in (3 if at<1 else 0):
-		for tier in p.NODES[i].size():
-			var known: bool = p.branches[i]>tier
-			var next: bool = p.branches[i]==tier
-			if tier:
-				link(rows,Color(BRANCH_TINT[i]).lightened(.35) if known else Color("3b332c"),side)
-			var art: PackedStringArray = p.NODES[i][tier].split("\n")
-			var entry := {"id":"Node%d%d"%[i,tier],"icon":BRANCH[i][tier],"tint":BRANCH_TINT[i],"title":"%s   •   %s"%[art[0],p.BRANCHES[i]],"line":art[1],"on":known,"locked":not known and not next}
-			if not known:
-				entry.verb = "Impara"
-				entry.act = g.CharacterSheet.invest.bind(g,i,tier)
-				entry.off = not safe or not p.available() or not next
-				entry.why = "Prima impara il talento che viene prima." if not next else ("Torna in valle e allontanati dai nemici." if not safe else "Serve un punto: arriva con il prossimo livello.")
-			if at==0:
-				Folio.named([entry])
-				entry.caption = entry.caption.replace("\n"," ")
-			var coin: Control = Folio.medal(g,3,entry,side)
-			coin.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			rows.add_child(coin)
-	var bar_ := ColorRect.new()
-	bar_.color = Color("4a3a26")
-	bar_.custom_minimum_size.x = 1
-	tree.add_child(bar_)
-	bar_.visible = at<0
-	var drill: BoxContainer = VBoxContainer.new() if at<0 else HBoxContainer.new()
-	drill.add_theme_constant_override("separation",18 if at<0 else 30)
-	tree.add_child(drill)
-	for i in (3 if at!=0 else 0):
-		var art: PackedStringArray = p.TALENTS[i].split("   ")
-		var full: bool = p.ranks[i]>=3
-		var exercise := {"id":"Train%d"%i,"icon":TRAIN[i],"tint":"96702f","title":art[0]+"   •   Allenamento %d/3"%p.ranks[i],"line":art[1]+" per ogni grado","more":"Punti: %d   •   uno ogni 3 fama"%p.points(),"on":full,"pips":[p.ranks[i],3],
-			"verb":"Allena","act":g.spend.bind(i),"off":full or p.points()<=0 or not safe,"why":"Grado massimo." if full else ("Torna in valle e allontanati dai nemici." if not safe else "Nessun punto da spendere.")}
-		drill.add_child(Folio.medal(g,3,exercise if at<0 else Folio.named([exercise])[0],92. if at<0 else 84.*Emblem.big))
-	var first := "Node00"
-	for i in 3:
-		if p.branches[i]<p.NODES[i].size():
-			first = "Node%d%d"%[i,p.branches[i]]
-			break
-	Folio.footer(g,3,main,first if at<1 else "Train0")
-
-# Between two medallions, at the height of their middle.
-static func link(rows: Control,color: Color,side: float):
-	var line := ColorRect.new()
-	line.color = color
-	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(22,side)
-	line.position = Vector2(0,side/2.-2.)
-	line.size = Vector2(22,5)
-	gap.add_child(line)
-	rows.add_child(gap)
-
 # --------------------------------------------------------------- journal
 
 static func bare(value: String) -> String:
@@ -287,9 +188,10 @@ static func journal(g,main: Control):
 			g.view())
 		top.add_child(orient)
 	var hand := Quests.list(g) if not g.descent.level else []
+	var calls := Quests.calls(g) if not g.descent.level and not g.spirit else []
 	# The story alone is already written above.
-	if hand.size()>1 or hand.size()==1 and not hand[0].followed:
-		Folio.heading(main,"MISSIONI IN CORSO   •   %d"%hand.size()).name = "InHand"
+	if calls or hand.size()>1 or hand.size()==1 and not hand[0].followed:
+		Folio.heading(main,"MISSIONI IN CORSO   •   %d"%hand.size()+("   •   CHI TI CERCA   •   %d"%calls.size() if calls else "")).name = "InHand"
 		var rows := GridContainer.new()
 		rows.name = "Quests"
 		rows.columns = 1 if phone else 2
@@ -305,7 +207,7 @@ static func journal(g,main: Control):
 			scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 			main.add_child(scroll)
 			scroll.add_child(rows)
-		for entry in hand:
+		for entry in hand+calls:
 			Folio.line(g,6,rows,entry)
 	Folio.footer(g,6,main,"Quest")
 
@@ -350,7 +252,7 @@ static func places(g) -> Array:
 	for entry in list:
 		if entry.id in ["Alba","Nevi","Palude"] and entry.get("locked",false):
 			veil(entry)
-	return g.lands.entries(g)+list if g.lands.scene else list
+	return [g.viva.journal(g)]+g.vite.journals(g)+g.lands.entries(g)+list if g.lands.scene else list
 
 static func count(bits: int) -> int:
 	return (bits&1)+((bits>>1)&1)+((bits>>2)&1)
@@ -391,8 +293,8 @@ static func trials(g) -> Array:
 		dusk.off = third or fighting
 		dusk.why = "Una sfida alla volta."
 	list.append(dusk)
-	list.append({"id":"Coro","icon":"music-note","tint":"3f8a7a","title":"Coro di Valbruma","line":"F al pozzo, poi Eco al mulino, alla scuola e al forno.","locked":not g.salt.complete})
-	list.append({"id":"Chiostro","icon":"star-crescent","tint":"3c6fb0","title":"Chiostro sommerso","line":g.path.SECRETS[g.path.job]+" è tua: scegli la via nel Patto." if g.path.verses==4 else "F alla campana, poi cerca la Guida e il sigillo lunare.","on":g.path.verses==4,"locked":g.stage<3,"pips":[mini(3,g.path.verses),3]})
+	list.append({"id":"Coro","icon":"music-note","tint":"3f8a7a","title":"Coro di Valbruma","line":"G al pozzo, poi Eco al mulino, alla scuola e al forno.","locked":not g.salt.complete})
+	list.append({"id":"Chiostro","icon":"star-crescent","tint":"3c6fb0","title":"Chiostro sommerso","line":g.path.SECRETS[g.path.job]+" è tua: scegli la via nel Patto." if g.path.verses==4 else "G alla campana, poi cerca la Guida e il sigillo lunare.","on":g.path.verses==4,"locked":g.stage<3,"pips":[mini(3,g.path.verses),3]})
 	var gift: PackedStringArray = g.brina.GIFTS[g.brina.bond].split(" • ")
 	list.append({"id":"Brina","icon":"paw","tint":"4f9fb8","title":"Brina","line":gift[1] if g.brina.bond else "Segui le orme turchesi nella neve.","on":g.brina.bond!=0,"locked":g.brina.step==0 and not g.brina.bond})
 	var raid := {"id":"Raid","icon":"anvil","tint":"c2662a","title":"Raid • La Fonderia","line":g.raid.journal(),"on":g.raid.wins>0,"locked":not g.raid.open(g)}
@@ -452,6 +354,9 @@ static func market(g,main: Control):
 					if bag.forge(g):
 						g.CharacterSheet.open(g,2)
 			list.append(ring)
+		else:
+			var ride = g.ride
+			list.append({"id":"Stable","mount":ride.mine if ride.mine>=0 else ride.Mounts.own(g.path.origin)*4,"tint":"6a4a2c","title":"Le cavalcature di Ivo","line":"Un animale per ogni popolo, quattro mantelli per ognuno.","more":"Si comprano al carro di Ivo, dal livello %d."%ride.Mounts.FIRST,"caption":"Ivo","verb":"Guarda","act":preload("res://stable.gd").open.bind(g)})
 		if i==1 and town.met:
 			# The ragman shares the row of Ada, so that the card stays on the screen.
 			ground = HBoxContainer.new()
@@ -461,14 +366,14 @@ static func market(g,main: Control):
 		part.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ground.add_child(part)
 		Folio.heading(part,Bag.NAMES[i]+", sulla strada per il ponte")
-		Folio.shelf(g,2,part,["anvil","mortar-pestle"][i],list,88. if ground!=main else side,14 if ground!=main else 20)
+		Folio.shelf(g,2,part,["anvil","mortar-pestle"][i],list,88.,14)
 	if town.met:
 		town.fill(g)
 		var list := []
 		for slot in 3:
 			var id: int = town.wares[slot]
 			var find: Array = g.loot.FINDS[id]
-			var facts: Dictionary = g.loot.amounts(id)
+			var facts: Dictionary = g.loot.promise(g,id)
 			list.append({"id":"Rag%d"%slot,"item":100+id,"title":find[0]+"   •   "+g.loot.GRADES[find[2]],"line":"   ".join(facts.keys().map(func(k): return "%s +%d"%[g.CharacterSheet.Wardrobe.NAMES[k],facts[k]])),"more":"%d corone, dal rigattiere nella piazza di Senzavolto."%town.price(id),"price":town.price(id),"tint":g.CharacterSheet.QUALITY_COLOR[find[2]],"caption":brief(find[0])})
 		var part := VBoxContainer.new()
 		part.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -481,7 +386,7 @@ static func market(g,main: Control):
 # A find on a counter of the village.
 static func find_ware(g,name_: String,id: int) -> Dictionary:
 	var find: Array = g.loot.FINDS[id]
-	var facts: Dictionary = find[3]
+	var facts: Dictionary = g.loot.promise(g,id)
 	return {"id":name_,"item":100+id,"tint":g.CharacterSheet.QUALITY_COLOR[find[2]],"title":find[0]+"   •   "+g.loot.GRADES[find[2]],"line":"   ".join(facts.keys().map(func(k): return "%s +%d"%[g.CharacterSheet.Wardrobe.NAMES[k],facts[k]])),"on":g.loot.owned[id]>0,"price":Bag.COST[find[2]],"caption":brief(find[0])}
 
 # The first word is enough under a picture.
@@ -737,20 +642,24 @@ static func options(g,main: Control):
 		{"id":"Gauge","icon":"speedometer","tint":"5a8a4a","title":"Diagnosi","line":"Mostra a schermo quanto lavora il telefono.","caption":"Accesa" if g.gauge.visible else "Spenta","on":g.gauge.visible,"verb":"Spegni" if g.gauge.visible else "Accendi","act":func():
 			g.gauge.turn(not g.gauge.visible)
 			again.call()},
-		{"id":"Company","icon":"account-group","tint":"8a5a9c","title":"Compagnia privata","line":"Gioca con amici che ti hanno mandato un invito.","caption":"Amici","verb":"Entra","act":g.invite_menu,"off":g.descent.level>0,"why":"Prima torna in valle."},
-		{"id":"Heroes","icon":"drama-masks","tint":"a8752f","title":"Personaggi","line":"Cambia personaggio, creane uno nuovo o porta una partita su un altro dispositivo.","caption":"Personaggi","verb":"Apri","act":g.Roster.leave.bind(g),"off":not g.rostered,"why":"Questa è una prova: apri l’indirizzo normale del gioco."}]
+		{"id":"Company","icon":"account-group","tint":"8a5a9c","title":"Compagnia privata","line":"Gioca con amici che ti hanno mandato un invito.","caption":"Amici","verb":"Entra","act":g.invite_menu,"off":g.descent.level>0,"why":"Prima torna in valle."}]
+	tools.append({"id":"Licence","icon":"script-text","tint":"6a5236","title":"Regole di gioco","line":"Caratteristiche, tiri di dado e Classe Armatura seguono, adattate, le regole aperte della quinta edizione.","more":Dice.LICENCE,"caption":"Regole"})
 	var screen = Folio.Glass.page()
 	if screen and screen.can():
 		var full: bool = screen.on()
-		tools.insert(1,{"id":"Full","icon":"image-size-select-actual","tint":"5a6a8a","title":"Schermo intero   •   "+("Acceso" if full else "Spento"),"line":"Toglie le barre del telefono e del browser: il gioco è più grande.","caption":"Schermo","on":full,"verb":"Esci" if full else "Accendi","act":func():
+		tools.insert(1,{"id":"Full","icon":"image-size-select-actual","tint":"5a6a8a","title":"Schermo intero   •   "+("Acceso" if full else "Spento"),"line":"Anche con F11. In finestra il gioco occupa parte dello schermo." if g.Native.desk() else "Toglie le barre del telefono e del browser: il gioco è più grande.","caption":"Schermo","on":full,"verb":"Esci" if full else "Accendi","act":func():
 			screen.turn()
 			g.get_tree().create_timer(.6).timeout.connect(func():
 				if g.panel and g.panel.find_child("Full",true,false):
 					again.call())})
+	if g.Full.offered():
+		var lit: bool = g.Full.wanted()
+		tools.insert(1,{"id":"Rays","icon":"white-balance-sunny","tint":"b0762c","title":"Luce a raggi   •   "+("Accesa" if lit else "Spenta"),"line":"La luce rimbalza su muri e oggetti. Chiede una scheda video recente (RTX, Radeon RX 6000, Arc). Il gioco si chiude e si riapre.","caption":"Accesa" if lit else "Spenta","on":lit,"verb":"Spegni e riapri" if lit else "Accendi e riapri","act":func():
+			g.Full.turn(g,not lit)})
 	var moves := [
-		["door-open","T","Agisci","Parla, apre e raccoglie ciò che hai vicino."],["run-fast","L","Schiva","Una capriola. All’ultimo istante è una schivata perfetta."],
-		["compass-rose","N","Orienta","Gira la visuale verso la meta."],["sword","Clic","Attacca","Il sinistro sceglie un nemico, il destro lo attacca."],
-		["gesture-swipe-horizontal","A  D","Gira","Girano il personaggio. Q ed E fanno un passo di lato."],["human-male","W  S","Cammina","Avanti e indietro. C alterna corsa e passo, Spazio salta."],
+		["door-open","F","Agisci","Parla, apre e raccoglie ciò che hai vicino."],["run-fast","CTRL","Schiva","Una capriola. All’ultimo istante è una schivata perfetta."],
+		["compass-rose","Inizio","Orienta","Gira la visuale verso la meta."],["sword","Clic","Attacca","Il sinistro sceglie un nemico, il destro lo attacca."],
+		["gesture-swipe-horizontal","A  D","Gira","Girano il personaggio. Q ed E fanno un passo di lato."],["human-male","W  S","Cammina","Avanti e indietro. Spazio salta, Y alterna corsa e passo, Bloc Num va da solo."],
 		["eye","Mouse","Guarda","Destro premuto: guidi. Sinistro premuto: ti guardi attorno. Insieme: corri."]]
 	if g.skin.arranged==1:
 		moves = [
@@ -760,10 +669,13 @@ static func options(g,main: Control):
 	var hands := []
 	for i in moves.size():
 		hands.append({"id":"Move%d"%i,"icon":moves[i][0],"tint":"6a5236","title":moves[i][2],"line":moves[i][3],"caption":moves[i][1]})
+	main.add_child(g.Roster.ways_out(g))
 	var room := Control.new()
 	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	main.add_child(room)
-	Folio.shelf(g,7,main,"cog",tools,116.,44)
+	# Seven in one row are smaller: a second row would push the card out.
+	var many: bool = tools.size()>6
+	Folio.shelf(g,7,main,"cog",tools,100. if many else 116.,30 if many else 44)
 	var space := Control.new()
 	space.custom_minimum_size.y = 14
 	main.add_child(space)

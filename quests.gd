@@ -22,6 +22,11 @@ static func now(g) -> String:
 		return "Rite"
 	if g.rise.guiding(g):
 		return "Voice"
+	if g.viva.tales.guiding(g):
+		return "Viva"+g.viva.tales.tracked
+	var living = g.vite.leading(g)
+	if living:
+		return living.tales.prefix+living.tales.tracked
 	if g.lands.guiding(g):
 		return "Lande%d"%g.lands.tracked
 	var ridge = g.land.ridge
@@ -41,6 +46,9 @@ static func bar(g) -> String:
 static func abroad(g,id: String) -> String:
 	var at: Vector3 = g.hero.position
 	var far = g.land.abroad(at)
+	for life in g.vite.lands:
+		if life.C and id.begins_with(life.tales.prefix):
+			return "" if life.within(at) else "Si segue sul posto: "+life.title+"."
 	if far:
 		return "" if id.begins_with(far.tag) else "Prima torna in valle con la %s."%("slitta" if far.gate else "barca")
 	if g.isle.within(at):
@@ -77,6 +85,10 @@ static func follow(g,id: String):
 		g.land.ridge.tracked = true
 	elif id.begins_with("Task"):
 		g.sides.follow(g,n)
+	elif id.begins_with("Viva"):
+		g.viva.tales.follow(g,id.trim_prefix("Viva"))
+	elif id.begins_with("Vita"):
+		g.vite.follow(g,id)
 	elif id.begins_with("Lande"):
 		g.lands.follow(g,n)
 	settle(g)
@@ -136,6 +148,10 @@ static func list(g) -> Array:
 		out.append({"id":"Rite","icon":"paw" if wolf else "bat","tint":"8a2c30","title":g.bane.TITLES[g.bane.want],"line":["Trova il Vecchio Morso, a est del sentiero.","Segui le tracce di sangue.","Il lupo è a terra: decidi tu come finisce."][2 if g.bane.step==6 else int(g.bane.step in [2,4])] if wolf else ("Porta il calice all’altare a est, lontano dalle lanterne." if g.bane.step==2 else "Apri il sepolcro di Ysolde, a ovest dell’abbazia."),"more":"Il rito resta dov’era finché non lo riprendi.","tally":"" if wolf else "%d/3"%g.bane.chalice,"quit":give_up.bind(g,true)})
 	if g.rise.want and g.rise.open(g):
 		out.append({"id":"Voice","icon":"star-crescent","tint":"6a5a9c","title":g.rise.spot()[1],"line":"Un luogo che hai scelto nella pagina Velo.","quit":give_up.bind(g,false)})
+	for entry in g.viva.tales.errands(g):
+		entry.line += g.Ranks.easy(g,"valle")
+		out.append(entry)
+	out += g.vite.errands(g)
 	if g.lands.scene:
 		out += g.lands.errands(g)
 	for far in g.land.realms:
@@ -164,3 +180,17 @@ static func list(g) -> Array:
 			entry.erase("quit")
 	# What leads on the screen comes first, the rest keeps its order.
 	return out.filter(func(e): return e.followed)+out.filter(func(e): return not e.followed)
+
+# Who is looking for the hero, now that they have grown. Nothing is begun: the
+# touch puts the place on the map.
+const CALLS := 4
+static func calls(g) -> Array:
+	return g.vite.calls(g).slice(0,CALLS).map(func(c):
+		var one: Dictionary = c[0].tales.TALES[c[1]]
+		var who: String = c[0].folk.words.FOLK[one.giver][0]
+		return {"id":"Call"+c[1],"icon":one.icon,"tint":one.tint,"title":who+" ti cerca","line":"%s • «%s», dal livello %d."%[c[0].title,one.title,one.level],"badge":"!","followed":false,"verb":"Segna sulla mappa","act":pin.bind(g,c[0],one.giver)})
+
+static func pin(g,land,who: String):
+	g.atlas.pin(land.at(land.folk.words.SPOTS[land.folk.words.MEET[who]][0]))
+	settle(g)
+	g.say("Segnato sulla mappa • "+land.title)

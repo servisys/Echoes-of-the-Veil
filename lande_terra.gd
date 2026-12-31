@@ -7,6 +7,8 @@ const EDGE := 14.
 const Monte = preload("res://monte_terra.gd")
 const Cenere = preload("res://cenere_terra.gd")
 const Sale = preload("res://sale_terra.gd")
+const Viva = preload("res://valbruma_terra.gd")
+const Valle = preload("res://valle_terra.gd")
 const WIDE := 334.
 # In the west the ground goes on, for the mountain.
 const WEST := -614.
@@ -84,6 +86,9 @@ const PADS := [
 ]
 var heights := PackedFloat32Array()
 var tracks := PackedFloat32Array()
+# The paths as they were before living Valbruma: woods and vines grow by these.
+var elder := PackedFloat32Array()
+var rude := PackedFloat32Array()
 # What a walker bumps into, by cells of six metres.
 var walls := {}
 var chart: ImageTexture
@@ -104,12 +109,20 @@ func _init():
 	var level: Array = PADS+Cenere.PADS+Sale.PADS
 	for p in level:
 		pads.append(raw(p.x,p.y))
+	for one in Viva.PADS+Valle.PADS:
+		level.append(Vector3(one[0].x,one[0].y,one[1]))
+		pads.append(raw(one[0].x,one[0].y) if is_inf(one[2]) else one[2])
 	heights.resize(COLUMNS*ROWS)
+	rude.resize(COLUMNS*ROWS)
+	var last_pad := level.size()-Viva.PADS.size()-Valle.PADS.size()
 	tracks.resize(COLUMNS*ROWS)
 	trace(TRACKS)
 	trace(Cenere.TRACKS)
 	trace(Sale.TRACKS)
 	trace([flat(monte.line,6),flat(monte.stairs,4)])
+	elder = tracks.duplicate()
+	trace(Viva.TRACKS)
+	trace(Valle.TRACKS)
 	var close := []
 	for j in ROWS:
 		var z := NORTH+j*CELL
@@ -122,15 +135,20 @@ func _init():
 			var h := 0.
 			if absf(x)>=EDGE:
 				h = raw(x,z)
+				var before := INF
 				for k in close:
+					if k>=last_pad and is_inf(before):
+						before = h
 					var p: Vector3 = level[k]
 					var d := Vector2(x-p.x,z-p.y).length()
-					if d<p.z+9.:
+					# Past z 119 the ground belongs to the salt road, level to the last inch.
+					if d<p.z+9. and (k<last_pad or z<119.):
 						h = lerpf(pads[k],h,smoothstep(p.z,p.z+9.,d))
 				# Through the marsh the tracks run on low banks of earth.
 				var walked := tracks[j*COLUMNS+i]
+				rude[j*COLUMNS+i] = bank_up(h if is_inf(before) else before,x,z,elder[j*COLUMNS+i])
 				if walked>0. and absf(z-river(x))>8. and (z<SOUTH or absf(x)>Sale.CLIFF):
-					h = lerpf(h,maxf(h,.18),smoothstep(0.,.45,walked)*smoothstep(EDGE,EDGE+4.,absf(x)))
+					h = bank_up(h,x,z,walked)
 				if x>15. and x<60.5 and z>39.5 and z<62.:
 					h = -.6
 			heights[j*COLUMNS+i] = h
@@ -141,6 +159,15 @@ func _init():
 			var dx := (heights[s+1]-heights[s-1])*.25
 			var dz := (heights[s+COLUMNS]-heights[s-COLUMNS])*.25
 			steep[s] = int(dx*dx+dz*dz>.62)
+
+func bank_up(h: float,x: float,z: float,walked: float) -> float:
+	if walked>0. and absf(z-river(x))>8. and (z<SOUTH or absf(x)>Sale.CLIFF):
+		return lerpf(h,maxf(h,.18),smoothstep(0.,.45,walked)*smoothstep(EDGE,EDGE+4.,absf(x)))
+	return h
+
+# Where the older scenery gives way to the living lands of the valley.
+static func cleared(p: Vector2) -> bool:
+	return Viva.clear(p) or Valle.clear(p)
 
 static func flat(points: PackedVector3Array,every: int) -> Array:
 	var out := []
@@ -249,7 +276,7 @@ func at(x: float,z: float) -> float:
 static func deck(d: float) -> float:
 	return 1.25*(1.-d*d/90.25)+.1
 
-func sample(x: float,z: float) -> float:
+func sample(x: float,z: float,heights:=heights) -> float:
 	var u := clampf((x-WEST)/CELL,0.,COLUMNS-1.001)
 	var v := clampf((z-NORTH)/CELL,0.,ROWS-1.001)
 	var i := int(u)
@@ -275,6 +302,11 @@ func track(x: float,z: float) -> float:
 	if x>WIDE or x<WEST or z<NORTH or z>LAST:
 		return 0.
 	return tracks[roundi((z-NORTH)/CELL)*COLUMNS+roundi((x-WEST)/CELL)]
+
+func worn(x: float,z: float) -> float:
+	if x>WIDE or x<WEST or z<NORTH or z>LAST:
+		return 0.
+	return elder[roundi((z-NORTH)/CELL)*COLUMNS+roundi((x-WEST)/CELL)]
 
 func sheer(x: float,z: float) -> bool:
 	return x< -328. and x>WEST and z>NORTH and z<SOUTH and steep[roundi((z-NORTH)/CELL)*COLUMNS+roundi((x-WEST)/CELL)]>0
@@ -453,6 +485,9 @@ func way(here: Vector3,goal: Vector3) -> Vector3:
 			for edge in [[table.position,Vector2(table.end.x,table.position.y)],[Vector2(table.position.x,table.end.y),table.end],[Vector2(table.end.x,table.position.y),table.end]]:
 				if Geometry2D.segment_intersects_segment(p,q,edge[0],edge[1])!=null:
 					return on(corner.x,corner.y)
+	if here.x< -EDGE and goal.x< -EDGE and here.z<28.:
+		var by := Valle.pass_by(Vector2(here.x,here.z),Vector2(goal.x,goal.z))
+		goal = Vector3(by.x,goal.y,by.y)
 	return Vector3(goal.x,at(goal.x,goal.z),goal.z) if absf(goal.x)>EDGE else goal
 
 # The next point to walk to between two places on the same side of the ash

@@ -166,6 +166,23 @@ func run():
 	p.players[1].pos = p.Valley.MIRA
 	p.apply(1,KEY_7)
 	assert(f.men[1].power==3 and f.men[1].blood>0.)
+	# The later peoples: each art starts, and a boulder needs somebody to hit.
+	p.players[1].pos = p.Valley.MIRA+Vector3(0,0,60)
+	for race in [8,9,10,11]:
+		p.players[1].origin = race
+		p.players[1].hp = 50
+		f.men[1].blood = 0.
+		f.men[1].gcd = 0.
+		p.apply(1,KEY_7)
+		assert((f.men[1].blood>0.)==(race!=11),str(race))
+		assert((p.players[1].hp>50)==(race==9),str([race,p.players[1].hp]))
+	p.players[1].pos = p.SENTINEL+Vector3(0,0,3)
+	wait(.1)
+	var stout: int = p.boss
+	f.men[1].blood = 0.
+	f.men[1].gcd = 0.
+	p.apply(1,KEY_7)
+	assert(f.men[1].blood>0. and p.boss<stout)
 	for seat in p.arenas:
 		p.arenas[seat].release()
 	p.arenas.clear()

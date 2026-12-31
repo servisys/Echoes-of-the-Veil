@@ -15,5 +15,5 @@ void fragment(){
 	vec2 boot = vec2(abs(p.x)-.2,p.y+.04)*vec2(3.2,2.);
 	float feet = 1.-smoothstep(.0,1.,dot(boot,boot));
 	ALBEDO = vec3(.01,.012,.04);
-	ALPHA = .39*body*body+.39*feet;
+	ALPHA = .36*body*body+.33*feet;
 }

@@ -1,11 +1,32 @@
 """Prepare the static public test site in a separate directory, without deploying it."""
 from pathlib import Path
 from shutil import copyfile
-import re
+import os
 import sys
 from gzip import compress
+from stores import divide
 from hashlib import sha256
-from json import dumps
+from html import escape
+from base64 import b64encode
+import re
+from json import dumps, loads
+from pieces import words
+
+# Who may play. One word decides, here or in VEIL_ACCOUNT:
+#   off       no accounts, as on GitHub Pages, which has no server
+#   free      an account is offered, and one may play without
+#   required  without an account one sees only the entrance
+# See accounts/README.md.
+ACCOUNT = os.environ.get('VEIL_ACCOUNT','off')
+# The one that vouches for the players: only the host, nothing secret.
+ENTRA = os.environ.get('VEIL_ENTRA','https://layer3giochi.ciamlogin.com')
+# Who answers for the data of the players, as the privacy notice names them, and
+# the address to write to: the words of the owner. Emptied, there is no notice
+# and the game with accounts is only for trials, with VEIL_TRIAL=1.
+OWNER = os.environ.get('VEIL_OWNER','Layer3 S.r.l., Viale Grado 54, 33050 Pavia di Udine (UD)')
+CONTACT = os.environ.get('VEIL_CONTACT','info@layertre.it')
+# The day of the last change to accounts/page/privacy.html.
+NOTICE = '30 dicembre 2026'
 
 # Times every frame for the readout in gauge.gd: how long the game worked and
 # how long the browser waited between two frames.
@@ -187,6 +208,23 @@ window.veilFull = (() => {
 			if (want) enter(); else document.exitFullscreen().catch(() => {});
 		}
 	};
+})();
+</script>
+'''
+# Ctrl is the dodge and W walks: together they close the tab, and a page cannot
+# take that shortcut away from the browser. With Ctrl held the page asks first.
+KEYS = '''<script>
+(() => {
+	let held = false;
+	for (const kind of ['keydown','keyup']) window.addEventListener(kind,e => { held = e.ctrlKey; },{capture:true,passive:true});
+	for (const kind of ['pointerdown','pointermove']) window.addEventListener(kind,e => { held = e.ctrlKey; },{capture:true,passive:true});
+	window.addEventListener('blur',() => { held = false; });
+	window.addEventListener('beforeunload',e => {
+		if (!held) return;
+		held = false;
+		e.preventDefault();
+		e.returnValue = true;
+	});
 })();
 </script>
 '''
@@ -379,6 +417,83 @@ PARTS = '''(() => {
 	};
 })();
 '''
+# The way between the game and the entrance, before anything is downloaded.
+# Who has entered once goes straight in, with or without a network. The game
+# asks for the rest, see cloud.gd.
+DOOR = '''<script>
+window.veilAccount = (() => {
+	const key = 'veil-player', late = 'veil-unsaved', required = REQUIRED;
+	let player = '';
+	try { player = localStorage.getItem(key) || ''; } catch (e) {}
+	if (!/^[0-9a-f-]{36}$/.test(player)) player = '';
+	const leave = why => location.assign('accesso/'+(why ? '?'+why : ''));
+	if (required && !player) { window.stop(); location.replace('accesso/'); }
+	return {
+		who() { return player; },
+		leave(why) { leave(why); },
+		// Whether something here has not reached the account yet.
+		unsaved(yes) { try { yes ? localStorage.setItem(late,'1') : localStorage.removeItem(late); } catch (e) {} }
+	};
+})();
+</script>
+'''
+# The installed games that the entrance offers: a folder with the files that
+# scripts/apps.sh makes, and the address where they will be found.
+APPS = os.environ.get('VEIL_APPS','')
+APPS_AT = os.environ.get('VEIL_APPS_AT','')
+# What is online now, for whoever starts an older version: the page below, and
+# the installed games through renew.gd. It goes out with the page, so after the
+# installers it names.
+def newest(like):
+    """The latest installer of one kind: its version and its file, or None."""
+    found = [(tuple(map(int,m[1].split('.'))),m[1],f) for f in (Path(APPS).iterdir() if APPS else [])
+             if (m := re.fullmatch(r'Echoes-of-the-Veil-(\d+(?:\.\d+)+)-'+like,f.name))]
+    return max(found)[1:] if found else None
+def apps():
+    """The newest version of each app. The apps believe only the signed words,
+    written by scripts/pieces.py; the rest is for those up to 0.1.362.627."""
+    all_ = {}
+    for key,like in [('windows',r'windows\.exe'),('android',r'android\.apk')]:
+        if found := newest(like):
+            version,file = found
+            signed = words(file.with_name(f'Echoes-of-the-Veil-{version}-{key}.pezzi'))
+            told = loads(signed['testo'])
+            digest = sha256(file.read_bytes()).hexdigest()
+            assert (told['tipo'],told['versione'],told['installatore']['sha256'])==(key,version,digest), f'{file.name} is not the one that was signed'
+            # The address of the pieces is for scripts/pc/build.sh: the apps know the signed name.
+            all_[key] = {'versione':version,'file':f'{APPS_AT}/{file.name}','pezzi':f'{APPS_AT}/{told["pezzi"]["nome"]}','peso':file.stat().st_size,'sha256':digest,**signed}
+    return all_
+# A browser may open the page it kept, above all from an icon on the Home
+# Screen. Asked while the game loads, without waiting: an old page takes the new
+# one and starts again, once for each version, so that it can never go round.
+FRESH = '''<script>
+(() => {
+	const key = 'veil-renewed', limit = new AbortController(), tried = sessionStorage.getItem(key) || '';
+	setTimeout(() => limit.abort(),8000);
+	fetch('versione.json',{cache:'no-store',signal:limit.signal}).then(reply => reply.ok ? reply.json() : null).then(async now => {
+		if (!/^[0-9a-f]{16}$/.test(now?.pagina) || now.pagina==='PAGE-ID' || tried.includes(now.pagina)) return;
+		sessionStorage.setItem(key,tried+' '+now.pagina);
+		await Promise.all([location.href.split('#')[0],'index.js'].map(file => fetch(file,{cache:'reload',signal:limit.signal})));
+		location.reload();
+	}).catch(() => {});
+})();
+</script>
+'''
+def places():
+    """One box for each kind of device: the file to take, or how to do without."""
+    own = 'Premi Entra nell’app: si apre questa pagina, confermi il codice e giochi con gli stessi personaggi.'
+    boxes = []
+    for key,name,like,text in [
+        ('windows','Windows',r'windows\.exe','Windows può avvisare che il file non è firmato: Ulteriori informazioni, poi Esegui comunque. '+own),
+        ('android','Android',r'android\.apk','Apri il file scaricato e consenti l’installazione da questa fonte. '+own)]:
+        if found := newest(like):
+            version,file = found
+            assert re.fullmatch(r'https://[a-z0-9.-]+(/[a-z0-9-]+)*',APPS_AT), 'VEIL_APPS needs VEIL_APPS_AT'
+            boxes.append((key,name,text,f'<a class="get" href="{APPS_AT}/{file.name}">Scarica per {name} • {file.stat().st_size/1e6:.0f} MB</a>',f'{"Versione di prova" if os.environ.get("VEIL_TRIAL")=="1" else "Versione"} {version}. '))
+    home = 'L’app non c’è ancora, ma si installa dal browser e usa il tuo account. '
+    boxes += [('iphone','iPhone e iPad',home+'Entra da Safari, poi tocca Condividi e Aggiungi alla schermata Home.','',''),
+              ('mac','Mac',home+'Entra da Safari, poi scegli File e Aggiungi al Dock.','','')]
+    return ''.join(f'<article class="place" id="{key}"><h3>{name}</h3><p>{version}{text}</p>{link}</article>' for key,name,text,link,version in boxes)
 # Starts the engine in place of the page of Godot, which says nothing while the
 # game prepares itself and shows its errors in English or not at all.
 START = '''if (veilLoad.able(GODOT_CONFIG.mainPack.startsWith('veil-phone-'))) (async () => {
@@ -386,12 +501,32 @@ START = '''if (veilLoad.able(GODOT_CONFIG.mainPack.startsWith('veil-phone-'))) (
 	veilLoad.start(sizes['index.wasm']+sizes[pack]);
 	await Promise.all([engine.init(GODOT_CONFIG.executable),engine.preloadFile(pack,pack)]);
 	await veilLoad.begin();
+	// What the game asks for later, see stores.gd: opened here, laid where the
+	// engine finds it, then the game is told.
+	const stores = STORES[pack];
+	window.veilStore = async (name,place,told) => {
+		for (let turn = 1; turn<=4; turn++) {
+			try {
+				const reply = await fetch(`${stores[name]}.pck.0`,{signal:AbortSignal.timeout(90000)});
+				if (!reply.ok) throw new Error(`${name}: ${reply.status}`);
+				const whole = await new Response(reply.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+				engine.copyToFS(place,whole);
+				return told(name,true);
+			} catch (e) {
+				console.warn('veil: store',name,String(e));
+				await new Promise(next => setTimeout(next,2000*turn));
+			}
+		}
+		told(name,false);
+	};
 	await engine.start({args:['--main-pack',pack,...GODOT_CONFIG.args]});
 	veilLoad.running();
 })().catch(veilLoad.fail);
 '''
 PART = 40 << 20
 LIMIT = 95 << 20
+# What GitHub Pages takes for a whole site.
+PAGES = 1e9
 
 def split(pack):
     """Replace a pack with its numbered parts and return their sizes."""
@@ -416,18 +551,32 @@ for song in songs.glob('*.mp3'):
 html = (build/'index.html').read_text()
 assert 'const GODOT_THREADS_ENABLED = false;' in html
 # Keep the stable Pages URL while invalidating cached game data.
-digest = sha256((out/'index.pck').read_bytes()).hexdigest()
+# What the game asks for only when it needs it leaves the packs here.
+def store(name,data):
+    small = compress(data,9,mtime=0)
+    title = f'veil-{name}{sha256(small).hexdigest()[:16]}'
+    (out/f'{title}.pck.0').write_bytes(small)
+    return title
+whole,apart = divide((out/'index.pck').read_bytes())
+(out/'index.pck').write_bytes(whole)
+stores = [{name:store('',data) for name,data in apart.items()}]
+digest = sha256(whole).hexdigest()
 pack = f'veil-{digest[:16]}.pck'
 (out/'index.pck').rename(out/pack)
 # Phones receive the same game with pictures their graphics chip can read
 # without unpacking them, see phone_pack.sh.
 phone = build/'phone.pck'
-light = f'veil-phone-{sha256(phone.read_bytes()).hexdigest()[:16]}.pck'
-(out/light).write_bytes(compress(phone.read_bytes(),9,mtime=0))
+# The name is that of the bytes that travel: another zlib may press the same
+# pack differently, and what has a name online never changes.
+whole,apart = divide(phone.read_bytes())
+stores.append({name:store('phone-',data) for name,data in apart.items()})
+pressed = compress(whole,9,mtime=0)
+light = f'veil-phone-{sha256(pressed).hexdigest()[:16]}.pck'
+(out/light).write_bytes(pressed)
 files = {name:[(f'{name}.{i}',size) for i,size in enumerate(split(out/name))] for name in (pack,light)}
 files['index.wasm'] = [('index.wasm',(out/'index.wasm').stat().st_size)]
 assert '"index.pck":' in html and '"executable":"index"' in html
-html = html.replace('"index.pck":', f'"{pack}":').replace(
+html = re.sub(r'"index\.pck":\d+',f'"{pack}":{sum(size for _,size in files[pack])}',html).replace(
     '"executable":"index"', f'"executable":"index","mainPack":"{pack}"')
 # Computers only: two costly habits of the engine where Direct3D draws.
 desk = Path(__file__).with_name('desk.js').read_text()
@@ -450,7 +599,7 @@ html = html.replace(start,PROBE.replace('VERSION',digest[:6])+MUSIC+PARTS.replac
 # From here the page of Godot is replaced: its way to start and what it shows.
 first, last = html.index(start)+len(start), html.rindex('</script>')
 assert 'engine.startGame({' in html[first:last]
-html = html[:first]+'\n'+START+html[last:]
+html = html[:first]+'\n'+START.replace('STORES',dumps(dict(zip((pack,light),stores))))+html[last:]
 html, found = re.subn(r'<div id="status">.*?</div>\s*</div>','',html,flags=re.S)
 assert found==1
 html, found = re.subn(r'#status, #status-splash, #status-progress \{.*?(?=</style>)','',html,count=1,flags=re.S)
@@ -473,9 +622,56 @@ html = html.replace('lang="en"','lang="it"').replace('</head>', '''<meta name="r
 }
 </style></head>''')
 assert html.count('<body>')==1
-html = html.replace('<body>','<body>'+Path(__file__).with_name('load.html').read_text()+LOST+DIALOG+FULL+GATE)
+assert ACCOUNT in ('off','free','required'), ACCOUNT
+account = ''
+if ACCOUNT!='off':
+    notice = bool(OWNER and CONTACT)
+    if not notice and os.environ.get('VEIL_TRIAL')!='1':
+        sys.exit('The game with accounts does not open to the public without a privacy notice: set VEIL_OWNER and VEIL_CONTACT')
+    account = DOOR.replace('REQUIRED',dumps(ACCOUNT=='required'))
+    entrance = out/'accesso'
+    entrance.mkdir(exist_ok=True)
+    page = build.parent/'accounts/page'
+    # The door for the accounts of companies is there when the service has it.
+    WORK = 'https://login.microsoftonline.com' if os.environ.get('VEIL_WORK') or re.search(r'"WORK_CLIENT": "[0-9a-f-]{36}"',(build.parent/'accounts/wrangler.jsonc').read_text()) else ''
+    for file in page.iterdir():
+        if file.name!='privacy.html':
+            copyfile(file,entrance/file.name)
+    if notice:
+        assert re.fullmatch(r'[^@\s<>"?&]+@[a-z0-9.-]+',CONTACT), 'VEIL_CONTACT is an e-mail address'
+        letter = (page/'privacy.html').read_text()
+        for word,value,times in [('OWNER',OWNER,1),('CONTACT',CONTACT,2),('DATE',NOTICE,1)]:
+            assert letter.count(word)==times, word
+            letter = letter.replace(word,escape(value))
+        (out/'privacy').mkdir(exist_ok=True)
+        (out/'privacy/index.html').write_text(letter)
+    copyfile(build.parent/'assets/fonts/cinzel-latin-700-normal.woff2',entrance/'cinzel.woff2')
+    # The library of Microsoft, as "npm ci" in accounts/ brings it.
+    copyfile(build.parent/'accounts/node_modules/@azure/msal-browser/lib/msal-browser.min.js',entrance/'msal-browser.min.js')
+    # Nothing runs there but these files and the question about the age.
+    script = re.search('<script>(.*?)</script>',GATE,re.S)[1]
+    seal = b64encode(sha256(script.encode()).digest()).decode()
+    policy = f"default-src 'none'; script-src 'self' 'sha256-{seal}'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self' {ENTRA}{WORK and ' '+WORK}; form-action 'none'; base-uri 'none'"
+    text = (page/'index.html').read_text()
+    for word,value in [('POLICY',policy),('MODE',ACCOUNT),('PRIVACY','../privacy/' if notice else ''),('WORK',WORK and '1')]:
+        assert text.count(f'"{word}"')==1
+        text = text.replace(f'"{word}"',f'"{escape(value)}"')
+    assert text.count('APPS</div>')==1
+    text = text.replace('APPS</div>',places()+'</div>')
+    (entrance/'index.html').write_text(text.replace('<header>',GATE+'<header>'))
+html = html.replace('<body>','<body>'+FRESH+Path(__file__).with_name('load.html').read_text()+account+LOST+DIALOG+FULL+KEYS+GATE)
+assert html.count('PAGE-ID')==1
+page_id = sha256(html.encode()+b''.join(f.read_bytes() for f in sorted(out.glob('index.*')) if f.name!='index.html')).hexdigest()[:16]
+html = html.replace('PAGE-ID',page_id)
+(out/'versione.json').write_text(dumps({'pagina':page_id,'app':apps()}))
 (out/'index.html').write_text(html)
 (out/'.nojekyll').touch()
 for file in out.rglob('*'):
     if file.is_file() and file.stat().st_size>LIMIT:
         sys.exit(f'{file.name} is too large for GitHub')
+# Every player downloads this and every version is kept.
+weight = sum(file.stat().st_size for file in out.rglob('*') if file.is_file())
+print(f'The site weighs {weight/1e6:.0f} MB.')
+if weight>PAGES:
+    largest = sorted((f for f in out.rglob('*') if f.is_file()),key=lambda f: -f.stat().st_size)[:6]
+    sys.exit('Too heavy for GitHub Pages:\n'+'\n'.join(f'{f.stat().st_size/1e6:7.1f} MB  {f.relative_to(out)}' for f in largest))

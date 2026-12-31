@@ -4,6 +4,8 @@ extends RefCounted
 # cart that drives between its stops, the black boat to the island. The hero
 # really crosses the land, so everything along the way is seen.
 const Steed = preload("res://steed.gd")
+const Mounts = preload("res://mounts.gd")
+const Stores = preload("res://stores.gd")
 const Cart = preload("res://cart.gd")
 const Foley = preload("res://foley.gd")
 const Shore = preload("res://isola.gd")
@@ -11,6 +13,8 @@ const Isle = preload("res://isola_scena.gd")
 const Dawn = preload("res://alba.gd")
 const Snow = preload("res://nevi.gd")
 const Fen = preload("res://palude.gd")
+const Largo = preload("res://largo.gd")
+const Isles = preload("res://arcipelago.gd")
 enum {FOOT,CALLED,HORSE,CART,BOAT}
 # Name, where to board, vehicle and symbol. The map reads this list too.
 const STOPS := [
@@ -24,7 +28,10 @@ const STOPS := [
 	["Riva dell’Alba",Dawn.LAND,"barca","",""],
 	["Rifugio di Monte Corvo",Snow.GATE,"slitta","",""],
 	["Posta delle Nevi",Snow.LAND,"slitta","",""],
-	["Pontile di Fondolume",Fen.LAND,"barca","",""]]
+	["Pontile di Fondolume",Fen.LAND,"barca","",""],
+	["Riva di sale",Largo.GATE,"slitta","",""],
+	["Boa Secca",Largo.BUOY,"slitta","",""],
+	["Molo di Riparo",Isles.LAND,"barca","",""]]
 # Where the axle of the cart rests at each stop.
 const REST := [Vector3(-1.25,0,18.6),Vector3(-1.3,0,-23.4),Vector3(-1.3,0,76.),Vector3(-1.3,0,-161.6),Vector3(-3.3,0,163.6)]
 const TOWN := 3
@@ -58,7 +65,13 @@ var heading := 0.
 var clock := 0.
 var since := 0.
 var rise := 0.
+# The free horse of the older games has been spoken of.
 var told := false
+# Mounts bought, one bit each, and the one in use, or -1: see mounts.gd.
+var owned := 0
+var mine := -1
+# The word about Ivo's mounts has been given.
+var news := false
 
 func active() -> bool:
 	return mode>=HORSE
@@ -69,9 +82,20 @@ func passive() -> bool:
 
 func store(data):
 	data.set_value("ride","told",told)
+	data.set_value("ride","owned",owned)
+	data.set_value("ride","mine",mine)
+	data.set_value("ride","news",news)
 
 func restore(data):
 	told = data.get_value("ride","told",false)==true
+	news = data.get_value("ride","news",false)==true
+	var bits = data.get_value("ride","owned",0)
+	owned = bits & (1<<Mounts.COUNT)-1 if bits is int else 0
+	var id = data.get_value("ride","mine",-1)
+	mine = id if id is int and has(id) else -1
+	for i in Mounts.COUNT:
+		if mine<0 and has(i):
+			mine = i
 
 # ------------------------------------------------------------------ places
 
@@ -82,12 +106,67 @@ func outdoors(g) -> bool:
 	return g.sea.place(at)==g.sea.SHORE or g.land.abroad(at)!=null or (at.z>-198. and at.z<185.)
 
 func able(g) -> bool:
-	return g.stage>=3 and outdoors(g) and not g.forms.beast()
+	return g.stage>=3 and (mode==HORSE or choice(g)>=0) and outdoors(g) and not g.forms.beast()
+
+func has(id: int) -> bool:
+	return id>=0 and id<Mounts.COUNT and owned & (1<<id)!=0
+
+# For the race of the lanterns Ercole lends a horse to whoever has none.
+func lent(g) -> bool:
+	return mine<0 and g.alba.within(g.hero.position) and g.alba.tasks[g.alba.RACE] in [1,2]
+
+func choice(g) -> int:
+	return 0 if lent(g) else mine
+
+func title() -> String:
+	return Mounts.KINDS[maxi(0,mine)/4].get_slice(" ",0)
+
+# Why Ivo does not sell this one now; nothing if he does.
+func refusal(g,id: int) -> String:
+	var level: int = g.path.level()
+	if level<Mounts.FIRST:
+		return "Potrai cavalcare dal livello %d."%Mounts.FIRST
+	if level<Mounts.needed(id/4,g.path.origin):
+		return "Le cavalcature degli altri popoli si comprano dal livello %d."%Mounts.ANY
+	if stop(g)<0:
+		return "Raggiungi Ivo al suo carro, per esempio al borgo di Mira."
+	if not g.satchel.safe(g):
+		return "Prima allontanati dai nemici."
+	return "" if g.satchel.coins>=Mounts.PRICE[id%4] else "Non hai abbastanza corone."
+
+func buy(g,id: int) -> bool:
+	if id<0 or id>=Mounts.COUNT or has(id) or refusal(g,id):
+		return false
+	var before := mine
+	g.satchel.coins -= Mounts.PRICE[id%4]
+	owned |= 1<<id
+	mine = id
+	if not g.save():
+		g.satchel.coins += Mounts.PRICE[id%4]
+		owned &= ~(1<<id)
+		mine = before
+		return false
+	news = true
+	return true
+
+# Another of the mounts one owns.
+func pick(g,id: int):
+	if not has(id) or id==mine or passive():
+		return
+	leave(g)
+	mine = id
+	if steed:
+		steed.hide()
+	g.save()
 
 # Whether a stop is in service.
 func open(g,i: int) -> bool:
 	if g.party or g.spirit:
 		return false
+	if i==13:
+		return g.land.arcipelago.open(g)
+	if i>10:
+		return g.land.largo.open(g)
 	if i>7:
 		return (g.land.palude if i==10 else g.land.nevi).open(g)
 	if i==7:
@@ -118,15 +197,18 @@ func whistle(g):
 	if mode==BOAT:
 		finish(g)
 		return
-	if mode==CALLED or not able(g):
+	if mode==CALLED:
+		return
+	if mine<0 and not lent(g) and g.stage>=3 and outdoors(g):
+		g.say("Non hai una cavalcatura • "+("Ivo le vende al suo carro" if g.path.level()>=Mounts.FIRST else "Dal livello %d le vende Ivo, al suo carro"%Mounts.FIRST))
+	if not able(g):
 		return
 	if g.encounter.visible:
-		g.say("Non ora • Il cavallo non si avvicina a un combattimento.")
+		g.say("Non ora • Il %s non si avvicina a un combattimento."%title().to_lower())
 		return
 	fetch(g)
 	mode = CALLED
 	since = 0.
-	told = true
 	var here: Vector3 = g.hero.position
 	if not steed.visible or steed.position.distance_to(here)>26.:
 		# It comes from behind, out of the picture.
@@ -137,10 +219,19 @@ func whistle(g):
 	Foley.play(g.land,"whistle",-6.,1.)
 
 func fetch(g):
+	var id := maxi(0,choice(g))
+	# On the page an animal may still be on its way: the horse stands in for it.
+	if not Stores.ready(Steed.KINDS[id/4].file):
+		Stores.want(Steed.KINDS[id/4].file)
+		id = 0
+	if steed and steed.get_meta("id")!=id:
+		steed.queue_free()
+		steed = null
 	if not steed:
 		steed = Steed.new()
+		steed.set_meta("id",id)
 		g.land.add_child(steed)
-		steed.build()
+		steed.build(false,id/4,Mounts.COATS[id/4][id%4])
 		steed.hide()
 
 func mounted(g):
@@ -149,7 +240,7 @@ func mounted(g):
 	since = 0.
 	heading = steed.rotation.y
 	speed = 0.
-	g.hero.look.saddle = {"kind":"horse","lift":1.74}
+	g.hero.look.saddle = {"kind":"horse","steed":steed}
 	Foley.play(g.land,"cloth",-5.,.8)
 
 func leave(g):
@@ -160,6 +251,7 @@ func leave(g):
 	mode = FOOT
 	speed = 0.
 	g.hero.look.rise()
+	steed.saddled(false)
 	# Down on the left side, or wherever there is room.
 	var here: Vector3 = g.hero.position
 	for side in [-1.,1.]:
@@ -176,7 +268,7 @@ func fall(g):
 		return
 	leave(g)
 	g.hero.recoil = .3
-	g.say("Disarcionato • Il cavallo si allontana")
+	g.say("Disarcionato • Il %s si allontana"%title().to_lower())
 
 # True when the action asked for cannot happen from here. On a horse the hero
 # gets down first and then does it.
@@ -235,6 +327,7 @@ func menu(g,from: int):
 	for i in REST.size():
 		if open(g,i):
 			rows.append([STOPS[i][0],STOPS[i][3],STOPS[i][4],drive.bind(g,from,i),i==from])
+	rows.append(["Cavalcature","","6a4a2c",preload("res://stable.gd").open.bind(g),false,maxi(0,mine if mine>=0 else Mounts.own(g.path.origin)*4)])
 	preload("res://folio.gd").crossroads(g,"IL CARRO DI IVO",rows)
 
 # Along the middle of the road, and around the well of Valbruma.
@@ -454,7 +547,7 @@ func carry(g,dt: float,dir: Vector3):
 			steed.rotation = Vector3(lerpf(steed.rotation.x,pitch(g,steed.position),1.-exp(-dt*7.)),heading,0)
 			steed.pose(dt,before.distance_to(g.hero.position),angle_difference(last,heading)/maxf(dt,.001))
 			var run := smoothstep(TROT,GALLOP,speed)
-			g.hero.look.saddle = {"kind":"horse","lift":lerpf(1.2,1.74,smoothstep(0.,.3,since))+steed.seat.y,"bow":.05+.3*run,"back":.03-.05*run}
+			g.hero.look.saddle = {"kind":"horse","steed":steed,"rise":lerpf(.7,1.,smoothstep(0.,.3,since)),"bow":.04+.34*run}
 		CART:
 			g.guard = maxf(g.guard,.3)
 			var most := minf(DRIVE,sqrt(maxf(.05,2.*2.4*left())))
@@ -479,6 +572,9 @@ func carry(g,dt: float,dir: Vector3):
 
 func tick(g,dt: float):
 	clock += dt
+	if mine>=0:
+		# Long before it is called.
+		Stores.want(Steed.KINDS[mine/4].file)
 	rise = move_toward(rise,1. if mode==HORSE else (.75 if mode==CART else (.1 if mode==BOAT else 0.)),dt*2.4)
 	if active() and not passive() and not able(g):
 		leave(g)
@@ -489,9 +585,17 @@ func tick(g,dt: float):
 		if g.hero.position.distance_to(steed.position)>42. or not outdoors(g):
 			steed.hide()
 	wait_at_stop(g,dt)
-	if not told and mode==FOOT and able(g) and g.message_time<=0. and g.elapsed>2. and not g.encounter.visible and not g.panel:
-		told = true
-		g.say("Un cavallo senza padrone ti segue da lontano   •   X Chiama il cavallo")
+	if (told or not news) and mine<0 and mode==FOOT and g.stage>=3 and g.message_time<=0. and g.elapsed>2. and not g.encounter.visible and not g.panel and outdoors(g):
+		var ready: bool = g.path.level()>=Mounts.FIRST
+		if ready and not news:
+			g.say("Ora puoi cavalcare   •   Ivo vende le cavalcature al suo carro")
+			news = true
+			told = false
+		elif told:
+			# Whoever played before the mounts had a horse for nothing.
+			if not ready:
+				g.say("Il cavallo è tornato libero   •   Dal livello %d ne compri uno tuo da Ivo"%Mounts.FIRST)
+			told = false
 
 func approach(g,dt: float):
 	since += dt
@@ -561,7 +665,7 @@ func guide(g,q) -> String:
 	return q.step(g,"Sull’acqua",shore(g),0.,"La barca conosce la strada","",[],"La barca nera attraversa il lago da sola.")
 
 func caption() -> String:
-	return ["Cavallo","Arriva","Scendi","Scendi","Approda"][mode]
+	return [title(),"Arriva","Scendi","Scendi","Approda"][mode]
 
 func offered(g) -> bool:
 	return active() or able(g)

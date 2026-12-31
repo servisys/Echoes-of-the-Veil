@@ -89,6 +89,7 @@ func plant(land,coast,_grain: Texture2D):
 	bilge.position = Vector3(0,.035,0)
 	bilge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage.add_child(bilge)
+	land.mirror.add(bilge,coast.water)
 	for i in 3:
 		mirrors.append(mirror(coast,GLASSES[i],-1. if GLASSES[i].x>0. else 1.))
 		solid.append(Vector3(GLASSES[i].x*1.12,.9,GLASSES[i].z))

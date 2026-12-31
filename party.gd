@@ -20,10 +20,15 @@ var world
 var socket := WebSocketMultiplayerPeer.new()
 const GRACE_SECONDS := 20.0
 const BACKOFF := [1.0,2.0,4.0,8.0]
+# A private group may be asleep: its host starts with the first who knocks, and
+# that takes a minute or so. Until then the attempts are not counted.
+const WAKE_SECONDS := 180.0
+const KNOCK_SECONDS := 3.0
 var resume_key := ""
 var keys := {}
 var paused := {}
 var attempts := 0
+var knocking := 0.0
 var retry_in := -1.0
 var waiting := false
 var stopped := false
@@ -124,7 +129,7 @@ func begin(game, seat, invitation: PrivateSession = null):
 			return
 		guilds.charters = profile.get_value("social","charters",{})
 		multiplayer.peer_disconnected.connect(depart)
-		if socket.create_server(PORT,session.address if session else "127.0.0.1",session.tls if session else null)!=OK:
+		if socket.create_server(session.port if session else PORT,session.address if session else "127.0.0.1",session.tls if session else null)!=OK:
 			push_error("Port unavailable")
 			get_tree().quit(1)
 			return
@@ -132,7 +137,7 @@ func begin(game, seat, invitation: PrivateSession = null):
 	else:
 		show = preload("res://craft_view.gd").new()
 		world.buttons[KEY_P].text = "P  Classe"
-		world.buttons[KEY_B].text = "G  Gruppo"
+		world.buttons[KEY_B].text = "O  Gruppo"
 		world.land.crypt_room()
 		chorus.build(world.land)
 		for z in [1,10,25,38]:
@@ -166,7 +171,9 @@ func connect_client():
 	if joined_from_menu:
 		world.buttons[KEY_B].text = "Indietro"
 	world.task.text = ""
-	world.buttons[KEY_E].text = "T   Agisci"
+	if knocking>0:
+		await_host()
+	world.buttons[KEY_E].text = "F   Agisci"
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	socket.close()
 	socket = WebSocketMultiplayerPeer.new()
@@ -179,6 +186,10 @@ func connect_client():
 		fail("Errore di rete")
 		return
 	multiplayer.multiplayer_peer = socket
+
+func await_host():
+	world.status.text = "Riprendo il collegamento…" if resume_key else "Il gruppo si sta svegliando…"
+	world.task.text = "Può servire un minuto"
 
 func fail(reason, permanent:=false):
 	if waiting or stopped:
@@ -201,9 +212,13 @@ func fail(reason, permanent:=false):
 	if joined_from_menu:
 		world.buttons[KEY_B].text = "Indietro"
 	world.note.hide()
-	if permanent or attempts>=BACKOFF.size():
+	if session and not permanent and knocking<WAKE_SECONDS:
+		waiting = true
+		retry_in = KNOCK_SECONDS
+		await_host()
+	elif permanent or attempts>=BACKOFF.size():
 		stopped = true
-		world.task.text = "T   Riprova la connessione"
+		world.task.text = "F   Riprova la connessione"
 		world.buttons[KEY_E].text = "Riprova"
 	else:
 		waiting = true
@@ -215,9 +230,12 @@ func fail(reason, permanent:=false):
 func network_step(dt):
 	if stopped:
 		return
+	if session and not players.has(slot):
+		knocking += dt
 	if waiting:
 		retry_in -= dt
-		world.task.text = "Riconnessione tra %d s   •   Tentativo %d/%d"%[maxi(0,ceili(retry_in)),attempts,BACKOFF.size()]
+		if not session or knocking>=WAKE_SECONDS:
+			world.task.text = "Riconnessione tra %d s   •   Tentativo %d/%d"%[maxi(0,ceili(retry_in)),attempts,BACKOFF.size()]
 		if retry_in<=0:
 			connect_client()
 		return
@@ -320,6 +338,7 @@ func reserve(seat: int, proof: String):
 @rpc("authority","reliable")
 func grant(proof: String):
 	resume_key = proof
+	knocking = 0
 	if guest:
 		present.rpc_id(1,guest.origin,guest.visage,guest.name)
 
@@ -713,7 +732,7 @@ func snapshot(state: Dictionary,hp: int,foe: Array,delay: float,captain: int,poi
 		return
 	attempts = 0
 	silent = 0
-	world.buttons[KEY_B].text = "G  Gruppo"
+	world.buttons[KEY_B].text = "O  Gruppo"
 	guilds.charters = roster
 	guilds.invitations[slot] = invite
 	phase = step
@@ -809,13 +828,13 @@ func snapshot(state: Dictionary,hp: int,foe: Array,delay: float,captain: int,poi
 			hint.text = q.chapter+"   •   "+prompt+"\n"+q.detail
 	world.task.text = prompt if q.ready_here else world.route()+"   •   "+prompt
 	world.task.modulate = Color.WHITE
-	world.buttons[KEY_E].text = "T   Agisci"
-	world.buttons[KEY_F].text = "F   Raduno"
+	world.buttons[KEY_E].text = "F   Agisci"
+	world.buttons[KEY_F].text = "G   Raduno"
 	world.buttons[KEY_F].visible = leader==slot and not world.duel.fighting
 	if KEY_E in q.keys:
-		world.buttons[KEY_E].text = "T   "+prompt.split(" ")[1]
+		world.buttons[KEY_E].text = "F   "+prompt.split(" ")[1]
 	if me.pos.z < -70:
-		world.buttons[KEY_E].text = "T   Esci"
+		world.buttons[KEY_E].text = "F   Esci"
 		if phase<3:
 			frames.line = "Cripta %d/3   •   Onda tra %.1f s"%[phase+1,beat]
 			frames.alarm = beat<.85
@@ -834,7 +853,7 @@ func snapshot(state: Dictionary,hp: int,foe: Array,delay: float,captain: int,poi
 		if words:
 			world.say(words)
 	if invite>=0:
-		frames.line = "G   Invito alla gilda "+guilds.NAMES[invite]
+		frames.line = "O   Invito alla gilda "+guilds.NAMES[invite]
 
 # A figure takes the class, the path and the face of its member. The clothes
 # are those the journey gives to the same character, see champion.gd "outfit".
@@ -881,6 +900,7 @@ func action(key):
 		return
 	if stopped and key==KEY_E:
 		attempts = 0
+		knocking = 0
 		connect_client()
 		return
 	if world.panel:

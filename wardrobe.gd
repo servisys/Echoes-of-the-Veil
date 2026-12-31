@@ -486,7 +486,7 @@ static func card(g):
 	var slot := worn.find(id) if on else goal(g,id)
 	words.add_child(g.CharacterSheet.text(title(g,id),22,tint.lightened(.15).to_html(false)))
 	var grade: String = Field.GRADES[g.CharacterSheet.rank(id)]
-	words.add_child(g.CharacterSheet.text("%s  •  %s%s"%[grade.to_upper() if id!=11 else "Tonico",TITLES[slot].capitalize() if slot>=0 else "Pozione","  •  Indossato" if on else ""],16,tint.to_html(false) if id!=11 else "a8967a"))
+	words.add_child(g.CharacterSheet.text("%s  •  %s%s"%[grade.to_upper() if id!=11 else "Tonico",(TITLES[slot].capitalize() if slot>=0 else "Pozione")+("  •  Liv. %d"%g.loot.power[id-100] if id>=100 and g.loot.power[id-100] else ""),"  •  Indossato" if on else ""],16,tint.to_html(false) if id!=11 else "a8967a"))
 	var mine := numbers(g,id)
 	var rival: int = worn[slot] if slot>=0 and not on else -1
 	var theirs := numbers(g,rival) if rival>=0 else {}

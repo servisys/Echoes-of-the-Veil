@@ -44,6 +44,13 @@ var bell: Node3D
 var shards: Node3D
 var ghosts := []
 var met := []
+# The terraces of cielo_vita.gd, and what they take away: the near crags, two
+# stretches of parapet.
+var wider = null
+var closed: Node3D
+var veil: ShaderMaterial
+var cloud: ShaderMaterial
+var living_ := Vector2.ZERO
 var link: WeakRef
 var road:
 	get:
@@ -66,14 +73,22 @@ func restore(data: ConfigFile):
 func bonus(key: String) -> int:
 	return GIFTS[ending].get(key,0)
 
+# With the terraces that come up around it, see cielo_vita.gd.
 static func within(at: Vector3) -> bool:
-	return absf(at.z-CENTER.z)<30. and absf(at.x)<30.
+	return absf(at.z-CENTER.z)<75. and absf(at.x)<95.
 
-# A save made up here reopens at the door of the tower.
-static func shelter(at: Vector3) -> Vector3:
-	return BELOW if within(at) else at
+# A save made up here reopens at the door of the tower, until somebody lives here.
+func shelter(at: Vector3) -> Vector3:
+	return BELOW if within(at) and not wider else at
 
 func hold(target: Vector3) -> Vector3:
+	var top := summit(target)
+	if wider:
+		return wider.hold(target,top)
+	# Reopened out on the terraces, a moment before they are there.
+	return target if ending and (target-CENTER).slide(Vector3.UP).length()>ROOM+3. else top
+
+func summit(target: Vector3) -> Vector3:
 	var v := (target-CENTER).slide(Vector3.UP).limit_length(ROOM)
 	if depth==2 and ending!=BREAK and v.length()<1.75:
 		v = (v if v.length()>.01 else Vector3.BACK).normalized()*1.75
@@ -113,8 +128,11 @@ func tick(g,dt: float) -> bool:
 		return false
 	clock += dt
 	var embers: CPUParticles3D = road.embers
-	embers.emitting = true
+	embers.emitting = not wider or g.hero.position.distance_to(CENTER)<14.
 	embers.position = g.hero.position+Vector3(0,2.6,0)
+	closed.visible = not wider
+	if wider:
+		lofty(g)
 	var goal := LOW_BELL if depth==2 else HIGH_BELL
 	var before := bell.position.y
 	bell.position.y = move_toward(bell.position.y,goal,dt*(3.+(HIGH_BELL-bell.position.y)*3.2))
@@ -231,20 +249,36 @@ func scene(g):
 	for peak in g.land.peaks:
 		peak.visible = not inside
 	if inside:
-		g.land.atmosphere.fog_density = .011
-		g.land.atmosphere.fog_light_color = Color("4a2c30")
-		g.land.atmosphere.ambient_light_color = Color("c9a79c")
+		lofty(g)
 		bell.position.y = LOW_BELL if depth==2 else HIGH_BELL
 		bell.visible = ending!=BREAK
 		shards.visible = ending==BREAK
 	else:
 		for key in g.foes.keys():
-			if key>=KING:
+			if key>=KING and key<g.bane.HUNTER:
 				road.remove(g,key)
 		clear(g)
+		preload("res://approdo.gd").open_up(g.land,Vector2.ZERO,veil)
+		g.land.atmosphere.ambient_light_energy = g.land.FILL_FORCE
 		road.embers.emitting = false
 		g.land.atmosphere.fog_density = g.land.HAZE
 		air(g)
+
+# The air up here: that of the story, or the hour of whoever lives here now.
+func lofty(g):
+	var a: Environment = g.land.atmosphere
+	a.fog_density = .011
+	a.fog_light_color = Color("4a2c30")
+	a.ambient_light_color = Color("c9a79c")
+	if wider and not g.spirit:
+		g.vite.called("cielo").shade(a,veil)
+	else:
+		preload("res://approdo.gd").open_up(g.land,Vector2.ZERO,veil)
+	var open_ = a.sky.sky_material.get_shader_parameter("open_sky")
+	var now := Vector2(1.,open_.y) if open_ is Vector2 and open_.x else Vector2.ZERO
+	if now!=living_:
+		living_ = now
+		cloud.set_shader_parameter("living",now)
 
 func air(g):
 	g.land.atmosphere.fog_light_color = g.land.mist
@@ -300,9 +334,9 @@ func describe(g,q):
 		var help := "Il re aspetta in cima. Se cadi, riparti da questa porta e dal punto dello scontro a cui eri arrivato."
 		if fallen:
 			help = "Il re è libero. La prima campana aspetta la tua scelta."
-		return q.step(g,"La torre del re",road.court.TOWER,3.2,"Raggiungi la porta della torre","T Sali sulla torre",[KEY_E],help)
+		return q.step(g,"La torre del re",road.court.TOWER,3.2,"Raggiungi la porta della torre","F Sali sulla torre",[KEY_E],help)
 	if fallen:
-		return q.step(g,"La prima campana",CENTER,3.4,"Torna alla prima campana","T Decidi la sorte della campana",[KEY_E],"La scelta cambia la valle per sempre. Puoi scendere, parlare con chi vuoi e tornare quando hai deciso.")
+		return q.step(g,"La prima campana",CENTER,3.4,"Torna alla prima campana","F Decidi la sorte della campana",[KEY_E],"La scelta cambia la valle per sempre. Puoi scendere, parlare con chi vuoi e tornare quando hai deciso.")
 	var combat = preload("res://combat_guide.gd")
 	match depth:
 		0:
@@ -338,7 +372,7 @@ func door(g):
 	court.seen = true
 	var rows := [["Sali sulla torre",climb.bind(g)],["Torna alla corte",g.close]]
 	if ending:
-		road.sheet(g,"LA TORRE DELLA PRIMA CAMPANA","La porta è aperta. Dall’alto scende soltanto il vento.",rows)
+		road.sheet(g,"LA TORRE DELLA PRIMA CAMPANA","La porta è aperta. "+("Dall’alto scende il vento, e con il vento un odore di pane." if g.vite.called("cielo").open(g) else "Dall’alto scende soltanto il vento."),rows)
 	elif fallen:
 		road.sheet(g,"LA TORRE DELLA PRIMA CAMPANA","La campana aspetta la tua scelta.\n\n"+advice(g),rows)
 	elif first:
@@ -410,7 +444,7 @@ func fate_of_souls(g) -> String:
 	return ("Le anime dell’abbazia hanno scelto dove stare. " if g.stage==3 else "Le catene dell’abbazia si sono sciolte da sole. ")+mira
 
 func curtain(g):
-	road.sheet(g,"IL RE SENZA NOME","Fine   •   "+ENDINGS[ending]+"\n\nLa valle resta aperta, e resta cambiata. Il tuo dono: "+GIFT_TEXT[ending]+".\n\nGrazie per aver percorso questa strada.",[["Torna nella valle",g.close]])
+	road.sheet(g,"IL RE SENZA NOME","Fine   •   "+ENDINGS[ending]+"\n\nLa valle resta aperta, e resta cambiata. Il tuo dono: "+GIFT_TEXT[ending]+"."+("" if g.party else "\n\nDa stanotte, sopra la torre del re, si vedono delle finestre accese.")+"\n\nGrazie per aver percorso questa strada.",[["Torna nella valle",g.close]])
 
 # Lines people say once the story is over. Empty means nothing new.
 func word(who: String) -> String:
@@ -430,12 +464,17 @@ func journal() -> String:
 
 # ---------------------------------------------------------------- the valley, after
 
+const LIGHTS := [.61,.66,.72,.95]
+# The light from above that each ending leaves, and how the night dims it.
+func shine(moon: DirectionalLight3D,dark: float):
+	moon.light_color = [Color("c1d0e7"),Color("b4e2dc"),Color("c4d4ff"),Color("ffd2a0")][ending].lerp(Color("8fa4d8"),.8*dark)
+	moon.light_energy = LIGHTS[ending]*lerpf(1.,.55,dark)
+
 func refresh(g):
 	var land = g.land
 	land.mist = [land.MIST,Color("30484c"),Color("2c3650"),Color("6a4e44")][ending]
 	land.fill = [land.FILL,Color("9fc4c4"),Color("93a9d4"),Color("d9b493")][ending]
-	land.moon.light_color = [Color("c1d0e7"),Color("b4e2dc"),Color("c4d4ff"),Color("ffd2a0")][ending]
-	land.moon.light_energy = [.61,.66,.72,.95][ending]
+	shine(land.moon,0.)
 	if ending:
 		land.atmosphere.sky.sky_material.set_shader_parameter("age",ending)
 		land.get_node("KeepLights").material_override.set_shader_parameter("hearth",[Vector3.ONE,Vector3(.16,.62,.56),Vector3(.55,.66,1.),Vector3(1.,.68,.26)][ending])
@@ -493,6 +532,7 @@ func haunt(g,dt: float):
 
 # ---------------------------------------------------------------- scenery
 
+const GAPS := [10,11,12,32,33,34]
 const FIRES := [Vector3(-7.6,0,6.6),Vector3(7.6,0,6.6),Vector3(-7.6,0,-6.6),Vector3(7.6,0,-6.6)]
 
 func build(land):
@@ -522,6 +562,11 @@ func build(land):
 		if absf(angle_difference(a,0.))<.2:
 			continue
 		var tall := rng.randf_range(.35,1.25)
+		# East and west the stone is loose: plant() closes the gap.
+		if i in GAPS:
+			rng.randf()
+			rng.randf()
+			continue
 		var wall = land.shape(land,CENTER+out*13.+Vector3.UP*(tall*.5+.2),Vector3(1.88,tall,.8),"515164")
 		wall.rotation = Vector3(rng.randf_range(-.03,.03),a,0)
 		if i%2 and tall>.7:
@@ -578,15 +623,17 @@ func plant(land,wilds,grain: Texture2D):
 	sheet.subdivide_width = 26
 	sheet.subdivide_depth = 26
 	sea.mesh = sheet
-	var cloud := ShaderMaterial.new()
+	cloud = ShaderMaterial.new()
 	cloud.shader = preload("res://cloudsea.gdshader")
 	cloud.set_shader_parameter("grain",grain)
 	sea.material_override = cloud
 	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sea.position.y = -11.
 	stage.add_child(sea)
-	# Crags and lesser towers pierce the clouds.
+	# Crags and lesser towers pierce the clouds. The nearest give way to
+	# the terraces, when there are any.
 	var st := SurfaceTool.new()
+	var near_ := SurfaceTool.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 31
 	var crag := SurfaceTool.new()
@@ -597,7 +644,7 @@ func plant(land,wilds,grain: Texture2D):
 		var a := TAU*i/15.+rng.randf_range(-.12,.12)
 		var far := rng.randf_range(70.,150.)
 		var high := rng.randf_range(16.,40.)
-		st.append_from(stone,0,Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled_local(Vector3(34,high,30)),Vector3(sin(a)*far,-14.+high*.3,cos(a)*far)))
+		(near_ if far<118. else st).append_from(stone,0,Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled_local(Vector3(34,high,30)),Vector3(sin(a)*far,-14.+high*.3,cos(a)*far)))
 	for i in 7:
 		var a := TAU*(i+.35)/7.
 		var far := 34.+9.*(i%3)
@@ -608,29 +655,40 @@ func plant(land,wilds,grain: Texture2D):
 		shaft.height = 1.
 		var tall := 15.+6.*(i%3)
 		var at := Vector3(sin(a)*far,-13.+tall*.5,cos(a)*far)
-		st.append_from(shaft,0,Transform3D(Basis.from_scale(Vector3(7,tall,7)),at))
+		near_.append_from(shaft,0,Transform3D(Basis.from_scale(Vector3(7,tall,7)),at))
 		for j in 2:
 			var band := CylinderMesh.new()
 			band.radial_segments = 9
 			band.rings = 0
 			band.top_radius = .54
 			band.height = 1.
-			st.append_from(band,0,Transform3D(Basis.from_scale(Vector3(6.9,1.1,6.9)),at+Vector3.UP*tall*(.48-.3*j)))
+			near_.append_from(band,0,Transform3D(Basis.from_scale(Vector3(6.9,1.1,6.9)),at+Vector3.UP*tall*(.48-.3*j)))
 		var cap := CylinderMesh.new()
 		cap.radial_segments = 9
 		cap.rings = 0
 		cap.top_radius = 0.
 		cap.height = 1.
-		st.append_from(cap,0,Transform3D(Basis.from_scale(Vector3(6.6,7,6.6)),at+Vector3.UP*(tall*.5+3.5)))
+		near_.append_from(cap,0,Transform3D(Basis.from_scale(Vector3(6.6,7,6.6)),at+Vector3.UP*(tall*.5+3.5)))
 	var spires := MeshInstance3D.new()
 	spires.mesh = st.commit()
-	var veil := ShaderMaterial.new()
+	veil = ShaderMaterial.new()
 	veil.shader = preload("res://keep.gdshader")
 	veil.set_shader_parameter("grain",grain)
 	veil.set_shader_parameter("foot",Vector2(4.,-11.))
 	spires.material_override = veil
 	spires.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage.add_child(spires)
+	closed = Node3D.new()
+	stage.add_child(closed)
+	var crags := MeshInstance3D.new()
+	crags.mesh = near_.commit()
+	crags.material_override = veil
+	crags.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	closed.add_child(crags)
+	for i in GAPS:
+		var a: float = TAU*i/44.
+		var tall: float = .8+.35*sin(i*2.6)
+		land.shape(closed,Vector3(sin(a)*13.,tall*.5+.2,cos(a)*13.),Vector3(1.88,tall,.8),"515164").rotation.y = a
 	cast(land)
 
 static func bronze_bell() -> ArrayMesh:

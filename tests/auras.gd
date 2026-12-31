@@ -50,6 +50,14 @@ func words():
 					"zone": known = Auras.GROUNDS.has(id) or "zone."+id in Auras.HIDDEN
 					_: known = not Auras.gift(id).is_empty() or not Auras.harm(id).is_empty() or id in Auras.HIDDEN
 				assert(known,"%s: %s \"%s\" has no name in auras.gd"%[file,kind,id])
+	var lists := RegEx.new()
+	lists.compile("\\[\"(buff|mark|dot|zone)\",\"([a-z.]+)\"")
+	for file in DirAccess.get_files_at("res://trades"):
+		if file.ends_with(".gd"):
+			for m in lists.search_all(FileAccess.get_file_as_string("res://trades/"+file)):
+				var table: Dictionary = {"buff":Auras.GIFTS,"mark":Auras.MARKS,"dot":Auras.WOUNDS,"zone":Auras.GROUNDS}[m.get_string(1)]
+				seen += 1
+				assert(table.has(m.get_string(2)) or m.get_string(1)=="buff" and Auras.gift(m.get_string(2)),"%s: \"%s\" has no name in auras.gd"%[file,m.get_string(2)])
 	assert(seen>90,"the sources are read: %d"%seen)
 	for row in load("res://classes/barbaro.gd").TOTEMS:
 		assert(Auras.GIFTS.has(row[1]))
