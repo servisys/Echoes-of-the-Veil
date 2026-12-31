@@ -489,7 +489,7 @@ def places():
         if found := newest(like):
             version,file = found
             assert re.fullmatch(r'https://[a-z0-9.-]+(/[a-z0-9-]+)*',APPS_AT), 'VEIL_APPS needs VEIL_APPS_AT'
-            boxes.append((key,name,text,f'<a class="get" href="{APPS_AT}/{file.name}">Scarica per {name} • {file.stat().st_size/1e6:.0f} MB</a>',f'Versione di prova {version}. '))
+            boxes.append((key,name,text,f'<a class="get" href="{APPS_AT}/{file.name}">Scarica per {name} • {file.stat().st_size/1e6:.0f} MB</a>',f'{"Versione di prova" if os.environ.get("VEIL_TRIAL")=="1" else "Versione"} {version}. '))
     home = 'L’app non c’è ancora, ma si installa dal browser e usa il tuo account. '
     boxes += [('iphone','iPhone e iPad',home+'Entra da Safari, poi tocca Condividi e Aggiungi alla schermata Home.','',''),
               ('mac','Mac',home+'Entra da Safari, poi scegli File e Aggiungi al Dock.','','')]

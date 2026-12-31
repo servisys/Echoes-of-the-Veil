@@ -10,6 +10,9 @@
 # its own that never goes to a server or into the repository. The games built
 # here accept only updates signed with it. A new one:
 #   openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out FILE
+# VEIL_PUBLIC=1 makes the public app: another name for Android than the trial,
+# so that both live on one phone, each with its own keys. Its name in the system
+# never changes again, or nobody's app would update any more.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 out=$(realpath -m "${1:?output folder}"); shift
@@ -20,6 +23,12 @@ commit=$(git rev-parse --short=10 HEAD)
 # without the whole history, so it is the time of the commit: days since 2026
 # and minute of the day, which also fits the four fields of Windows.
 site=${VEIL_SITE:-}
+id=org.servisys.echoesoftheveil.dev label='Echoes (prova)'
+if [[ "${VEIL_PUBLIC:-}" == 1 ]]; then
+    id=it.layertre.echoes label='Echoes of the Veil'
+    [[ "$site" == https://* && "$site" != *prova* ]] || { echo 'The public app needs the public address' >&2; exit 2; }
+    [[ " ${wanted[*]} " != *' windows '* ]] || { echo 'There is no public app for Windows yet: it would take the place of the trial' >&2; exit 2; }
+fi
 minutes=$(( ($(git show -s --format=%ct HEAD)-1767225600)/60 ))
 base=$(sed -n 's/^config\/version="\(.*\)"$/\1/p' project.godot)
 version="$base.$((minutes/1440)).$((minutes%1440))"
@@ -51,7 +60,10 @@ copy() {
     grep -qxF "config/account_site=\"$site\"" "$1/project.godot"
     grep -qxF "config/update_key=\"$public\"" "$1/project.godot"
     sed -i -e "s/^version\/code=.*/version\/code=$minutes/" -e "s/^version\/name=.*/version\/name=\"$version\"/" \
+        -e "/^name=\"Android\"/,/^\[preset.2\]/{s/^package\/unique_name=.*/package\/unique_name=\"$id\"/;s/^package\/name=.*/package\/name=\"$label\"/}" \
         -e "s/^application\/export_d3d12=2$/&\napplication\/file_version=\"$version\"\napplication\/product_version=\"$version\"/" "$1/export_presets.cfg"
+    grep -qxF "package/unique_name=\"$id\"" "$1/export_presets.cfg"
+    grep -qxF "package/name=\"$label\"" "$1/export_presets.cfg"
 }
 
 pieces() {
@@ -85,7 +97,7 @@ android() {
     "${APKSIGNER:-apksigner}" sign --ks "$VEIL_KEYSTORE" --ks-pass "file:$VEIL_KEYSTORE_PASS_FILE" --out "$file" "$at/build/Echoes.apk"
     rm -f "$file.idsig"
     "${APKSIGNER:-apksigner}" verify --verbose "$file" | head -5
-    python3 - "$file" <<'PY'
+    python3 - "$file" "$id" <<'PY'
 import sys
 from pathlib import Path
 from zipfile import ZipFile
@@ -97,6 +109,8 @@ with ZipFile(sys.argv[1]) as apk:
     assert not needed-names, needed-names
     assert apk.testzip() is None
     assert not any(name.startswith(('assets/tests/','assets/docs/')) for name in names)
+    # The name in the system, as the package holds it.
+    assert sys.argv[2].encode('utf-16le') in apk.read('AndroidManifest.xml') or sys.argv[2].encode() in apk.read('AndroidManifest.xml'), sys.argv[2]
 print('PASS package')
 PY
     pieces android "$file" "$file"
