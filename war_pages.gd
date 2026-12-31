@@ -8,11 +8,22 @@ static func open(g):
 	var d = g.duel
 	var rows := []
 	if d.tactical and g.craft.active:
+		rows.append(["%s\nCosa sa fare solo la tua classe"%d.kit(g).heart[0],heart.bind(g)])
 		rows.append(["Le tue abilità\nCosa fanno e quando usarle",abilities.bind(g)])
 		rows.append(["Compagni\n"+(" e ".join(d.company.map(func(id): return d.Squad.CAST[id][0])) if d.company else "Nessuno"),mates.bind(g)])
 	rows.append(["Combattimento %s\n%s"%["classico" if d.tactical else "tattico","Torna alle tre crepe e allo scoppio" if d.tactical else "Bersaglio, risorse di classe, lanci e compagni"],change.bind(g)])
 	rows.append(["Chiudi",g.close])
 	g.land.road.sheet(g,"COMBATTIMENTO",("Ora: tattico. Scegli un nemico, l’arma colpisce da sola, tu decidi le abilità." if d.tactical else "Ora: classico. Apri tre crepe e falle scoppiare."),rows)
+
+# What only this class can do, and how each way of living changes it.
+static func heart(g):
+	var d = g.duel
+	var page: Dictionary = d.kit(g)
+	var specs: Dictionary = g.path.Vocations.page(g.path.vocation).specs
+	var said: String = page.heart[1]
+	for id in specs:
+		said += "\n\n%s%s\n%s"%[specs[id].name.to_upper()," • LA TUA" if id==g.path.spec else "",page.specs[id]]
+	g.land.road.sheet(g,page.heart[0].to_upper(),said,[["Le tue abilità",abilities.bind(g)],["Indietro",open.bind(g)]])
 
 static func abilities(g):
 	var d = g.duel

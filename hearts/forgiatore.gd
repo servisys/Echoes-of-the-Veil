@@ -130,7 +130,7 @@ func burst(m: Dictionary):
 	var at: Vector3 = m.pos if spec!="corazza" else g.hero.position
 	c.blast(at,5.,2.6 if spec=="artificiere" else 1.4,"fuoco",.6)
 	say("Scoppia!","ff5a2a")
-	if spec=="artificiere": d.rests.erase("costruisci")
+	if spec=="artificiere": g.echo = 0.
 	elif spec=="corazza":
 		c.pay(14.)
 		own = {}

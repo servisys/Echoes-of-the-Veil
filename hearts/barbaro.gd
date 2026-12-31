@@ -10,7 +10,7 @@ const PAGE := {
 	"specs":{"berserker":"Sotto metà vita il Furore brucia la metà. Più sei vicino a cadere, più a lungo puoi restarci.","totemico":"Entrando pianti il totem dell’ultima cosa che hai fatto: Lupo ferisce, Aquila accelera, Orso protegge. Il Furore vale solo lì attorno.","spaccaterra":"Ogni colpo nel Furore apre una crepa sotto il nemico. L’ultimo urlo le fa saltare tutte insieme."},
 	"res":["Furia","flare","ff5a2c","pool",0.],
 	"J":["fendente","Fendente","axe","ff9a5a",1,"colpo",0.,0.,0.,1.5,3.6,{},[],"Un colpo largo che accende la Furia. Nel Furore ne brucia 9, ma è molto più rapido e ti ridà vita.","accendi la Furia",[]],
-	"K":["furore","Furore","flash","ff4a2a",1,"slancio",0.,.8,0.,0.,0.,{},[],"Con almeno 40 Furia entri nel Furore: la Furia brucia da sola e non puoi difenderti. Premi ancora per uscirne con un urlo che ferisce tutti: più a lungo sei rimasto, più è forte. Se si spegne da sola, 6 secondi sfinito.","hai Furia da bruciare",[]],
+	"K":["furore","Furore","flash","ff4a2a",1,"slancio",0.,.8,0.,0.,0.,{},[],"Con almeno 40 Furia entri nel Furore: la Furia brucia da sola, sempre più in fretta, e non puoi difenderti. Premi ancora per uscirne con un urlo che ferisce tutti: più a lungo sei rimasto, più è forte. Se si spegne da sola, 6 secondi sfinito.","hai Furia da bruciare",[]],
 	"arts":[
 		["lacera","Lacerare","knife","ff3a3a",2,"segno",10.,0.,0.,1.5,3.6,{},[["hit",.35,"ferro"],["dot","lacera",.24,8,1.5,"sangue"]],"Una ferita che sanguina per 12 secondi. Nel Furore ogni tuo colpo su chi sanguina ti ridà 4 Furia.","fallo sanguinare",["fuori:lacera:2.5"]],
 		["rischia","Tutto o niente","heart-pulse","ff7a6a",4,"slancio",0.,8.,0.,0.,0.,{"vita":12.},[["carica",28.]],"Rinunci a 12 vita e guadagni 28 Furia. Anche nel Furore, per restarci ancora un poco.","paga con la vita",[]],
@@ -118,9 +118,10 @@ func tick(_c,dt):
 	spent = maxf(0.,spent-dt)
 	if on:
 		since += dt
-		var burn := 5.
-		if spec=="berserker" and g.health<50: burn = 2.5
-		if spec=="totemico" and not near_totem(): burn = 9.
+		# The longer he stays, the quicker it burns: nobody lives there.
+		var burn := 4.+since*.6
+		if spec=="berserker" and g.health<50: burn *= .5
+		if spec=="totemico" and not near_totem(): burn += 4.
 		if spec=="totemico" and totem=="aquila": burn *= .7
 		c.pool = maxf(0.,c.pool-burn*dt)
 		c.buff("haste.furore",.3,.3 if spec!="totemico" or totem!="aquila" else .5)

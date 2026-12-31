@@ -57,7 +57,6 @@ func known_blows() -> bool: return true
 # how much company and curses do, how high the resource goes and comes back.
 func weapon() -> float: return 1.
 func fed() -> bool: return true
-func tithe() -> float: return 1.
 func brim() -> float: return 100.
 func breath_(n: float) -> float: return n
 # The enemy is in the state this class works for: the bars show it.

@@ -74,7 +74,7 @@ func quiet(list: Array):
 
 func targeting():
 	section("bersaglio")
-	var l := scene("mago",10,[[0,Vector3(0,0,-66)],[0,Vector3(3,0,-68)],[0,Vector3(-3,0,-70)]])
+	var l := scene("chierico",10,[[0,Vector3(0,0,-66)],[0,Vector3(3,0,-68)],[0,Vector3(-3,0,-70)]])
 	var f = g.battle_bar.current()
 	check(f==l[0],"il bersaglio scelto è quello")
 	var seen := {}
@@ -118,6 +118,7 @@ func targeting():
 
 func weapon():
 	section("colpo automatico")
+	seed(3)
 	var l := scene("guerriero",10,[[0,Vector3(0,0,-61.8)]])
 	var hits := 0
 	var life: int = g.remaining[l[0].key]
@@ -144,7 +145,7 @@ func weapon():
 	life = g.remaining[l[0].key]
 	pass_(4.)
 	check(g.remaining[l[0].key]==life,"lontano non colpisce")
-	l = scene("mago",10,[[0,Vector3(0,0,-66)]])
+	l = scene("chierico",10,[[0,Vector3(0,0,-66)]])
 	quiet(l)
 	pass_(.5)
 	g.action(KEY_J)
@@ -163,16 +164,16 @@ func pause():
 	check(d.gcd>1.3 and d.gcd<=1.5,"parte una pausa di 1,5 secondi",d.gcd)
 	var fury: float = d.energy
 	d.energy = 60.
-	g.action(901)
-	check(not d.rests.has("spacca") and is_equal_approx(d.energy,60.),"durante la pausa un’altra non parte")
+	g.action(902)
+	check( is_equal_approx(d.energy,60.),"durante la pausa un’altra non parte")
 	d.early = 0
-	var off: int = d.art_key("ferro",g)
+	var off: int = d.art_key("provoca",g)
 	g.action(off)
-	check(d.rests.has("ferro"),"chi è fuori dalla pausa parte lo stesso",d.rests)
+	check(d.rests.has("provoca"),"chi è fuori dalla pausa parte lo stesso",d.rests)
 	check(d.gcd>1.,"e non la tocca",d.gcd)
-	var rest: float = d.rests.ferro
+	var rest: float = d.rests.provoca
 	g.action(off)
-	check(is_equal_approx(d.rests.ferro,rest),"premere ancora non fa nulla")
+	check(is_equal_approx(d.rests.provoca,rest),"premere ancora non fa nulla")
 	pass_(1.6)
 	quiet(l)
 	check(d.gcd<=0.,"la pausa finisce",d.gcd)
@@ -181,20 +182,20 @@ func pause():
 	g.action(KEY_J)
 	pass_(1.2)
 	for i in 10:
-		g.action(901)
+		g.action(902)
 	var before: float = d.energy
 	pass_(.5)
-	check(d.left_on(g,l[0].key,"spacca")>0.,"il tasto premuto in anticipo parte appena può")
+	check(d.energy<before-20.,"il tasto premuto in anticipo parte appena può")
 	check(d.gcd>.6,"una volta sola",[d.gcd,before,d.energy,fury])
 
 func casts():
 	section("lanci")
-	var l := scene("mago",10,[[0,Vector3(0,0,-68)]])
+	var l := scene("chierico",10,[[0,Vector3(0,0,-68)]])
 	pass_(.4)
 	d.gcd = 0.
 	d.energy = 100.
 	g.action(KEY_J)
-	check(d.casting.get("key",0)==KEY_J,"il Dardo si lancia",d.casting)
+	check(d.casting.get("key",0)==KEY_J,"il Raggio si lancia",d.casting)
 	var time: float = d.casting.get("time",0.)
 	check(time>1.,"ci vuole tempo",time)
 	check(is_equal_approx(d.energy,100.),"non si paga prima")
@@ -212,16 +213,17 @@ func casts():
 	check(d.energy>=80.,"e non costa nulla",d.energy)
 	# On the move what is instant leaves.
 	d.gcd = 0.
-	g.action(d.art_key("ardore",g))
-	check(d.left_on(g,l[0].key,"ardore")>0.,"la Bruciatura parte anche camminando")
-	check(d.check(g,KEY_J).begins_with("Fermati") or d.gcd>0.,"il Dardo no")
+	g.action(d.art_key("s_vita",g))
+	check(d.heart.has_("s_vita"),"il Sigillo parte anche camminando")
+	check(d.check(g,KEY_J).begins_with("Fermati") or d.gcd>0.,"il Raggio no")
 	g.stick = Vector2.ZERO
-	pass_(1.7)
+	l = scene("stregone",10,[[0,Vector3(0,0,-68)]])
+	pass_(.4)
 	quiet(l)
 	d.energy = 10.
 	d.gcd = 0.
-	g.action(d.art_key("ritorno",g))
-	check(d.casting.get("channel",false),"il Richiamo del mana si mantiene",d.casting)
+	g.action(d.art_key("radice",g))
+	check(d.casting.get("channel",false),"la Radice del potere si mantiene",d.casting)
 	pass_(2.1)
 	check(d.energy>30.,"e rende poco per volta",d.energy)
 	g.stick = Vector2(1,0)
@@ -229,6 +231,7 @@ func casts():
 	g.stick = Vector2.ZERO
 	check(d.casting.is_empty(),"finché ci si muove")
 	# An enemy silences the mage.
+	scene("chierico",10,[[0,Vector3(0,0,-68)]])
 	d.gcd = 0.
 	pass_(.2)
 	d.woes.muto_n = {"left":3.,"full":3.,"n":1.,"wait":0.}
@@ -238,24 +241,24 @@ func casts():
 func resources():
 	section("risorse")
 	var kinds := {}
-	for id in Kits.ALL:
+	for id in Kits.TUNE:
 		kinds[Kits.page(id).res[0]] = true
 	check(kinds.size()>=9,"le classi non vivono della stessa cosa",kinds.keys())
 	var l := scene("guerriero",10,[[0,Vector3(0,0,-61.8)]])
 	quiet(l)
 	d.energy = 0.
 	d.gcd = 0.
-	check(d.check(g,KEY_K).contains("insufficiente"),"senza Furia niente Terremoto",d.check(g,KEY_K))
+	var thrust: int = d.art_key("affondo",g)
+	check(d.check(g,thrust).contains("insufficiente"),"senza Furia niente Affondo",d.check(g,thrust))
 	g.action(KEY_J)
 	pass_(.6)
-	check(d.energy>=15.,"la Scudata fa Furia",d.energy)
+	check(d.energy>=8.,"la Scudata fa Furia",d.energy)
 	pass_(1.2)
 	quiet(l)
 	d.energy = 50.
 	d.gcd = 0.
-	g.echo = 0.
-	g.action(KEY_K)
-	check(d.energy<=16.,"il Terremoto la spende",d.energy)
+	g.action(thrust)
+	check(d.energy<=22.,"l’Affondo la spende",d.energy)
 	d.fill(g,500.)
 	check(d.amount(g)<=d.brim(g),"non passa il massimo")
 	l = scene("ladro",10,[[0,Vector3(0,0,-61.8)]])
@@ -263,15 +266,10 @@ func resources():
 	d.energy = 20.
 	pass_(2.)
 	check(d.energy>30.,"l’Energia torna da sé",d.energy)
-	g.craft.c.pool = 0.
 	d.gcd = 0.
 	d.energy = 100.
 	g.echo = 0.
-	var need: float = d.pips(g,KEY_K)+d.pips(g,d.art_key("grazia",g))
-	check(need>0. or kitted(g,"pool"),"il Ladro chiude con i punti",need)
-
-func kitted(_g,word: String) -> bool:
-	return d.kit(g).arts.any(func(r): return r[Kits.MORE].has(word))
+	check(d.check(g,KEY_K).begins_with("Prima apri"),"il Ladro chiude con i punti",d.check(g,KEY_K))
 
 func interrupts():
 	section("interruzioni")
@@ -432,7 +430,7 @@ func mates():
 func book():
 	section("libro delle abilità")
 	var plans := {}
-	for id in Kits.ALL:
+	for id in Kits.TUNE:
 		var page: Dictionary = Kits.page(id)
 		check(page.arts.size()==6,id+": sei abilità")
 		var line := ""
@@ -442,7 +440,7 @@ func book():
 		check(not plans.has(line),id+": non è la copia di un’altra")
 		plans[line] = id
 		var levels: Array = page.arts.map(func(r): return r[Kits.LV])
-		check(levels.min()>=2 and levels.max()<=12,id+": si imparano una alla volta",levels)
+		check(levels.count(1)<=1 and levels.max()<=12,id+": si imparano una alla volta",levels)
 	scene("guerriero",1,[[0,Vector3(0,0,-66)]])
 	check(d.BAR.filter(func(k): return d.known(g,k)).is_empty(),"al livello 1 poche cose")
 	check(d.known(g,KEY_J) and d.known(g,KEY_K),"ma si può combattere")

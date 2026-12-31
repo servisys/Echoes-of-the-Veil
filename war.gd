@@ -149,7 +149,7 @@ func fill(g,n: float):
 		energy = clampf(energy+n,0.,heart.brim() if heart else FULL)
 
 func rested_amount(g) -> float:
-	return 0. if res(g)[3] in ["furia","essenza","pool"] else FULL
+	return 0. if res(g)[3] in ["furia","pool"] else FULL
 
 func row(g,key: int) -> Array:
 	var r: Array = kit(g).J if key==KEY_J else (kit(g).K if key==KEY_K else kit(g).arts[BAR.find(key)])
@@ -222,7 +222,7 @@ func bill(g,key: int) -> float:
 		var plan: Array = Lore.art(g,key)
 		if plan.is_empty() or pooled(g) or key==KEY_7:
 			return 0.
-		return roundf(plan[0]*{"mana":.45,"energia":.8,"furia":.5,"essenza":.5}.get(res(g)[3],1.))
+		return roundf(plan[0]*{"mana":.45,"energia":.8,"furia":.5}.get(res(g)[3],1.))
 	return 0.
 
 # What it asks of the resource of the class besides.
@@ -990,7 +990,7 @@ func struck(g,f,how: String,damage: int) -> int:
 		damage = heart.dealt(f,damage,how)
 	if how and crediting==0:
 		match how:
-			"auto": if not heart or not heart.fed(): fill(g,{"furia":7.*weapon_pace(g),"pool":0.,"essenza":2.}.get(res(g)[3],0.))
+			"auto": if not heart or not heart.fed(): fill(g,{"furia":7.*weapon_pace(g),"pool":0.}.get(res(g)[3],0.))
 			"echo":
 				if lent.get("primed",false):
 					damage = int(damage*PRIMED+20.)
@@ -1003,15 +1003,6 @@ func struck(g,f,how: String,damage: int) -> int:
 					damage = int(damage*1.4)
 				if fx.has("hold") and Rules.tier(g,f)<Rules.BOSS:
 					hold(g,f,"stordito",fx.hold)
-	elif g.craft.active and crediting==0:
-		var c = g.craft.c
-		var rot: bool = g.arts.source=="open" and how==""
-		if c.dotting or rot:
-			if res(g)[3]=="essenza":
-				fill(g,3.*heart.tithe())
-		elif c.by and c.company(c.by):
-			if res(g)[3]=="essenza":
-				fill(g,1.*heart.tithe())
 	f.cracks = 3 if marked(g,f) else 0
 	f.fading = 2.
 	return maxi(1,int(Rules.suffer(g,f,damage*(Kits.TUNE[g.path.vocation][0] if g.craft.active and crediting==0 else 1.),how)))
@@ -1329,10 +1320,6 @@ func breathe(g,dt: float):
 			if not fighting and calm>4.:
 				energy = maxf(0.,energy-dt*4.)
 			return
-		"essenza":
-			if not fighting and calm>12.:
-				energy = maxf(0.,energy-dt*2.)
-			return
 		"pool": return
 		# The bottom of the well fills quicker: whoever is dry is slow, not idle.
 		"mana": n = n*(DRY if energy<30. else 1.) if fighting else 14.
@@ -1406,7 +1393,7 @@ func story(g):
 		lessons = maxi(lessons,1)
 		grown_to = maxi(1,g.path.level())
 		var keys := [KEY_J,KEY_K,KEY_V]+(BAR.filter(func(key): return known(g,key)) if g.craft.active else [])
-		hud.teach("UN COMBATTIMENTO PIÙ TATTICO",keys,g.path.trade()+" • "+role(g).role+"\nScegli un nemico: l’arma colpisce da sola. Le abilità condividono una pausa di un secondo e mezzo: conta quale scegli, non quanto premi. Interrompi le barre gialle, tieni una difesa per quelle grigie.")
+		hud.teach("UN COMBATTIMENTO PIÙ TATTICO",keys,g.path.trade()+" • "+role(g).role+("\n%s: %s"%[kit(g).heart[0],kit(g).heart[1]] if g.craft.active else "")+"\nScegli un nemico: l’arma colpisce da sola. Conta quale abilità scegli, non quanto premi. Interrompi le barre gialle, tieni una difesa per quelle grigie.")
 		return
 	if not briefed and lessons>=2 and duties(g,17.):
 		briefed = true

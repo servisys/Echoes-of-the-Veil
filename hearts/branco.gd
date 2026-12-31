@@ -117,6 +117,11 @@ func fooled(f,hurt_) -> bool:
 	return true
 
 func tick(_c,dt):
+	if not d.fighting and pack().size()<(3 if c.level>=4 else 2):
+		# On the road the whole pack comes back by itself.
+		for id in NEEDS:
+			if c.company(id).is_empty():
+				if pack().size()<(3 if c.level>=4 else 2): c.trade.call_(c,id)
 	wall = maxf(0.,wall-dt)
 	moon = maxf(0.,moon-dt)
 	if ring_:
