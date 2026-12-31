@@ -1,4 +1,41 @@
+# Ventuno classi, ventuno modi di giocare
 
+Stato al 31 dicembre 2026. Lavoro locale: niente è stato pubblicato, unito o inviato.
+
+Ogni classe ha una meccanica che nessun'altra possiede e che si usa di continuo, non ogni due minuti. Le tre specializzazioni cambiano il modo di usarla. Tutte e 21 sono **giocabili** nel combattimento tattico, da soli.
+
+## Che cosa rendeva simili le classi
+
+L'analisi è stata fatta sul codice del combattimento tattico del 31 dicembre, classe per classe. Tutte e 21 seguivano lo stesso stampo:
+
+1. un colpo che raccoglie la risorsa (tasto 1);
+2. un colpo che la spende, sempre più forte del 75% se una condizione è vera (tasto 2);
+3. un segno o un veleno da tenere sul nemico per 12-18 secondi;
+4. un colpo di fortuna che ogni tanto si accende gratis;
+5. una difesa di 6-7 secondi ogni 30-45;
+6. una finestra d'attacco ogni minuto;
+7. un colpo finale, un controllo o un attacco di gruppo.
+
+Cambiavano nomi, icone, risorsa e condizione. Il ragionamento no: raccogli, tieni il segno, spendi quando si accende.
+
+| Gruppo | Che cosa avevano in comune |
+|---|---|
+| Guerriero, Paladino, Forgiatore | Raccogli da vicino, spendi intorno a te, uno scudo |
+| Barbaro, Ladro, Monaco, Signore del Branco | Raccogli da vicino, fai sanguinare, spendi |
+| Mago, Stregone, Warlock, Tessitore, Onironauta | Lancio da fermo che accumula, scoppio quando è carico |
+| Negromante, Warlock | Due maledizioni sul nemico, poi il colpo grande |
+| Chierico, Druido, Bardo | Lancio, segno sacro o lunare, cura quando serve |
+| Burattinaio, Cartografo, Architetto | Tre segni sul nemico, poi il colpo grande |
+
+## Che cosa è cambiato
+
+- I due tasti principali e le sei abilità di ogni classe sono stati riscritti attorno alla nuova meccanica.
+- Sono spariti lo stampo raccogli-spendi, il colpo di fortuna uguale per tutti e il bonus del 75%.
+- Sopra la vita dell'eroe c'è uno strumento diverso per ogni classe: il battito del Bardo, la pagina del Mago, i patti con la scadenza, i punti deboli.
+- Quando non c'è nessuno da colpire, il primo tasto fa qualcosa nel mondo, diverso per ogni classe.
+- La spiegazione si legge da **Opzioni, Combattimento**, prima voce, e nella pagina di benvenuto.
+
+Sono rimasti com'erano: abilità della classe, dell'origine, della specializzazione, dell'evoluzione e dei maestri, talenti, ranghi, oggetti e salvataggi. Dove una vecchia abilità si sovrapponeva alla nuova meccanica, ora la alimenta: il Gelo del Mago scrive un glifo, l'Incisione dell'Emomante lascia un coagulo, la Torretta del Forgiatore si scalda.
 
 ## La matrice delle 21 classi
 
@@ -175,7 +212,7 @@ Suona sul battito: quattro note a tempo diventano una Strofa che continua a suon
 **Abilità:** Nota acuta (1), Nota grave (1), Nota media (2), Crescendo (4), Fermata (6), Doppio tempo (8), Stonatura (5), Ritornello (10).
 
 - **Canto di guerra.** L’Assalto passa alle armi: ogni Strofa d’Assalto rafforza te e i compagni invece di colpire da sola.
-- **Ninna nanna.** Ogni Strofa di Conforto è una ninna nanna: i nemici agiscono più piano, e con tre si addormentano.
+- **Ninna nanna.** Ogni Strofa di Conforto è una ninna nanna: logora il nemico, tutti agiscono più piano, e con tre si addormentano.
 - **Virtuoso.** Suoni in controtempo, fra un battito e l’altro. La battuta è di tre note e le Strofe durano meno: non smetti mai.
 
 ### Negromante: Servitori
@@ -236,7 +273,7 @@ I fili uniscono la marionetta ai nemici. Mandala lontano: più il filo è lungo,
 
 - **Marionettista.** Le marionette sono due e colpiscono forte: ogni filo si tende dalla più lontana. Mandale ai lati opposti del nemico.
 - **Ragnatela.** I fili restano a terra dove li tendi: chi li attraversa si impiglia. Disegna la tela prima che arrivino.
-- **Regista.** Il primo legato è il Protagonista: ogni ferita agli altri la sente anche lui per metà. Scegli bene il primo filo.
+- **Regista.** Il primo legato è il Protagonista: ogni ferita agli altri la sente anche lui per un terzo. Scegli bene il primo filo.
 
 ### Forgiatore di Reliquie: Officina
 
@@ -267,4 +304,95 @@ Apri due varchi e tienili lontani fra loro. Ciò che entra da uno esce dall’al
 - **Viandante.** Ogni attraversamento ti dà tre Passi: la Linea parte due volte. I varchi si consumano dopo tre passaggi, e ne servono sempre di nuovi.
 - **Geometra.** I varchi sono tre. Chi sta dentro il triangolo subisce la Linea insieme al bersaglio, e fatica a uscirne.
 - **Fratturatore.** I varchi diventano instabili e crescono. Falli collassare al momento giusto: dopo dodici secondi scoppiano da soli, anche su di te.
+## Verificato e soltanto progettato
 
+**Verificato con prove automatiche**
+
+- Tutte e 21 le meccaniche si giocano: una prova per ogni classe usa la meccanica, le tre specializzazioni e l'azione fuori dai combattimenti.
+- Le 21 classi, le 63 specializzazioni, l'incursione della Fonderia e i primi livelli sono stati giocati da un giocatore automatico che segue i consigli dello schermo.
+- I salvataggi della versione precedente si aprono: 21 personaggi, 10.605 voci confrontate, nessuna persa.
+- Le schermate del combattimento e della spiegazione sono state guardate a 1600x900 e a 844x390.
+
+**Soltanto progettato, o non provato**
+
+- Nessuna persona ha ancora giocato queste classi. Che siano *divertenti* è un'ipotesi.
+- Nessuna prova su un telefono vero, e nessuna versione per il browser costruita.
+- In gruppo con altri giocatori resta il combattimento classico: lì le meccaniche nuove non ci sono.
+- Le evoluzioni segrete funzionano come prima. Nessuna è stata ripensata sulla nuova meccanica.
+
+## Test di differenziazione
+
+| Test | Come | Esito |
+|---|---|---|
+| A. Identità | Un programma prova a indovinare la classe dai soli numeri dello scontro (ritmo, distanza, risorse, cure, creature), senza nomi | 121 scontri su 126 riconosciuti (a caso sarebbero 6) |
+| B. Decisioni | Confronto a mano della colonna "Che cosa decidi" | 21 decisioni diverse. È un giudizio, non una misura |
+| C. Rotazioni | Compresa nel test A | Nessuna classe ha più lo stampo raccogli-spendi |
+| D. Rischio | Confronto a mano della colonna "Il rischio" | 21 rischi diversi. È un giudizio, non una misura |
+| E. Rigiocabilità | Serve una persona | **Non verificato** |
+| F. Specializzazioni | Stesso metodo del test A, dentro ogni classe | 112 su 126 riconosciute come la specializzazione giusta fra tutte e 63 (a caso sarebbero 2) |
+
+## Differenze ancora insufficienti
+
+**Fra classi.** Gli scambi del programma sono cinque: due volte Tessitore per Bardo, una Stregone per Mago, una Warlock per Emomante, una Onironauta per Burattinaio. Le coppie più vicine nei numeri, dove 0,59 è la distanza fra due partite della stessa classe:
+
+| Coppia | Distanza | Che cosa hanno ancora in comune |
+|---|---|---|
+| Burattinaio e Tessitore d'Anime | 0,46 | Distanza media, ritmo regolare, risorsa quasi sempre piena |
+| Architetto d'Ossa e Burattinaio | 0,53 | Un compagno che combatte al posto loro |
+| Bardo e Tessitore d'Anime | 0,57 | Tre cose in fila, poi l'effetto |
+| Chierico e Mago | 0,58 | Lanci lunghi da fermi |
+
+Le scelte sono diverse, ma il ritmo delle mani si somiglia. La distanza media fra due classi è 1,16. Guerriero e Negromante, Negromante e Tessitore, Burattinaio e Cartografo, le coppie nominate nella richiesta, non vengono mai scambiate.
+
+**Fra specializzazioni.** Queste coppie sono più vicine di due partite della stessa specializzazione (0,27), quindi nelle mani cambiano poco:
+
+- Guerriero: Bastione e Maestro d'armi.
+- Monaco: tutte e tre.
+- Chierico: Guaritore ed Esorcista.
+- Signore del Branco: Alfa e Muta di caccia.
+
+Una parte delle differenze il giocatore automatico non la vede, per esempio il Bardo Virtuoso che suona fuori tempo di proposito. Sono comunque le prime da rivedere dopo una prova vera.
+
+## Misure
+
+Giocatore automatico che segue i consigli dello schermo.
+
+| Scontro, livello 10 | Vinti | Più veloce | Più lenta |
+|---|---|---|---|
+| Un nemico comune | 21 su 21 | 17 s | 41 s, Guerriero |
+| Tre mestieri insieme | 21 su 21 | 34 s, Stregone | 79 s, Monaco |
+| Richiamatore e Guerriero | 21 su 21 | 41 s, Bardo | 78 s, Ladro |
+| Custode della Frattura | 21 su 21 | 161 s, Bardo | 288 s, Paladino |
+
+Dopo questa tabella il Bardo è stato rallentato (ora 35, 48, 53 e 191 secondi).
+
+
+- **Primi livelli.** Ai livelli 1, 2 e 3 un nemico comune dura circa 20 secondi, come nella versione precedente. Era il difetto più serio: con due abilità su otto alcune meccaniche non bastavano a combattere, e il Druido di livello 1 ci metteva 135 secondi. Ora la taratura parte più alta e scende fino al livello 7.
+- **Mondo aperto, livello 5.** Chi segue i consigli perde metà della vita di chi preme a caso. Il Mago fa eccezione: a quel livello, contro i gruppi, premere a caso gli costa lo stesso o meno.
+- **Incursione.** La vincono tutte e 21 le classi. Guerriero e Onironauta all'inizio la perdevano e lì sono stati rinforzati.
+
+## Prove
+
+- **Prova completa**, 115 lavori: 108 passati. Sei dei sette caduti erano scontri persi o fuori misura: corretti, ripetuti, ora passano. Il settimo (`alba`) misura la velocità e cade quando la macchina è carica: da solo passa.
+- **Dopo le ultime correzioni** sono state ripetute solo le 26 prove di combattimento, e poi, per il Bardo e per il Guerriero, quelle che li riguardano. La misura delle differenze è precedente all'ultimo ritocco del Guerriero, che vale solo sotto il livello 7. La prova completa non è stata rifatta da capo.
+- `valbruma_misure` chiede meno di 6 ms per fotogramma in un punto affollato: 6,4 ms qui, 6,3 ms con la versione di partenza. Su questa macchina cade con tutte e due.
+- `duel_classes`, sul combattimento classico, a volte cade per un secondo di durata. Succede anche con la versione di partenza.
+
+| Prova nuova | Che cosa controlla |
+|---|---|
+| `tests/hearts.gd` | Ogni meccanica, una per una |
+| `tests/identity.gd` con `scripts/identity.py` | Se classi e specializzazioni si distinguono dai soli numeri |
+
+## Problemi rimasti
+
+- **Livelli da 1 a 3.** La meccanica si vede solo in parte, perché molte abilità arrivano dopo. Il Druido a livello 1 ha una pelle sola.
+- **Capitoli iniziali più lunghi.** Per alcune classi durano di più, per esempio il Guerriero umano circa 300 secondi contro 174.
+- **Mago nel mondo aperto.** Seguire i consigli gli conviene poco contro i gruppi di livello 5.
+- **Gruppi con altri giocatori.** Portare lì le meccaniche nuove è un lavoro a parte.
+- **Disegno sullo schermo.** Lo strumento della classe disegna cerchi e archi a ogni fotogramma. Un altro lavoro in corso li sostituisce con immagini pronte, più leggere per il telefono: vanno uniti i due.
+
+## Dove si trova
+
+Una classe è un solo file: `hearts/<classe>.gd`, con testi, tasti, regole, specializzazioni, consigli e strumento sullo schermo. `hearts/heart.gd` è la base comune. La taratura sta in `war_kits.gd`: `TUNE` a livello 10, `YOUNG` ai primi livelli, `FOUNDRY` nell'incursione.
+
+Ramo locale `claude/project-thread-3yuqy3`, sopra `4e36813d54`. Account, Cloudflare, VPS, aggiornamenti automatici e pubblicazione non sono stati toccati.
