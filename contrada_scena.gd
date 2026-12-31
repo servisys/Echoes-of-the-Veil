@@ -72,14 +72,14 @@ func trace(kind: String,p: Vector2,tint: String,text: String):
 			# The line where the ground ends, at the height of the eyes.
 			var ray := MeshInstance3D.new()
 			var thin := BoxMesh.new()
-			thin.size = Vector3(26.,.04,.04)
+			thin.size = Vector3(34.,.05,.05)
 			var white := StandardMaterial3D.new()
 			white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			white.albedo_color = Color(tint).lightened(.5)
 			thin.material = white
 			ray.mesh = thin
-			ray.position.y = 1.6
-			ray.visibility_range_end = 120.
+			ray.position.y = 3.2
+			ray.visibility_range_end = 160.
 			r.add_child(ray)
 			dusk(r,Vector3(0,1.8,.6),1.6,9.,tint)
 		"scatola":

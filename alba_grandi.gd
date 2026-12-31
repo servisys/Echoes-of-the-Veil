@@ -11,8 +11,8 @@ const NEWS := [
 	["+ora_nascosta","«Ermete sa dov’è l’ora in più, e non lo dice. Però se hai bisogno di finire una cosa, e glielo chiedi piano…»"],
 ]
 const TRACES := [
-	["+dieci_fatti","panche",Vector2(-80.4,9.6),"e8b0c0","AUGURI MILO: 10"],
-	["+dieci_candele","candele",Vector2(-80.4,9.6),"ffd890",""],
+	["+dieci_fatti","panche",Vector2(-91.6,6.4),"e8b0c0","AUGURI MILO: 10"],
+	["+dieci_candele","candele",Vector2(-90.6,6.4),"ffd890",""],
 	["+ora_piazza","cartello",Vector2(-84.,2.4),"ffd070","ORE 13"],
 	["+ora_nascosta","scatola",Vector2(-103.4,10.8),"ffd070",""],
 ]

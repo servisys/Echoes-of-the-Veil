@@ -16,7 +16,7 @@ const NEWS := [
 const TRACES := [
 	["+speranza_scesa","panche",Vector2(-39.,10.6),"c8b088","BENTORNATI"],
 	["+speranza_va","cartello",Vector2(4.,42.),"7ab0c8","BANCHINA 3"],
-	["+orizzonte_su","riga",Vector2(8.,-44.),"bfe4ff",""],
+	["+orizzonte_su","riga",Vector2(4.,-38.),"bfe4ff",""],
 	["+orizzonte_scatola","scatola",Vector2(-52.,3.4),"bfe4ff",""],
 ]
 const TALES := {
