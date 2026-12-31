@@ -45,7 +45,7 @@ html.veil-loading,html.veil-loading body{background:#101522}
 // written for old browsers too, because those are the ones that must be told.
 window.veilLoad = (function () {
 	var STEP = 'veil-renewed', FINE = 'La prima volta può volerci qualche minuto. Lascia aperta questa pagina.';
-	var got = 0, total = 0, marks = [], stage = 'download', steps = false, over = false, retry = false, drawn = 0, awake = null, halt = null;
+	var got = 0, total = 0, marks = [], stage = 'download', steps = false, over = false, retry = false, kept = false, drawn = 0, awake = null, halt = null;
 	function el(id) { return document.getElementById(id); }
 	function say(id,text) { var e = el(id); if (e && e.textContent!==text) e.textContent = text; }
 	function fill(part) {
@@ -196,7 +196,11 @@ window.veilLoad = (function () {
 			return !over;
 		},
 		start: function (bytes) { total = bytes; say('status-step','1 di 2 • Scarico il gioco'); draw(); },
-		add: function (bytes) { got += bytes; retry = false; },
+		// "here": found on this device, see PARTS in public_web.py.
+		add: function (bytes,here) {
+			got += bytes; retry = false;
+			if (stage==='download' && !!here!==kept) say('status-step',(kept = !!here) ? '1 di 2 • Apro il gioco già scaricato' : '1 di 2 • Scarico il gioco');
+		},
 		again: function () { retry = true; marks = []; },
 		// The network does not come back by itself: wait for it, or for a touch.
 		stuck: function () {

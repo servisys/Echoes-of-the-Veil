@@ -18,6 +18,10 @@ from pieces import words
 #   required  without an account one sees only the entrance
 # See accounts/README.md.
 ACCOUNT = os.environ.get('VEIL_ACCOUNT','off')
+# The version of the game, the same number as its apps: every character saved
+# says it, see newer() in heroes.gd.
+VERSION = os.environ.get('VEIL_VERSION','')
+assert re.fullmatch(r'\d+(\.\d+){1,3}',VERSION) or ACCOUNT=='off' and not VERSION, 'VEIL_VERSION: the version of the game, see scripts/version.sh'
 # The one that vouches for the players: only the host, nothing secret.
 ENTRA = os.environ.get('VEIL_ENTRA','https://layer3giochi.ciamlogin.com')
 # Who answers for the data of the players, as the privacy notice names them, and
@@ -39,7 +43,7 @@ PROBE = '''window.veil = (() => {
 		f(t);
 		work = performance.now()-start; last = start; sum += work; top = Math.max(top,work); n++;
 	});
-	return { report() {
+	return { version: 'VERSION', report() {
 		const now = performance.now(), os = (navigator.userAgent.match(/OS (\\d+[_\\d]*)|Android \\d+/)||['?'])[0];
 		const text = `Lavoro ${(sum/Math.max(1,n)).toFixed(1)} ms, massimo ${top.toFixed(0)} ms   •   versione VERSION, ${os.replace(/_/g,'.')}, ${innerWidth}x${innerHeight}x${devicePixelRatio}\\nScatti: `
 			+ (window.veilDesk?.wrong ? `disegni persi ${veilDesk.wrong}, ` : '') + (log.map(([t,gap,w]) => `${((now-t)/1000).toFixed(0)} s fa ${gap.toFixed(0)} ms (lavoro ${w.toFixed(0)})`).join(', ')||'nessuno') + (window.veilLost?.report()||'');
@@ -245,6 +249,10 @@ window.veilLost = (() => {
 	try { const kept = JSON.parse(localStorage.getItem(key)); if (Array.isArray(kept)) log = kept.filter(e => e && Number.isFinite(e.at)); } catch (e) {}
 	try { back = sessionStorage.getItem('veil-back')==='1'; sessionStorage.removeItem('veil-back'); } catch (e) {}
 	document.addEventListener('visibilitychange',() => { turned = Date.now(); });
+	// For a week the interface too is drawn with fewer points: at three for each
+	// point of the page its pictures take a third of the memory of the chip.
+	if (log.length && Date.now()-log.at(-1).at<7*864e5 && /iPhone|iPad|Android/.test(navigator.userAgent) && devicePixelRatio>2)
+		Object.defineProperty(window,'devicePixelRatio',{configurable:true,get:() => 2});
 	const api = {
 		// The game opens again after a loss: straight to the character.
 		back,
@@ -252,7 +260,7 @@ window.veilLost = (() => {
 		days() { return log.length ? (Date.now()-log.at(-1).at)/864e5 : 999; },
 		report() {
 			const e = log.at(-1);
-			return e ? `\\nGrafica persa ${log.length} volte, l’ultima ${new Date(e.at).toLocaleString('it')} dopo ${e.minutes} min` + (e.hidden ? ', a schermo nascosto' : e.returned<60 ? `, ${e.returned} s dopo il ritorno al gioco` : ', mentre si giocava') + `, gradino ${e.step}, ${e.memory} MB` : '';
+			return e ? `\\nGrafica persa ${log.length} volte, l’ultima ${new Date(e.at).toLocaleString('it')} dopo ${e.minutes} min` + (e.hidden ? ', a schermo nascosto' : e.returned<60 ? `, ${e.returned} s dopo il ritorno al gioco` : ', mentre si giocava') + `, gradino ${e.step}, ${e.memory} MB` + (e.at_ ? `, in ${e.at_.join(' ')}${e.fight ? ' durante uno scontro' : ''}` : '') + (e.version ? `, versione ${e.version}` : '') : '';
 		},
 		// Set by the game.
 		save: null, now: '{}'
@@ -270,7 +278,7 @@ window.veilLost = (() => {
 		const now = Date.now(), before = log.at(-1);
 		let state = {};
 		try { api.save?.(); state = JSON.parse(api.now); } catch (e) {}
-		log.push({at:now,minutes:Math.round((now-born)/60000),hidden:document.hidden,returned:turned ? Math.round((now-turned)/1000) : 9999,step:state.step??'?',memory:state.memory??'?'});
+		log.push({at:now,minutes:Math.round((now-born)/60000),hidden:document.hidden,returned:turned ? Math.round((now-turned)/1000) : 9999,step:state.step??'?',memory:state.memory??'?',at_:state.at,fight:state.fight,version:window.veil?.version});
 		log = log.slice(-5);
 		try { localStorage.setItem(key,JSON.stringify(log)); } catch (e) {}
 		const page = document.createElement('div'), text = document.createElement('p');
@@ -351,10 +359,46 @@ GATE = '''<div id="veil-age" role="dialog" aria-modal="true" aria-labelledby="ve
 # asked again here, from where it stopped, the program of the engine included.
 # FILES has the address and the size of each part. The pack for phones travels
 # compressed, a quarter less to download, and is opened here on its way.
+# What has arrived is also laid on a shelf of the browser (Cache API), because
+# its usual cache may refuse files this large or drop them: a page that opens
+# again, above all after the phone took the graphics away, finds the game there.
+# The mark of a part changes with its content; the parts of older versions leave
+# before new ones come in. Without the shelf, or without room, it only downloads.
 PARTS = '''(() => {
 	const files = FILES, plain = window.fetch.bind(window), TRIES = 4, STILL = 20000;
+	const place = mark => new URL('kept/'+mark,location.href.split(/[?#]/)[0]).href;
+	// A browser that does not answer must not hold the game.
+	const soon = job => Promise.race([job,new Promise((_,no) => setTimeout(() => no(new Error('the shelf does not answer')),8000))]);
+	let shelf = soon((async () => window.caches ? await caches.open('veil-game') : null)()).catch(() => null), tidy = null;
+	async function take(mark,size) {
+		try {
+			const kept = await soon((await shelf)?.match(place(mark)));
+			if (!kept) return null;
+			const data = new Uint8Array(await soon(kept.arrayBuffer()));
+			return data.length===size ? data : null;
+		} catch (e) { return null; }
+	}
+	async function lay(mark,pieces) {
+		const on = await shelf;
+		if (!on) return;
+		try {
+			tidy ??= (async () => {
+				const mine = new Set(Object.values(files).flat().map(part => place(part[2])));
+				for (const old of await on.keys()) if (!mine.has(old.url)) await on.delete(old);
+			})();
+			await soon(tidy);
+			await soon(on.put(place(mark),new Response(new Blob(pieces))));
+		} catch (e) {
+			// No room, or not allowed: the game goes on without.
+			console.warn('veil: nothing kept',String(e));
+			shelf = Promise.resolve(null);
+		}
+	}
 	async function* read(parts,options) {
-		for (const [url,size] of parts) {
+		for (const [url,size,mark] of parts) {
+			const kept = await take(mark,size);
+			if (kept) { veilLoad.add(size,true); yield kept; continue; }
+			const pieces = [];
 			let given = 0, turn = 0;
 			while (given<size) {
 				const cut = new AbortController(), before = given;
@@ -383,6 +427,7 @@ PARTS = '''(() => {
 						given += fresh.length;
 						if (given>size) { cut.abort(); throw Object.assign(new Error(`${url} has the wrong size`),{lost:true}); }
 						veilLoad.add(fresh.length);
+						pieces.push(fresh.slice());
 						yield fresh;
 					}
 					if (given<size) throw new Error(`${url} was cut short`);
@@ -395,6 +440,7 @@ PARTS = '''(() => {
 					else await new Promise(next => setTimeout(next,1000*turn));
 				}
 			}
+			await lay(mark,pieces);
 		}
 	}
 	window.fetch = async (file,options) => {
@@ -523,7 +569,8 @@ START = '''if (veilLoad.able(GODOT_CONFIG.mainPack.startsWith('veil-phone-'))) (
 	veilLoad.running();
 })().catch(veilLoad.fail);
 '''
-PART = 40 << 20
+# Small enough for the shelf above to take one at a time without much memory.
+PART = 16 << 20
 LIMIT = 95 << 20
 # What GitHub Pages takes for a whole site.
 PAGES = 1e9
@@ -573,16 +620,16 @@ stores.append({name:store('phone-',data) for name,data in apart.items()})
 pressed = compress(whole,9,mtime=0)
 light = f'veil-phone-{sha256(pressed).hexdigest()[:16]}.pck'
 (out/light).write_bytes(pressed)
-files = {name:[(f'{name}.{i}',size) for i,size in enumerate(split(out/name))] for name in (pack,light)}
-files['index.wasm'] = [('index.wasm',(out/'index.wasm').stat().st_size)]
+files = {name:[(f'{name}.{i}',size,f'{name}.{i}') for i,size in enumerate(split(out/name))] for name in (pack,light)}
+files['index.wasm'] = [('index.wasm',(out/'index.wasm').stat().st_size,f"index-{sha256((out/'index.wasm').read_bytes()).hexdigest()[:16]}.wasm")]
 assert '"index.pck":' in html and '"executable":"index"' in html
-html = re.sub(r'"index\.pck":\d+',f'"{pack}":{sum(size for _,size in files[pack])}',html).replace(
+html = re.sub(r'"index\.pck":\d+',f'"{pack}":{sum(size for _,size,_ in files[pack])}',html).replace(
     '"executable":"index"', f'"executable":"index","mainPack":"{pack}"')
 # Computers only: two costly habits of the engine where Direct3D draws.
 desk = Path(__file__).with_name('desk.js').read_text()
 start = 'const engine = new Engine(GODOT_CONFIG);'
 assert start in html
-html = html.replace(start,PROBE.replace('VERSION',digest[:6])+MUSIC+PARTS.replace('FILES',dumps(files))+f'''(() => {{
+html = html.replace(start,f'window.veilVersion={dumps(VERSION)};\n'+PROBE.replace('VERSION',digest[:6])+MUSIC+PARTS.replace('FILES',dumps(files))+f'''(() => {{
 	const gl = document.createElement('canvas').getContext('webgl2');
 	const etc = gl && gl.getExtension('WEBGL_compressed_texture_etc');
 	const pocket = /iPhone|iPad|Android/.test(navigator.userAgent) || (gl && !gl.getExtension('WEBGL_compressed_texture_s3tc'));
@@ -592,7 +639,7 @@ html = html.replace(start,PROBE.replace('VERSION',digest[:6])+MUSIC+PARTS.replac
 	}}
 	if (etc && pocket) {{
 		GODOT_CONFIG.mainPack = '{light}';
-		GODOT_CONFIG.fileSizes['{light}'] = {sum(size for _,size in files[light])};
+		GODOT_CONFIG.fileSizes['{light}'] = {sum(size for _,size,_ in files[light])};
 	}}
 }})();
 {start}''')

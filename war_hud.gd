@@ -49,7 +49,6 @@ func crown(f):
 	var left := (size.x-WIDE)*.5
 	var middle := size.x*.5
 	var shade := Color(.02,.02,.03,.7)
-	var clear := Color(shade,0.)
 	var list: Array = auras.on_foe(f,true)
 	var goal := float(big(130,138)) if f.wind>0. else 76.
 	ledge = goal if list.is_empty() or goal>ledge else move_toward(ledge,goal,get_process_delta_time()*420.)
@@ -57,7 +56,7 @@ func crown(f):
 	if list:
 		tall = maxf(tall,ledge+66.)
 	for side in [-1.,1.]:
-		draw_polygon([Vector2(middle,0),Vector2(middle+side*WIDE*.62,0),Vector2(middle+side*WIDE*.62,tall),Vector2(middle,tall)],[shade,clear,clear,shade])
+		Rounds.fade(self,Rect2(middle-(WIDE*.62 if side<0. else 0.),0,WIDE*.62,tall),shade,side>0.)
 	letters(TITLE,Vector2(left,22),g.encounter.known(g,f),WIDE,big(19,23),Color("e3bd7c"))
 	var life: float = float(g.remaining[f.key])/g.encounter.full(g,f)
 	var bossy: bool = d.Rules.tier(g,f)==d.Rules.BOSS

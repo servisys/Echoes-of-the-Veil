@@ -1,5 +1,5 @@
 """The site of public_web.py with a pretended export of the game, for page.test.cjs."""
-import hashlib, json, runpy, struct, sys, shutil
+import hashlib, json, os, runpy, struct, sys, shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -40,5 +40,6 @@ engine.startGame({});
         shutil.copy(root/'scripts'/name,copy/name)
     sys.path.insert(0,str(copy))
     sys.argv = ['public_web.py',sys.argv[1]]
+    os.environ['VEIL_VERSION'] = '0.1.364.1'
     sys.modules.pop('stores')
     runpy.run_path(str(copy/'public_web.py'),run_name='__main__')

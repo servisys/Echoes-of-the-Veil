@@ -36,7 +36,7 @@ const ENGINE = `class Engine {
       // The last part waits, so that the count can be read.
       let go
       const held = new Promise(done => { go = done })
-      await page.route('**/*.pck.2', async route => { await held; await route.continue() })
+      await page.route('**/*.pck.6', async route => { await held; await route.continue() })
       await page.goto(process.argv[2])
       await page.waitForFunction(() => /^[5-9]\d%/.test(document.getElementById('status-detail').textContent), null, { timeout: 30000 })
       if (!/^\d+% • \d+ di \d{3} MB/.test(await text(page, 'status-detail'))) throw Error(await text(page, 'status-detail'))
