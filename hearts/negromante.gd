@@ -11,6 +11,7 @@ const KINDS := {
 const PAGE := {
 	"heart":["Servitori","Non combatti tu: comandi. Evoca chi ti serve, dai l’ordine, e sacrificali prima che cadano da soli. Ognuno in piedi trattiene 15 Essenza."],
 	"specs":{"evocatore":"Ne reggi cinque invece di quattro, e ognuno di loro trattiene meno Essenza. Un tipo per ogni mestiere rende tutti più forti.","pestifero":"I servitori sono malati: contagiano chi toccano, e marciscono. Falli morire in mezzo ai nemici.","mietitore":"Prendi la falce: l’Assalto diventa un tuo colpo da vicino, tanto più forte quanti più servitori hai accanto, e li consuma."},
+	"world":"Evochi in anticipo: i servitori ti seguono sulla strada.",
 	"res":["Essenza","candle","a8e0c0","energia",7.],
 	"J":["assalto","Assalto","skull","cf92ff",1,"colpo",0.,0.,0.,1.5,22.,{"moving":true},[["hit",.2,"morte"]],"Ordine: tutti i servitori si gettano sul bersaglio e colpiscono subito. Da solo vali poco.","mandali all’assalto",[]],
 	"K":["lama","Evoca Lama","bone","8fffc0",1,"segno",25.,1.,1.2,1.5,0.,{},[],"Un morto armato: colpisce svelto e cade presto. Al massimo quattro servitori.","ti manca chi colpisce",[]],

@@ -9,6 +9,7 @@ const WINDOW := .75
 const PAGE := {
 	"heart":["Equilibrio","Aspetta il colpo del nemico e paralo all’ultimo istante. Ogni parata gli toglie Equilibrio: quando cade, è tuo."],
 	"specs":{"bastione":"Le parate mettono da parte il Peso dei colpi fermati, fino a 60. L’Affondo lo libera tutto in un’onda.","maestro":"Il nemico scopre un lato alla volta. La mossa giusta su quel lato gli toglie il doppio dell’Equilibrio.","condottiero":"Più nemici guardano te, più colpisci forte. L’Equilibrio che togli a uno passa per metà agli altri che ti guardano."},
+	"world":"Sfidi un nemico che non ti ha visto: accetta, e viene da solo.",
 	"res":["Furia","flare","e8503a","furia",0.],
 	"J":["scudata","Scudata","shield","eb984b",1,"colpo",0.,0.,0.,1.5,3.2,{},[["hit",.75,"ferro"],["energia",10.]],"Un colpo di scudo: 10 Furia, e toglie Equilibrio al nemico.","consuma il suo Equilibrio",[]],
 	"K":["parata","Parata","shield-sun","ffe08a",1,"difesa",0.,2.6,0.,0.,0.,{},[],"Per tre quarti di secondo fermi il prossimo colpo, di qualunque forza: 20 Furia, e il nemico perde molto Equilibrio. A vuoto perdi 15 Furia e resti scoperto.","sta per colpire",[]],
@@ -152,6 +153,10 @@ func think(f) -> Array:
 			return ["affondo","ha perso l’Equilibrio",true]
 	elif can("guardia") and fighters(8.).filter(func(o): return o.wind>0. or o.swing>0.).size()>1 and g.health<60:
 		return ["guardia","troppi colpi per pararli"]
+	if spec=="bastione" and can("guardia") and weight<40. and (coming(1.6) or blow_in()<1.2):
+		return ["guardia","lascia che colpiscano: metti da parte il Peso",true]
+	if spec=="maestro" and not broken.has(f.key) and SIDES[side][1]!="scudata" and can(SIDES[side][1]):
+		return [SIDES[side][1],"è scoperto "+SIDES[side][0]+": la mossa giusta",true]
 	if can("provoca") and d.holds(g,f,"altrui"):
 		return ["provoca","sta andando addosso a un compagno",true]
 	if can("grido") and fighters(10.).size()>1:

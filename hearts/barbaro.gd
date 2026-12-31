@@ -8,6 +8,7 @@ const ENTER := 40.
 const PAGE := {
 	"heart":["Furore","Entra nel Furore quando hai 40 Furia: colpi rapidi e feroci che la bruciano. Esci prima che finisca con un ultimo urlo, o resti sfinito."],
 	"specs":{"berserker":"Sotto metà vita il Furore brucia la metà. Più sei vicino a cadere, più a lungo puoi restarci.","totemico":"Entrando pianti il totem dell’ultima cosa che hai fatto: Lupo ferisce, Aquila accelera, Orso protegge. Il Furore vale solo lì attorno.","spaccaterra":"Ogni colpo nel Furore apre una crepa sotto il nemico. L’ultimo urlo le fa saltare tutte insieme."},
+	"world":"Spacchi tutto ciò che hai a portata.",
 	"res":["Furia","flare","ff5a2c","pool",0.],
 	"J":["fendente","Fendente","axe","ff9a5a",1,"colpo",0.,0.,0.,1.5,3.6,{},[],"Un colpo largo che accende la Furia. Nel Furore ne brucia 9, ma è molto più rapido e ti ridà vita.","accendi la Furia",[]],
 	"K":["furore","Furore","flash","ff4a2a",1,"slancio",0.,.8,0.,0.,0.,{},[],"Con almeno 40 Furia entri nel Furore: la Furia brucia da sola, sempre più in fretta, e non puoi difenderti. Premi ancora per uscirne con un urlo che ferisce tutti: più a lungo sei rimasto, più è forte. Se si spegne da sola, 6 secondi sfinito.","hai Furia da bruciare",[]],

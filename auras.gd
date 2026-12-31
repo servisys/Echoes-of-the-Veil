@@ -150,7 +150,8 @@ func turn():
 	passing = {}
 
 static func gift(id: String) -> Array:
-	return Kits.face(id) if Kits.face(id) else GIFTS.get(id,GIFTS.get(id.get_slice(".",1),[]) if "." in id else [])
+	var known: Array = GIFTS.get(id,GIFTS.get(id.get_slice(".",1),[]) if "." in id else [])
+	return known if known else Kits.face(id)
 
 static func harm(id: String) -> Array:
 	return HARMS.get(id,[])

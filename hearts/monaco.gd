@@ -12,6 +12,7 @@ const FORMS := {
 const PAGE := {
 	"heart":["Forme","Pugno, Calcio e Palmo: tre mosse in fila fanno una Forma, e l’ordine decide quale. Mai la stessa mossa due volte, mai la stessa Forma due volte: la Disciplina cresce solo se cambi."],
 	"specs":{"millemani":"Le Forme sono di quattro mosse e valgono il doppio: la quarta ripete l’effetto della prima Forma che contiene.","acqua":"I danni che subisci scorrono in un bacino e ti feriscono dopo. Ogni Forma ne lava via una parte.","palmo":"Ogni Forma diversa lascia una vibrazione nel nemico. Il Tocco dei meridiani le fa suonare tutte."},
+	"world":"Mediti: recuperi 12 vita e parti con la Disciplina già alta.",
 	"res":["Energia","flash","ffe070","energia",11.],
 	"J":["pugno","Pugno","gesture-tap","ffd098",1,"colpo",18.,0.,0.,1.,3.2,{},[],"Una mossa: Pugno. Avanzi di un passo.","continua la Forma",[]],
 	"K":["calcio","Calcio","feather","c8f0ff",1,"colpo",18.,0.,0.,1.,3.4,{},[],"Una mossa: Calcio. Giri attorno al nemico di un quarto.","continua la Forma",[]],

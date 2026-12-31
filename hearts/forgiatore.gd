@@ -8,12 +8,13 @@ const RUNE := [["Brace","fuoco","ff8a4a"],["Brina","gelo","9adcff"],["Tuono","fu
 const PAGE := {
 	"heart":["Officina","Costruisci scegliendo modello e runa, poi martella accanto alla costruzione: agisce subito e si scalda. Fra 60 e 90 di calore vale il doppio; a 100 scoppia. Falle raffreddare a turno."],
 	"specs":{"artificiere":"Tre costruzioni invece di due. A 100 di calore non si perdono: scoppiano sui nemici e puoi ricostruire subito.","runista":"Due costruzioni con rune diverse creano una Reazione a ogni martellata: Brace e Brina accecano, Brace e Tuono esplodono, Brina e Tuono bloccano.","corazza":"La costruzione la indossi: una sola, e te la porti addosso. Il calore è il tuo, e i colpi che prendi ti scaldano."},
+	"world":"Ripari arma e armatura: valgono il 6% in più per 2 minuti.",
 	"res":["Fiato di mantice","anvil","ffa040","energia",8.],
 	"J":["martella","Martella","hammer","ffb060",1,"colpo",8.,0.,0.,1.5,3.6,{},[],"Colpisci il nemico. Se una costruzione è entro 5 metri agisce subito e si scalda di 18.","martella accanto alla costruzione",[]],
 	"K":["costruisci","Costruisci","cog","ffc070",1,"slancio",18.,3.,.6,.8,0.,{},[],"Una costruzione accanto a te, col modello e la runa scelti. Al massimo due.","ti manca una costruzione",[]],
 	"arts":[
 		["modello","Cambia modello","sync","ffd8a0",2,"slancio",0.,.5,0.,0.,0.,{},[],"Torre spara, Baluardo ti copre, Maglio schiaccia chi è vicino. Vale per la prossima costruzione.","scegli il prossimo modello",[]],
-		["runa","Cambia runa","diamond-stone","ffb8ff",4,"slancio",4.,3.,0.,0.,0.,{},[],"Brace brucia, Brina rallenta, Tuono salta. Cambia la runa della costruzione più vicina e della prossima.","cambia runa",[]],
+		["runa_f","Cambia runa","diamond-stone","ffb8ff",4,"slancio",4.,3.,0.,0.,0.,{},[],"Brace brucia, Brina rallenta, Tuono salta. Cambia la runa della costruzione più vicina e della prossima.","cambia runa",[]],
 		["raffredda","Tempra","water","9adcff",6,"difesa",0.,12.,0.,0.,0.,{},[],"Raffreddi tutto di colpo: il calore perso diventa uno scudo, e il vapore acceca chi è vicino.","troppo calde: temprale",["pericolo"]],
 		["circuito","Circuito","link-variant","ffe39a",8,"slancio",20.,30.,0.,1.5,0.,{},[],"Per 9 secondi una corrente unisce te e le costruzioni: ferisce chi la attraversa.","chiudi il circuito",[]],
 		["piazza","Sposta l’officina","map-marker-path","e0c8a0",3,"controllo",8.,8.,0.,0.,0.,{},[],"Tutte le costruzioni vengono dove sei, e chi si trova in mezzo viene spinto via.","porta qui l’officina",[]],
@@ -78,7 +79,7 @@ func does(id,k):
 			model = MODELS.keys()[(MODELS.keys().find(model)+1)%3]
 			if spec=="corazza" and own: own.model = model
 			say("Modello: "+MODELS[model][0],"ffd8a0")
-		"runa":
+		"runa_f":
 			rune = (rune+1)%3
 			var list := close(99.)
 			list.sort_custom(func(a,b): return flat(a.pos-g.hero.position).length()<flat(b.pos-g.hero.position).length())
@@ -221,7 +222,7 @@ func think(f) -> Array:
 		# A tower first, then what is missing.
 		var want := "maglio" if spec in ["runista","corazza"] and list.is_empty() else ("torre" if list.is_empty() or list.size()>1 else ("baluardo" if g.health<70 or fighters(8.).size()<2 else "maglio"))
 		if model!=want and can("modello"): return ["modello","ti serve: "+MODELS[want][0],true]
-		if spec=="runista" and list and list[0].rune==rune and can("runa"): return ["runa","un’altra runa: fa Reazione",true]
+		if spec=="runista" and list and list[0].rune==rune and can("runa_f"): return ["runa_f","un’altra runa: fa Reazione",true]
 		if can("costruisci") and not danger: return ["costruisci","ti manca una costruzione",true]
 	if can("circuito") and list.size()>=(1 if spec=="corazza" else 2): return ["circuito","chiudi il circuito",true]
 	if list and close().is_empty() and can("piazza"): return ["piazza","porta qui l’officina",true]

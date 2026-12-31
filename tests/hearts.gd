@@ -119,6 +119,7 @@ func run():
 func page(id: String):
 	var p: Dictionary = d.Kits.page(id)
 	check(p.heart.size()==2 and p.heart[1].length()>60,id+": la meccanica è spiegata")
+	check(p.get("world","").length()>20,id+": e quello che fa fuori dai combattimenti")
 	check(p.specs.keys()==Vocations.page(id).specs.keys(),id+": spiegata per tutte e tre le specializzazioni",[p.specs.keys(),Vocations.page(id).specs.keys()])
 	var names := {}
 	for r in p.arts+[p.J,p.K]:

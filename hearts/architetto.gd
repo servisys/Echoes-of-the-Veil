@@ -7,6 +7,7 @@ const PIECES := {"artigli":["Artigli","knife","ff9a7a"],"costole":["Costole","sh
 const PAGE := {
 	"heart":["Cantiere d’ossa","Costruisci una creatura sola, pezzo per pezzo: Artigli feriscono, Costole attirano i colpi, Ali la rendono svelta, Cranio lancia. Ogni pezzo si può staccare e usare: lei ne resta senza."],
 	"specs":{"costruttore":"Sette pezzi. Ogni disegno completo ha un effetto: due pezzi per tipo la rendono Perfetta, cinque uguali la rendono Estrema.","colosso":"La creatura consuma se stessa: è molto più forte, ma perde un pezzo ogni 7 secondi. Continua a costruire o cadrà.","osteomante":"I pezzi li porti tu. Artigli, Costole, Ali e Cranio cambiano il tuo corpo, e combatti da vicino."},
+	"world":"Raccogli ossa, e con abbastanza ossa costruisci la creatura prima di combattere.",
 	"res":["Midollo","bone","e8e0c8","energia",7.],
 	"J":["scheggia","Scheggia","bone","e8e0c8",1,"colpo",9.,0.,0.,1.5,16.,{"moving":true},[],"Ferisce e raccoglie un osso. La creatura attacca lo stesso nemico.","raccogli ossa",[]],
 	"K":["innesta","Innesta","anvil","fff0d0",1,"slancio",0.,1.,0.,1.,0.,{},[],"Spende 2 ossa: aggiunge alla creatura il pezzo disegnato. Senza creatura, la costruisce.","hai le ossa: aggiungi un pezzo",[]],
@@ -153,6 +154,11 @@ func throw(k: int):
 func tick(_c,dt):
 	ribs = maxf(0.,ribs-dt)
 	free_ = maxf(0.,free_-dt)
+	if spec=="osteomante":
+		# The bones are on him: no creature walks, and the art of this way of
+		# living makes the same bones stronger for a while.
+		if c.trade.armed.is_empty(): c.trade.parts = worn.duplicate()
+		if beast(): c.minions.erase(beast())
 	if spec=="osteomante" and worn:
 		c.buff("guard.ossa_h",.4,minf(.45,.13*n("costole")))
 		c.buff("haste.ossa_h",.4,.1*n("ali"))
@@ -184,12 +190,16 @@ func fooled(f,hurt_) -> bool:
 	c.hurt(b,float(Rules.harm(f))*hurt_*(.35 if n("costole") else .7))
 	return true
 
-func hurt(_f,m) -> int: return maxi(1,int(m*.45)) if ribs>0. and spec=="osteomante" else m
+# Worn bones take their part of every blow.
+func hurt(_f,m) -> int:
+	if spec!="osteomante": return m
+	return maxi(1,int(m*(.45 if ribs>0. else 1.-.06*worn.size())))
 func ripe(_f) -> bool: return parts().size()>=top() or shape()!=""
 
 func want(f) -> String:
 	if parts().is_empty(): return "artigli"
 	if n("costole")<1 and (g.health<80 or spec=="osteomante"): return "costole"
+	if spec=="osteomante" and n("costole")<2 and g.health<85: return "costole"
 	if knows("disegna") and n("cranio")<1: return "cranio"
 	if fighters(8.).size()>1 and n("ali")<1: return "ali"
 	if spec=="costruttore" and n("ali")<1: return "ali"

@@ -6,6 +6,7 @@ extends "res://hearts/heart.gd"
 const PAGE := {
 	"heart":["Sangue sospeso","Paghi tutto con la vita. Quello che paghi resta sospeso in coaguli per 10 secondi: richiamalo e torna vita, scaglialo e diventa una ferita. Se lo dimentichi è perso."],
 	"specs":{"sovrano":"Anche i nemici che feriscono perdono coaguli: il loro sangue vale il doppio, ma dura solo 5 secondi.","martire":"Meno vita hai, più ferisci, fino al 70% in più. Sopra metà vita i coaguli richiamati non ti curano: stai in basso, e lo scegli.","custode":"I coaguli non vengono da te: restano a terra e curano chi ci passa sopra, te o un compagno. Muoviti fra di loro."},
+	"world":"Ascolti i cuori: senti i nemici entro 45 metri, anche dietro i muri.",
 	"res":["Sangue","water","e03a4a","energia",0.],
 	"J":["vena","Vena aperta","water","e85a5a",1,"colpo",7.,0.,0.,1.5,16.,{},[],"Paghi 7 vita: ferisce, e il sangue pagato resta sospeso vicino al nemico.","apri la vena",[]],
 	"K":["richiama","Richiama","undo-variant","ff9a8a",1,"cura",0.,2.5,0.,.8,0.,{},[],"Tutti i coaguli tornano da te: ognuno ti rende più di quanto è costato, e ferisce i nemici che attraversa.","riprenditi il sangue",[]],
@@ -133,6 +134,8 @@ func tick(_c,dt):
 
 func dealt(_f,n,_how) -> int:
 	return int(n*(1.+.7*clampf((60.-g.health)/50.,0.,1.))) if spec=="martire" else n
+
+func hurt(_f,n) -> int: return maxi(1,int(n*.82)) if spec=="martire" and g.health<50 else n
 
 func ripe(_f) -> bool: return clots.size()>=3
 

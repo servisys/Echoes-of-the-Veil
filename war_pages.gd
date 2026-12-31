@@ -20,7 +20,7 @@ static func heart(g):
 	var d = g.duel
 	var page: Dictionary = d.kit(g)
 	var specs: Dictionary = g.path.Vocations.page(g.path.vocation).specs
-	var said: String = page.heart[1]
+	var said: String = "%s\n\nFUORI DAI COMBATTIMENTI\nCon la prima abilità, quando non c’è nessuno da colpire. %s"%[page.heart[1],page.world]
 	for id in specs:
 		said += "\n\n%s%s\n%s"%[specs[id].name.to_upper()," • LA TUA" if id==g.path.spec else "",page.specs[id]]
 	g.land.road.sheet(g,page.heart[0].to_upper(),said,[["Le tue abilità",abilities.bind(g)],["Indietro",open.bind(g)]])

@@ -7,6 +7,7 @@ const POINTS := {"gola":["Gola","knife","ff5a6a"],"fianco":["Fianco","crosshairs
 const PAGE := {
 	"heart":["Punti deboli","Fagli perdere le tue tracce, apri gola, fianco e tendine, poi chiudi. Il colpo finale fa cose diverse secondo quali punti hai aperto."],
 	"specs":{"assassino":"I punti aperti dall’ombra restano aperti il doppio e non costano. Con tutti e tre, il Colpo mortale uccide chi è sotto un quarto di vita.","avvelenatore":"Ogni punto aperto è una via per il veleno. Il Colpo mortale non li chiude: fa correre tutto il veleno insieme.","ombra":"Quando sparisci o fingi, un doppio resta al tuo posto e prende i colpi. Il Colpo mortale parte anche da lui."},
+	"world":"Per 25 secondi i nemici ti notano solo da vicino.",
 	"res":["Energia","flash","ffe070","energia",10.],
 	"J":["stoccata","Stoccata","knife","c8a8ff",1,"colpo",28.,0.,0.,1.,3.2,{},[],"Costa 28 energia. Alle spalle, o dall’ombra, fa molto più male.","tienilo sotto pressione",[]],
 	"K":["mortale","Colpo mortale","fencing","ffce5a",1,"fine",30.,1.,0.,1.,3.4,{},[],"Usa i punti aperti, tutti insieme. Gola: gli toglie la voce. Fianco: ferisce il doppio. Tendine: lo inchioda e torni nell’ombra.","i punti sono aperti",[]],
@@ -152,6 +153,9 @@ func think(f) -> Array:
 	if not full.all(func(id): return id in list) and d.energy<62. and not full.is_empty():
 		return [null,"Tieni l’energia per il prossimo punto"] if d.energy<27. else (["stoccata","è di spalle"] if back and can("stoccata") else [null,"Tieni l’energia per il prossimo punto"])
 	return ["stoccata","tienilo sotto pressione"] if can("stoccata") else []
+
+# His poison asks for energy: only when it does not take it from the points.
+func shy(key) -> bool: return key==KEY_8 and spec=="avvelenatore" and (d.energy<75. or c.pool<3.)
 
 func moment(id,f) -> String:
 	var t: Array = think(f) if f else []

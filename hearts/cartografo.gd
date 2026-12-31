@@ -7,6 +7,7 @@ const NEAR := 3.2
 const PAGE := {
 	"heart":["Varchi","Apri due varchi e tienili lontani fra loro. Ciò che entra da uno esce dall’altro: i tuoi colpi, i nemici, tu. Più strada saltano, più fanno male."],
 	"specs":{"viandante":"Ogni attraversamento ti dà tre Passi: la Linea parte due volte. I varchi si consumano dopo tre passaggi, e ne servono sempre di nuovi.","geometra":"I varchi sono tre. Chi sta dentro il triangolo subisce la Linea insieme al bersaglio, e fatica a uscirne.","fratturatore":"I varchi diventano instabili e crescono. Falli collassare al momento giusto: dopo dodici secondi scoppiano da soli, anche su di te."},
+	"world":"Segni un punto: premendo ancora ci torni, da 90 metri.",
 	"res":["Vuoto","radar","6ae0ff","energia",8.],
 	"J":["linea","Linea","map-marker-path","6ae0ff",1,"colpo",12.,0.,0.,1.5,15.,{"moving":true},[],"Una riga tracciata nell’aria, anche camminando. Se sei accanto a un varco esce dall’altro: più sono lontani, più ferisce.","tira attraverso il varco",[]],
 	"K":["varco","Apri varco","door-open","b0f4ff",1,"segno",10.,1.2,0.,0.,0.,{},[],"Apri un varco dove sei. Al massimo due: il terzo cancella il più vecchio.","apri un varco qui",[]],

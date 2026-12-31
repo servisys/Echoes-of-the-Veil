@@ -7,6 +7,7 @@ const SOULS := {"ira":["Ira","flare","ff7a5a"],"quiete":["Quiete","snowflake","9
 const PAGE := {
 	"heart":["Anime","Strappi al nemico l’anima di ciò che sta facendo: Ira se attacca o canta, Quiete se è bloccato, Fame altrimenti. Ognuna ti dà un dono finché la tieni. Tesserle insieme è più forte, ma le perdi."],
 	"specs":{"collezionista":"Porti cinque anime e i doni valgono il doppio. Tessi solo quando le hai tutte e tre: allora la prima resta.","posseduto":"Tre anime uguali ti possiedono: per 10 secondi cambi natura, e non puoi più strappare né tessere.","echi":"Le anime tessute non svaniscono: camminano come Echi per 10 secondi, e chi sopravvive torna da te."},
+	"world":"Ascolti i resti: un’anima ti segue nel prossimo scontro.",
 	"res":["Filo d’anima","ghost","a8f0d0","energia",8.],
 	"J":["strappo","Strappo","ghost","a8f0d0",1,"colpo",15.,0.,0.,1.5,16.,{},[],"Ferisce e strappa un’anima: quale, dipende da cosa sta facendo il nemico in quel momento.","strappagli un’anima",[]],
 	"K":["intreccio","Intreccio","creation","ffe0a0",1,"fine",10.,2.,1.2,1.5,18.,{},[],"Tessi le anime che porti. La prima decide l’effetto: Ira esplode, Quiete gela e protegge, Fame divora. Le altre lo rafforzano.","tessi le tue anime",[]],

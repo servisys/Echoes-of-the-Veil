@@ -10,6 +10,7 @@ const VOWS := {
 const PAGE := {
 	"heart":["Giuramenti","Giura qualcosa e mantienilo entro pochi secondi. Un voto mantenuto dà Potere sacro, uno spezzato lascia una Colpa che indebolisce."],
 	"specs":{"protettore":"Il voto di Proteggere vale anche per i compagni e dà due Poteri, ma chiede un colpo in più.","vendicatore":"I voti di Punire si incatenano: ognuno mantenuto rende il prossimo più breve e più forte. Il primo spezzato azzera tutto.","luminare":"Misericordia consacra la terra dove giuri: finché ci resti dentro, i nemici bruciano al posto dei tuoi colpi."},
+	"world":"Giuri di camminare senza combattere: arrivi al prossimo scontro con due Poteri sacri.",
 	"res":["Fervore","candelabra","ffd86a","mana",4.],
 	"J":["martellata","Martellata","hammer","ffd98a",1,"colpo",4.,0.,0.,1.5,3.2,{},[],"Un colpo sacro. Cambia con il voto: a chi hai giurato di punire fa più male, se proteggi ti dà uno scudo.","tieni fede al voto",[]],
 	"K":["punire","Giuro di punire","white-balance-sunny","ffb84a",1,"segno",0.,1.,0.,0.,18.,{},[],"Per 10 secondi: togli al nemico scelto una parte della sua vita, colpendo solo lui.","giura di punirlo",[]],
@@ -169,6 +170,10 @@ func think(f) -> Array:
 	if vow=="pieta": return [null,"Hai giurato: non attaccare"]
 	if not vow:
 		if can("solenne") and guilt==0: return ["solenne","il prossimo voto vale doppio",true]
+		# Each way of living swears by its own word first.
+		if spec=="luminare" and can("pieta") and g.health<92 and gap(f)<5.: return ["pieta","consacra la terra: bruceranno loro",true]
+		if spec=="protettore" and can("proteggere") and g.health>58: return ["proteggere","il tuo voto: reggere",true]
+		if spec=="vendicatore" and can("punire") and Rules.share(g,f)>.06 and g.health>40: return ["punire","incatena un altro voto",true]
 		if can("pieta") and g.health<72 and g.health>45 and not coming(2.): return ["pieta","abbassa l’arma e guarisci",true]
 		if can("proteggere") and g.health>75 and (fighters(6.).size()>1 or c.a.menaced() or f.wind>0.): return ["proteggere","prometti di reggere",true]
 		if can("punire") and Rules.share(g,f)>.06: return ["punire","giura di punirlo",true]

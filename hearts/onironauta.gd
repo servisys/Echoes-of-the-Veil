@@ -6,6 +6,7 @@ extends "res://hearts/heart.gd"
 const PAGE := {
 	"heart":["Lucidità","Ogni nemico ha una Lucidità. Metti fantasmi accanto a lui: colpisce loro, e ogni colpo a vuoto gliene toglie. A zero entra nell’Incubo: colpisce se stesso e i suoi."],
 	"specs":{"illusioni":"Il fantasma colpito si sdoppia una volta, e tu puoi confonderti fra loro: finché ne hai due, nemmeno i colpi a te ti trovano sempre.","incubo":"Non portarlo a zero: fra 1 e 40 di Lucidità il terrore lo consuma sempre di più. A zero si sveglia, e devi ricominciare.","lucido":"Combatti tu, da dentro il sogno: ogni scambio con un fantasma rende il prossimo Sussurro un colpo alle spalle da vicino."},
+	"world":"Addormenti per 9 secondi un nemico che non ti ha visto.",
 	"res":["Sonno","star-crescent","b89aff","energia",8.],
 	"J":["sussurro","Sussurro","star-crescent","b89aff",1,"colpo",9.,0.,0.,1.5,16.,{"moving":true},[],"Ferisce poco e toglie 9 di Lucidità. Più è confuso, più ferisce.","sussurragli",[]],
 	"K":["fantasma","Fantasma","domino-mask","d8c8ff",1,"controllo",12.,2.5,0.,1.,18.,{"moving":true},[],"Un fantasma di te accanto al nemico: lo colpirà al posto tuo. Al massimo tre.","mettigli davanti un fantasma",[]],

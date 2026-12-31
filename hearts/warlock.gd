@@ -10,6 +10,7 @@ const PACTS := {
 const PAGE := {
 	"heart":["Patti","Prendi adesso e paga dopo: potere, scudo, forza. Ogni patto ha una scadenza e gli interessi crescono. Pagalo negli ultimi 4 secondi e il patrono ti premia; lascialo scadere e paghi con la vita."],
 	"specs":{"abisso":"Un patto scaduto apre un abisso di tentacoli: ti costa vita, ma divora chi ti sta intorno. A volte conviene non pagare.","demone":"Un famiglio fa da garante: più patti hai, più è feroce. Sacrificalo e ne cancella uno intero.","occhio":"Il patrono guarda, e chiede. Fai ciò che vuole in tempo e cancella lui il patto più vecchio."},
+	"world":"Firmi un patto in anticipo: uno scudo adesso, il conto nel prossimo scontro.",
 	"res":["Potere","flash","9a6aff","energia",5.],
 	"J":["folgore","Folgore occulta","flash","b080ff",1,"colpo",14.,0.,1.5,1.5,18.,{},[],"Un secondo e mezzo da fermo. Per ogni patto aperto ferisce il 15% in più.","i patti ti rendono forte",[]],
 	"K":["potere","Patto di potere","hand-coin","9a6aff",1,"slancio",0.,2.,0.,0.,0.,{},[],"Subito 52 Potere. Entro 12 secondi ne devi 42, più gli interessi.","ti serve Potere: prendilo a prestito",[]],

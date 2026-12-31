@@ -7,6 +7,7 @@ const TO := 15.
 const PAGE := {
 	"heart":["Caccia","Resta fra 8 e 15 metri: lì ogni tiro studia la preda. Semina trappole sulla sua strada e falla passare di lì. Quando la conosci bene, il Tiro studiato la finisce."],
 	"specs":{"cecchino":"Da fermo studi al doppio e vedi fino a 24 metri, ma puoi tenere una trappola sola.","trappolista":"Le trappole sono cinque e di tre tipi, a turno: Laccio, Spine, Scoppio. Una che scatta fa scattare le vicine.","guardaboschi":"Il lupo non ferisce: spinge la preda verso la trappola più vicina. Tu scegli quando."},
+	"world":"Leggi le tracce: quanti nemici ci sono entro 60 metri, dove, e chi è il più vicino.",
 	"res":["Concentrazione","crosshairs","c0e070","energia",8.],
 	"J":["freccia","Freccia","feather","c0e070",1,"colpo",9.,0.,0.,1.5,18.,{"moving":true},[],"Un tiro, anche camminando. Fra 8 e 15 metri ferisce di più e studia la preda; a meno di 5 metri quasi nulla.","sei alla distanza giusta",[]],
 	"K":["tagliola","Trappola","link-variant","ffc070",1,"segno",12.,4.,0.,0.,0.,{},[],"La nascondi ai tuoi piedi: chi la calpesta resta bloccato 2 secondi e mezzo, si ferisce e per te è più facile da studiare. Fino a tre.","mettila fra te e lui",[]],

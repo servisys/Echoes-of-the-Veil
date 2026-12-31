@@ -7,6 +7,7 @@ const FAR := 11.
 const PAGE := {
 	"heart":["Fili e tensione","I fili uniscono la marionetta ai nemici. Mandala lontano: più il filo è lungo, più è teso. Tiralo per trascinarli, recidilo per ferirli. Oltre 11 metri si spezza da solo."],
 	"specs":{"marionettista":"Le marionette sono due e colpiscono forte: ogni filo si tende dalla più lontana. Mandale ai lati opposti del nemico.","ragnatela":"I fili restano a terra dove li tendi: chi li attraversa si impiglia. Disegna la tela prima che arrivino.","regista":"Il primo legato è il Protagonista: ogni ferita agli altri la sente anche lui per metà. Scegli bene il primo filo."},
+	"world":"Mandi avanti la marionetta: chi è vicino guarda lei per 5 secondi.",
 	"res":["Attenzione","gesture-tap","f0c8a0","energia",8.],
 	"J":["filo_j","Lega","link-variant","f0c8a0",1,"colpo",9.,0.,0.,1.5,16.,{"moving":true},[],"Un filo fra la marionetta e il nemico. Se c’è già, lo pizzichi: ferisce secondo la tensione.","legalo alla marionetta",[]],
 	"K":["manda","Manda la marionetta","map-marker-path","ffe0b0",1,"slancio",6.,2.,0.,.8,18.,{"moving":true},[],"La marionetta corre dalla parte opposta del nemico, a 8 metri da lui: i fili si tendono.","tendi i fili: mandala lontano",[]],

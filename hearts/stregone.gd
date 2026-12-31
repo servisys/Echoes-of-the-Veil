@@ -8,6 +8,7 @@ const LATE := .4
 const PAGE := {
 	"heart":["Metamagia","Un incanto solo, che pieghi mentre lo lanci: più forte, gemello, rapido, distorto. Chi lo piega nell’ultimo tratto della barra si agita la metà. A 100 di Instabilità esplode qualcosa, forse tu."],
 	"specs":{"drago":"L’incanto è un soffio: colpisce tutti davanti a te fino a 8 metri, e ogni modifica ti copre di scaglie. Devi andare vicino.","tempesta":"Lanci camminando, e l’incanto salta su un nemico in più per ogni modifica.","selvaggia":"Ogni lancio nasce già piegato a caso. L’Ondata arriva a 70 e tira due dadi: tieni il migliore."},
+	"world":"Ti sposti di 8 metri in un lampo, ma l’Instabilità sale.",
 	"res":["Magia innata","creation","ff7ad0","energia",9.],
 	"J":["onda","Magia selvaggia","creation","ff7ad0",1,"colpo",14.,0.,1.9,1.,18.,{},[],"Il tuo unico incanto. Da solo è modesto: piegalo mentre la barra si riempie, fino a tre volte.","lancia, poi piega",[]],
 	"K":["potenzia","Potenzia","flare","ff8a4a",1,"colpo",6.,0.,0.,0.,0.,{},[],"Mentre lanci: l’incanto ferisce la metà in più.","adesso: rendilo più forte",[]],
@@ -131,7 +132,8 @@ func throw(k: int,m: float,tag: String):
 		var at: Vector3 = c.a.at(k)
 		for o in c.near(at,8.).filter(func(o): return o!=k).slice(0,1+bent.size()):
 			c.fx("beam",at,"fulmine",.6,c.a.at(o))
-			hit(o,m*.7,"fulmine")
+			hit(o,m*.75,"fulmine")
+			twist(foe(o))
 
 func twist(f):
 	if "distorci" in bent and f:

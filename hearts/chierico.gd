@@ -10,6 +10,7 @@ const SEALS := {
 const PAGE := {
 	"heart":["Sigilli","Poni un sigillo prima che serva: Scudo aspetta un colpo, Vita aspetta una ferita, Ira aspetta un lancio. Se scatta, guadagni Favore. Con il Favore chiedi un intervento."],
 	"specs":{"guaritore":"Un sigillo che scatta passa subito, più debole, a chi sta peggio in quel momento.","esorcista":"Il sigillo d’Ira si pone sul nemico e scatta a ogni cosa che fa, fino a tre volte. Gli altri durano meno.","oracolo":"Chi indovina il momento vince doppio: un sigillo che scatta entro 3 secondi vale due Favori, gli altri nessuno."},
+	"world":"Benedici il viaggio: i sigilli aspettano per un minuto e mezzo.",
 	"res":["Devozione","candle","fff0b0","mana",3.6],
 	"J":["raggio","Raggio","white-balance-sunny","ffe39a",1,"colpo",7.,0.,1.5,1.5,16.,{},[["hit",1.05,"luce"]],"Un secondo e mezzo di preghiera, da fermo.","non c’è niente da prevenire",[]],
 	"K":["s_scudo","Sigillo di Scudo","shield","a8c8ff",1,"difesa",9.,3.,0.,.8,0.,{"amico":true},[],"Per 9 secondi aspetta un colpo su chi hai scelto: ne toglie più di metà e ferisce chi l’ha dato.","tra poco arriva un colpo",[]],
@@ -121,6 +122,12 @@ func think(f) -> Array:
 	if can("miracolo") and (worst<72. or d.energy<45. or fighters(8.).size()>1): return ["miracolo","chiedi un miracolo",true]
 	if can("castigo") and (favour>=3 or favour and Rules.share(g,f)<.2): return ["castigo","chiedi il Castigo",true]
 	if can("veglia") and seals.is_empty(): return ["veglia","veglia su tutto",true]
+	if spec=="oracolo":
+		# He waits: a seal laid too early is worth nothing.
+		if can("s_scudo") and (Rules.quarry(g,f)==0 and gap(f)<6. and f.beat<1.6 or coming(2.4)): return ["s_scudo","adesso: il colpo sta arrivando",true]
+		if can("s_ira") and f.wind<=0. and f.wait<2.2: return ["s_ira","adesso: sta per cominciare",true]
+		if can("s_vita") and worst<83. and worst>30.: return ["s_vita","adesso: scenderà presto",true]
+		return ["raggio","aspetta il momento giusto"] if can("raggio") else []
 	if can("s_ira") and f.wind<=0. and (f.wait<3.5 or spec=="esorcista" or f.wait>50.): return ["s_ira","sta per preparare qualcosa",true]
 	if can("s_scudo") and (Rules.quarry(g,f)==0 and gap(f)<6. and f.beat<2. or c.a.menaced() or coming(4.)): return ["s_scudo","tra poco arriva un colpo",true]
 	if can("s_vita") and worst<92. and worst>30.: return ["s_vita","tra poco sarà ferito",true]

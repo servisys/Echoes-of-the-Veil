@@ -7,6 +7,7 @@ const NEEDS := {"lupo":["Lupo","paw","c0c8d8","sanguina","sanguina"],"cinghiale"
 const PAGE := {
 	"heart":["Istinto","Ogni bestia risponde a una cosa: il Lupo a chi sanguina, il Cinghiale a chi vacilla, il Falco a chi lancia o sta lontano. Provoca tu l’occasione giusta per quella riposata."],
 	"specs":{"alfa":"Sei la quarta bestia: dopo ogni assalto del branco il tuo colpo ne è uno anche lui, e se lo alterni non si stanca nessuno.","muta":"La preda cambia: colpire un nemico diverso dall’ultimo fa ripartire tutto il branco più riposato.","custode":"Le bestie prendono i colpi per te. Quando ne fai riposare una ti lascia uno scudo pari alla sua fatica."},
+	"world":"Mandi il Falco: conta i nemici entro 90 metri e dice se uno è forte.",
 	"res":["Fiato","paw","f0b060","energia",8.],
 	"J":["zampata","Colpo di lancia","fencing","f0c080",1,"colpo",0.,0.,0.,1.5,3.4,{},[["hit",.55,"natura"],["energia",8.]],"Un colpo che ti ridà 8 Fiato.","tieni la preda impegnata",[]],
 	"K":["fischio","Fischio","bell","ffe0a0",1,"slancio",18.,1.5,0.,0.,18.,{},[],"Chiama all’assalto tutte le bestie che hanno la loro occasione. Le altre si muovono lo stesso, ma mordono piano e si stancano di più.","qualcuna ha la sua occasione",[]],

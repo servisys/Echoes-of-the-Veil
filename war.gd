@@ -699,7 +699,7 @@ func other_or(g,f,id: String):
 	return f if id else null
 
 func hold(g,f,id: String,seconds: float,value:=1.):
-	if not f:
+	if not f or not g.foes.has(f.key):
 		return
 	var s: float = Rules.hold(g,f,id,seconds*(1.+g.craft.book.share("hold") if g.craft.active and g.craft.book and id!="rallentato" else 1.),value)
 	if s>0.:

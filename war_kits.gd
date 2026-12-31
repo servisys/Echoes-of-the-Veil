@@ -8,6 +8,7 @@ extends RefCounted
 #
 # "heart": the name and the words of the mechanic only this class has
 # "specs": how each of its three ways of living changes that mechanic
+# "world": what its first key does when there is nobody to strike
 # "res": name, symbol, colour, kind, what it does by itself in a fight a second
 #   furia     empty at first: blows given and wounds taken fill it, peace drains it
 #   mana      full at first and slow to come back: spending it badly is losing
@@ -27,8 +28,8 @@ const OFF := 0.
 # common enemy lasts about 25 seconds for everybody and nobody walks through
 # the Champion of the yard untouched. [damage, wounds]
 const TUNE := {
-	"guerriero":[.95,1.9],"barbaro":[.66,.7],"paladino":[1.3,1.6],"monaco":[1.4,.72],"ladro":[1.5,.65],"ranger":[1.35,.65],"branco":[.52,1.3],
-	"burattinaio":[1.2,.75],"mago":[1.85,.62],"stregone":[.95,.85],"warlock":[1.35,1.],"druido":[1.5,1.5],"bardo":[2.1,1.],"chierico":[2.7,1.],
+	"guerriero":[.95,1.9],"barbaro":[.66,.7],"paladino":[1.3,1.6],"monaco":[1.4,.72],"ladro":[1.55,.57],"ranger":[1.35,.65],"branco":[.52,1.3],
+	"burattinaio":[1.2,.75],"mago":[1.85,.58],"stregone":[.98,.76],"warlock":[1.35,1.],"druido":[1.5,1.5],"bardo":[2.1,1.],"chierico":[2.7,1.],
 	"negromante":[.88,1.2],"emomante":[1.1,.85],"tessitore":[2.4,.85],"onironauta":[1.,1.6],"forgiatore":[.74,.85],"architetto":[1.5,1.],"cartografo":[1.65,1.]}
 static var faces := {}
 static var pages := {}

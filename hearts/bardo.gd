@@ -8,6 +8,7 @@ const VERSES := {"A":["Assalto","sword","ff9ac8"],"B":["Guardia","shield","9ab8f
 const PAGE := {
 	"heart":["Battito e armonia","Suona sul battito: quattro note a tempo diventano una Strofa che continua a suonare da sola. Tre Strofe insieme fanno un’Armonia. Fuori tempo, la battuta si perde."],
 	"specs":{"guerra":"L’Assalto passa alle armi: ogni Strofa d’Assalto rafforza te e i compagni invece di colpire da sola.","ninnananna":"Ogni Strofa di Conforto è una ninna nanna: i nemici agiscono più piano, e con tre si addormentano.","virtuoso":"Suoni in controtempo, fra un battito e l’altro. La battuta è di tre note e le Strofe durano meno: non smetti mai."},
+	"world":"Suoni una marcia: per 30 secondi cammini più in fretta.",
 	"res":["Respiro","music-note","ff9ac8","energia",9.],
 	"J":["acuta","Nota acuta","feather","ff9ac8",1,"colpo",7.,0.,0.,.95,14.,{"moving":true},[],"Ferisce un poco. A tempo conta per una Strofa d’Assalto, che colpisce a ogni battito.","sul battito: Assalto",[]],
 	"K":["grave_n","Nota grave","bell","9ab8ff",1,"colpo",7.,0.,0.,.95,0.,{"moving":true},[],"A tempo conta per una Strofa di Guardia: finché suona subisci di meno.","sul battito: Guardia",[]],
@@ -172,6 +173,8 @@ func next_() -> String:
 	var have := {}
 	for v in verses: if v.left>5.: have[v.k] = true
 	if spec=="ninnananna" and knows("media"): return "M"
+	# In war everybody plays the same thing: three of a kind sound louder.
+	if spec=="guerra" and (g.health>=60 or not knows("media")): return "A"
 	if g.health<70 and knows("media") and not have.has("M"): return "M"
 	if not have.has("A"): return "A"
 	if not have.has("B"): return "B"

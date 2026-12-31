@@ -14,6 +14,7 @@ const FORMULAS := {
 const PAGE := {
 	"heart":["Formule","Scrivi fino a tre glifi di Fuoco, Gelo o Arcano, poi lancia: la combinazione decide l’incanto. Dieci formule complete, ognuna per un momento diverso. Una puoi tenerla da parte."],
 	"specs":{"piromante":"Dopo ogni incanto un glifo di Fuoco resta acceso sulla pagina: scrivi prima, ma devi farci i conti.","criomante":"Chi è bloccato resta di ghiaccio più a lungo, e la Frantumazione rimbalza sui vicini: prepara, poi rompi.","arcanista":"La pagina ha quattro glifi. Il quarto non cambia l’incanto: lo rende più forte della metà."},
+	"world":"Studi: prepari una formula per il prossimo scontro.",
 	"res":["Mana","star-four-points","5aa8ff","mana",3.4],
 	"J":["g_fuoco","Glifo di Fuoco","flare","ff8a4a",1,"colpo",5.,0.,0.,.65,0.,{"moving":true},[],"Scrivi un glifo di Fuoco. Anche camminando.","ti serve il Fuoco",[]],
 	"K":["g_gelo","Glifo di Gelo","snowflake","9adcff",1,"colpo",5.,0.,0.,.65,0.,{"moving":true},[],"Scrivi un glifo di Gelo. Anche camminando.","ti serve il Gelo",[]],
@@ -111,6 +112,7 @@ func speak(w: String,k: int,part: float):
 			hit(k,1.1*m,"gelo")
 			d.hold(g,f,"radicato",7. if spec=="criomante" else 5.)
 			c.mark(k,"gelato",1.,1.,10. if spec=="criomante" else 7.)
+			if spec=="criomante": c.ward(12.,8.)
 		"AAA":
 			for i in 3: c.later(.15*i,func(): hit(k,.8*m,"arcano"))
 			d.fill(g,16.)
@@ -175,6 +177,9 @@ func wish(f) -> String:
 	for id in FORMULAS:
 		if id.length()<3 or "A" in id and not a: continue
 		var v: float = {"FFF":3.2,"GGG":2.4 if not ice and Rules.tier(g,f)<Rules.BOSS and not Rules.immune(g,f,"radicato") and Rules.share(g,f)>.2 else 0.,"AAA":2.5+(45.-d.energy)*.05,"FFG":1.5+.7*(many-1),"FGG":5. if ice else 1.4,"AFF":2.+.9*many,"AGG":(80.-g.health)*.07 if c.shield<8. else 0.,"AAF":1.7+1.1*(many-1),"AAG":2.9 if not c.has("haste.sospeso") and Rules.share(g,f)>.4 else 0.,"AFG":3.6 if c.marked(f.key,"esposto")<=0. and Rules.share(g,f)>.3 else 1.6}.get(id,0.)
+		if spec=="criomante" and id.count("G")>1: v += 1.
+		if spec=="arcanista" and "A" in id: v += .7
+		if spec=="piromante" and "F" in id: v += .5
 		# What is already on the page must fit.
 		var left_: String = id
 		var fits := true

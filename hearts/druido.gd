@@ -14,6 +14,7 @@ const HANDS := [
 const PAGE := {
 	"heart":["Le tre pelli","Umano cura, Orso regge, Corvo ferisce. Ogni pelle si stanca mentre la porti e riposa quando non la usi: una pelle stanca vale metà. Cambia prima, e ogni arrivo ha il suo effetto."],
 	"specs":{"orso":"L’Orso stanco non si indebolisce: s’infuria. Ferisce la metà in più, ma non puoi cambiare finché non è riposato a metà.","tempesta":"Il Corvo lascia nuvole dove passa: tuonano su chi ci sta sotto. Muoviti e semina il cielo.","radici":"Ogni pelle che lasci pianta un seme. Quando sono a terra tutti e tre, il bosco fiorisce: cura te e ferisce loro."},
+	"world":"Voli basso da Corvo: più svelto, e notato meno.",
 	"res":["Linfa viva","leaf","8fd05a","mana",4.4],
 	"J":["mano_1","Prima mano","leaf","b8e08a",1,"colpo",6.,0.,0.,1.5,16.,{},[],"Cambia con la pelle: Rovo, Zampata o Piume.","usa la pelle che porti",[]],
 	"K":["mano_2","Seconda mano","flower","ffe0a0",1,"cura",14.,2.,1.5,1.5,0.,{},[],"Cambia con la pelle: Rinascita, Stretta o Picchiata.","usa la pelle che porti",[]],
