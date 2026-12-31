@@ -137,7 +137,7 @@ func rotate_(clock: float):
 	walk(to if to.length()>d.reach(g,f)-.4 else Vector3.ZERO)
 	if clock-last>PAUSE_:
 		last = clock
-		if g.health<45 and g.satchel.tonics>0 and g.satchel.wait<=0.:
+		if g.health<45 and not d.drunk and g.satchel.tonics>0 and g.satchel.wait<=0.:
 			press(KEY_H)
 		else:
 			press(rotation_())
@@ -145,6 +145,10 @@ func rotate_(clock: float):
 # A person needs a moment to read a bar: nothing is answered before.
 const READ := .5
 var seen_ := {}
+var chased = null
+var near_ := 0.
+var stuck := 0.
+var aside := 0.
 
 func think(clock: float):
 	var best = null
@@ -165,6 +169,24 @@ func think(clock: float):
 		for o in alive():
 			if o.singing() and not o.firm and o.weave in ["cura","lancia_o","richiamo","ordine"] and gap(o)<=d.voice(g) and clock-seen_[o.key]>READ and (not danger or o.weave=="lancia_o"):
 				danger = o
+	# Nobody pushes for ever against those who stand in between.
+	if best and gap(best)>d.reach(g,best) and gap(best)>near_-.1 and best==chased:
+		stuck += STEP
+		if stuck>2.: aside = clock+6.
+	else: stuck = 0.
+	chased = best
+	near_ = gap(best) if best else 0.
+	if clock<aside: best = nearest()
+	# A Mage keeps away: frost on whoever is upon him, then he writes walking off.
+	var frost = null
+	var off := Vector3.ZERO
+	if g.path.vocation=="mago" and not danger and d.casting.is_empty():
+		for o in alive():
+			if gap(o)<3.4 and o.duty!=2 and d.Rules.held(o,"trasformato")<=0.:
+				if d.Rules.held(o,"radicato")>.6 or d.Rules.held(o,"rallentato")>.6: off += (g.hero.position-o.actor.position).slide(Vector3.UP).normalized()
+				elif not frost and d.heart.page_.count("G")==d.heart.page_.length(): frost = o
+		if frost: off = Vector3.ZERO
+	if frost: best = frost
 	choose(danger if danger else best)
 	var f = g.battle_bar.current()
 	if not f:
@@ -177,6 +199,7 @@ func think(clock: float):
 		way = Guide.exit_vector(g)
 	elif d.casting.is_empty() and (to.length()>d.reach(g,f)-.4 or not d.sight(g,here,f.actor.position)):
 		way = to
+	elif off and (d.heart.page_.length()<3 or d.gcd>.1): way = off
 	walk(way)
 	if clock-last<=PAUSE_:
 		return
@@ -185,6 +208,8 @@ func think(clock: float):
 		press(KEY_V)
 		return
 	var key: int = d.advised
+	if frost and key not in [KEY_H,KEY_5,KEY_L]:
+		key = d.art_key("lancia",g) if d.heart.page_.length()>1 else KEY_K
 	if key==KEY_V:
 		# The interruption is kept for the two spells that matter.
 		key = 0
@@ -267,6 +292,8 @@ func fight(id: String,level: int,how: String,seed_: int) -> Dictionary:
 	last = 0.
 	turn_at = 0.
 	seen_ = {}
+	stuck = 0.
+	aside = 0.
 	side = 1. if rng.randf()<.5 else -1.
 	var clock := 0.
 	while clock<LIMIT and d.falls==0 and d.beaten.is_empty():

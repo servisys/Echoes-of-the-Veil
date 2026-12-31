@@ -56,6 +56,9 @@ const STILL_ARTS := {
 # little more than a hero runs (5.4), so distance is won by slowing or holding
 # it, not by walking in circles.
 const HUNT := 6.4
+# A Mage used to feel a fifth of what a Warrior feels, so standing among the
+# enemies cost him nothing: now distance and barriers are what saves him.
+const FLESH := {"mago":1.25}
 const CHASE := 7.4
 # What is worth an interruption when there is only one every twelve seconds.
 const WORTH := ["lancia_o","cura","richiamo","ordine"]
@@ -944,7 +947,7 @@ func moment(g,key: int) -> String:
 	match key:
 		KEY_V: return "sta lanciando "+singer(g).chant if g.parry_wait<=0. and singer(g) else ""
 		KEY_L: return "via dalla terra che brucia" if Lore.threat(g,1.) else ""
-		KEY_H: return "sei sotto metà vita" if g.health<45 else ""
+		KEY_H: return "sei sotto metà vita" if g.health<45 and not drunk else ""
 	if key in [KEY_J,KEY_K] and not rowed(g,key):
 		return "tieni il ritmo" if key==KEY_J else ("adesso rende al massimo" if chain>=3 else "")
 	if rowed(g,key):
@@ -1016,7 +1019,7 @@ func advise(g) -> Array:
 			return [0,"%s lancia %s: sceglilo e interrompi"%[other.title,other.chant]]
 	if Lore.threat(g,1.) and g.dash<=0. and known(g,KEY_L):
 		return [KEY_L,"via dalla terra che brucia"]
-	if g.health<45 and known(g,KEY_H) and g.satchel.tonics>0 and g.satchel.wait<=0.:
+	if g.health<45 and not drunk and known(g,KEY_H) and g.satchel.tonics>0 and g.satchel.wait<=0.:
 		return [KEY_H,"sei sotto metà vita"]
 	if not casting.is_empty() and casting.get("channel",false):
 		return [0,"Resta fermo finché dura"]
@@ -1145,6 +1148,7 @@ func soak(g,f,damage: int) -> int:
 	attend(g)
 	var part: float = f.strain if f.strain>0. else f.force_()*Rules.force(g,f)
 	var skin: float = Kits.tune(g,1) if g.craft.active else 1.
+	if strict(g): skin *= FLESH.get(g.path.vocation,1.)
 	if g.raid.on() and f==g.raid.boss and f.move and f.move[0]==f.BLOWS.stormo[0]:
 		# The stroke of the bell spares nobody: it is there to be run from.
 		skin = maxf(1.,skin)

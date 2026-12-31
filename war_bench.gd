@@ -27,12 +27,13 @@ func place(g,_p: int):
 		var foe := Husk.new(g.land,FIRST+i,plan[0],SPOT+PLACES[i],i)
 		foe.enlisted = true
 		foe.duty = plan[1]
-		foe.vital = int((130 if plan[0]!=Husk.MOURNER else 110)*plan[2])
+		foe.vital = int((115 if plan[0]!=Husk.MOURNER else 95)*plan[2])
 		foe.title = plan[3]
 		if foe.duty==Tactics.BRUTE:
 			Tactics.bear(foe)
 			foe.plate_.hide()
 		enter(g,foe,0,1.)
+		foe.leash = 90.
 
 # Three who fight together: whoever sees the hero calls the others.
 func tick(g):
