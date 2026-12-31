@@ -16,7 +16,8 @@ const SHOTS := {
 	"secca":{
 		"mattina":[Vector2(36.,22.),Vector2(56,2),9.,13.,{}],"notte":[Vector2(44.,17.),Vector2(58,2),22.,10.,{}],"incrocio":[Vector2(0.,40.),Vector2(0,20),11.,11.,{"flags":["vicini"]}],
 		"mutua":[Vector2(-42.,20.),Vector2(-52,-4),17.,11.,{}],"perito":[Vector2(-46.,16.),Vector2(-49,8),14.,8.,{"fight":true}],"ballo":[Vector2(-43.,16.),Vector2(-46,4),19.,10.,{"camp":3}],
-		"prua":[Vector2(49.,-22.),Vector2(54,-36),20.,10.,{}],"pompa":[Vector2(-2.,44.),Vector2(-7,50),12.,7.,{}],"acqua":[Vector2(20.,29.),Vector2(40,14),11.,11.,{"sea":1}],"case":[Vector2(48.,3.),Vector2(58,-7),10.,6.,{}]},
+		"prua":[Vector2(49.,-22.),Vector2(54,-36),20.,10.,{}],"pompa":[Vector2(-2.,44.),Vector2(-7,50),12.,7.,{}],"acqua":[Vector2(20.,29.),Vector2(40,14),11.,11.,{"sea":1}],"case":[Vector2(48.,3.),Vector2(58,-7),10.,6.,{}],
+		"stiva":[Vector2(0.,-260.),Vector2(-1,-276),12.6,6.,{}],"brande":[Vector2(0.,-280.),Vector2(0,-290),12.,6.,{"flags":["arrivati"]}],"giornale":[Vector2(-1.,-322.),Vector2(1,-330),12.,6.,{}]},
 	"isola":{
 		"mattina":[Vector2(-41.,2.),Vector2(-56,-8),9.,12.,{}],"notte":[Vector2(-46.,0.),Vector2(-56,-8),22.,9.,{}],"mangano":[Vector2(-47.,1.),Vector2(-45,5),11.,7.,{}],"passerella":[Vector2(-16.,-3.),Vector2(-40,-6),10.,12.,{}],
 		"scuola":[Vector2(39.,-5.),Vector2(52,-12),17.,11.,{}],"libera":[Vector2(44.,-3.),Vector2(51,-14),11.,10.,{"camp":3}],"prospero":[Vector2(47.,-4.),Vector2(50,-13),14.,8.,{"fight":true}],"panca":[Vector2(-5.,-34.),Vector2(-7,-39),18.4,8.,{}],"cerchio":[Vector2(0.,16.),Vector2(0,0),11.,13.,{}],"gita":[Vector2(-24.,-3.),Vector2(-34,-4),10.,9.,{"event":"gita"}]},

@@ -6,6 +6,7 @@ extends RefCounted
 # "secco" and "marea" say how the story of Saverna ended.
 const Beast = preload("res://branco.gd")
 const Foe = preload("res://valbruma_foe.gd")
+const UP := Vector2(0,-300)
 const FEAR := ["Tutti su! Tirate su la scala!","Prima le nonne, poi il pane!","Lo sapevo che non dovevamo scendere!","Alla finestra! Alla finestra!"]
 const SPOTS := {
 	"fuoco":[Vector2(50.2,13.2),2.4,false],"fuoco due":[Vector2(45.4,12.4),-1.4,false],"fuoco tre":[Vector2(48.6,8.2),.2,false],
@@ -14,10 +15,11 @@ const SPOTS := {
 	"panca":[Vector2(38.6,9.),1.,false],"pozza":[Vector2(53.6,17.4),2.2,false],"molo":[Vector2(68.6,10.),1.6,false],
 	"porta riva":[Vector2(27.,25.2),-2.2,false],"porta prua":[Vector2(49.,-5.6),0.,false],"porta strada":[Vector2(12.,32.6),-1.6,false],
 	"prua":[Vector2(50.4,-28.6),.3,false],
+	"cucina":[UP+Vector2(3.6,31.4),-1.4,false],"brande":[UP+Vector2(-3.8,15.),1.4,false],"tavolata":[UP+Vector2(-2.2,38.),.6,false],"argano":[UP+Vector2(3.8,-5.),-1.4,false],
 	"casa imelde":[Vector2(63.5,3.7),0.,true],"casa fedora":[Vector2(41.6,25.4),0.,true],"casa guardie":[Vector2(42.7,.5),0.,true],"casa dritta":[Vector2(34.5,4.7),0.,true],"casa manca":[Vector2(62.4,16.6),0.,true],"casa callisto":[Vector2(53.4,22.5),0.,true],"casa zosimo":[Vector2(55.2,-2.6),0.,true],
 	"mutua":[Vector2(-44.,18.),-2.4,false],"passeggiata":[Vector2(-4.,38.),1.,false],
 }
-const CORNERS := [Vector2(20.,29.),Vector2(27.,22.),Vector2(33.,20.),Vector2(36.,13.),Vector2(40.,6.6),Vector2(44.,5.),Vector2(49.4,2.4),Vector2(54.,3.),Vector2(58.4,5.),Vector2(56.,12.),Vector2(57.4,15.6),Vector2(51.,20.),Vector2(46.,23.),Vector2(39.4,21.6),Vector2(41.6,14.),Vector2(64.6,10.4),Vector2(44.4,9.)]
+const CORNERS := [Vector2(20.,29.),Vector2(27.,22.),Vector2(33.,20.),Vector2(36.,13.),Vector2(40.,6.6),Vector2(44.,5.),Vector2(49.4,2.4),Vector2(54.,3.),Vector2(58.4,5.),Vector2(56.,12.),Vector2(57.4,15.6),Vector2(51.,20.),Vector2(46.,23.),Vector2(39.4,21.6),Vector2(41.6,14.),Vector2(64.6,10.4),Vector2(44.4,9.),UP+Vector2(0,38.),UP+Vector2(.6,31.),UP+Vector2(0,26.),UP+Vector2(0,20.),UP+Vector2(0,13.),UP+Vector2(0,6.),UP+Vector2(0,1.),UP+Vector2(0,-5.)]
 const FOLK := {
 	"imelde":["Imelde","Locanda Sotto il Livello","mira",Color(.7,.48,.4),Color("7a3e28"),1.04,[[6.,"locanda"],[13.,"fuoco"],[14.,"locanda"],[23.,"casa imelde"]]],
 	"fedora":["Fedora","Reclami contro il mare","mira",Color(.4,.5,.6),Color("d8d4cc"),.97,[[7.,"sportello"],[13.,"fuoco due"],[14.,"sportello"],[21.,"casa fedora"]]],
@@ -29,12 +31,14 @@ const FOLK := {
 	"callisto":["Callisto","Tonici e ombrelli","smith",Color(.5,.6,.5),Color("6a4a30"),.99,[[8.,"ombrelli"],[13.,"fuoco"],[15.,"ombrelli"],[21.,"casa callisto"]]],
 	"cino":["Cino","Sette anni, aspetta la pioggia","smith",Color(.86,.72,.4),Color("4a3222"),.7,[[8.,"pozza"],[12.,"fuoco tre"],[14.,"molo"],[17.,"pozza"],[20.5,"casa imelde"]]],
 	"livia":["Livia Sorgo","Gabbiera, sta contando","mira",Color(.62,.78,.8),Color("9ab0b4"),1.,[[0.,"prua"]]],
+	"teresio":["Teresio","Cuoco di bordo, trentun coperti","smith",Color(.8,.74,.66),Color("d0ccc4"),1.03,[[0.,"cucina"],[12.,"tavolata"],[14.,"cucina"]]],
+	"delmo":["Delmo","Marinaio di guardia, scalzo","smith",Color(.42,.6,.58),Color("8a7a6a"),1.,[[0.,"argano"],[8.,"brande"],[20.,"argano"]]],
 	"ombrello":["Un uomo con l’ombrello","Sotto, piove","smith",Color(.4,.44,.5),Color("5a5650"),1.,[[0.,"passeggiata"]]],
 }
 const GUARDS := ["prisca","olindo"]
 const THERE := {"ombrello":"@ombrello","livia":"!+cento"}
 const CALLED := [["fedora","built day","mutua"],["dalia","+vicini day","in mezzo"],["arturo","+vicini day","in mezzo due"]]
-const MEET := {"imelde":"locanda","fedora":"sportello","prisca":"porta riva","olindo":"porta prua","dalia":"panni dritta","arturo":"panni manca","zosimo":"panca","callisto":"ombrelli","cino":"pozza","livia":"prua"}
+const MEET := {"imelde":"locanda","fedora":"sportello","prisca":"porta riva","olindo":"porta prua","dalia":"panni dritta","arturo":"panni manca","zosimo":"panca","callisto":"ombrelli","cino":"pozza","livia":"prua","teresio":"cucina","delmo":"brande"}
 const SERVICES := {
 	"imelde":[["rest"]],
 	"callisto":[["tonic",12],["brew"]],
@@ -52,9 +56,11 @@ const HELLO := {
 	"callisto":["«Ombrelli! Resistenti, mai usati! Nessun cliente si è mai lamentato di essersi bagnato!»","«Il tonico è salato perché l’acqua è salata. L’acqua è salata perché ci piangiamo dentro. È un ciclo. Dodici corone.»"],
 	"cino":["Sta con la bocca aperta verso il cielo. «Aaah.» Aspetta. «Aaah.» Richiude. «Niente. Però ho mangiato un moscerino.»","«Imelde dice che la pioggia fa plin. Il nonno dice plic. Io voglio sentirla, e poi decido.»"],
 	"livia":["È seduta sulla prua con gli occhi coperti dalle mani. Attraverso le mani si vede la nave. «Novantasei. Novantasette.» Una pausa. «Novantasei.»","«Non farti vedere, sto contando. Se ti vedo sei preso.»"],
+	"teresio":["Rimescola una pentola in cui si potrebbe dormire. «Trentuno porzioni. La mia non la conto, la mangio in piedi.»","«Il segreto è il sale. A bordo non è mai mancato.»"],
+	"delmo":["Cammina scalzo, piano, fra le brande. «Sssh. No, non dorme nessuno. È per abitudine.»","«Tutto tranquillo a dritta. Tutto tranquillo a manca. Sotto c’è un paese, ma quello è nuovo.»"],
 	"ombrello":["Sotto l’ombrello piove, piano, soltanto su di lui. «Me lo sono portato dietro io, questo tempo. Mi dispiaceva lasciarlo solo.»"],
 }
-const SHORT := ["cino","ombrello","livia"]
+const SHORT := ["cino","ombrello","livia","delmo"]
 const TRADE := {"warlock":"«La Mutua offre uno sconto a chi ha già un patto. Il tuo socio ha letto le condizioni e si è commosso.»","ladro":"«Se apri la cassaforte della Mutua, guarda se c’è un violino. È di mio cugino. Suona male, ma è suo.»","bardo":"«Una canzone! Di quelle con il mare, che poi ti spiego dove sbagli.»","ranger":"«Le frecce qui volano dritte. Anche i cormorani, purtroppo: non hanno dove andare.»","negromante":"«La gabbiera sulla prua non dà fastidio a nessuno. Conta. Lasciala finire.»","druido":"«Se cresce qualcosa anche qui, dicci che cos’è. Noi per sicurezza lo innaffiamo a parole.»","chierico":"«Una benedizione alle palafitte? Ai pali, soprattutto. Il resto si arrangia.»","emomante":"«Nel pozzo i riflessi si facevano avanti per meno di quello che perdi tu a colazione.»"}
 const ORIGIN := ["«Vieni da terra? Si vede. Appoggi il piede come se te lo tenessero.»","«Un elfo! Mia nonna ne vide passare uno dalla finestra, trent’anni fa. Dicci se eri tu, che c’è una scommessa.»","«Un nano, e noi abitiamo sui pali. Ti teniamo la scala, non fare complimenti.»","«Bel pelo. Quando pioverà ci metterai una settimana ad asciugare. Ti invidiamo già.»","«Sei pallido come chi è stato alla finestra nove anni. Accomodati, sei di casa.»"]
 const CAMP := [
@@ -76,6 +82,8 @@ const NEWS := [
 	["+cento","«La notte non si sente più contare, dalla prua. È bello. Però qualcuno di noi si sveglia lo stesso, a novantasette.»"],
 	["+da_capo","«La sera i bambini vanno a nascondersi alla prua. Quella che conta è bravissima. Nessuno chiede chi sono gli altri due.»"],
 	["+pioggia","«È piovuto! Cinque gocce, e una l’ha presa un forestiero. Le altre quattro se le contendono da ieri.»"],
+	["+arrivati","«Sulla nave di Saverna hanno scritto che sono arrivati. Ho visto Delmo con le scarpe. Con le scarpe!»"],
+	["+segue","«Il giornale di bordo della nave è ancora aperto. Ci scrivono tutti, adesso. Mio nipote ci ha disegnato un pesce.»"],
 	["mare.free","«Il Cantiere di Domani ha chiuso? Ci avevo un cugino in lista d’attesa. Adesso è in lista per il ritorno.»"],
 	["largo.free","«Al largo, quello vero, hanno smesso di vendere i pezzi del mare. Ne avevo comprato uno. Fa un rumore bellissimo, ma solo se lo scuoti.»"],
 ]
@@ -87,6 +95,8 @@ const BARKS := [
 	["prisca","",["Scala pronta.","Uno, due, e su. Uno, due, e su."]],
 	["olindo","",["Non si muove. Aiuto.","Mi siedo un momento."]],
 	["dalia","",["ARTURO! Scusa. Arturo."]],
+	["teresio","",["Trenta. Trentuno. Giusto.","Manca sale? No. Mai."]],
+	["delmo","",["Tutto tranquillo a dritta.","Chi va là? Ah. Una scarpa."]],
 	["livia","",["Novantasei. Novantasette. Novantasei.","Non vale spostarsi."]],
 	["*","night",["Ritira la scala.","La senti, quella che conta?"]],
 	["*","acqua",["Alza il piede, che c’è la corrente.","Mi è passato un granchio nella manica."]],
@@ -177,6 +187,24 @@ const STORIES := {
 			{"help":"Fedora tiene il registro delle cose del mare. Questa la deve sapere.","who":"fedora",
 				"say":[["+cento","Fedora apre il registro alla lettera S. Sante. Sorgo. Li cerca con il dito, li trova.\n\nDi solito mette un timbro. Stavolta scrive a mano, piccolo, una parola sola, e gira il quaderno perché tu la legga.\n\n«Trovati.»"],"«Un reclamo per schiamazzi» dice Fedora. «Da ieri sera. Bambini che corrono intorno alla nave fino a tardi, tre, dice il denunciante. Io ne conosco uno.»\n\nTi guarda da sopra gli occhiali. Prende il foglio, lo piega, ne fa una barchetta.\n\n«Respinto» dice. «Che giochino.»"],
 				"yes":"Buonanotte, Fedora","end":[80,7,10,true]},
+		]},
+	"ultima_pagina":{"title":"L’ultima pagina","icon":"book-open-variant","tint":"8ac0b0","giver":"teresio",
+		"offer":[["acqua","Teresio ha apparecchiato per trentuno, e i piatti sono pieni e freddi.\n\n«Sono andati via con il mare, contenti, senza mangiare» dice. «Io ero giù a prendere le cipolle.» Si asciuga le mani nel grembiule. «È giusto così. Però sul giornale di bordo manca l’ultima riga, e finché manca, per il regolamento, sono in ritardo per cena.»\n\nGuarda la pentola.\n\n«Non si butta la cena di uno in ritardo.»"],["marea","Teresio ha apparecchiato per trentuno, e i piatti sono pieni e freddi.\n\n«Tornano con l’alta marea, la sera. Li sento sulle scale, poi si fermano, e non entrano.» Si asciuga le mani nel grembiule. «Sai perché? Il giornale di bordo. Manca l’ultima riga. Per il regolamento il viaggio non è finito, e chi è in viaggio non si siede a tavola.»\n\nGuarda la pentola.\n\n«È tutta la vita che cucino per gente sulla porta.»"],"Teresio ha apparecchiato per trentuno, e i piatti sono pieni e freddi.\n\n«Lei dice che dormono» fa piano, con la testa verso il timone. «Io cucino lo stesso. Ma il giornale di bordo si è fermato prima dell’ultima riga. E per il regolamento, finché non c’è scritto come finisce, nessuno smonta di guardia.» Si asciuga le mani nel grembiule. «Nemmeno per dormire bene.»\n\nGuarda la pentola.\n\n«Il giornale è in pezzi. Io ho le cipolle sul fuoco.»"],
+		"yes":"Cerco il giornale","steps":[
+			{"help":"Il giornale di bordo si è sfasciato quando la nave si è posata. I pezzi sono rimasti nella stiva, fra una paratia e l’altra.","travel":"Cerca il giornale nella stiva",
+				"seek":[[UP+Vector2(4.2,24.),"Raccogli","La copertina, con trentun firme • Due sono una croce, e accanto a ogni croce un’altra mano ha scritto il nome"],[UP+Vector2(-4.2,7.),"Raccogli","«Giorno 12. Vento buono. Teresio ha fatto la torta. Era salata. Nessuno gliel’ha detto»"],[UP+Vector2(4.2,-12.),"Raccogli","«Rotta: casa. Arrivo previsto:» • Il resto della pagina è bianco, e non è mai asciugato"]],
+				"won":"Copertina, viaggio e una riga lasciata a metà • Adesso serve un posto dove scrivere: il timone"},
+			{"help":"Quando la penna tocca la carta, l’inchiostro si alza: è la rotta che la nave ha tenuto per anni senza arrivare, e vuole continuare. Restaci accanto quando gira, esci quando cade.","travel":"Vai al timone",
+				"at":UP+Vector2(0,-27.),"from":UP+Vector2(0,-30.),"verb":"Apri il giornale","call":"L’inchiostro esce dalla pagina • «Avanti» dice. «Sempre avanti. Mai in nessun posto.»","again":"«Rotta costante» • L’inchiostro si mette un berretto","pitch":.45,
+				"fight":[[[Foe.BLADE,Vector2(-2.6,0),"Riga cancellata",Beast.DROWNED],[Foe.BLADE,Vector2(2.6,0),"Riga cancellata",Beast.DROWNED]],[[Foe.HEAD,Vector2.ZERO,"La Rotta che non arriva",Beast.FERRYMAN,1]]],"won":"L’inchiostro torna nella boccetta, un po’ alla volta • La riga aspetta"},
+			{"help":"Il giornale è aperto sul timone. Manca l’ultima riga.","travel":"Torna al giornale",
+				"read":[UP+Vector2(0,-27.),"Scrivi"],"reach":4.,"head":"Il giornale di bordo",
+				"say":"«Rotta: casa. Arrivo previsto:»\n\nLa penna è leggera. Dietro di te la stiva scricchiola come quando molta gente trattiene il fiato, e uno, in fondo, sta scalzo per non farsi sentire.\n\nTeresio è salito dalla cucina con il mestolo in mano. Non dice niente.\n\nUna riga sola. La carta è ancora bagnata: quello che scrivi, resta.",
+				"choices":[{"row":"Scrivi: «Arrivati»","fx":{"mark":["arrivati"],"love":8,"fame":1,"sound":"bell","pitch":.6},"then":"«Arrivati.»\n\nL’inchiostro si asciuga subito, come se non aspettasse altro.\n\nPer un momento non cambia nulla. Poi si sente un rumore piccolo, poi un altro, poi trenta: sono scarpe che cadono, a coppie, sotto le cuccette. È il rumore che fa chi smonta di guardia.\n\n«A tavola!» grida Teresio, e gli si rompe la voce a metà.\n\nI cucchiai si muovono tutti insieme. Nessuno dice che è salata."},
+					{"row":"Scrivi: «Segue»","fx":{"mark":["segue"],"love":7,"find":true,"sound":"cloth"},"then":"«Segue.»\n\nVolti pagina, e lasci la penna lì.\n\nIl silenzio dura il tempo di una sedia. Poi qualcuno, che non si vede, si schiarisce la voce, e la penna si alza.\n\n«Giorno 9.612» scrive, storto. «Bonaccia. Sotto di noi hanno costruito un paese. Teresio ha fatto la zuppa. Era salata. Stasera glielo diciamo.»\n\nTeresio legge da sopra la tua spalla.\n\n«Salata?» dice. E ha gli occhi lucidi. «Potevano dirlo prima.»"}]},
+			{"help":"Teresio è tornato alla sua pentola.","who":"teresio",
+				"say":[["+arrivati","Trentun piatti vuoti, impilati. Teresio li conta due volte.\n\n«È la prima volta che mi resta da lavare» dice, e si rimbocca le maniche come uno che va a una festa.\n\nPoi ti mette davanti il trentaduesimo. «Lei ha viaggiato con noi per una riga. Basta e avanza.»"],"Teresio ha il giornale aperto accanto ai fornelli, e legge mentre rimescola. Ogni tanto dice «Ah, è così?» e aggiunge una cipolla.\n\n«Ventisei anni di zuppa, e mi scrivono adesso le osservazioni.» Volta pagina con il gomito. «Quella di domani la faccio meno salata. Vediamo se se ne accorgono.»\n\nTi riempie un piatto, il trentaduesimo."],
+				"yes":"Buon appetito, Teresio","end":[85,7,10,true]},
 		]},
 	"ritorno_secca":{"title":"Sportelli aperti","icon":"script-text","tint":"a03a2a","giver":"","forced":true,
 		"steps":[{"help":"Omissis, il vice perito, ha riaperto gli sportelli della Mutua. Chiudili prima che a Sottovento qualcuno assicuri di nuovo una risata.","travel":"Riprendi la Mutua","ways":[],"won":""}]},

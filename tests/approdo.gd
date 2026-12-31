@@ -43,6 +43,9 @@ func run():
 			for one in life.HIDDEN:
 				goals.append([one[0],life.at(one[1])])
 			for one in goals:
+				if life.has_method("up") and life.up(one[1]):
+					# Up the ladder: the arrow stops at its foot.
+					one[1] = life.Town.C+life.Town.QUAY
 				var said := walk(life,from,one[1])
 				if said:
 					bad += 1

@@ -5,7 +5,9 @@ extends "res://approdo.gd"
 # knows; beyond, a company insures them against the sea and keeps what they
 # insure. The data of contrada.gd, from the middle of the town; the words are
 # in secca_vita_testi.gd, what is seen in secca_vita_scena.gd. The street
-# between the hulls stays as secca.gd made it.
+# between the hulls stays as secca.gd made it. Up the ladder, 300 metres away
+# in the world, the hold of Saverna's ship is part of this land as well: its
+# points have ABOARD added.
 const Town = preload("res://secca_scena.gd")
 const PLOTS := [
 	[Vector2(0,28),Vector2(0,38),6.],
@@ -15,6 +17,8 @@ const PLOTS := [
 	[Vector2(-49,-4),Vector2(-48,-24),6.],[Vector2(-46,-30),Vector2(-54,-37),10.5],
 	[Vector2(0,36),Vector2(0,48),5.5],[Vector2(-9,50),Vector2(9,50),7.5],
 ]
+const Ship = preload("res://stiva_scena.gd")
+const ABOARD := Vector2(0,-300)
 # It rains here for the first time in years, one drop at a time: how often one
 # falls, how long there is to reach it, how many fill a cup.
 const DROP := 5.5
@@ -90,6 +94,7 @@ func _init():
 		["La copia per il cliente",Vector2(-66.,4.),"Leggi",{"love":2,"fame":1},"Polizza numero uno. Assicurato: Salvo Errore. Bene assicurato: «il coraggio». Conservato in cassaforte dalla data odierna","Dietro la Mutua un foglio sbatte contro un palo"],
 		["Il tacco di Saverna",Vector2(60.,-37.),"Raccogli",{"find":true},"Un tacco di stivale, piccolo, consumato da una parte sola • Chi sta al timone si appoggia sempre dallo stesso lato","Sotto la nave di Saverna qualcosa è rimasto incastrato nel sale"],
 		["L’occhio del pozzo",Vector2(-58.,-33.),"Affacciati",{"tonics":2,"reveal":[Vector2(0,0),60.]},"Una pozza tonda, profonda un dito • Ci vedi il paese dall’alto, com’è adesso. In un angolo ci sei tu che guardi","A nord-ovest c’è una pozza che non si asciuga"],
+		["La cuccetta trentadue",ABOARD+Vector2(4.2,35.2),"Rifai il letto",{"heal":60,"love":3},"Una cuccetta in più, mai usata, con la coperta piegata • Sul cuscino: «per chi sale adesso»","Nella nave di Saverna le cuccette sono trentadue, e i marinai trentuno"],
 	]
 	HERBS = [Vector2(10.,33.),Vector2(20.,24.),Vector2(27.,16.),Vector2(48.,29.),Vector2(72.,8.),Vector2(49.,-13.),Vector2(45.,-32.),Vector2(62.,-31.),Vector2(-14.,27.),Vector2(-31.,16.),Vector2(-49.,-14.),Vector2(-42.,-36.),Vector2(-4.,54.),Vector2(12.,47.)]
 	NOTES = ["La Mutua del Naufragio assicura contro il ritorno del mare, e tiene in cassaforte quello che assicura. Si può vincere con la forza, zittire le tre sirene, o denunciare un sinistro: con una tazza di mare vero, la polizza paga tutti.","Le sirene tacciono e metà degli agenti è tornata a casa. Il Perito resta.","La Mutua del Naufragio è chiusa. A Sottovento ognuno si è ripreso il suo.","Alla Mutua hanno smontato gli sportelli. Fedora ci vuole fare una sala da ballo, ma storta.","Omissis ha riaperto gli sportelli della Mutua."]
@@ -102,7 +107,23 @@ func grown(g) -> bool:
 	return g.sea.step==g.sea.DONE
 
 func near_(g) -> bool:
-	return g.sea.inside and g.sea.stay==g.sea.TOWNSHIP
+	return g.sea.inside and g.sea.stay in [g.sea.TOWNSHIP,g.sea.ABOARD]
+
+func up(p: Vector3) -> bool:
+	return preload("res://mare.gd").place(p)==2
+
+# Nothing happens in the town while nobody is there to see it.
+func tick(g,dt: float):
+	if up(g.hero.position):
+		next_event = maxf(next_event,25.)
+	super.tick(g,dt)
+
+# From the street to the hold and back one climbs the ladder.
+func lead(g,goal: Vector3) -> Vector3:
+	var above := up(g.hero.position)
+	if above!=up(goal):
+		goal = Ship.C+Ship.ENTRY if above else Town.C+Town.QUAY
+	return goal if above else super.lead(g,goal)
 
 func make_ground():
 	return preload("res://approdo_terra.gd").new(Town.C,PLOTS)
@@ -111,7 +132,7 @@ func make_scene():
 	return preload("res://secca_vita_scena.gd").new()
 
 func within(p: Vector3) -> bool:
-	return preload("res://mare.gd").place(p)==1
+	return preload("res://mare.gd").place(p) in [1,2]
 
 # What became of the sea, as in mare_vita.gd.
 func one_holds(w: String) -> bool:

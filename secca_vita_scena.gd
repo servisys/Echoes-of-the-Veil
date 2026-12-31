@@ -16,7 +16,7 @@ func herb(p: Vector2) -> Node3D:
 	return bloom(p,"6a8a5a","c86a5a")
 
 func parts(life) -> Array:
-	return [bed,func(): stores_of(life),houses,village,mutual,bow,pit,signs,func():
+	return [bed,func(): stores_of(life),houses,village,mutual,bow,pit,signs,func(): hold_(life),func():
 		when("@agenti",func(): props["carretto"] = cart("c8b890"))]
 
 func boat_at(p: Vector2,up: float,turn: Vector3,size:=1.,far:=110.) -> MeshInstance3D:
@@ -420,6 +420,78 @@ func signs():
 		var e: Node3D = s.root(p)
 		s.put(e,Vector3(0,.02,0),Vector3(1.7,.02,1.5),"4f7f90",1)
 		s.seal(e,60.)
+
+# The hold of Saverna's ship, against its sides: one walks in the middle.
+func hold_(life):
+	var up: Vector2 = life.ABOARD
+	var ship = land.sea.ship.scene
+	var block := func(p: Vector2,radius: float):
+		ship.solid.append(Vector3(p.x,radius,p.y))
+	# The galley: a stove, a pot one could sleep in.
+	var k: Node3D = s.root(up+Vector2(4.9,31.4),-PI*.5)
+	s.put(k,Vector3(0,.5,0),Vector3(2.4,1.,1.),"4a4c56")
+	s.put(k,Vector3(-.3,1.35,0),Vector3(1.,.8,1.),"5a5e68",.85)
+	s.put(k,Vector3(-.3,1.7,0),Vector3(.86,.04,.86),"b07a4a",1)
+	s.put(k,Vector3(-.1,1.9,.1),Vector3(.06,.9,.06),"9a7a54","box",Vector3(.3,0,.3))
+	s.put(k,Vector3(-.5,.42,.51),Vector3(.7,.36,.04),"ff9a50")
+	for i in 5:
+		s.put(k,Vector3(.75+.1*(i%2),1.08+.02*i,-.3+.15*i),Vector3(.18,.17,.18),"c89a5a","sphere")
+	s.light(k,Vector3(-.3,1.3,1.1),Color("ff9a58"),1.8,7.)
+	s.seal(k,60.)
+	for z in [30.6,32.2]:
+		block.call(Vector2(5.1,z),.75)
+	# Bunks on both sides, two high.
+	for spec in [[-5.,19.2],[-5.,12.4],[-5.,-4.4],[5.,17.6],[5.,11.2],[5.,-8.2],[5.,-11.4]]:
+		var b: Node3D = s.root(up+Vector2(spec[0],spec[1]))
+		for y in [.45,1.55]:
+			s.put(b,Vector3(0,y,0),Vector3(1.05,.09,2.3),"6a5444")
+			s.put(b,Vector3(0,y+.13,.1),Vector3(.95,.16,2.),["5a6a78","7a5a50","6a6e54"][int(absf(spec[1]))%3])
+			s.put(b,Vector3(0,y+.25,-.85),Vector3(.7,.14,.4),"d8d4c8")
+		for z in [-1.1,1.1]:
+			for x in [-.5,.5]:
+				s.put(b,Vector3(x,1.,z),Vector3(.09,2.,.09),"4a382e")
+		s.seal(b,60.)
+		for z in [-.7,.7]:
+			block.call(Vector2(spec[0]*1.04,spec[1]+z),.75)
+	# The one too many, made up.
+	var e: Node3D = s.root(up+Vector2(5.2,35.2))
+	s.put(e,Vector3(0,.45,0),Vector3(1.05,.09,2.3),"8a6a4a")
+	s.put(e,Vector3(0,.6,.1),Vector3(.95,.18,2.),"a86a58")
+	s.put(e,Vector3(0,.74,-.85),Vector3(.7,.14,.4),"f0ece0")
+	s.seal(e,50.)
+	block.call(Vector2(5.3,34.8),.7)
+	block.call(Vector2(5.3,35.8),.7)
+	# The long table and its thirty-one plates.
+	var t: Node3D = s.root(up+Vector2(-4.5,37.8))
+	s.put(t,Vector3(0,.76,0),Vector3(1.3,.09,7.4),"8a6a4a")
+	for z in [-3.2,0.,3.2]:
+		s.put(t,Vector3(0,.38,z),Vector3(.9,.72,.12),"5a4438")
+	s.put(t,Vector3(1.,.42,0),Vector3(.36,.08,7.),"7a5c44")
+	for i in 16:
+		s.put(t,Vector3(-.36+.72*(i%2),.83,-3.4+.46*i),Vector3(.32,.05,.32),"d8d4c8",.8)
+	s.light(t,Vector3(.6,2.4,0),Color("ffcf8a"),1.1,6.)
+	s.seal(t,60.)
+	for i in 6:
+		block.call(Vector2(-4.7,34.6+i*1.3),1.1)
+	var steam := func():
+		var p: Node3D = s.root(up+Vector2(-4.5,37.8))
+		for i in 16:
+			s.put(p,Vector3(-.36+.72*(i%2),.88,-3.4+.46*i),Vector3(.24,.04,.24),"b07a4a",.8)
+		s.seal(p,40.)
+	when("-arrivati",steam)
+	# The book on its stand, by the wheel.
+	var j: Node3D = s.root(up+Vector2(2.2,-28.2),-.5)
+	s.put(j,Vector3(0,.55,0),Vector3(.3,1.1,.3),"5a4438")
+	s.put(j,Vector3(0,1.14,0),Vector3(.8,.07,.6),"6a3a2a","box",Vector3(.3,0,0))
+	s.put(j,Vector3(0,1.2,0),Vector3(.72,.04,.52),"efe6d0","box",Vector3(.3,0,0))
+	s.light(j,Vector3(0,1.7,.4),Color("ffe0a0"),.9,4.)
+	s.seal(j,50.)
+	block.call(Vector2(2.2,-28.2),.35)
+	when("+arrivati",func():
+		var b: Node3D = s.root(up+Vector2(-3.9,15.6))
+		for i in 6:
+			s.put(b,Vector3(-.1,.06,-1.6+i*.5+(.1 if i%2 else 0.)),Vector3(.26,.12,.12),"4a382e")
+		s.seal(b,40.))
 
 func flat_(p: Vector3) -> Vector2:
 	return Vector2(p.x-C.x,p.z-C.y)
