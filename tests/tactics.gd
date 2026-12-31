@@ -142,6 +142,9 @@ func fight(id: String,group: String,level: int) -> Dictionary:
 		g.stick = Vector2(way.x,way.z).normalized().rotated(g.yaw) if way else Vector2.ZERO
 		if d.casting.is_empty() and not d.Tactics.apart(f) and d.advised and d.gcd<=0.:
 			press(d.advised)
+		elif not way and not d.fighting and d.casting.is_empty() and d.gcd<=0.:
+			# All of them lost interest: no advice comes before somebody begins.
+			press(KEY_J)
 		step_on()
 		clock += STEP
 		if '--trace' in OS.get_cmdline_user_args() and int(clock*30.)%60==0:
