@@ -33,7 +33,12 @@ const hero = name => JSON.stringify({ game: 'echoes-of-the-veil', version: 1, da
   assert.throws(() => build({ VEIL_OWNER: 'Prova S.r.l.', VEIL_CONTACT: '' }), /privacy notice/)
   build({ VEIL_TRIAL: '1', VEIL_OWNER: '' })
   assert.ok(!existsSync(join(folder, 'privacy')))
+  // Only the page of the trial calls its apps a trial.
+  const entrance = () => readFileSync(join(folder, 'accesso/index.html'), 'utf8')
+  assert.match(entrance(), /Versione di prova 0\.1\.10\.1\./)
   build({})
+  assert.match(entrance(), /<p>Versione 0\.1\.10\.1\./)
+  assert.doesNotMatch(entrance(), /Versione di prova/)
   assert.match(readFileSync(join(folder, 'privacy/index.html'), 'utf8'), /Layer3 S\.r\.l\., Viale Grado 54, 33050 Pavia di Udine \(UD\)<[^]*mailto:info@layertre\.it/)
   build({ VEIL_OWNER: 'Prova & Figli S.r.l.', VEIL_CONTACT: 'privacy@example.org' })
   assert.ok(!existsSync(join(folder, 'accesso/privacy.html')))

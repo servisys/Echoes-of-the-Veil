@@ -20,7 +20,7 @@ source src/scripts/pc/env.sh tools
 VEIL_KEYSTORE=… VEIL_KEYSTORE_PASS_FILE=… VEIL_UPDATE_KEY=… bash src/scripts/pc/build.sh src COMMIT-GIOCO COMMIT-APP out/NOME
 ```
 
-Con `produzione` in fondo prepara invece la versione pubblica, con la sola app Android. Le sue chiavi sono altre, in altre variabili: `VEIL_PUBLIC_KEYSTORE`, `VEIL_PUBLIC_KEYSTORE_PASS_FILE`, `VEIL_PUBLIC_UPDATE_KEY`. Si creano una volta sola, fuori da `src`:
+Con `produzione` in fondo prepara invece la versione pubblica, con la sola app Android. Le sue chiavi sono altre, in altre variabili: `VEIL_PUBLIC_KEYSTORE`, `VEIL_PUBLIC_KEYSTORE_PASS_FILE`, `VEIL_PUBLIC_UPDATE_KEY`. Si creano una volta sola, in `%USERPROFILE%\.veil\pubblica`, mai accanto a quelle della prova:
 
 ```bash
 head -c 30 /dev/urandom | base64 | tr -d '\r\n' > pubblica.txt
