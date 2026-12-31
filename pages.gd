@@ -332,7 +332,7 @@ static func market(g,main: Control):
 			if not sold:
 				ware.merge(follow)
 			list.append(ware)
-		for id in Bag.WARES[i]:
+		for id in Bag.wares(g,i):
 			var ware := find_ware(g,"SeeFind%d"%id,id)
 			ware.more = "Già tuo." if ware.on else "%d corone, da %s."%[ware.price,["Rugo","Ada"][i]]
 			if not ware.on:
@@ -540,7 +540,7 @@ static func shop(g,main: Control,merchant: int):
 					g.Foley.play(g.land,"coins",-6.,1.)
 				again.call()
 		goods.append(entry)
-	for id in Bag.WARES[merchant]:
+	for id in Bag.wares(g,merchant):
 		var entry := find_ware(g,"BuyFind%d"%id,id)
 		if not entry.on:
 			entry.verb = "Compra"

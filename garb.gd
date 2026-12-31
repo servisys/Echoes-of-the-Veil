@@ -68,6 +68,8 @@ enum {CHEST,HANDS,LEGS,FEET,ARMS}
 # Things found that have the shape of what a class wears on its head: a hood, a
 # horned helm, a mask, a crown of bone. Nobody shows a hat that was not found.
 const HATS := {6:["HdHood","HdVeil"],7:["HdHorned"],8:["HdMask"],9:["HdBone"]}
+# Those made for a class look the same on everybody. The first is in calling.glb.
+const CAPS := {40:"Head1",41:"HdBand",42:"HdCirclet",43:"HdHorns",44:"HdBeret",45:"HdWolf",46:"HdMoon",47:"HdGoggles",48:"HdTricorn"}
 # Two finds dressed in the same generated piece: worn leather, gilded steel.
 const STAIN := {10:Color(.74,.62,.52),36:Color(1.,.86,.56)}
 # Pieces that hang around the neck and would fight with a collar of fur.
@@ -117,7 +119,7 @@ static func painted(id: String) -> String:
 	return "gear" if id.substr(0,2) in ["Sh","Wa","Ne","Hd","Bk","Wp"] else "garb"
 
 # Sews the pieces together and dyes them.
-static func sew(ids: Array,dyes: Array,cloaked:=false,stain:=Color.WHITE) -> ArrayMesh:
+static func sew(ids: Array,dyes: Array,cloaked:=false,stain:=Color.WHITE,caps:=[]) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	for set_ in ["garb","gear"]+FORGES.values():
 		var points := PackedVector3Array()
@@ -145,7 +147,7 @@ static func sew(ids: Array,dyes: Array,cloaked:=false,stain:=Color.WHITE) -> Arr
 				weights.append_array(a[Mesh.ARRAY_WEIGHTS])
 			var zones: PackedColorArray = a[Mesh.ARRAY_COLOR]
 			for i in zones.size():
-				zones[i] = dyes[roundi(zones[i].r*16.)]*(stain if id.begins_with("Top") else Color.WHITE)
+				zones[i] = (caps if caps and id.begins_with("Hd") else dyes)[roundi(zones[i].r*16.)]*(stain if id.begins_with("Top") else Color.WHITE)
 			colours.append_array(zones)
 			var own: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 			for i in own.size():
@@ -309,13 +311,16 @@ static func choice(look: Node3D,job: int,woman: bool,helm: bool,origin:=0) -> Ar
 			swap.call("Boot" if steel else "?","BootTall" if steel else "")
 	if origin in CROPPED and "Leg"+RAGS[origin].set in ids and ids.any(func(id): return id in LOW_BOOTS):
 		swap.call("Leg","LegLinen")
-	if not helm and SETS[job][1] and look.hatted:
-		ids.append(SETS[job][1])
+	var cap: String = SETS[job][1] if look.hat=="own" else look.hat
+	if not helm and cap.begins_with("Hd"):
+		ids.append(cap)
 	return ids
 
-# Whether this helm looks like the headgear of the class.
-static func hat(job: int,find: int) -> bool:
-	return job>=0 and SETS[job][1] in HATS.get(find,[])
+# The headgear this find is shown with, "" when it has a shape of its own.
+static func hat(job: int,find: int) -> String:
+	if CAPS.has(find):
+		return CAPS[find]
+	return SETS[job][1] if job>=0 and SETS[job][1] in HATS.get(find,[]) else ""
 
 # A class with a gear of its own (art/forged.py) wears that when it finds a
 # thing without a shape of its own: a plain breastplate, plain greaves.
@@ -370,8 +375,11 @@ static func wear(look: Node3D,job: int,origin: int,list: Array,helm: bool):
 			# Trying many looks must not fill the memory of a phone.
 			if sewn.size()>24:
 				sewn.clear()
+			# A hat keeps the colours of the class it was made for.
+			var from = Loot.CAPS.find_key(look.trophies[1]) if look.trophies.size()>1 else null
+			var caps := dyes_of(from,Color.WHITE) if from!=null else []
 			var chest: int = look.trophies[2] if look.trophies.size()>2 else -1
-			sewn[key] = sew(ids,dyes_of(job,Visage.bareness(list,origin),plate),cloaked,STAIN.get(chest,Color.WHITE))
+			sewn[key] = sew(ids,dyes_of(job,Visage.bareness(list,origin),plate),cloaked,STAIN.get(chest,Color.WHITE),caps)
 		body.mesh = sewn[key]
 		body.skin = look.bound("garb",skin_)
 		for mark in ["pattern","flat","cut"]:

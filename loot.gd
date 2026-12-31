@@ -49,8 +49,20 @@ const FINDS := [
 	["Corazza dell’Araldo",2,2,{"difesa":3,"colpo":3},"",""],
 	["Manopole del Becchino",3,2,{"colpo":3,"cura":4},"GlovePlate",""],
 	["Gambali del Re",4,2,{"difesa":2,"critico":5},"LegPlate",""],
-	["Zanna di sale",5,2,{"colpo":2,"critico":5},"EarFang",""]
+	["Zanna di sale",5,2,{"colpo":2,"critico":5},"EarFang",""],
+	["Cappello del sapiente",1,1,{"eco":2,"difesa":1},"",""],
+	["Fascia del monaco",1,1,{"colpo":2,"difesa":1},"",""],
+	["Diadema di scintille",1,1,{"eco":2,"critico":2},"",""],
+	["Corna del patto",1,1,{"eco":2,"difesa":1},"",""],
+	["Berretto del menestrello",1,1,{"cura":2,"difesa":1},"",""],
+	["Testa di lupo",1,1,{"colpo":2,"difesa":1},"",""],
+	["Luna del sognatore",1,1,{"eco":2,"difesa":1},"",""],
+	["Occhiali da forgia",1,1,{"colpo":2,"critico":2},"",""],
+	["Tricorno del cartografo",1,1,{"critico":3,"difesa":1},"",""]
 ]
+# The headgear of nine classes, by place of the class: it falls and is sold only
+# to them. What it looks like is in garb.gd.
+const CAPS := {1:40,8:41,9:42,10:43,12:44,15:45,16:46,18:47,20:48}
 # What can be worn at once: weapon, helm, armour, gloves, trousers and an
 # earring on each side. The kind of an item is its first place in this list.
 const EAR := 5
@@ -93,6 +105,8 @@ var power := []
 # The level of the enemy that is leaving its spoils now, 0 for none.
 var source := 0
 var worn := [-1,-1,-1,-1,-1,-1,-1]
+# Tells the class of who is looking for things, see world.gd.
+var trade := Callable()
 var ground := []
 static var atlas: Texture2D
 
@@ -119,6 +133,10 @@ static func stones(on: CanvasItem,mid: Vector2,level: int,size: float):
 		var at := mid+Vector2((i-level*.5)*size*2.1,0)
 		for r in [size*1.5,size]:
 			on.draw_colored_polygon([at+Vector2(0,-r),at+Vector2(r,0),at+Vector2(0,r),at+Vector2(-r,0)],Color("0a080a") if r>size else Color(COLORS[level]).lightened(.15))
+
+# The headgear meant for who plays, -1 for the classes without one.
+func cap() -> int:
+	return CAPS.get(trade.call(),-1) if trade.is_valid() else -1
 
 func count() -> int:
 	return owned.size()-owned.count(0)
@@ -226,7 +244,8 @@ static func grade(rank: int) -> int:
 # The kinds are what this enemy is likely to carry. Any other can still fall.
 func choose(rank: int,kinds:=[]) -> int:
 	var level := grade(rank)
-	var all := range(FINDS.size()).filter(func(id): return FINDS[id][2]==level)
+	var mine := cap()
+	var all := range(FINDS.size()).filter(func(id): return FINDS[id][2]==level and (id==mine or id not in CAPS.values()))
 	var apt := all.filter(func(id): return FINDS[id][1] in kinds)
 	if not apt.is_empty() and randf()<.6:
 		all = apt

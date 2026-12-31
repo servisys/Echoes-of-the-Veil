@@ -47,11 +47,10 @@ const PLAIN := {0:"Weapon0",1:"Weapon1",2:"Weapon2",4:"Weapon4",5:"Weapon5",10:"
 
 # 1 a hat, 2 a hood, that the hair has to make room for.
 static func hat(job: int) -> int:
-	if job<0:
-		return 0
-	if job==1:
-		return 1
-	return {"HdHood":2,"HdCowl":2,"HdVeil":2,"HdWolf":2,"HdBeret":1,"HdTricorn":1}.get(Garb.SETS[job][1],0)
+	return 0 if job<0 else room("Head1" if job==1 else Garb.SETS[job][1])
+
+static func room(piece: String) -> int:
+	return {"Head1":1,"HdHood":2,"HdCowl":2,"HdVeil":2,"HdWolf":2,"HdBeret":1,"HdTricorn":1}.get(piece,0)
 const Garb = preload("res://garb.gd")
 # How high the hair is seen under what the class wears on its head.
 static func brim(job: int) -> float:
@@ -108,7 +107,7 @@ static func cape(mesh: Mesh) -> Mesh:
 # Called whenever the outfit is drawn, so an unchanged one costs a comparison.
 static func wear(look: Node3D,job: int,helm: bool,armed: bool,rough:=false):
 	var clad: Array = look.clad
-	var state := [job,helm,armed,rough,clad.duplicate(),look.hatted]
+	var state := [job,helm,armed,rough,clad.duplicate(),look.hat]
 	if look.calling==state:
 		return
 	look.calling = state
@@ -122,8 +121,8 @@ static func wear(look: Node3D,job: int,helm: bool,armed: bool,rough:=false):
 	var pieces := []
 	if clad[Garb.CHEST]:
 		pieces.append([kit.get("hip",""),"pelvis"])
-	if not helm and look.hatted:
-		pieces.append([kit.get("head",""),"Head"])
+	if not helm:
+		pieces.append([kit.get("head","") if look.hat=="own" else (look.hat if look.hat.begins_with("Head") else ""),"Head"])
 	for spot in pieces:
 		var id: String = spot[0]
 		if id=="" or not id.begins_with("+") and not shape(id):

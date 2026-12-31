@@ -1,9 +1,10 @@
 extends SceneTree
 
 # The first gear of a class, made by art/forged.py:
-# godot --script res://tests/capture_forged.gd -- <looks|gear|poses|start|road|found> <picture.png> [turn] [class] [bare]
+# godot --script res://tests/capture_forged.gd -- <looks|gear|poses|start|road|found|caps> <picture.png> [turn] [class] [bare]
 # looks: every origin, man and woman. gear: with things found on the road.
 # poses: moments of the animations. start: with nothing found, every class.
+# caps: the headgear of the nine classes, every people twice.
 # found: every class with a blade, boots, a breastplate and gauntlets.
 # road: one class as it finds things, a man above and a woman below.
 const Heroes = preload("res://heroes.gd")
@@ -20,7 +21,7 @@ func run():
 	var a := OS.get_cmdline_user_args()
 	var mode: String = a[0]
 	var job: String = a[3] if a.size()>3 else "guerriero"
-	var count: int = {"looks":24,"start":21,"found":21}.get(mode,14)
+	var count: int = {"looks":24,"start":21,"found":21,"caps":28}.get(mode,14)
 	var columns := 8 if mode=="looks" else 7
 	var size := Vector2(360,520)
 	var grid := GridContainer.new(); grid.columns = columns; root.add_child(grid)
@@ -31,6 +32,9 @@ func run():
 		p.whole = mode in ["looks","poses"] and a.size()<5
 		var face = Visage.plain(); face[Visage.SEX] = i/columns if mode=="road" else i%2
 		p.path.visage = face
+		if mode=="caps":
+			p.path.origin = i%12; p.loot.worn[1] = 40+(i+i/12)%9; p.loot.worn[2] = 11
+			p.path.choose(preload("res://vocations.gd").ALL.keys()[p.loot.CAPS.find_key(p.loot.worn[1])])
 		if mode=="found":
 			p.satchel.weapon = 1; p.satchel.boots = true; p.loot.worn[2] = 11; p.loot.worn[3] = 16
 		if mode in ["gear","road"]:

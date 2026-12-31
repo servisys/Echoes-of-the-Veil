@@ -178,6 +178,7 @@ func _ready():
 		process_mode = PROCESS_MODE_DISABLED
 		return
 	path.teach = Ranks.share.bind(self)
+	loot.trade = path.attire
 	add_child(land)
 	hero = land.figure(Valley.START,"419855","79fff1")
 	hero.look = preload("res://champion.gd").attach(hero,"hero")

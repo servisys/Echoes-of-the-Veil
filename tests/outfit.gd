@@ -161,10 +161,34 @@ func run():
 	assert("HdHood" in Garb.choice(look,2,false,false) and look.extras.is_empty())
 	g.loot.worn[1] = 7
 	look.outfit(g)
-	assert(not look.hatted and look.extras.size()==1)
+	assert(look.hat=="" and look.extras.size()==1)
 	g.loot.worn[1] = -1
 	g.path.choose("guerriero")
 	g.path.job = 0
+	# The headgear of the nine classes: worn by its own class or by another, and
+	# light enough to leave the ears free. It never falls to the wrong class.
+	assert(Garb.CAPS.keys()==g.loot.CAPS.values() and not g.loot.CAPS.keys().any(func(at): return Garb.CAPS[g.loot.CAPS[at]]!=(Garb.SETS[at][1] if at!=1 else "Head1")))
+	for at in g.loot.CAPS:
+		var id: int = g.loot.CAPS[at]
+		assert(g.loot.FINDS[id][1]==1 and g.loot.FINDS[id][2]==1)
+		for own_class in [true,false]:
+			g.path.choose(Vocations.ALL.keys()[at if own_class else 0])
+			g.loot.worn[1] = id
+			look.outfit(g)
+			var shown: bool = Garb.CAPS[id] in Garb.choice(look,g.path.attire(),false,false) or look.badges.any(func(b): return b.find_child(Garb.CAPS[id],true,false))
+			assert(shown and look.extras.is_empty())
+			assert(g.loot.cap()==(id if own_class else -1))
+			assert((id in g.satchel.wares(g,0))==own_class and not id in g.satchel.wares(g,1))
+			var fell := {}
+			for i in 600:
+				fell[g.loot.choose(g.loot.CHOSEN)] = true
+			for other in g.loot.CAPS.values():
+				assert(not other in fell or other==id and own_class)
+			assert(not own_class or id in fell)
+	g.path.choose("ladro")
+	g.loot.worn[1] = -1
+	look.outfit(g)
+	assert(look.hat=="" and not Garb.choice(look,2,false,false).any(func(id): return id.begins_with("Hd")))
 	# Leather gloves are gloves: the bracers come with better ones.
 	g.loot.worn[3] = 15
 	look.outfit(g)

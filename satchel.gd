@@ -230,6 +230,11 @@ func equip_charm(g,id: int):
 		charm = before
 	apply(g)
 
+# Rugo also keeps the headgear of who asks.
+static func wares(g,merchant: int) -> Array:
+	var cap: int = g.loot.cap()
+	return WARES[merchant]+([cap] if merchant==0 and cap>=0 else [])
+
 func nearby(g) -> int:
 	if g.party or g.spirit or g.archive.inside(g):
 		return -1
@@ -268,7 +273,7 @@ func buy(g,merchant: int,item: int) -> bool:
 
 # Finds sold at the counters. One of each: copies come from the enemies.
 func acquire(g,merchant: int,id: int) -> bool:
-	if merchant not in [0,1] or nearby(g)!=merchant or id not in WARES[merchant] or not safe(g):
+	if merchant not in [0,1] or nearby(g)!=merchant or id not in wares(g,merchant) or not safe(g):
 		return false
 	var price: int = COST[g.loot.FINDS[id][2]]
 	if g.loot.owned[id] or coins<price:
