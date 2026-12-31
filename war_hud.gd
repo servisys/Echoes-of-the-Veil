@@ -169,8 +169,9 @@ func _draw():
 	if not g:
 		return
 	g.duel.below = 0.
-	super._draw()
+	# First, so that what stands on the hero finds its place below them.
 	party_frames()
+	super._draw()
 	over = -1
 	if g.skin.arranged==0:
 		var mouse := get_global_mouse_position()

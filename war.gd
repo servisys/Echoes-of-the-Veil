@@ -805,7 +805,7 @@ func moment(g,key: int) -> String:
 		KEY_V: return "sta lanciando "+singer(g).chant if g.parry_wait<=0. and singer(g) else ""
 		KEY_L: return "via dalla terra che brucia" if Lore.threat(g,1.) else ""
 		KEY_H: return "sei sotto metà vita" if g.health<45 else ""
-		KEY_J: return "raccogli "+res(g)[0]
+		KEY_J: return "raccogli "+res(g)[0] if bill(g,key)<=0. else "tieni il ritmo"
 		KEY_K:
 			if primed(g,f):
 				return "adesso rende al massimo"
@@ -1077,7 +1077,7 @@ func share(g,foe) -> float:
 	var n := 0
 	if not g.raid.on():
 		n = band().size()
-	return super.share(g,foe)/(1.+.62*n)/(1. if novice(g) or g.raid.on() else HARDY[Rules.tier(g,foe)])
+	return super.share(g,foe)/(1.+.08*n)/(1. if novice(g) or g.raid.on() else HARDY[Rules.tier(g,foe)])
 
 # The chapter where a character wakes has its own pace, waves by the clock
 # and lone heroes with four abilities: there nobody stands longer or calls.

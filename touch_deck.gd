@@ -123,7 +123,7 @@ func offered(key: int) -> bool:
 		return true
 	if key==KEY_X and g.duel.tactical and g.duel.fighting:
 		return false
-	if not g.buttons[key].visible or g.duel.on and not g.duel.known(g,key):
+	if not g.buttons.has(key) or not g.buttons[key].visible or g.duel.on and not g.duel.known(g,key):
 		return false
 	var text: String = g.buttons[key].text
 	if key==KEY_E:
