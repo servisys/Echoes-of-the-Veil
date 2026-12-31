@@ -104,7 +104,10 @@ var arts := preload("res://arts.gd").new()
 # The rules of the class, its path and its evolution.
 var craft := preload("res://solo_arena.gd").new()
 # The slow fight, only in its own trial.
-var duel := preload("res://duel.gd").new()
+const Duel = preload("res://duel.gd")
+# The tactical combat, or the slow fight it grew from (Opzioni). The trials of
+# the slow fight and the groups (party.gd) keep their own.
+var duel: Duel = Duel.new() if Duel.classic() else preload("res://war.gd").new()
 var atlas := preload("res://atlas.gd").new()
 var combat_zoom := 0.0
 var remaining := {}
@@ -217,7 +220,7 @@ func _ready():
 	land.debris.build(self)
 	# A separate save lets the owner try a chapter without finishing the story.
 	var trial: String = land.road.trial()
-	if trial=="scontro":
+	if trial in ["scontro","tattica"]:
 		# Always from the start, with nothing to save.
 		file = ""
 	elif trial:
@@ -730,6 +733,8 @@ func attack(special: bool):
 		if special and not party and foes[z].apart>0. and foes[z]!=chosen:
 			# Whoever has been sent out of the fight is left in peace.
 			continue
+		if special and duel.on and duel.narrow and foes[z]!=chosen:
+			continue
 		if (special and near(actor.position,radius)) or (not special and actor==target):
 			wave.targets[z] = actor.get_instance_id()
 	if special:
@@ -840,7 +845,7 @@ func resolve_contact(wave,z,distance: float):
 		damage = int(damage*Dice.double(self))
 	if payload.finisher:
 		heal(loot.bonus(self,"sangue"))
-	if payload.finisher and path.owned[0] and not forms.beast() and (not duel.on or f.cracks==2):
+	if payload.finisher and path.owned[0] and not forms.beast() and (not duel.on or duel.sealing(f)):
 		resonance = 5.
 		say("Sigillo di bronzo • Eco +12 per 5 s")
 	if payload.finisher and payload.pair in [Relics.BASTION,Relics.CURRENT]:
@@ -882,7 +887,7 @@ func resolve_contact(wave,z,distance: float):
 			save()
 			return
 	if not payload.has("art") and remaining[z]>0:
-		craft.landed(z,payload.finisher,special)
+		duel.tell_class(self,z,payload,special)
 	heft.contact(self,f.actor,strong,special,Color(impact.COLORS[payload.job] if special else "ffbc67"),remaining[z]<=0)
 	if special:
 		impact.sigils.burst(land,f.actor.position,payload.job,Color(impact.COLORS[payload.job]),sqrt(f.actor.scale.y),payload.charged)
@@ -1390,6 +1395,9 @@ func action(key):
 			save()
 		KEY_5,KEY_6,KEY_7: battle_bar.activate(key-KEY_1)
 		KEY_8,KEY_9,KEY_5+5,KEY_5+6: battle_bar.activate(key)
+		901,902,903,904,905,906:
+			if duel.tactical:
+				duel.press(self,key)
 		KEY_H:
 			if not duel.on or duel.known(self,KEY_H):
 				satchel.sip(self)
@@ -1495,6 +1503,15 @@ func _input(event):
 			battle_bar.clear()
 			clear_attacks()
 			stop_look()
+			get_viewport().set_input_as_handled()
+			return
+		if duel.tactical and event.shift_pressed and event.physical_keycode>=KEY_1 and event.physical_keycode<=KEY_6:
+			# The second row. By place on the keyboard: with Maiusc a digit is a sign.
+			action(901+event.physical_keycode-KEY_1)
+			get_viewport().set_input_as_handled()
+			return
+		if duel.tactical and event.alt_pressed and event.physical_keycode>=KEY_1 and event.physical_keycode<=KEY_5:
+			duel.command(self,duel.ORDERS[event.physical_keycode-KEY_1])
 			get_viewport().set_input_as_handled()
 			return
 		var far_: int = {KEY_8:KEY_8,KEY_9:KEY_9,KEY_0:KEY_5+5,KEY_APOSTROPHE:KEY_5+6,KEY_MINUS:KEY_5+6}.get(event.keycode,0)
@@ -1912,7 +1929,7 @@ func _physics_process(dt):
 	pace = move_toward(pace,1. if sprint and dir.length()>.05 else 0.,dt*5.)
 	var speed := lerpf(8.1,10.6,pace) if forms.beast() or passage.walking else 5.4*lerpf(1.,Motion.RUN,pace)
 	var velocity := facing*roll_step if roll_step>0. else dir*speed*(Motion.BACKPEDAL if backward else 1.)
-	velocity = arts.steer(velocity*(craft.speed() if roll_step<=0. else 1.),dt)
+	velocity = arts.steer(velocity*(duel.tread()*craft.speed() if roll_step<=0. else 1.),dt)
 	var previous := hero.position
 	if ride.active():
 		ride.carry(self,dt,dir)

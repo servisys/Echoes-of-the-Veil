@@ -135,6 +135,7 @@ const DOSES := ["veleno","vibra","torpore"]
 const EARLY := {"vibra":1.,"condanna":1.}
 # No enemy has this key.
 const HERO := -1000000
+const Kits = preload("res://war_kits.gd")
 var g
 # The longest each entry has been seen to last, to draw how much is gone.
 var longest := {}
@@ -149,7 +150,7 @@ func turn():
 	passing = {}
 
 static func gift(id: String) -> Array:
-	return GIFTS.get(id,GIFTS.get(id.get_slice(".",1),[]) if "." in id else [])
+	return Kits.face(id) if Kits.face(id) else GIFTS.get(id,GIFTS.get(id.get_slice(".",1),[]) if "." in id else [])
 
 static func harm(id: String) -> Array:
 	return HARMS.get(id,[])
@@ -198,6 +199,10 @@ func on_hero() -> Array:
 		put(list,["Coro","music-note","ffe08a"],g.chorus.blessing,false)
 	if duel.shell>=1.:
 		put(list,["Riparo","shield","d8ecff"],duel.lasting,false,int(duel.shell))
+	if duel.tactical:
+		for id in duel.woes:
+			var w: Array = duel.Rules.WOES[id]
+			put(list,w,duel.woes[id].left,true,int(duel.woes[id].n) if duel.woes[id].n>1. else 0)
 	if not g.craft.active:
 		return measure(HERO,list)
 	var c = g.craft.c
@@ -229,6 +234,9 @@ func on_foe(f,still:=true) -> Array:
 		put(list,["Isolato","link-variant","b8c0ff"],f.apart,true)
 	elif still and f.root>.15:
 		put(list,["Fermo","lock","9fe8ff"],f.root,true)
+	if g.duel.tactical:
+		for id in f.held:
+			put(list,g.duel.Rules.HOLDS[id],f.held[id][0],not id in ["feroce_t","scudo_t","difeso"])
 	# What the gifts of a champion are doing now: ranks.gd.
 	if f.gifts and g.Ranks.has(f,g.Ranks.ARMOUR) and f.bare>0.:
 		put(list,["Corazza aperta","shield","ffb04a"],f.bare,true)
@@ -253,12 +261,15 @@ func on_foe(f,still:=true) -> Array:
 		return measure(k,list)
 	var c = g.craft.c
 	for id in c.marks.get(k,{}):
+		if Kits.face(id):
+			put(list,Kits.face(id),c.marks[k][id].left,true,int(c.marks[k][id].n) if c.marks[k][id].n>1. else 0)
+			continue
 		var m: Dictionary = c.marks[k][id]
 		if not id in HIDDEN and m.n>0.:
 			put(list,MARKS.get(id,[]),maxf(0.,m.left-EARLY.get(id,0.)),true,int(m.n) if id in DOSES else 0)
 	for d in c.dots:
 		if d.k==k:
-			put(list,WOUNDS.get(d.id,WOUNDS.get(d.id.get_slice(".",0),[])),d.wait+(d.times-1)*d.every,true)
+			put(list,Kits.face(d.id) if Kits.face(d.id) else WOUNDS.get(d.id,WOUNDS.get(d.id.get_slice(".",0),[])),d.wait+(d.times-1)*d.every,true)
 	for z in c.zones:
 		if GROUNDS.has(z.id) and GROUNDS[z.id][4] and c.flat(z.pos-f.actor.position).length()<=z.r:
 			put(list,GROUNDS[z.id],z.left,true)

@@ -64,6 +64,10 @@ func approach(game,goal: Vector3,step: float):
 		actor.position = game.land.walkable(actor.position,next)
 
 func stagger():
+	if stone:
+		return
+	weave = ""
+	firm = false
 	if underworld and key in [-5,-16] and wind>0.:
 		actor.animate(0.,0.,0.)
 	wind = 0.
@@ -492,6 +496,10 @@ func tick(game,dt: float) -> bool:
 	if underworld and key in [-30,REAPER]:
 		furious = game.remaining[key]<=game.descent.HEALTH[key]/2
 	var pace: float = game.duel.pace(self)
+	if game.duel.tactical and game.duel.mind(game,self,dt):
+		return false
+	# Whom it goes for: the hero, or a companion who has drawn it.
+	var aim: Vector3 = game.duel.prey(game,self) if game.duel.on else game.hero.position
 	wait -= dt*pace
 	clock += dt
 	if collector:
@@ -557,19 +565,20 @@ func tick(game,dt: float) -> bool:
 	if hunted and reach>6.5 and (collector or key in [Passage.WEST,Passage.EAST]):
 		# Whoever was struck from afar does not stop at the edge of its own blow.
 		reach = 6.5
-	if game.near(actor.position,reach):
+	if actor.position.distance_to(aim)<=reach:
 		if wait<=0:
-			if actor.position.distance_squared_to(game.hero.position)>.0001:
-				actor.look_at(game.hero.position)
-			game.duel.compose(game,self,game.hero.position)
-		elif game.duel.jab(game,self,actor.position.distance_to(game.hero.position)):
+			if actor.position.distance_squared_to(aim)>.0001:
+				actor.look_at(aim)
+			game.duel.compose(game,self,aim)
+		elif game.duel.jab(game,self,actor.position.distance_to(aim)):
 			return true
 	elif hunted:
-		var goal: Vector3 = game.hero.position
+		var goal: Vector3 = aim
 		if actor.position.distance_squared_to(goal)>.0001:
 			actor.look_at(goal)
 		# As fast as the others against who fights from afar (husk.gd).
-		approach(game,goal,dt*(4.7 if game.duel.far(game) and not game.near(actor.position,reach+1.) else 2.35))
+		var usual: float = 4.7 if game.duel.far(game) and not game.near(actor.position,reach+1.) else 2.35
+		approach(game,goal,dt*(game.duel.gait(game,self,usual,actor.position.distance_to(aim)) if game.duel.tactical else usual))
 	elif key not in [Passage.WEST,Passage.EAST] and not collector and game.near(actor.position,20 if underworld else 10):
 		actor.look_at(game.hero.position)
 		actor.position = game.land.walkable(actor.position,actor.position.move_toward(game.hero.position,dt*2.35))

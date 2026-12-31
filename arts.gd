@@ -105,7 +105,7 @@ func use(g,slot: int):
 		return
 	if wait(g,slot)>0. or g.roll>0. or leap>0. or g.path.job<0:
 		return
-	if g.duel.on and (g.duel.gcd>0. or g.duel.refuse(g,KEY_5+slot)):
+	if g.duel.on and g.duel.barred(g,KEY_5+slot):
 		return
 	if spec(g,slot).is_empty():
 		return
@@ -198,8 +198,7 @@ func hit(g,key: int,amount: float,stun:=0.,far:=true,tag:="ferro"):
 	if far:
 		look.pause = held
 	if stun>0. and g.foes.has(key):
-		f.stagger()
-		f.root = maxf(f.root,stun)
+		g.duel.daze(g,f,stun)
 
 func bleed(key: int,amount: float,times: int,every: float,tint: Color,id:="lama"):
 	wounds.append({"id":id,"key":key,"amount":amount,"times":times,"every":every,"wait":every,"tint":tint,"src":"open" if id=="rot" else "art1"})

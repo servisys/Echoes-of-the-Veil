@@ -446,14 +446,17 @@ func teach(title: String,keys: Array,intro:=""):
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		words.add_theme_constant_override("separation",0)
 		row.add_child(words)
-		var price: int = int(g.duel.cost(key))
-		words.add_child(line(g.duel.Lore.title(g,key)+("   •   %d energia"%price if price else ""),TITLE,k.story-5,tint_of(key).lightened(.2)))
+		words.add_child(line(g.duel.Lore.title(g,key)+(price_line(key)),TITLE,k.story-5,tint_of(key).lightened(.2)))
 		words.add_child(line(g.duel.Lore.what(g,key),BOLD,k.story-5,Color("efe3cb")))
 		words.add_child(line("Quando: "+g.duel.Lore.when(g,key),BOLD,k.story-5,Color("ffcf74")))
 	var shut: Button = g.button("Ho capito",g.close)
 	shut.add_theme_font_size_override("font_size",k.answer)
 	shut.custom_minimum_size.y = k.row
 	list.add_child(shut)
+
+func price_line(key: int) -> String:
+	var price: int = int(g.duel.cost(key))
+	return "   •   %d energia"%price if price else ""
 
 func line(text: String,font: Font,pixels: int,tint: Color,middle:=false) -> Label:
 	var words := Label.new()

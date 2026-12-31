@@ -50,6 +50,28 @@ var warned := 0.
 # Seconds for which it is out of the fight.
 var apart := 0.
 var plate_: MeshInstance3D
+# The tactical combat, see war_rules.gd. Hate for the hero (0) and for each
+# companion, whom it goes for, who has called it and for how long.
+var hate := {}
+var quarry := -1
+var fixed_on := 0
+var fixed_left := 0.
+# What holds it, how used to it it is, what it suffers in spite of its size.
+var held := {}
+var tired := {}
+var weak := []
+var known_root := 0.
+var hoarse := 0.
+# Its spells: seconds before each can come back, the one being prepared, its
+# line, whether nothing can interrupt it, whom it is for, how much it hurts.
+var rests := {}
+var weave := ""
+var plan_ := []
+var firm := false
+var on := 0
+var strain := 0.
+# Nothing but an interruption breaks what a great one is preparing.
+var stone := false
 
 func singing() -> bool:
 	return wind>0. and chant!=""
@@ -76,6 +98,7 @@ func force_() -> float:
 
 func age(dt: float):
 	light = false
+	strain = 0.
 	fading = maxf(0.,fading-dt)
 	if fading<=0.:
 		cracks = 0

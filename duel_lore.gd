@@ -126,6 +126,8 @@ static func intro(g) -> String:
 	return "%s • %s\n%s"%[g.path.trade(),stance(g).role,stance(g).how]
 
 static func title(g,key: int) -> String:
+	if g.duel.tactical and key in g.duel.BAR:
+		return g.duel.row(g,key)[g.duel.Kits.NAME]
 	if key in [KEY_J,KEY_K]:
 		return main_(g,key)[0]
 	return KEYS[key][0] if KEYS.has(key) else g.arts.spec(g,key-KEY_5)[1]
@@ -135,16 +137,22 @@ static func shown(g,key: int) -> String:
 	return page(g).duel.open[NAME] if key==KEY_J else (page(g).duel.burst[NAME] if key==KEY_K else title(g,key))
 
 static func what(g,key: int) -> String:
+	if g.duel.tactical and g.duel.words(g,key):
+		return g.duel.words(g,key)[0]
 	if key in [KEY_J,KEY_K]:
 		return main_(g,key)[5]
 	return KEYS[key][1] if KEYS.has(key) else art(g,key)[2]
 
 static func when(g,key: int) -> String:
+	if g.duel.tactical and g.duel.words(g,key):
+		return g.duel.words(g,key)[1]
 	if key in [KEY_J,KEY_K]:
 		return main_(g,key)[6]
 	return KEYS[key][2] if KEYS.has(key) else art(g,key)[3]
 
 static func price(g,key: int) -> float:
+	if g.duel.tactical:
+		return g.duel.bill(g,key)
 	if key in [KEY_J,KEY_K]:
 		return eased(g,main_(g,key)[3],"open" if key==KEY_J else "burst")
 	if not key in CRAFTS:
@@ -169,6 +177,8 @@ static func urgency(g,key: int) -> int:
 
 # Seconds before an ability can be used again.
 static func rest(g,key: int) -> float:
+	if g.duel.tactical and key in g.duel.BAR:
+		return g.duel.waits(g,key)
 	match key:
 		KEY_K: return g.echo if g.echo>0. or g.echo_available() else 99.
 		KEY_V: return g.parry_wait if g.duel.singer(g) else (0. if g.duel.Tactics.spare(g) else g.parry_wait)
@@ -179,6 +189,8 @@ static func rest(g,key: int) -> float:
 
 # Why this is the moment for an ability, or nothing when it is not.
 static func moment(g,key: int) -> String:
+	if g.duel.tactical:
+		return g.duel.moment(g,key)
 	var d = g.duel
 	var f = g.battle_bar.current()
 	if not f or not d.fighting:
@@ -336,6 +348,8 @@ static func bleeding(g,f) -> bool:
 
 # The one thing to do now: key, reason. Key 0 is a reason to wait.
 static func advise(g) -> Array:
+	if g.duel.tactical:
+		return g.duel.advise(g)
 	var d = g.duel
 	if d.hushed(g):
 		return [0,"Non rispondere: resta fermo finché chiama"]

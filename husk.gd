@@ -222,6 +222,10 @@ func _init(land,id: int,role: int,place: Vector3,seed_value: int):
 	Omen.lay(actor,warning,paint,Omen.COLD if kind in [MOURNER,SHADE,MASTER,STATUE,REFLECTION,TWIN,HELM] else Omen.FIRE)
 
 func stagger():
+	if stone:
+		return
+	weave = ""
+	firm = false
 	wind = 0.
 	swing = 0.
 	chant = ""
@@ -455,7 +459,7 @@ func tick(g,dt: float) -> bool:
 	break_wait = maxf(0.,break_wait-dt)
 	age(dt)
 	# The squire of a healer draws the enemies on himself.
-	var aim: Vector3 = g.duel.prey(g) if mark==g.hero.position else mark
+	var aim: Vector3 = g.duel.prey(g,self) if mark==g.hero.position else mark
 	var span: float = actor.position.distance_to(aim)
 	var pace: float = g.duel.pace(self)
 	if usual:
@@ -482,6 +486,8 @@ func tick(g,dt: float) -> bool:
 			actor.look.follow(actor,paused,0.,0.,0.,0.,0.)
 			actor.recoil = maxf(0.,actor.recoil-paused)
 			return false
+	if g.duel.tactical and g.duel.mind(g,self,dt):
+		return false
 	wait -= dt*pace
 	if swing>0. and wind<=0.:
 		return g.duel.swinging(g,self,dt)
@@ -532,6 +538,8 @@ func tick(g,dt: float) -> bool:
 			Ranks.landed(g,self)
 		return hit
 	var arm: float = g.duel.Tactics.arm(self,REACH[kind] if kind!=SHADE or shade!=1 else 8.)
+	if g.duel.tactical:
+		arm = g.duel.arm_of(g,self,arm,aim)
 	var stray := leash if leash else (LEASH if kind<HERALD else COURT)
 	if not alert:
 		alert = gap<notice*g.land.sides.veil()*g.ride.hush() and actor.position.distance_to(post)<stray
@@ -549,6 +557,8 @@ func tick(g,dt: float) -> bool:
 		face(aim,dt)
 		if g.duel.far(g) and span>arm+1.:
 			speed = maxf(speed,4.7)
+		if g.duel.tactical:
+			speed = g.duel.gait(g,self,speed,span)
 		if span<=arm:
 			if wait<=0. and g.duel.turn(g,self):
 				g.duel.compose(g,self,aim)
