@@ -38,6 +38,9 @@ func run():
 	g.CharacterSheet.open(g,6)
 	assert(g.panel.find_child("Quests",true,false).get_child_count()==Quests.list(g).size()+Quests.CALLS)
 	if args:
+		var rows: Control = g.panel.find_child("Quests",true,false)
+		await process_frame
+		(rows.get_parent() as ScrollContainer).ensure_control_visible(rows.get_child(-1))
 		for i in 6:
 			await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(args[0])
