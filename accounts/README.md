@@ -104,7 +104,7 @@ npx wrangler d1 migrations apply echoes-prova --env prova --remote
 npx wrangler deploy --env prova --assets <cartella della pagina>
 ```
 
-Il nome `echoes-prova.layertre.it` lo crea il Worker, perché la zona è su Cloudflare. La cartella della pagina è la parte leggera del sito: una risorsa del Worker non può superare 25 MiB, quindi i pacchetti del gioco e `index.wasm` stanno altrove. L'ambiente di produzione è già in `wrangler.jsonc`, ma non è aperto: vedi [Il giorno della produzione](#il-giorno-della-produzione).
+Il nome `echoes-prova.layertre.it` lo crea il Worker, perché la zona è su Cloudflare. La cartella della pagina è la parte leggera del sito: una risorsa del Worker non può superare 25 MiB, quindi i pacchetti del gioco e `index.wasm` stanno altrove. L'ambiente di produzione è aperto dal 31 dicembre 2026: vedi [Il giorno della produzione](#il-giorno-della-produzione).
 
 `GET /api/salute` dice se il Worker e il database stanno bene. `npx wrangler rollback --env prova` torna alla versione precedente del Worker, e `npx wrangler d1 time-travel` a un momento precedente del database.
 
@@ -124,14 +124,14 @@ La schermata d'avvio offre anche le app da installare. `VEIL_APPS` è la cartell
 
 ## Il giorno della produzione
 
-Solo con il sì esplicito del proprietario. La produzione ha indirizzo, database e limiti suoi; con la prova condivide soltanto le due app di Entra. I personaggi della prova non passano da soli: si portano con Esporta e Importa.
+Aperta il 31 dicembre 2026 con la 0.1.364.202, con il sì del proprietario; i passi da fare una volta sola sono fatti, salvo l'accordo con Contabo, rimandato da lui, e il rimando dal vecchio indirizzo. La produzione ha indirizzo, database e limiti suoi; con la prova condivide soltanto le due app di Entra. I personaggi della prova non passano da soli: si portano con Esporta e Importa.
 
 Prima, una volta sola:
 
 1. L'informativa è approvata (30 dicembre 2026). Con Contabo l'accordo sui dati personali va concluso a mano: nel suo pannello, Data Processing Agreement.
 2. In Entra `https://echoes.layertre.it/accesso/` è tra gli indirizzi di ritorno, di tipo Single-page application, in tutte e due le app: Layer3 Giochi e quella aziendale.
 3. Su Cloudflare un record A `echoes-vps`, solo DNS, verso il VPS. Sul VPS `bash install.sh produzione echoes-vps.layertre.it echoes.layertre.it`.
-4. `npx wrangler d1 create echoes-produzione --jurisdiction=eu`; il suo ID prende il posto di `DA-CREARE` in `wrangler.jsonc`. Finché c'è quella parola niente si può pubblicare.
+4. `npx wrangler d1 create echoes-produzione --jurisdiction=eu`; il suo ID è in `wrangler.jsonc`.
 
 Poi, a ogni versione:
 
