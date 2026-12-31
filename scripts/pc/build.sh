@@ -51,6 +51,7 @@ cd "$work/game"
 say 'Game'
 godot --headless --import >"$out/log/import.txt" 2>&1 || run import godot --headless --import
 mkdir -p build "$work/copy" "$work/site" "$work/plain"
+run steady godot --headless --script scripts/steady.gd
 run web godot --headless --export-release Web
 git archive HEAD | tar -x -C "$work/copy"
 run phone bash scripts/phone_pack.sh "$work/copy" "$PWD/build/phone.pck"
