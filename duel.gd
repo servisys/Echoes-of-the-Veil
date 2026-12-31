@@ -1207,6 +1207,10 @@ func tread() -> float:
 func enroll(_g,foe):
 	Tactics.enlist(foe)
 
+# How far off the hero is noticed, for what the class is doing.
+func quiet() -> float:
+	return 1.
+
 # What time gives back.
 func breathe(g,dt: float):
 	energy = minf(FULL,energy+dt*(role(g).ease if fighting else EASE))

@@ -119,6 +119,10 @@ static func weapon(g) -> String:
 	return "sword" if g.path.job<0 else stance(g).weapon
 
 static func main_(g,key: int) -> Array:
+	if g.duel.tactical and g.duel.rowed(g,key):
+		var r: Array = g.duel.row(g,key)
+		var K = g.duel.Kits
+		return [r[K.NAME],r[K.ICON],r[K.TINT],r[K.PRICE],r[K.CAST],r[K.WHAT],r[K.WHY],{}]
 	return stance(g).open if key==KEY_J else stance(g).burst
 
 # What a class is, over the first page that teaches it.

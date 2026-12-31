@@ -390,7 +390,8 @@ static func finish(g,f) -> bool:
 static func strike(g,f,who: int,hurt: float) -> bool:
 	f.strain = hurt*force(g,f)
 	if who==0:
-		return true
+		# A class may have put something else where the blow falls.
+		return g.duel.heart==null or not g.duel.heart.fooled(f,hurt)
 	g.duel.band()[who-1].wound(g,maxi(1,int(float(harm(f))*f.strain*g.duel.SCALE)))
 	return false
 

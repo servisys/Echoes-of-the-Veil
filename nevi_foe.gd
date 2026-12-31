@@ -92,7 +92,7 @@ func tick(g,dt: float) -> bool:
 		# Still as the ice, but it listens.
 		var gap: float = actor.position.distance_to(g.hero.position)
 		actor.visible = gap<46.
-		alert = gap<notice*g.land.sides.veil()*g.ride.hush()
+		alert = gap<notice*g.land.sides.veil()*g.ride.hush()*g.duel.quiet()
 		return false
 	if rising>0.:
 		rising = maxf(0.,rising-dt/.8)

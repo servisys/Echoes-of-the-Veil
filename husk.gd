@@ -542,7 +542,7 @@ func tick(g,dt: float) -> bool:
 		arm = g.duel.arm_of(g,self,arm,aim)
 	var stray := (leash if leash else (LEASH if kind<HERALD else COURT))*(2.2 if pressed>0. else 1.)
 	if not alert:
-		alert = gap<notice*g.land.sides.veil()*g.ride.hush() and actor.position.distance_to(post)<stray
+		alert = gap<notice*g.land.sides.veil()*g.ride.hush()*g.duel.quiet() and actor.position.distance_to(post)<stray
 	elif actor.position.distance_to(post)>stray or gap>maxf(NOTICE*2.,stray-6.) and kind!=SOLDIER:
 		# Too far from the grave: walk back and forget the wounds.
 		alert = false

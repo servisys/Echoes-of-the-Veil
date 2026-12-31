@@ -11,7 +11,7 @@ const Glow = preload("res://passage.gd")
 const Foley = preload("res://foley.gd")
 const TINT := {"ferro":"ffc890","fuoco":"ff7a2e","gelo":"9adcff","fulmine":"c8b8ff","arcano":"9aa8ff","luce":"ffe08a","natura":"9be070","ombra":"a080e8","sangue":"ff3048","morte":"8fffc0","sogno":"c090ff","vuoto":"6ae0ff","anima":"b8e4ff","":"ffe8c0"}
 # Circles that stay on the ground, and how strongly they show.
-const QUIET := ["ancora","tagliola"]
+const QUIET := ["ancora","tagliola","trap","fumo"]
 var bodies := {}
 var floors := {}
 var flying := []

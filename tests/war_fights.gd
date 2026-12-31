@@ -14,7 +14,12 @@ var yard
 func _initialize():
 	run.call_deferred()
 
+# What a measure asks instead of the command line.
+var forced := {}
+
 func option(name: String,usual:="") -> String:
+	if forced.has(name):
+		return forced[name]
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--"+name+"="):
 			return a.get_slice("=",1)
@@ -35,6 +40,11 @@ func ready_(id: String,level: int,row: int,mates: Array):
 	var d = g.duel
 	g.close()
 	yard.pick(g,id,level,false)
+	if option("spec"):
+		g.path.spec = Vocations.page(id).specs.keys()[int(option("spec"))] if level>2 else ""
+		g.path.forget()
+		g.CharacterSheet.Trade.Talents.plant(g.path)
+		g.craft.sync(g)
 	d.company = mates
 	yard.restart(g,row)
 	for i in 10:
@@ -84,6 +94,11 @@ func fight(id: String,level: int,row: int,style: String,mates:=[]) -> Dictionary
 					way = near_[0].at-here
 		elif f and (f.actor.position.distance_to(here)>d.reach(g,f)-.3 or not d.sight(g,here,f.actor.position)):
 			way = f.actor.position-here
+		if style=="attento" and d.fighting and f and d.heart and not Guide.exposed(g,here) and not d.woes.has("frattura_n"):
+			# Each class has a place of its own where to stand.
+			var post: Vector3 = d.heart.stand(f)
+			if post!=Vector3.INF:
+				way = post-here
 		# Somebody stands in between: round them, as anybody would.
 		still = still+STEP if way.length()>.2 and here.distance_to(from)<.02 else maxf(0.,still-STEP*.5)
 		from = here
@@ -104,17 +119,24 @@ func fight(id: String,level: int,row: int,style: String,mates:=[]) -> Dictionary
 				turn += 1
 			if key:
 				press(key)
+				pressed(key)
 				last = clock
 		used = d.tally.duplicate()
 		g._physics_process(STEP)
+		watch(f,way)
 		clock += STEP
 		hurt += maxi(0,was-g.health)
 		was = g.health
 		low = mini(low,g.health)
 		if flag("trace") and int(clock*30)%30==0 and f and is_instance_valid(f.actor):
+			print(d.heart.panel().map(func(w): return w.get("words","")+str(snappedf(w.get("part",w.get("n",0.)),.01)) if w.kind!="slots" else w.list.map(func(x): return x[0]+str(snappedf(x[3],.1)))) if d.heart else "")
 			print("%3.0f hp%3d %s%3.0f c%s gcd%.1f %s adv[%s: %s] foe%3d%% %s w%.1f q%d gap%.1f %s woes%s procs%s m%s %s"%[clock,g.health,d.res(g)[0].left(3),d.amount(g),snappedf(g.craft.c.pool,.1),d.gcd,d.casting.get("key",""),d.label(g,d.advised) if d.advised else "-",d.reason,100*d.Rules.share(g,f),f.chant if f.wind>0. else "",f.wind,d.Rules.quarry(g,f),f.actor.position.distance_to(here),f.held.keys(),d.woes.keys(),d.procs.keys(),d.squad.map(func(m): return int(m.life)),"|".join(g.foes.values().filter(func(o): return d.engaged(g,o)).map(func(o): return "%s%s %d"%[o.title.left(9),o.get("phase"),100*d.Rules.share(g,o)]))])
 	g.stick = Vector2.ZERO
 	return {"won":row in d.beaten,"time":clock-maxf(0.,began),"left":g.health,"low":low,"hurt":hurt,"used":used,"tonics":3-g.satchel.tonics,"cut":d.broken}
+
+# For who measures more than victory (identity.gd).
+func watch(_f,_way): pass
+func pressed(_key): pass
 
 # Whoever heals first, then the ones who sing, then the weakest.
 func choose():

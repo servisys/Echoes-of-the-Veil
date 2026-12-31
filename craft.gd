@@ -519,10 +519,13 @@ func escort(dt: float):
 		m.left -= dt
 		m.wait -= dt
 		m.act = maxf(0.,m.act-dt)
+		if m.get("idle",false):
+			# It has its own master, or none for now.
+			continue
 		if m.left<=0.:
 			part(m)
 			continue
-		if flat(m.pos-a.me()).length()>30.:
+		if flat(m.pos-a.me()).length()>30. and not m.has("post"):
 			m.pos = a.me()+a.heading().rotated(Vector3.UP,PI*.7)*1.8
 		var k: int = m.prey if alive(m.prey) else a.chosen()
 		if not alive(k) or flat(a.at(k)-a.me()).length()>18.:
@@ -537,8 +540,18 @@ func escort(dt: float):
 			var close := near(m.pos,m.reach)
 			k = close[0] if close else 0
 			way = flat(a.at(k)-m.pos) if k else Vector3.ZERO
-		elif not m.still and way.length()>stop:
+		elif not m.still and not m.has("post") and way.length()>stop:
 			m.pos += way.normalized()*minf(m.speed*dt,way.length()-stop*.9)
+		if m.has("post") and not m.still:
+			# Told where to stand: it goes there, and strikes who comes near.
+			way = flat(m.post-m.pos)
+			if way.length()>.15:
+				m.pos += way.normalized()*minf(m.speed*dt,way.length())
+			var close := near(m.pos,m.reach+.4)
+			k = m.prey if alive(m.prey) and m.prey in close else (close[0] if close else 0)
+			if k:
+				way = flat(a.at(k)-m.pos)
+				stop = m.reach+.4
 		if way.length()>.1:
 			m.face = way.normalized()
 		m.pos.y = a.me().y

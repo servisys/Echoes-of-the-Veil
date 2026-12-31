@@ -10,6 +10,7 @@ extends "res://duel.gd"
 #   war_rules.gd  the enemies: hate, spells, what holds them
 #   war_mate.gd   the companions and their orders
 #   war_hud.gd    what is seen of all this
+#   hearts/       what only one class can do: its mechanic, and its eight keys
 #
 # Conditions of an ability ("holds"): fuori:id[:s] not on the target, or for
 # less than s seconds; su:id[:n] on it; me:id, senza:id[:s] on the hero; pool:n,
@@ -73,8 +74,10 @@ var pulse := 0.
 # What rounding a wound left out, for the next one.
 var crumbs := 0.
 var lent := {}
-var flow_ := {}
 var yard
+# What only this class can do (hearts/heart.gd), and whose it is.
+var heart
+var heart_of := ""
 # Where each ability stands in the second row, by class: the player's order.
 var slots := {}
 
@@ -143,15 +146,38 @@ func fill(g,n: float):
 	if pooled(g):
 		g.craft.c.pool = clampf(g.craft.c.pool+n,0.,g.craft.c.cap)
 	else:
-		energy = clampf(energy+n,0.,FULL)
+		energy = clampf(energy+n,0.,heart.brim() if heart else FULL)
 
 func rested_amount(g) -> float:
 	return 0. if res(g)[3] in ["furia","essenza","pool"] else FULL
 
 func row(g,key: int) -> Array:
-	return kit(g).arts[BAR.find(key)]
+	var r: Array = kit(g).J if key==KEY_J else (kit(g).K if key==KEY_K else kit(g).arts[BAR.find(key)])
+	return heart.turn(r) if heart and heart_of==g.path.vocation else r
+
+# A key whose ability is written in the page of the class.
+func rowed(g,key: int) -> bool:
+	return key in BAR or key in [KEY_J,KEY_K] and g.craft.active
+
+# The mechanic of the class. It listens to the rules of the craft like the
+# class itself, and is born again with another character.
+func attend(g):
+	var who: String = g.path.vocation if g.craft.active else ""
+	if who!=heart_of:
+		heart_of = who
+		if heart and g.craft.c:
+			g.craft.c.rules.erase(heart)
+		heart = load("res://hearts/%s.gd"%who).new() if who else null
+		if heart:
+			heart.duel_ = weakref(self)
+			heart.start(g.craft.c)
+	if heart and not heart in g.craft.c.rules:
+		g.craft.c.rules.append(heart)
 
 func art_key(id: String,g) -> int:
+	for key in [KEY_J,KEY_K]:
+		if rowed(g,key) and row(g,key)[Kits.ID]==id:
+			return key
 	var arts: Array = kit(g).arts
 	for i in arts.size():
 		if arts[i][Kits.ID]==id:
@@ -159,7 +185,7 @@ func art_key(id: String,g) -> int:
 	return 0
 
 func known(g,key: int) -> bool:
-	if key in BAR:
+	if key in BAR or rowed(g,key):
 		return g.craft.active and (g.path.level()>=row(g,key)[Kits.LV])
 	return trial or super.known(g,key)
 
@@ -174,18 +200,24 @@ func far(g) -> bool:
 
 # Seconds the shared pause lasts after an ability.
 func pause_of(g,key: int) -> float:
-	var usual: float = row(g,key)[Kits.PACE] if key in BAR else PAUSE
+	var usual: float = row(g,key)[Kits.PACE] if rowed(g,key) else PAUSE
+	if heart and rowed(g,key):
+		usual = heart.pace(row(g,key)[Kits.ID],usual)
 	if usual<=0.:
 		return 0.
 	return maxf(minf(usual,SHORTEST),usual*(PAUSE/1.5)/quick(g))
 
 # Price in the main resource.
 func bill(g,key: int) -> float:
-	if key in BAR:
-		return 0. if not g.craft.active or free_(g,key) else row(g,key)[Kits.PRICE]
-	match key:
-		KEY_J: return Lore.eased(g,kit(g).j[0],"open") if g.craft.active else 0.
-		KEY_K: return Lore.eased(g,kit(g).k[0],"burst") if g.craft.active else 25.
+	if rowed(g,key):
+		if not g.craft.active or free_(g,key):
+			return 0.
+		var asked: float = row(g,key)[Kits.PRICE]
+		if heart:
+			asked = heart.price(row(g,key)[Kits.ID],asked)
+		return asked if key in BAR or asked<=0. else Lore.eased(g,asked,"open" if key==KEY_J else "burst")
+	if key in [KEY_J,KEY_K]:
+		return 0. if key==KEY_J else 25.
 	if key in Lore.CRAFTS:
 		var plan: Array = Lore.art(g,key)
 		if plan.is_empty() or pooled(g) or key==KEY_7:
@@ -197,14 +229,13 @@ func bill(g,key: int) -> float:
 func pips(g,key: int) -> float:
 	if not g.craft.active:
 		return 0.
-	if key==KEY_K:
-		return kit(g).k[1]
-	return float(row(g,key)[Kits.MORE].get("pool",0.)) if key in BAR and not free_(g,key) else 0.
+	return float(row(g,key)[Kits.MORE].get("pool",0.)) if rowed(g,key) and not free_(g,key) else 0.
 
 func free_(g,key: int) -> bool:
-	return key in BAR and procs.has(row(g,key)[Kits.ID])
+	return rowed(g,key) and procs.has(row(g,key)[Kits.ID])
 
 func price(g):
+	attend(g)
 	for key in [KEY_J,KEY_K]+Lore.CRAFTS+BAR:
 		prices[key] = bill(g,key)
 
@@ -223,19 +254,22 @@ func weapon_pace(g) -> float:
 
 # Seconds an ability takes to leave.
 func casting_time(g,key: int) -> float:
-	if key in BAR:
-		return 0. if free_(g,key) else row(g,key)[Kits.CAST]/quick(g)
+	if rowed(g,key):
+		if free_(g,key):
+			return 0.
+		var usual: float = row(g,key)[Kits.CAST]
+		return (heart.cast_time(row(g,key)[Kits.ID],usual) if heart else usual)/quick(g)
 	return Lore.main_(g,key)[Lore.CAST]/quick(g)
 
 func moving_ok(g,key: int) -> bool:
-	return key in BAR and row(g,key)[Kits.MORE].get("moving",false)
+	return rowed(g,key) and (row(g,key)[Kits.MORE].get("moving",false) or heart!=null and heart.walks(row(g,key)[Kits.ID]))
 
 func waits(g,key: int) -> float:
 	if key==KEY_K:
 		return g.echo if g.echo>0. or g.echo_available() else 99.
-	if key==KEY_J:
+	if key==KEY_J and not rowed(g,key):
 		return 0.
-	if not key in BAR:
+	if not rowed(g,key):
 		return Lore.rest(g,key)
 	if not g.craft.active:
 		return 99.
@@ -245,11 +279,10 @@ func full_wait(g,key: int) -> float:
 	return maxf(1.,fulls.get(row(g,key)[Kits.ID],row(g,key)[Kits.REST]))
 
 func reach_of(g,key: int) -> float:
-	if key==KEY_J:
-		return 0.
-	if key==KEY_K:
-		return burst_reach(g)
-	return row(g,key)[Kits.REACH]
+	if not rowed(g,key):
+		return 0. if key==KEY_J else burst_reach(g)
+	var usual: float = row(g,key)[Kits.REACH]
+	return heart.span(row(g,key)[Kits.ID],usual) if heart else usual
 
 # ------------------------------------------------------- may it be used now
 
@@ -264,7 +297,11 @@ func check(g,key: int,soon:=false) -> String:
 		return "Non ancora"
 	if waits(g,key)>0.:
 		return "%s torna fra %d secondi"%[label(g,key),ceili(waits(g,key))] if waits(g,key)<99. else "Non adesso"
-	var more: Dictionary = row(g,key)[Kits.MORE] if key in BAR else {}
+	var more: Dictionary = row(g,key)[Kits.MORE] if rowed(g,key) else {}
+	if heart and rowed(g,key):
+		var why: String = heart.block(row(g,key)[Kits.ID])
+		if why:
+			return why
 	if more.has("only") and not free_(g,key):
 		return "%s • Aspetta che si accenda"%label(g,key)
 	if not afford(key):
@@ -277,29 +314,26 @@ func check(g,key: int,soon:=false) -> String:
 	if woes.has("muto_n") and (time>0. or more.has("channel") or far(g) and key in [KEY_J,KEY_K]):
 		return "Sei senza voce"
 	var gap: float = reach_of(g,key)
-	if key in [KEY_J,KEY_K] or gap>0.:
+	if key in [KEY_J,KEY_K] and not rowed(g,key) or gap>0.:
 		var f = object(g,key)
 		if not f:
 			return "Serve un secondo nemico entro %d metri"%int(gap) if more.has("altro") else "Scegli un bersaglio"
 		var span: float = f.actor.position.distance_to(g.hero.position)
-		var arm_: float = reach(g,f) if key==KEY_J or key==KEY_K and not far(g) and not wide_(g) else maxf(gap,touch(g,f) if gap<4.5 else 0.)
+		var arm_: float = reach(g,f) if not rowed(g,key) else maxf(gap,touch(g,f) if gap<4.5 else 0.)
 		if span>arm_:
 			return "Troppo lontano • Avvicinati"
 		if span>4.5 and not sight(g,g.hero.position,f.actor.position):
 			return "Non lo vedi • Qualcosa è in mezzo"
 		if more.has("fine") and Rules.share(g,f)>more.fine:
 			return "Solo su chi ha meno del %d%% di vita"%roundi(more.fine*100.)
-	if (time>0. or more.has("channel")) and not more.has("moving") and g.travel().length()>.05:
+	if (time>0. or more.has("channel")) and not moving_ok(g,key) and g.travel().length()>.05:
 		return "Fermati per lanciare "+label(g,key)
 	return ""
-
-func wide_(g) -> bool:
-	return g.craft.active and kit(g).k[3]
 
 # Whom an ability is for: the chosen enemy, or the best of the others.
 func object(g,key: int):
 	var f = g.battle_bar.current()
-	if key in BAR and row(g,key)[Kits.MORE].has("altro"):
+	if rowed(g,key) and row(g,key)[Kits.MORE].has("altro"):
 		var best = null
 		var most := -INF
 		for o in g.foes.values():
@@ -370,10 +404,16 @@ func press(g,key: int):
 	if key==KEY_K and worldly(g,key):
 		super.press(g,key)
 		return
-	if key in [KEY_J,KEY_K] and not g.battle_bar.current():
+	if key==KEY_J and heart and not fighting and not g.battle_bar.current() and not within(g,maxf(9.,reach_far(g))):
+		# With nobody to strike, the class does what it does with the world.
+		heart.roam(g)
+		return
+	if key in [KEY_J,KEY_K] and not g.battle_bar.current() and not (rowed(g,key) and reach_of(g,key)<=0.):
 		g.arts.aim(g,maxf(9.,reach_far(g)))
 		if not g.battle_bar.current():
 			return
+	if heart and not casting.is_empty() and rowed(g,key) and heart.bend(row(g,key)[Kits.ID]):
+		return
 	if later_(g,key):
 		return
 	early = 0
@@ -428,7 +468,7 @@ func go(g,key: int):
 	slowed = 0
 	if f:
 		g.arts.face(g,f)
-	var more: Dictionary = row(g,key)[Kits.MORE] if key in BAR else {}
+	var more: Dictionary = row(g,key)[Kits.MORE] if rowed(g,key) else {}
 	if more.has("channel"):
 		charge(g,key)
 		casting = {"key":key,"left":more.channel,"time":more.channel,"apt":apt,"foe":f.actor.get_instance_id() if f else 0,"at":f.key if f else 0,"channel":true,"every":more.every,"next":more.every}
@@ -447,20 +487,23 @@ func charge(g,key: int):
 	fill(g,-bill(g,key))
 	if pips(g,key)>0.:
 		g.craft.c.pool = maxf(0.,g.craft.c.pool-pips(g,key))
-	if key==KEY_K:
-		return
-	if key in BAR:
+	if rowed(g,key):
 		var r := row(g,key)
 		if r[Kits.MORE].has("vita"):
 			g.craft.c.pay(r[Kits.MORE].vita)
 		procs.erase(r[Kits.ID])
 		if r[Kits.REST]>0. and not (free and not r[Kits.MORE].has("only")):
 			var rest: float = maxf(r[Kits.REST]*.6,r[Kits.REST]-.5*g.craft.book.spared("path")) if g.craft.book else r[Kits.REST]
+			if heart:
+				rest = heart.rest(r[Kits.ID],rest)
 			rests[r[Kits.ID]] = rest
 			fulls[r[Kits.ID]] = rest
+			if key==KEY_K:
+				g.echo = rest
+				fulls.eco = rest
 
 func fire(g,key: int,k: int,apt: String):
-	if key in [KEY_J,KEY_K]:
+	if not rowed(g,key):
 		release(g,key,apt)
 		return
 	charge(g,key)
@@ -468,6 +511,13 @@ func fire(g,key: int,k: int,apt: String):
 	var r := row(g,key)
 	flourish(g,r,k)
 	perform(g,r,k)
+	if key in [KEY_J,KEY_K] and k and (not heart or heart.known_blows()):
+		# Talents and evolutions know these two as the first and the second blow.
+		if key==KEY_J:
+			g.craft.news.append(["blow",k,false])
+			g.craft.news.append(["moment","open",k])
+		else:
+			g.craft.news.append(["echo",k,true])
 
 func flourish(g,r: Array,k: int):
 	var close: bool = k!=0 and r[Kits.REACH]>0. and r[Kits.REACH]<4.5
@@ -491,9 +541,11 @@ func flourish(g,r: Array,k: int):
 func perform(g,r: Array,k: int):
 	var c = g.craft.c
 	var was: int = c.src
-	c.src = c.OPEN
+	c.src = c.BURST if r==row(g,KEY_K) else c.OPEN
 	for step in r[Kits.DOES]:
 		play(g,step,k,r[Kits.ID])
+	if heart:
+		heart.does(r[Kits.ID],k)
 	c.src = was
 	c.calm = 0.
 
@@ -524,7 +576,10 @@ func cast(g,dt: float):
 				return
 			perform(g,row(g,key),casting.at)
 		if casting.get("left",0.)<=0.:
+			var ended := row(g,key)
 			casting = {}
+			if heart:
+				heart.ended(ended[Kits.ID])
 		return
 	if casting.left>0.:
 		return
@@ -552,37 +607,23 @@ func stop(g,why: String):
 	if why:
 		g.say(why)
 
-# The two main blows.
+# The two main blows of who has no class yet.
 func release(g,key: int,apt: String):
-	var c = g.craft.c if g.craft.active else null
 	var f = g.battle_bar.current()
 	var what := "heavy" if key==KEY_J else "echo"
 	if key==KEY_K:
-		lent = {"primed":primed(g,f),"main":f.key if f else 0}
+		lent = {"primed":chain>=3,"main":f.key if f else 0}
 	fill(g,-bill(g,key))
-	if key==KEY_K:
-		if c and kit(g).k[1]>0.:
-			c.pool = maxf(0.,c.pool-kit(g).k[1])
-	narrow = key==KEY_K and not wide_(g)
+	narrow = key==KEY_K
 	if far(g):
 		shoot(g,f,what)
 	else:
 		g.strike = 0.
 		launch(g,what,key==KEY_K)
 	if key==KEY_K:
-		var rest: float = kit(g).k[2] if c else 6.
-		g.echo = maxf(1.,rest-(.6*g.craft.book.spared("burst") if c and g.craft.book else 0.))
+		g.echo = 6.
 		fulls.eco = g.echo
 	judge(g,key,apt)
-	if c:
-		fill(g,kit(g).j[1] if key==KEY_J else 0.)
-		if key==KEY_J and kit(g).j[2]>0. and f and not (g.path.vocation=="cartografo" and g.hero.position.distance_to(f.actor.position)<2.):
-			c.gain(kit(g).j[2])
-		var was: int = c.src
-		c.src = c.OPEN if key==KEY_J else c.BURST
-		for step in (kit(g).j[3] if key==KEY_J else kit(g).k[6]):
-			play(g,step,f.key if f else 0,"")
-		c.src = was
 	chain = mini(3,chain+1) if key==KEY_J else 0
 
 func weigh(g,power: int,counter: bool) -> int:
@@ -590,6 +631,8 @@ func weigh(g,power: int,counter: bool) -> int:
 	if kind=="auto" and far(g):
 		# A caster lives on spells, not on the staff.
 		part *= .75
+	if kind=="auto" and heart:
+		part *= heart.weapon()
 	return int(power*role(g).strength*part*(ANSWER if counter else 1.))
 
 # --------------------------------------------------------------- the steps
@@ -722,7 +765,7 @@ func holds(g,f,token: String) -> bool:
 				return false
 			var least := float(part[2]) if part.size()>2 else .1
 			var top := 1.
-			for r in kit(g).arts:
+			for r in kit(g).arts+[kit(g).J,kit(g).K]:
 				if r[Kits.ID]==id:
 					for s in r[Kits.DOES]:
 						if s[0]=="segno" and s[1]==id:
@@ -772,19 +815,6 @@ func left_on(g,k: int,id: String) -> float:
 			left = maxf(left,w.wait+(w.times-1)*w.every)
 	return left
 
-func primed(g,f) -> bool:
-	if not g.craft.active or not f:
-		return chain>=3
-	for token in kit(g).k[4]:
-		var id: String = token.get_slice(":",1)
-		var key := art_key(id.get_slice(".",1) if "." in id else id,g)
-		if key and not known(g,key):
-			# Not learnt yet: three blows do instead.
-			return chain>=3
-		if not holds(g,f,token):
-			return false
-	return true
-
 func crowd(g,gap: float) -> int:
 	return Lore.crowd(g,gap)
 
@@ -805,13 +835,12 @@ func moment(g,key: int) -> String:
 		KEY_V: return "sta lanciando "+singer(g).chant if g.parry_wait<=0. and singer(g) else ""
 		KEY_L: return "via dalla terra che brucia" if Lore.threat(g,1.) else ""
 		KEY_H: return "sei sotto metà vita" if g.health<45 else ""
-		KEY_J: return "raccogli "+res(g)[0] if bill(g,key)<=0. else "tieni il ritmo"
-		KEY_K:
-			if primed(g,f):
-				return "adesso rende al massimo"
-			return "ne hai da spendere" if amount(g)>=brim(g)*.85 and not kit(g).k[1] else ""
-	if key in BAR:
+	if key in [KEY_J,KEY_K] and not rowed(g,key):
+		return "tieni il ritmo" if key==KEY_J else ("adesso rende al massimo" if chain>=3 else "")
+	if rowed(g,key):
 		var r := row(g,key)
+		if heart and not r[Kits.MORE].has("only") and not free_(g,key):
+			return heart.moment(r[Kits.ID],f)
 		if r[Kits.MORE].has("only") or free_(g,key):
 			return r[Kits.WHY]
 		return r[Kits.WHY] if r[Kits.BEST].all(func(t): return holds(g,f,t)) else ""
@@ -879,24 +908,12 @@ func advise(g) -> Array:
 		return [0,"Resta fermo finché dura"]
 	if not f:
 		return [0,"Scegli un bersaglio"]
-	if g.craft.active:
-		for key in BAR:
-			if check(g,key,true)!="":
-				continue
-			var r := row(g,key)
-			var level: int = Kits.KINDS.find("fortuna" if free_(g,key) and r[Kits.KIND]!="cura" else r[Kits.KIND])
-			if r[Kits.KIND]=="cura" and free_(g,key) and not holds(g,f,"feriti:88"):
-				continue
-			if level>=rank:
-				continue
-			var reason := moment(g,key)
-			if reason:
-				best = key
-				why = reason
-				rank = level
-	if rank>5:
+	var thought: Array = heart.think(f) if heart else []
+	if thought and (thought.size()>2 and thought[2]):
+		return [art_key(thought[0],g) if thought[0] else 0,thought[1]]
+	if not heart or heart.leans():
 		for key in Lore.CRAFTS:
-			if Lore.art(g,key).is_empty() or not known(g,key) or Lore.rest(g,key)>0. or not afford(key):
+			if heart and heart.shy(key) or Lore.art(g,key).is_empty() or not known(g,key) or Lore.rest(g,key)>0. or not afford(key):
 				continue
 			var reason := art_moment(g,key,f)
 			if reason:
@@ -905,10 +922,12 @@ func advise(g) -> Array:
 					best = key
 					why = reason
 					rank = level
-	if check(g,KEY_K,true)=="" and moment(g,KEY_K) and rank>5:
-		return [KEY_K,moment(g,KEY_K)]
 	if best:
 		return [best,why]
+	if thought:
+		return [art_key(thought[0],g) if thought[0] else 0,thought[1]]
+	if check(g,KEY_K,true)=="" and moment(g,KEY_K):
+		return [KEY_K,moment(g,KEY_K)]
 	if check(g,KEY_J,true)=="":
 		return [KEY_J,moment(g,KEY_J)]
 	if check(g,KEY_K,true)=="" and not far(g):
@@ -926,26 +945,12 @@ func judge(g,key: int,apt: String):
 		skill[id] = skill.get(id,0)+1
 	else:
 		skill[id] = mini(skill.get(id,0),1)
-	if kit(g).has("flow") and key!=KEY_V and key!=KEY_L and g.craft.active:
-		# Three different gestures in a row.
-		if flow_.get("last",0)!=key:
-			flow_.last = key
-			flow_.many = flow_.get("many",0)+1
-			if flow_.many>=3:
-				g.craft.c.buff(kit(g).flow,9.)
-				flow_.many = 0
-		else:
-			flow_.many = 1
 
 # What a page says of the main blows.
 func words(g,key: int) -> Array:
-	if key in BAR:
+	if rowed(g,key):
 		var r := row(g,key)
 		return [r[Kits.WHAT],"%s: %s."%[Kits.SPOKEN[r[Kits.KIND]],r[Kits.WHY]]]
-	if key==KEY_J:
-		return [kit(g).j[4],kit(g).j[5]]
-	if key==KEY_K:
-		return [kit(g).k[7],"Rende di più "+kit(g).k[5]+"."]
 	if key==KEY_V:
 		return ["Spezza ciò che il nemico sta lanciando. Per 5 secondi non lancia altro e per 4 subisce un quarto in più; tu recuperi 15 %s."%res(g)[0],"Una barra gialla si riempie. Quelle grigie con il lucchetto non si interrompono."]
 	return []
@@ -962,14 +967,6 @@ func tell_class(g,key: int,payload: Dictionary,special: bool):
 			# The weapon by itself does not fill what is counted in points.
 			if a.c.trade.data().pool.max>12.:
 				a.news.append(["blow",key,false])
-		"heavy":
-			a.news.append(["blow",key,g.path.vocation=="paladino"])
-			if g.path.vocation!="paladino":
-				a.news.append(["moment","open",key])
-		"echo":
-			if key==lent.get("main",key) and not kit(g).k[1]:
-				a.news.append(["blow",key,true])
-			a.news.append(["echo",key,true])
 
 func sealing(_f) -> bool:
 	return chain==2
@@ -989,10 +986,11 @@ func struck(g,f,how: String,damage: int) -> int:
 	wake(g,f)
 	if how!="auto" and Rules.held(f,"trasformato")>0.:
 		Rules.loosen(f,"trasformato")
+	if heart and crediting==0:
+		damage = heart.dealt(f,damage,how)
 	if how and crediting==0:
 		match how:
-			"auto": fill(g,{"furia":7.*weapon_pace(g),"pool":0.,"essenza":2.}.get(res(g)[3],0.))
-			"heavy": near_blow(g,f)
+			"auto": if not heart or not heart.fed(): fill(g,{"furia":7.*weapon_pace(g),"pool":0.,"essenza":2.}.get(res(g)[3],0.))
 			"echo":
 				if lent.get("primed",false):
 					damage = int(damage*PRIMED+20.)
@@ -1005,68 +1003,21 @@ func struck(g,f,how: String,damage: int) -> int:
 					damage = int(damage*1.4)
 				if fx.has("hold") and Rules.tier(g,f)<Rules.BOSS:
 					hold(g,f,"stordito",fx.hold)
-				if f.key==lent.get("main",f.key):
-					give(g,fx,3 if lent.get("primed",false) else 1)
-		luck(g,{"heavy":"open","echo":"burst"}.get(how,how))
 	elif g.craft.active and crediting==0:
 		var c = g.craft.c
 		var rot: bool = g.arts.source=="open" and how==""
 		if c.dotting or rot:
 			if res(g)[3]=="essenza":
-				fill(g,3.)
-			luck(g,"piaga")
+				fill(g,3.*heart.tithe())
 		elif c.by and c.company(c.by):
 			if res(g)[3]=="essenza":
-				fill(g,1.)
-			luck(g,"bestia")
+				fill(g,1.*heart.tithe())
 	f.cracks = 3 if marked(g,f) else 0
 	f.fading = 2.
 	return maxi(1,int(Rules.suffer(g,f,damage*(Kits.TUNE[g.path.vocation][0] if g.craft.active and crediting==0 else 1.),how)))
 
-# What the first blow leaves by its own nature.
-func near_blow(g,f):
-	var fx: Dictionary = Lore.main_(g,KEY_J)[Lore.FX]
-	if fx.has("rot"):
-		g.arts.wounds = g.arts.wounds.filter(func(w): return w.key!=f.key or not w.has("rot"))
-		g.arts.bleed(f.key,g.arts.force(g)*fx.rot,7,1.5,Color(fx.get("tint","cf92ff")),"rot")
-		g.arts.wounds.back().rot = true
-	give(g,fx,1)
-
-func give(g,fx: Dictionary,times: int):
-	if fx.has("shell"):
-		cover(fx.shell*times)
-	if fx.has("mend"):
-		g.heal(int(fx.mend*times))
-	if fx.has("mate"):
-		for m in band():
-			m.heal(g,fx.mate*times)
-	if fx.has("gain") and g.craft.active and not pooled(g):
-		g.craft.c.gain(fx.gain*times)
-
-# Whether the mark the class keeps up is on this enemy.
 func marked(g,f) -> bool:
-	if not g.craft.active:
-		return false
-	var id: String = kit(g).arts[0][Kits.ID]
-	if not known(g,BAR[0]):
-		return chain>=2
-	if kit(g).arts[0][Kits.REACH]<=0.:
-		return g.craft.c.has("haste."+id) or g.craft.c.within(id,f.actor.position)
-	return left_on(g,f.key,id)>0.
-
-func luck(g,moment_: String):
-	if not g.craft.active or crediting:
-		return
-	var plan: Array = kit(g).luck
-	if plan[0]!=moment_ or not known(g,plan[2]) or randf()>plan[1]:
-		return
-	var r := row(g,plan[2])
-	if procs.has(r[Kits.ID]):
-		return
-	procs[r[Kits.ID]] = {"left":plan[3],"full":plan[3]}
-	rests.erase(r[Kits.ID])
-	Foley.play(g.land,"bell",-14.,1.9)
-	hud.float_text(g.hero,plan[4]+"!",Color(r[Kits.TINT]).lightened(.3))
+	return heart.ripe(f) if heart else chain>=2
 
 # The wound in the measure of the saves, and the hate it earns.
 func toll(g,foe,damage: int) -> int:
@@ -1093,7 +1044,10 @@ func soak(g,f,damage: int) -> int:
 	var kind_: String = res(g)[3]
 	if kind_=="furia":
 		fill(g,3.+damage*.7)
-	luck(g,"ferito")
+	if heart:
+		damage = heart.hurt(f,damage)
+		if damage<=0:
+			return 0
 	if not casting.is_empty() and shell<1. and not (g.craft.active and g.craft.c.shield>=1.) and slowed<2:
 		slowed += 1
 		if casting.get("channel",false):
@@ -1364,6 +1318,9 @@ func suffer_woes(g,dt: float):
 
 # ----------------------------------------------------------------- the time
 
+func quiet() -> float:
+	return heart.quiet() if heart and on else 1.
+
 func breathe(g,dt: float):
 	var plan := res(g)
 	var n: float = plan[4]
@@ -1380,7 +1337,7 @@ func breathe(g,dt: float):
 		# The bottom of the well fills quicker: whoever is dry is slow, not idle.
 		"mana": n = n*(DRY if energy<30. else 1.) if fighting else 14.
 		"energia": n = n*quick(g) if fighting else 26.
-	energy = minf(FULL,energy+dt*n)
+	energy = minf(heart.brim() if heart else FULL,energy+dt*(heart.breath_(n) if heart else n))
 
 func free_hand(g,f) -> bool:
 	if not casting.is_empty() and not moving_ok(g,casting.key):
@@ -1391,6 +1348,7 @@ func free_hand(g,f) -> bool:
 
 func tick(g,dt: float):
 	g_ = g
+	attend(g)
 	refused_wait = maxf(0.,refused_wait-dt)
 	for id in rests.keys():
 		rests[id] -= dt

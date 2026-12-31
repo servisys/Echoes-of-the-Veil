@@ -291,16 +291,22 @@ const ALL := {
 }
 # Bodies of a class that change its resource: the bear of the druid.
 static var faces := {}
+static var pages := {}
 
 static func page(id: String) -> Dictionary:
-	return ALL.get(id,ALL.guerriero)
+	if not pages.has(id):
+		var way := "res://hearts/%s.gd"%(id if id else "guerriero")
+		pages[id] = load(way).PAGE if ResourceLoader.exists(way) else ALL.get(id,{})
+	return pages[id]
 
 # The name, symbol and colour of an effect that an ability leaves, for the list
 # on the screen (auras.gd). Empty for the effects of the classes themselves.
 static func face(id: String) -> Array:
 	if faces.is_empty():
 		for who in ALL:
-			for row in ALL[who].arts:
+			var p := page(who)
+			for row in p.arts+[p.J,p.K]:
 				faces[row[ID]] = [row[NAME],row[ICON],row[TINT]]
+			faces.merge(p.get("faces",{}))
 		faces.merge({"scossa":["Carica","flash","9fb6ff"],"slegato":["Tre mosse","sync","ffe39a"],"lutto_t":["Lamento","ghost","9ad0ff"],"coord":["Coordinata","crosshairs","6ae0ff"]})
 	return faces.get(id,faces.get(id.get_slice(".",1),[]) if "." in id else [])

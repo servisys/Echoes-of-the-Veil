@@ -82,8 +82,16 @@ func crown(f):
 			word += " • sta per notarti"
 	if f.gifts:
 		word = g.Ranks.names(f)+(" • " if word else "")+word
+	var mark: Array = d.heart.brand(f) if d.heart else []
+	if mark:
+		# What this class alone sees on an enemy.
+		var line := Rect2(left+20,50,WIDE-40,5)
+		draw_rect(line.grow(1.),INK)
+		draw_rect(Rect2(line.position,Vector2(line.size.x*clampf(mark[0],0.,1.),5)),Color(mark[1]))
+		if mark[2]:
+			word = mark[2]+(" • " if word else "")+word
 	if word:
-		letters(BOLD,Vector2(left,66),word,WIDE,big(14,18),tint)
+		letters(BOLD,Vector2(left,68 if mark else 66),word,WIDE,big(14,18),tint)
 	if list:
 		ailments(list,middle)
 	if f.wind>0.:
@@ -187,7 +195,8 @@ func own():
 	var thin := 14. if phone else 11.
 	var up: float = 66. if phone else g.battle_bar.TALL+70.+(ROW if second.visible else 0.)
 	var at := Vector2((size.x-wide)*.5-(40. if phone else 0.),size.y-up)
-	counsel(at,wide)
+	var room := soul(at,wide)
+	counsel(at-Vector2(0,room),wide)
 	bar(Rect2(at,Vector2(wide,tall)),g.skin.shown_life,Color("d0352c"))
 	if d.shell>=1.:
 		draw_rect(Rect2(at,Vector2(wide*minf(1.,d.shell/100.),tall)),Color(.85,.93,1.,.6))
@@ -206,6 +215,62 @@ func own():
 	if d.fighting:
 		var part: float = 1.-d.swing/d.rhythm(g)
 		draw_rect(Rect2(at+Vector2(0,thin+4.),Vector2(wide*clampf(part,0.,1.),3)),Color("e9dcc0"))
+
+# The mechanic of the class (hearts/), over the life: how tall it is.
+func soul(at: Vector2,wide: float) -> float:
+	var heart = g.duel.heart
+	if not heart or not g.craft.active:
+		return 0.
+	var phone: bool = g.skin.arranged==1
+	var rows: Array = heart.panel()
+	var y := at.y-8.
+	for i in range(rows.size()-1,-1,-1):
+		var w: Dictionary = rows[i]
+		match w.kind:
+			"words":
+				letters(BOLD,Vector2(at.x-60,y),w.words,wide+120.,big(16,21),Color(w.tint))
+				y -= float(big(19,25))
+			"bar":
+				var box := Rect2(Vector2(at.x,y-big(11,15)),Vector2(wide,big(11,15)))
+				bar(box,w.part,Color(w.tint))
+				for z in w.zones:
+					# From where to where, and in which colour.
+					draw_rect(Rect2(box.position+Vector2(wide*z[0],0),Vector2(wide*(z[1]-z[0]),box.size.y)),Color(Color(z[2]),.45))
+				draw_line(box.position+Vector2(wide*clampf(w.part,0.,1.),-2),box.position+Vector2(wide*clampf(w.part,0.,1.),box.size.y+2.),Color.WHITE,2.)
+				letters(BOLD,Vector2(at.x+6,box.end.y-1.),w.name,wide-12.,big(12,16),Color(1,1,1,.9),HORIZONTAL_ALIGNMENT_LEFT)
+				letters(BOLD,Vector2(at.x+6,box.end.y-1.),w.words,wide-12.,big(12,16),Color("fff6df"),HORIZONTAL_ALIGNMENT_RIGHT)
+				y -= box.size.y+8.
+			"dots":
+				var side := float(big(7,9))
+				var long: float = w.top*side*2.8
+				var from := at.x+(wide-long)*.5+side*1.4
+				letters(BOLD,Vector2(at.x-150,y),w.name,from-at.x+140.,big(14,18),Color(w.tint),HORIZONTAL_ALIGNMENT_RIGHT)
+				for n in w.top:
+					var where := Vector2(from+n*side*2.8,y-side*.7)
+					diamond(where,side,INK)
+					diamond(where,side-2.,Color(w.tint) if n<floori(w.n) else Color("3a3029"))
+				y -= side*2.+8.
+			"slots":
+				var side := float(big(30,36))
+				var step := side+float(big(8,8))
+				var from: float = at.x+(wide-step*w.list.size()+step-side)*.5
+				for n in w.list.size():
+					var s: Array = w.list[n]
+					var box := Rect2(Vector2(from+n*step,y-side-big(9,12)),Vector2(side,side))
+					var tint := Color(s[1])
+					draw_rect(box.grow(1.),INK)
+					draw_rect(box,Color(tint,.34 if s[4] else .16))
+					if s[0]:
+						draw_texture_rect_region(Emblem.SHEET,box.grow(-3.),Emblem.piece(s[0]),tint.lightened(.25) if s[4] else tint.darkened(.35))
+					if s[3]<1.:
+						draw_rect(Rect2(box.position,Vector2(side,side*(1.-clampf(s[3],0.,1.)))),Color(0,0,0,.55))
+					draw_rect(box,Color("ffe39a") if s[4] else Color(tint,.7),false,2.5 if s[4] else 1.2)
+					if s[2]:
+						letters(BOLD,Vector2(box.position.x-14,box.end.y+big(10,13)),s[2],side+28.,big(12,16),Color("fff0d0"))
+				if w.name:
+					letters(BOLD,Vector2(from-210.,y-side*.4),w.name,200.,big(14,18),Color("d8c8a4"),HORIZONTAL_ALIGNMENT_RIGHT)
+				y -= side+float(big(18,22))
+	return at.y-8.-y if rows else 0.
 
 func counsel(at: Vector2,wide: float):
 	var d = g.duel
