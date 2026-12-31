@@ -23,6 +23,7 @@ done
     # The parallel import of a fresh copy can crash inside the engine. A second
     # run resumes it; the export and every check below stay strict.
     godot --headless --import || godot --headless --import
+    godot --headless --script "$PWD/scripts/steady.gd"
     godot --headless --export-release Web
     # Four at a time, each with its own saves. The timeout is only a guard
     # against a hang: the slowest check, esordio, takes two minutes alone.

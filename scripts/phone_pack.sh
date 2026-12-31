@@ -25,8 +25,9 @@ for file in $(find assets -name '*.webp.import' -o -name '*.png.import'); do
 done
 # A crash of the engine while it reads the pictures is resumed, as in release-web.sh.
 godot --headless --import || godot --headless --import
+# What did not change keeps its content, and in the page its name (stores.py).
+godot --headless --script "$steady"
 if [[ "${3:-}" == Android ]]; then
-    godot --headless --script "$steady"
     godot --headless --export-release Android "$2"
 else
     godot --headless --export-pack WebPhone "$2"
