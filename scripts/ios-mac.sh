@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # On the Mac, inside the folder made by ios.sh: compiles, signs and sends.
 # usage: ios-mac.sh simulator          no account needed: the app for the simulator
+#          (with the templates of Godot 4.7.2 it does not link for the simulators
+#          of iOS 27, which want arm64: try on a device)
 #        ios-mac.sh archive            compiles and signs, sends nothing
 #        ios-mac.sh upload             sends the archive to App Store Connect
 # VEIL_TEAM is the Team ID, ten characters. The account is the one Xcode is
