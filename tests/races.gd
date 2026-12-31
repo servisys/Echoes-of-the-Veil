@@ -29,6 +29,9 @@ func run():
 	for origin in many:
 		assert(Visage.SKINS[origin].size()==Visage.FLESH[origin].size() and Visage.FACE[origin].size()==Visage.SKINS[origin].size())
 		assert(Pages.ORIGIN[origin] in preload("res://emblem_names.gd").NAMES)
+		# The slow fight knows what the art of these people is for.
+		var art: String = Arts.ORIGIN[origin][0]
+		assert(preload("res://duel_lore.gd").ARTS.has(art) and FileAccess.get_file_as_string("res://duel_lore.gd").count("\""+art+"\"")>1,art)
 		var scores: Array = Races.scores(origin)
 		assert(scores.size()==6 and scores.reduce(func(a,b): return a+b)==3 and scores.max()<=2 and scores.min()>=0)
 		var list: Array = Races.classes(origin)
