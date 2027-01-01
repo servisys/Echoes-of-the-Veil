@@ -6,6 +6,8 @@ var combat_lift := 0.
 # At sword distance the camera steps aside, low, so that both bodies and the
 # steel between them are seen from the flank.
 var beside := 0.
+# How much of the picture belongs to the ordered fight, 0 to 1: see world.gd.
+var order := 0.
 # Where the picture leans, eased so that turning to another foe never jolts.
 var lean := Vector3.ZERO
 # Radians the camera has moved round the hero to see past a resident, and the
@@ -106,6 +108,7 @@ func update(eye: Vector3,feet: Vector3):
 
 func advance(dt: float,g):
 	approach = move_toward(approach,0.,dt*2.7)
+	order = move_toward(order,1. if g.duel.neat(g) and (g.duel.fighting or g.duel.bench) and not g.descent.level else 0.,dt*(1.2 if g.duel.neat(g) else 9.))
 	var past := detour(g)
 	aside = move_toward(aside,past,dt*minf(1.8,.4+3.*absf(past-aside)))
 	var target := 0.

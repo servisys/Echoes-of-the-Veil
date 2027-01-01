@@ -110,9 +110,17 @@ var heart
 var heart_of := ""
 # Where each ability stands in the second row, by class: the player's order.
 var slots := {}
+# What each player has put in the slots of the ordered screen: by class, for
+# the computer and for the phone apart. See spell_bars.gd.
+var bars := {}
 
 func screen() -> Hud:
-	return WarHud.new()
+	return preload("res://fight_frames.gd").new()
+
+# The ordered screen (fight_frames.gd): everything has one place, and the
+# slots are filled by the player.
+func neat(g) -> bool:
+	return strict(g) and sparse!=1 and not g.forms.beast()
 
 func start(g):
 	g_ = g
@@ -134,6 +142,8 @@ func begin(g,data):
 		for id in rows:
 			if rows[id] is Array and rows[id].size()==6 and range(6).all(func(i): return i in rows[id]):
 				slots[id] = rows[id]
+	rows = data.get_value("duel","barre",{}) if data else {}
+	bars = preload("res://spell_bars.gd").sane(rows)
 
 func store(data: ConfigFile):
 	super.store(data)
@@ -142,6 +152,7 @@ func store(data: ConfigFile):
 	data.set_value("duel","compagni",company)
 	data.set_value("duel","guerra",grown_to)
 	data.set_value("duel","fila",slots)
+	data.set_value("duel","barre",bars)
 
 func slot_key(g,i: int) -> int:
 	return BAR[slots.get(g.path.vocation,range(6))[i]]
@@ -172,30 +183,15 @@ const HEAVY := 1.5
 func slow(g) -> float:
 	return SLOW if strict(g) else 1.
 
-# On a phone these classes fight with four keys of their own, always in the
-# same four places: the blow, the second one, what ends it, the defence. What
-# is not here is neither shown nor advised; nothing else of the class changes.
+# A hand with four keys of the class only. It was the phone's way until the
+# ordered screen: now only the bots of tests/anti_spam.gd still play it.
 const FEW := {"guerriero":["scudata","parata","affondo","guardia"],"mago":["g_fuoco","g_gelo","lancia","specchio"],"negromante":["assalto","lama","tributo","cerchia"]}
-# 1 and 0 for the tests, -1 as the screen and the choice in Opzioni say.
+# 1 for those bots.
 var sparse := -1
-const KEYS_ := "user://tasti.cfg"
-static var every := -1
-
-static func all_keys() -> bool:
-	if every<0:
-		var data := ConfigFile.new()
-		every = 1 if data.load(KEYS_)==OK and data.get_value("tasti","tutti",false)==true else 0
-	return every==1
-
-static func want_all(yes: bool):
-	every = 1 if yes else 0
-	var data := ConfigFile.new()
-	data.set_value("tasti","tutti",yes)
-	data.save(KEYS_)
 
 # What the weapon and the servants do by themselves needs no number in the air.
 func minor(g,payload: Dictionary,strong: bool) -> bool:
-	return strict(g) and (not strong and payload.get("duel","")=="auto" or g.craft.c.by.begins_with("s_"))
+	return strict(g) and (crediting>0 or not strong and payload.get("duel","")=="auto" or g.craft.c.by.begins_with("s_"))
 
 # One word for a key.
 func short(g,key: int) -> String:
@@ -203,7 +199,7 @@ func short(g,key: int) -> String:
 	return name_.get_slice(" ",name_.get_slice_count(" ")-1) if name_.begins_with("Glifo") else name_.get_slice(" ",0)
 
 func few(g) -> bool:
-	return strict(g) and not g.forms.beast() and (sparse==1 if sparse>=0 else g.skin.arranged==1 and not all_keys())
+	return strict(g) and not g.forms.beast() and sparse==1
 
 func folded(g,key: int) -> bool:
 	return few(g) and (key in Lore.CRAFTS or key in BAR and not kit(g).arts[BAR.find(key)][Kits.ID] in FEW[g.path.vocation])
@@ -1218,6 +1214,7 @@ func marked(g,f) -> bool:
 # The wound in the measure of the saves, and the hate it earns.
 func toll(g,foe,damage: int) -> int:
 	Rules.anger(g,foe,crediting,damage*share(g,foe)/maxf(1.,g.encounter.full(g,foe))*Rules.LIFE_WORTH)
+	hud.dealt(foe,damage,crediting)
 	return super.toll(g,foe,damage)
 
 func share(g,foe) -> float:
@@ -1268,6 +1265,7 @@ func soak(g,f,damage: int) -> int:
 			casting.left = minf(casting.time,casting.left+.25)
 	var held := mini(damage,int(shell))
 	shell -= held
+	hud.taken_(f,damage-held)
 	ledger.blow("Colpi leggeri" if f.light else (f.chant if f.chant else f.cue().get_slice(" • ",0)),damage-held)
 	return damage-held
 

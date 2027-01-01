@@ -14,10 +14,10 @@ static func open(g):
 		rows.append(["%s\nCosa sa fare solo la tua classe"%d.kit(g).heart[0],heart.bind(g)])
 		rows.append(["Le tue abilità\nCosa fanno e quando usarle",abilities.bind(g)])
 		rows.append(["Compagni\n"+(" e ".join(d.company.map(func(id): return d.Squad.CAST[id][0])) if d.company else "Nessuno"),mates.bind(g)])
-	if g.skin.arranged==1 and d.tactical and d.strict(g):
-		rows.append(["Tasti in combattimento: %s\n%s"%(["tutti","Torna ai sette essenziali"] if d.all_keys() else ["essenziali","Mostrali tutti"]),func():
-			d.want_all(not d.all_keys())
-			open(g)])
+	if d.neat(g):
+		rows.append(["Sistema le tue magie\nMettile nelle caselle che vuoi",func():
+			g.close()
+			d.hud.bars.open()])
 	rows.append(["Combattimento %s\n%s"%["classico" if d.tactical else "tattico","Torna alle tre crepe e allo scoppio" if d.tactical else "Bersaglio, risorse di classe, lanci e compagni"],change.bind(g)])
 	if not d.trial and not g.party and not g.raid.on():
 		rows.append(["Banco di prova\nTre nemici e il riepilogo",bench.bind(g)])

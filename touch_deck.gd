@@ -47,6 +47,8 @@ const CLOSE := {
 const THIRD := Vector2(-216,-202)
 const FOURTH := Vector2(-94,-240)
 const WIDE_ := 54.
+# What is used on the road and never in a fight, with the ordered screen.
+const LOOSE := [KEY_SPACE,KEY_X,KEY_R]
 var g
 var margin := Vector2.ZERO
 var measured := Vector2.ZERO
@@ -112,6 +114,14 @@ func close() -> bool:
 func center(key: int) -> Vector2:
 	if CLOSE.has(key) and close():
 		return Vector2(size.x-margin.y,size.y)+CLOSE[key][0]
+	if g.duel.neat(g):
+		# Over the slots of spell_bars.gd, and the word Menu beside the map.
+		if MENU.has(key) and key!=KEY_M:
+			return Vector2(size.x-margin.y,0)+MENU[[KEY_ESCAPE,KEY_O,KEY_B,KEY_P][[KEY_O,KEY_B,KEY_P,KEY_ESCAPE].find(key)]][0]
+		if key in LOOSE:
+			return Vector2(size.x-margin.y,size.y)+Vector2(-58.-88.*LOOSE.find(key),-236.)
+		if PILLS.has(key):
+			return Vector2(size.x-margin.y,size.y)+Vector2(-426.,-232. if key==KEY_E else -302.)
 	if key==KEY_R and g.duel.tactical:
 		# Beside the six rounds of war_bar.gd.
 		return Vector2(size.x-margin.y,size.y)+Vector2(-474,-318)
@@ -138,6 +148,9 @@ func offered(key: int) -> bool:
 	if close():
 		if CLOSE.has(key): return g.duel.known(g,key)
 		if key not in [KEY_ESCAPE,KEY_N,KEY_R]: return false
+	if g.duel.neat(g):
+		if RING.has(key) and (key not in LOOSE or g.duel.fighting or g.duel.hud.bars.book): return false
+		if MENU.has(key) and key!=KEY_ESCAPE and g.duel.fighting: return false
 	if key==KEY_N:
 		return true
 	if key==KEY_X and g.duel.tactical and g.duel.fighting:
@@ -173,9 +186,9 @@ func follow(dt: float):
 	measure()
 	for key in g.buttons:
 		var b: Button = g.buttons[key]
-		if b.modulate.a==0. and laid.get(key)==[size,margin] and b.position==laid_at[key]:
+		if b.modulate.a==0. and laid.get(key)==[size,margin,g.duel.neat(g)] and b.position==laid_at[key]:
 			continue
-		laid[key] = [size,margin]
+		laid[key] = [size,margin,g.duel.neat(g)]
 		b.modulate.a = 0.
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if RING.has(key) or MENU.has(key) or PILLS.has(key):
@@ -188,7 +201,7 @@ func follow(dt: float):
 	# Redraw on a change, and fifteen times a second while something moves.
 	var moving: bool = not g.quest.keys.is_empty() or g.encounter.can_parry or g.echo>0. or g.dash>0. or g.parry_wait>0. or g.battle_bar.cooldown>0. or g.arts.second>0. or g.pool.hint>=0 or g.craft.busy() or g.arts.blood>0. or g.satchel.wait>0.
 	due -= dt
-	var now := [close(),size,g.held_keys.values(),g.battle_bar.auto,g.riposte>0,g.resonance>0,g.forms.charge,ceili(g.forms.left),g.path.job,g.path.origin,g.path.vocation,g.path.spec,g.path.rise,g.craft.active and g.craft.c.pool>=1.,g.arts.power,g.path.available(),g.quest.keys.duplicate(),g.encounter.can_parry,margin,g.satchel.tonics,g.health<100]
+	var now := [close(),g.duel.neat(g),size,g.held_keys.values(),g.battle_bar.auto,g.riposte>0,g.resonance>0,g.forms.charge,ceili(g.forms.left),g.path.job,g.path.origin,g.path.vocation,g.path.spec,g.path.rise,g.craft.active and g.craft.c.pool>=1.,g.arts.power,g.path.available(),g.quest.keys.duplicate(),g.encounter.can_parry,margin,g.satchel.tonics,g.health<100]
 	if g.duel.on:
 		moving = true
 		now.append_array([g.duel.near_,g.duel.answer(g),g.duel.worldly(g,KEY_K),g.duel.advised])

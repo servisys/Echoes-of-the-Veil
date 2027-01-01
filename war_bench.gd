@@ -47,7 +47,7 @@ func pick(g,who: String,lv: int,again_:=true):
 	bite = BITE[who]
 	wear = 1.
 	grave = GRAVE[who]
-	if d.sparse==1 or d.sparse<0 and g.skin.arranged==1 and not d.all_keys(): wear = WEAR
+	if d.sparse==1: wear = WEAR
 	else: bite *= KEEN.get(who,1.)
 	who_ = who
 	super.pick(g,who,lv,again_)

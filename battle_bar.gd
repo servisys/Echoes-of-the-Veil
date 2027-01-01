@@ -193,7 +193,7 @@ func refresh():
 		notice_time = 3.
 	last_xp = xp
 	var open: bool = (not g.party or g.duel.on and g.path.job>=0) and not g.spirit and not g.archive.inside(g) and not g.panel
-	visible = open and not g.skin.touch
+	visible = open and not g.skin.touch and not g.duel.neat(g)
 	measure()
 	loot_button.visible = open and loot_time>0
 	var f = current()

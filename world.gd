@@ -1513,6 +1513,9 @@ func _input(event):
 			stop_look()
 			get_viewport().set_input_as_handled()
 			return
+		if duel.neat(self) and not event.alt_pressed and duel.hud.bars.digit(event):
+			get_viewport().set_input_as_handled()
+			return
 		if duel.tactical and event.shift_pressed and event.physical_keycode>=KEY_1 and event.physical_keycode<=KEY_6:
 			# The second row. By place on the keyboard: with Maiusc a digit is a sign.
 			action(duel.slot_key(self,event.physical_keycode-KEY_1))
@@ -1711,7 +1714,12 @@ func view():
 	var distance := maxf(zoom,combat_zoom)
 	if is_inf(look_pitch) and distance>6. and distance<9.:
 		distance = lerpf(distance,6.,smoothstep(0.,1.,land.sightline.beside))
-	distance = lerpf(distance,minf(distance,3.2),smoothstep(0.,.35,gore.close))
+	# The ordered fight is seen from afar and from above, and the picture stands
+	# still: nothing draws nearer, whoever fights keeps a place in it.
+	var order: float = land.sightline.order
+	var reach_ := clampf(zoom/7.4,.75,1.7)
+	distance = lerpf(distance,minf(distance,3.2),smoothstep(0.,.35,gore.close)*(1.-order))
+	distance = lerpf(distance,maxf(distance,9.6*reach_),order)
 	distance += 1.7*ride.rise
 	var focus := hero.position+Vector3.UP*(.95*ride.rise+lerpf(1.67,1.0,clampf((distance-5)/6,0,1))+.29*Motion.height(jump))
 	if is_inf(look_pitch) and not descent.level:
@@ -1719,6 +1727,10 @@ func view():
 		focus += land.sightline.lean
 	var pitch: float = land.sightline.tilt(distance)
 	var offset := land.sightline.orbit(self,pitch,distance)
+	if order>0. and is_inf(look_pitch) and not descent.level:
+		focus = focus.lerp(hero.position+Vector3(-.2,1.1,-2.).rotated(Vector3.UP,yaw)*reach_,order)
+		offset = offset.lerp(Vector3(4.1,3.3,8.6).rotated(Vector3.UP,yaw)*reach_,order)
+	camera.fov = lerpf(52.,46.,order)
 	if descent.level:
 		var back := Vector3.BACK.rotated(Vector3.UP,yaw)
 		offset = back*10.05+Vector3.UP*(6.4 if zoom>=10. else 3.8)

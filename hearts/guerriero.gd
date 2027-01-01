@@ -26,7 +26,7 @@ const PAGE := {
 func guise(r: Array) -> Array:
 	return PAGE.arts[0] if r[0]=="scudata" and d.procs.has("contrattacco") and d.few(g) else r
 const EASY_WINDOW := 1.1
-func wide() -> float: return EASY_WINDOW if d.few(g) else WINDOW
+func wide() -> float: return EASY_WINDOW if d.few(g) or g.skin.arranged==1 and d.strict(g) else WINDOW
 # Only the blows one can see being prepared are worth a light.
 func blow_in() -> float:
 	if not d.few(g): return super.blow_in()

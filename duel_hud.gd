@@ -70,6 +70,10 @@ func _process(dt):
 	if visible:
 		queue_redraw()
 
+# Only the ordered screen keeps a log: see fight_frames.gd.
+func dealt(_foe,_damage: int,_who: int): pass
+func taken_(_foe,_damage: int): pass
+
 # Larger on a phone, which is held at arm's length.
 func big(mouse: int,phone: int) -> int:
 	return phone if g.skin.arranged==1 else mouse

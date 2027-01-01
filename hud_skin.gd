@@ -141,10 +141,36 @@ func arrange():
 	for key in [KEY_E,KEY_F]:
 		g.buttons[key].custom_minimum_size.y = 0.
 
+# The ordered screen of fight_frames.gd: the two globes and the old bar give
+# way, the keys of the pages lie in the corner below at the right.
+var neat := false
+func order():
+	var now: bool = g.duel.on and g.duel.neat(g)
+	if now==neat:
+		return
+	neat = now
+	arranged = -1
+	drawn = []
+	arrange()
+	if neat and arranged==0:
+		for key in [KEY_R,KEY_H,KEY_U,KEY_X]:
+			g.buttons[key].modulate.a = 0.
+			g.buttons[key].mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var i := 0
+		for key in [KEY_O,KEY_B,KEY_P,KEY_M,KEY_ESCAPE]:
+			dress(g.buttons[key],3,13)
+			g.buttons[key].custom_minimum_size = Vector2.ZERO
+			for look in ["normal","hover","pressed","disabled"]:
+				var box: StyleBoxFlat = g.buttons[key].get_theme_stylebox(look).duplicate()
+				box.set_content_margin_all(1)
+				g.buttons[key].add_theme_stylebox_override(look,box)
+			seat(g.buttons[key],-282.+i%3*92.,-66.+i/3*30.,88.,26.,1.,1.)
+			i += 1
+
 # The desktop bar grows with the arts of the path and of the evolution: the
 # globes and the keys beside it step aside.
 func widen(wide: int):
-	if arranged!=0:
+	if arranged!=0 or neat:
 		return
 	var half := wide*.5
 	var tall: float = g.battle_bar.TALL
@@ -173,7 +199,7 @@ func thumbs(dt: float):
 	g.deck.follow(dt)
 	var side: Vector2 = g.deck.margin
 	seat(life,14+side.x,8,108,108,0.,0.)
-	seat(g.battle_bar.loot_button,14+side.x,172,268,67,0.,0.)
+	seat(g.battle_bar.loot_button,14+side.x,172 if not neat else 250,268,67,0.,0.)
 	g.compass.offset_left = -150-side.y
 	g.compass.offset_right = -10-side.y
 	if g.pad.inset!=side.x:
@@ -185,6 +211,7 @@ func refresh(dt: float):
 	arrange()
 	if arranged==2:
 		return
+	order()
 	wound = maxf(0.,wound-dt*2.6)
 	visible = not g.panel
 	g.deck.visible = visible and arranged==1
@@ -204,9 +231,10 @@ func refresh(dt: float):
 	veil.material.set_shader_parameter("tint",Color(TINTS[maxi(0,g.path.job)]))
 	if arranged==0:
 		context()
-	life.visible = not (arranged==1 and g.deck.close())
-	g.compass.visible = life.visible
-	var now := [life.visible,arranged,size,g.health,g.path.xp(),ceili(g.echo*10.),g.echo_available(),g.battle_bar.notice_time>0,g.battle_bar.notice,g.quest.chapter,g.task.text,g.quest.ready_here,g.status.text,g.deck.margin,life.position]
+	life.visible = not (arranged==1 and g.deck.close()) and not neat
+	veil.visible = arranged==0 and not neat
+	g.compass.visible = life.visible or neat
+	var now := [life.visible,arranged,neat,g.duel.fighting,g.battle_bar.current()!=null,size,g.health,g.path.xp(),ceili(g.echo*10.),g.echo_available(),g.battle_bar.notice_time>0,g.battle_bar.notice,g.quest.chapter,g.task.text,g.quest.ready_here,g.status.text,g.deck.margin,life.position]
 	if now!=drawn:
 		drawn = now
 		queue_redraw()
@@ -220,10 +248,17 @@ func context():
 	for pair in [[use,a],[other,b]]:
 		pair[0].modulate.a = 1. if pair[1] else 0.
 		pair[0].mouse_filter = Control.MOUSE_FILTER_STOP if pair[1] else Control.MOUSE_FILTER_IGNORE
+	if neat:
+		# In a fight nothing stands under the map.
+		for key in [KEY_Z,KEY_N]:
+			g.buttons[key].modulate.a = 0. if g.duel.fighting else 1.
+			g.buttons[key].mouse_filter = Control.MOUSE_FILTER_IGNORE if g.duel.fighting else Control.MOUSE_FILTER_STOP
 	# Beside the bars of life and energy while they are shown, never over them.
 	var y: float = -g.battle_bar.TALL-80.
+	if neat:
+		y = -152.
 	var x: float = -120. if a and b else -57.
-	if g.duel.on and g.duel.hud.vital():
+	if g.duel.on and not neat and g.duel.hud.vital():
 		x = g.duel.hud.width()*.5+20.
 	seat(use,x,y,114,42,.5,1.)
 	seat(other,x+126. if a else x,y,114,42,.5,1.)
@@ -237,6 +272,11 @@ func _draw():
 		return
 	if g.deck.visible and g.deck.close():
 		# Life stands by the thumbs, and nothing else matters now.
+		return
+	if neat:
+		# Portraits and slots say the rest. In a fight the story waits.
+		if not g.duel.fighting and not g.battle_bar.current():
+			tracker()
 		return
 	var orb := life.position+Vector2(56,62)
 	if arranged==0:
@@ -282,8 +322,8 @@ func tracker():
 		parts.remove_at(0)
 	var body := " • ".join(parts)
 	# Clear of the life globe, whose ring ends at 126.
-	var left: float = 164.+g.deck.margin.x
-	var w := 262. if arranged==0 else clampf(size.x*.5-226.-left,186.,340.)
+	var left: float = (164. if not neat else 282.)+g.deck.margin.x
+	var w := 262. if arranged==0 else clampf(size.x*.5-(226. if not neat else 140.)-left,186.,340.)
 	var right := arranged==0
 	var x := size.x-w-14. if right else left
 	var y := 208. if right else 34.

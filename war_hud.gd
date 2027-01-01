@@ -30,7 +30,7 @@ func few() -> bool:
 
 func _process(dt):
 	super._process(dt)
-	g.note.modulate.a = 0. if g.duel.close_up(g) else 1.
+	g.note.modulate.a = 0. if g.duel.close_up(g) or g.duel.neat(g) and g.duel.fighting else 1.
 
 func chant(box: Rect2,f,wide: bool):
 	if few():

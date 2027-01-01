@@ -8,6 +8,7 @@ extends "res://raid_mate.gd"
 const Rules = preload("res://war_rules.gd")
 const Tactics_ = preload("res://tactics.gd")
 const THINK := .3
+const BESIDE := [Vector3(-2.5,0,.7),Vector3(2.5,0,-1.)]
 const FOLLOW := [Vector3(-1.7,0,1.3),Vector3(1.7,0,1.3)]
 # Force of a blow in that of the hero, by role.
 const FORCE := [.34,.16,.72]
@@ -15,6 +16,7 @@ const MANA := 100.
 const PRAYER := [16.,9.]
 const GREAT := [36.,16.]
 var mana := MANA
+var walking := false
 var bite := 0.
 var think := 0.
 var prey = null
@@ -186,6 +188,15 @@ func walk(g,dt: float) -> bool:
 	var gap: float = body.position.distance_to(at)
 	if role==TANK:
 		return stride(g,at,clampf(1.6*prey.actor.scale.x,1.7,2.6),dt)
+	if d.neat(g) and gap<=card[4] and d.sight(g,body.position,at):
+		# In the ordered fight a companion stands at the side of the hero, in the
+		# picture, and stays there until the fight has moved on.
+		var front: Vector3 = (at-g.hero.position).slide(Vector3.UP)
+		var side_: Vector3 = g.hero.position+BESIDE[slot%2].rotated(Vector3.UP,atan2(-front.x,-front.z))
+		var off: float = side_.distance_to(body.position)
+		if off>2.6: walking = true
+		if off<.5: walking = false
+		return walking and stride(g,side_,.4,dt)
 	if gap>card[4] or not d.sight(g,body.position,at):
 		return stride(g,at,card[4]*.8,dt)
 	if role==HEALER and body.position.distance_to(g.hero.position)>15.:

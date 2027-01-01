@@ -78,7 +78,7 @@ func under(point: Vector2,finger:=false) -> int:
 
 func _process(_dt):
 	arrange()
-	visible = g.duel.on and not g.panel and g.craft.active and not g.forms.beast() and (g.deck.visible and (close() or g.duel.fighting or g.battle_bar.current()!=null and not g.deck.offered(KEY_E)) if phone() else g.battle_bar.visible)
+	visible = g.duel.on and not g.duel.neat(g) and not g.panel and g.craft.active and not g.forms.beast() and (g.deck.visible and (close() or g.duel.fighting or g.battle_bar.current()!=null and not g.deck.offered(KEY_E)) if phone() else g.battle_bar.visible)
 	if not visible:
 		return
 	var d = g.duel

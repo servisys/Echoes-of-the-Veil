@@ -67,16 +67,10 @@ func run():
 	press("Comincia")
 	var d = g.duel
 	d.grown_to = 99
-	# Few keys: what the eye has to choose from, and what the thumb finds.
+	# The ordered screen: twelve slots under the right thumb (tests/spell_bars.gd).
 	await steps(8)
-	var shown: Array = g.deck.RING.keys().filter(func(k): return g.deck.offered(k))
-	ok("five keys and two of the class: %s"%str(shown),shown.size()==5 and d.few_key(g,0)!=0 and d.few_key(g,1)!=0)
-	ok("the thumb finds the two of the class",d.hud.second.under(d.hud.second.spot(0))==d.few_key(g,0) and d.hud.second.under(d.hud.second.spot(1))==d.few_key(g,1))
-	var far_ := true
-	var all: Array = shown.map(func(k): return [g.deck.center(k),g.deck.reach(k)])+[[d.hud.second.spot(0),54.],[d.hud.second.spot(1),54.]]
-	for a in all.size():
-		for b in a: far_ = far_ and all[a][0].distance_to(all[b][0])>all[a][1]+all[b][1]
-	ok("no key touches another",far_)
+	var bars = d.hud.bars
+	ok("the slots are there",bars.visible and bars.spots.size()==12)
 	g.hero.position = d.yard.SPOT+Vector3(0,0,11)
 	for f in g.foes.values(): f.alert = true
 	await steps(20)
@@ -88,7 +82,7 @@ func run():
 		for i in 3: g.view()
 		for f in g.foes.values():
 			var at := spot(f)
-			if at.x<20. or at.x>wide-20. or at.y<110. or g.deck.at(at): continue
+			if at.x<20. or at.x>wide-20. or at.y<110. or g.deck.at(at) or bars.field().grow(10.).has_point(at) or d.hud.head.has_point(at): continue
 			g.battle_bar.clear()
 			tap(at)
 			if g.battle_bar.current()==f: tried["left" if at.x<wide*.5 else "right"] = true
@@ -108,8 +102,8 @@ func run():
 	var first: int = g.battle_bar.selected
 	ok("near is enough",first!=0)
 	d.hud.visible = true
-	d.hud.head = Rect2(wide*.5-200,0,400,62)
-	tap(Vector2(wide*.5,40))
+	d.hud.head = Rect2(260,8,240,70)
+	tap(Vector2(360,40))
 	ok("the bars pass to the next enemy",g.battle_bar.selected!=0 and g.battle_bar.selected!=first)
 	# A spell broken with two taps: who casts, then the key.
 	g.battle_bar.selected = mage.actor.get_instance_id()
@@ -122,7 +116,7 @@ func run():
 	await shot("tocco_3_lancio")
 	g.battle_bar.clear()
 	tap(spot(mage))
-	tap(g.deck.center(KEY_V))
+	tap(bars.spots[bars.mine().find("interrompi")].get_center())
 	ok("the spell is broken with two taps",mage.wind<=0. and g.parry_wait>10.)
 	await steps(30)
 	await shot("tocco_4_scontro")

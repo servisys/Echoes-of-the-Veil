@@ -262,6 +262,10 @@ func label(g,key: int) -> String:
 func role(g) -> Dictionary:
 	return Lore.stance(g)
 
+# Whether the ordered screen is in use: see war.gd.
+func neat(_g) -> bool:
+	return false
+
 # Seconds between two blows of the weapon.
 func rhythm(g) -> float:
 	return role(g).rhythm/(1.+.5*(g.craft.c.worth("haste") if g.craft.active else 0.))
