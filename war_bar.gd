@@ -27,6 +27,8 @@ func setup(game):
 		Rounds.ring_of(0.)
 		for wide in [[ROUND,4.],[ROUND-1.,4.],[ROUND-1.,2.2]]:
 			Rounds.ring_of(Rounds.hollow(wide[0],wide[1]))
+		for hollow in [Rounds.hollow(g.deck.WIDE_,4.),Rounds.hollow(g.deck.WIDE_-1.,2.2),.89]:
+			Rounds.ring_of(hollow)
 
 func phone() -> bool:
 	return g.skin.arranged==1
@@ -210,13 +212,17 @@ func plain(key: int,where: Vector2):
 	var r: Array = d.row(g,key)
 	var c := Color(r[d.Kits.TINT])
 	var good: bool = d.check(g,key,true)==""
-	var before: CanvasItem = deck.on
-	deck.on = self
-	deck.round_plate(where,wide,c,1. if d.advised==key else 0.,false)
-	deck.on = before
+	var lit := 1. if d.advised==key else 0.
+	# The same plate as round_plate there, out of pictures: these two are drawn
+	# again many times a second.
+	Rounds.disc(self,where+Vector2(0,3),wide+2.,Color(0,0,0,.42))
+	Rounds.dome(self,where,wide,Color(Color("241f26").lerp(c,.24+.3*lit),.86),deck.disc)
+	Rounds.ring(self,where,wide,4.,Color("120d0b"))
+	Rounds.ring(self,where,wide-1.,2.2,Color("8a6a3f").lerp(Color("ffe3a0"),lit))
 	if d.advised==key:
 		var pulse := .5+.5*sin(deck.clock*7.)
-		draw_arc(where,wide+5.+3.*pulse,0,TAU,48,Color(c.lightened(.3),.6+.4*pulse),7.,true)
+		# One ring stretched, not a new one for each size.
+		Rounds.stamp(self,Rounds.ring_of(.89),where,wide+8.5+3.*pulse,Color(c.lightened(.3),.6+.4*pulse))
 	var side := 50.
 	draw_texture_rect_region(Emblem.SHEET,Rect2(where-Vector2(side*.5,side*.5+7.),Vector2.ONE*side),Emblem.piece(r[d.Kits.ICON]),c.lightened(.12) if good else c.lerp(Color("6d655c"),.65))
 	var left: float = d.waits(g,key)

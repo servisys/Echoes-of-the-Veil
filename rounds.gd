@@ -41,6 +41,21 @@ static func ring_of(inner: float) -> Texture2D:
 		made[inner] = ImageTexture.create_from_image(image)
 	return made[inner]
 
+# A full disc with the light and the shade of this radial gradient.
+static func dome(on: CanvasItem,at: Vector2,r: float,tint: Color,shade: GradientTexture2D):
+	if not made.has("dome"):
+		var image := Image.create_empty(SIDE,SIDE,false,Image.FORMAT_RGBA8)
+		var span := shade.fill_from.distance_to(shade.fill_to)
+		for y in SIDE:
+			for x in SIDE:
+				var off := Vector2(x+.5-SIDE*.5,y+.5-SIDE*.5)
+				var c := shade.gradient.sample((off/(SIDE*EDGE)+Vector2(.5,.5)).distance_to(shade.fill_from)/span)
+				c.a *= clampf(SIDE*.5*EDGE-off.length()+.5,0.,1.)
+				image.set_pixel(x,y,c)
+		image.generate_mipmaps()
+		made["dome"] = ImageTexture.create_from_image(image)
+	stamp(on,made["dome"],at,r,tint)
+
 # A square standing on its corner, "r" from the middle to each corner.
 static func diamond(on: CanvasItem,at: Vector2,r: float,tint: Color):
 	if not made.has("diamond"):
