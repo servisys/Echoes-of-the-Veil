@@ -91,7 +91,7 @@ func _draw():
 	if not tel: chronicle()
 	lance()
 	if g.duel.refused_wait>0. and g.duel.refused_:
-		letters(BOLD,Vector2(size.x*.5-300.,150. if not tel else 172.),g.duel.refused_.get_slice(" • ",0),600.,big(18,25),Color(1.,.35,.28,minf(1.,g.duel.refused_wait*2.)))
+		letters(BOLD,Vector2(size.x*.5-300.,100. if not tel else 84.),g.duel.refused_.get_slice(" • ",0),600.,big(18,25),Color(1.,.35,.28,minf(1.,g.duel.refused_wait*2.)))
 
 func tap_width(text: String,pixels: int,room: float) -> int:
 	while pixels>9 and BOLD.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x>room: pixels -= 1

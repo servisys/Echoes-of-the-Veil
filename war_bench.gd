@@ -44,7 +44,7 @@ const KEEN := {"mago":1.55,"negromante":1.3}
 
 var joined := 0.
 # Who goes along, chosen on the page before the fight.
-var mates := []
+var along := []
 var who_ := "guerriero"
 func pick(g,who: String,lv: int,again_:=true):
 	bite = BITE[who]
@@ -74,7 +74,7 @@ func brief(g,id: String):
 		["Comincia",start_.bind(g,id,[])],["Comincia in gruppo\nCon Ilde, che cura, e Nerio, che colpisce",start_.bind(g,id,["ilde","nerio"])],["Altra classe",welcome.bind(g)]])
 
 func start_(g,id: String,band: Array):
-	mates = band
+	along = band
 	pick(g,id,LEVEL)
 
 # Opzioni, Combattimento, while one is here.
@@ -92,7 +92,7 @@ func restart(g,_done:=0):
 	g.hero.position = START
 	d.clock = 0.
 	d.casting = {}
-	d.company = mates.duplicate()
+	d.company = along.duplicate()
 	joined = 0.
 	over = false
 	d.ledger.clear()

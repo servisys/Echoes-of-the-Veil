@@ -73,11 +73,14 @@ func take():
 	if busy or queue.is_empty() or not is_inside_tree():
 		return
 	busy = true
+	world_3d = get_tree().root.world_3d
+	eye.current = true
+	# Aim and picture in the same frame: a body that walks would leave the frame.
+	await RenderingServer.frame_pre_draw
 	var q: Array = queue[0]
 	if is_instance_valid(q[1]) and q[1].is_visible_in_tree():
 		var list := shapes(q[1],[])
 		var where := head(q[1],list)
-		world_3d = get_tree().root.world_3d
 		var old := []
 		for m in list:
 			old.append(m.layers)
@@ -86,7 +89,8 @@ func take():
 		var from: Vector3 = where[0]+(front+q[1].global_basis.x.normalized()*.35).normalized()*(where[1]*.5/tan(deg_to_rad(eye.fov*.5)))
 		eye.global_position = from+Vector3.UP*.04
 		eye.look_at(where[0])
-		eye.current = true
+		# This frame is already being prepared: the camera is told at once.
+		RenderingServer.camera_set_transform(eye.get_camera_rid(),eye.global_transform)
 		render_target_update_mode = SubViewport.UPDATE_ONCE
 		await RenderingServer.frame_post_draw
 		for i in list.size():
