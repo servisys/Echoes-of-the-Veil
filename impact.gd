@@ -196,7 +196,7 @@ func cool(floor_: MeshInstance3D,from: float):
 	tween.tween_method(func(t: float): floor_.material_override.set_shader_parameter("clock",t),from,1.5,1.5-from)
 	tween.tween_callback(floor_.queue_free)
 
-func number(land,actor,damage: int,strong: bool,critical:=false):
+func number(land,actor,damage: int,strong: bool,critical:=false,apart:=false):
 	var label := Label3D.new()
 	label.text = str(damage)+("!" if critical else "")
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -206,6 +206,15 @@ func number(land,actor,damage: int,strong: bool,critical:=false):
 	label.pixel_size = .008
 	label.no_depth_test = true
 	label.position = actor.position+Vector3(.58,2.1*actor.scale.y,0)
+	# On the ordered screen numbers born together take turns at the sides.
+	if apart:
+		var near := 0
+		for n in land.get_tree().get_nodes_in_group(&"hit_number"):
+			if n.get_meta(&"of",0)==actor.get_instance_id(): near += 1
+		var side: Vector3 = land.get_viewport().get_camera_3d().global_basis.x if land.get_viewport().get_camera_3d() else Vector3.RIGHT
+		label.position = actor.position+Vector3.UP*(2.1*actor.scale.y+.38*(near/2%3))+side*(.62 if near%2==0 else -.62)
+		label.set_meta(&"of",actor.get_instance_id())
+		label.add_to_group(&"hit_number")
 	land.add_child(label)
 	var tween := label.create_tween().set_parallel()
 	tween.tween_property(label,"position:y",label.position.y+.95,.68).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)

@@ -882,7 +882,7 @@ func resolve_contact(wave,z,distance: float):
 	Dice.told(self,f,payload,held)
 	var strong: bool = payload.finisher or payload.charged or payload.counter or critical
 	if not (duel.on and duel.tactical and duel.minor(self,payload,strong)):
-		impact.number(land,f.actor,damage,strong,critical)
+		impact.number(land,f.actor,damage,strong,critical,duel.on and duel.neat(self))
 	remaining[z] -= held
 	if duel.on and descent.level==2 and z==-30 and not descent.invoked:
 		remaining[z] = maxi(remaining[z],descent.HEALTH[z]/2)

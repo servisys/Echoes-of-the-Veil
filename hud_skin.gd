@@ -152,6 +152,8 @@ func order():
 	arranged = -1
 	drawn = []
 	arrange()
+	# The whole word does not fit in the small key of the ordered screen.
+	g.buttons[KEY_O].text = "C   Zaino" if neat else "C   Equipaggiamento"
 	if neat and arranged==0:
 		for key in [KEY_R,KEY_H,KEY_U,KEY_X]:
 			g.buttons[key].modulate.a = 0.
