@@ -1173,6 +1173,8 @@ func judge(g,key: int,apt: String):
 func words(g,key: int) -> Array:
 	if rowed(g,key):
 		var r := row(g,key)
+		if r[Kits.ID]=="parata" and strict(g):
+			return ["Per un secondo fermi il prossimo colpo, di qualunque forza: 20 Furia, e il nemico perde molto Equilibrio. Troppo presto non perdi nulla, ma torna pronta dopo 5 secondi.","%s: %s."%[Kits.SPOKEN[r[Kits.KIND]],r[Kits.WHY]]]
 		return [r[Kits.WHAT],"%s: %s."%[Kits.SPOKEN[r[Kits.KIND]],r[Kits.WHY]]]
 	if key==KEY_V:
 		return ["Spezza ciò che il nemico sta lanciando. Per 5 secondi non lancia altro e per 4 subisce un quarto in più; tu recuperi 15 %s."%res(g)[0],"Una barra gialla si riempie. Quelle grigie con il lucchetto non si interrompono."]

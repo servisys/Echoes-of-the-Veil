@@ -4,6 +4,8 @@
 
 Seleziona un nemico entro 28 metri con **Tab**, **Maiusc + Tab** in senso inverso o un clic sul modello. In mischia il clic attacca anche. **Esc** rimuove il bersaglio. La barra mostra il nemico selezionato e continua a segnalare gli attacchi in arrivo dagli altri avversari. L’anello ai piedi diventa rosso quando attivi l’attacco automatico.
 
+Con **Guerriero, Mago e Negromante** i nemici comuni si danno il turno: al massimo due ti premono, uno solo in mischia, un solo colpo preparato per volta. In alto compare un avviso per volta, con il tasto che risponde. Il Negromante comanda due creature e può dire al Guardiano di provocare. Per provarlo: **Opzioni, Combattimento, Banco di prova**. Regole e misure in [docs/COMBATTIMENTO.md](docs/COMBATTIMENTO.md).
+
 | Tasto | Azione |
 | --- | --- |
 | 1 | Attiva o ferma gli attacchi automatici sul bersaglio. Avvicinati per colpire. |

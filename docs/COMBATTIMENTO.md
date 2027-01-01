@@ -225,6 +225,46 @@ Anche la versione con sette tasti è stata rifiutata dal proprietario, che ha mo
 
 Restano aperti: una rotazione fissa senza mai interrompere vince ancora col Mago e col Negromante; nel mondo aperto ragionare rende poco.
 
+## Tactical Combat 4.0: la regia dei nemici (1 gennaio, notte)
+
+La terza versione è stata rifiutata giocandola: i nemici attaccavano sempre, le creature del Negromante cadevano subito, non si capiva quale decisione prendere. Vale per Guerriero, Mago e Negromante da soli (`strict` in `war.gd`) e per i nemici sotto il rango di capo (`led`). I capi tengono il loro passo. Dove questa sezione contraddice le precedenti, vale questa.
+
+| Causa nel codice | Correzione |
+|---|---|
+| Ogni nemico dava i colpi leggeri con un orologio suo, anche mentre un altro preparava: un attacco ogni 1,0-1,4 secondi | `combat_director.gd` decide chi preme: due nemici al massimo, uno in mischia, un colpo preparato per volta, colpi leggeri in comune ogni 3,7-5,5 secondi, silenzio dopo un colpo importante. Chi aspetta gira, si mette al riparo, protegge o cura |
+| `Rules.quarry` conosceva solo eroe e compagni: le creature non erano mai odiate | le creature hanno un numero (`SERVANT`) nella stessa tabella dell'odio; il Guardiano genera il 250% e il suo Provoca dura 4 secondi, ricarica 12 (poi resta l'odio accumulato) |
+| Al banco le creature soffrivano quattro volte tanto (`WEAR`) e i colpi crescevano per classe (`BITE`, `KEEN`) | tolti. Il danno è scritto in punti di vita per classe: `PAIN` per l'eroe, `SERVANT` per le creature |
+| Ogni creatura bloccava Essenza, e si passava il tempo a rievocare | due creature (tre per l'Evocatore dal livello 15), nessun blocco, 3 Essenza al secondo |
+
+**Incontro pilota** (banco di prova): Combattente, Incantatore e Guaritore insieme. Rituale di guarigione 3,5 secondi, cura il 25%, si interrompe. Scudo spirituale: 60% in meno per 8 secondi, si cambia bersaglio o si aspetta. Il colpo pericoloso si legge sulla barra e in un solo avviso in alto, con il tasto che risponde.
+
+**Schermata.** Un avviso urgente per volta, che sul telefono si può toccare. Numeri, registro ed effetti secondari si spengono da Opzioni, Combattimento, "Cosa vedi". Sotto il ritratto le creature hanno vita e numero di nemici addosso.
+
+**Chi sbaglia non viene punito**: Interrompi a vuoto non costa nulla; Parata troppo presto torna pronta dopo 5 secondi e non toglie Furia.
+
+Per tarare: `plan`, `PAIN`, `POWER` e `SERVANT` in `combat_director.gd`; creature in `PILOT` (`hearts/negromante.gd`); magie dei nemici in `PILOT` e `PILOT_BOOKS` (`war_rules.gd`).
+
+**Misure** (`tests/four_hands.gd -- --measure --seeds=4`): gli stessi semi giocati da quattro mani. Passivo non preme nulla, casuale preme a caso, base segue una rotazione senza reagire, tattico interrompe, difende e sceglie.
+
+| Classe | Mano | Vittorie | Durata | Vita persa | Persa al netto delle cure | Creature perse |
+|---|---|---|---|---|---|---|
+| Guerriero | passivo | 0% | 67 s | 110 | 100 | |
+| Guerriero | casuale | 100% | 83 s | 83 | 17 | |
+| Guerriero | base | 100% | 50 s | 39 | 11 | |
+| Guerriero | tattico | 100% | 36 s | 10 | 3 | |
+| Mago | passivo | 0% | 42 s | 100 | 100 | |
+| Mago | casuale | 100% | 98 s | 70 | 17 | |
+| Mago | base | 100% | 62 s | 69 | 38 | |
+| Mago | tattico | 100% | 33 s | 32 | 11 | |
+| Negromante | passivo | 0% | 93 s | 124 | 100 | 2,0 |
+| Negromante | casuale | 25% | 124 s | 222 | 56 | 8,0 |
+| Negromante | base | 100% | 39 s | 22 | 0 | 0,8 |
+| Negromante | tattico | 100% | 34 s | 19 | 4 | 0,5 |
+
+Guardiano lasciato solo: 52-54 secondi contro un nemico, 31-37 contro tre. Attacco nemico ogni 2,2-3,0 secondi, mai due preparati insieme, mai più di uno in mischia.
+
+Queste mani sono programmi: dicono che le regole fanno quello che è scritto, non che lo scontro sia piacevole. Lo decide chi gioca.
+
 ## Prove
 
 | Prova | Cosa controlla |
@@ -233,6 +273,7 @@ Restano aperti: una rotazione fissa senza mai interrompere vince ancora col Mago
 | `war_fights` | Le 21 classi contro ogni scontro: `--all --rows=0,2,4,5 --table`, `--style=svelto` per chi preme a caso, `--mates=oreste,ilde` |
 | `hearts` | La meccanica di ogni classe, una per una |
 | `identity` | Se le classi si distinguono dai soli numeri, con `scripts/identity.py` |
+| `four_hands` | Lo stesso scontro giocato da passivo, casuale, base e tattico |
 | `war_wild` | Gruppi di nemici nel mondo aperto |
 | `war_saves` | Personaggi creati dal gioco precedente, aperti in questo: `--make`, `--read`, `--check` |
 | `spell_bars` | Caselle: posti, trascinamento, salvataggio, tasti, telefono |
