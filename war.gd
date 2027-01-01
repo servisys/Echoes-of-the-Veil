@@ -1236,8 +1236,8 @@ func soak(g,f,damage: int) -> int:
 	var part: float = f.strain if f.strain>0. else f.force_()*Rules.force(g,f)
 	var skin: float = Kits.tune(g,1) if g.craft.active else 1.
 	if strict(g): skin *= FLESH.get(g.path.vocation,1.)
-	# Whoever leads a fight already strikes hard enough.
-	if strict(g) and not yard and Rules.tier(g,f)==0: skin *= .85 if f.light else HEAVY
+	# Whoever leads a fight already strikes hard enough, and now stands longer.
+	if strict(g) and not yard: skin *= HEAVY if not f.light and Rules.tier(g,f)==Rules.COMMON else .85
 	if yard: skin *= yard.bite*(yard.grave if not f.light and f.chant==Rules.SPELLS.lancia_o[Rules.NAME] else 1.)
 	if g.raid.on() and f==g.raid.boss and f.move and f.move[0]==f.BLOWS.stormo[0]:
 		# The stroke of the bell spares nobody: it is there to be run from.
