@@ -8,6 +8,7 @@ extends Node
 # one plays: the game never waits for it.
 const Native = preload("res://native.gd")
 const Ota = preload("res://ota.gd")
+const Flight = preload("res://flight.gd")
 const PLACE := "user://aggiornamento"
 # Which version was already tried: a second try waits for the person, so that
 # an installer that fails cannot close the game for ever.
@@ -43,7 +44,10 @@ var begun := 0
 static func begin(world):
 	# On iPhone and iPad TestFlight or the App Store bring the new versions, and
 	# the words for Android must not be read there.
-	if not world.Account.on() or Native.apple():
+	if Native.apple():
+		Flight.begin(world)
+		return
+	if not world.Account.on():
 		return
 	if not one:
 		one = new()

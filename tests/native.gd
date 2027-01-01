@@ -17,6 +17,48 @@ func world(file:=""):
 	await process_frame
 	return g
 
+# A newer version is out: only words, beside the characters, and one still plays.
+func flight(g):
+	var Flight = g.Renew.Flight
+	Heroes.trial = "0.1.364.1230"
+	var page := func(version): return JSON.stringify({"pagina":"0","app":{"android":{"versione":version}}})
+	assert(Flight.newest(page.call("0.1.365.85"))=="0.1.365.85" and Flight.newest(page.call("0.1.1000.2"))=="0.1.1000.2")
+	for odd in [page.call("0.1.364.1230"),page.call("0.1.364.9"),page.call("9.9 <b>"),page.call(7),"","[]","<html>",'{"app":{"android":3}}']:
+		assert(Flight.newest(odd)=="",odd)
+	var server := TCPServer.new()
+	assert(server.listen(0,"127.0.0.1")==OK)
+	g.Account.site = "http://127.0.0.1:%d"%server.get_local_port()
+	g.choosing = true
+	g.Renew.begin(g)
+	assert(g.Renew.one==null and not g.Renew.due() and Flight.due()=="")
+	while not server.is_connection_available():
+		await process_frame
+	var line := server.take_connection()
+	while line.get_available_bytes()==0:
+		await process_frame
+		line.poll()
+	assert(line.get_utf8_string(line.get_available_bytes()).begins_with("GET /versione.json "))
+	var body: String = page.call("0.1.365.85")
+	line.put_data(("HTTP/1.1 200 OK\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s"%[body.length(),body]).to_utf8_buffer())
+	g.Account.site = ""
+	while Flight.due()=="":
+		await process_frame
+	await process_frame
+	Roster.select(g,0)
+	await process_frame
+	assert(g.panel.find_child("Update",true,false) and g.panel.find_child("Play",true,false))
+	assert(g.panel.get_global_rect().grow(1).encloses(g.panel.find_child("Flight",true,false).get_global_rect()))
+	# An answer that fails takes nothing away.
+	Flight.one.came(HTTPRequest.RESULT_CANT_CONNECT,0,[],PackedByteArray())
+	assert(Flight.due()=="0.1.365.85")
+	Flight.one.came(HTTPRequest.RESULT_SUCCESS,200,[],page.call("0.1.364.1230").to_utf8_buffer())
+	await process_frame
+	assert(Flight.due()=="" and not g.panel.find_child("Flight",true,false))
+	Flight.one.free()
+	Flight.one = null
+	server.stop()
+	Heroes.trial = ""
+
 func run():
 	Heroes.folder = "user://native-%d"%Time.get_ticks_usec()
 	Heroes.ancient = Heroes.folder+"/none.cfg"
@@ -84,12 +126,9 @@ func run():
 	await process_frame
 	assert(g.panel.find_child("Next",true,false) and not g.panel.find_child("Import",true,false).visible)
 	var old: String = g.Account.site
-	g.Account.site = "https://echoes.example"
-	assert(g.Account.on())
-	g.Renew.begin(g)
-	assert(g.Renew.one==null)
-	g.Account.site = old
 	assert(Heroes.write(Heroes.path(0),data))
+	await flight(g)
+	g.Account.site = old
 	g.free()
 	# Windows: the whole screen can be left and is remembered.
 	var held := FileAccess.get_file_as_string(Native.FILE) if FileAccess.file_exists(Native.FILE) else ""

@@ -65,6 +65,8 @@ static func open(g,message:=""):
 		main.get_child(0).add_child(plain(g,"BackToGame","Torna al gioco",play.bind(g,Heroes.current)))
 	if g.Native.desk():
 		main.get_child(0).move_child(main.get_child(0).get_node("Leave"),-1)
+	if g.Renew.Flight.due():
+		main.add_child(flight(g))
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation",20)
@@ -345,6 +347,21 @@ static func chosen(g,side: Control,message: String):
 	side.add_child(above.duplicate())
 	side.add_child(remove(g,seat))
 
+# On iPhone and iPad: a newer version is out. One may go on playing.
+static func flight(g) -> Control:
+	var line := HBoxContainer.new()
+	line.name = "Flight"
+	line.add_theme_constant_override("separation",16)
+	var words := Folio.words("È uscita la versione %s: aggiorna il gioco da TestFlight. Se lì non c’è ancora, arriva tra poco e intanto puoi giocare."%g.Renew.Flight.due(),17,"ffdfaa")
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(words)
+	line.add_child(plain(g,"Update","Apri TestFlight",testflight))
+	return line
+
+static func testflight():
+	OS.shell_open("itms-beta://")
+
 # A newer game played this one: here it is only shown, see newer() in heroes.gd.
 static func behind(g,side: Control,data: ConfigFile):
 	var above := Control.new()
@@ -357,7 +374,7 @@ static func behind(g,side: Control,data: ConfigFile):
 		words.name = line[0]
 		words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		side.add_child(words)
-	var go: Button = g.button("Apri TestFlight",func(): OS.shell_open("itms-beta://"))
+	var go: Button = g.button("Apri TestFlight",testflight)
 	go.name = "Renew"
 	go.custom_minimum_size.y = 84
 	go.add_theme_font_size_override("font_size",roundi(22*Emblem.big))
