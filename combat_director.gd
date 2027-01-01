@@ -45,7 +45,7 @@ static func power(g) -> float:
 	var id: String = g.path.vocation
 	return POWER[id]*lerpf(1.,EARLY.get(id,1.),clampf((7.-g.path.level())/6.,0.,1.))
 # The same on a servant, before what its armour takes away.
-const SERVANT := [9.,15.5]
+const SERVANT := [11.,18.5]
 var clock := 0.
 # Key of who has a turn: since when. Key of who has had one: when it ended.
 var holders := {}
@@ -74,7 +74,7 @@ static func afar(f) -> bool:
 static func able_(f) -> bool:
 	return f.root<1. and f.apart<=0. and not ["trasformato","impaurito","accecato"].any(func(id): return Rules.held(f,id)>0.)
 
-func field(g) -> Array:
+static func field(g) -> Array:
 	return g.foes.values().filter(func(f): return g.remaining.get(f.key,0)>0 and g.duel.engaged(g,f) and f.get("calling")!=true)
 
 func has(f) -> bool: return holders.has(f.key)
@@ -189,4 +189,4 @@ func pain(g,f,damage: float) -> float:
 	return base*(table[0]*Rules.force(g,f) if f.light else table[1]*heavy(f))
 
 static func pain_servant(g,f,hurt: float) -> float:
-	return Rules.harm(f)/13.*(SERVANT[0] if f.light else SERVANT[1]*hurt)*Rules.force(g,f)
+	return Rules.harm(f)/13.*(SERVANT[0] if f.light else SERVANT[1]*hurt)*Rules.force(g,f)*(.85 if field(g).size()<2 else 1.)
