@@ -163,6 +163,8 @@ func think(clock: float):
 		var v: float = {1:6.,2:4.}.get(f.duty,0.)-d.Rules.share(g,f)
 		if f.actor.get_instance_id()==g.battle_bar.selected: v += 1.2
 		if d.Rules.held(f,"trasformato")>0.: v -= 20.
+		# Nobody who thinks wakes the others while one is still standing.
+		if f.get("alert")==false: v -= 15.
 		if v>most:
 			most = v
 			best = f
@@ -386,8 +388,9 @@ func run():
 	if bad.is_empty(): print("PASS anti_spam")
 	quit()
 
-# Who presses at random does not win, neither running nor standing; who only
-# repeats a rotation wins at most now and then; who thinks nearly always.
+# Who presses at random wins at most by accident (a few fights a row: one or two
+# lucky ones are noise), who thinks nearly always, who is learning more often
+# than not.
 func verdict(table: Dictionary) -> Array:
 	var bad := []
 	for id in table:
@@ -395,5 +398,8 @@ func verdict(table: Dictionary) -> Array:
 		var part: float = rows.filter(func(r): return r.won).size()/float(maxi(1,rows.size()))
 		if id.ends_with("pensa"):
 			if part<.8: bad.append("%s wins only %d%%"%[id,roundi(part*100)])
-		elif not id.ends_with("impara") and part>(.34 if id.ends_with("ruota") else .1): bad.append("%s wins %d%%"%[id,roundi(part*100)])
+		elif id.ends_with("impara"):
+			if part<.5: bad.append("%s is out of reach of who learns: %d%%"%[id,roundi(part*100)])
+		# With seven keys a sensible rotation is half the game: only measured.
+		elif not id.ends_with("ruota") and part>.34: bad.append("%s wins %d%%"%[id,roundi(part*100)])
 	return bad

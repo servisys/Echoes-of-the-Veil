@@ -17,24 +17,27 @@ const WHO := {
 	"negromante":["Gli altri combattono per te","Evoca alza un servitore, da fermo. Assalto li manda tutti sul nemico scelto. Cerchia li mette davanti a te quando arriva un colpo grande."]}
 # kind, duty, part of its usual life, name
 const TRIO := [
-	[Husk.HUSK,Tactics.BRUTE,1.,"Combattente"],
-	[Husk.HUSK,Tactics.CAST,.8,"Incantatore"],
-	[Husk.MOURNER,Tactics.HEAL,1.,"Guaritore"]]
+	[Husk.HUSK,Tactics.BRUTE,.9,"Combattente"],
+	[Husk.HUSK,Tactics.CAST,.72,"Incantatore"],
+	[Husk.MOURNER,Tactics.HEAL,.9,"Guaritore"]]
 # Far enough apart to be told from one another, and clear of the thumb.
 const PLACES := [Vector3(0,0,2.5),Vector3(-5.,0,-5.),Vector3(1.5,0,-8.)]
 # They come forward one at a time: seconds of fight before each of them. Who is
 # struck first comes at once.
-const COMES := [0.,9.,20.]
+const COMES := [0.,12.,26.]
 # The fights of this sitting, for the page that compares them.
 static var tries: Array = []
 
 # Three at once are met by who still has to learn the class: a few mistakes are
 # allowed, not a whole fight of them. The servants already take their share for
 # the Necromancer. Measured with tests/anti_spam.gd.
-const BITE := {"guerriero":.54,"mago":.48,"negromante":1.4}
+const BITE := {"guerriero":.48,"mago":.38,"negromante":1.45}
 # With one key to raise them all the servants are easily replaced: here they
 # fall as quickly as whoever wastes them deserves.
 const WEAR := 3.
+# The one spell that must be broken: four seconds to see it, and it hurts who
+# lets it through. Without it the same keys over and over would be enough.
+const GRAVE := {"guerriero":1.5,"mago":5.,"negromante":2.6}
 # With all the keys of the computer there is more to answer with.
 const KEEN := {"mago":1.35,"negromante":1.5}
 
@@ -43,6 +46,7 @@ var who_ := "guerriero"
 func pick(g,who: String,lv: int,again_:=true):
 	bite = BITE[who]
 	wear = 1.
+	grave = GRAVE[who]
 	if d.sparse==1 or d.sparse<0 and g.skin.arranged==1 and not d.all_keys(): wear = WEAR
 	else: bite *= KEEN.get(who,1.)
 	who_ = who

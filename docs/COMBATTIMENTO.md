@@ -176,7 +176,7 @@ Da World of Warcraft, su fonti:
 | Come fa WoW | Fonte | Qui |
 |---|---|---|
 | Quasi ogni abilità fa partire una pausa comune di 1,5 secondi (1 per alcune classi): una cosa alla volta | [Global Cooldown](https://warcraft.wiki.gg/wiki/Global_Cooldown) | pausa unica di 1,5 secondi; i glifi, che sono un terzo di incanto, 1 secondo (`pause_of`) |
-| In Classic due o tre nemici insieme possono ucciderti, si affronta un avversario per volta | [forum Blizzard](https://us.forums.blizzard.com/en/wow/t/what-made-vanilla-classic-leveling-so-slow/163021) | al banco i tre si fanno avanti a 0, 9 e 20 secondi (`COMES`); un solo colpo preparato per volta (`turn`) |
+| In Classic due o tre nemici insieme possono ucciderti, si affronta un avversario per volta | [forum Blizzard](https://us.forums.blizzard.com/en/wow/t/what-made-vanilla-classic-leveling-so-slow/163021) | al banco i tre si fanno avanti a 0, 12 e 26 secondi (`COMES`); un solo colpo preparato per volta (`turn`) |
 | Blizzard sta togliendo tasti ed effetti da seguire, e dà uno o due secondi in più per reagire | [Combat for Everyone](https://worldofwarcraft.blizzard.com/en-us/news/24235745), [Combat Philosophy](https://worldofwarcraft.blizzard.com/en-gb/news/24246290) | sette tasti sul telefono (`FEW`); colpi, lanci e riposi dei nemici più lunghi di tre decimi (`SLOW`) |
 | Assisted Highlight accende l'abilità consigliata | [Legacy of Arathor](https://worldofwarcraft.blizzard.com/en-us/news/24205457) | un solo tasto acceso, e una sola frase che dice perché |
 | All'inizio l'arma colpisce da sola e le abilità sono poche | [Massively OP](https://massivelyop.com/2026/07/23/casually-classic-wow-classic-shows-how-blizzard-got-combat-right-from-the-start/) | i colpi automatici sono sottofondo: niente sangue, scossoni né numeri (`heft.gd`, `minor`) |
@@ -185,7 +185,32 @@ Sul telefono, durante lo scontro (`few`, `close_up`): colpo, secondo colpo, conc
 
 Con un solo tasto per evocare, al banco i servitori cadono prima (`WEAR`), altrimenti chi preme a caso vincerebbe.
 
-@@TABLE@@
+Sul telefono, sei scontri per riga, semi 301-306 (`anti_spam.gd`; con `--pc` i tasti del computer):
+
+| Classe | Strategia | Vittorie | Durata | Danni subiti | Interruzioni | Magie a segno |
+|---|---|---|---|---|---|---|
+| Guerriero | A, corre a caso | 0 su 6 | 46 s | 122 | 0.5 | 7.7 |
+| Guerriero | A, si muove a caso | 0 su 6 | 69 s | 118 | 0.0 | 12.8 |
+| Guerriero | A, fermo a caso | 1 su 6 | 73 s | 128 | 1.0 | 11.7 |
+| Guerriero | B, rotazione cieca | 1 su 6 | 84 s | 155 | 0.0 | 14.3 |
+| Guerriero | C, lento e con errori | 6 su 6 | 99 s | 107 | 3.3 | 6.2 |
+| Guerriero | C, ragiona | 6 su 6 | 82 s | 84 | 3.0 | 4.5 |
+| Mago | A, corre a caso | 0 su 6 | 97 s | 108 | 0.2 | 14.0 |
+| Mago | A, si muove a caso | 0 su 6 | 81 s | 103 | 0.3 | 11.2 |
+| Mago | A, fermo a caso | 0 su 6 | 78 s | 100 | 2.2 | 11.3 |
+| Mago | B, rotazione cieca | 6 su 6 | 81 s | 99 | 0.0 | 15.7 |
+| Mago | C, lento e con errori | 5 su 6 | 108 s | 114 | 3.2 | 8.8 |
+| Mago | C, ragiona | 6 su 6 | 77 s | 78 | 3.0 | 6.5 |
+| Negromante | A, corre a caso | 0 su 6 | 31 s | 73 | 0.3 | 3.2 |
+| Negromante | A, si muove a caso | 0 su 6 | 25 s | 88 | 0.2 | 3.2 |
+| Negromante | A, fermo a caso | 2 su 6 | 42 s | 78 | 1.0 | 5.2 |
+| Negromante | B, rotazione cieca | 4 su 6 | 36 s | 59 | 0.0 | 5.2 |
+| Negromante | C, lento e con errori | 6 su 6 | 61 s | 108 | 2.2 | 3.5 |
+| Negromante | C, ragiona | 6 su 6 | 44 s | 74 | 2.0 | 1.0 |
+
+A caso 3 su 54, chi impara 17 su 18, chi ragiona 18 su 18. Resta aperto: con sette tasti il Mago che scrive sempre tre glifi di Fuoco e lancia, senza mai interrompere, vince ancora, e il Negromante che evoca e manda all'assalto vince quattro volte su sei.
+
+La tabella della sezione precedente misurava le regole del 31 dicembre, con tutti i tasti.
 
 ## Prove
 

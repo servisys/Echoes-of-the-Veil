@@ -29,6 +29,8 @@ var close_ := 0.
 var bite := 1.
 # And by those who fight for the hero.
 var wear := 1.
+# And of the spell that had to be broken.
+var grave := 1.
 
 func setup(g,duel):
 	duel_ = weakref(duel)

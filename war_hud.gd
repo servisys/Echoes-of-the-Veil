@@ -163,7 +163,7 @@ func duties(chosen):
 		sign_(f)
 
 # Words in the air only for what decides the fight.
-const LOUD := ["Interrotto","Parata!","Sbilanciato!"]
+const LOUD := ["Interrotto","Sbilanciato!"]
 func float_text(actor: Node3D,text: String,tint: Color):
 	if not few() or text in LOUD:
 		super.float_text(actor,text,tint)

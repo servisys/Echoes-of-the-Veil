@@ -166,6 +166,9 @@ func strict(g) -> bool:
 # Enemies strike and prepare more slowly, and rest longer in between: there is
 # time to read a bar, find the key and press it (docs/COMBATTIMENTO.md, WoW).
 const SLOW := 1.3
+# Fewer prepared blows, each worth more: the danger is in what can be read and
+# answered, not in the light ones nobody can avoid.
+const HEAVY := 1.5
 func slow(g) -> float:
 	return SLOW if strict(g) else 1.
 
@@ -342,7 +345,7 @@ func pause_of(g,key: int) -> float:
 		usual = heart.pace(row(g,key)[Kits.ID],usual)
 	if usual<=0.:
 		return 0.
-	if strict(g) and rowed(g,key):
+	if strict(g) and rowed(g,key) and (few(g) or not row(g,key)[Kits.ID].begins_with("g_")):
 		# One act, then a breath, always the same: this is the beat of the fight.
 		# A glyph is a third of an act, and takes the short breath.
 		return (SHORTEST if row(g,key)[Kits.ID].begins_with("g_") else PAUSE)/quick(g)
@@ -1233,7 +1236,8 @@ func soak(g,f,damage: int) -> int:
 	var part: float = f.strain if f.strain>0. else f.force_()*Rules.force(g,f)
 	var skin: float = Kits.tune(g,1) if g.craft.active else 1.
 	if strict(g): skin *= FLESH.get(g.path.vocation,1.)
-	if yard: skin *= yard.bite
+	if strict(g) and not yard: skin *= .85 if f.light else HEAVY
+	if yard: skin *= yard.bite*(yard.grave if not f.light and f.chant==Rules.SPELLS.lancia_o[Rules.NAME] else 1.)
 	if g.raid.on() and f==g.raid.boss and f.move and f.move[0]==f.BLOWS.stormo[0]:
 		# The stroke of the bell spares nobody: it is there to be run from.
 		skin = maxf(1.,skin)
