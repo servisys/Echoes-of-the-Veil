@@ -112,6 +112,54 @@ Nel mondo aperto a livello 5 è più facile: chi preme a caso vince quasi sempre
 
 Gli scontri con due compagni (Oreste e Ilde) durano quanto da soli, con meno vita persa nella maggior parte dei casi.
 
+## Vincere decidendo (regole più severe, 31 dicembre)
+
+Dopo tre classi giocate a mano il combattimento sembrava ancora "hack and slash". Le prove automatiche non lo avevano visto perché i vecchi giocatori simulati restavano fermi: nessuno correva premendo tutto. Le regole qui sotto valgono solo per Guerriero, Mago e Negromante, quando si gioca da soli con il combattimento tattico (`war.gd`, `strict`). Le altre diciotto classi, i gruppi, la Fonderia e il combattimento classico restano com’erano.
+
+| Causa trovata nel codice | Dove | Correzione |
+|---|---|---|
+| Entro 5 metri un nemico camminava a 2,9-3,4 metri al secondo contro i 5,4 dell’eroe: chi girava in tondo non veniva mai raggiunto | `war.gd` `gait`, `husk.gd` `tick` | insegue a 6,4 (`HUNT`). Rallentarlo o bloccarlo resta il modo di staccarsi |
+| Preparando un colpo il nemico si fermava, quindi il colpo cadeva a vuoto | `war.gd` `swinging` | continua ad avvicinarsi. Schivata, difese e uscita dalla zona valgono ancora |
+| Interrompi trovava da sé chi lanciava e a vuoto non costava nulla | `war.gd` `singer`, `interrupt` | vale solo sul bersaglio scelto, a vuoto si consuma |
+| Le arti di classe partivano correndo, anche alle spalle, e cambiavano bersaglio da sole | `war.gd` `barred`, `arts.gd` `use` | distanza, vista e direzione sul bersaglio scelto. Le più forti (`STILL_ARTS`) si lanciano da fermi e si possono perdere |
+| L’arma colpiva da lontano anche di corsa | `war.gd` `free_hand` | non mentre si corre, non voltando le spalle |
+| Le arti erano gratuite: mana ed Essenza sempre pieni | `war.gd` `craft` | costano mana o Essenza (`ART_PRICE`) |
+| Tre toniche per scontro, 45 vita l’una | `satchel.gd` | una per scontro |
+| Le cure passive del Negromante coprivano gli errori | `classes/negromante.gd` | ridotte (`craft.gd`, `mercy`) |
+| Il Mago sentiva un quinto dei colpi del Guerriero | `war_kits.gd` `TUNE` | ne sente un quarto in più (`FLESH`) |
+
+Nessun nemico sa come si sta giocando, e nessuno è invulnerabile.
+
+### Il banco di prova
+
+Opzioni, Combattimento, Banco di prova (oppure `?prova=banco`, o `--prova=banco` da riga di comando). Tre nemici sempre uguali, livello 10, tre classi. Dopo ogni scontro la pagina mette a fianco gli ultimi quattro tentativi. Non si salva nulla e il personaggio vero viene ritrovato com’era (`tests/bench_page.gd`). File: `war_bench.gd`, `war_report.gd`, `war_ledger.gd` che tiene i conti.
+
+### La prova anti-spam
+
+`tests/anti_spam.gd` gioca lo stesso scontro in cinque modi, premendo solo tasti: `corre` e `vaga` (A, tasti a caso in movimento), `fermo` (A, tasti a caso da fermo), `ruota` (B, una rotazione sensata che non interrompe e non si difende), `pensa` (C, sceglie il bersaglio, interrompe, difende, si ferma a lanciare). Con `--group=strada3 --level=5` lo fa contro i gruppi veri del mondo aperto.
+
+Dodici scontri per riga, semi 101-112, livello 10, stessa partenza (31 dicembre):
+
+| Classe | Strategia | Vittorie | Sconfitte | Durata | Danni subiti | Vita recuperata | Interruzioni | Risorse sprecate | Abilità non valide | Lanci persi | In moto |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Guerriero | A, corre a caso | 0 su 12 | 12 | 20 s | 135 | 40 | 0.0 | 140 | 31 | 1.2 | 99% |
+| Guerriero | A, si muove a caso | 0 su 12 | 12 | 20 s | 123 | 35 | 0.0 | 95 | 29 | 1.0 | 100% |
+| Guerriero | A, fermo a caso | 0 su 12 | 12 | 22 s | 135 | 42 | 0.0 | 98 | 21 | 1.3 | 8% |
+| Guerriero | B, rotazione cieca | 0 su 12 | 12 | 16 s | 130 | 37 | 0.0 | 0 | 2 | 0.0 | 3% |
+| Guerriero | C, ragiona | 12 su 12 | 0 | 68 s | 108 | 81 | 2.3 | 206 | 0 | 1.7 | 10% |
+| Mago | A, corre a caso | 0 su 12 | 10 | 64 s | 119 | 27 | 0.0 | 68 | 183 | 0.0 | 100% |
+| Mago | A, si muove a caso | 0 su 12 | 12 | 42 s | 120 | 22 | 0.0 | 26 | 122 | 0.0 | 100% |
+| Mago | A, fermo a caso | 0 su 12 | 12 | 42 s | 119 | 21 | 0.0 | 3 | 34 | 1.0 | 6% |
+| Mago | B, rotazione cieca | 0 su 12 | 12 | 34 s | 132 | 35 | 0.0 | 27 | 0 | 0.0 | 0% |
+| Mago | C, ragiona | 10 su 12 | 2 | 71 s | 145 | 76 | 3.9 | 15 | 0 | 0.2 | 18% |
+| Negromante | A, corre a caso | 0 su 12 | 12 | 22 s | 125 | 35 | 0.0 | 144 | 267 | 0.0 | 100% |
+| Negromante | A, si muove a caso | 0 su 12 | 12 | 14 s | 131 | 37 | 0.0 | 88 | 168 | 0.0 | 100% |
+| Negromante | A, fermo a caso | 0 su 12 | 12 | 53 s | 349 | 257 | 0.0 | 106 | 33 | 1.7 | 5% |
+| Negromante | B, rotazione cieca | 0 su 12 | 12 | 28 s | 128 | 34 | 0.0 | 126 | 0 | 0.0 | 0% |
+| Negromante | C, ragiona | 12 su 12 | 0 | 80 s | 222 | 220 | 3.6 | 40 | 0 | 0.5 | 0% |
+
+Chi non vince e non perde è scappato fino al limite di 150 secondi. Nei gruppi veri del mondo aperto al livello 5 correre premendo tutto non vince quasi mai; stando fermi e premendo a caso Mago e Negromante battono ancora i gruppi da due e spesso quelli da tre, in più tempo e con più danni di chi ragiona: è il punto da guardare se la prova del proprietario va bene.
+
 ## Prove
 
 | Prova | Cosa controlla |

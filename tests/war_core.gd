@@ -288,7 +288,13 @@ func interrupts():
 	Rules.begin(g,f,"schianto")
 	check(f.firm,"lo Schianto non si interrompe")
 	g.action(KEY_V)
-	check(f.wind>0. and g.parry_wait<=0.,"premere non lo ferma e non spreca")
+	check(f.wind>0. and g.parry_wait>10.,"premere non lo ferma: per le tre classi pilota è sprecato",g.parry_wait)
+	l = scene("paladino",10,[[Tactics.CAST,Vector3(0,0,-62.5)]])
+	f = l[0]
+	g.parry_wait = 0.
+	Rules.begin(g,f,"schianto")
+	g.action(KEY_V)
+	check(f.wind>0. and g.parry_wait<=0.,"alle altre classi non costa nulla, come prima")
 	# A mend that is not stopped brings life back, a stopped one does not.
 	l = scene("guerriero",10,[[Tactics.HEAL,Vector3(0,0,-63)],[Tactics.BRUTE,Vector3(2,0,-63)]])
 	quiet(l)
@@ -415,6 +421,7 @@ func mates():
 	var cut := 0
 	d.squad[0].cut_rest = 0.
 	g.hero.position = Vector3(0,0,-60)
+	seed(5)
 	for i in 8:
 		quiet(l)
 		d.squad[0].cut_rest = 0.

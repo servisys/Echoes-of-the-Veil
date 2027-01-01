@@ -26,6 +26,17 @@ static var tries: Array = []
 
 var joined := false
 var who_ := "guerriero"
+func _init():
+	# Three at once are met by who still has to learn the class: a few mistakes
+	# are allowed, not a whole fight of them.
+	bite = .6
+
+func pick(g,who: String,lv: int,again_:=true):
+	# The Mage already feels more than elsewhere (war.gd, FLESH).
+	bite = .48 if who=="mago" else .6
+	who_ = who
+	super.pick(g,who,lv,again_)
+
 # The bots count by themselves and want no pages.
 var quiet := false
 var over := false
@@ -53,10 +64,6 @@ func again(g):
 	g.close()
 	restart(g)
 
-func pick(g,who: String,lv: int,again_:=true):
-	who_ = who
-	super.pick(g,who,lv,again_)
-
 func restart(g,_done:=0):
 	super.restart(g,0)
 	g.hero.position = START
@@ -73,7 +80,7 @@ func place(g,_p: int):
 		var foe := Husk.new(g.land,FIRST+i,plan[0],SPOT+PLACES[i],i)
 		foe.enlisted = true
 		foe.duty = plan[1]
-		foe.vital = int((115 if plan[0]!=Husk.MOURNER else 95)*plan[2])
+		foe.vital = int((100 if plan[0]!=Husk.MOURNER else 85)*plan[2])
 		foe.title = plan[3]
 		if foe.duty==Tactics.BRUTE:
 			Tactics.bear(foe)

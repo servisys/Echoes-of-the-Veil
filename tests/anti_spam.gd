@@ -8,6 +8,8 @@ extends SceneTree
 #   fermo   A3 stands within reach, any key at random
 #   ruota   B  a sensible rotation on whoever is nearest: never interrupts,
 #              never defends, chooses nobody
+#   impara  C' as pensa, but slow (0.8 s between keys, 1 s to read a bar), and
+#              one key in five is the wrong one. Only measured, no verdict.
 #   pensa   C  chooses whom to strike, interrupts, defends, spares, stands to cast
 # With --group=NAME the enemies are those really met on the road and in the
 # lands (GROUPS), not the bench.
@@ -20,7 +22,7 @@ const GROUPS := {
 	"solo":["road",0],"strada2":["road",0,0],"strada_prefica":["road",0,1],"strada3":["road",1,0,0],"soldati":["road",11,11,11,10],
 	"lupi":[Foe.WOLF,Foe.WOLF,Foe.WOLF],"caduti":[Foe.FALLEN,Foe.FALLEN,Foe.FALLEN],"gabellieri":[Foe.TOLL,Foe.TOLL,Foe.CHIEF],"filari":[Foe.WEEPER,Foe.FALLEN,Foe.FALLEN]}
 const STEP := 1./30.
-const LIMIT := 150.
+const LIMIT := 180.
 const PAUSE_ := .3
 var g
 var d
@@ -144,6 +146,7 @@ func rotate_(clock: float):
 
 # A person needs a moment to read a bar: nothing is answered before.
 const READ := .5
+var clumsy := false
 var seen_ := {}
 var chased = null
 var near_ := 0.
@@ -167,7 +170,7 @@ func think(clock: float):
 	var danger = null
 	if g.parry_wait<=0. and d.known(g,KEY_V):
 		for o in alive():
-			if o.singing() and not o.firm and o.weave in ["cura","lancia_o","richiamo","ordine"] and gap(o)<=d.voice(g) and clock-seen_[o.key]>READ and (not danger or o.weave=="lancia_o"):
+			if o.singing() and not o.firm and o.weave in ["cura","lancia_o","richiamo","ordine"] and gap(o)<=d.voice(g) and clock-seen_[o.key]>(1. if clumsy else READ) and (not danger or o.weave=="lancia_o"):
 				danger = o
 	# Nobody pushes for ever against those who stand in between.
 	if best and gap(best)>d.reach(g,best) and gap(best)>near_-.1 and best==chased:
@@ -201,7 +204,11 @@ func think(clock: float):
 		way = to
 	elif off and (d.heart.page_.length()<3 or d.gcd>.1): way = off
 	walk(way)
-	if clock-last<=PAUSE_:
+	if clock-last<=(.8 if clumsy else PAUSE_):
+		return
+	if clumsy and d.casting.is_empty() and rng.randf()<.2:
+		last = clock
+		press(any_key())
 		return
 	if danger:
 		last = clock
@@ -291,6 +298,7 @@ func fight(id: String,level: int,how: String,seed_: int) -> Dictionary:
 	d.lessons = 4
 	d.ledger.clear()
 	g.satchel.tonics = 3
+	clumsy = how=="impara"
 	last = 0.
 	turn_at = 0.
 	seen_ = {}
@@ -301,7 +309,7 @@ func fight(id: String,level: int,how: String,seed_: int) -> Dictionary:
 	while clock<LIMIT and d.falls==0 and d.beaten.is_empty():
 		match how:
 			"ruota": rotate_(clock)
-			"pensa": think(clock)
+			"pensa","impara": think(clock)
 			_: spam(clock,how)
 		var here: Vector3 = g.hero.position
 		g._physics_process(STEP)
@@ -382,5 +390,5 @@ func verdict(table: Dictionary) -> Array:
 		var part: float = rows.filter(func(r): return r.won).size()/float(maxi(1,rows.size()))
 		if id.ends_with("pensa"):
 			if part<.8: bad.append("%s wins only %d%%"%[id,roundi(part*100)])
-		elif part>(.34 if id.ends_with("ruota") else .1): bad.append("%s wins %d%%"%[id,roundi(part*100)])
+		elif not id.ends_with("impara") and part>(.34 if id.ends_with("ruota") else .1): bad.append("%s wins %d%%"%[id,roundi(part*100)])
 	return bad

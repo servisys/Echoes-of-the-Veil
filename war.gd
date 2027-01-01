@@ -60,8 +60,8 @@ const ART_PRICE := {"mago":18.,"negromante":15.}
 # it, not by walking in circles.
 const HUNT := 6.4
 # A Mage used to feel a fifth of what a Warrior feels, so standing among the
-# enemies cost him nothing: now distance and barriers are what saves him.
-const FLESH := {"mago":1.25}
+# enemies cost him next to nothing, and the Warrior paid too much for a mistake.
+const FLESH := {"mago":1.25,"guerriero":.8}
 const CHASE := 7.4
 # What is worth an interruption when there is only one every twelve seconds.
 const WORTH := ["lancia_o","cura","richiamo","ordine"]
@@ -1155,6 +1155,7 @@ func soak(g,f,damage: int) -> int:
 	var part: float = f.strain if f.strain>0. else f.force_()*Rules.force(g,f)
 	var skin: float = Kits.tune(g,1) if g.craft.active else 1.
 	if strict(g): skin *= FLESH.get(g.path.vocation,1.)
+	if yard: skin *= yard.bite
 	if g.raid.on() and f==g.raid.boss and f.move and f.move[0]==f.BLOWS.stormo[0]:
 		# The stroke of the bell spares nobody: it is there to be run from.
 		skin = maxf(1.,skin)

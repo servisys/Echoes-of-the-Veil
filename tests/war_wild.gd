@@ -116,6 +116,12 @@ func fight(id: String,group: String,level: int) -> Dictionary:
 						best = gap_
 						f = foe
 				g.battle_bar.selected = f.actor.get_instance_id()
+		if style=="attento" and d.strict(g) and g.parry_wait<=0.:
+			# The advice says who is casting and asks to choose them.
+			var one = d.caster(g)
+			if one:
+				f = one
+				g.battle_bar.selected = f.actor.get_instance_id()
 		if not f:
 			for foe in g.foes.values():
 				if not f or foe.actor.position.distance_to(here)<f.actor.position.distance_to(here):
