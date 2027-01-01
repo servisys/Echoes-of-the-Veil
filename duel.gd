@@ -420,6 +420,9 @@ func fell(g,foe):
 		if beaten.size()==PACKS.size() and not g.panel:
 			offer(g,"IL GIURATO È CADUTO","Tempo in combattimento %s   •   Cadute %d\n%s\n\nVuoi rifarlo con un’altra classe?"%[time,falls,report()]))
 
+# The most a single blow may take: the tactical fight has its own rule.
+func most(_g,_f,damage: int) -> int: return damage
+
 func lost(g,by: String):
 	falls += 1
 	var done := beaten.size()

@@ -1066,6 +1066,8 @@ func assail(dt):
 			damage = craft.suffer(z,damage)
 		if damage<=0:
 			continue
+		if duel.on:
+			damage = duel.most(self,f,damage)
 		health -= damage
 		if duel.on and f.get("light")==true:
 			duel.graze(self)

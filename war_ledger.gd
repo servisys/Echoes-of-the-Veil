@@ -42,4 +42,9 @@ func tick(g,dt: float):
 		n.kept += dt
 		if g.travel().length()>.05 or g.roll>0.: n.moved += dt
 
+# The blow that ends it: the page opens before the next tick could see it.
+func fall(g):
+	if last>0: n.hurt += last-clampi(g.health,0,last)
+	last = -1
+
 func wasted() -> float: return n.spilled+n.void

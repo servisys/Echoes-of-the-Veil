@@ -34,7 +34,7 @@ static var tries: Array = []
 const BITE := {"guerriero":.48,"mago":.38,"negromante":1.45}
 # With one key to raise them all the servants are easily replaced: here they
 # fall as quickly as whoever wastes them deserves.
-const WEAR := 3.
+const WEAR := 5.
 # The one spell that must be broken: four seconds to see it, and it hurts who
 # lets it through. Without it the same keys over and over would be enough.
 const GRAVE := {"guerriero":1.5,"mago":5.,"negromante":2.6}

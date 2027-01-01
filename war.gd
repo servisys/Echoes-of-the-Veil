@@ -1231,6 +1231,12 @@ func share(g,foe) -> float:
 func novice(g) -> bool:
 	return g.path.level()<=3 and g.onset.on(g) and not g.onset.back()
 
+# One mistake hurts, it does not end the fight: no single blow of these takes
+# more than this part of a whole life. Two do. Great enemies keep their own.
+const MOST := 60
+func most(g,f,damage: int) -> int:
+	return mini(damage,MOST) if strict(g) and (yard or Rules.tier(g,f)<Rules.BOSS) else damage
+
 func soak(g,f,damage: int) -> int:
 	attend(g)
 	var part: float = f.strain if f.strain>0. else f.force_()*Rules.force(g,f)
@@ -1253,6 +1259,7 @@ func soak(g,f,damage: int) -> int:
 		damage = heart.hurt(f,damage)
 		if damage<=0:
 			return 0
+	damage = most(g,f,damage)
 	if not casting.is_empty() and shell<1. and not (g.craft.active and g.craft.c.shield>=1.) and slowed<2:
 		slowed += 1
 		if casting.get("channel",false):
@@ -1757,6 +1764,7 @@ func fell(g,foe):
 	yard.fell(g,foe)
 
 func lost(g,by: String):
+	ledger.fall(g)
 	yard.lost(g,by)
 
 func target(g) -> Vector3:

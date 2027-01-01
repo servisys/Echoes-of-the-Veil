@@ -39,6 +39,44 @@ func ready_(g):
 	if "touch" in OS.get_cmdline_user_args(): g.skin.touch = true
 	g.skin.arrange()
 
+# One Lancia d'ombra let through, with nobody to take it instead: who was nearly
+# whole stays up. And the blow that does end a fight is counted in the page.
+func mistakes(g):
+	var d = g.duel
+	g.close()
+	for id in ["guerriero","mago","negromante"]:
+		for keys in [1,0]:
+			d.sparse = keys
+			var worst := 0
+			var fell_ := false
+			var counted := -1.
+			var name_ := "%s, %s"%[id,"seven keys" if keys else "all the keys"]
+			# The dice halve or worsen a blow: more than one try, the worst counts.
+			for life in [93,93,93,93,3,3,3,3]:
+				d.yard.pick(g,id,10,false)
+				g.craft.c.minions.clear()
+				for key in g.foes.keys():
+					if g.foes[key].duty!=preload("res://tactics.gd").CAST: g.land.road.remove(g,key)
+				var f = g.foes.values()[0]
+				g.hero.position = f.actor.position+Vector3(0,0,5)
+				f.alert = true
+				g.health = life
+				d.ledger.clear()
+				g._physics_process(1./30.)
+				preload("res://war_rules.gd").begin(g,f,"lancia_o")
+				for i in 130:
+					var before: int = g.health
+					g._physics_process(1./30.)
+					if g.panel: break
+					if life==93: worst = maxi(worst,before-g.health)
+				fell_ = fell_ or life==93 and g.panel!=null
+				if life==3 and g.panel!=null and counted<0.: counted = d.yard.tries.back().hurt
+				g.close()
+				if counted>=0.: break
+			ok("one mistake hurts and does not end it: %s, %d"%[name_,worst],not fell_ and worst>=15 and worst<=60)
+			ok("the last blow is counted: %s, %d"%[name_,counted],counted>=3.)
+	d.sparse = -1
+
 func run():
 	Road.chosen = "banco"
 	change_scene_to_file("res://world.tscn")
@@ -82,6 +120,8 @@ func run():
 	d.yard.Report.open(g,d.yard)
 	ok("a victory stands beside it","VITTORIA" in said(g) and "1 • Mago" in said(g) and "2 • Mago" in said(g) and "1:11" in said(g))
 	await shot("banco_6_confronto")
+	g.close()
+	mistakes(g)
 	Pages.open(g)
 	ok("the options stop the fight","Ricomincia" in said(g))
 	Heroes.folder = "user://bench-page-%d"%Time.get_ticks_usec()
