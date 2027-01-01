@@ -160,6 +160,11 @@ var held_keys := {}
 var pinch := -1
 var spots := {}
 var touched := 0.
+# Where and when the thumb of the stick came down: a tap there chooses too.
+var thumb_at := Vector2.ZERO
+var thumb_when := 0
+# In a fight a finger need not be exact.
+const SLACK := 58.
 var repeat_timer := 0.0
 var facing := Vector3.FORWARD
 var elapsed := 0.0
@@ -1457,7 +1462,7 @@ func look_by(delta: Vector2):
 func use_at(point: Vector2):
 	if party or panel or archive.inside(self):
 		return
-	if not spirit and battle_bar.pick(point):
+	if not spirit and battle_bar.pick(point,SLACK if skin.arranged==1 and duel.on and duel.fighting else 0.):
 		battle_bar.auto = true
 		return
 	var actor: Node3D = speaker.current
@@ -1586,6 +1591,8 @@ func _input(event):
 				finger = -1
 				stick = Vector2.ZERO
 				pad.release()
+				if skin.arranged==1 and not event.canceled and not party and not panel and not spirit and Time.get_ticks_msec()-thumb_when<280 and event.position.distance_to(thumb_at)<14.:
+					battle_bar.pick(event.position,SLACK if duel.on and duel.fighting else 0.)
 			if id==turning:
 				turning = -1
 				# A tap that never became a drag chooses an enemy or a person.
@@ -1678,6 +1685,8 @@ func _unhandled_input(event):
 		if event.position.x<get_viewport().get_visible_rect().size.x/2:
 			if finger==-1:
 				finger = event.index
+				thumb_at = event.position
+				thumb_when = Time.get_ticks_msec()
 				pad.engage(event.position)
 		elif turning==-1:
 			turning = event.index

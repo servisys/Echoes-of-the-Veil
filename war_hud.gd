@@ -16,6 +16,8 @@ var orders := []
 # The companion under the mouse, -1 for none.
 var over := -1
 var second
+# The bars of the target: a finger on them passes to the next enemy.
+var head := Rect2()
 
 func setup(game):
 	super.setup(game)
@@ -48,6 +50,7 @@ func crown(f):
 	var d = g.duel
 	var left := (size.x-WIDE)*.5
 	var middle := size.x*.5
+	head = Rect2(left,0,WIDE,100. if f.wind>0. else 62.)
 	var shade := Color(.02,.02,.03,.7)
 	var list: Array = auras.on_foe(f,true)
 	var goal := float(big(130,138)) if f.wind>0. else 76.
@@ -162,6 +165,9 @@ func touched(point: Vector2,finger:=false) -> bool:
 	if key:
 		g.action(key)
 		return true
+	if finger and g.skin.arranged==1 and head.has_point(point):
+		g.battle_bar.cycle()
+		return true
 	for o in orders:
 		if o[0].grow(3.).has_point(point):
 			g.duel.command(g,o[1])
@@ -176,6 +182,7 @@ func _draw():
 	if not g:
 		return
 	g.duel.below = 0.
+	head = Rect2()
 	# First, so that what stands on the hero finds its place below them.
 	party_frames()
 	super._draw()

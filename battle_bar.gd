@@ -100,8 +100,11 @@ func cycle(reverse:=false):
 	i = (list.size()-1 if reverse else 0) if i<0 else posmod(i+(-1 if reverse else 1),list.size())
 	selected = list[i].actor.get_instance_id()
 
-func pick(point: Vector2) -> bool:
+# With some slack the nearest enemy to a finger that missed them all.
+func pick(point: Vector2,slack:=0.) -> bool:
 	var found := false
+	var beside := 0
+	var gap := slack
 	var best := INF
 	for f in g.foes.values():
 		if not valid(f):
@@ -116,6 +119,12 @@ func pick(point: Vector2) -> bool:
 			best = offset.length_squared()
 			selected = f.actor.get_instance_id()
 			found = true
+		elif point.distance_to(pixel)<gap:
+			gap = point.distance_to(pixel)
+			beside = f.actor.get_instance_id()
+	if not found and beside:
+		selected = beside
+		return true
 	return found
 
 func activate(i: int):

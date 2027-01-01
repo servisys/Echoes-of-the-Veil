@@ -46,11 +46,11 @@ func welcome(g):
 		rows.append([d.Lore.Vocations.page(id).name+"\n"+WHO[id][0],brief.bind(g,id)])
 	if tries: rows.append(["I tuoi tentativi\nRivedi il confronto",Report.open.bind(g,self)])
 	if Road.chosen: rows.append(["Torna al gioco\nAl tuo personaggio",Pages.leave.bind(g)])
-	g.land.road.sheet(g,"BANCO DI PROVA","Un Combattente che ti sta addosso, un Incantatore da interrompere, un Guaritore che cura gli altri. Prova correndo e premendo tutto, poi ragionando: alla fine confronti i tentativi. Non si salva nulla.",rows)
+	g.land.road.sheet(g,"BANCO DI PROVA","Tre nemici. Prova premendo tutto, poi ragionando: alla fine confronti i tentativi.",rows)
 
 func brief(g,id: String):
 	who_ = id
-	g.land.road.sheet(g,d.Lore.Vocations.page(id).name.to_upper(),WHO[id][1]+"\n\nPer tutti: scegli il bersaglio con un tocco o con Tab. Interrompi vale solo su chi hai scelto mentre lancia, e a vuoto si spreca. Un solo tonico per scontro.",[
+	g.land.road.sheet(g,d.Lore.Vocations.page(id).name.to_upper(),WHO[id][1]+"\n\nPer tutti: %s Interrompi vale solo su chi hai scelto mentre lancia, e a vuoto si spreca. Un solo tonico per scontro."%("tocca un nemico per sceglierlo, oppure la sua barra in alto per passare al prossimo." if g.skin.arranged==1 else "scegli il bersaglio con un clic o con Tab."),[
 		["Comincia",pick.bind(g,id,LEVEL)],["Altra classe",welcome.bind(g)]])
 
 # Opzioni, Combattimento, while one is here.
@@ -126,5 +126,5 @@ func target(_g) -> Vector3: return SPOT
 func guide(g,q) -> String:
 	var tip := "Raggiungi i tre nemici"
 	if over: tip = "Scontro finito"
-	elif d.fighting: tip = "Tab o un tocco per cambiare bersaglio"
+	elif d.fighting: tip = "Tocca un nemico o la barra in alto per cambiare bersaglio" if g.skin.arranged==1 else "Tab o un clic per cambiare bersaglio"
 	return q.step(g,"Banco di prova • "+d.Lore.Vocations.page(who_).name,target(g),60. if d.fighting or over else 0.,tip,tip,[],"Batti prima chi cura. Interrompi la Lancia d’ombra. Difenditi dai colpi grandi.")

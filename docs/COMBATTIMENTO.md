@@ -134,6 +134,8 @@ Nessun nemico sa come si sta giocando, e nessuno è invulnerabile.
 
 Opzioni, Combattimento, Banco di prova (oppure `?prova=banco`, o `--prova=banco` da riga di comando). Tre nemici sempre uguali, livello 10, tre classi. Dopo ogni scontro la pagina mette a fianco gli ultimi quattro tentativi. Non si salva nulla e il personaggio vero viene ritrovato com’era (`tests/bench_page.gd`). File: `war_bench.gd`, `war_report.gd`, `war_ledger.gd` che tiene i conti.
 
+Col tocco il bersaglio si sceglie toccando il nemico, su tutte e due le metà dello schermo e anche senza essere precisi, oppure toccando la barra del bersaglio in alto, che passa al prossimo (`tests/bench_touch.gd`).
+
 ### La prova anti-spam
 
 `tests/anti_spam.gd` gioca lo stesso scontro in cinque modi, premendo solo tasti: `corre` e `vaga` (A, tasti a caso in movimento), `fermo` (A, tasti a caso da fermo), `ruota` (B, una rotazione sensata che non interrompe e non si difende), `pensa` (C, sceglie il bersaglio, interrompe, difende, si ferma a lanciare). Un sesto, `impara`, ragiona come C ma è lento e sbaglia un tasto su cinque: serve a controllare che l’incontro sia alla portata di chi sta imparando. Per questo al banco i colpi pesano meno che nel mondo (`war_bench.gd`, `bite`), per tutti allo stesso modo qualunque sia il modo di giocare. Con `--group=strada3 --level=5` lo fa contro i gruppi veri del mondo aperto.
