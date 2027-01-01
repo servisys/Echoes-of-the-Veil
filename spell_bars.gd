@@ -415,7 +415,7 @@ func sheet():
 	var list := owned()
 	var row := mine()
 	var f := field()
-	var side := 62. if tel else 34.
+	var side := 62. if tel else 30.
 	var many := 2
 	var wide := 372.
 	var head := 34.
@@ -425,11 +425,11 @@ func sheet():
 		many = 6
 		wide = f.size.x+32.
 		head = 56.
-	var step := Vector2((wide-32.)/many,side+(24. if tel else 6.))
+	var step := Vector2((wide-32.)/many,side+(24. if tel else 4.))
 	var lines := maxi(1,ceili(float(list.size())/many))
 	var mates: bool = not d.squad.is_empty()
 	var tall := head+lines*step.y+(18. if tel else 62.)+(34. if mates and not tel else 0.)+(50. if mates and tel else 0.)
-	page = Rect2(f.end.x-wide+16.,f.position.y-tall-10.,wide,tall) if tel else Rect2(14.,maxf(150.,size.y-tall-110.),wide,tall)
+	page = Rect2(f.end.x-wide+16.,f.position.y-tall-10.,wide,tall) if tel else Rect2(14.,minf(size.y-tall-110.,f.position.y-tall-6.),wide,tall)
 	plate(page)
 	var x := page.position.x+16.
 	var y := page.position.y
