@@ -212,6 +212,19 @@ A caso 3 su 90, chi impara 26 su 30, chi ragiona 18 su 18. Su computer, con tutt
 
 La tabella della sezione precedente misurava le regole del 31 dicembre, con tutti i tasti.
 
+## Schermata ordinata, ogni cosa al suo posto (1 gennaio, sera)
+
+Anche la versione con sette tasti è stata rifiutata dal proprietario, che ha mostrato una schermata di World of Warcraft durante un'incursione: è ordinata perché ogni cosa ha un posto fisso, non perché i tasti siano pochi. Vale per Guerriero, Mago e Negromante (`neat()` in `war.gd`); le altre 18 classi tengono la schermata precedente.
+
+- **Posti fissi** (`fight_frames.gd`): ritratto proprio e del bersaglio in alto a sinistra, gruppo in colonna sotto, mappa ed effetti in alto a destra, registro in basso a sinistra (solo computer), caselle in basso, tasti delle pagine in basso a destra (solo computer). In mezzo allo schermo restano nomi, vita e numeri. Nessuna frase di consiglio.
+- **Caselle** (`spell_bars.gd`): due file da 12 sul computer, due da 6 sul telefono. Ognuno mette le magie dove vuole, trascinandole dalla pagina "Le tue magie" (tasto "Magie", o pressione lunga sul telefono fuori dagli scontri). La disposizione si salva per classe e per dispositivo in `duel/barre`.
+- **Icone** (`spell_icons.gd`, `assets/icons/spells.webp`): dipinte apposta; `scripts/spell_icons.py CARTELLA` rifà il foglio.
+- **Ritratti** (`faces.gd`): una fotografia della testa, fatta una volta per personaggio.
+- **Telecamera** (`sightline.gd`): più lontana, sale sui pendii. I compagni stanno ai lati dell'eroe.
+- **Banco di prova**: "Comincia in gruppo" porta Ilde e Nerio. Misure ritoccate perché ora anche il telefono ha tutte le magie: `KEEN` 1.55 per il Mago e 1.3 per il Negromante, `WEAR` 5.
+
+Restano aperti: una rotazione fissa senza mai interrompere vince ancora col Mago e col Negromante; nel mondo aperto ragionare rende poco.
+
 ## Prove
 
 | Prova | Cosa controlla |
@@ -222,6 +235,8 @@ La tabella della sezione precedente misurava le regole del 31 dicembre, con tutt
 | `identity` | Se le classi si distinguono dai soli numeri, con `scripts/identity.py` |
 | `war_wild` | Gruppi di nemici nel mondo aperto |
 | `war_saves` | Personaggi creati dal gioco precedente, aperti in questo: `--make`, `--read`, `--check` |
+| `spell_bars` | Caselle: posti, trascinamento, salvataggio, tasti, telefono |
+| `bench_page`, `bench_touch` | Il banco di prova su computer e telefono |
 | `capture_war`, `capture_war_pages` | Immagini |
 
 Salvataggi vecchi: 21 personaggi creati con la versione `4d5785b`, uno per classe, con specializzazione, evoluzione, talenti, ranghi, oggetti indossati e tappe della storia. Ogni voce salvata è stata confrontata, 10.605 in tutto: nessuna differenza.

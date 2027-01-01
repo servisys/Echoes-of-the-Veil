@@ -100,3 +100,6 @@ The six abilities, armour class, proficiency, saving throws, the scores bought w
 
 ## Clouds and followed light
 `materials/clouds.webp` (the clouds of every sky) is computed by `art/clouds.py`, `materials/bounce.webp` (the light that bounces in the archive) by `art/bounce.py` from the game's own pieces. `materials/boards.webp` (the grain of floors, hulls and stalls) is computed by `art/boards.py`. The light by rays of the Windows game (`rays.gd`, `rays_light.gd`), the water that mirrors (`mirror.gd`), the rays of the sun and the spray are the game's own code. No third-party sources.
+
+## Icons of the abilities
+`assets/icons/spells.webp` holds pictures generated for this game on 2027-01-01 on the owner's own computer with Z-Image-Turbo (Apache 2.0). No picture of other games was given to the model or copied. The frame is drawn by `scripts/spell_icons.py`.
