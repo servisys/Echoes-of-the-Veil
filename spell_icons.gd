@@ -22,9 +22,7 @@ static func piece(name_: String) -> Rect2:
 	var i: int = NAMES.find(name_)
 	return Rect2(i%COLUMNS*CELL,i/COLUMNS*CELL,CELL,CELL)
 
-# Not painted yet.
-const MISSING := "contrattacco guardia grido provoca spazzata fermezza carica muro tempo vessillo g_arcano specchio memoria agnello doppia gelo fuoco meteora cuspide ripeti guardiano spettro cerchia armata sacrificio sifone ossa schiera peste falce arma salta fiato"
-static func has(name_: String) -> bool: return NAMES.has(name_) and not name_ in MISSING.split(" ")
+static func has(name_: String) -> bool: return NAMES.has(name_)
 
 # "shade" colours the picture: white as painted, darker when it cannot be used.
 static func put(on: CanvasItem,name_: String,symbol: String,tint: Color,box: Rect2,shade:=Color.WHITE):

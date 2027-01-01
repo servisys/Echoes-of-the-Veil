@@ -152,7 +152,9 @@ func store(data: ConfigFile):
 	data.set_value("duel","compagni",company)
 	data.set_value("duel","guerra",grown_to)
 	data.set_value("duel","fila",slots)
-	data.set_value("duel","barre",bars)
+	# Nothing is written for who never moved a spell.
+	if bars: data.set_value("duel","barre",bars)
+	elif data.has_section_key("duel","barre"): data.erase_section_key("duel","barre")
 
 func slot_key(g,i: int) -> int:
 	return BAR[slots.get(g.path.vocation,range(6))[i]]
