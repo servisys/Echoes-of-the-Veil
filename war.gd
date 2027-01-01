@@ -60,8 +60,8 @@ const ART_PRICE := {"mago":18.,"negromante":15.}
 # it, not by walking in circles.
 const HUNT := 6.4
 # A Mage used to feel a fifth of what a Warrior feels, so standing among the
-# enemies cost him next to nothing, and the Warrior paid too much for a mistake.
-const FLESH := {"mago":1.25,"guerriero":.8}
+# enemies cost him next to nothing.
+const FLESH := {"mago":1.25}
 const CHASE := 7.4
 # What is worth an interruption when there is only one every twelve seconds.
 const WORTH := ["lancia_o","cura","richiamo","ordine"]

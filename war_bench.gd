@@ -24,16 +24,15 @@ const PLACES := [Vector3(0,0,2.5),Vector3(-3.4,0,-2.6),Vector3(3.4,0,-3.4)]
 # The fights of this sitting, for the page that compares them.
 static var tries: Array = []
 
+# Three at once are met by who still has to learn the class: a few mistakes are
+# allowed, not a whole fight of them. The servants already take their share for
+# the Necromancer. Measured with tests/anti_spam.gd.
+const BITE := {"guerriero":.48,"mago":.48,"negromante":1.05}
+
 var joined := false
 var who_ := "guerriero"
-func _init():
-	# Three at once are met by who still has to learn the class: a few mistakes
-	# are allowed, not a whole fight of them.
-	bite = .6
-
 func pick(g,who: String,lv: int,again_:=true):
-	# The Mage already feels more than elsewhere (war.gd, FLESH).
-	bite = .48 if who=="mago" else .6
+	bite = BITE[who]
 	who_ = who
 	super.pick(g,who,lv,again_)
 

@@ -136,29 +136,34 @@ Opzioni, Combattimento, Banco di prova (oppure `?prova=banco`, o `--prova=banco`
 
 ### La prova anti-spam
 
-`tests/anti_spam.gd` gioca lo stesso scontro in cinque modi, premendo solo tasti: `corre` e `vaga` (A, tasti a caso in movimento), `fermo` (A, tasti a caso da fermo), `ruota` (B, una rotazione sensata che non interrompe e non si difende), `pensa` (C, sceglie il bersaglio, interrompe, difende, si ferma a lanciare). Con `--group=strada3 --level=5` lo fa contro i gruppi veri del mondo aperto.
+`tests/anti_spam.gd` gioca lo stesso scontro in cinque modi, premendo solo tasti: `corre` e `vaga` (A, tasti a caso in movimento), `fermo` (A, tasti a caso da fermo), `ruota` (B, una rotazione sensata che non interrompe e non si difende), `pensa` (C, sceglie il bersaglio, interrompe, difende, si ferma a lanciare). Un sesto, `impara`, ragiona come C ma è lento e sbaglia un tasto su cinque: serve a controllare che l’incontro sia alla portata di chi sta imparando. Per questo al banco i colpi pesano meno che nel mondo (`war_bench.gd`, `bite`), per tutti allo stesso modo qualunque sia il modo di giocare. Con `--group=strada3 --level=5` lo fa contro i gruppi veri del mondo aperto.
 
-Dodici scontri per riga, semi 101-112, livello 10, stessa partenza (31 dicembre):
+Dieci scontri per riga, semi 101-110, livello 10, stessa partenza:
 
 | Classe | Strategia | Vittorie | Sconfitte | Durata | Danni subiti | Vita recuperata | Interruzioni | Risorse sprecate | Abilità non valide | Lanci persi | In moto |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Guerriero | A, corre a caso | 0 su 12 | 12 | 20 s | 135 | 40 | 0.0 | 140 | 31 | 1.2 | 99% |
-| Guerriero | A, si muove a caso | 0 su 12 | 12 | 20 s | 123 | 35 | 0.0 | 95 | 29 | 1.0 | 100% |
-| Guerriero | A, fermo a caso | 0 su 12 | 12 | 22 s | 135 | 42 | 0.0 | 98 | 21 | 1.3 | 8% |
-| Guerriero | B, rotazione cieca | 0 su 12 | 12 | 16 s | 130 | 37 | 0.0 | 0 | 2 | 0.0 | 3% |
-| Guerriero | C, ragiona | 12 su 12 | 0 | 68 s | 108 | 81 | 2.3 | 206 | 0 | 1.7 | 10% |
-| Mago | A, corre a caso | 0 su 12 | 10 | 64 s | 119 | 27 | 0.0 | 68 | 183 | 0.0 | 100% |
-| Mago | A, si muove a caso | 0 su 12 | 12 | 42 s | 120 | 22 | 0.0 | 26 | 122 | 0.0 | 100% |
-| Mago | A, fermo a caso | 0 su 12 | 12 | 42 s | 119 | 21 | 0.0 | 3 | 34 | 1.0 | 6% |
-| Mago | B, rotazione cieca | 0 su 12 | 12 | 34 s | 132 | 35 | 0.0 | 27 | 0 | 0.0 | 0% |
-| Mago | C, ragiona | 10 su 12 | 2 | 71 s | 145 | 76 | 3.9 | 15 | 0 | 0.2 | 18% |
-| Negromante | A, corre a caso | 0 su 12 | 12 | 22 s | 125 | 35 | 0.0 | 144 | 267 | 0.0 | 100% |
-| Negromante | A, si muove a caso | 0 su 12 | 12 | 14 s | 131 | 37 | 0.0 | 88 | 168 | 0.0 | 100% |
-| Negromante | A, fermo a caso | 0 su 12 | 12 | 53 s | 349 | 257 | 0.0 | 106 | 33 | 1.7 | 5% |
-| Negromante | B, rotazione cieca | 0 su 12 | 12 | 28 s | 128 | 34 | 0.0 | 126 | 0 | 0.0 | 0% |
-| Negromante | C, ragiona | 12 su 12 | 0 | 80 s | 222 | 220 | 3.6 | 40 | 0 | 0.5 | 0% |
+| Guerriero | A, corre a caso | 0 su 10 | 10 | 39 s | 134 | 38 | 0.0 | 193 | 60 | 2.0 | 100% |
+| Guerriero | A, si muove a caso | 0 su 10 | 10 | 41 s | 135 | 39 | 0.0 | 172 | 63 | 1.9 | 100% |
+| Guerriero | A, fermo a caso | 0 su 10 | 10 | 43 s | 138 | 42 | 0.0 | 120 | 39 | 2.1 | 7% |
+| Guerriero | B, rotazione cieca | 0 su 10 | 10 | 33 s | 140 | 43 | 0.0 | 0 | 2 | 0.0 | 2% |
+| Guerriero | C, lento e con errori | 9 su 10 | 1 | 91 s | 148 | 113 | 3.3 | 276 | 8 | 2.2 | 12% |
+| Guerriero | C, ragiona | 10 su 10 | 0 | 61 s | 73 | 50 | 2.1 | 154 | 0 | 2.2 | 10% |
+| Mago | A, corre a caso | 0 su 10 | 3 | 143 s | 139 | 81 | 0.0 | 203 | 393 | 0.0 | 100% |
+| Mago | A, si muove a caso | 0 su 10 | 8 | 106 s | 151 | 68 | 0.0 | 133 | 271 | 0.0 | 100% |
+| Mago | A, fermo a caso | 0 su 10 | 10 | 95 s | 153 | 54 | 0.0 | 5 | 77 | 3.1 | 6% |
+| Mago | B, rotazione cieca | 0 su 10 | 10 | 66 s | 134 | 35 | 0.0 | 53 | 0 | 0.0 | 0% |
+| Mago | C, lento e con errori | 10 su 10 | 0 | 105 s | 129 | 89 | 4.5 | 51 | 7 | 0.3 | 14% |
+| Mago | C, ragiona | 10 su 10 | 0 | 66 s | 92 | 59 | 3.3 | 29 | 0 | 0.0 | 16% |
+| Negromante | A, corre a caso | 0 su 10 | 10 | 21 s | 126 | 36 | 0.0 | 138 | 257 | 0.0 | 100% |
+| Negromante | A, si muove a caso | 0 su 10 | 10 | 13 s | 125 | 33 | 0.0 | 80 | 150 | 0.0 | 100% |
+| Negromante | A, fermo a caso | 0 su 10 | 9 | 41 s | 278 | 189 | 0.0 | 77 | 24 | 1.0 | 6% |
+| Negromante | B, rotazione cieca | 0 su 10 | 10 | 26 s | 127 | 33 | 0.0 | 121 | 0 | 0.0 | 0% |
+| Negromante | C, lento e con errori | 10 su 10 | 0 | 85 s | 244 | 239 | 3.0 | 61 | 12 | 0.8 | 2% |
+| Negromante | C, ragiona | 10 su 10 | 0 | 73 s | 201 | 190 | 3.1 | 38 | 2 | 0.6 | 0% |
 
-Chi non vince e non perde è scappato fino al limite di 150 secondi. Nei gruppi veri del mondo aperto al livello 5 correre premendo tutto non vince quasi mai; stando fermi e premendo a caso Mago e Negromante battono ancora i gruppi da due e spesso quelli da tre, in più tempo e con più danni di chi ragiona: è il punto da guardare se la prova del proprietario va bene.
+Chi non vince e non perde è scappato fino al limite di 180 secondi. Nel mondo aperto, livello 5, due scontri per caso: correndo e premendo tutto contro due o tre nemici nessuna vittoria con le tre classi, ragionando sempre vittoria. Resta un margine: stando fermi e premendo a caso Mago e Negromante battono ancora i gruppi da due e una parte di quelli da tre, in più tempo e con più danni.
+
+I primi livelli (1-3) contro il Campione restano fuori dalla fascia misurata da `war_fights.gd` come già prima: si vince, ma quello scontro non è pensato per chi comincia.
 
 ## Prove
 
