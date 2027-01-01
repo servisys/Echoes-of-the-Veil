@@ -8,6 +8,10 @@ var combat_lift := 0.
 var beside := 0.
 # How much of the picture belongs to the ordered fight, 0 to 1: see world.gd.
 var order := 0.
+# Which shoulder the ordered picture looks over, and how much higher than usual
+# it stands so that no slope comes between.
+var hand := 1.
+var raised := 0.
 # Where the picture leans, eased so that turning to another foe never jolts.
 var lean := Vector3.ZERO
 # Radians the camera has moved round the hero to see past a resident, and the
@@ -132,6 +136,41 @@ func advance(dt: float,g):
 	beside = move_toward(beside,flank,dt*(3.2 if flank>beside else .9))
 	lean = lean.move_toward(g.facing.slide(Vector3.UP)*.9*beside,dt*3.)
 	light(g)
+
+# Height of the ground, where there is a drawn one.
+static func ground(g,p: Vector3) -> float:
+	if g.land.Ridge.upon(p):
+		return g.land.Ridge.elevation(p.x)
+	# The same lands on which valley.gd keeps the eye over the ground.
+	if g.land.abroad(p) or g.land.terra.within(p) or absf(p.x)>13. and (p.z<-41. and p.z>-160. or p.z>116. and p.z<198. and absf(p.x)>26.):
+		return g.land.terra.at(p.x,p.z)
+	return minf(g.hero.position.y,0.)
+
+# From where the ordered fight is seen: [what is looked at, where the eye is].
+# On a hillside the eye goes to the lower side, and climbs until the hero shows.
+func perch(g,wide: float,dt: float) -> Array:
+	var me: Vector3 = g.hero.position
+	var right := Vector3(4.1,0,8.6).rotated(Vector3.UP,g.yaw)*wide
+	var left := Vector3(-4.1,0,8.6).rotated(Vector3.UP,g.yaw)*wide
+	var steep := ground(g,me+right)-ground(g,me+left)
+	var to := hand
+	if absf(steep)>1.6*wide:
+		to = -signf(steep)
+	elif order<.05:
+		to = 1.
+	hand = to if order<.05 else move_toward(hand,to,dt*1.6)
+	var focus := me+Vector3(-.2*hand,1.1,-2.).rotated(Vector3.UP,g.yaw)*Vector3(wide,1.,wide)
+	focus.y = maxf(focus.y,lerpf(me.y,ground(g,focus),.6)+.9)
+	var eye := me+Vector3(3.9*hand,4.4*lerpf(1.,wide,.8),6.6).rotated(Vector3.UP,g.yaw)*Vector3(wide,1.,wide)
+	var need := 0.
+	var chest := me+Vector3.UP*1.2
+	for i in range(2,11):
+		var t := i/10.
+		var p := chest.lerp(eye,t)
+		need = maxf(need,(ground(g,p)+.7-p.y)/t)
+	need = minf(need,9.*wide)
+	raised = need if order<.05 else move_toward(raised,need,dt*(7. if need>raised else 2.5))
+	return [focus,eye+Vector3.UP*raised]
 
 # A cold glow follows the fight, so that dark cloth and blood stand out from
 # the dark ground. One lamp without shadows, and none on the weakest phones.

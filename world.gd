@@ -1728,8 +1728,10 @@ func view():
 	var pitch: float = land.sightline.tilt(distance)
 	var offset := land.sightline.orbit(self,pitch,distance)
 	if order>0. and is_inf(look_pitch) and not descent.level:
-		focus = focus.lerp(hero.position+Vector3(-.2,1.1,-2.).rotated(Vector3.UP,yaw)*reach_,order)
-		offset = offset.lerp(Vector3(4.1,3.3,8.6).rotated(Vector3.UP,yaw)*reach_,order)
+		var seat_: Array = land.sightline.perch(self,reach_,get_process_delta_time())
+		offset = (focus+offset).lerp(seat_[1],order)
+		focus = focus.lerp(seat_[0],order)
+		offset -= focus
 	camera.fov = lerpf(52.,46.,order)
 	if descent.level:
 		var back := Vector3.BACK.rotated(Vector3.UP,yaw)

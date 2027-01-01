@@ -36,10 +36,10 @@ func tell(text: String,tint: String):
 func dealt(foe,damage: int,who: int):
 	if damage<=0 or not neat(): return
 	var band: Array = g.duel.band()
-	tell(("Colpisci %s: %d" if who<=0 or who>band.size() else band[who-1].name_+" colpisce %s: %d")%[foe.title,damage],"ffd9a0" if who<=0 else "cfe0b8")
+	tell(("Colpisci %s: %d" if who<=0 or who>band.size() else band[who-1].name_+" colpisce %s: %d")%[g.encounter.known(g,foe),damage],"ffd9a0" if who<=0 else "cfe0b8")
 
 func taken_(foe,damage: int):
-	if damage>0 and neat(): tell("%s ti colpisce: %d"%[foe.title,damage],"ff9a86")
+	if damage>0 and neat(): tell("%s ti colpisce: %d"%[g.encounter.known(g,foe),damage],"ff9a86")
 
 func listen():
 	if was>=0 and g.health-was>=3: tell("Recuperi %d vita"%(g.health-was),"a6e8a8")
@@ -48,7 +48,7 @@ func listen():
 	for f in g.foes.values():
 		if f.wind>0. and g.duel.engaged(g,f):
 			now[f.key] = true
-			if not singing.has(f.key): tell("%s prepara %s"%[f.title,f.verse()],"d0b8ff")
+			if not singing.has(f.key): tell("%s prepara %s"%[g.encounter.known(g,f),f.verse()],"d0b8ff")
 	singing = now
 	var said: String = g.note.text
 	if said!=told:
@@ -158,7 +158,7 @@ func enemy(f,at: Vector2,k: float):
 	line_(Rect2(inner+Vector2(0,17.*k),Vector2(wide,14.*k)),part,Color("c83a30"),"%d%%"%ceili(part*100.),int(11*k))
 	var mark: Array = d.heart.brand(f) if d.heart else []
 	if mark: line_(Rect2(inner+Vector2(0,33.5*k),Vector2(wide,8.*k)),mark[0],Color(mark[1]),mark[2] if mark[2]!="Equilibrio" else "",int(9*k))
-	portrait(at+Vector2(138.,0)*k,k,"%s %s %d"%[f.title,f.actor.name,f.key],f.actor,"skull",Color("c0503c"),true)
+	portrait(at+Vector2(138.,0)*k,k,"%s %s %d"%[title,f.actor.name,f.key],f.actor,"skull",Color("c0503c"),true)
 	badge(at+Vector2(146.,46.)*k,k,str(maxi(1,g.Ranks.shown(g,f))),Color("c0503c"))
 	var y := box.end.y+5.*k
 	if f.wind>0.:
@@ -231,6 +231,8 @@ func lance():
 # A name and a thin life over every head, and the bar of who is casting.
 func name_plate(f,chosen: bool):
 	if not f.actor.visible or not g.near(f.actor.position,28.): return
+	# While one fights, who has not noticed is no part of the picture.
+	if g.duel.fighting and not chosen and not g.duel.engaged(g,f): return
 	var top: Vector3 = f.actor.global_position+Vector3.UP*2.2*f.actor.scale.y
 	if not g.camera.is_position_in_frustum(top): return
 	var at: Vector2 = g.camera.unproject_position(top)
@@ -240,7 +242,7 @@ func name_plate(f,chosen: bool):
 	var tall := float(big(26,34))
 	at.y = maxf(at.y,84.)
 	at.y += settle(Rect2(at.x-wide*.5-8.,at.y-tall,wide+16.,tall+(14. if f.wind>0. else 0.)),70.)
-	letters(BOLD,Vector2(at.x-130.,at.y-8.),f.title,260.,pixels,Color("ffe07a") if chosen else Color("ffb8a0"))
+	letters(BOLD,Vector2(at.x-130.,at.y-8.),g.encounter.known(g,f),260.,pixels,Color("ffe07a") if chosen else Color("ffb8a0"))
 	if here or chosen:
 		var life: float = float(g.remaining[f.key])/g.encounter.full(g,f)
 		if chosen: draw_rect(Rect2(at.x-wide*.5,at.y-3.,wide,big(6,8)).grow(2.),Color("ffe07a"))

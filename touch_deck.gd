@@ -121,7 +121,7 @@ func center(key: int) -> Vector2:
 		if key in LOOSE:
 			return Vector2(size.x-margin.y,size.y)+Vector2(-58.-88.*LOOSE.find(key),-236.)
 		if PILLS.has(key):
-			return Vector2(size.x-margin.y,size.y)+Vector2(-426.,-232. if key==KEY_E else -302.)
+			return Vector2(size.x-margin.y,size.y)+Vector2(-412.,-232. if key==KEY_E else -302.)
 	if key==KEY_R and g.duel.tactical:
 		# Beside the six rounds of war_bar.gd.
 		return Vector2(size.x-margin.y,size.y)+Vector2(-474,-318)
