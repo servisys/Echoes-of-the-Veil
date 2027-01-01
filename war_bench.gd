@@ -35,20 +35,23 @@ const BITE := {"guerriero":.48,"mago":.38,"negromante":1.45}
 # With one key to raise them all the servants are easily replaced: here they
 # fall as quickly as whoever wastes them deserves.
 const WEAR := 5.
+const WEAR_ALL := 4.
 # The one spell that must be broken: four seconds to see it, and it hurts who
 # lets it through. Without it the same keys over and over would be enough.
 const GRAVE := {"guerriero":1.5,"mago":5.,"negromante":2.6}
-# With all the keys of the computer there is more to answer with.
-const KEEN := {"mago":1.35,"negromante":1.25}
+# The same for a whole hand of abilities, with which there is more to answer.
+const KEEN := {"mago":1.55,"negromante":1.3}
 
 var joined := 0.
+# Who goes along, chosen on the page before the fight.
+var mates := []
 var who_ := "guerriero"
 func pick(g,who: String,lv: int,again_:=true):
 	bite = BITE[who]
 	wear = 1.
 	grave = GRAVE[who]
-	if d.sparse==1: wear = WEAR
-	else: bite *= KEEN.get(who,1.)
+	wear = WEAR if d.sparse==1 else WEAR_ALL
+	if d.sparse!=1: bite *= KEEN.get(who,1.)
 	who_ = who
 	super.pick(g,who,lv,again_)
 
@@ -66,9 +69,13 @@ func welcome(g):
 
 func brief(g,id: String):
 	who_ = id
-	var rule: String = "Il tasto acceso è quello giusto adesso. Tocca un nemico per sceglierlo." if g.skin.arranged==1 else "Scegli il nemico con un clic o con Tab. Interrompi vale solo su chi hai scelto mentre lancia, e a vuoto si spreca."
+	var rule: String = "Tocca un nemico per sceglierlo. Le magie stanno nelle caselle in basso: tieni premuta una casella per spostarle." if g.skin.arranged==1 else "Scegli il nemico con un clic o con Tab. Le magie stanno nelle caselle in basso: trascinale dove vuoi, o apri Magie. Interrompi vale solo su chi hai scelto mentre lancia, e a vuoto si spreca."
 	g.land.road.sheet(g,d.Lore.Vocations.page(id).name.to_upper(),WHO[id][1]+"\n\n"+rule,[
-		["Comincia",pick.bind(g,id,LEVEL)],["Altra classe",welcome.bind(g)]])
+		["Comincia",start_.bind(g,id,[])],["Comincia in gruppo\nCon Ilde, che cura, e Nerio, che colpisce",start_.bind(g,id,["ilde","nerio"])],["Altra classe",welcome.bind(g)]])
+
+func start_(g,id: String,band: Array):
+	mates = band
+	pick(g,id,LEVEL)
 
 # Opzioni, Combattimento, while one is here.
 func pause(g):
@@ -85,7 +92,7 @@ func restart(g,_done:=0):
 	g.hero.position = START
 	d.clock = 0.
 	d.casting = {}
-	d.company = []
+	d.company = mates.duplicate()
 	joined = 0.
 	over = false
 	d.ledger.clear()
