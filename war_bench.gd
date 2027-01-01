@@ -39,7 +39,7 @@ const WEAR := 3.
 # lets it through. Without it the same keys over and over would be enough.
 const GRAVE := {"guerriero":1.5,"mago":5.,"negromante":2.6}
 # With all the keys of the computer there is more to answer with.
-const KEEN := {"mago":1.35,"negromante":1.5}
+const KEEN := {"mago":1.35,"negromante":1.25}
 
 var joined := 0.
 var who_ := "guerriero"

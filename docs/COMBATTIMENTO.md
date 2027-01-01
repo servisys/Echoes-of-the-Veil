@@ -208,7 +208,7 @@ Sul telefono, sei scontri per riga, semi 301-306 (`anti_spam.gd`; con `--pc` i t
 | Negromante | C, lento e con errori | 6 su 6 | 61 s | 108 | 2.2 | 3.5 |
 | Negromante | C, ragiona | 6 su 6 | 44 s | 74 | 2.0 | 1.0 |
 
-A caso 3 su 54, chi impara 17 su 18, chi ragiona 18 su 18. Resta aperto: con sette tasti il Mago che scrive sempre tre glifi di Fuoco e lancia, senza mai interrompere, vince ancora, e il Negromante che evoca e manda all'assalto vince quattro volte su sei.
+A caso 3 su 90, chi impara 26 su 30, chi ragiona 18 su 18. Su computer, con tutti i tasti e meno prove: a caso 3 su 30, chi impara 14 su 15 (`KEEN`). Nel mondo aperto i colpi preparati dei nemici comuni pesano 1.5 (`HEAVY`), quelli leggeri e quelli dei capi 0.85; `war_wild` fallisce per caso circa una volta su dieci. Resta aperto: con sette tasti il Mago che scrive sempre tre glifi di Fuoco e lancia, senza mai interrompere, vince ancora, e il Negromante che evoca e manda all'assalto vince quattro volte su sei.
 
 La tabella della sezione precedente misurava le regole del 31 dicembre, con tutti i tasti.
 
