@@ -4,6 +4,8 @@ extends RefCounted
 # side by side, one column each, the newest in gold.
 const Tale = preload("res://tale.gd")
 const LINES := [["Durata","time"],["Danni subiti","hurt"],["Vita recuperata","healed"],["Interruzioni riuscite","cuts"],["Magie nemiche andate a segno","through"],["Risorse sprecate","wasted"],["Abilità non valide","invalid"],["Lanci tuoi perduti","broken"],["Tempo in movimento","moved"]]
+# What is read at once; the rest is behind "Dettagli".
+const FIRST_ := ["time","hurt","cuts","through"]
 const SHOWN := 4
 
 static func write(t: Dictionary,id: String) -> String:
@@ -17,15 +19,30 @@ static func top(count: Dictionary,form: String) -> String:
 	keys.sort_custom(func(a,b): return count[a]>count[b])
 	return ", ".join(keys.slice(0,3).filter(func(k): return count[k]>0).map(func(k): return form%[k,roundi(count[k])]))
 
-static func story(t: Dictionary) -> String:
-	var out: String = "" if t.won else "Ti ha abbattuto: %s.\n"%t.by
+# What killed the hero, and the one thing that would have helped.
+static func story(g,t: Dictionary) -> String:
+	if t.won: return "Li hai battuti tutti e tre."
+	var most := ""
+	for k in t.wounds:
+		if not most or t.wounds[k]>t.wounds[most]: most = k
+	var out: String = "Ti ha abbattuto: %s."%t.by
+	if not most: return out
+	var guard: String = {"guerriero":"Parata","mago":"Specchio","negromante":"Cerchia"}[t["class"]]
+	var cure := "premi %s quando si accende"%guard
+	for id in g.duel.Rules.SPELLS:
+		if g.duel.Rules.SPELLS[id][0]==most and g.duel.Rules.SPELLS[id][2]: cure = "premi Interrompi quando si accende"
+	if most=="Colpi leggeri": cure = {"guerriero":"colpisci con Scudata e para, senza aspettare","mago":"tre glifi di Gelo bloccano chi ti è addosso","negromante":"tieni in piedi i servitori con Evoca"}[t["class"]]
+	return out+" Ti ha ferito di più: %s. La prossima volta %s."%[most,cure]
+
+static func details(t: Dictionary) -> String:
+	var out := ""
 	var wounds := top(t.wounds,"%s %d")
 	if wounds: out += "Danni maggiori: %s.\n"%wounds
 	var why := top(t.why,"%s (%d)")
 	if why: out += "Perché alcune abilità non sono partite: %s."%why
 	return out.strip_edges()
 
-static func open(g,yard):
+static func open(g,yard,full:=false):
 	var list: Array = yard.tries.slice(-SHOWN)
 	var last: Dictionary = list[-1]
 	g.close()
@@ -50,6 +67,8 @@ static func open(g,yard):
 	inside.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	scroll.add_child(inside)
+	var said := line(inside,story(g,last),k.answer,Color("fff0d0"))
+	said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var grid := GridContainer.new()
 	grid.columns = 1+list.size()
 	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -64,14 +83,16 @@ static func open(g,yard):
 	for i in list.size():
 		line(grid,"Vittoria" if list[i].won else "Sconfitta",size_,Color("a8e08a") if list[i].won else Color("ff9a86"),null,true)
 	for row in LINES:
+		if not full and not row[1] in FIRST_: continue
 		line(grid,row[0],size_,Color("b8a78c"))
 		for i in list.size(): line(grid,write(list[i],row[1]),size_,tone(i,list),null,true)
-	var words := line(inside,story(last),size_,Color("efe3cb"))
-	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if full:
+		var words := line(inside,details(last),size_,Color("efe3cb"))
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var answers := HBoxContainer.new()
 	answers.add_theme_constant_override("separation",8)
 	box.add_child(answers)
-	var rows := [["Riprova",yard.again.bind(g)],["Cambia classe",yard.welcome.bind(g)]]
+	var rows := [["Riprova",yard.again.bind(g)],["Cambia classe",yard.welcome.bind(g)],["Meno dettagli" if full else "Dettagli",open.bind(g,yard,not full)]]
 	if yard.Road.chosen: rows.append(["Torna al gioco",yard.Pages.leave.bind(g)])
 	for row in rows:
 		var b: Button = preload("res://folio.gd").answer(g,row[0],row[1])
@@ -79,7 +100,7 @@ static func open(g,yard):
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size.y = k.row
 		answers.add_child(b)
-	var tall: float = minf(k.tall,k.title+k.row+90.+(LINES.size()+6)*(size_*1.4+3.))
+	var tall: float = minf(k.tall,k.title+k.row+90.+((LINES.size() if full else FIRST_.size())+6)*(size_*1.4+3.))
 	g.place(g.panel,-k.width*.5,-tall*.5,k.width,tall,.5,.5)
 
 static func tone(i: int,list: Array) -> Color:

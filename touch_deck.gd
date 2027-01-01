@@ -38,6 +38,15 @@ const PILLS := {KEY_E:Vector2(-316,-330),KEY_F:Vector2(-316,-404)}
 const PILL := Vector2(204,62)
 # These open a page or change the scene, so they answer when the finger lifts.
 const LATE := [KEY_ESCAPE,KEY_O,KEY_B,KEY_P,KEY_M,KEY_E,KEY_F,KEY_N]
+# The fight of who plays with few keys (war.gd, few): one great key under the
+# thumb, three around it, what helps further out. The third and the fourth of
+# the class are drawn by war_bar.gd in the two empty places.
+const CLOSE := {
+	KEY_J:[Vector2(-98,-98),66.],KEY_K:[Vector2(-236,-82),54.],
+	KEY_V:[Vector2(-332,-176),48.],KEY_L:[Vector2(-350,-66),44.],KEY_H:[Vector2(-449,-62),40.]}
+const THIRD := Vector2(-216,-202)
+const FOURTH := Vector2(-94,-240)
+const WIDE_ := 54.
 var g
 var margin := Vector2.ZERO
 var measured := Vector2.ZERO
@@ -97,7 +106,12 @@ func measure():
 	# Keep clear of the rounded corners as well.
 	margin = margin.clamp(Vector2.ZERO,Vector2.ONE*120.)
 
+func close() -> bool:
+	return g.duel.on and g.duel.tactical and g.duel.close_up(g)
+
 func center(key: int) -> Vector2:
+	if CLOSE.has(key) and close():
+		return Vector2(size.x-margin.y,size.y)+CLOSE[key][0]
 	if key==KEY_R and g.duel.tactical:
 		# Beside the six rounds of war_bar.gd.
 		return Vector2(size.x-margin.y,size.y)+Vector2(-474,-318)
@@ -110,6 +124,8 @@ func center(key: int) -> Vector2:
 	return Vector2(size.x-margin.y,size.y)+PILLS[key]-Vector2(PILL.x*.5,0)
 
 func reach(key: int) -> float:
+	if CLOSE.has(key) and close():
+		return CLOSE[key][1]
 	return RING[key][1] if RING.has(key) else (MENU[key][1] if MENU.has(key) else 62.)
 
 func area(key: int) -> Rect2:
@@ -119,6 +135,9 @@ func area(key: int) -> Rect2:
 	return Rect2(center(key)-Vector2(r,r),Vector2(r,r)*2.)
 
 func offered(key: int) -> bool:
+	if close():
+		if CLOSE.has(key): return g.duel.known(g,key)
+		if key not in [KEY_ESCAPE,KEY_N,KEY_R]: return false
 	if key==KEY_N:
 		return true
 	if key==KEY_X and g.duel.tactical and g.duel.fighting:
@@ -169,7 +188,7 @@ func follow(dt: float):
 	# Redraw on a change, and fifteen times a second while something moves.
 	var moving: bool = not g.quest.keys.is_empty() or g.encounter.can_parry or g.echo>0. or g.dash>0. or g.parry_wait>0. or g.battle_bar.cooldown>0. or g.arts.second>0. or g.pool.hint>=0 or g.craft.busy() or g.arts.blood>0. or g.satchel.wait>0.
 	due -= dt
-	var now := [size,g.held_keys.values(),g.battle_bar.auto,g.riposte>0,g.resonance>0,g.forms.charge,ceili(g.forms.left),g.path.job,g.path.origin,g.path.vocation,g.path.spec,g.path.rise,g.craft.active and g.craft.c.pool>=1.,g.arts.power,g.path.available(),g.quest.keys.duplicate(),g.encounter.can_parry,margin,g.satchel.tonics,g.health<100]
+	var now := [close(),size,g.held_keys.values(),g.battle_bar.auto,g.riposte>0,g.resonance>0,g.forms.charge,ceili(g.forms.left),g.path.job,g.path.origin,g.path.vocation,g.path.spec,g.path.rise,g.craft.active and g.craft.c.pool>=1.,g.arts.power,g.path.available(),g.quest.keys.duplicate(),g.encounter.can_parry,margin,g.satchel.tonics,g.health<100]
 	if g.duel.on:
 		moving = true
 		now.append_array([g.duel.near_,g.duel.answer(g),g.duel.worldly(g,KEY_K),g.duel.advised])
@@ -308,6 +327,7 @@ func price(at_: Vector2,amount: int,enough: bool):
 func paint(canvas: CanvasItem):
 	on = canvas
 	var held: Array = g.held_keys.values()
+	var near__ := close()
 	for key in RING:
 		if not offered(key):
 			continue
@@ -331,16 +351,20 @@ func paint(canvas: CanvasItem):
 		if key in held:
 			lit = maxf(lit,.45)
 		var idle: bool = g.buttons[key].disabled and key!=KEY_J
+		if near__:
+			# One light at a time: the key to press now.
+			lit = 1. if key==g.duel.advised else 0.
 		if g.duel.on and g.duel.COST.has(key):
 			idle = not g.duel.ready(g,key)
-			if key==KEY_V and not idle:
+			if key==KEY_V and not idle and not near__:
 				lit = maxf(lit,.9)
 		if key==KEY_H:
 			idle = g.satchel.tonics<=0 or g.health>=100
-		round_plate(where,spot[1],c,lit,key in held)
-		var grow: float = spot[1]/30.
+		var wide := reach(key)
+		round_plate(where,wide,c,lit,key in held)
+		var grow: float = wide/30.
 		for shade in [true,false]:
-			on.draw_set_transform(where+Vector2(0,-spot[1]*.1+(2. if shade else 0.)),0.,Vector2.ONE*grow)
+			on.draw_set_transform(where+Vector2(0,-wide*.1+(2. if shade else 0.)),0.,Vector2.ONE*grow)
 			symbol(key,Color(0,0,0,.5) if shade else (c.lerp(Color("6d655c"),.65) if idle else c.lightened(.12)))
 		on.draw_set_transform(Vector2.ZERO)
 		var caption: String = art[0] if art else spot[3]
@@ -358,9 +382,11 @@ func paint(canvas: CanvasItem):
 				caption = "Risposta" if key==KEY_J and g.riposte>0 else g.duel.label(g,key)
 			elif key==KEY_V:
 				caption = g.duel.answer(g)
-			if g.duel.cost(key)>0. and not g.duel.worldly(g,key):
+			if not near__ and g.duel.cost(key)>0. and not g.duel.worldly(g,key):
 				price(where+Vector2(-31,-31),int(g.duel.cost(key)),g.duel.afford(key))
-		letters(where+Vector2(0,spot[1]-6.),caption,17 if caption.length()<9 else 14,Color(BONE,.92),on)
+		if near__ and key in [KEY_J,KEY_K]:
+			caption = g.duel.short(g,key)
+		letters(where+Vector2(0,wide-(6. if not near__ else 12.)),caption,(17 if caption.length()<9 else 14)+(3 if near__ and wide>50. else 0),Color(BONE,.92),on)
 	for key in MENU:
 		if not offered(key):
 			continue
@@ -418,7 +444,7 @@ func _draw():
 		wait[KEY_U] = [g.duel.swing if g.duel.armed(g) else 0.,g.duel.rhythm(g)]
 	for key in wait:
 		if offered(key):
-			sweep(center(key),RING[key][1],wait[key][0],wait[key][1])
+			sweep(center(key),reach(key),wait[key][0],wait[key][1])
 	if g.duel.on and g.duel.advised and offered(g.duel.advised):
 		# The control whose moment has come. Bold while it is being learnt.
 		var tint: Color = g.duel.hud.tint_of(g.duel.advised).lightened(.3)

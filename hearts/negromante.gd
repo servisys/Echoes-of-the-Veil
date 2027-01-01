@@ -27,6 +27,24 @@ var circle := 0.
 var march := 0.
 var fallen := 0
 
+# With few keys there is one to raise them all: whoever is missing stands up.
+func guise(r: Array) -> Array:
+	if r[0]!="lama" or not d.few(g): return r
+	var id := missing()
+	var it: Array = r
+	for one in PAGE.arts:
+		if one[0]==id: it = one
+	it = it.duplicate()
+	it[1] = "Evoca"
+	return it
+func knows(id) -> bool:
+	if not d.few(g) or not id in KINDS: return super.knows(id)
+	return id=="lama" or PAGE.arts.any(func(r): return r[0]==id and g.path.level()>=r[4])
+# One key for everybody is easier: taking their life back has to wait longer.
+func rest(id,n) -> float:
+	if not d.few(g): return n
+	return minf(n,1.) if id in KINDS else (22. if id=="tributo" else n)
+
 func start(_c):
 	circle = 0.
 	march = 0.
@@ -170,7 +188,7 @@ func fooled(f,hurt_) -> bool:
 	if who==null:
 		return false
 	c.fx("spark",who.pos,"morte",1.2)
-	c.hurt(who,float(Rules.harm(f))*hurt_*(.7 if circle<=0. else .55))
+	c.hurt(who,float(Rules.harm(f))*hurt_*(.7 if circle<=0. else .55)*(d.yard.wear if d.yard else 1.))
 	return true
 
 func ripe(f) -> bool: return servants().any(func(m): return m.prey==f.key)
@@ -196,7 +214,7 @@ func think(f) -> Array:
 		return ["armata","la schiera è pronta"]
 	var need := missing()
 	if need and can(need) and not d.Lore.threat(g,1.4):
-		return [need,"ti manca: "+KINDS[need][0],true]
+		return [need,{"guardiano":"serve un Guardiano che prenda i colpi","lama":"serve una Lama che colpisca","spettro":"serve uno Spettro che lo indebolisca"}[need] if d.few(g) else "ti manca: "+KINDS[need][0],true]
 	if can("sacrificio") and c.near(f.actor.position,4.5).size()>2 and list.size()>=3:
 		return ["sacrificio","sono vicini fra loro"]
 	return ["assalto","mandali all’assalto"] if can("assalto") else []

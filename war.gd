@@ -163,6 +163,57 @@ func swap(g,a: int,b: int):
 func strict(g) -> bool:
 	return tactical and on and not g.party and not g.raid.on() and g.craft.active and g.path.vocation in PILOTS
 
+# Enemies strike and prepare more slowly, and rest longer in between: there is
+# time to read a bar, find the key and press it (docs/COMBATTIMENTO.md, WoW).
+const SLOW := 1.3
+func slow(g) -> float:
+	return SLOW if strict(g) else 1.
+
+# On a phone these classes fight with four keys of their own, always in the
+# same four places: the blow, the second one, what ends it, the defence. What
+# is not here is neither shown nor advised; nothing else of the class changes.
+const FEW := {"guerriero":["scudata","parata","affondo","guardia"],"mago":["g_fuoco","g_gelo","lancia","specchio"],"negromante":["assalto","lama","tributo","cerchia"]}
+# 1 and 0 for the tests, -1 as the screen and the choice in Opzioni say.
+var sparse := -1
+const KEYS_ := "user://tasti.cfg"
+static var every := -1
+
+static func all_keys() -> bool:
+	if every<0:
+		var data := ConfigFile.new()
+		every = 1 if data.load(KEYS_)==OK and data.get_value("tasti","tutti",false)==true else 0
+	return every==1
+
+static func want_all(yes: bool):
+	every = 1 if yes else 0
+	var data := ConfigFile.new()
+	data.set_value("tasti","tutti",yes)
+	data.save(KEYS_)
+
+# What the weapon and the servants do by themselves needs no number in the air.
+func minor(g,payload: Dictionary,strong: bool) -> bool:
+	return strict(g) and (not strong and payload.get("duel","")=="auto" or g.craft.c.by.begins_with("s_"))
+
+# One word for a key.
+func short(g,key: int) -> String:
+	var name_ := label(g,key)
+	return name_.get_slice(" ",name_.get_slice_count(" ")-1) if name_.begins_with("Glifo") else name_.get_slice(" ",0)
+
+func few(g) -> bool:
+	return strict(g) and not g.forms.beast() and (sparse==1 if sparse>=0 else g.skin.arranged==1 and not all_keys())
+
+func folded(g,key: int) -> bool:
+	return few(g) and (key in Lore.CRAFTS or key in BAR and not kit(g).arts[BAR.find(key)][Kits.ID] in FEW[g.path.vocation])
+
+# The two keys of the row below the first ones, 0 while still to be learnt.
+func few_key(g,i: int) -> int:
+	var key := art_key(FEW[g.path.vocation][2+i],g)
+	return key if known(g,key) else 0
+
+# Nothing but the fight on the screen.
+func close_up(g) -> bool:
+	return few(g) and (fighting or bench) and not g.panel
+
 func moving(g) -> bool:
 	return g.travel().length()>.05
 
@@ -232,6 +283,8 @@ func fill(g,n: float):
 	else:
 		energy = clampf(energy+n,0.,heart.brim() if heart else FULL)
 
+func path_of(g) -> String: return g.path.vocation
+
 func rested_amount(g) -> float:
 	return 0. if res(g)[3] in ["furia","pool"] else FULL
 
@@ -289,6 +342,10 @@ func pause_of(g,key: int) -> float:
 		usual = heart.pace(row(g,key)[Kits.ID],usual)
 	if usual<=0.:
 		return 0.
+	if strict(g) and rowed(g,key):
+		# One act, then a breath, always the same: this is the beat of the fight.
+		# A glyph is a third of an act, and takes the short breath.
+		return (SHORTEST if row(g,key)[Kits.ID].begins_with("g_") else PAUSE)/quick(g)
 	return maxf(minf(usual,SHORTEST),usual*(PAUSE/1.5)/quick(g))
 
 # Price in the main resource.
@@ -465,7 +522,8 @@ func deny(g,why: String):
 		return
 	refused_ = why
 	refused_wait = 1.6
-	g.say(why)
+	if not few(g):
+		g.say(why)
 
 # A press while something else is still going on waits for its moment.
 func later_(g,key: int) -> bool:
@@ -644,7 +702,7 @@ func flourish(g,r: Array,k: int):
 		tween.tween_property(wisp,"position",g.foes[k].actor.position+Vector3.UP*1.2,.14)
 		tween.tween_callback(wisp.queue_free)
 	elif not k:
-		g.arts.shine(g,Color(r[Kits.TINT]))
+		if not strict(g): g.arts.shine(g,Color(r[Kits.TINT]))
 
 func perform(g,r: Array,k: int):
 	var c = g.craft.c
@@ -951,7 +1009,7 @@ func moment(g,key: int) -> String:
 	if not f or not fighting:
 		return ""
 	match key:
-		KEY_V: return "sta lanciando "+singer(g).chant if g.parry_wait<=0. and singer(g) else ""
+		KEY_V: return ("%s lancia %s"%[singer(g).title,singer(g).chant] if few(g) else "sta lanciando "+singer(g).chant) if g.parry_wait<=0. and singer(g) else ""
 		KEY_L: return "via dalla terra che brucia" if Lore.threat(g,1.) else ""
 		KEY_H: return "sei sotto metà vita" if g.health<45 and not drunk else ""
 	if key in [KEY_J,KEY_K] and not rowed(g,key):
@@ -1019,7 +1077,7 @@ func advise(g) -> Array:
 	var why := ""
 	if g.parry_wait<=0. and known(g,KEY_V) and singer(g) and (not strict(g) or singer(g).weave in WORTH or crowd(g,20.)<2):
 		return [KEY_V,moment(g,KEY_V)]
-	if strict(g) and g.parry_wait<=0. and known(g,KEY_V):
+	if strict(g) and not few(g) and g.parry_wait<=0. and known(g,KEY_V):
 		var other = caster(g)
 		if other:
 			return [0,"%s lancia %s: sceglilo e interrompi"%[other.title,other.chant]]
@@ -1032,11 +1090,16 @@ func advise(g) -> Array:
 	if not f:
 		return [0,"Scegli un bersaglio"]
 	var thought: Array = heart.think(f) if heart else []
+	if few(g):
+		if (not thought or thought.size()<3 or not thought[2] or thought[0] in FEW[g.path.vocation].slice(0,2) and thought[0]!="parata") and mender(g,f):
+			return [0,"Tocca il %s: cura gli altri"%mender(g,f).title]
+		if not thought:
+			return [0,"%s torna da sé"%res(g)[0] if res(g)[3]!="furia" else "Aspetta un momento"]
 	if thought and (thought.size()>2 and thought[2]):
 		return [art_key(thought[0],g) if thought[0] else 0,thought[1]]
 	if not heart or heart.leans():
 		for key in Lore.CRAFTS:
-			if heart and heart.shy(key) or Lore.art(g,key).is_empty() or not known(g,key) or Lore.rest(g,key)>0. or not ready(g,key):
+			if folded(g,key) or heart and heart.shy(key) or Lore.art(g,key).is_empty() or not known(g,key) or Lore.rest(g,key)>0. or not ready(g,key):
 				continue
 			var reason := art_moment(g,key,f)
 			if reason:
@@ -1057,6 +1120,21 @@ func advise(g) -> Array:
 		return [KEY_K,"lo tieni sotto pressione"]
 	var no := check(g,KEY_J,true)
 	return [0,"Aspetta: %s torna da sé"%res(g)[0] if "insufficiente" in no else no]
+
+# Who mends the others and is not the one being struck, for the first seconds
+# in which he could be chosen: after that the choice has been made.
+var healer_known := 0.
+func mender(g,chosen):
+	if healer_known>7.:
+		return null
+	for f in g.foes.values():
+		if f!=chosen and f.duty==Tactics.HEAL and engaged(g,f) and g.near(f.actor.position,voice(g)):
+			return f
+	return null
+
+# The line that explains the light never goes away where there is no other.
+func learnt(g,key: int) -> bool:
+	return not few(g) and super.learnt(g,key)
 
 func judge(g,key: int,apt: String):
 	var id := label(g,key)
@@ -1187,6 +1265,10 @@ func singer(g):
 	var chosen = g.battle_bar.current()
 	if chosen and chosen.singing() and not chosen.firm and g.near(chosen.actor.position,voice(g)):
 		return chosen
+	if few(g):
+		# One key and one tap: what is worth breaking is found by itself. When to
+		# press is still to be seen, and a press on nothing is lost.
+		return caster(g)
 	if strict(g):
 		# Breaking a spell is a choice: first one looks at who is casting it.
 		return null
@@ -1232,6 +1314,10 @@ func interrupt(g):
 		ledger.refuse("Interrompi a vuoto")
 		judge(g,KEY_V,"")
 		g.hero.brace = .32
+		if few(g):
+			refused_ = "Interrompi sprecato: nessuno lanciava"
+			refused_wait = 2.
+			return
 		g.say("Interrompi sprecato • "+("questo colpo non si interrompe" if f.singing() else "il bersaglio non sta lanciando"))
 		return
 	if not foe:
@@ -1253,7 +1339,7 @@ func interrupt(g):
 	g.impact.sparks(g.land,foe.actor.position+Vector3.UP*.3,Color("ffe09c"))
 	g.heft.star(g.land,foe.actor.position+Vector3.UP*1.5,Color("ffe09c"),2.6)
 	Foley.play(g.land,"parry",0.,.9)
-	g.say("%s interrotto • Per %d secondi non lancia, ed è scoperto"%[name_,int(LOCK)])
+	if not few(g): g.say("%s interrotto • Per %d secondi non lancia, ed è scoperto"%[name_,int(LOCK)])
 
 # -------------------------------------------------------------- the enemies
 
@@ -1312,14 +1398,15 @@ func turn(g,who) -> bool:
 	for foe in g.foes.values():
 		if foe!=who and foe.wind>0. and engaged(g,foe):
 			busy += 1
-	return busy<2 or Rules.tier(g,who)==Rules.BOSS
+	# Who fights by thinking reads one prepared blow at a time.
+	return busy<(1 if strict(g) else 2) or Rules.tier(g,who)==Rules.BOSS
 
 func jab(g,foe,gap: float) -> bool:
 	if foe.beat>0. or foe.get("calling")==true:
 		return false
 	if old_way(g,foe):
 		return super.jab(g,foe,gap)
-	foe.beat = 2.1 if gap<=4.5 else 2.6
+	foe.beat = (2.1 if gap<=4.5 else 2.6)*slow(g)
 	if gap>4.5:
 		if not sight(g,foe.actor.position,prey(g,foe)):
 			return false
@@ -1524,6 +1611,7 @@ func tick(g,dt: float):
 		yard.tick(g)
 	company_tick(g,dt)
 	super.tick(g,dt)
+	healer_known = healer_known+dt if fighting and mender(g,g.battle_bar.current()) else (0. if not fighting else healer_known)
 	ledger.tick(g,dt)
 	if woes:
 		suffer_woes(g,dt)

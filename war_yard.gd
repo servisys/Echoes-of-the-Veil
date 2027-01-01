@@ -27,6 +27,8 @@ var level := 10
 var close_ := 0.
 # How much of their blows is felt here.
 var bite := 1.
+# And by those who fight for the hero.
+var wear := 1.
 
 func setup(g,duel):
 	duel_ = weakref(duel)

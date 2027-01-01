@@ -62,11 +62,21 @@ func run():
 	ok("the glass is held by a phone",g.skin.arranged==1)
 	await shot("tocco_1_scelta")
 	press("Mago")
-	ok("the words speak of fingers","tocca un nemico" in g.panel.find_child("Words",true,false).text and not "Tab" in g.panel.find_child("Words",true,false).text)
+	ok("the words speak of fingers","Tocca un nemico" in g.panel.find_child("Words",true,false).text and not "Tab" in g.panel.find_child("Words",true,false).text)
 	await shot("tocco_2_mago")
 	press("Comincia")
 	var d = g.duel
 	d.grown_to = 99
+	# Few keys: what the eye has to choose from, and what the thumb finds.
+	await steps(8)
+	var shown: Array = g.deck.RING.keys().filter(func(k): return g.deck.offered(k))
+	ok("five keys and two of the class: %s"%str(shown),shown.size()==5 and d.few_key(g,0)!=0 and d.few_key(g,1)!=0)
+	ok("the thumb finds the two of the class",d.hud.second.under(d.hud.second.spot(0))==d.few_key(g,0) and d.hud.second.under(d.hud.second.spot(1))==d.few_key(g,1))
+	var far_ := true
+	var all: Array = shown.map(func(k): return [g.deck.center(k),g.deck.reach(k)])+[[d.hud.second.spot(0),54.],[d.hud.second.spot(1),54.]]
+	for a in all.size():
+		for b in a: far_ = far_ and all[a][0].distance_to(all[b][0])>all[a][1]+all[b][1]
+	ok("no key touches another",far_)
 	g.hero.position = d.yard.SPOT+Vector3(0,0,11)
 	for f in g.foes.values(): f.alert = true
 	await steps(20)

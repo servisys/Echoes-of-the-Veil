@@ -197,7 +197,7 @@ func wish(f) -> String:
 	return out
 
 func think(f) -> Array:
-	if can("specchio") and (coming(1.3) or g.health<45) and d.energy>35.: return ["specchio","paga con il mana",true]
+	if can("specchio") and (coming(1.3) or g.health<45) and d.energy>35.: return ["specchio","metà ferita la paga il mana" if d.few(g) else "paga con il mana",true]
 	if not d.casting.is_empty(): return [null,"Resta fermo finché lanci"]
 	if kept and can("memoria") and (g.travel().length()>.05 or Rules.share(g,f)<.2 or coming(1.5)): return ["memoria","è il momento della formula segreta",true]
 	if can("agnello") and fighters(14.).size()>1 and d.object(g,d.art_key("agnello",g)) and page_=="": return ["agnello","togline uno di mezzo",true]
@@ -213,7 +213,7 @@ func think(f) -> Array:
 		if ch in rest_: rest_ = rest_.erase(rest_.find(ch))
 	if rest_:
 		var id: String = {"F":"g_fuoco","G":"g_gelo","A":"g_arcano"}[rest_[0]]
-		if can(id): return [id,"verso "+FORMULAS[goal][0],true]
+		if can(id): return [id,("%d di 3 per %s"%[page_.length()+1,FORMULAS[goal][0]]) if d.few(g) else "verso "+FORMULAS[goal][0],true]
 	return [null,"Il mana torna da sé"]
 
 func leans() -> bool: return page_==""

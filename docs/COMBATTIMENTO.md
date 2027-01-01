@@ -167,6 +167,26 @@ Chi non vince e non perde è scappato fino al limite di 180 secondi. Nel mondo a
 
 I primi livelli (1-3) contro il Campione restano fuori dalla fascia misurata da `war_fights.gd` come già prima: si vince, ma quello scontro non è pensato per chi comincia.
 
+## Meno tasti, più calma (1 gennaio)
+
+Provato sull'iPhone il banco è stato bocciato: troppa roba sullo schermo insieme, non si sapeva cosa premere, ancora troppo frenetico. Vale per le tre classi pilota da sole; le altre diciotto, i gruppi e la Fonderia non cambiano.
+
+Da World of Warcraft, su fonti:
+
+| Come fa WoW | Fonte | Qui |
+|---|---|---|
+| Quasi ogni abilità fa partire una pausa comune di 1,5 secondi (1 per alcune classi): una cosa alla volta | [Global Cooldown](https://warcraft.wiki.gg/wiki/Global_Cooldown) | pausa unica di 1,5 secondi; i glifi, che sono un terzo di incanto, 1 secondo (`pause_of`) |
+| In Classic due o tre nemici insieme possono ucciderti, si affronta un avversario per volta | [forum Blizzard](https://us.forums.blizzard.com/en/wow/t/what-made-vanilla-classic-leveling-so-slow/163021) | al banco i tre si fanno avanti a 0, 9 e 20 secondi (`COMES`); un solo colpo preparato per volta (`turn`) |
+| Blizzard sta togliendo tasti ed effetti da seguire, e dà uno o due secondi in più per reagire | [Combat for Everyone](https://worldofwarcraft.blizzard.com/en-us/news/24235745), [Combat Philosophy](https://worldofwarcraft.blizzard.com/en-gb/news/24246290) | sette tasti sul telefono (`FEW`); colpi, lanci e riposi dei nemici più lunghi di tre decimi (`SLOW`) |
+| Assisted Highlight accende l'abilità consigliata | [Legacy of Arathor](https://worldofwarcraft.blizzard.com/en-us/news/24205457) | un solo tasto acceso, e una sola frase che dice perché |
+| All'inizio l'arma colpisce da sola e le abilità sono poche | [Massively OP](https://massivelyop.com/2026/07/23/casually-classic-wow-classic-shows-how-blizzard-got-combat-right-from-the-start/) | i colpi automatici sono sottofondo: niente sangue, scossoni né numeri (`heft.gd`, `minor`) |
+
+Sul telefono, durante lo scontro (`few`, `close_up`): colpo, secondo colpo, conclusione, difesa, Interrompi, Schiva, Tonico. Evoca sceglie da sé il servitore che manca, il Contrattacco prende il posto della Scudata quando si può usare. Le altre abilità non si vedono e non vengono consigliate; Opzioni, Combattimento, "Tasti in combattimento" le rimette tutte. Interrompi trova da sé chi lancia qualcosa che conta: resta da premere al momento giusto, e a vuoto si spreca. Sul computer i tasti restano tutti.
+
+Con un solo tasto per evocare, al banco i servitori cadono prima (`WEAR`), altrimenti chi preme a caso vincerebbe.
+
+@@TABLE@@
+
 ## Prove
 
 | Prova | Cosa controlla |

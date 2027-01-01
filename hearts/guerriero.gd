@@ -21,6 +21,17 @@ const PAGE := {
 		["provoca","Provocazione","drama-masks","ffb074",3,"provoca",0.,9.,0.,0.,20.,{},[["provoca"]],"Il nemico guarda solo te per 4 secondi e perde un quinto dell’Equilibrio.","sta andando addosso a un compagno",["altrui"]],
 		["spazzata","Spazzata di scudo","sync","e8c090",10,"folla",20.,10.,0.,1.5,0.,{"span":4.},[["cone",4.,-.2,.8,"ferro"]],"Colpisce chi hai davanti e toglie Equilibrio a tutti.","sono in due o più davanti a te",["folla:2"]]],
 	"faces":{"sbilanciato":["Sbilanciato","flash","ffe07a"]}}
+# With few keys the blow under the thumb is the answer, as long as it is open,
+# and the parry forgives a slower hand.
+func guise(r: Array) -> Array:
+	return PAGE.arts[0] if r[0]=="scudata" and d.procs.has("contrattacco") and d.few(g) else r
+const EASY_WINDOW := 1.1
+func wide() -> float: return EASY_WINDOW if d.few(g) else WINDOW
+# Only the blows one can see being prepared are worth a light.
+func blow_in() -> float:
+	if not d.few(g): return super.blow_in()
+	var f = coming(3.)
+	return f.wind if f else INF
 const SIDES := [["alto","scudata"],["basso","spazzata"],["al petto","affondo"]]
 var poise := {}
 var broken := {}
@@ -62,6 +73,9 @@ func tick(_c,dt):
 			d.fill(g,-15.)
 			c.buff("frail.scoperto_g",2.,.25)
 			say("A vuoto","ff9a7a")
+			if d.few(g):
+				d.refused_ = "Parata a vuoto: premila quando si accende"
+				d.refused_wait = 2.
 
 func unbalance(f,n: float,first:=true):
 	if not f or broken.has(f.key) or not g.foes.has(f.key):
@@ -88,7 +102,7 @@ func does(id,k):
 	var f = foe(k)
 	match id:
 		"scudata": unbalance(f,11.*right(id))
-		"parata": window = WINDOW+(.25 if spec=="bastione" else 0.)
+		"parata": window = wide()+(.25 if spec=="bastione" else 0.)
 		"contrattacco": unbalance(f,16.)
 		"affondo":
 			var open: bool = broken.has(k)
@@ -146,7 +160,7 @@ func ripe(f) -> bool: return broken.has(f.key)
 func think(f) -> Array:
 	if can("contrattacco"):
 		return ["contrattacco","hai parato: rispondi",true]
-	if window<=0. and blow_in()<WINDOW*.75 and can("parata"):
+	if window<=0. and blow_in()<wide()*(.75 if not d.few(g) else .9) and can("parata"):
 		return ["parata","adesso: sta per colpire",true]
 	if broken.has(f.key):
 		if can("affondo"):
@@ -154,7 +168,7 @@ func think(f) -> Array:
 	elif can("guardia") and fighters(8.).filter(func(o): return o.wind>0. or o.swing>0.).size()>1 and g.health<60:
 		return ["guardia","troppi colpi per pararli"]
 	if spec=="bastione" and can("guardia") and weight<40. and (coming(1.6) or blow_in()<1.2):
-		return ["guardia","lascia che colpiscano: metti da parte il Peso",true]
+		return ["guardia","arriva un colpo: reggilo" if d.few(g) else "lascia che colpiscano: metti da parte il Peso",true]
 	if spec=="maestro" and not broken.has(f.key) and SIDES[side][1]!="scudata" and can(SIDES[side][1]):
 		return [SIDES[side][1],"è scoperto "+SIDES[side][0]+": la mossa giusta",true]
 	if can("provoca") and d.holds(g,f,"altrui"):
@@ -171,13 +185,14 @@ func leans() -> bool: return broken.is_empty() and window<=0.
 
 func moment(id,f) -> String:
 	match id:
-		"parata": return "adesso" if blow_in()<WINDOW else ""
+		"parata": return "adesso" if blow_in()<wide() else ""
 		"affondo": return "ha perso l’Equilibrio" if f and broken.has(f.key) else ("libera il Peso" if weight>=40. else ("hai Furia da spendere" if d.energy>=85. else ""))
 		"scudata": return "consuma il suo Equilibrio"
 	return super.moment(id,f)
 
 func panel() -> Array:
 	var list := []
+	if d.few(g): return list
 	var soon := blow_in()
 	# The blow that comes, in the last second and a half: the light band is the
 	# moment to parry.

@@ -288,7 +288,7 @@ static func choose(g,f) -> String:
 		var id: String = row[0]
 		if f.rests.has(id) or not fits(g,f,id):
 			continue
-		f.rests[id] = row[1]
+		f.rests[id] = row[1]*g.duel.slow(g)
 		return id
 	return ""
 
@@ -322,8 +322,8 @@ static func begin(g,f,id: String,plan:=[]):
 	f.weave = id
 	f.plan_ = row
 	f.firm = not row[OPEN]
-	f.duration = row[TIME]
-	f.wind = row[TIME]
+	f.duration = row[TIME]*g.duel.slow(g)
+	f.wind = f.duration
 	f.on = quarry(g,f)
 	if id=="assalto":
 		# The knife looks for the weakest of them.

@@ -76,6 +76,9 @@ var side := 1.
 
 func any_key():
 	var keys: Array = [KEY_J,KEY_K,KEY_V,KEY_L,KEY_H,KEY_5,KEY_6,KEY_7]+d.BAR
+	if d.few(g):
+		# On the phone there is nothing else to press.
+		keys = [KEY_J,KEY_K,KEY_V,KEY_L,KEY_H,d.few_key(g,0),d.few_key(g,1)].filter(func(k): return k!=0)
 	return keys[rng.randi()%keys.size()]
 
 func spam(clock: float,how: String):
@@ -340,6 +343,8 @@ func run():
 	await process_frame
 	group = option("group")
 	d = g.duel
+	# The keys of the phone, or with --pc those of the computer.
+	d.sparse = 0 if flag("pc") else 1
 	if group:
 		d.begin(g,null)
 		g.land.road.rehearse(g,"campioni")

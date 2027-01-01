@@ -204,7 +204,9 @@ func refresh(dt: float):
 	veil.material.set_shader_parameter("tint",Color(TINTS[maxi(0,g.path.job)]))
 	if arranged==0:
 		context()
-	var now := [arranged,size,g.health,g.path.xp(),ceili(g.echo*10.),g.echo_available(),g.battle_bar.notice_time>0,g.battle_bar.notice,g.quest.chapter,g.task.text,g.quest.ready_here,g.status.text,g.deck.margin,life.position]
+	life.visible = not (arranged==1 and g.deck.close())
+	g.compass.visible = life.visible
+	var now := [life.visible,arranged,size,g.health,g.path.xp(),ceili(g.echo*10.),g.echo_available(),g.battle_bar.notice_time>0,g.battle_bar.notice,g.quest.chapter,g.task.text,g.quest.ready_here,g.status.text,g.deck.margin,life.position]
 	if now!=drawn:
 		drawn = now
 		queue_redraw()
@@ -232,6 +234,9 @@ func letters(font: Font,at: Vector2,text: String,align: int,width: float,size_px
 
 func _draw():
 	if not g or arranged==2:
+		return
+	if g.deck.visible and g.deck.close():
+		# Life stands by the thumbs, and nothing else matters now.
 		return
 	var orb := life.position+Vector2(56,62)
 	if arranged==0:

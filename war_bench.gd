@@ -12,27 +12,39 @@ const START := Vector3(0,0,-76)
 const LEVEL := 10
 # How each of the three fights, in the words of whoever has never tried.
 const WHO := {
-	"guerriero":["Aspetta il colpo e rispondi","Scudata riempie la Furia. Quando un nemico sta per colpire premi Parata: se riesce si accende il Contrattacco e lui perde Equilibrio. A Equilibrio finito usa Affondo. Guardia alta è per quando i colpi sono troppi."],
-	"mago":["Prepara la formula, poi fermati","Scrivi tre glifi camminando, poi fermati e premi Lancia: la mescolanza decide l’incanto. Tre di Gelo bloccano chi ti è addosso, Forma d’agnello toglie un nemico di mezzo. Da vicino ti fai male: tieni le distanze."],
-	"negromante":["Comanda chi combatte per te","Evoca da fermo: il Guardiano attira i colpi, lo Spettro indebolisce, le Lame feriscono. Assalto li manda tutti sul bersaglio. Cerchia li stringe intorno a te prima di un colpo grande. L’Essenza spesa male lascia soli."]}
+	"guerriero":["Para, rispondi, finisci","Colpisci con Scudata. Quando si accende Parata, premila: il nemico perde l’equilibrio. Quando si accende Affondo, finiscilo."],
+	"mago":["Tre glifi, poi Lancia","Scrivi tre glifi e premi Lancia, da fermo. Tre di Fuoco feriscono molto. Tre di Gelo bloccano chi ti è addosso."],
+	"negromante":["Gli altri combattono per te","Evoca alza un servitore, da fermo. Assalto li manda tutti sul nemico scelto. Cerchia li mette davanti a te quando arriva un colpo grande."]}
 # kind, duty, part of its usual life, name
 const TRIO := [
 	[Husk.HUSK,Tactics.BRUTE,1.,"Combattente"],
 	[Husk.HUSK,Tactics.CAST,.8,"Incantatore"],
 	[Husk.MOURNER,Tactics.HEAL,1.,"Guaritore"]]
-const PLACES := [Vector3(0,0,2.5),Vector3(-3.4,0,-2.6),Vector3(3.4,0,-3.4)]
+# Far enough apart to be told from one another, and clear of the thumb.
+const PLACES := [Vector3(0,0,2.5),Vector3(-5.,0,-5.),Vector3(1.5,0,-8.)]
+# They come forward one at a time: seconds of fight before each of them. Who is
+# struck first comes at once.
+const COMES := [0.,9.,20.]
 # The fights of this sitting, for the page that compares them.
 static var tries: Array = []
 
 # Three at once are met by who still has to learn the class: a few mistakes are
 # allowed, not a whole fight of them. The servants already take their share for
 # the Necromancer. Measured with tests/anti_spam.gd.
-const BITE := {"guerriero":.48,"mago":.48,"negromante":1.05}
+const BITE := {"guerriero":.54,"mago":.48,"negromante":1.4}
+# With one key to raise them all the servants are easily replaced: here they
+# fall as quickly as whoever wastes them deserves.
+const WEAR := 3.
+# With all the keys of the computer there is more to answer with.
+const KEEN := {"mago":1.35,"negromante":1.5}
 
-var joined := false
+var joined := 0.
 var who_ := "guerriero"
 func pick(g,who: String,lv: int,again_:=true):
 	bite = BITE[who]
+	wear = 1.
+	if d.sparse==1 or d.sparse<0 and g.skin.arranged==1 and not d.all_keys(): wear = WEAR
+	else: bite *= KEEN.get(who,1.)
 	who_ = who
 	super.pick(g,who,lv,again_)
 
@@ -46,11 +58,12 @@ func welcome(g):
 		rows.append([d.Lore.Vocations.page(id).name+"\n"+WHO[id][0],brief.bind(g,id)])
 	if tries: rows.append(["I tuoi tentativi\nRivedi il confronto",Report.open.bind(g,self)])
 	if Road.chosen: rows.append(["Torna al gioco\nAl tuo personaggio",Pages.leave.bind(g)])
-	g.land.road.sheet(g,"BANCO DI PROVA","Tre nemici. Prova premendo tutto, poi ragionando: alla fine confronti i tentativi.",rows)
+	g.land.road.sheet(g,"BANCO DI PROVA","Tre nemici, uno alla volta. Con chi vuoi combattere?",rows)
 
 func brief(g,id: String):
 	who_ = id
-	g.land.road.sheet(g,d.Lore.Vocations.page(id).name.to_upper(),WHO[id][1]+"\n\nPer tutti: %s Interrompi vale solo su chi hai scelto mentre lancia, e a vuoto si spreca. Un solo tonico per scontro."%("tocca un nemico per sceglierlo, oppure la sua barra in alto per passare al prossimo." if g.skin.arranged==1 else "scegli il bersaglio con un clic o con Tab."),[
+	var rule: String = "Il tasto acceso è quello giusto adesso. Tocca un nemico per sceglierlo." if g.skin.arranged==1 else "Scegli il nemico con un clic o con Tab. Interrompi vale solo su chi hai scelto mentre lancia, e a vuoto si spreca."
+	g.land.road.sheet(g,d.Lore.Vocations.page(id).name.to_upper(),WHO[id][1]+"\n\n"+rule,[
 		["Comincia",pick.bind(g,id,LEVEL)],["Altra classe",welcome.bind(g)]])
 
 # Opzioni, Combattimento, while one is here.
@@ -69,9 +82,12 @@ func restart(g,_done:=0):
 	d.clock = 0.
 	d.casting = {}
 	d.company = []
-	joined = false
+	joined = 0.
 	over = false
 	d.ledger.clear()
+	# As on the road, a Necromancer does not arrive alone.
+	if d.heart and who_=="negromante" and d.heart_of==who_:
+		for id in ["guardiano","lama"]: d.heart.raise(id)
 
 func place(g,_p: int):
 	for i in TRIO.size():
@@ -87,12 +103,17 @@ func place(g,_p: int):
 		enter(g,foe,0,1.)
 		foe.leash = 90.
 
-# Three who fight together: whoever sees the hero calls the others.
+# The first one begins, the others come forward after him.
 func tick(g):
 	var list: Array = g.foes.values().filter(func(f): return f.get_meta("yard",-1)==0)
-	if list.any(func(f): return f.alert) and not joined:
-		for f in list: f.alert = true
-	joined = list.any(func(f): return f.alert)
+	if not list.any(func(f): return f.alert):
+		joined = 0.
+		return
+	joined += g.get_physics_process_delta_time() if not quiet else 1./30.
+	for f in list:
+		var late: float = COMES[clampi(f.key-FIRST,0,2)]
+		# With the one before him fallen there is no reason to wait.
+		if joined>=late or list.size()<=TRIO.size()-clampi(f.key-FIRST,0,2): f.alert = true
 
 func fell(g,foe):
 	if foe.get_meta("yard",-1)<0 or g.foes.values().any(func(f): return f.get_meta("yard",-1)==0):

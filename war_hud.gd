@@ -24,7 +24,21 @@ func setup(game):
 	second = preload("res://war_bar.gd").new()
 	second.setup(g)
 
+# Few keys, few words: see war.gd, few(). What is said stands in one place.
+func few() -> bool:
+	return g.duel.few(g)
+
+func _process(dt):
+	super._process(dt)
+	g.note.modulate.a = 0. if g.duel.close_up(g) else 1.
+
 func chant(box: Rect2,f,wide: bool):
+	if few():
+		# What it is preparing, and how long is left. What to do is said below.
+		bar(box,1.-f.wind/f.duration,GOLD if f.singing() and not f.firm else Color("ff6a3c"))
+		if wide:
+			letters(BOLD,Vector2(box.position.x,box.end.y-6),f.verse(),box.size.x,23,Color("fff3d8"))
+		return
 	if not f.weave and not f.singing():
 		super.chant(box,f,wide)
 		return
@@ -55,6 +69,9 @@ func crown(f):
 	var list: Array = auras.on_foe(f,true)
 	var goal := float(big(130,138)) if f.wind>0. else 76.
 	ledge = goal if list.is_empty() or goal>ledge else move_toward(ledge,goal,get_process_delta_time()*420.)
+	if few():
+		target(f,left,middle,shade)
+		return
 	var tall := 132. if f.wind>0. else 74.
 	if list:
 		tall = maxf(tall,ledge+66.)
@@ -99,7 +116,65 @@ func crown(f):
 	if f.wind>0.:
 		chant(Rect2(left+40,74,WIDE-80,26),f,true)
 
+# The chosen enemy: name, life, what the class does to it, what it prepares.
+func target(f,left: float,middle: float,shade: Color):
+	var d = g.duel
+	for side in [-1.,1.]:
+		Rounds.fade(self,Rect2(middle-(WIDE*.62 if side<0. else 0.),0,WIDE*.62,104. if f.wind>0. else 68.),shade,side>0.)
+	letters(TITLE,Vector2(left,24),g.encounter.known(g,f),WIDE,24,Color("f0cf90"))
+	bar(Rect2(left+20,32,WIDE-40,18),float(g.remaining[f.key])/g.encounter.full(g,f),Color("d0352c"))
+	var mark: Array = d.heart.brand(f) if d.heart else []
+	if mark and d.path_of(g)=="guerriero":
+		bar(Rect2(left+20,55,WIDE-40,14),mark[0],Color(mark[1]))
+		letters(BOLD,Vector2(left,68),mark[2].capitalize() if d.heart.broken.has(f.key) else "Equilibrio",WIDE,17,Color("fff3d8"))
+	if f.wind>0.:
+		chant(Rect2(left+40,74,WIDE-80,26),f,true)
+
+# One sign and one name over every head, and its life. The chosen one is gold.
+func sign_(f):
+	var top: Vector3 = f.actor.global_position+Vector3.UP*2.25*f.actor.scale.y
+	if not f.actor.visible or not g.near(f.actor.position,26.) or not g.camera.is_position_in_frustum(top):
+		return
+	var chosen: bool = f==g.battle_bar.current()
+	var at: Vector2 = g.camera.unproject_position(top)
+	# The bars of the chosen one and the keys of the thumb keep their places.
+	at.y = maxf(at.y,148.)
+	var tint := Color("ffd873") if chosen else Color("efe3cb")
+	var wide := BOLD.get_string_size(f.title,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x
+	at.y += settle(Rect2(at.x-wide*.5-20.,at.y-24.,wide+40.,38.),120.)
+	var x := at.x-wide*.5
+	if f.duty:
+		var row: Array = g.duel.Tactics.DUTY[f.duty]
+		draw_texture_rect_region(Emblem.SHEET,Rect2(x-28.,at.y-23.,26.,26.),Emblem.piece(row[1]),Color(row[2]))
+	letters(BOLD,Vector2(x,at.y-2.),f.title,-1,22,tint,HORIZONTAL_ALIGNMENT_LEFT)
+	if g.duel.engaged(g,f) and not chosen:
+		bar(Rect2(at.x-46.,at.y+5.,92.,8.),float(g.remaining[f.key])/g.encounter.full(g,f),Color("c23a30"))
+	if f.wind>0. and f.singing() and not f.firm and f.weave in g.duel.WORTH:
+		bar(Rect2(at.x-60.,at.y+19.,120.,12.),1.-f.wind/f.duration,GOLD)
+	if g.duel.reason.begins_with("Tocca il ") and f.duty==g.duel.Tactics.HEAL and not chosen:
+		var low: float = at.y-34.-5.*absf(sin(clock*5.))
+		draw_colored_polygon(PackedVector2Array([Vector2(at.x-15.,low-20.),Vector2(at.x+15.,low-20.),Vector2(at.x,low)]),GOLD)
+
+func duties(chosen):
+	if not few():
+		super.duties(chosen)
+		return
+	for f in g.foes.values():
+		sign_(f)
+
+# Words in the air only for what decides the fight.
+const LOUD := ["Interrotto","Parata!","Sbilanciato!"]
+func float_text(actor: Node3D,text: String,tint: Color):
+	if not few() or text in LOUD:
+		super.float_text(actor,text,tint)
+
+func boons():
+	if not g.duel.close_up(g):
+		super.boons()
+
 func plate(f):
+	if few():
+		return
 	super.plate(f)
 	if f.wind>0. or not g.duel.band() or not f.actor.visible:
 		return
@@ -213,12 +288,12 @@ func own():
 	bar(Rect2(at,Vector2(wide,thin)),d.amount(g)/d.brim(g),tint)
 	# Where the great blow becomes possible.
 	var need: float = d.cost(KEY_K)
-	if need>0.:
+	if need>0. and not few():
 		var x: float = wide*need/d.brim(g)
 		draw_line(at+Vector2(x,0),at+Vector2(x,thin),Color(1,1,1,.75),2.)
 	letters(BOLD,at+Vector2(6,thin-1.),plan[0],wide-12.,big(12,16),Color(1,1,1,.85),HORIZONTAL_ALIGNMENT_LEFT)
 	letters(BOLD,at+Vector2(6,thin-1.),"%d"%int(d.amount(g)),wide-12.,big(13,18),Color("fff6df"),HORIZONTAL_ALIGNMENT_RIGHT)
-	if d.fighting:
+	if d.fighting and not few():
 		var part: float = 1.-d.swing/d.rhythm(g)
 		draw_rect(Rect2(at+Vector2(0,thin+4.),Vector2(wide*clampf(part,0.,1.),3)),Color("e9dcc0"))
 
@@ -289,6 +364,16 @@ func counsel(at: Vector2,wide: float):
 		bar(box,part,tint)
 		letters(BOLD,at+Vector2(10,-17),d.Lore.title(g,d.casting.key),wide-20.,big(17,21),Color("fff3d8"),HORIZONTAL_ALIGNMENT_LEFT)
 		letters(BOLD,at+Vector2(10,-17),"%.1f"%maxf(0.,d.casting.left),wide-20.,big(17,21),Color("fff3d8"),HORIZONTAL_ALIGNMENT_RIGHT)
+		return
+	if few():
+		# One sentence at a time: why a key did not answer, or what to do now.
+		var words: String = d.refused_ if d.refused_wait>0. else ("%s: %s"%[d.short(g,d.advised),d.reason] if d.advised else d.reason)
+		if not words and d.bench and not d.fighting: words = "Va’ verso i nemici"
+		if words:
+			var pixels := 30
+			while pixels>19 and BOLD.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x>wide+230.:
+				pixels -= 1
+			letters(BOLD,at+Vector2(-115,-14),words,wide+230.,pixels,Color("ff9a86") if d.refused_wait>0. else (tint_of(d.advised).lightened(.4) if d.advised else Color("fff0d0")))
 		return
 	if d.gcd>.05:
 		draw_rect(Rect2(at+Vector2(0,-6),Vector2(wide*d.gcd/d.PAUSE,3)),Color(1,1,1,.55))

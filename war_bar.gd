@@ -54,9 +54,19 @@ func arrange():
 func center(i: int) -> Vector2:
 	return Vector2(size.x-g.deck.margin.y,size.y)+FIRST-Vector2(APART*i,0)
 
+func close() -> bool:
+	return phone() and g.deck.close()
+
+func spot(i: int) -> Vector2:
+	return Vector2(size.x-g.deck.margin.y,size.y)+(g.deck.THIRD if i==0 else g.deck.FOURTH)
+
 # The ability under a finger, 0 for none.
 func under(point: Vector2,finger:=false) -> int:
-	if visible and phone():
+	if visible and close():
+		for i in 2:
+			if point.distance_to(spot(i))<g.deck.WIDE_+4.:
+				return g.duel.few_key(g,i)
+	elif visible and phone():
 		for i in 6:
 			if point.distance_to(center(i))<ROUND+4.:
 				return g.duel.slot_key(g,i)
@@ -66,11 +76,11 @@ func under(point: Vector2,finger:=false) -> int:
 
 func _process(_dt):
 	arrange()
-	visible = g.duel.on and not g.panel and g.craft.active and not g.forms.beast() and (g.deck.visible and (g.duel.fighting or g.battle_bar.current()!=null and not g.deck.offered(KEY_E)) if phone() else g.battle_bar.visible)
+	visible = g.duel.on and not g.panel and g.craft.active and not g.forms.beast() and (g.deck.visible and (close() or g.duel.fighting or g.battle_bar.current()!=null and not g.deck.offered(KEY_E)) if phone() else g.battle_bar.visible)
 	if not visible:
 		return
 	var d = g.duel
-	var now := [hovered,g.path.vocation,g.path.level(),d.advised,held,d.slots.get(g.path.vocation),snappedf(d.gcd,.05)]
+	var now := [close(),snappedf(g.deck.clock,.05) if close() else 0.,g.held_keys.size(),hovered,g.path.vocation,g.path.level(),d.advised,held,d.slots.get(g.path.vocation),snappedf(d.gcd,.05)]
 	for key in d.BAR:
 		now.append([d.known(g,key),snappedf(d.waits(g,key),.1),d.free_(g,key),d.check(g,key,true)==""])
 	if now!=drawn:
@@ -109,6 +119,10 @@ func _draw():
 	if not g.craft.active:
 		return
 	var d = g.duel
+	if close():
+		for i in 2:
+			if d.few_key(g,i): plain(d.few_key(g,i),spot(i))
+		return
 	if phone():
 		for i in 6:
 			disc(d.slot_key(g,i),center(i))
@@ -186,3 +200,27 @@ func say_(where: Vector2,text: String,pixels: int,tint: Color):
 	where.x = minf(where.x,size.x-4.-BOLD.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x*.5)
 	draw_string_outline(BOLD,where-Vector2(80,0),text,HORIZONTAL_ALIGNMENT_CENTER,160,pixels,6,Color(0,0,0,.85))
 	draw_string(BOLD,where-Vector2(80,0),text,HORIZONTAL_ALIGNMENT_CENTER,160,pixels,tint)
+
+# One of the two rounds of a fight with few keys, like those of touch_deck.gd:
+# dark while it is useless, lit when it is the one to press.
+func plain(key: int,where: Vector2):
+	var d = g.duel
+	var deck = g.deck
+	var wide: float = deck.WIDE_
+	var r: Array = d.row(g,key)
+	var c := Color(r[d.Kits.TINT])
+	var good: bool = d.check(g,key,true)==""
+	var before: CanvasItem = deck.on
+	deck.on = self
+	deck.round_plate(where,wide,c,1. if d.advised==key else 0.,false)
+	deck.on = before
+	if d.advised==key:
+		var pulse := .5+.5*sin(deck.clock*7.)
+		draw_arc(where,wide+5.+3.*pulse,0,TAU,48,Color(c.lightened(.3),.6+.4*pulse),7.,true)
+	var side := 50.
+	draw_texture_rect_region(Emblem.SHEET,Rect2(where-Vector2(side*.5,side*.5+7.),Vector2.ONE*side),Emblem.piece(r[d.Kits.ICON]),c.lightened(.12) if good else c.lerp(Color("6d655c"),.65))
+	var left: float = d.waits(g,key)
+	if left>.05:
+		Rounds.disc(self,where,wide-3.,Color("060508b8"))
+		say_(where+Vector2(0,10),"%d"%ceili(left),28,Color("f3e9d6"))
+	say_(where+Vector2(0,wide-12.),d.short(g,key),20,Color("f3e9d6"))

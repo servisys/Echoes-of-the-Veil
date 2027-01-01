@@ -86,10 +86,11 @@ func roam(_g): pass
 
 func can(id: String) -> bool:
 	var key: int = d.art_key(id,g)
-	return key!=0 and d.check(g,key,true)==""
+	return key!=0 and not d.folded(g,key) and d.check(g,key,true)==""
 
 func knows(id: String) -> bool:
-	return d.known(g,d.art_key(id,g))
+	var key: int = d.art_key(id,g)
+	return d.known(g,key) and not d.folded(g,key)
 
 func resting(id: String) -> float:
 	return d.rests.get(id,0.)

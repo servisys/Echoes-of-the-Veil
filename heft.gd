@@ -148,6 +148,12 @@ static func release(land: Node3D,point: Vector3,tint: Color,size: float):
 	land.add_child(fx)
 
 func contact(g,actor: Node3D,strong: bool,echo: bool,tint: Color,slain: bool):
+	if g.duel.tactical and g.duel.strict(g) and not strong and not slain:
+		# The weapon that falls by itself is the background, not the fight: no
+		# shake, no stop, no blood. What one chooses to do stays loud.
+		flash(actor,Color(1.,.76,.55,.24),.16)
+		Foley.play(g.land,"flesh" if g.gore.bleeds(actor) else Foley.hide(actor),-6.)
+		return
 	var away: Vector3 = (actor.position-g.hero.position).slide(Vector3.UP)
 	away = away.normalized() if away.length()>.01 else g.facing
 	var chest := actor.position+Vector3.UP*1.2*actor.scale.y-away*.35*actor.scale.x

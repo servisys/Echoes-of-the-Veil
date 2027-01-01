@@ -253,6 +253,7 @@ func play(g,land: Node3D,e: Array,_actor: Node3D):
 		"spark":
 			budget += .7
 		"ring":
+			if g.duel.tactical and g.duel.strict(g): size = minf(size,2.2)
 			g.impact.cool(g.impact.ground(land,at,maxf(1.,size),hue,hue.lerp(Color.WHITE,.4)),.1)
 			if size>2.4:
 				g.heft.release(land,at,hue,minf(1.6,size*.3))

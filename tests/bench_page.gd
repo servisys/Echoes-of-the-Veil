@@ -67,7 +67,9 @@ func run():
 	if not g.panel:
 		g.health = 0
 		d.lost(g,"Lancia d’ombra")
-	ok("a defeat is told",g.panel!=null and "SCONFITTA" in said(g) and "Risorse sprecate" in said(g))
+	ok("a defeat is told",g.panel!=null and "SCONFITTA" in said(g) and "La prossima volta" in said(g) and not "Risorse sprecate" in said(g))
+	d.yard.Report.open(g,d.yard,true)
+	ok("the rest is one touch away","Risorse sprecate" in said(g))
 	ok("the hero stands again",g.health==100 and g.foes.size()==3)
 	await shot("banco_5_sconfitta")
 	press(g,"Riprova")

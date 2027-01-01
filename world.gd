@@ -881,7 +881,8 @@ func resolve_contact(wave,z,distance: float):
 		damage = damage*maxi(0,held)/loss
 	Dice.told(self,f,payload,held)
 	var strong: bool = payload.finisher or payload.charged or payload.counter or critical
-	impact.number(land,f.actor,damage,strong,critical)
+	if not (duel.on and duel.tactical and duel.minor(self,payload,strong)):
+		impact.number(land,f.actor,damage,strong,critical)
 	remaining[z] -= held
 	if duel.on and descent.level==2 and z==-30 and not descent.invoked:
 		remaining[z] = maxi(remaining[z],descent.HEALTH[z]/2)
@@ -1072,7 +1073,7 @@ func assail(dt):
 			hero.recoil = .3
 			ride.fall(self)
 			heft.wound(self,f.actor.position)
-			skin.wound = 1.
+			skin.wound = 1. if not (duel.tactical and duel.strict(self)) else clampf(damage/25.,0.,1.)
 			impact.play(land,1)
 			say("−%d vita"%damage)
 		if health<=0 and not isle.breath(self) and not arts.spare(self) and not craft.spare():

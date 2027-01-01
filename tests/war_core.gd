@@ -300,7 +300,7 @@ func interrupts():
 	quiet(l)
 	g.remaining[l[1].key] = 1000
 	Rules.begin(g,l[0],"cura")
-	pass_(2.9)
+	pass_(3.8)
 	check(g.remaining[l[1].key]>1500,"il Guaritore cura",g.remaining[l[1].key])
 	g.remaining[l[1].key] = 1000
 	quiet(l)
@@ -430,7 +430,7 @@ func mates():
 		g.parry_wait = 9.
 		pass_(2.6)
 		cut += int(l[0].hoarse>0.)
-		pass_(.8)
+		pass_(1.8)
 		g.health = 100
 	check(cut>=2 and cut<8,"l’attaccante interrompe, non sempre",cut)
 
