@@ -79,7 +79,7 @@ func lean() -> bool: return d.strict(g)
 func most(id: String) -> int:
 	return 1 if id=="guardiano" else top()-1
 func strikers() -> Array: return servants().filter(func(m): return m.id!="s_guardiano")
-func price(id,n) -> float: return ORDER if id=="assalto" and lean() else n
+func price(id,n) -> float: return (ORDER if id=="assalto" else (25. if id=="guardiano" else n)) if lean() else n
 func breath_(n: float) -> float: return BREATH if lean() and d.fighting else n
 
 func top() -> int:
@@ -322,7 +322,9 @@ func lead(f) -> Array:
 	if can("cerchia") and list and (blow and grave(blow) and not (blow.singing() and not blow.firm and g.parry_wait<=0.) or g.health<35):
 		return ["cerchia","stringili intorno a te",true]
 	if can("tributo") and g.health<45 and list: return ["tributo","prendi la loro vita",true]
-	if servants("guardiano").is_empty() and can("guardiano"): return ["guardiano","serve chi prende i colpi",true]
+	if servants("guardiano").is_empty() and knows("guardiano"):
+		if can("guardiano"): return ["guardiano","serve chi prende i colpi",true]
+		if d.energy<25.: return [null,"Tieni l’Essenza per il Guardiano",true]
 	if can("guardiano") and servants("guardiano") and Rules.quarry(g,f)==0 and not f.weave=="lancia_o":
 		return ["guardiano",PAGE.call[14],true]
 	if can("sacrificio") and f.singing() and not f.firm and grave(f) and g.parry_wait>0. and strikers(): return ["sacrificio","spezza il lancio",true]
@@ -330,6 +332,7 @@ func lead(f) -> Array:
 	if art_moment() and d.art_check(g,KEY_6)=="" and d.Lore.rest(g,KEY_6)<=0. and d.known(g,KEY_6): return []
 	var need := missing()
 	if need and can(need): return [need,"ti manca: "+KINDS[need][0],true]
+	if need and d.energy<25. and knows(need) and d.known(g,KEY_J): return [null,"Tieni l’Essenza: ti manca "+KINDS[need][0],true]
 	if can("armata") and c.pool>=3. and list.any(func(m): return m.hp<m.max*.5): return ["armata","tornano interi",true]
 	return ["assalto","mandali all’assalto"] if can("assalto") else [null,"L’Essenza torna da sé: i servitori colpiscono intanto"]
 

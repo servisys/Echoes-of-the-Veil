@@ -288,7 +288,7 @@ func interrupts():
 	Rules.begin(g,f,"schianto")
 	check(f.firm,"lo Schianto non si interrompe")
 	g.action(KEY_V)
-	check(f.wind>0. and g.parry_wait>10.,"premere non lo ferma: per le tre classi pilota è sprecato",g.parry_wait)
+	check(f.wind>0. and g.parry_wait<=0.,"premere non lo ferma, e non costa nulla",g.parry_wait)
 	l = scene("paladino",10,[[Tactics.CAST,Vector3(0,0,-62.5)]])
 	f = l[0]
 	g.parry_wait = 0.

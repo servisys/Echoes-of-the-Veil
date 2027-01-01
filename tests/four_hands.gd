@@ -56,6 +56,8 @@ func rotation_() -> int:
 		if not d.casting.is_empty(): return 0
 		var id: String = h.missing()
 		if id and h.can(id): return d.art_key(id,g)
+		# The screen says it: keep what the Guardiano costs.
+		if id=="guardiano" and d.energy<25.: return 0
 		return KEY_J if h.can("assalto") else 0
 	return super.rotation_()
 

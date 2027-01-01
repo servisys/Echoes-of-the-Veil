@@ -238,7 +238,11 @@ func find_urgent() -> Array:
 		elif on_me:
 			var id := answer_()
 			worth_ = 4.
-			row = ["%s: %s"%[d.label(g,d.art_key(id,g)),f.verse()] if id else "%s su di te"%f.verse(),id,Color("ff7a3c")]
+			if id=="parata":
+				# A parry too early stops nothing: first get ready, then the word.
+				var now_: bool = f.wind<=d.heart.wide()
+				row = ["Parata adesso!" if now_ else "%s: tieni pronta Parata"%f.verse(),id,Color("ffd45a") if now_ else Color("ff7a3c")]
+			else: row = ["%s: %s"%[d.label(g,d.art_key(id,g)),f.verse()] if id else "%s su di te"%f.verse(),id,Color("ff7a3c")]
 		if worth_>most:
 			most = worth_
 			best = row+[f.wind/maxf(.1,f.duration)]
@@ -246,6 +250,8 @@ func find_urgent() -> Array:
 	if best: return best
 	if chosen and d.Rules.held(chosen,"difeso")>.5 and g.foes.values().any(func(o): return o!=chosen and d.engaged(g,o)):
 		return ["Scudo spirituale: colpisci un altro","",Color("ffe08a"),d.Rules.held(chosen,"difeso")/d.Rules.AEGIS_TIME]
+	if d.path_of(g)=="negromante" and d.heart.lean() and d.known(g,d.art_key("guardiano",g)) and d.heart.servants("guardiano").is_empty():
+		return ["Il Guardiano è caduto: evocalo" if d.amount(g)>=25. else "Il Guardiano è caduto: tieni l’Essenza","guardiano",Color("ff8a70"),d.amount(g)/25.]
 	for m in company_():
 		if m.id=="s_guardiano" and m.hp<m.max*.35:
 			var mends: bool = d.known(g,KEY_6) and d.Lore.rest(g,KEY_6)<=0.

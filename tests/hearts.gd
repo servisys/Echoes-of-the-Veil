@@ -47,13 +47,14 @@ func use(id: String,metres:=2.4,wait:=true):
 	if wait and not d.casting.is_empty(): steps(d.casting.time+.1)
 
 # The enemy strikes the hero, now.
+const Rules = preload("res://war_rules.gd")
 func blow(hurt_:=1.) -> int:
 	var was: int = g.health
-	if Rules_.strike(g,f,0,hurt_):
+	if Rules.strike(g,f,0,hurt_):
 		g.health -= d.soak(g,f,20)
 	return was-g.health
 
-const Rules_ = preload("res://war_rules.gd")
+
 
 func begin(id: String,row:=4,spec:=-1):
 	forced["spec"] = str(spec) if spec>=0 else ""
@@ -158,15 +159,27 @@ func guerriero():
 	check(blow()>0,"guerriero: senza Parata il colpo ferisce")
 
 func negromante():
+	# Tactical Combat 4.0: a small company that lasts, and nobody takes Essenza
+	# by standing.
 	use("lama")
 	use("guardiano")
+	check(h.servants().size()==2,"negromante: il Guardiano e chi ferisce",h.servants().size())
 	use("spettro")
-	check(h.servants().size()==3,"negromante: tre servitori",h.servants().size())
-	check(h.brim()<=70.5,"negromante: trattengono il mana",h.brim())
+	check(h.servants().size()==2 and h.servants("lama").is_empty(),"negromante: lo Spettro prende il posto della Lama",h.servants().size())
+	check(h.brim()>=99.5,"negromante: non trattengono Essenza",h.brim())
+	var m: Dictionary = h.servants("guardiano")[0]
+	var id: int = Rules.SERVANT+m.n
+	use("guardiano")
+	check(f.fixed_on==id and Rules.quarry(g,f)==id,"negromante: Provoca lo gira sul Guardiano",Rules.quarry(g,f))
+	check(h.servants("guardiano").size()==1 and d.rests.has("provoca_g"),"negromante: e non ne evoca un altro",d.rests.keys())
+	var had: float = m.hp
+	f.light = false
+	Rules.strike(g,f,Rules.quarry(g,f),1.)
+	check(m.hp<had and g.health==100,"negromante: il colpo lo prende lui",m.hp-had)
 	use("cerchia")
 	check(blow()==0,"negromante: nella Cerchia il colpo prende un servitore")
 	use("sacrificio")
-	check(h.servants().size()==2,"negromante: uno si sacrifica",h.servants().size())
+	check(h.servants().size()==1,"negromante: uno si sacrifica",h.servants().size())
 
 func cartografo():
 	use("varco",10.)

@@ -22,6 +22,8 @@ var plan := {
 	"light":4.6,"light_more":.9,
 	# Seconds without prepared blows after one has ended, from and to.
 	"silence":[1.8,3.],
+	# How much longer it is when there is one enemy only.
+	"alone":2.4,
 	# No light blow so soon after a prepared one, nor so close to a grave one.
 	"recover":1.6,"before":1.3,
 	# The first seconds of a fight are for looking.
@@ -33,9 +35,17 @@ var plan := {
 const PAIN := {"guerriero":[2.,16.],"mago":[2.1,11.],"negromante":[3.5,14.]}
 # How much of its usual strength each class has here: one fight against three
 # lasts 35 to 55 seconds in a calm hand.
-const POWER := {"guerriero":1.05,"mago":.85,"negromante":1.5}
+const POWER := {"guerriero":1.05,"mago":.85,"negromante":1.7}
+# Who has just begun has fewer abilities: the same at level 1, gone by level 7.
+const EARLY := {"negromante":1.5}
+# Against the great ones only who lives of servants needs more: three to five
+# minutes, as for the others.
+const GREAT := {"negromante":2.3}
+static func power(g) -> float:
+	var id: String = g.path.vocation
+	return POWER[id]*lerpf(1.,EARLY.get(id,1.),clampf((7.-g.path.level())/6.,0.,1.))
 # The same on a servant, before what its armour takes away.
-const SERVANT := [11.,18.]
+const SERVANT := [9.,15.5]
 var clock := 0.
 # Key of who has a turn: since when. Key of who has had one: when it ended.
 var holders := {}
@@ -88,7 +98,7 @@ func tick(g,dt: float):
 		spoke[f.key] = clock
 		if f.wind<plan.before and (not f.weave or f.plan_[Rules.HURT]>0.): hush = maxf(hush,.05)
 	if busy and not now:
-		silence = randf_range(plan.silence[0],plan.silence[1])
+		silence = randf_range(plan.silence[0],plan.silence[1])*(plan.alone if all.size()<2 else 1.)
 		hush = maxf(hush,plan.recover)
 	busy = now
 	turns(g,all)
@@ -144,7 +154,7 @@ func may_prepare(g,f) -> bool:
 func may_strike(g,f) -> bool:
 	if Rules.tier(g,f)==Rules.BOSS: return true
 	if hush>0. or not has(f): return false
-	hush = plan.light+randf_range(-1.,1.)*plan.light_more
+	hush = (plan.light+randf_range(-1.,1.)*plan.light_more)*(1.25 if field(g).size()<2 else 1.)
 	return true
 
 # Where it walks when it is not attacking: [place, speed], empty for the usual.

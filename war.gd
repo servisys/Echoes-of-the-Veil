@@ -1227,7 +1227,7 @@ func struck(g,f,how: String,damage: int) -> int:
 					damage = int(damage*1.4)
 				if fx.has("hold") and Rules.tier(g,f)<Rules.BOSS:
 					hold(g,f,"stordito",fx.hold)
-	if crediting==0 and led(g,f): damage = maxi(1,int(damage*Director.POWER[g.path.vocation]))
+	if crediting==0 and strict(g): damage = maxi(1,int(damage*(Director.power(g) if led(g,f) else Director.GREAT.get(g.path.vocation,1.))))
 	f.cracks = 3 if marked(g,f) else 0
 	f.fading = 2.
 	return maxi(1,int(Rules.suffer(g,f,damage*(Kits.tune(g,0)*(Kits.FOUNDRY.get(g.path.vocation,1.) if g.raid.on() else 1.) if g.craft.active and crediting==0 else 1.),how)))
@@ -1458,6 +1458,7 @@ func turn(g,who) -> bool:
 			busy += 1
 	return busy<2 or Rules.tier(g,who)==Rules.BOSS
 
+var aside := false
 func jab(g,foe,gap: float) -> bool:
 	if foe.beat>0. or foe.get("calling")==true:
 		return false
@@ -1469,6 +1470,13 @@ func jab(g,foe,gap: float) -> bool:
 		return super.jab(g,foe,gap)
 	foe.beat = (2.1 if gap<=4.5 else 2.6)*slow(g)
 	if gap>4.5:
+		if led(g,foe) and foe.duty==Tactics.CAST and foe.fixed_left<=0. and Rules.quarry(g,foe)>0:
+			# One bolt in two of a caster looks for the hero behind who is in front.
+			aside = not aside
+			if aside:
+				bolt(g,foe.actor.position,g.hero.position,Color("9fc4ff"))
+				foe.light = true
+				return Rules.strike(g,foe,0,foe.LIGHT)
 		bolt(g,foe.actor.position,prey(g,foe),Color("9fc4ff"))
 		return graze_or_mate(g,foe)
 	foe.swing = foe.SWING
