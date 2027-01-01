@@ -52,7 +52,7 @@ func mistakes(g):
 			var counted := -1.
 			var name_ := "%s, %s"%[id,"seven keys" if keys else "all the keys"]
 			# The dice halve or worsen a blow: more than one try, the worst counts.
-			for life in [93,93,93,93,3,3,3,3]:
+			for life in [93,93,93,93,93,93,93,93,93,93,3,3,3,3]:
 				d.yard.pick(g,id,10,false)
 				g.craft.c.minions.clear()
 				for key in g.foes.keys():
