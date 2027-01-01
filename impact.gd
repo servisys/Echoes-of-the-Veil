@@ -196,13 +196,14 @@ func cool(floor_: MeshInstance3D,from: float):
 	tween.tween_method(func(t: float): floor_.material_override.set_shader_parameter("clock",t),from,1.5,1.5-from)
 	tween.tween_callback(floor_.queue_free)
 
-func number(land,actor,damage: int,strong: bool,critical:=false,apart:=false):
+func number(land,actor,damage: int,strong: bool,critical:=false,apart:=false,tint:=Color.TRANSPARENT):
 	var label := Label3D.new()
 	label.text = str(damage)+("!" if critical else "")
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.font_size = 57 if strong else 46
 	label.outline_size = 12
 	label.modulate = Color("ff8a3c" if critical else ("ffce68" if strong else "fff4dd"))
+	if tint.a>0.: label.modulate = tint
 	label.pixel_size = .008
 	label.no_depth_test = true
 	label.position = actor.position+Vector3(.58,2.1*actor.scale.y,0)

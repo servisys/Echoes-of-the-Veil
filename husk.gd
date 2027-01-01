@@ -568,6 +568,10 @@ func tick(g,dt: float) -> bool:
 				goal = actor.position+aim.direction_to(actor.position)*3.
 		else:
 			goal = aim
+		var place: Array = g.duel.post(g,self,aim,span,arm) if wind<=0. and swing<=0. else []
+		if place:
+			goal = place[0]
+			speed = g.duel.Rules.stride(g,self,place[1],0.) if g.duel.tactical else place[1]
 	else:
 		# Wander slowly around the grave.
 		idle += dt

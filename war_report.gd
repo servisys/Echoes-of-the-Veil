@@ -3,9 +3,10 @@ extends RefCounted
 # The page at the end of a fight of the bench (war_bench.gd): the last fights
 # side by side, one column each, the newest in gold.
 const Tale = preload("res://tale.gd")
-const LINES := [["Durata","time"],["Danni subiti","hurt"],["Vita recuperata","healed"],["Interruzioni riuscite","cuts"],["Magie nemiche andate a segno","through"],["Risorse sprecate","wasted"],["Abilità non valide","invalid"],["Lanci tuoi perduti","broken"],["Tempo in movimento","moved"]]
+const LINES := [["Durata","time"],["Vita persa","hurt"],["Interruzioni riuscite","cuts"],["Danni evitati","avoided"],["Creature perdute","lost"],["Abilità usate","used"],
+	["Da colpi leggeri","light"],["Da colpi preparati","prepared"],["Vita recuperata","healed"],["Magie nemiche andate a segno","through"],["Creature evocate","raised"],["Risorse sprecate","wasted"],["Abilità non valide","invalid"],["Lanci tuoi perduti","broken"],["Tempo in movimento","moved"]]
 # What is read at once; the rest is behind "Dettagli".
-const FIRST_ := ["time","hurt","cuts","through"]
+const FIRST_ := ["time","hurt","cuts","avoided","lost","used"]
 const SHOWN := 4
 
 static func write(t: Dictionary,id: String) -> String:
@@ -30,8 +31,8 @@ static func story(g,t: Dictionary) -> String:
 	var guard: String = {"guerriero":"Parata","mago":"Specchio","negromante":"Cerchia"}[t["class"]]
 	var cure := "premi %s quando si accende"%guard
 	for id in g.duel.Rules.SPELLS:
-		if g.duel.Rules.SPELLS[id][0]==most and g.duel.Rules.SPELLS[id][2]: cure = "premi Interrompi quando si accende"
-	if most=="Colpi leggeri": cure = {"guerriero":"colpisci con Scudata e para, senza aspettare","mago":"tre glifi di Gelo bloccano chi ti è addosso","negromante":"tieni in piedi i servitori con Evoca"}[t["class"]]
+		if g.duel.Rules.SPELLS[id][0]==most and g.duel.Rules.SPELLS[id][2]: cure = "premi Interrompi mentre la lancia"
+	if most=="Colpi leggeri": cure = {"guerriero":"batti prima il Guaritore, così lo scontro dura meno","mago":"tre glifi di Gelo bloccano chi ti è addosso","negromante":"tieni in piedi il Guardiano e usa Provoca"}[t["class"]]
 	return out+" Ti ha ferito di più: %s. La prossima volta %s."%[most,cure]
 
 static func details(t: Dictionary) -> String:
@@ -84,6 +85,7 @@ static func open(g,yard,full:=false):
 		line(grid,"Vittoria" if list[i].won else "Sconfitta",size_,Color("a8e08a") if list[i].won else Color("ff9a86"),null,true)
 	for row in LINES:
 		if not full and not row[1] in FIRST_: continue
+		if row[1] in ["lost","raised"] and not list.any(func(t): return t["class"]=="negromante"): continue
 		line(grid,row[0],size_,Color("b8a78c"))
 		for i in list.size(): line(grid,write(list[i],row[1]),size_,tone(i,list),null,true)
 	if full:

@@ -86,11 +86,15 @@ func _draw():
 	for i in list.size():
 		friend(list[i],i+1,at,small)
 		at.y += 58.*small+4.
+	for m in company_(): at.y = servant(m,at,small)
 	g.duel.below = at.y
 	gifts()
-	if not tel: chronicle()
+	if not tel and g.duel.shows("diario"): chronicle()
 	lance()
-	if g.duel.refused_wait>0. and g.duel.refused_:
+	urgent = find_urgent()
+	bell = Rect2()
+	if urgent: alarm()
+	elif g.duel.refused_wait>0. and g.duel.refused_:
 		letters(BOLD,Vector2(size.x*.5-300.,100. if not tel else 84.),g.duel.refused_.get_slice(" • ",0),600.,big(18,25),Color(1.,.35,.28,minf(1.,g.duel.refused_wait*2.)))
 
 func tap_width(text: String,pixels: int,room: float) -> int:
@@ -172,7 +176,99 @@ func enemy(f,at: Vector2,k: float):
 		letters(BOLD,Vector2(low.position.x+5.,low.end.y-4.*k),f.verse(),low.size.x-34.*k,tap_width(f.verse(),int(11*k),low.size.x-36.*k),Color("fff6e0"),HORIZONTAL_ALIGNMENT_LEFT)
 		letters(BOLD,Vector2(low.position.x,low.end.y-4.*k),("%.1f"%f.wind).replace(".",","),low.size.x-5.,int(11*k),Color("fff6e0"),HORIZONTAL_ALIGNMENT_RIGHT)
 		y += 20.*k
-	row_of(auras.on_foe(f,f.wind>0.),Vector2(at.x,y),18.*k,6,false)
+	row_of(auras.on_foe(f,f.wind>0.),Vector2(at.x,y),18.*k,6 if d.shows("effetti") else 3,false)
+
+# ---------------------------------------------- the servants of a Necromancer
+
+func company_() -> Array:
+	var h = g.duel.heart
+	return h.servants() if h and g.duel.path_of(g)=="negromante" and h.lean() else []
+
+func servant(m: Dictionary,at: Vector2,k: float) -> float:
+	var d = g.duel
+	var id: String = m.id.trim_prefix("s_")
+	var kind: Array = d.heart.KINDS[id]
+	var box := Rect2(at+Vector2(0,4.*k),Vector2(190.*k,36.*k))
+	var part: float = clampf(m.hp/m.max,0.,1.)
+	var low := part<.35
+	draw_rect(box,PLATE)
+	Rounds.frame(self,box,EDGE if not low else Color(1.,.25,.2),1. if not low else 2.)
+	Bars.Icons.put(self,id,kind[1],Color(kind[2]),Rect2(box.position+Vector2(3.,3.)*k,Vector2(30.,30.)*k))
+	var inner := box.position+Vector2(38.*k,0)
+	letters(BOLD,inner+Vector2(0,14.*k),kind[0],148.*k,maxi(11,int(13*k)),Color("d8f0e0") if not low else Color("ffb0a0"),HORIZONTAL_ALIGNMENT_LEFT)
+	# How many of them are looking at him.
+	var many: int = g.foes.values().filter(func(f): return d.engaged(g,f) and d.Rules.quarry(g,f)==d.Rules.SERVANT+m.n).size()
+	if many: letters(BOLD,inner+Vector2(0,14.*k),"su di lui: %d"%many,146.*k,maxi(10,int(11*k)),Color("ffb074"),HORIZONTAL_ALIGNMENT_RIGHT)
+	line_(Rect2(inner+Vector2(0,18.*k),Vector2(146.*k,13.*k)),part,GREEN if not low else RED,"%d / %d"%[ceili(m.hp),int(m.max)],maxi(10,int(11*k)))
+	return at.y+44.*k
+
+# ------------------------------------------- the one thing that cannot wait
+
+# [words, ability that answers, colour, part of the time left].
+# Never more than one: what hurts most and can still be answered comes first.
+var urgent := []
+var calling_
+var bell := Rect2()
+const ANSWERS := {"guerriero":["parata","guardia"],"mago":["specchio"],"negromante":["cerchia"]}
+
+func answer_() -> String:
+	var d = g.duel
+	for id in ANSWERS[d.path_of(g)]:
+		var key: int = d.art_key(id,g)
+		if key and d.known(g,key) and d.waits(g,key)<.3: return id
+	return ""
+
+func find_urgent() -> Array:
+	var d = g.duel
+	if not d.fighting: return []
+	var chosen = g.battle_bar.current()
+	var free: bool = g.parry_wait<=.3 and d.known(g,KEY_V)
+	var best := []
+	var most := 0.
+	for f in g.foes.values():
+		if f.wind<=0. or not f.weave or not d.engaged(g,f): continue
+		var plan: Array = f.plan_
+		var on_me: bool = plan[d.Rules.HURT]>=1.2 and f.on==0
+		var open: bool = f.singing() and not f.firm and g.near(f.actor.position,d.voice(g))
+		var row := []
+		var worth_ := 0.
+		if free and open and f.weave in d.WORTH:
+			worth_ = 5.
+			row = ["Interrompi: %s"%f.verse() if f==chosen else "Interrompi %s: %s"%[f.title,f.verse()],"interrompi",Color("ffd45a")]
+		elif on_me:
+			var id := answer_()
+			worth_ = 4.
+			row = ["%s: %s"%[d.label(g,d.art_key(id,g)),f.verse()] if id else "%s su di te"%f.verse(),id,Color("ff7a3c")]
+		if worth_>most:
+			most = worth_
+			best = row+[f.wind/maxf(.1,f.duration)]
+			calling_ = f
+	if best: return best
+	if chosen and d.Rules.held(chosen,"difeso")>.5 and g.foes.values().any(func(o): return o!=chosen and d.engaged(g,o)):
+		return ["Scudo spirituale: colpisci un altro","",Color("ffe08a"),d.Rules.held(chosen,"difeso")/d.Rules.AEGIS_TIME]
+	for m in company_():
+		if m.id=="s_guardiano" and m.hp<m.max*.35:
+			var mends: bool = d.known(g,KEY_6) and d.Lore.rest(g,KEY_6)<=0.
+			return ["Guardiano in pericolo"+(": Ricuci le ossa" if mends else ""),"arte1" if mends else "",Color("ff8a70"),m.hp/m.max]
+	return []
+
+func alarm():
+	var tel := phone()
+	var pixels := 24 if tel else 20
+	var tall := 46. if tel else 38.
+	var wide: float = BOLD.get_string_size(urgent[0],HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x+(tall+16. if urgent[1] else 26.)
+	var box := Rect2(size.x*.5-wide*.5,108. if tel else 92.,wide,tall)
+	var tint: Color = urgent[2]
+	bell = box
+	draw_rect(box,Color(.06,.04,.03,.9))
+	Rounds.frame(self,box,tint,2.5)
+	draw_rect(Rect2(box.position.x+3.,box.end.y-6.,(box.size.x-6.)*clampf(urgent[3],0.,1.),4.),tint)
+	var x := box.position.x+12.
+	if urgent[1]:
+		var look: Array = bars.face(urgent[1])
+		Bars.Icons.put(self,look[0],look[1],look[2],Rect2(box.position+Vector2(4.,3.),Vector2.ONE*(tall-11.)))
+		x = box.position.x+tall+2.
+	letters(BOLD,Vector2(x,box.position.y+tall*.5+pixels*.24),urgent[0],wide,pixels,Color("fff6e0"),HORIZONTAL_ALIGNMENT_LEFT)
 
 func friend(m,i: int,at: Vector2,k: float):
 	var box := board(at,k,false)
@@ -199,7 +295,7 @@ func row_of(list: Array,at: Vector2,side: float,many: int,back: bool):
 # What stands on the hero, from the map towards the middle, what harms first.
 func gifts():
 	var list: Array = auras.on_hero()
-	list = list.filter(func(e): return e.bad)+list.filter(func(e): return not e.bad)
+	list = list.filter(func(e): return e.bad)+(list.filter(func(e): return not e.bad) if g.duel.shows("effetti") else [])
 	var tel := phone()
 	row_of(list,Vector2(size.x-(164. if not tel else 160.+g.deck.margin.y),12. if not tel else 92.),30. if tel else 25.,8,true)
 
@@ -219,7 +315,7 @@ func lance():
 	if bars.book or not f.size.x: return
 	var at := Vector2(f.position.x+f.size.x*.5-120.,f.position.y-4.)
 	var tall := 0.
-	if d.path_of(g)!="guerriero" and vital(): tall = soul(at,240.)
+	if d.path_of(g)!="guerriero" and company_().is_empty() and vital(): tall = soul(at,240.)
 	if d.casting.is_empty(): return
 	var part: float = d.casting.left/d.casting.time
 	if not d.casting.get("channel",false): part = 1.-part
@@ -253,6 +349,11 @@ func name_plate(f,chosen: bool):
 
 func touched(point: Vector2,finger:=false) -> bool:
 	if not visible or g.panel or not neat(): return super.touched(point,finger)
+	if bell.has_point(point) and urgent and urgent[1]:
+		# The notice is a key as well: the first touch chooses who is casting, the
+		# next one answers.
+		g.action(bars.key_of(urgent[1])) if not urgent[1].begins_with("arte") else g.battle_bar.activate(4+int(urgent[1].trim_prefix("arte")))
+		return true
 	if finger and phone() and head.has_point(point):
 		g.battle_bar.cycle()
 		return true

@@ -32,6 +32,11 @@ func act(c,slot,k) -> bool:
 		1: bone(c)
 		2:
 			match c.spec:
+				"evocatore" when c.altered.has(c.PATH):
+					var n: int = mini(4,1+int(c.pool))
+					c.gain(-float(n-1))
+					c.fx("shatter",c.a.at(k),"morte",2.2)
+					c.blast(c.a.at(k),4.,.5+.4*n,"morte")
 				"evocatore":
 					var n: int = mini(4,1+int(c.pool))
 					c.gain(-float(n-1))
@@ -69,7 +74,7 @@ func used(c,slot,_k):
 			c.heal(18.*maxf(c.mercy,.6))
 		elif c.level>=2:
 			c.gain(1.)
-	elif slot==1 and c.level>=4:
+	elif slot==1 and c.level>=4 and not c.altered:
 		bone(c,"secondo",.3,30.)
 
 func strike(c,_k,_heavy):

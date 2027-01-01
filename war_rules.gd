@@ -25,20 +25,47 @@ static func hate(f,who: int) -> float:
 static func anger(g,f,who: int,points: float):
 	if points<=0. or not standing(g,who):
 		return
-	f.hate[who] = f.hate.get(who,0.)+points*(KEEPER if keeper(g,who) else 1.)
+	f.hate[who] = f.hate.get(who,0.)+points*(KEEPER if keeper(g,who) else (GUARD if guardian(g,who) else 1.))
 	if f.quarry<0:
 		f.quarry = who
 
 static func keeper(g,who: int) -> bool:
-	return g.duel.role(g).role=="Tank" if who==0 else g.duel.band()[who-1].role==0
+	return g.duel.role(g).role=="Tank" if who==0 else who<SERVANT and g.duel.band()[who-1].role==0
+
+# The dead raised by a Necromancer are hated like anybody else: SERVANT and
+# more is the number of one of them (craft.gd, minions).
+const SERVANT := 1000
+# The armoured one draws more hate than it earns: that is its trade.
+const GUARD := 2.5
+
+static func servant(g,who: int):
+	if who<SERVANT or not g.craft.active: return null
+	for m in g.craft.c.minions:
+		if m.n==who-SERVANT: return m
+	return null
+
+static func guardian(g,who: int) -> bool:
+	var m = servant(g,who)
+	return m!=null and m.id=="s_guardiano"
+
+# What is said of whoever an enemy looks at.
+static func called(g,who: int) -> String:
+	var m = servant(g,who)
+	if m!=null: return g.duel.heart.KINDS[m.id.trim_prefix("s_")][0]
+	return "te" if who==0 else (g.duel.band()[who-1].name_ if standing(g,who) else "")
 
 static func standing(g,who: int) -> bool:
 	if who==0:
 		return true
+	if who>=SERVANT:
+		return servant(g,who)!=null
 	var band: Array = g.duel.band()
 	return who<=band.size() and band[who-1].up()
 
 static func spot(g,who: int) -> Vector3:
+	if who>=SERVANT:
+		var m = servant(g,who)
+		return m.pos if m!=null else g.hero.position
 	return g.hero.position if who<=0 else g.duel.band()[who-1].body.position
 
 # Whom this enemy goes for.
@@ -279,24 +306,77 @@ static func enlist(g,f):
 	if f.plate_ and f.duty==Tactics.BRUTE:
 		f.plate_.hide()
 
+# The pilot classes meet fewer spells, with times of their own: each asks for
+# one answer that can be told apart from the others (docs/COMBATTIMENTO.md).
+const PILOT := {
+	"colpo":["Colpo pesante",2.3,false,1.25,4.6,"Usa una difesa, o incassalo",0],
+	"schianto":["Schianto",3.,false,2.1,5.,"Usa una difesa",1],
+	"dardo":["Dardo del Velo",2.5,true,1.,0.,"Puoi interromperlo",0],
+	"lancia_o":["Lancia d’ombra",3.5,true,3.2,0.,"Interrompi, o usa una difesa",1],
+	"cura":["Rituale di guarigione",3.5,true,0.,0.,"Interrompi, o guarisce",1],
+	"egida":["Scudo spirituale",1.6,false,0.,0.,"Cambia bersaglio, o aspetta",0],
+	"ordine":["Ordine di guerra",3.,true,0.,0.,"Interrompi, o si scatenano",0],
+	"assalto":["Alle spalle",1.8,false,.9,0.,"Usa una difesa",0],
+	"richiamo":["Richiamo",3.5,true,0.,0.,"Interrompi, o arriva un altro",1],
+	"ululato":["Ululato",3.,true,0.,0.,"Interrompi, o il branco si scatena",0]}
+const PILOT_BOOKS := {
+	Tactics.NONE:[["colpo",9.]],
+	Tactics.HEAL:[["cura",16.],["egida",24.],["dardo",7.]],
+	Tactics.CAST:[["lancia_o",17.],["dardo",6.]],
+	Tactics.SHIELD:[["schianto",16.],["colpo",9.]],
+	Tactics.HOWL:[["ululato",22.],["colpo",9.]],
+	Tactics.BRUTE:[["schianto",16.],["colpo",8.]],
+	Tactics.LEAD:[["ordine",22.],["schianto",18.],["colpo",9.]],
+	Tactics.KNIFE:[["assalto",14.],["colpo",9.]],
+	Tactics.CALLER:[["richiamo",26.],["dardo",6.]]}
+const AEGIS := .6
+const AEGIS_TIME := 8.
+const RITE := .25
+
+static func spell(g,f,id: String) -> Array:
+	return PILOT.get(id,SPELLS.get(id,[])) if g.duel.led(g,f) else SPELLS[id]
+
 # Something to prepare now, empty when it is better to wait.
 static func choose(g,f) -> String:
 	if f.has_method("war_book"):
 		return f.war_book(g)
-	var book: Array = BOOKS.get(f.duty,BOOKS[Tactics.NONE])
-	for row in book:
-		var id: String = row[0]
-		if f.rests.has(id) or not fits(g,f,id):
+	var row := next_row(g,f)
+	if row.is_empty():
+		return ""
+	f.rests[row[0]] = row[1]*g.duel.slow(g)
+	return row[0]
+
+static func next_spell(g,f) -> String:
+	var row := next_row(g,f)
+	return row[0] if row else ""
+
+static func next_row(g,f) -> Array:
+	var led: bool = g.duel.led(g,f)
+	var books: Dictionary = PILOT_BOOKS if led else BOOKS
+	for row in books.get(f.duty,books[Tactics.NONE]):
+		if f.rests.has(row[0]) or not fits(g,f,row[0]):
 			continue
-		f.rests[id] = row[1]*g.duel.slow(g)
-		return id
-	return ""
+		# Who has no turn to press may still help the others.
+		if led and spell(g,f,row[0])[HURT]>0. and not g.duel.director.has(f):
+			continue
+		return row
+	return []
+
+# Whom the healer covers: the one the hero is striking, or who is worse off.
+static func to_cover(g,f):
+	var best = null
+	for o in g.foes.values():
+		if not g.duel.engaged(g,o) or held(o,"difeso")>0. or share(g,o)>.85 or o.actor.position.distance_to(f.actor.position)>16. or tier(g,o)==BOSS:
+			continue
+		if o==g.battle_bar.current() and o!=f: return o
+		if best==null or share(g,o)<share(g,best): best = o
+	return best
 
 static func silent(f) -> bool:
 	return f.hoarse>0. or held(f,"muto")>0.
 
 static func fits(g,f,id: String) -> bool:
-	var plan: Array = SPELLS[id]
+	var plan: Array = spell(g,f,id)
 	if plan[OPEN] and silent(f):
 		return false
 	var gap: float = spot(g,quarry(g,f)).distance_to(f.actor.position)
@@ -304,6 +384,7 @@ static func fits(g,f,id: String) -> bool:
 		return false
 	match id:
 		"cura": return Tactics.wounded(g,f)!=null
+		"egida": return to_cover(g,f)!=null
 		"scudo": return share(g,f)<.85
 		"ordine","ululato": return g.foes.values().filter(func(o): return o!=f and g.duel.engaged(g,o)).size()>0
 		"richiamo": return g.foes.values().filter(func(o): return o.get_meta("raised",false)).size()<2 and f.has_meta("nest")==false and g.duel.can_call(g,f)
@@ -314,7 +395,7 @@ static func share(g,f) -> float:
 	return float(g.remaining.get(f.key,1))/maxf(1.,g.encounter.full(g,f))
 
 static func begin(g,f,id: String,plan:=[]):
-	var row: Array = plan if plan else SPELLS[id]
+	var row: Array = plan if plan else spell(g,f,id)
 	f.blows += 1
 	f.swing = 0.
 	f.sing(row[NAME])
@@ -322,13 +403,16 @@ static func begin(g,f,id: String,plan:=[]):
 	f.weave = id
 	f.plan_ = row
 	f.firm = not row[OPEN]
-	f.duration = row[TIME]*g.duel.slow(g)
+	f.duration = row[TIME]*(1. if g.duel.led(g,f) else g.duel.slow(g))
 	f.wind = f.duration
 	f.on = quarry(g,f)
+	# A caster looks for the hero over the heads of the others, and the screen
+	# says so: his spells can be seen coming and broken.
+	if g.duel.led(g,f) and (id=="lancia_o" or id=="dardo" and f.duty==Tactics.CAST): f.on = 0
 	if id=="assalto":
 		# The knife looks for the weakest of them.
 		var least := INF
-		for who in range(g.duel.band().size()+1):
+		for who in range(1 if g.duel.led(g,f) else g.duel.band().size()+1):
 			var left: float = float(g.health) if who==0 else (g.duel.band()[who-1].life if standing(g,who) else INF)
 			if left<least:
 				least = left
@@ -352,7 +436,13 @@ static func finish(g,f) -> bool:
 		"cura":
 			var whom = Tactics.wounded(g,f)
 			if whom:
-				mend(g,whom,MEND)
+				mend(g,whom,RITE if g.duel.led(g,f) else MEND)
+			return false
+		"egida":
+			var whom = to_cover(g,f)
+			if whom:
+				whom.held.difeso = [AEGIS_TIME,AEGIS,AEGIS_TIME]
+				g.heft.release(g.land,whom.actor.position,Color("ffe08a"),.9)
 			return false
 		"ordine","ululato":
 			for o in g.foes.values():
@@ -392,6 +482,9 @@ static func strike(g,f,who: int,hurt: float) -> bool:
 	if who==0:
 		# A class may have put something else where the blow falls.
 		return g.duel.heart==null or not g.duel.heart.fooled(f,hurt)
+	if who>=SERVANT:
+		g.duel.heart.struck_servant(f,servant(g,who),hurt)
+		return false
 	g.duel.band()[who-1].wound(g,maxi(1,int(float(harm(f))*f.strain*g.duel.SCALE)))
 	return false
 

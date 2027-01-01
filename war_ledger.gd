@@ -7,10 +7,12 @@ extends RefCounted
 #   through        dangerous spells that ended   spilled   resource that came with no room
 #   void           paid for nothing              invalid   presses the fight refused
 #   broken         own casts lost                moved     seconds on the move
-#   kept           seconds in the fight
-const COUNTS := ["hurt","healed","cuts","through","spilled","void","invalid","broken","moved","kept","pressed"]
+#   kept           seconds in the fight       light, prepared, steady  life lost by kind of blow
+#   avoided        taken away by defences    servants, lost, raised   their wounds, falls, calls
+const COUNTS := ["hurt","healed","cuts","through","spilled","void","invalid","broken","moved","kept","pressed","light","prepared","steady","avoided","servants","lost","raised","used"]
 var n := {}
 var last := -1
+var shield_ := INF
 var why := {}
 # Which blow of theirs cost how much life.
 var by := {}
@@ -38,6 +40,10 @@ func tick(g,dt: float):
 		if g.health<last: n.hurt += last-g.health
 		elif g.duel.fighting: n.healed += g.health-last
 	last = g.health
+	# What the shields of the class have taken on themselves.
+	var held: float = g.craft.c.deeds.get("riparo",0.) if g.craft.active else 0.
+	if held>shield_: n.avoided += held-shield_
+	shield_ = held
 	if g.duel.fighting:
 		n.kept += dt
 		if g.travel().length()>.05 or g.roll>0.: n.moved += dt

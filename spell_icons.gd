@@ -18,11 +18,14 @@ const NAMES := [
 # The arts of the class and of the path, by the short name of arts.gd.
 const ARTS := {"Fermezza":"fermezza","Carica":"carica","Muro":"muro","Tempo":"tempo","Stendardo":"vessillo","Vessillo":"vessillo","Gelo":"gelo","Fuoco":"fuoco","Meteora":"meteora","Cuspide":"cuspide","Ripeti":"ripeti","Sifone":"sifone","Ossa":"ossa","Schiera":"schiera","Peste":"peste","Falce":"falce","Fiato":"fiato"}
 
+# The same picture for an order that is the same thing.
+const SAME := {"provoca_g":"provoca"}
+
 static func piece(name_: String) -> Rect2:
-	var i: int = NAMES.find(name_)
+	var i: int = NAMES.find(SAME.get(name_,name_))
 	return Rect2(i%COLUMNS*CELL,i/COLUMNS*CELL,CELL,CELL)
 
-static func has(name_: String) -> bool: return NAMES.has(name_)
+static func has(name_: String) -> bool: return NAMES.has(SAME.get(name_,name_))
 
 # "shade" colours the picture: white as painted, darker when it cannot be used.
 static func put(on: CanvasItem,name_: String,symbol: String,tint: Color,box: Rect2,shade:=Color.WHITE):

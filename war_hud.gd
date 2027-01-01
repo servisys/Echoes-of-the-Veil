@@ -54,8 +54,8 @@ func chant(box: Rect2,f,wide: bool):
 	letters(BOLD,Vector2(box.position.x+10,box.end.y-6),f.verse(),box.size.x-20.,big(18,23),Color("fff3d8"),HORIZONTAL_ALIGNMENT_LEFT)
 	letters(BOLD,Vector2(box.position.x+10,box.end.y-6),"%.1f"%f.wind,box.size.x-20.,big(18,23),Color("fff3d8"),HORIZONTAL_ALIGNMENT_RIGHT)
 	var advice: String = f.plan_[g.duel.Rules.CURE] if f.weave else "Interrompi"
-	if f.weave and f.on>0 and f.on<=g.duel.band().size():
-		advice = "Verso "+g.duel.band()[f.on-1].name_
+	if f.weave and f.on>0 and g.duel.Rules.standing(g,f.on):
+		advice = "Verso "+g.duel.Rules.called(g,f.on)
 	elif not f.firm and g.parry_wait>0.:
 		advice = "Interrompi torna fra %d s"%ceili(g.parry_wait)
 	letters(BOLD,Vector2(box.position.x,box.end.y+big(23,29)),advice,box.size.x,big(20,27),tint.lightened(.3))
@@ -95,7 +95,7 @@ func crown(f):
 	if d.engaged(g,f):
 		var who: int = d.Rules.quarry(g,f)
 		var worry: int = d.Rules.worry(g,f)
-		word = "Guarda te" if who==0 else "Guarda "+d.band()[who-1].name_
+		word = "Guarda "+d.Rules.called(g,who)
 		tint = Color("ff8a70") if who==0 and d.band() and d.role(g).role!="Tank" else (Color("ffd070") if worry==1 else Color("a8e0a0"))
 		if worry==1:
 			word += " • sta per notarti"

@@ -41,7 +41,10 @@ const YOUNG := {
 
 static func tune(g,i: int) -> float:
 	var id: String = g.path.vocation
-	return TUNE[id][i]*lerpf(1.,YOUNG.get(id,[1.,1.])[i],clampf((7.-g.path.level())/6.,0.,1.))
+	return TUNE[id][i]*young(g,i)
+
+static func young(g,i: int) -> float:
+	return lerpf(1.,YOUNG.get(g.path.vocation,[1.,1.])[i],clampf((7.-g.path.level())/6.,0.,1.))
 
 # In the Foundry somebody else draws the blows, or heals: who lives on being
 # struck deals less there, who heals has hands free. Measured with tests/raid.gd.

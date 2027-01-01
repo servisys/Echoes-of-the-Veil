@@ -69,7 +69,8 @@ func spec(g,slot: int) -> Array:
 		return g.craft.plan(slot)
 	if slot>BLOOD:
 		return []
-	return ORIGIN[g.path.origin] if slot==BLOOD else CLASS[g.path.job][slot]
+	var own: Array = g.duel.own_art(g,slot)
+	return own if own else (ORIGIN[g.path.origin] if slot==BLOOD else CLASS[g.path.job][slot])
 
 # What a page says of the arts of a class or of an origin.
 static func tell(blood_: bool,i: int) -> String:
@@ -309,6 +310,8 @@ func launch(g,f,_speed: float):
 
 func other(g,plan: Array) -> bool:
 	var tint := Color(plan[3])
+	if g.duel.own_art(g,SECOND):
+		return g.duel.heart.does_art()
 	var f = aim(g,plan[4])
 	if not f:
 		return false

@@ -273,9 +273,11 @@ func lock(on: bool):
 			c.src = p[3]
 			c.by = p[4]
 			c.dotting = p[5]
+			c.by_n = p[6]
 			wound(p[0],p[1],p[2])
 		c.src = -1
 		c.by = ""
+		c.by_n = 0
 		c.dotting = ""
 
 # ----------------------------------------------------- what the rules ask for
@@ -309,7 +311,7 @@ func force() -> float: return g.arts.force(g)
 
 func wound(k: int,n: float,tag: String) -> bool:
 	if locked:
-		pending.append([k,n,tag,c.src,c.by,c.dotting])
+		pending.append([k,n,tag,c.src,c.by,c.dotting,c.by_n])
 		return false
 	if g.foes.has(k):
 		rouse(k)

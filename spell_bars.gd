@@ -38,7 +38,7 @@ const FIRST := {
 	"mago":{"pc":["g_fuoco","g_gelo","g_arcano","lancia","interrompi","memoria","specchio","agnello","arte1","doppia","","tonico","arte0","arte3","arte2","schiva","arma","salta","cavalca"],
 		"tel":["lancia","tonico","g_fuoco","interrompi","g_gelo","g_arcano","specchio","schiva","memoria","agnello","arte1","doppia"]},
 	"negromante":{"pc":["assalto","lama","guardiano","spettro","interrompi","sacrificio","cerchia","tributo","arte0","armata","","tonico","arte1","arte3","arte2","schiva","arma","salta","cavalca"],
-		"tel":["assalto","tonico","lama","interrompi","guardiano","spettro","cerchia","schiva","sacrificio","tributo","arte0","armata"]}}
+		"tel":["assalto","tonico","lama","interrompi","guardiano","spettro","cerchia","schiva","sacrificio","tributo","arte1","armata"]}}
 var g
 var d:
 	get: return g.duel

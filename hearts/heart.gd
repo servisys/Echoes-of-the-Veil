@@ -79,6 +79,12 @@ func moment(id: String,f) -> String:
 func panel() -> Array: return []
 # Under the life of the enemy: [part, colour, words], empty for nothing.
 func brand(_f) -> Array: return []
+# An art of the class in another form (arts.gd, spec), what it does, and when.
+func own_art(_slot: int) -> Array: return []
+func does_art() -> bool: return false
+func art_moment() -> String: return ""
+# A servant has taken a blow that was for him: [enemy, servant, how hard].
+func struck_servant(_f,_m,_hurt: float): pass
 # Out of the fights: what this class does to the world with its first key.
 func roam(_g): pass
 

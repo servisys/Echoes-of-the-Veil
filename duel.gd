@@ -599,6 +599,13 @@ func landed(g,foe,hit: bool) -> bool:
 		mate.wound(g,int(foe.force_()*(foe.get("harm") if foe.get("harm")!=null else 18)))
 	return sung or hit
 
+# An art that one class has in another form here, in the columns of arts.gd
+# and when to press it. Empty for the usual.
+func own_art(_g,_slot: int) -> Array: return []
+
+# Where an enemy goes while it waits its turn: [place, speed], see war.gd.
+func post(_g,_foe,_aim: Vector3,_span: float,_arm: float) -> Array: return []
+
 # Called for whoever falls outside the trial.
 func slew(_g):
 	slain += 1

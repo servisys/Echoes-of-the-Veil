@@ -26,7 +26,8 @@ const PAGE := {
 func guise(r: Array) -> Array:
 	return PAGE.arts[0] if r[0]=="scudata" and d.procs.has("contrattacco") and d.few(g) else r
 const EASY_WINDOW := 1.1
-func wide() -> float: return EASY_WINDOW if d.few(g) or g.skin.arranged==1 and d.strict(g) else WINDOW
+const EMPTY := 5.
+func wide() -> float: return EASY_WINDOW if d.strict(g) else WINDOW
 # Only the blows one can see being prepared are worth a light.
 func blow_in() -> float:
 	if not d.few(g): return super.blow_in()
@@ -70,6 +71,14 @@ func tick(_c,dt):
 		if window<=0.:
 			# Nothing came: the guard was opened for nobody.
 			missed += 1
+			if d.strict(g):
+				# Too early: the next one has to wait a little, and that is all.
+				d.rests.parata = EMPTY
+				d.fulls.parata = EMPTY
+				g.echo = EMPTY
+				d.refused_ = "Parata troppo presto"
+				d.refused_wait = 1.6
+				return
 			d.fill(g,-15.)
 			c.buff("frail.scoperto_g",2.,.25)
 			say("A vuoto","ff9a7a")

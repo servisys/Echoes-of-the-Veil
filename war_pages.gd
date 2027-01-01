@@ -18,11 +18,25 @@ static func open(g):
 		rows.append(["Sistema le tue magie\nMettile nelle caselle che vuoi",func():
 			g.close()
 			d.hud.bars.open()])
+		rows.append(["Cosa vedi\nNumeri, diario, effetti minori",looks.bind(g)])
 	rows.append(["Combattimento %s\n%s"%["classico" if d.tactical else "tattico","Torna alle tre crepe e allo scoppio" if d.tactical else "Bersaglio, risorse di classe, lanci e compagni"],change.bind(g)])
 	if not d.trial and not g.party and not g.raid.on():
 		rows.append(["Banco di prova\nTre nemici e il riepilogo",bench.bind(g)])
 	rows.append(["Chiudi",g.close])
 	g.land.road.sheet(g,"COMBATTIMENTO",("Ora: tattico. Scegli un nemico, l’arma colpisce da sola, tu decidi le abilità." if d.tactical else "Ora: classico. Apri tre crepe e falle scoppiare."),rows)
+
+# What can be taken off the screen, or put on it.
+static func looks(g,back:=Callable()):
+	var d = g.duel
+	var rows := []
+	for one in [["numeri","Numeri dei danni"],["diario","Diario dello scontro\nSolo sul computer, in basso a sinistra"],["effetti","Effetti minori\nBenefici su di te e sul bersaglio"]]:
+		var parts: PackedStringArray = one[1].split("\n")
+		rows.append(["%s: %s%s"%[parts[0],"sì" if d.shows(one[0]) else "no","\n"+parts[1] if parts.size()>1 else ""],func():
+			d.shown_[one[0]] = not d.shows(one[0])
+			if g.file: g.save()
+			looks(g,back)])
+	rows.append(["Indietro",back if back.is_valid() else open.bind(g)])
+	g.land.road.sheet(g,"COSA VEDI","La vita, la risorsa, il bersaglio e l’avviso urgente ci sono sempre. Il resto lo scegli tu.",rows)
 
 # The bench opens as another world, with nothing to save: the character in
 # play is saved first and is found again where it was.

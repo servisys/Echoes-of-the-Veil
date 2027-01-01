@@ -67,6 +67,8 @@ var depth := 0
 var last_slot := -1
 # Set while a companion or a zone deals the wound.
 var by := ""
+# And which one of the company, by its number.
+var by_n := 0
 
 func setup(arena,who: String,path_:="",level_:=1,evolution_:="",lore_:={},condition_:=0):
 	a = arena
@@ -124,7 +126,10 @@ func clear(waits:=false):
 
 # ------------------------------------------------------------------ arts
 
+# Arts that take another form in some fights, by their place (hearts/).
+var altered := {}
 func plan(slot: int) -> Dictionary:
+	if altered.has(slot): return altered[slot]
 	match slot:
 		FIRST,SECOND: return trade.data().arts[slot]
 		PATH: return trade.data().specs[spec].art if spec else {}
@@ -563,10 +568,12 @@ func escort(dt: float):
 			if m.reach>3.5:
 				fx("bolt",m.pos+Vector3.UP,m.tag,.5,a.at(k))
 			by = m.id
+			by_n = m.n
 			src = m.src
 			hit(k,m.power*(1.+book.share("company.power") if book else 1.),m.tag)
 			src = -1
 			by = ""
+			by_n = 0
 			for r in rules:
 				r.bite(self,m,k)
 

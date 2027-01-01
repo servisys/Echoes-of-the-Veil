@@ -101,6 +101,9 @@ static func art(g,key: int) -> Array:
 	if spec.is_empty():
 		return []
 	if not own(g,key):
+		if spec.size()>7:
+			# This class has it in another form: its own words.
+			return [ARTS[spec[0]][0],ARTS[spec[0]][1],spec[6],spec[7]]
 		return ARTS[spec[0]]
 	var p: Dictionary = g.craft.page(key-KEY_5)
 	return fee(p)+[p.text,p.when]

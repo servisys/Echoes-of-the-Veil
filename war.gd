@@ -25,6 +25,7 @@ const WarHud = preload("res://war_hud.gd")
 const Husk = preload("res://husk.gd")
 const Spells = preload("res://spells.gd")
 const Ledger = preload("res://war_ledger.gd")
+const Director = preload("res://combat_director.gd")
 # Keys of the six abilities: codes no keyboard sends.
 const BAR := [901,902,903,904,905,906]
 # The pause can be changed here for the whole game. Haste never takes it
@@ -35,6 +36,8 @@ const SHORTEST := 1.
 const SCALE := 1.
 # How much longer an enemy stands than in the slow fight: common, strong, great.
 const HARDY := [1.5,1.3,1.2]
+# The same for the pilot classes: one 15-25 seconds, three 35-55.
+const FIRM := [.78,1.05,1.2]
 # How a main blow and the weapon compare with each other.
 const SHARES := {"auto":.42,"heavy":1.12,"echo":1.45}
 const PRIMED := 1.75
@@ -105,6 +108,8 @@ var yard
 var bench := false
 # What this fight has cost so far, for the bench and the bots.
 var ledger := Ledger.new()
+# Who may press now, in the fights of the pilot classes.
+var director := Director.new()
 # What only this class can do (hearts/heart.gd), and whose it is.
 var heart
 var heart_of := ""
@@ -113,6 +118,11 @@ var slots := {}
 # What each player has put in the slots of the ordered screen: by class, for
 # the computer and for the phone apart. See spell_bars.gd.
 var bars := {}
+# What the player has chosen not to see, or to see besides: numbers in the air,
+# the list of what happened, the lesser effects.
+const SHOWN := {"numeri":true,"diario":true,"effetti":false}
+var shown_ := {}
+func shows(id: String) -> bool: return shown_.get(id,SHOWN[id])
 
 func screen() -> Hud:
 	return preload("res://fight_frames.gd").new()
@@ -144,6 +154,11 @@ func begin(g,data):
 				slots[id] = rows[id]
 	rows = data.get_value("duel","barre",{}) if data else {}
 	bars = preload("res://spell_bars.gd").sane(rows)
+	rows = data.get_value("duel","mostra",{}) if data else {}
+	shown_ = {}
+	if rows is Dictionary:
+		for id in SHOWN:
+			if rows.get(id) is bool: shown_[id] = rows[id]
 
 func store(data: ConfigFile):
 	super.store(data)
@@ -155,6 +170,8 @@ func store(data: ConfigFile):
 	# Nothing is written for who never moved a spell.
 	if bars: data.set_value("duel","barre",bars)
 	elif data.has_section_key("duel","barre"): data.erase_section_key("duel","barre")
+	if shown_: data.set_value("duel","mostra",shown_)
+	elif data.has_section_key("duel","mostra"): data.erase_section_key("duel","mostra")
 
 func slot_key(g,i: int) -> int:
 	return BAR[slots.get(g.path.vocation,range(6))[i]]
@@ -182,6 +199,7 @@ const SLOW := 1.3
 # Fewer prepared blows, each worth more: the danger is in what can be read and
 # answered, not in the light ones nobody can avoid.
 const HEAVY := 1.5
+# Only great enemies still use it: the others have times of their own (PILOT).
 func slow(g) -> float:
 	return SLOW if strict(g) else 1.
 
@@ -193,7 +211,7 @@ var sparse := -1
 
 # What the weapon and the servants do by themselves needs no number in the air.
 func minor(g,payload: Dictionary,strong: bool) -> bool:
-	return strict(g) and (crediting>0 or not strong and payload.get("duel","")=="auto" or g.craft.c.by.begins_with("s_"))
+	return strict(g) and (not shows("numeri") or crediting>0 or not strong and payload.get("duel","")=="auto" or g.craft.c.by.begins_with("s_"))
 
 # One word for a key.
 func short(g,key: int) -> String:
@@ -670,6 +688,7 @@ func charge(g,key: int):
 				fulls.eco = rest
 
 func fire(g,key: int,k: int,apt: String):
+	if fighting: ledger.add("used")
 	if not rowed(g,key):
 		release(g,key,apt)
 		return
@@ -1025,6 +1044,8 @@ func moment(g,key: int) -> String:
 	return art_moment(g,key,f)
 
 func art_moment(g,key: int,f) -> String:
+	if own_art(g,key-KEY_5):
+		return heart.art_moment()
 	var plan: Array = Lore.art(g,key)
 	if plan.is_empty():
 		return ""
@@ -1206,6 +1227,7 @@ func struck(g,f,how: String,damage: int) -> int:
 					damage = int(damage*1.4)
 				if fx.has("hold") and Rules.tier(g,f)<Rules.BOSS:
 					hold(g,f,"stordito",fx.hold)
+	if crediting==0 and led(g,f): damage = maxi(1,int(damage*Director.POWER[g.path.vocation]))
 	f.cracks = 3 if marked(g,f) else 0
 	f.fading = 2.
 	return maxi(1,int(Rules.suffer(g,f,damage*(Kits.tune(g,0)*(Kits.FOUNDRY.get(g.path.vocation,1.) if g.raid.on() else 1.) if g.craft.active and crediting==0 else 1.),how)))
@@ -1215,15 +1237,20 @@ func marked(g,f) -> bool:
 
 # The wound in the measure of the saves, and the hate it earns.
 func toll(g,foe,damage: int) -> int:
-	Rules.anger(g,foe,crediting,damage*share(g,foe)/maxf(1.,g.encounter.full(g,foe))*Rules.LIFE_WORTH)
+	Rules.anger(g,foe,doer(g),damage*share(g,foe)/maxf(1.,g.encounter.full(g,foe))*Rules.LIFE_WORTH)
 	hud.dealt(foe,damage,crediting)
 	return super.toll(g,foe,damage)
+
+# Whose blow this is: the hero, a companion, or one of the servants.
+func doer(g) -> int:
+	if crediting==0 and strict(g) and g.craft.c.by_n: return Rules.SERVANT+g.craft.c.by_n
+	return crediting
 
 func share(g,foe) -> float:
 	var n := 0
 	if not g.raid.on():
 		n = band().size()
-	return super.share(g,foe)/(1.+.08*n)/(1. if novice(g) or g.raid.on() else HARDY[Rules.tier(g,foe)])
+	return super.share(g,foe)/(1.+.08*n)/(1. if novice(g) or g.raid.on() else (FIRM if strict(g) else HARDY)[Rules.tier(g,foe)])
 
 # The chapter where a character wakes has its own pace, waves by the clock
 # and lone heroes with four abilities: there nobody stands longer or calls.
@@ -1248,15 +1275,18 @@ func soak(g,f,damage: int) -> int:
 		# The stroke of the bell spares nobody: it is there to be run from.
 		skin = maxf(1.,skin)
 	# What is worn and what one is born with take away at most a third.
-	var whole: float = maxf(damage,Rules.harm(f)*.67)*part*SCALE*role(g).soak*skin*(EASY if novice(g) else GENTLE if g.path.level()<=2 and lessons<PACKS.size() else 1.)+crumbs
+	var young: float = EASY if novice(g) else GENTLE if g.path.level()<=2 and lessons<PACKS.size() else 1.
+	var whole: float = director.pain(g,f,damage)*role(g).soak*Kits.young(g,1)*young+crumbs if led(g,f) else maxf(damage,Rules.harm(f)*.67)*part*SCALE*role(g).soak*skin*young+crumbs
 	damage = maxi(1,int(whole))
 	crumbs = clampf(whole-damage,-1.,1.)
 	var kind_: String = res(g)[3]
 	if kind_=="furia":
 		fill(g,3.+damage*.7)
+	var whole_ := damage
 	if heart:
 		damage = heart.hurt(f,damage)
 		if damage<=0:
+			ledger.add("avoided",whole_)
 			return 0
 	damage = most(g,f,damage)
 	if not casting.is_empty() and shell<1. and not (g.craft.active and g.craft.c.shield>=1.) and slowed<2:
@@ -1267,7 +1297,10 @@ func soak(g,f,damage: int) -> int:
 			casting.left = minf(casting.time,casting.left+.25)
 	var held := mini(damage,int(shell))
 	shell -= held
+	if damage>held and neat(g) and shows("numeri"): g.impact.number(g.land,g.hero,damage-held,not f.light,false,true,Color("ff6a58"))
 	hud.taken_(f,damage-held)
+	ledger.add("avoided",maxi(0,whole_-damage+held))
+	ledger.add("light" if f.light else "prepared",damage-held)
 	ledger.blow("Colpi leggeri" if f.light else (f.chant if f.chant else f.cue().get_slice(" • ",0)),damage-held)
 	return damage-held
 
@@ -1320,17 +1353,17 @@ func interrupt(g):
 		return
 	var foe = singer(g)
 	if not foe and strict(g) and g.battle_bar.current() and fighting:
-		# As for every other key, a bad moment has a price.
+		# A bad moment costs nothing but the press: what is lost is the time of
+		# who was not looking.
 		var f = g.battle_bar.current()
-		g.parry_wait = INTERRUPT
-		ledger.refuse("Interrompi a vuoto")
-		judge(g,KEY_V,"")
-		g.hero.brace = .32
-		if few(g):
-			refused_ = "Interrompi sprecato: nessuno lanciava"
-			refused_wait = 2.
+		var other = caster(g)
+		if other:
+			# The first press looks at who is casting, the next one breaks it.
+			g.battle_bar.selected = other.actor.get_instance_id()
+			g.say("%s • Premi ancora per interrompere"%other.title)
 			return
-		g.say("Interrompi sprecato • "+("questo colpo non si interrompe" if f.singing() else "il bersaglio non sta lanciando"))
+		ledger.refuse("Interrompi a vuoto")
+		g.say("Questo colpo non si interrompe • Usa una difesa" if f.singing() else "Il bersaglio non sta lanciando")
 		return
 	if not foe:
 		var f = g.battle_bar.current()
@@ -1402,26 +1435,40 @@ func compose(g,foe,at: Vector3):
 	else:
 		foe.wait = .5
 
+# Its blows wait for their turn, and their numbers come from combat_director.gd.
+# Great enemies keep those written for them.
+func led(g,f) -> bool:
+	return strict(g) and Rules.tier(g,f)<Rules.BOSS
+
+func own_art(g,slot: int) -> Array:
+	return heart.own_art(slot) if heart and strict(g) and heart_of==g.path.vocation else []
+
+func post(g,f,aim: Vector3,span: float,arm: float) -> Array:
+	return director.post(g,f,aim,span,arm) if led(g,f) else []
+
 # How many may prepare something at the same time.
 func turn(g,who) -> bool:
+	if led(g,who):
+		return director.may_prepare(g,who)
 	if old_way(g,who):
 		return super.turn(g,who)
 	var busy := 0
 	for foe in g.foes.values():
 		if foe!=who and foe.wind>0. and engaged(g,foe):
 			busy += 1
-	# Who fights by thinking reads one prepared blow at a time.
-	return busy<(1 if strict(g) else 2) or Rules.tier(g,who)==Rules.BOSS
+	return busy<2 or Rules.tier(g,who)==Rules.BOSS
 
 func jab(g,foe,gap: float) -> bool:
 	if foe.beat>0. or foe.get("calling")==true:
+		return false
+	if gap>4.5 and not old_way(g,foe) and not sight(g,foe.actor.position,prey(g,foe)):
+		return false
+	if led(g,foe) and not director.may_strike(g,foe):
 		return false
 	if old_way(g,foe):
 		return super.jab(g,foe,gap)
 	foe.beat = (2.1 if gap<=4.5 else 2.6)*slow(g)
 	if gap>4.5:
-		if not sight(g,foe.actor.position,prey(g,foe)):
-			return false
 		bolt(g,foe.actor.position,prey(g,foe),Color("9fc4ff"))
 		return graze_or_mate(g,foe)
 	foe.swing = foe.SWING
@@ -1564,6 +1611,7 @@ func suffer_woes(g,dt: float):
 					g.craft.c.shield -= held
 					bite_ -= int(held)
 				g.health = maxi(1,g.health-bite_)
+				ledger.add("steady",bite_)
 				graze(g)
 		if w.left<=0.:
 			woes.erase(id)
@@ -1623,6 +1671,7 @@ func tick(g,dt: float):
 		yard.tick(g)
 	company_tick(g,dt)
 	super.tick(g,dt)
+	if strict(g): director.tick(g,dt)
 	healer_known = healer_known+dt if fighting and mender(g,g.battle_bar.current()) else (0. if not fighting else healer_known)
 	ledger.tick(g,dt)
 	if woes:
