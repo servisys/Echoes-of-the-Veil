@@ -76,6 +76,10 @@ func _draw():
 	var tel := phone()
 	var left: float = 14.+(g.deck.margin.x if tel else 0.)
 	var chosen = g.battle_bar.current()
+	# The notice has its place first: no name ends under it.
+	urgent = find_urgent()
+	bell = bell_of(left) if urgent else Rect2()
+	if urgent: taken.append(bell.grow(3.))
 	for f in g.foes.values(): name_plate(f,f==chosen)
 	var k := 1.28 if tel else 1.1
 	mine(Vector2(left,10.),k)
@@ -91,8 +95,6 @@ func _draw():
 	gifts()
 	if not tel and g.duel.shows("diario"): chronicle()
 	lance()
-	urgent = find_urgent()
-	bell = Rect2()
 	if urgent: alarm()
 	elif g.duel.refused_wait>0. and g.duel.refused_:
 		letters(BOLD,Vector2(size.x*.5-300.,100. if not tel else 84.),g.duel.refused_.get_slice(" • ",0),600.,big(18,25),Color(1.,.35,.28,minf(1.,g.duel.refused_wait*2.)))
@@ -258,14 +260,20 @@ func find_urgent() -> Array:
 			return ["Guardiano in pericolo"+(": Ricuci le ossa" if mends else ""),"arte1" if mends else "",Color("ff8a70"),m.hp/m.max]
 	return []
 
+# In the sky, beside the portrait of the chosen enemy, far from the heads.
+func bell_of(left: float) -> Rect2:
+	var tel := phone()
+	var tall := 46. if tel else 38.
+	var wide: float = BOLD.get_string_size(urgent[0],HORIZONTAL_ALIGNMENT_LEFT,-1,24 if tel else 20).x+(tall+16. if urgent[1] else 26.)
+	return Rect2(maxf(size.x*.5-wide*.5,left+(490. if tel else 438.)),14. if tel else 50.,wide,tall)
+
 func alarm():
 	var tel := phone()
 	var pixels := 24 if tel else 20
-	var tall := 46. if tel else 38.
-	var wide: float = BOLD.get_string_size(urgent[0],HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x+(tall+16. if urgent[1] else 26.)
-	var box := Rect2(size.x*.5-wide*.5,108. if tel else 92.,wide,tall)
+	var box := bell
+	var tall := box.size.y
+	var wide := box.size.x
 	var tint: Color = urgent[2]
-	bell = box
 	draw_rect(box,Color(.06,.04,.03,.9))
 	Rounds.frame(self,box,tint,2.5)
 	draw_rect(Rect2(box.position.x+3.,box.end.y-6.,(box.size.x-6.)*clampf(urgent[3],0.,1.),4.),tint)

@@ -118,6 +118,34 @@ func run():
 	tap(spot(mage))
 	tap(bars.spots[bars.mine().find("interrompi")].get_center())
 	ok("the spell is broken with two taps",mage.wind<=0. and g.parry_wait>10.)
+	# The notice is a key too: one touch chooses who casts, the next one answers.
+	g.parry_wait = 0.
+	mage.hoarse = 0.
+	d.fighting = true
+	g.battle_bar.clear()
+	d.Rules.begin(g,mage,"lancia_o")
+	var hud = d.hud
+	hud.urgent = hud.find_urgent()
+	hud.bell = hud.bell_of(14.) if hud.urgent else Rect2()
+	ok("the notice asks to break the spell",hud.urgent and hud.urgent[1]=="interrompi")
+	ok("the notice stays in the sky, off the slots",hud.bell.end.y<70. and hud.bell.end.x<wide and not hud.bell.intersects(bars.field()))
+	tap(hud.bell.get_center())
+	ok("the first touch of the notice chooses who casts",g.battle_bar.current()==mage)
+	if mage.wind>0.: tap(hud.bell.get_center())
+	ok("the next one breaks the spell",mage.wind<=0. and g.parry_wait>10.)
+	# A sentence never ends against the slots.
+	g.say("Nessun nemico entro 12 metri")
+	await process_frame
+	hud._process(.01)
+	ok("sentences stay clear of the slots",g.note.get_global_rect().end.x<=bars.field().position.x-10.)
+	# What can be taken off the screen.
+	load("res://war_pages.gd").looks(g)
+	ok("the numbers are shown at first",d.shows("numeri"))
+	press("Numeri dei danni")
+	ok("a touch takes the numbers off",not d.shows("numeri"))
+	press("Numeri dei danni")
+	ok("and puts them back",d.shows("numeri"))
+	g.close()
 	await steps(30)
 	await shot("tocco_4_scontro")
 	d.lost(g,"Combattente")

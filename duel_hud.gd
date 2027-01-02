@@ -57,7 +57,11 @@ func _process(dt):
 			home.append(g.note.get_offset(i))
 	# Sentences stand over the two bars, clear of the plates of the enemies.
 	var rise: float = -204. if g.skin.arranged==1 else -g.battle_bar.TALL-(212. if g.duel.tactical else 160.)
-	if g.note.anchor_top!=1. or g.note.offset_top!=rise:
+	var right := 220.
+	if g.skin.arranged==1 and g.duel.neat(g) and get("bars") and get("bars").field().size.x>0.:
+		# Never against the slots of the abilities.
+		right = minf(right,get("bars").field().position.x-g.hud_size().x*.5-22.)
+	if g.note.anchor_top!=1. or g.note.offset_top!=rise or g.skin.arranged==1 and absf(g.note.offset_right-right)>.5:
 		var tall: float = g.note.size.y
 		g.note.anchor_top = 1.
 		g.note.anchor_bottom = 1.
@@ -66,7 +70,7 @@ func _process(dt):
 		if g.skin.arranged==1:
 			# Two short lines, left of the thumb controls.
 			g.note.offset_left = -300.
-			g.note.offset_right = 220.
+			g.note.offset_right = right
 	if visible:
 		queue_redraw()
 

@@ -1354,7 +1354,7 @@ func interrupt(g):
 	if g.parry_wait>0.:
 		return
 	var foe = singer(g)
-	if not foe and strict(g) and g.battle_bar.current() and fighting:
+	if not foe and strict(g) and fighting and (g.battle_bar.current() or caster(g)):
 		# A bad moment costs nothing but the press: what is lost is the time of
 		# who was not looking.
 		var f = g.battle_bar.current()
